@@ -765,7 +765,7 @@
               "search": {
                 "type": "string",
                 "maxLength": 200,
-                "description": "Shopify's order search syntax, such as status:open or name:#1001.",
+                "description": "Shopify's order search syntax, such as status:open or financial_status:paid.",
                 "dataClass": "personal"
               },
               "first": {
@@ -947,7 +947,7 @@
       },
       "method": "POST",
       "path": "/graphql.json#search-orders",
-      "hash": "sha256:b4bfc4fd1f34f3d3fcc4572d60b7b6d3389f813018e6539b6cd3ba3b73c4101c",
+      "hash": "sha256:93f5c2df728912fc562ad0a7109474084ab8d7bc7c2c49450feecb4611910b9e",
       "request": {
         "body": "flat",
         "encoding": "json"

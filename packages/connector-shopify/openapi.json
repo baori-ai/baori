@@ -221,7 +221,7 @@
                       "search": {
                         "type": "string",
                         "maxLength": 200,
-                        "description": "Shopify's order search syntax, such as status:open or name:#1001."
+                        "description": "Shopify's order search syntax, such as status:open or financial_status:paid."
                       },
                       "first": {
                         "type": "integer",
