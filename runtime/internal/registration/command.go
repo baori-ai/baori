@@ -68,18 +68,23 @@ func Run(ctx context.Context, args []string, out io.Writer, env func(string) str
 	return err
 }
 
+const notKept = "the vendor issued a signing secret that could not be kept in the env file"
+
 // keptIssued stores an issued secret; a secret that could not be kept reports the registration failed, so nothing is
 // shown as registered that would refuse every delivery.
 func keptIssued(state State, options webhookOptions) State {
 	if state.Issued == "" {
 		return state
 	}
-	if options.envFile == "" || options.secretKey == "" ||
-		Keep(options.envFile, options.secretKey, state.Issued) != nil {
-		return State{
-			State: StateFailed, Created: state.Created,
-			Reason: "the vendor issued a signing secret that could not be kept in the env file",
+	if options.envFile == "" || options.secretKey == "" {
+		return State{State: StateFailed, Created: state.Created, Reason: notKept}
+	}
+	if err := Keep(options.envFile, options.secretKey, state.Issued); err != nil {
+		reason := notKept
+		if errors.Is(err, ErrUnkeepable) {
+			reason = ErrUnkeepable.Error()
 		}
+		return State{State: StateFailed, Created: state.Created, Reason: reason}
 	}
 	state.Stored = true
 	return state
