@@ -68,5 +68,9 @@ void test('AC-50: the guard module gains no dependency for the Postgres drivers'
   const required = [...goMod.matchAll(/^\s+([\w./-]+) v[\d.]+(?! \/\/ indirect)$/gm)].map(
     (m) => m[1],
   )
-  assert.deepEqual(required, ['github.com/jackc/pgx/v5', 'modernc.org/sqlite'])
+  assert.deepEqual(required, [
+    'github.com/go-sql-driver/mysql',
+    'github.com/jackc/pgx/v5',
+    'modernc.org/sqlite',
+  ])
 })
