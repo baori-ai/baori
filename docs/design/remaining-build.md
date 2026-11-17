@@ -2,7 +2,7 @@
 
 **For:** the Baori repository (`baori-ai/baori`), the free and open framework. For the developer, for people and for AI builders.
 **Written:** 17 November 2026, 16:00, by Claude with Haider.
-**Checked against:** `baori-ai/baori` at `3c78e4e` (PR #47 merged) and `baori-ai/egret` at `055d597`.
+**Checked against:** `baori-ai/baori` at `3c78e4e` (pull request 47 merged) and `baori-ai/egret` at `055d597`.
 **Companion:** "Egret: the remaining build" (the paid platform). Where this document says "Egret F4" or "Egret E21", it means that item there.
 **Replaces, as the build instruction for Baori:** "Baori design: runs, waiting, big work, storage and deployment (17 Nov 2026)" and the Baori parts of "Memory and knowledge: what is built, how it runs with Egret, what is left (17 Nov 2026)". Their decisions are carried over, corrected where the code says otherwise (section 4).
 **Status in this repository:** saved on 17 November 2026 as the requirement for everything still to build before release. Nothing in it is built by the change that saved it; it is picked up in later sessions.
@@ -437,7 +437,7 @@ interface SlicePolicy {
 
 ### 8.6 Sources that need a sign-in
 
-- Drive, Notion and SharePoint are connections, set in Egret, kept in the customer's cloud, signed in through the customer-owned OAuth app (PR #41). Egret shows only that a set has a source of that kind and whether its sign-in is valid. Never a folder name or document title.
+- Drive, Notion and SharePoint are connections, set in Egret, kept in the customer's cloud, signed in through the customer-owned OAuth app (pull request 41). Egret shows only that a set has a source of that kind and whether its sign-in is valid. Never a folder name or document title.
 
 ### 8.7 Embedding models
 
