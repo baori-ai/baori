@@ -117,7 +117,7 @@ export function allowListed(
 }
 
 /** The setting a connection names its own vendor account in. */
-export const accountSetting = 'account'
+const accountSetting = 'account'
 
 const ACCOUNT = /^[A-Za-z0-9_-]{1,64}$/u
 
