@@ -2,7 +2,7 @@
 
 Raised by the owner on 11 November 2026 during the design of the memory and knowledge contracts, and shaped over the two days that followed. Last updated 12 November 2026.
 
-**Status: a concept, agreed in shape. It is not a numbered decision. Nothing is built and nothing is scheduled.** The contracts in `docs/design/memory-and-knowledge.md` reserve the hooks it needs (rule 16 there, and section 6.10), so nothing has to be redone when it is scheduled. The stress test and the competitor research behind it are kept in the design project, not in this repository.
+**Status: a concept, agreed in shape. It is not a numbered decision. Nothing is built and nothing is scheduled.** The contracts in `docs/design/memory-and-knowledge.md` reserve the hooks it needs (rule 16 there, and section 6.10), so nothing has to be redone when it is scheduled. On 17 November 2026 the owner scheduled it: the learning hooks, Momo and the Business Brain picture are Phase H of [the remaining build](remaining-build.md), built before launch, at the end; build from that document where it differs from this page. The stress test and the competitor research behind it are kept in the design project, not in this repository.
 
 **How to read this page:** each part says whether it is the owner's own statement or a proposal that the owner did not object to. Only the owner's statements are settled.
 
