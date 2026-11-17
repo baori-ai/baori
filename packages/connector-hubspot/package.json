@@ -414,7 +414,8 @@
           "to": "internal",
           "types": "internal",
           "updatedAt": "internal"
-        }
+        },
+        "addresses": {}
       },
       "search-notes": {
         "operation": "searchNotes",

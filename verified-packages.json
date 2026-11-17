@@ -135,7 +135,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:62b1e4524a251093d5a78ce60a0ba036558a757fb5993f4577f547be8071d2bd",
+      "content": "sha256:3b3b595161524880b2587b218beb5ecd9e2c7aa960be7c0c5efbf015ae458efe",
       "suite": 3,
       "result": "pass",
       "hosts": [],
@@ -267,7 +267,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:a5e11056d5b16b7dda2456f761cca2bea0f0c9d25e9dcaa92aa03b9b0de89b83",
+      "content": "sha256:6b6710fbb0302cf321f63e37da5a1f77e6c68180860b604d95e5cbe26cf29af1",
       "suite": 3,
       "result": "pass",
       "hosts": ["gmail.googleapis.com", "oauth2.googleapis.com", "www.googleapis.com"],
@@ -301,7 +301,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:d6783aa22483aafbcecee25a073acfe697e913811a84b1c9a1484ffcea84736a",
+      "content": "sha256:003d241d558e2e029f050753d42230b80dfc7a369fce63676bc1cf74d577ecb0",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.hubapi.com"],
@@ -532,7 +532,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:7eb86c278d7fcdabc9f61706005c46fdc87dedcb843936e121636a458412a3b7",
+      "content": "sha256:b0a2193d8cf27a32d066ccde97f6e09aa80c17669c52a26bbee451d206a2dc12",
       "suite": 3,
       "result": "pass",
       "hosts": ["graph.microsoft.com", "login.microsoftonline.com"],
@@ -752,7 +752,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:ae9fd893a1e08c67a5f67d59333239068fa73bae702e7b8c59d7a609be40cb3e",
+      "content": "sha256:f84ecca6b85252807d135dbab5c538ce4785cd37a62a64f0dd0bb254345860d7",
       "suite": 3,
       "result": "pass",
       "hosts": ["slack.com"],
@@ -812,7 +812,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:4a74239c0c4810563a614571d1371b7ba8ceeab557aef86974f2a7b94297814d",
+      "content": "sha256:afcf27b4494e1dd885baa5410e0ba44d98fd1ecd414fe5a7dca844161971005b",
       "suite": 3,
       "result": "pass",
       "hosts": ["login.botframework.com", "login.microsoftonline.com", "smba.trafficmanager.net"],
@@ -830,7 +830,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:e50355aacf830f5491e3e503db4005be0c18c55952e44e841a8d0d2c580fb2ce",
+      "content": "sha256:b8e6b7cde44daacc3146fddfacf2bf5a8ce2c89efc013b5c006ed416a335a3a4",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.telegram.org"],
@@ -852,7 +852,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:268b0809388de9de7eec00a1f4aa989fef5ed1d3e9667de30d07085204317b03",
+      "content": "sha256:0c80d1192548f6f6b4601b526ff7afebfb965b3fd91fff232eb57175ae64a4a0",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.twilio.com"],
@@ -878,7 +878,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:55ccc210a4a0f780853d27514d715e701b808cbec2bf2e9bb31ed2c94677d94b",
+      "content": "sha256:344538c792d6f87b60ad7eb4a0c8a4d022c97adbc300dd500b91a6ece9813e01",
       "suite": 3,
       "result": "pass",
       "hosts": ["graph.facebook.com"],

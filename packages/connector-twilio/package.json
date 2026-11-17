@@ -184,6 +184,12 @@
           "subresource_uris": "internal",
           "to": "personal",
           "uri": "internal"
+        },
+        "addresses": {
+          "To": "to"
+        },
+        "sender": {
+          "field": "From"
         }
       },
       "get-message": {

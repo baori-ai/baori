@@ -136,6 +136,9 @@
           "text": "personal",
           "thread_ts": "internal",
           "ts": "internal"
+        },
+        "addresses": {
+          "channel": "to"
         }
       },
       "reply-to-message": {
@@ -162,6 +165,9 @@
           "text": "personal",
           "thread_ts": "internal",
           "ts": "internal"
+        },
+        "addresses": {
+          "channel": "to"
         }
       }
     }

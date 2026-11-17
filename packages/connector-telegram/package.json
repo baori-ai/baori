@@ -176,6 +176,9 @@
           "title": "personal",
           "type": "public",
           "username": "personal"
+        },
+        "addresses": {
+          "chat_id": "to"
         }
       },
       "get-chat": {

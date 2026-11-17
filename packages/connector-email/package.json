@@ -61,6 +61,13 @@
           "body": "personal",
           "id": "internal",
           "sentAt": "internal"
+        },
+        "addresses": {
+          "to": "to",
+          "cc": "cc"
+        },
+        "sender": {
+          "connection": "mail.from"
         }
       },
       "search-mail": {
