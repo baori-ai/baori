@@ -4,6 +4,8 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 
+const TEST_LIMIT_MS = 600_000
+
 const ALONE = ['test/guard-load-acceptance.test.ts', 'test/rules-runner.test.ts']
 
 const root = join(import.meta.dirname, '..')
@@ -13,7 +15,11 @@ const files = readdirSync(join(root, 'test'))
   .sort()
 
 const tsx = (args) =>
-  spawnSync('npx', ['tsx', '--test', ...args], { cwd: root, stdio: 'inherit' }).status ?? 1
+  spawnSync(
+    'npx',
+    ['tsx', '--test', `--test-timeout=${TEST_LIMIT_MS}`, '--test-force-exit', ...args],
+    { cwd: root, stdio: 'inherit' },
+  ).status ?? 1
 
 const together = tsx(files.filter((file) => !ALONE.includes(file)))
 const alone = tsx(['--test-concurrency=1', ...ALONE])
