@@ -56,13 +56,13 @@ Mollie limits each merchant in requests per second, with separate read and write
 
 ## Webhooks
 
-Mollie's classic webhook signs nothing: it POSTs one form field, `id=tr_...`, as `application/x-www-form-urlencoded`, and the receiver fetches the payment to learn its status ([webhooks](https://docs.mollie.com/reference/webhooks)). The package names the guard's `hint` scheme: the guard reads only `id` from the form, refuses a notice without exactly one, dedupes on it, and starts the run with `{"id": "tr_..."}` and nothing else. `get-payment`, the `fetch` tool, takes that input as it is and reads the payment before any step trusts it. Set the route's address as the `webhookUrl` of the payments a project creates.
+Mollie's classic webhook signs nothing: it POSTs one form field, `id=tr_...`, as `application/x-www-form-urlencoded`, and the receiver fetches the payment to learn its status ([webhooks](https://docs.mollie.com/reference/webhooks)). The package names the guard's `hint` scheme: the guard reads only `id` from the form, refuses a notice without exactly one, and starts the run with `{"id": "tr_..."}` and nothing else. A live guard first reads the payment with `get-payment` and keys the repeat on the id and the state the package declares in `state`: `status`, `amountRefunded.value` and `amountChargedBack.value`. A notice for a state already seen starts no run, so a forged notice cannot use up the record of the payment's later change. A read that fails keeps nothing and answers `503`, so Mollie sends the notice again. Notices are counted per connection before any read, 60 a minute unless the route sets its own `.rateLimit(...)`. A guard on fakes reaches no Mollie, so it keys a notice on its id alone. `get-payment`, the `fetch` tool, takes that input as it is and reads the payment before any step trusts it. Set the route's address as the `webhookUrl` of the payments a project creates.
 
 ```ts
 entry.webhook('mollie', PaymentFollowUp).signedWith('mollie')
 ```
 
-Mollie calls the webhook again when a refund or chargeback changes the same payment, and the guard dedupes by payment id, so a later change within the repeat window starts no new run. A project that acts on every change sets a short `.repeatWindow(...)`. Mollie retries a failed delivery ten times over 26 hours.
+Mollie calls the webhook again when a refund or chargeback changes the same payment. The refunded and charged back amounts are part of the repeat key, so each such change starts its own run. Mollie retries a failed delivery ten times over 26 hours.
 
 Mollie's next-gen webhooks are signed: `X-Mollie-Signature: sha256=<hex>`, the HMAC-SHA256 of the raw body with no timestamp ([next-gen webhooks](https://docs.mollie.com/reference/webhooks-new)). The package does not use them yet: Mollie's webhooks page calls them beta, refund events are in its beta list, and Mollie recommends the classic webhook for payment updates until those events reach next-gen.
 

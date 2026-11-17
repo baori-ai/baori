@@ -72,6 +72,7 @@ void test('AC-20: the webhook is an unsigned hint that fetches with get-payment 
   assert.deepEqual(connector.webhook, {
     signing: 'hint',
     fetch: 'get-payment',
+    state: ['status', 'amountRefunded.value', 'amountChargedBack.value'],
     deliveryId: { field: 'id' },
   })
   const fetch = connector.tools[connector.webhook.fetch]

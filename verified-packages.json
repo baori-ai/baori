@@ -566,7 +566,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:527ae29089ad2237ca31390961b69816de723ea19c32dfdbf2e429c9c9206663",
+      "content": "sha256:398b5071e91f185841303563f611b0188fb3eeb6ba8a40cc1f5deb9ea6cc7718",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.mollie.com"],
@@ -904,7 +904,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:cde49275aa2b405ae809d905945aa177709ae718c9dca0fb23f04cc26e3270b4",
+      "content": "sha256:4ab34f7bc248f6100e0273a6ffc0b18fdf7cc328e1f6db5f09c870ae7c5fa446",
       "suite": 3,
       "result": "pass",
       "hosts": [],

@@ -76,10 +76,14 @@ void test('AC-20: the webhook is base64 hmac-sha256 over the raw body in X-WC-We
     encoding: 'base64',
     algorithm: 'sha256',
     timestamp: false,
-    deliveryId: { header: 'X-WC-Webhook-Delivery-ID' },
+    deliveryId: { field: 'id', header: 'X-WC-Webhook-Topic', with: 'date_modified_gmt' },
   })
   assert.deepEqual(events.type, { header: 'X-WC-Webhook-Topic' })
-  assert.deepEqual(events.id, { header: 'X-WC-Webhook-Delivery-ID' })
+  assert.deepEqual(events.id, {
+    field: 'id',
+    header: 'X-WC-Webhook-Topic',
+    with: 'date_modified_gmt',
+  })
   assert.equal(Object.hasOwn(events, 'occurredAt'), false)
   assert.deepEqual(Object.keys(events.emits), [
     'order.created',

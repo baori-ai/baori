@@ -74,6 +74,7 @@ void test('AC-20: the route is an unsigned hint fetched with get-payment by id, 
     tolerance: 300,
     deliveryId: { field: 'id' },
     fetch: 'get-payment',
+    state: ['status', 'amountRefunded.value', 'amountChargedBack.value'],
   })
   assert.equal(route.events, undefined)
 })
