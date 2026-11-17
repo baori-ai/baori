@@ -9,11 +9,9 @@ type Doc = Record<string, unknown>
 
 const here = dirname(fileURLToPath(import.meta.url))
 const telegram = (): Doc =>
-  (
-    JSON.parse(
-      readFileSync(join(here, '..', '..', 'connector-telegram', 'package.json'), 'utf8'),
-    ) as { baori: Doc }
-  ).baori
+  JSON.parse(
+    readFileSync(join(here, '..', 'examples', 'connectors', 'connector-bot.json'), 'utf8'),
+  ) as Doc
 const keyed = (signIn: Doc): Doc => ({ ...telegram(), signIn })
 const hooked = (webhook: Doc): Doc => ({
   ...telegram(),
@@ -37,7 +35,7 @@ void test('AC-24: a key sign-in may put the key in the address after a prefix, a
 
 void test('AC-24: a compiled connection carries a key sign-in in the address', () => {
   const connection = {
-    driver: 'telegram',
+    driver: 'bot',
     settings: {},
     env: [],
     signIn: { kind: 'key', path: true, prefix: 'bot' },
