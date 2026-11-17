@@ -11,6 +11,10 @@ jobs:
   workspace-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [framework, view, rest]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,8 +28,9 @@ jobs:
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
       - name: Install Chromium for the view walk
+        if: matrix.part == 'view'
         run: npx playwright install --with-deps chromium
       - name: Build the contract, the framework and the view
         run: npm run build
-      - name: Run every workspace suite
-        run: npm run test --workspaces --if-present
+      - name: Run this part's workspace suites
+        run: node scripts/test-workspaces.mjs ${{ matrix.part }}

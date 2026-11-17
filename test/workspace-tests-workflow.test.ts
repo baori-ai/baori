@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -18,7 +19,10 @@ interface Step {
 interface Workflow {
   readonly on: Record<string, unknown>
   readonly permissions: Record<string, string>
-  readonly jobs: Record<string, { steps: Step[]; 'timeout-minutes'?: number }>
+  readonly jobs: Record<
+    string,
+    { steps: Step[]; 'timeout-minutes'?: number; strategy?: { matrix?: { part?: string[] } } }
+  >
 }
 
 const workflow = (): Workflow => parse(readFileSync(join(root, FILE), 'utf8')) as Workflow
@@ -30,7 +34,7 @@ void test('AC-61: the workspace suites run in CI on push and pull_request, in on
   assert.equal(Object.keys(jobs).length, 1)
 })
 
-void test('AC-61: the workspace job installs without scripts, builds, then runs every workspace suite on Node 25', () => {
+void test('AC-61: the workspace job installs without scripts, builds, then runs its part of the workspace suites on Node 25', () => {
   const steps = Object.values(workflow().jobs).flatMap(({ steps: each }) => each)
   const node = steps.find((step) => step.uses?.startsWith('actions/setup-node@') === true)
   assert.equal(node?.with?.['node-version'], 25)
@@ -38,7 +42,7 @@ void test('AC-61: the workspace job installs without scripts, builds, then runs 
   const order = [
     'npm ci --ignore-scripts',
     'npm run build',
-    'npm run test --workspaces --if-present',
+    'node scripts/test-workspaces.mjs ${{ matrix.part }}',
   ].map((command) => runs.indexOf(command))
   assert.ok(
     order.every((at) => at >= 0),
@@ -63,4 +67,16 @@ void test('AC-61: a workspace suite that never settles fails by name, and the jo
     }
   ).scripts.test
   assert.match(view, /--test --test-timeout=300000 --test-force-exit /)
+})
+
+void test('AC-61: the framework, the view and the rest run as three parallel parts that leave no workspace out', () => {
+  const [job] = Object.values(workflow().jobs)
+  assert.deepEqual(job?.strategy?.matrix?.part, ['framework', 'view', 'rest'])
+  const script = readFileSync(join(root, 'scripts/test-workspaces.mjs'), 'utf8')
+  assert.match(script, /part === 'rest' \? all\.filter\(\(one\) => !owned\.includes\(one\)\)/)
+  const unknown = spawnSync(process.execPath, [join(root, 'scripts/test-workspaces.mjs'), 'nope'], {
+    encoding: 'utf8',
+  })
+  assert.equal(unknown.status, 2)
+  assert.match(unknown.stderr, /Name a part to test: framework, view or rest, not "nope"\./)
 })
