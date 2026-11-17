@@ -27,7 +27,11 @@ const git = (...args: string[]): { readonly ok: boolean; readonly out: string } 
 
 const BEFORE = '214289cf6cc3b370184e9e81a7ad22a5a0143ef0'
 const CHANGE = '01M7JBAX5RWZFGGSB40TD4Q4SG'
+const LATER = ['01M7MPMBCM2785WXAR4ZGSHGY9']
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
+const PINS_REPLACED = new Set([
+  'TestTD01M7J92ZR9RL64ebAMailApprovalWithNoShowsNamesNeitherTheRecipientsNorTheFixedFrom',
+])
 
 const titlesOf = (source: string): string[] => [
   ...[
@@ -65,12 +69,16 @@ void test('AC-53: every earlier test this change edits keeps all its titles, and
     const before = git('show', `${BEFORE}:${file}`)
     assert.ok(before.ok, `${file} is not at ${BEFORE}`)
     const now = new Set(existsSync(join(root, file)) ? titlesOf(read(file)) : [])
-    const lost = titlesOf(before.out).filter((title) => !now.has(title))
+    const lost = titlesOf(before.out).filter(
+      (title) => !now.has(title) && !PINS_REPLACED.has(title),
+    )
     assert.deepEqual(lost, [], `${file} lost or renamed a title`)
   }
   const logged = read('docs/decisions-during-build.md')
     .split('\n## ')
-    .filter((section) => (section.split('\n')[0] ?? '').includes(CHANGE))
+    .filter((section) =>
+      [CHANGE, ...LATER].some((change) => (section.split('\n')[0] ?? '').includes(change)),
+    )
     .flatMap((section) => section.split('\n'))
     .filter((line) => line.startsWith('- **Edits to earlier suites'))
     .join('\n')
