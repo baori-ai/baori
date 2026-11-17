@@ -17,10 +17,10 @@ const usd = { in: 0.5, out: 1.5, currency: 'USD' }
 void test('AC-7: the manifest pins Mistral chat and embedding ids with prices naming source and date', () => {
   const driver = compatibleDriver() as Dated
   const ids = Object.keys(driver.models)
-  assert.ok(ids.length > 0 && ids.every((id) => /^mistral-[a-z]+-\d{4}$/u.test(id)))
+  assert.ok(ids.length > 0 && ids.every((id) => /^mistral-[a-z]+-(?:\d{4}|\d)$/u.test(id)))
   assert.ok(ids.every((id) => !id.endsWith('-latest')))
   assert.equal(driver.embeddings?.['mistral-embed']?.dimensions, 1024)
-  assert.match(driver.prices.source, /^https:\/\/mistral\.ai\//u)
+  assert.match(driver.prices.source, /^https:\/\/(?:docs\.)?mistral\.ai\//u)
   assert.match(driver.prices.checked, /^\d{4}-\d{2}-\d{2}$/u)
   assert.match(driver.prices.embeddingsChecked, /^\d{4}-\d{2}-\d{2}$/u)
   assert.equal(driver.open?.price, undefined)
@@ -32,14 +32,14 @@ void test('AC-7: a pinned Mistral model compiles with its price, another model o
     connections: compatibleConnections,
     agents: [],
     specs: {
-      cheap: ['compatible:mistral-small-2506', { model: 'compatible:llama-3.3-70b', price: usd }],
+      cheap: ['compatible:mistral-small-2603', { model: 'compatible:llama-3.3-70b', price: usd }],
       free: [{ model: 'compatible:qwen3-8b', price: { in: 0, out: 0, currency: 'USD' } }],
     },
   })
   const checked = checkModels(models)
   assert.ok(checked.ok, checked.ok ? '' : explain(checked.problems))
   const [pinned, stated] = models.models.cheap ?? []
-  assert.deepEqual(pinned?.price, { in: 0.1, out: 0.3, currency: 'USD' })
+  assert.deepEqual(pinned?.price, { in: 0.15, out: 0.6, currency: 'USD' })
   assert.deepEqual(stated?.price, usd)
   assert.equal(models.models.free?.[0]?.price.in, 0)
   assert.throws(

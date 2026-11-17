@@ -26,8 +26,8 @@ Then the run's input and each step's output are added, with a subject id shown a
 1. **Start Langfuse locally**, pinned:
 
    ```sh
-   curl -fsSLo docker-compose.yml https://raw.githubusercontent.com/langfuse/langfuse/v3.112.0/docker-compose.yml
-   docker compose up -d
+   curl -fsSLo docker-compose.yml https://raw.githubusercontent.com/langfuse/langfuse/v4.82.0/docker-compose.yml
+   LANGFUSE_IMAGE_TAG=4.82.0 docker compose up -d
    ```
 
    You should see Langfuse at http://localhost:3000. Sign up, create a project and copy its public and secret keys.
@@ -59,7 +59,7 @@ Then the run's input and each step's output are added, with a subject id shown a
 1. **Start Grafana with Tempo and a collector**, pinned:
 
    ```sh
-   docker run -d --name lgtm -p 3000:3000 -p 4318:4318 grafana/otel-lgtm:0.11.10
+   docker run -d --name lgtm -p 3000:3000 -p 4318:4318 grafana/otel-lgtm:0.41.0
    ```
 
    You should see Grafana at http://localhost:3000 (admin, admin).
@@ -75,6 +75,13 @@ Then the run's input and each step's output are added, with a subject id shown a
 3. **Build and start**: `npx baori build`, then `npx baori dev`. You should see `the guard exports each run's trace` in the guard's log.
 
 4. **Run the agent once**, open Explore, choose Tempo and search by service name `baori-guard`. You should see the run's trace.
+
+## The pinned versions
+
+Read on the vendors' own pages on 17 November 2026:
+
+- Langfuse `v4.82.0`, the latest release on https://github.com/langfuse/langfuse/releases/latest (published 17 November 2026). Its `docker-compose.yml` reads `LANGFUSE_IMAGE_TAG` to pin the web, worker and gateway images to one release, so the command above sets it. The OTLP endpoint is `/api/public/otel` with a `Basic` header, as https://langfuse.com/integrations/native/opentelemetry states; that page also names an optional `x-langfuse-ingestion-version: 4` header for real-time ingestion in Langfuse 4, which a connection can add to its `headers`.
+- grafana/otel-lgtm `0.41.0`, the latest release on https://github.com/grafana/docker-otel-lgtm/releases/latest (published 13 November 2026), with the image tag `0.41.0` on Docker Hub.
 
 ## When no trace arrives
 
