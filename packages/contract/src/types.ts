@@ -1308,6 +1308,10 @@ export interface RouteSigning {
    */
   algorithm?: 'sha256' | 'sha1'
   /**
+   * How the hmac-sha256 scheme's signing secret is written in its env key: base64 when the vendor keys its HMAC with the decoded bytes of a base64 secret, as Airtable's macSecret. Left out, the text as it is.
+   */
+  secretEncoding?: 'base64'
+  /**
    * The text the vendor writes before the signature in its header, such as sha1=. Left out, none.
    */
   prefix?: string
@@ -1589,6 +1593,10 @@ export interface ConnectionSigning {
    * The hash of the hmac-sha256 scheme's HMAC. Left out, sha256; sha1 only for a vendor that offers nothing stronger.
    */
   algorithm?: 'sha256' | 'sha1'
+  /**
+   * How the hmac-sha256 scheme's signing secret is written in its env key: base64 when the vendor keys its HMAC with the decoded bytes of a base64 secret, as Airtable's macSecret. Left out, the text as it is.
+   */
+  secretEncoding?: 'base64'
   /**
    * The text the vendor writes before the signature in its header, such as sha1=. Left out, none.
    */
@@ -2357,6 +2365,10 @@ export interface Webhook {
    * The hash of the hmac-sha256 scheme's HMAC. Left out, sha256; sha1 only for a vendor that offers nothing stronger.
    */
   algorithm?: 'sha256' | 'sha1'
+  /**
+   * How the hmac-sha256 scheme's signing secret is written in its env key: base64 when the vendor keys its HMAC with the decoded bytes of a base64 secret, as Airtable's macSecret. Left out, the text as it is.
+   */
+  secretEncoding?: 'base64'
   /**
    * The text the vendor writes before the signature in its header, such as sha1=. Left out, none.
    */
