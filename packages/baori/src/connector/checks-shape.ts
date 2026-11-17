@@ -14,7 +14,7 @@ import { unknownRequired } from '../connectors/package/package-tools.js'
 import { connectorDriverOf, sourceProblem } from '../connectors/package/registry.js'
 
 /** The version of the suite: what a package records as `suite` in its baori block once it passes. */
-export const suiteVersion = 3
+export const suiteVersion = 4
 
 /** The rules of the suite, each by the words a failed check names it with. */
 export const rules = {
@@ -28,6 +28,11 @@ export const rules = {
   events: 'event sample does not fit its shape',
   approvals: 'approval channel not usable',
   source: 'source does not answer',
+  pin: 'pin does not match its hashes',
+  recorded: 'tool with no recorded answer',
+  read: 'read names a tool not pinned',
+  classed: 'field with no data class',
+  scopes: 'tool wider than its scopes',
 } as const
 
 /** One rule of the suite. */
@@ -38,6 +43,14 @@ export interface Finding {
   readonly rule: Rule
   readonly tool?: string
   readonly sentence: string
+}
+
+/** A connector package backed by a vendor MCP server, before its pin and answers are read. */
+export interface McpPackage {
+  readonly name: string
+  readonly folder: string
+  readonly block: ConnectorMetadata
+  readonly mcp: NonNullable<ConnectorMetadata['mcp']>
 }
 
 /** A connector package as the suite reads it: its name, its folder, its block and its description. */
@@ -71,7 +84,8 @@ function blockProblem(name: string, block: ConnectorMetadata, folder: string): s
   if (block.suite > suiteVersion) {
     return `it records suite version ${String(block.suite)}, and this suite is version ${String(suiteVersion)}. Update baori.`
   }
-  const gone = [block.description, block.fake].find((file) => !existsSync(join(folder, file)))
+  const files = block.mcp ? [block.mcp.pinned, block.mcp.answers] : [block.description, block.fake]
+  const gone = files.find((file) => !existsSync(join(folder, file ?? '')))
   if (gone !== undefined)
     return `its baori block names the file ${gone}, which is not in the package.`
   const source = sourceProblem(block)
@@ -79,7 +93,7 @@ function blockProblem(name: string, block: ConnectorMetadata, folder: string): s
 }
 
 /** Reads a package folder as data. A package the suite cannot read at all is one wrong shape finding. */
-export function readPackage(folder: string): Checked | Finding {
+export function readPackage(folder: string): Checked | McpPackage | Finding {
   const manifest = manifestAt(join(folder, 'package.json')) as { name?: unknown; baori?: unknown }
   const name = typeof manifest.name === 'string' ? manifest.name : folder
   const wrong = (why: string): Finding => finding(rules.shape, { name }, why)
@@ -93,6 +107,7 @@ export function readPackage(folder: string): Checked | Finding {
   const block = checked.value
   const problem = blockProblem(name, block, folder)
   if (problem !== undefined) return wrong(problem)
+  if (block.mcp !== undefined) return { name, folder, block, mcp: block.mcp }
   try {
     const spec = readSpec(folder, block.driver, block.description)
     return { name, folder, block, spec, operations: operationsOf(spec) }

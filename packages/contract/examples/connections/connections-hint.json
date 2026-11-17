@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "connections": {
+    "funnel": {
+      "driver": "funnel",
+      "settings": {},
+      "env": [{ "setting": "key", "key": "FUNNEL_TOKEN", "fallback": false }],
+      "hosts": ["api.funnel.example"],
+      "signing": {
+        "scheme": "hint",
+        "fetch": "get-contact",
+        "deliveryId": { "field": "contactId" }
+      }
+    }
+  }
+}

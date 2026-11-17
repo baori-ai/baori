@@ -52,7 +52,7 @@ const strip = (text) => {
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const PAGE_TEST = /(^|\/)(test|tests)\/.*\.(ts|tsx|mts|js|mjs)$|\.(test|spec)\.(ts|tsx|mts|js|mjs)$/;
-const SKIP = /(^|\/)(node_modules|dist)\/|(^|\/)__fixtures__\//;
+const SKIP = /(^|\/)(node_modules|dist)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\//;
 const IMPORTS_PLAYWRIGHT = /(from\s*|require\(\s*|import\(\s*)['"](playwright|playwright-core|@playwright\/test)['"]/;
 const CALL = /(?<![\w$])((?:this\.)?(?:page|[\w$]+Page))\.(click|fill|type|hover|press|check)\s*\(/g;
 const advice = (file, page, method) => `${file} calls ${page}.${method}(). Act through a locator instead, for example ${page}.locator(selector).${method === 'type' ? 'fill' : method}(...).`;

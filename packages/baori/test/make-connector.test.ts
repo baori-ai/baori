@@ -65,7 +65,10 @@ void test('AC-46: a name already taken, an empty name and a name no package can 
       [['../up'], /^"\.\.\/up" cannot be the name/u],
       [['crm', '--scope', 'Acme!'], /^"Acme!" cannot be the scope of a connector package/u],
       [['crm', 'more'], /^baori make:connector takes one name\. Run baori make:connector/u],
-      [['crm', '--force'], /^baori make:connector takes a name and --scope only\. Run/u],
+      [
+        ['crm', '--force'],
+        /^baori make:connector takes a name, --scope, --from, --only and --mcp only\. Run/u,
+      ],
     ]
     for (const [args, sentence] of refused) {
       const io = keep(root)
@@ -76,4 +79,33 @@ void test('AC-46: a name already taken, an empty name and a name no package can 
     assert.deepEqual(readdirSync(root), ['connector-taken'])
     assert.deepEqual(readdirSync(join(root, 'connector-taken')), ['keep.txt'])
     assert.equal(existsSync(join(root, '..', 'up')), false)
+  }))
+
+void test('AC-11: with --scope the package gets a CI workflow pinning Node 25 and this exact baori, with no secret', () =>
+  within({}, async (root) => {
+    assert.equal(await main(['make:connector', 'notes', '--scope', 'acme'], keep(root)), 0)
+    const folder = join(root, 'connector-notes')
+    const workflow = readFileSync(join(folder, '.github/workflows/baori-suite.yml'), 'utf8')
+    assert.match(workflow, /node-version: 25\n/u)
+    assert.match(workflow, /run: npm test\n/u)
+    assert.match(workflow, /permissions:\n {2}contents: read\n/u)
+    assert.doesNotMatch(workflow, /secrets|_KEY|_TOKEN|pull_request_target/u)
+    const own = JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8')) as {
+      version: string
+    }
+    const manifest = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as {
+      devDependencies: Record<string, string>
+      dependencies: Record<string, string>
+    }
+    assert.equal(manifest.devDependencies.baori, own.version)
+    assert.match(own.version, /^\d+\.\d+\.\d+$/u)
+    assert.equal(manifest.dependencies['@baori/contract'], own.version)
+  }))
+
+void test('AC-11: without --scope no workflow file is written and baori is not pinned', () =>
+  within({}, async (root) => {
+    assert.equal(await main(['make:connector', 'notes'], keep(root)), 0)
+    assert.equal(existsSync(join(root, 'connector-notes/.github')), false)
+    const manifest = readFileSync(join(root, 'connector-notes/package.json'), 'utf8')
+    assert.match(manifest, /"baori": "\*"/u)
   }))

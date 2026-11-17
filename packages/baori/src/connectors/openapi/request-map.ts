@@ -1,6 +1,6 @@
 import type { ConnectorTool } from '@baori/contract'
 
-import { contentSchema, flat } from './input-schema.js'
+import { contentSchema, flat, TEXT } from './input-schema.js'
 import { isObject, jsonSchema } from './schema.js'
 
 type Json = Readonly<Record<string, unknown>>
@@ -17,7 +17,8 @@ function mediaTypes(body: unknown): string[] {
   return Object.keys(content).map((type) => type.split(';')[0]?.trim() ?? '')
 }
 
-const SENT = /^application\/(?:[\w.+-]*\+)?json$|^application\/x-www-form-urlencoded$/u
+const SENT =
+  /^application\/(?:[\w.+-]*\+)?json$|^application\/x-www-form-urlencoded$|^text\/plain$/u
 
 function refusal(parameters: readonly Json[], body: unknown): string | undefined {
   const sent = parameters.find((one) => one.in === 'header' || one.in === 'cookie')
@@ -32,9 +33,10 @@ function refusal(parameters: readonly Json[], body: unknown): string | undefined
 }
 
 function bodyOf(body: unknown, taken: Json): Pick<Request, 'body' | 'encoding'> {
-  const schema = jsonSchema(contentSchema(body))
+  const schema = jsonSchema(contentSchema(body, true))
   if (schema === undefined) return { body: 'none' }
-  const encoding = mediaTypes(body).find((type) => SENT.test(type)) === FORM ? 'form' : 'json'
+  const sent = mediaTypes(body).find((type) => SENT.test(type))
+  const encoding = sent === FORM ? 'form' : sent === TEXT ? 'text' : 'json'
   return { body: flat(schema, taken) === undefined ? 'whole' : 'flat', encoding }
 }
 

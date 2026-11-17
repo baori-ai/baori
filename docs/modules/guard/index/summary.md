@@ -46,7 +46,7 @@ The store's schema steps are re-runnable, the embedded store sets a 5 second bus
 
 ## Rules that govern it
 
-- Standard library plus the two store modules, `modernc.org/sqlite` and `github.com/jackc/pgx/v5`, and nothing else (RL-cc7d).
+- Standard library plus the two store modules, `modernc.org/sqlite` and `github.com/jackc/pgx/v5`, and the MySQL connector's client `github.com/go-sql-driver/mysql` v1.10.1, and nothing else (RL-cc7d).
 - The guard holds every key; the worker never holds a private key or provider credential (`docs/instructions/rules/baori/security-by-default.md`).
 - An interface exists only as a driver seam named in `docs/instructions/architecture/` (RL-f3a4).
 

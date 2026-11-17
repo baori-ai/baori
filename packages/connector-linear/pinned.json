@@ -1,0 +1,179 @@
+{
+  "format": 1,
+  "connection": "linear",
+  "protocol": "2025-06-18",
+  "tools": [
+    {
+      "name": "create_comment",
+      "description": "Create a comment on a specific Linear issue",
+      "input": {
+        "type": "object",
+        "properties": {
+          "issueId": {
+            "type": "string",
+            "description": "The issue ID"
+          },
+          "body": {
+            "type": "string",
+            "description": "The content of the comment as Markdown"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "A parent comment ID to reply to"
+          }
+        },
+        "required": ["issueId", "body"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "create-comment",
+      "hash": "sha256:f0036616b18562ed5bd70c70e1c4700b19140deb772a1dad9874e1b2e3a6194b"
+    },
+    {
+      "name": "create_issue",
+      "description": "Create a new Linear issue",
+      "input": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The issue title"
+          },
+          "team": {
+            "type": "string",
+            "description": "The team name or ID"
+          },
+          "description": {
+            "type": "string",
+            "description": "The issue description as Markdown"
+          },
+          "assignee": {
+            "type": "string",
+            "description": "The user ID, name, email, or \"me\" to assign"
+          },
+          "priority": {
+            "type": "number",
+            "description": "0 = No priority, 1 = Urgent, 2 = High, 3 = Normal, 4 = Low."
+          },
+          "state": {
+            "type": "string",
+            "description": "The issue state type, name, or ID"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "The parent issue ID, if this is a sub-issue"
+          }
+        },
+        "required": ["title", "team"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "create-issue",
+      "hash": "sha256:036a4e430b85627b892ac0d9ec9cb9d7d1644701d0eda34a7d13fca858ed2d4d"
+    },
+    {
+      "name": "get_issue",
+      "description": "Retrieve detailed information about an issue by ID, including attachments and git branch name",
+      "input": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The issue ID"
+          }
+        },
+        "required": ["id"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "get-issue",
+      "hash": "sha256:2ca17ad0a8c8187f32ad699fb86b67d7780241da5f0b370678be1bd20a07cacc"
+    },
+    {
+      "name": "list_issues",
+      "description": "List issues in the user's Linear workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "An optional search query"
+          },
+          "team": {
+            "type": "string",
+            "description": "The team name or ID"
+          },
+          "state": {
+            "type": "string",
+            "description": "The state name or ID"
+          },
+          "assignee": {
+            "type": "string",
+            "description": "The user ID, name, email, or \"me\""
+          },
+          "limit": {
+            "type": "number",
+            "description": "Most results in one page, up to 250."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "The cursor of the next page."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "list-issues",
+      "hash": "sha256:175c85e8d05038abfe3718bdfd150d70964a8596c27579941c4219c99c5fa0ea"
+    },
+    {
+      "name": "list_teams",
+      "description": "List teams in the user's Linear workspace",
+      "input": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "An optional search query"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Most results in one page, up to 250."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "The cursor of the next page."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "list-teams",
+      "hash": "sha256:2c96203868e490882252cbba8a08c3e6992a50b8aa02ea0c17a9640accf172a6"
+    },
+    {
+      "name": "update_issue",
+      "description": "Update an existing Linear issue",
+      "input": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The issue ID"
+          },
+          "state": {
+            "type": "string",
+            "description": "The issue state type, name, or ID"
+          }
+        },
+        "required": ["id", "state"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "update-issue",
+      "hash": "sha256:163fe242220ef63ce47a5219778431b51d983f734c34d57d5974605978ac854f"
+    }
+  ]
+}

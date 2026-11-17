@@ -11,7 +11,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SKIP = /(^|\/)(node_modules|dist)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|^(\.paqad|\.claude|\.codex|\.idea)\//;
-const ALLOWED = new Set(['modernc.org/sqlite', 'github.com/jackc/pgx/v5']);
+const ALLOWED = new Set(['modernc.org/sqlite', 'github.com/jackc/pgx/v5', 'github.com/go-sql-driver/mysql']);
 const SINGLE = /^\s*require\s+(\S+)\s+\S+/;
 const OPEN = /^\s*require\s*\(\s*$/;
 const ENTRY = /^\s*(\S+)\s+\S+/;
@@ -30,7 +30,7 @@ for (const file of files) {
     findings.push({
       file,
       line: i + 1,
-      message: `${file} requires ${module} directly. Fix: remove it; the runtime allows only modernc.org/sqlite and github.com/jackc/pgx/v5 beside the standard library.`,
+      message: `${file} requires ${module} directly. Fix: remove it; the runtime allows only modernc.org/sqlite, github.com/jackc/pgx/v5 and github.com/go-sql-driver/mysql beside the standard library.`,
       severity: 'high',
     });
   });

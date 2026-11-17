@@ -24,6 +24,7 @@ func databaseTable(host string) *connections.Table {
 		dbConn:  {Driver: dbDriver, Hosts: []string{host}, Postgres: &connections.Postgres{Host: host, Port: 6432}},
 		"store": {Driver: dbDriver},
 		"shop":  {Driver: "http", Hosts: []string{"localhost"}},
+		"sales": {Driver: "mysql", Hosts: []string{host}, MySQL: &connections.MySQL{Host: host, Port: 3306}},
 	}}
 }
 
@@ -95,9 +96,14 @@ func TestAC50AnUndeclaredPortHostOrConnectionIsRefusedBeforeAnyDial(t *testing.T
 }
 
 func TestAC50AnyOtherConnectionNamingLoopbackIsStillRefused(t *testing.T) {
+	loopbackRefused(t, databaseTable(dbHost))
+}
+
+func loopbackRefused(t *testing.T, table *connections.Table) {
+	t.Helper()
 	dialer := &pipeDial{}
 	fence := connections.Fence{Resolver: vendortest.NewResolver().Answer("localhost", "127.0.0.1"), Dial: dialer.dial}
-	client := &http.Client{Transport: databaseTable(dbHost).Network("shop", fence, 0)}
+	client := &http.Client{Transport: table.Network("shop", fence, 0)}
 	request, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, "https://localhost/orders", nil)
 	response, err := client.Do(request)
 	if err == nil {
@@ -125,4 +131,25 @@ func TestAC49TheGuardLoadsAStorePostgresConnectionBesideOneWithStatements(t *tes
 	if table.Connections["store"].Postgres != nil || table.Connections[dbConn].Postgres.Port != 6432 {
 		t.Fatalf("the store connection stays a store and the statements one names its database, got %+v", table)
 	}
+}
+
+func TestAC39AMySQLConnectionReachesItsDeclaredPrivateOrLocalHostAndPortWhileOthersRefuseLoopback(t *testing.T) {
+	table := databaseTable(dbHost)
+	for name, answer := range map[string]string{"private": "10.1.2.3", "this machine": mailLoopback} {
+		dialer := &pipeDial{}
+		fence := connections.Fence{Resolver: vendortest.NewResolver().Answer(dbHost, answer), Dial: dialer.dial}
+		made, err := table.DialDatabase(context.Background(), fence, "sales", dbHost+":3306")
+		if err != nil || !slices.Equal(dialer.dialed, []string{net.JoinHostPort(answer, "3306")}) {
+			t.Fatalf("%s: a mysql connection reaches its declared host and port, got %v %v", name, dialer.dialed, err)
+		}
+		_ = made.Close()
+		if _, err := table.DialDatabase(context.Background(), fence, "sales", dbHost+":3307"); !errors.Is(err,
+			connections.ErrFenced) {
+			t.Fatalf("%s: an undeclared port is refused, got %v", name, err)
+		}
+	}
+	if door := table.DoorOf("sales"); door.Scheme != "mysql" || !slices.Equal(door.Ports, []int{3306}) {
+		t.Fatalf("a mysql connection's door is its one declared port, got %+v", door)
+	}
+	loopbackRefused(t, table)
 }

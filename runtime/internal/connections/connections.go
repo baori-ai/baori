@@ -35,7 +35,12 @@ type Connection struct {
 	Live     *Live             `json:"live,omitempty"`
 	Mail     *Mail             `json:"mail,omitempty"`
 	Postgres *Postgres         `json:"postgres,omitempty"`
+	MySQL    *MySQL            `json:"mysql,omitempty"`
 }
+
+// MySQL is the one database a mysql connection reaches: the host and port its dsn must name. The dsn, with its
+// password, is read through env() only.
+type MySQL = Postgres
 
 // Postgres is the one database a postgres connection with statements reaches: the host and port its url must name.
 // The url, with its password, is read through env() only.
@@ -81,12 +86,17 @@ const (
 	SignInClientCredentials = "client-credentials"
 )
 
-// SignIn is how the guard signs a connector package connection's live calls in: the key as it is, a person's refresh
-// token renewed at the token address, or client credentials asked at the token address. Names and addresses only.
+// SignIn is how the guard signs a connector package connection's live calls in: the key as it is, or with the secret
+// setting as basic auth when Basic is set, or as AWS Signature Version 4 for the service SigV4 names, or in the
+// address when Path is set, a person's refresh token renewed at the token address, or client credentials asked at the
+// token address. Names and addresses only.
 type SignIn struct {
 	Kind      string   `json:"kind"`
 	Header    string   `json:"header,omitempty"`
 	Prefix    string   `json:"prefix,omitempty"`
+	Basic     bool     `json:"basic,omitempty"`
+	Path      bool     `json:"path,omitempty"`
+	SigV4     string   `json:"sigv4,omitempty"`
 	Authorize string   `json:"authorize,omitempty"`
 	Token     string   `json:"token,omitempty"`
 	Scopes    []string `json:"scopes,omitempty"`
@@ -118,6 +128,10 @@ const RevokeClientBasic = "client-basic"
 
 // ScopeComma is the granted scope reading of a vendor that lists the granted scopes comma-separated.
 const ScopeComma = "comma"
+
+// ScopeEntra is the granted scope reading of the Microsoft identity platform: any case, possibly URL-encoded, with or
+// without the resource address, and the OpenID Connect scopes granted with any delegated permission left out.
+const ScopeEntra = "entra"
 
 // Source is the source ability of a connection's package: the read tool listing changes since a resume marker and
 // the read tool reading one document, with the fields each uses.

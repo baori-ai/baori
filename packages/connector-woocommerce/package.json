@@ -1,0 +1,354 @@
+{
+  "name": "@baori/connector-woocommerce",
+  "version": "0.1.0",
+  "description": "The WooCommerce connector for Baori: its order, customer and product tools over the store's REST API v3, its key, its permissions, its signed events and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "events.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "woocommerce",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "webhook": {
+      "signing": "hmac-sha256",
+      "secret": "WOOCOMMERCE_WEBHOOK_SECRET",
+      "signatureHeader": "X-WC-Webhook-Signature",
+      "encoding": "base64",
+      "algorithm": "sha256",
+      "timestamp": false,
+      "deliveryId": {
+        "header": "X-WC-Webhook-Delivery-ID"
+      },
+      "events": {
+        "type": {
+          "header": "X-WC-Webhook-Topic"
+        },
+        "id": {
+          "header": "X-WC-Webhook-Delivery-ID"
+        },
+        "emits": {
+          "order.created": {
+            "type": "object",
+            "description": "An order was created.",
+            "required": [
+              "id",
+              "status",
+              "date_modified"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "number": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "date_created": {
+                "type": "string"
+              },
+              "date_modified": {
+                "type": "string"
+              },
+              "date_modified_gmt": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              }
+            }
+          },
+          "order.updated": {
+            "type": "object",
+            "description": "An order was changed.",
+            "required": [
+              "id",
+              "status",
+              "date_modified"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "number": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "date_created": {
+                "type": "string"
+              },
+              "date_modified": {
+                "type": "string"
+              },
+              "date_modified_gmt": {
+                "type": "string"
+              },
+              "customer_id": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              }
+            }
+          },
+          "customer.created": {
+            "type": "object",
+            "description": "A customer was created.",
+            "required": [
+              "id",
+              "date_created"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "email": {
+                "type": "string"
+              },
+              "date_created": {
+                "type": "string"
+              },
+              "date_modified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "WOOCOMMERCE_CONSUMER_KEY",
+      "WOOCOMMERCE_CONSUMER_SECRET",
+      "WOOCOMMERCE_WEBHOOK_SECRET"
+    ],
+    "hosts": [],
+    "siteHost": ".",
+    "scopes": [
+      "read",
+      "write"
+    ],
+    "version": "wc/v3",
+    "encoding": "json",
+    "signIn": {
+      "kind": "key",
+      "basic": true
+    },
+    "tools": {
+      "get-order": {
+        "operation": "getOrder",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "address_1": "personal",
+          "address_2": "personal",
+          "billing": "personal",
+          "city": "personal",
+          "company": "personal",
+          "country": "personal",
+          "currency": "internal",
+          "customer_id": "internal",
+          "customer_note": "personal",
+          "date_completed": "internal",
+          "date_created": "internal",
+          "date_created_gmt": "internal",
+          "date_modified": "internal",
+          "date_modified_gmt": "internal",
+          "date_paid": "internal",
+          "discount_total": "internal",
+          "email": "personal",
+          "first_name": "personal",
+          "id": "internal",
+          "last_name": "personal",
+          "line_items": "internal",
+          "name": "internal",
+          "number": "internal",
+          "parent_id": "internal",
+          "payment_method_title": "internal",
+          "phone": "personal",
+          "postcode": "personal",
+          "price": "internal",
+          "product_id": "internal",
+          "quantity": "internal",
+          "shipping": "personal",
+          "shipping_total": "internal",
+          "sku": "internal",
+          "state": "personal",
+          "status": "internal",
+          "total": "internal",
+          "total_tax": "internal",
+          "variation_id": "internal"
+        }
+      },
+      "search-orders": {
+        "operation": "searchOrders",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "address_1": "personal",
+          "address_2": "personal",
+          "after": "internal",
+          "before": "internal",
+          "billing": "personal",
+          "city": "personal",
+          "company": "personal",
+          "country": "personal",
+          "currency": "internal",
+          "customer": "internal",
+          "customer_id": "internal",
+          "customer_note": "personal",
+          "date_completed": "internal",
+          "date_created": "internal",
+          "date_created_gmt": "internal",
+          "date_modified": "internal",
+          "date_modified_gmt": "internal",
+          "date_paid": "internal",
+          "discount_total": "internal",
+          "email": "personal",
+          "first_name": "personal",
+          "id": "internal",
+          "last_name": "personal",
+          "line_items": "internal",
+          "name": "internal",
+          "number": "internal",
+          "page": "internal",
+          "parent_id": "internal",
+          "payment_method_title": "internal",
+          "per_page": "internal",
+          "phone": "personal",
+          "postcode": "personal",
+          "price": "internal",
+          "product_id": "internal",
+          "quantity": "internal",
+          "search": "personal",
+          "shipping": "personal",
+          "shipping_total": "internal",
+          "sku": "internal",
+          "state": "personal",
+          "status": "internal",
+          "total": "internal",
+          "total_tax": "internal",
+          "variation_id": "internal"
+        }
+      },
+      "get-customer": {
+        "operation": "getCustomer",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "address_1": "personal",
+          "address_2": "personal",
+          "billing": "personal",
+          "city": "personal",
+          "company": "personal",
+          "country": "personal",
+          "date_created": "internal",
+          "date_modified": "internal",
+          "email": "personal",
+          "first_name": "personal",
+          "id": "internal",
+          "is_paying_customer": "internal",
+          "last_name": "personal",
+          "phone": "personal",
+          "postcode": "personal",
+          "role": "internal",
+          "shipping": "personal",
+          "state": "personal",
+          "username": "personal"
+        }
+      },
+      "get-product": {
+        "operation": "getProduct",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "categories": "public",
+          "date_modified": "public",
+          "id": "internal",
+          "name": "public",
+          "permalink": "public",
+          "price": "public",
+          "regular_price": "public",
+          "sale_price": "public",
+          "short_description": "public",
+          "sku": "public",
+          "slug": "public",
+          "status": "public",
+          "stock_quantity": "public",
+          "stock_status": "public",
+          "type": "public"
+        }
+      },
+      "add-order-note": {
+        "operation": "addOrderNote",
+        "access": "write",
+        "scopes": [
+          "write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "author": "personal",
+          "customer_note": "internal",
+          "date_created": "internal",
+          "date_created_gmt": "internal",
+          "id": "internal",
+          "note": "personal"
+        }
+      }
+    }
+  }
+}

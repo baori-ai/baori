@@ -44,6 +44,7 @@ type Server struct {
 	dialed   []string
 	executed int
 	keys     map[string]replay
+	verify   func(Seen) error
 }
 
 // New starts a fixture vendor whose certificate is valid for each host named.
@@ -93,6 +94,14 @@ func (s *Server) Script(answers ...Answer) {
 	s.script = append([]Answer(nil), answers...)
 }
 
+// Verify makes the fixture check every later request with the check given, such as a SigV4's Verify, and answer
+// one that fails 403 without carrying anything out.
+func (s *Server) Verify(check func(Seen) error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.verify = check
+}
+
 // Seen gives every request received so far.
 func (s *Server) Seen() []Seen {
 	s.mu.Lock()
@@ -124,6 +133,9 @@ func (s *Server) next(seen Seen) Answer {
 	defer s.mu.Unlock()
 	at := len(s.seen)
 	s.seen = append(s.seen, seen)
+	if s.verify != nil && s.verify(seen) != nil {
+		return forbidden()
+	}
 	if len(s.script) == 0 {
 		return Answer{Status: http.StatusOK, Body: "{}", Execute: true}
 	}

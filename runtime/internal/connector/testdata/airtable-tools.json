@@ -1,0 +1,653 @@
+{
+  "format": 1,
+  "tools": {
+    "airtable/create-records": {
+      "connection": "airtable",
+      "source": "package",
+      "access": "write",
+      "description": "Create up to 10 records in one table.",
+      "input": {
+        "type": "object",
+        "required": ["baseId", "tableIdOrName", "records"],
+        "additionalProperties": false,
+        "properties": {
+          "baseId": {
+            "type": "string",
+            "pattern": "^app[A-Za-z0-9]{14}$",
+            "examples": ["appFixture0000001"],
+            "dataClass": "internal"
+          },
+          "tableIdOrName": {
+            "type": "string",
+            "pattern": "^(?:tbl[A-Za-z0-9]{14}|[A-Za-z0-9][A-Za-z0-9 _().&'-]{0,99})$",
+            "examples": ["tblFixture0000001", "Tasks"],
+            "dataClass": "internal"
+          },
+          "records": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["fields"],
+              "properties": {
+                "fields": {
+                  "type": "object",
+                  "description": "The record's cell values, keyed by field name. Untrusted text.",
+                  "additionalProperties": true,
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          },
+          "typecast": {
+            "type": "boolean",
+            "description": "True to let Airtable convert text to each field's type, best effort. Left out, false.",
+            "dataClass": "public"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["records"],
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "createdTime", "fields"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "createdTime": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "fields": {
+                  "type": "object",
+                  "description": "The record's cell values, keyed by field name. Untrusted text.",
+                  "additionalProperties": true,
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/v0/{baseId}/{tableIdOrName}",
+      "hash": "sha256:99677d7c7b0b4313758f85abc09cfd82e254e5bb7d4fbcefaff13d3f6ad4f715",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "in": {
+          "baseId": "path",
+          "tableIdOrName": "path"
+        }
+      }
+    },
+    "airtable/get-base-schema": {
+      "connection": "airtable",
+      "source": "package",
+      "access": "read",
+      "description": "Read the tables of one base, with their fields and views.",
+      "input": {
+        "type": "object",
+        "required": ["baseId"],
+        "additionalProperties": false,
+        "properties": {
+          "baseId": {
+            "type": "string",
+            "pattern": "^app[A-Za-z0-9]{14}$",
+            "examples": ["appFixture0000001"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["tables"],
+        "properties": {
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "name": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "primaryFieldId": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "description": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "dataClass": "internal"
+                      },
+                      "name": {
+                        "type": "string",
+                        "dataClass": "internal"
+                      },
+                      "type": {
+                        "type": "string",
+                        "dataClass": "internal"
+                      },
+                      "description": {
+                        "type": "string",
+                        "dataClass": "internal"
+                      },
+                      "options": {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "dataClass": "internal"
+                      }
+                    }
+                  },
+                  "dataClass": "internal"
+                },
+                "views": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "dataClass": "internal"
+                      },
+                      "name": {
+                        "type": "string",
+                        "dataClass": "internal"
+                      },
+                      "type": {
+                        "type": "string",
+                        "dataClass": "internal"
+                      }
+                    }
+                  },
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/v0/meta/bases/{baseId}/tables",
+      "hash": "sha256:650ba163979b4f3628339df445dcae6b612b4990d7834bd3b1c7620d17f0e2fe",
+      "request": {
+        "body": "none",
+        "in": {
+          "baseId": "path"
+        }
+      }
+    },
+    "airtable/get-record": {
+      "connection": "airtable",
+      "source": "package",
+      "access": "read",
+      "description": "Read one record by its id.",
+      "input": {
+        "type": "object",
+        "required": ["baseId", "tableIdOrName", "recordId"],
+        "additionalProperties": false,
+        "properties": {
+          "baseId": {
+            "type": "string",
+            "pattern": "^app[A-Za-z0-9]{14}$",
+            "examples": ["appFixture0000001"],
+            "dataClass": "internal"
+          },
+          "tableIdOrName": {
+            "type": "string",
+            "pattern": "^(?:tbl[A-Za-z0-9]{14}|[A-Za-z0-9][A-Za-z0-9 _().&'-]{0,99})$",
+            "examples": ["tblFixture0000001", "Tasks"],
+            "dataClass": "internal"
+          },
+          "recordId": {
+            "type": "string",
+            "pattern": "^rec[A-Za-z0-9]{14}$",
+            "examples": ["recFixture0000001"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["id", "createdTime", "fields"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "createdTime": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "fields": {
+            "type": "object",
+            "description": "The record's cell values, keyed by field name. Untrusted text.",
+            "additionalProperties": true,
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/v0/{baseId}/{tableIdOrName}/{recordId}",
+      "hash": "sha256:0ade45e33151d32d82fc47c63567b91c511cb2238eecf82501f3546ec5233242",
+      "request": {
+        "body": "none",
+        "in": {
+          "baseId": "path",
+          "tableIdOrName": "path",
+          "recordId": "path"
+        }
+      }
+    },
+    "airtable/list-bases": {
+      "connection": "airtable",
+      "source": "package",
+      "access": "read",
+      "description": "List the bases the token may reach, a page at a time.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "offset": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["bases"],
+        "properties": {
+          "bases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "name": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "permissionLevel": {
+                  "type": "string",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          },
+          "offset": {
+            "type": "string",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/v0/meta/bases",
+      "hash": "sha256:c0739e30022cd30e6337b182ad11b3b9d0ac1d1cd736dba0b8ab58e6780e5ea9",
+      "request": {
+        "body": "none",
+        "in": {
+          "offset": "query"
+        }
+      }
+    },
+    "airtable/list-records": {
+      "connection": "airtable",
+      "source": "package",
+      "access": "read",
+      "description": "List the records of one table, a page at a time, optionally only those a formula keeps or those in a view.",
+      "input": {
+        "type": "object",
+        "required": ["baseId", "tableIdOrName"],
+        "additionalProperties": false,
+        "properties": {
+          "baseId": {
+            "type": "string",
+            "pattern": "^app[A-Za-z0-9]{14}$",
+            "examples": ["appFixture0000001"],
+            "dataClass": "internal"
+          },
+          "tableIdOrName": {
+            "type": "string",
+            "pattern": "^(?:tbl[A-Za-z0-9]{14}|[A-Za-z0-9][A-Za-z0-9 _().&'-]{0,99})$",
+            "examples": ["tblFixture0000001", "Tasks"],
+            "dataClass": "internal"
+          },
+          "filterByFormula": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "examples": ["{Status} = 'Todo'"],
+            "dataClass": "personal"
+          },
+          "view": {
+            "type": "string",
+            "pattern": "^(?:viw[A-Za-z0-9]{14}|[A-Za-z0-9][A-Za-z0-9 _().&'-]{0,99})$",
+            "dataClass": "internal"
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "dataClass": "public"
+          },
+          "maxRecords": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "dataClass": "public"
+          },
+          "offset": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["records"],
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "createdTime", "fields"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "createdTime": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "fields": {
+                  "type": "object",
+                  "description": "The record's cell values, keyed by field name. Untrusted text.",
+                  "additionalProperties": true,
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          },
+          "offset": {
+            "type": "string",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/v0/{baseId}/{tableIdOrName}",
+      "hash": "sha256:3e08d071de9c7a7e75cd34d1203c2ca35eb9bf1badda58171e840a8447c08d64",
+      "request": {
+        "body": "none",
+        "in": {
+          "baseId": "path",
+          "tableIdOrName": "path",
+          "filterByFormula": "query",
+          "view": "query",
+          "pageSize": "query",
+          "maxRecords": "query",
+          "offset": "query"
+        }
+      }
+    },
+    "airtable/list-webhook-payloads": {
+      "connection": "airtable",
+      "source": "package",
+      "access": "read",
+      "description": "Read what changed since a cursor, after a ping names the base and the webhook. Keep the cursor it answers for the next ping.",
+      "input": {
+        "type": "object",
+        "required": ["baseId", "webhookId"],
+        "additionalProperties": false,
+        "properties": {
+          "baseId": {
+            "type": "string",
+            "pattern": "^app[A-Za-z0-9]{14}$",
+            "examples": ["appFixture0000001"],
+            "dataClass": "internal"
+          },
+          "webhookId": {
+            "type": "string",
+            "pattern": "^ach[A-Za-z0-9]{14}$",
+            "examples": ["achFixture0000001"],
+            "dataClass": "internal"
+          },
+          "cursor": {
+            "type": "integer",
+            "minimum": 1,
+            "dataClass": "internal"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "dataClass": "public"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["cursor", "mightHaveMore", "payloads"],
+        "properties": {
+          "cursor": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "mightHaveMore": {
+            "type": "boolean",
+            "dataClass": "public"
+          },
+          "payloads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "timestamp": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "baseTransactionNumber": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "payloadFormat": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "actionMetadata": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "sourceMetadata": {
+                      "type": "object",
+                      "properties": {
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "dataClass": "internal"
+                            },
+                            "email": {
+                              "type": "string",
+                              "dataClass": "personal"
+                            },
+                            "name": {
+                              "type": "string",
+                              "dataClass": "personal"
+                            },
+                            "permissionLevel": {
+                              "type": "string",
+                              "dataClass": "internal"
+                            }
+                          },
+                          "dataClass": "personal"
+                        }
+                      },
+                      "dataClass": "personal"
+                    }
+                  },
+                  "dataClass": "personal"
+                },
+                "changedTablesById": {
+                  "type": "object",
+                  "description": "What changed in each table, keyed by table id. Cell values are untrusted text.",
+                  "additionalProperties": true,
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/v0/bases/{baseId}/webhooks/{webhookId}/payloads",
+      "hash": "sha256:0f4d0e6207b2bb3d6675a738d7c1f1473d9e64d4e692292bcb635d6a0d05d8e6",
+      "request": {
+        "body": "none",
+        "in": {
+          "baseId": "path",
+          "webhookId": "path",
+          "cursor": "query",
+          "limit": "query"
+        }
+      }
+    },
+    "airtable/update-records": {
+      "connection": "airtable",
+      "source": "package",
+      "access": "write",
+      "description": "Change cells of up to 10 existing records in one table; cells not named are left as they are, and no record is created.",
+      "input": {
+        "type": "object",
+        "required": ["baseId", "tableIdOrName", "records"],
+        "additionalProperties": false,
+        "properties": {
+          "baseId": {
+            "type": "string",
+            "pattern": "^app[A-Za-z0-9]{14}$",
+            "examples": ["appFixture0000001"],
+            "dataClass": "internal"
+          },
+          "tableIdOrName": {
+            "type": "string",
+            "pattern": "^(?:tbl[A-Za-z0-9]{14}|[A-Za-z0-9][A-Za-z0-9 _().&'-]{0,99})$",
+            "examples": ["tblFixture0000001", "Tasks"],
+            "dataClass": "internal"
+          },
+          "records": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "fields"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^rec[A-Za-z0-9]{14}$",
+                  "description": "The id of the record to change.",
+                  "examples": ["recFixture0000001"],
+                  "dataClass": "internal"
+                },
+                "fields": {
+                  "type": "object",
+                  "description": "Only the cells to change; every other cell is left as it is.",
+                  "additionalProperties": true,
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          },
+          "typecast": {
+            "type": "boolean",
+            "description": "True to let Airtable convert text to each field's type, best effort. Left out, false.",
+            "dataClass": "public"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["records"],
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "createdTime", "fields"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "createdTime": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "fields": {
+                  "type": "object",
+                  "description": "The record's cell values, keyed by field name. Untrusted text.",
+                  "additionalProperties": true,
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "PATCH",
+      "path": "/v0/{baseId}/{tableIdOrName}",
+      "hash": "sha256:67d7490247a785e8396660d041cef7b02299e71a00a60628dca51dcbc863977c",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "in": {
+          "baseId": "path",
+          "tableIdOrName": "path"
+        }
+      }
+    }
+  }
+}

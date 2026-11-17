@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,12 +20,19 @@ import (
 // ErrSignIn marks a connection whose sign-in the far side refused or that expired: the source stops, named.
 var ErrSignIn = errors.New("the sign-in was refused or has expired")
 
+// headerAuthorization is the header a key or token is sent in when the package names no other.
+const headerAuthorization = "Authorization"
+
 // renewBefore is how long before its expiry a short-lived token is renewed.
 const renewBefore = time.Minute
+
+// pathKey is what a key sent in the address may hold.
+var pathKey = regexp.MustCompile(`^[A-Za-z0-9:_-]+$`)
 
 // The settings a sign-in reads, as the build names them.
 const (
 	settingKey          = "key"
+	settingSecret       = "secret"
 	settingClientID     = "clientId"
 	settingClientSecret = "clientSecret"
 	settingTenant       = "tenant"
@@ -82,6 +90,7 @@ func NewSignIn(source Source, name string, doer Doer, now func() time.Time) (*Si
 			settings[setting] = text
 		}
 	}
+	placedSecrets(name, declared, settings, secrets)
 	if now == nil {
 		now = time.Now
 	}
@@ -89,6 +98,16 @@ func NewSignIn(source Source, name string, doer Doer, now func() time.Time) (*Si
 		connection: name, declared: declared, settings: settings, doer: doer, now: now,
 		secrets: secrets, tokens: source.Tokens,
 	}, nil
+}
+
+// placedSecrets adds the forms a key takes where it is placed: the basic auth pair, or the key escaped in an address.
+func placedSecrets(name string, declared connections.SignIn, settings map[string]string, secrets Secrets) {
+	if declared.Kind == connections.SignInKey && declared.Basic {
+		secrets[name+" basic auth"] = basicAuth(settings)
+	}
+	if declared.Kind == connections.SignInKey && declared.Path {
+		secrets[name+" key in the address"] = strings.ReplaceAll(settings[settingKey], ":", "%3A")
+	}
 }
 
 // Secrets is every value the sign-in read or minted, so no sentence, event or log holds one.
@@ -105,9 +124,15 @@ func (s *SignIn) Secrets() Secrets {
 	return held
 }
 
-// Sign puts a call's credential where the connection declares it: the key or a minted token in its header, or a
-// person's token, chosen by the run's tenant and actor on the context, in its header or its query parameter.
+// Sign puts a call's credential where the connection declares it: the key or a minted token in its header, an AWS
+// signature, or a person's token, chosen by the run's tenant and actor, in its header or its query parameter.
 func (s *SignIn) Sign(request *http.Request) error {
+	if s.declared.Kind == connections.SignInKey && s.declared.Path {
+		return s.inPath(request)
+	}
+	if s.declared.SigV4 != "" {
+		return s.sigV4(request)
+	}
 	if s.declared.Kind != connections.SignInPerson {
 		header, value, err := s.Header(request.Context())
 		request.Header.Set(header, value)
@@ -129,7 +154,7 @@ func (s *SignIn) Sign(request *http.Request) error {
 		request.URL.RawQuery = query.Encode()
 		return nil
 	}
-	request.Header.Set("Authorization", "Bearer "+token)
+	request.Header.Set(headerAuthorization, "Bearer "+token)
 	return nil
 }
 
@@ -146,7 +171,7 @@ func (s *SignIn) person() bool {
 // Renew asks custody once for a new token after the far side refused the one a person's call carried, under the
 // context of the call, not that of the attempt that was refused.
 func (s *SignIn) Renew(ctx context.Context, request *http.Request) error {
-	used := strings.TrimPrefix(request.Header.Get("Authorization"), "Bearer ")
+	used := strings.TrimPrefix(request.Header.Get(headerAuthorization), "Bearer ")
 	if s.declared.Query != "" {
 		used = request.URL.Query().Get(s.declared.Query)
 	}
@@ -180,10 +205,13 @@ func (r *refusal) Unwrap() []error {
 
 // Header gives the header name and value that sign one call in.
 func (s *SignIn) Header(ctx context.Context) (string, string, error) {
+	if s.declared.Kind == connections.SignInKey && s.declared.Basic {
+		return headerAuthorization, "Basic " + basicAuth(s.settings), nil
+	}
 	if s.declared.Kind == connections.SignInKey {
 		header, prefix := s.declared.Header, s.declared.Prefix
 		if header == "" {
-			header, prefix = "Authorization", "Bearer"
+			header, prefix = headerAuthorization, "Bearer"
 		}
 		value := s.settings[settingKey]
 		if prefix != "" {
@@ -195,7 +223,22 @@ func (s *SignIn) Header(ctx context.Context) (string, string, error) {
 	if err != nil {
 		return "", "", err
 	}
-	return "Authorization", "Bearer " + token, nil
+	return headerAuthorization, "Bearer " + token, nil
+}
+
+// inPath puts the prefix and the key as the call's first path segment; a key that could move the call is refused.
+func (s *SignIn) inPath(request *http.Request) error {
+	key := s.settings[settingKey]
+	if !pathKey.MatchString(key) {
+		return fmt.Errorf("%w: connection %s has a key that cannot go in the address. Check that it is the "+
+			"whole key, with no space, slash or other mark", ErrSignIn, s.connection)
+	}
+	segment := "/" + s.declared.Prefix + key
+	request.URL.Path = segment + request.URL.Path
+	if request.URL.RawPath != "" {
+		request.URL.RawPath = segment + request.URL.RawPath
+	}
+	return nil
 }
 
 func (s *SignIn) fresh(ctx context.Context) (string, error) {

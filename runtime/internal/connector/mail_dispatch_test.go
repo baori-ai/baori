@@ -98,3 +98,22 @@ func TestAC32AMailOrStatementAnswerThatDoesNotMatchItsDeclaredOutputIsRefusedAsU
 		}
 	}
 }
+
+func TestAC39AStatementOfAMySQLConnectionIsCalledByTheMySQLSeamAndListedLive(t *testing.T) {
+	held := &statementSeam{}
+	live := &connector.Live{Mail: &mailer{}, MySQL: held}
+	tool := connections.Tool{
+		Connection: "sales", Source: connections.SourcePackage, Hash: "sha256:sales",
+		Statement: &connections.Statement{Dialect: "mysql", SQL: "SELECT 2"}, Output: anyObject(),
+	}
+	if _, err := live.Call(context.Background(), tool, map[string]any{}); err != nil || held.ran != 1 {
+		t.Fatalf("the mysql seam ran the call, got %v", err)
+	}
+	table := &connections.Table{Connections: map[string]connections.Connection{
+		"sales": {Driver: "mysql", Hosts: []string{dbAddress}, MySQL: &connections.MySQL{Host: dbAddress, Port: 3306}},
+	}}
+	lines := connector.Callable(table, &connections.Tools{Tools: map[string]connections.Tool{"sales/find": tool}})
+	if len(lines) != 1 || !lines[0].Live || lines[0].Hosts[0] != dbAddress {
+		t.Fatalf("doctor lists the mysql statement live with its host, got %+v", lines)
+	}
+}

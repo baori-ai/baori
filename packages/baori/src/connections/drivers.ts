@@ -74,6 +74,14 @@ const builtIn: readonly Driver[] = [
     secret: (setting) => setting === 'url',
     fake: 'optional',
   },
+  {
+    name: 'mysql',
+    accepts: ['dsn', 'host', 'port', 'statements'],
+    needs: ['dsn'],
+    hosts: false,
+    secret: (setting) => setting === 'dsn',
+    fake: 'optional',
+  },
 ]
 
 const builtInNames = builtIn.map((driver) => driver.name).sort()

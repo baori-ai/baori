@@ -1,0 +1,63 @@
+{
+  "driver": "crm",
+  "kind": "connector",
+  "env": ["CRM_TOKEN", "CRM_WEBHOOK_PUBLIC_KEY"],
+  "hosts": ["api.crm.example"],
+  "scopes": ["contacts.readonly"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "version": "2021-07-28",
+  "suite": 3,
+  "baori": ">=0.1.0",
+  "signIn": {
+    "kind": "key"
+  },
+  "headers": {
+    "Version": "2021-07-28"
+  },
+  "webhook": {
+    "signing": "ed25519",
+    "secret": "CRM_WEBHOOK_PUBLIC_KEY",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg=\n-----END PUBLIC KEY-----\n",
+    "deliveryId": {
+      "field": "webhookId"
+    },
+    "account": "locationId",
+    "events": {
+      "type": {
+        "field": "type"
+      },
+      "id": {
+        "field": "webhookId"
+      },
+      "emits": {
+        "ContactCreate": {
+          "type": "object",
+          "required": ["type", "locationId", "id"],
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "locationId": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "tools": {
+    "get-contact": {
+      "operation": "get-contact",
+      "access": "read",
+      "scopes": ["contacts.readonly"],
+      "fields": {
+        "contactId": "internal",
+        "email": "personal"
+      }
+    }
+  }
+}

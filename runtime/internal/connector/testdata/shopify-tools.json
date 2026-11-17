@@ -1,0 +1,957 @@
+{
+  "format": 1,
+  "tools": {
+    "shopify/add-order-tags": {
+      "connection": "shopify",
+      "source": "package",
+      "access": "write",
+      "description": "Add tags to one order. Existing tags stay; only an order id is taken.",
+      "input": {
+        "type": "object",
+        "required": ["variables"],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "const": "mutation AddOrderTags($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { field message } } }",
+            "description": "The fixed GraphQL document of this tool. The guard fills it; no other document is sent.",
+            "dataClass": "internal"
+          },
+          "variables": {
+            "type": "object",
+            "required": ["id", "tags"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^gid://shopify/Order/[0-9]{1,20}$",
+                "examples": ["gid://shopify/Order/5101"],
+                "dataClass": "internal"
+              },
+              "tags": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "pattern": "^[^,]+$"
+                },
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "tagsAdd": {
+                "type": ["object", "null"],
+                "properties": {
+                  "node": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "dataClass": "internal"
+                      }
+                    },
+                    "dataClass": "internal"
+                  },
+                  "userErrors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": ["array", "null"],
+                          "items": {
+                            "type": "string"
+                          },
+                          "dataClass": "internal"
+                        },
+                        "message": {
+                          "type": "string",
+                          "dataClass": "internal"
+                        }
+                      }
+                    },
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "extensions": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          },
+          "extensions": {
+            "type": "object",
+            "properties": {
+              "cost": {
+                "type": "object",
+                "properties": {
+                  "requestedQueryCost": {
+                    "type": "number",
+                    "dataClass": "internal"
+                  },
+                  "actualQueryCost": {
+                    "type": ["number", "null"],
+                    "dataClass": "internal"
+                  },
+                  "throttleStatus": {
+                    "type": "object",
+                    "properties": {
+                      "maximumAvailable": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      },
+                      "currentlyAvailable": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      },
+                      "restoreRate": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      }
+                    },
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/graphql.json#add-order-tags",
+      "hash": "sha256:f33ccc39c4ba31092d50084a47cbe679110fb14fc20b9affc4411764f5b5ec2c",
+      "request": {
+        "body": "flat",
+        "encoding": "json"
+      }
+    },
+    "shopify/get-customer": {
+      "connection": "shopify",
+      "source": "package",
+      "access": "read",
+      "description": "Read one customer by its global id, with their name, email, phone, order count and amount spent.",
+      "input": {
+        "type": "object",
+        "required": ["variables"],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "const": "query GetCustomer($id: ID!) { customer(id: $id) { id displayName firstName lastName defaultEmailAddress { emailAddress } defaultPhoneNumber { phoneNumber } numberOfOrders amountSpent { amount currencyCode } tags note createdAt updatedAt } }",
+            "description": "The fixed GraphQL document of this tool. The guard fills it; no other document is sent.",
+            "dataClass": "internal"
+          },
+          "variables": {
+            "type": "object",
+            "required": ["id"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^gid://shopify/Customer/[0-9]{1,20}$",
+                "examples": ["gid://shopify/Customer/7201"],
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "customer": {
+                "type": ["object", "null"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  },
+                  "firstName": {
+                    "type": ["string", "null"],
+                    "dataClass": "personal"
+                  },
+                  "lastName": {
+                    "type": ["string", "null"],
+                    "dataClass": "personal"
+                  },
+                  "defaultEmailAddress": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "emailAddress": {
+                        "type": "string",
+                        "dataClass": "personal"
+                      }
+                    },
+                    "dataClass": "personal"
+                  },
+                  "defaultPhoneNumber": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "phoneNumber": {
+                        "type": "string",
+                        "dataClass": "personal"
+                      }
+                    },
+                    "dataClass": "personal"
+                  },
+                  "numberOfOrders": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "amountSpent": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "string",
+                        "dataClass": "internal"
+                      },
+                      "currencyCode": {
+                        "type": "string",
+                        "dataClass": "internal"
+                      }
+                    },
+                    "dataClass": "internal"
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "dataClass": "personal"
+                  },
+                  "note": {
+                    "type": ["string", "null"],
+                    "dataClass": "personal"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "extensions": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          },
+          "extensions": {
+            "type": "object",
+            "properties": {
+              "cost": {
+                "type": "object",
+                "properties": {
+                  "requestedQueryCost": {
+                    "type": "number",
+                    "dataClass": "internal"
+                  },
+                  "actualQueryCost": {
+                    "type": ["number", "null"],
+                    "dataClass": "internal"
+                  },
+                  "throttleStatus": {
+                    "type": "object",
+                    "properties": {
+                      "maximumAvailable": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      },
+                      "currentlyAvailable": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      },
+                      "restoreRate": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      }
+                    },
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/graphql.json#get-customer",
+      "hash": "sha256:a5579a7da42ecab1dc57e5861d1b09a07f8fdff422e5a88961ffe560ac4e5d5f",
+      "request": {
+        "body": "flat",
+        "encoding": "json"
+      }
+    },
+    "shopify/get-order": {
+      "connection": "shopify",
+      "source": "package",
+      "access": "read",
+      "description": "Read one order by its global id, with its status, total, note, tags and first fifty line items.",
+      "input": {
+        "type": "object",
+        "required": ["variables"],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "const": "query GetOrder($id: ID!) { order(id: $id) { id name createdAt updatedAt cancelledAt displayFinancialStatus displayFulfillmentStatus note tags totalPriceSet { shopMoney { amount currencyCode } } lineItems(first: 50) { nodes { title quantity sku } } } }",
+            "description": "The fixed GraphQL document of this tool. The guard fills it; no other document is sent.",
+            "dataClass": "internal"
+          },
+          "variables": {
+            "type": "object",
+            "required": ["id"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^gid://shopify/Order/[0-9]{1,20}$",
+                "examples": ["gid://shopify/Order/5101"],
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "order": {
+                "type": ["object", "null"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "name": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "cancelledAt": {
+                    "type": ["string", "null"],
+                    "dataClass": "internal"
+                  },
+                  "displayFinancialStatus": {
+                    "type": ["string", "null"],
+                    "dataClass": "internal"
+                  },
+                  "displayFulfillmentStatus": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "note": {
+                    "type": ["string", "null"],
+                    "dataClass": "personal"
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "dataClass": "personal"
+                  },
+                  "totalPriceSet": {
+                    "type": "object",
+                    "properties": {
+                      "shopMoney": {
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "string",
+                            "dataClass": "internal"
+                          },
+                          "currencyCode": {
+                            "type": "string",
+                            "dataClass": "internal"
+                          }
+                        },
+                        "dataClass": "internal"
+                      }
+                    },
+                    "dataClass": "internal"
+                  },
+                  "lineItems": {
+                    "type": "object",
+                    "properties": {
+                      "nodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "dataClass": "personal"
+                            },
+                            "quantity": {
+                              "type": "integer",
+                              "dataClass": "internal"
+                            },
+                            "sku": {
+                              "type": ["string", "null"],
+                              "dataClass": "internal"
+                            }
+                          }
+                        },
+                        "dataClass": "personal"
+                      }
+                    },
+                    "dataClass": "personal"
+                  }
+                },
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "extensions": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          },
+          "extensions": {
+            "type": "object",
+            "properties": {
+              "cost": {
+                "type": "object",
+                "properties": {
+                  "requestedQueryCost": {
+                    "type": "number",
+                    "dataClass": "internal"
+                  },
+                  "actualQueryCost": {
+                    "type": ["number", "null"],
+                    "dataClass": "internal"
+                  },
+                  "throttleStatus": {
+                    "type": "object",
+                    "properties": {
+                      "maximumAvailable": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      },
+                      "currentlyAvailable": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      },
+                      "restoreRate": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      }
+                    },
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/graphql.json#get-order",
+      "hash": "sha256:aa4ac057152f7ee670cca5118e6fc149b3dc8476a894b62eb6a82c073ccde54b",
+      "request": {
+        "body": "flat",
+        "encoding": "json"
+      }
+    },
+    "shopify/get-product": {
+      "connection": "shopify",
+      "source": "package",
+      "access": "read",
+      "description": "Read one product by its global id, with its status, tags and first fifty variants.",
+      "input": {
+        "type": "object",
+        "required": ["variables"],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "const": "query GetProduct($id: ID!) { product(id: $id) { id title handle status vendor productType tags updatedAt variants(first: 50) { nodes { id title sku price } } } }",
+            "description": "The fixed GraphQL document of this tool. The guard fills it; no other document is sent.",
+            "dataClass": "internal"
+          },
+          "variables": {
+            "type": "object",
+            "required": ["id"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^gid://shopify/Product/[0-9]{1,20}$",
+                "examples": ["gid://shopify/Product/9301"],
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "product": {
+                "type": ["object", "null"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "title": {
+                    "type": "string",
+                    "dataClass": "public"
+                  },
+                  "handle": {
+                    "type": "string",
+                    "dataClass": "public"
+                  },
+                  "status": {
+                    "type": "string",
+                    "dataClass": "public"
+                  },
+                  "vendor": {
+                    "type": "string",
+                    "dataClass": "public"
+                  },
+                  "productType": {
+                    "type": "string",
+                    "dataClass": "public"
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "dataClass": "public"
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "variants": {
+                    "type": "object",
+                    "properties": {
+                      "nodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "dataClass": "internal"
+                            },
+                            "title": {
+                              "type": "string",
+                              "dataClass": "public"
+                            },
+                            "sku": {
+                              "type": ["string", "null"],
+                              "dataClass": "internal"
+                            },
+                            "price": {
+                              "type": "string",
+                              "dataClass": "public"
+                            }
+                          }
+                        },
+                        "dataClass": "public"
+                      }
+                    },
+                    "dataClass": "public"
+                  }
+                },
+                "dataClass": "public"
+              }
+            },
+            "dataClass": "public"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "extensions": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          },
+          "extensions": {
+            "type": "object",
+            "properties": {
+              "cost": {
+                "type": "object",
+                "properties": {
+                  "requestedQueryCost": {
+                    "type": "number",
+                    "dataClass": "internal"
+                  },
+                  "actualQueryCost": {
+                    "type": ["number", "null"],
+                    "dataClass": "internal"
+                  },
+                  "throttleStatus": {
+                    "type": "object",
+                    "properties": {
+                      "maximumAvailable": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      },
+                      "currentlyAvailable": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      },
+                      "restoreRate": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      }
+                    },
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/graphql.json#get-product",
+      "hash": "sha256:1eed36819eb3023637c9c6960636cc3c07697d467e32a79c373fa966cd8d7e64",
+      "request": {
+        "body": "flat",
+        "encoding": "json"
+      }
+    },
+    "shopify/search-orders": {
+      "connection": "shopify",
+      "source": "package",
+      "access": "read",
+      "description": "Search orders, newest first, with Shopify's order search syntax, at most fifty a page.",
+      "input": {
+        "type": "object",
+        "required": ["variables"],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "const": "query SearchOrders($search: String, $first: Int!, $after: String) { orders(first: $first, after: $after, query: $search, sortKey: CREATED_AT, reverse: true) { nodes { id name createdAt updatedAt cancelledAt displayFinancialStatus displayFulfillmentStatus note tags totalPriceSet { shopMoney { amount currencyCode } } } pageInfo { hasNextPage endCursor } } }",
+            "description": "The fixed GraphQL document of this tool. The guard fills it; no other document is sent.",
+            "dataClass": "internal"
+          },
+          "variables": {
+            "type": "object",
+            "required": ["first"],
+            "additionalProperties": false,
+            "properties": {
+              "search": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Shopify's order search syntax, such as status:open or financial_status:paid.",
+                "dataClass": "personal"
+              },
+              "first": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50,
+                "default": 10,
+                "dataClass": "public"
+              },
+              "after": {
+                "type": "string",
+                "maxLength": 200,
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "orders": {
+                "type": "object",
+                "properties": {
+                  "nodes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "dataClass": "internal"
+                        },
+                        "name": {
+                          "type": "string",
+                          "dataClass": "personal"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "dataClass": "internal"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "dataClass": "internal"
+                        },
+                        "cancelledAt": {
+                          "type": ["string", "null"],
+                          "dataClass": "internal"
+                        },
+                        "displayFinancialStatus": {
+                          "type": ["string", "null"],
+                          "dataClass": "internal"
+                        },
+                        "displayFulfillmentStatus": {
+                          "type": "string",
+                          "dataClass": "internal"
+                        },
+                        "note": {
+                          "type": ["string", "null"],
+                          "dataClass": "personal"
+                        },
+                        "tags": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "dataClass": "personal"
+                        },
+                        "totalPriceSet": {
+                          "type": "object",
+                          "properties": {
+                            "shopMoney": {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": "string",
+                                  "dataClass": "internal"
+                                },
+                                "currencyCode": {
+                                  "type": "string",
+                                  "dataClass": "internal"
+                                }
+                              },
+                              "dataClass": "internal"
+                            }
+                          },
+                          "dataClass": "internal"
+                        }
+                      }
+                    },
+                    "dataClass": "personal"
+                  },
+                  "pageInfo": {
+                    "type": "object",
+                    "properties": {
+                      "hasNextPage": {
+                        "type": "boolean",
+                        "dataClass": "public"
+                      },
+                      "endCursor": {
+                        "type": ["string", "null"],
+                        "dataClass": "internal"
+                      }
+                    },
+                    "dataClass": "public"
+                  }
+                },
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "extensions": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          },
+          "extensions": {
+            "type": "object",
+            "properties": {
+              "cost": {
+                "type": "object",
+                "properties": {
+                  "requestedQueryCost": {
+                    "type": "number",
+                    "dataClass": "internal"
+                  },
+                  "actualQueryCost": {
+                    "type": ["number", "null"],
+                    "dataClass": "internal"
+                  },
+                  "throttleStatus": {
+                    "type": "object",
+                    "properties": {
+                      "maximumAvailable": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      },
+                      "currentlyAvailable": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      },
+                      "restoreRate": {
+                        "type": "number",
+                        "dataClass": "internal"
+                      }
+                    },
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/graphql.json#search-orders",
+      "hash": "sha256:93f5c2df728912fc562ad0a7109474084ab8d7bc7c2c49450feecb4611910b9e",
+      "request": {
+        "body": "flat",
+        "encoding": "json"
+      }
+    }
+  }
+}

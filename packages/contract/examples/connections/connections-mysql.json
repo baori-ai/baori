@@ -1,0 +1,73 @@
+{
+  "format": 1,
+  "connections": {
+    "sales": {
+      "driver": "mysql",
+      "settings": {
+        "host": "db.internal.example",
+        "port": 3306,
+        "statements": {
+          "find-orders": {
+            "access": "read",
+            "columns": {
+              "created": {
+                "dataClass": "internal",
+                "type": "datetime"
+              },
+              "flags": {
+                "dataClass": "internal",
+                "type": "bit"
+              },
+              "photo": {
+                "dataClass": "personal",
+                "type": "binary"
+              },
+              "price": {
+                "dataClass": "internal",
+                "type": "decimal"
+              },
+              "ratio": {
+                "dataClass": "internal",
+                "type": "double"
+              },
+              "details": {
+                "dataClass": "internal",
+                "type": "json"
+              },
+              "id": {
+                "dataClass": "public",
+                "type": "bigint"
+              },
+              "status": {
+                "dataClass": "public",
+                "type": "text"
+              }
+            },
+            "maxBytes": 65536,
+            "maxRows": 50,
+            "params": [
+              {
+                "name": "status",
+                "type": "text"
+              }
+            ],
+            "sql": "SELECT id, status, created, flags, photo, price, ratio, details FROM orders WHERE status = ?",
+            "timeout": "5s"
+          }
+        }
+      },
+      "env": [
+        {
+          "setting": "dsn",
+          "key": "SALES_MYSQL_DSN",
+          "fallback": false
+        }
+      ],
+      "hosts": ["db.internal.example"],
+      "mysql": {
+        "host": "db.internal.example",
+        "port": 3306
+      }
+    }
+  }
+}

@@ -19,8 +19,12 @@ export interface Called {
 }
 
 function packageOf(root: string, { name, tool }: Called): ConnectorPackage | undefined {
-  if (tool.statement !== undefined)
-    return connectorPackages(root).find(({ block }) => block.statements === true)
+  if (tool.statement !== undefined) {
+    const driver = tool.statement.dialect ?? 'postgres'
+    return connectorPackages(root).find(
+      ({ block }) => block.statements === true && block.driver === driver,
+    )
+  }
   return connectorPackages(root).find((pack) =>
     toolsOfPackage(tool.connection, pack).some(
       ([grant, made]) => grant === name && made.hash === tool.hash,
@@ -53,7 +57,7 @@ function statementAnswer(fake: unknown, called: Called): unknown {
 export async function packageAnswer(root: string, called: Called): Promise<unknown> {
   const pack = packageOf(root, called)
   if (pack === undefined) throw fakeMissing(called.tool.connection, called.part)
-  const file = pathToFileURL(join(pack.folder, pack.block.fake)).href
+  const file = pathToFileURL(join(pack.folder, pack.block.fake ?? 'fake.js')).href
   const loaded = (await import(file)) as { default?: unknown }
   if (called.tool.statement !== undefined) return statementAnswer(loaded.default, called)
   const answer = isObject(loaded.default) ? loaded.default[called.part] : undefined

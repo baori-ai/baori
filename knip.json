@@ -24,6 +24,7 @@
         "src/compile/evaluate/resolve-hook.ts",
         "src/compile/evaluate/coverage-hook.ts",
         "src/worker/sealed/child-entry.ts",
+        "src/connector/listing/sandbox-entry.ts",
         "src/cli/main.ts",
         "src/cli/floor.ts",
         "test/*.test.ts",
@@ -31,6 +32,34 @@
       ],
       "project": ["src/**/*.ts", "test/**/*.ts"],
       "ignoreDependencies": ["@baori/view"]
+    },
+    "packages/connector-s3": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-shopify": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-mollie": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-twilio": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-telegram": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-whatsapp": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-woocommerce": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
     },
     "packages/connector-slack": {
       "entry": ["fake.js", "test/*.test.js"],
@@ -48,11 +77,55 @@
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-gohighlevel": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-perspective": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-intercom": {
+      "entry": ["test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-airtable": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-calendly": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-confluence": {
+      "entry": ["test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-jira": {
+      "entry": ["test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-mailchimp": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-microsoft-365": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-linear": {
+      "entry": ["test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/connector-email": {
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
     "packages/connector-postgres": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
+    "packages/connector-mysql": {
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },

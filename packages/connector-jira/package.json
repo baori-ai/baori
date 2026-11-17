@@ -1,0 +1,298 @@
+{
+  "name": "@baori/connector-jira",
+  "version": "0.1.0",
+  "description": "The Jira connector for Baori: Atlassian's own MCP server wrapped with five pinned Jira tools, its sign-in, its scopes, its webhook and its authored answers, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "pinned.json",
+    "answers.json",
+    "events.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "jira",
+    "kind": "connector",
+    "env": [
+      "JIRA_API_KEY",
+      "JIRA_WEBHOOK_SECRET"
+    ],
+    "hosts": [
+      "mcp.atlassian.com"
+    ],
+    "scopes": [
+      "read:jira:agent-interface",
+      "search:jira:agent-interface",
+      "write:jira:agent-interface"
+    ],
+    "signIn": {
+      "kind": "key"
+    },
+    "webhook": {
+      "signing": "hmac-sha256",
+      "secret": "JIRA_WEBHOOK_SECRET",
+      "deliveryId": {
+        "header": "X-Atlassian-Webhook-Identifier"
+      },
+      "signatureHeader": "X-Hub-Signature",
+      "encoding": "hex",
+      "algorithm": "sha256",
+      "prefix": "sha256=",
+      "timestamp": false,
+      "events": {
+        "type": {
+          "field": "webhookEvent"
+        },
+        "id": {
+          "header": "X-Atlassian-Webhook-Identifier"
+        },
+        "occurredAt": {
+          "field": "timestamp",
+          "unit": "ms"
+        },
+        "emits": {
+          "jira:issue_created": {
+            "type": "object",
+            "description": "A work item was created.",
+            "required": [
+              "timestamp",
+              "webhookEvent",
+              "issue"
+            ],
+            "properties": {
+              "timestamp": {
+                "type": "integer"
+              },
+              "webhookEvent": {
+                "type": "string"
+              },
+              "issue_event_type_name": {
+                "type": "string"
+              },
+              "user": {
+                "type": "object"
+              },
+              "issue": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "key"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "fields": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "jira:issue_updated": {
+            "type": "object",
+            "description": "A work item was updated.",
+            "required": [
+              "timestamp",
+              "webhookEvent",
+              "issue"
+            ],
+            "properties": {
+              "timestamp": {
+                "type": "integer"
+              },
+              "webhookEvent": {
+                "type": "string"
+              },
+              "issue_event_type_name": {
+                "type": "string"
+              },
+              "user": {
+                "type": "object"
+              },
+              "issue": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "key"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "fields": {
+                    "type": "object"
+                  }
+                }
+              },
+              "changelog": {
+                "type": "object"
+              }
+            }
+          },
+          "comment_created": {
+            "type": "object",
+            "description": "A comment was added to a work item.",
+            "required": [
+              "timestamp",
+              "webhookEvent",
+              "comment",
+              "issue"
+            ],
+            "properties": {
+              "timestamp": {
+                "type": "integer"
+              },
+              "webhookEvent": {
+                "type": "string"
+              },
+              "issue_event_type_name": {
+                "type": "string"
+              },
+              "user": {
+                "type": "object"
+              },
+              "issue": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "key"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "fields": {
+                    "type": "object"
+                  }
+                }
+              },
+              "comment": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "suite": 4,
+    "baori": ">=0.1.0",
+    "mcp": {
+      "url": "https://mcp.atlassian.com/v2/mcp",
+      "pinned": "pinned.json",
+      "answers": "answers.json",
+      "read": [
+        "get-jira-issue",
+        "search-jira-issues-using-jql"
+      ],
+      "tools": {
+        "get-jira-issue": {
+          "scopes": [
+            "read:jira:agent-interface"
+          ],
+          "fields": {
+            "cloudId": "internal",
+            "fields": "internal",
+            "issueIdOrKey": "internal",
+            "text": "personal"
+          }
+        },
+        "search-jira-issues-using-jql": {
+          "scopes": [
+            "search:jira:agent-interface"
+          ],
+          "fields": {
+            "cloudId": "internal",
+            "fields": "internal",
+            "jql": "personal",
+            "maxResults": "internal",
+            "nextPageToken": "internal",
+            "text": "personal"
+          }
+        },
+        "create-jira-issue": {
+          "scopes": [
+            "write:jira:agent-interface"
+          ],
+          "fields": {
+            "assignee_account_id": "personal",
+            "cloudId": "internal",
+            "description": "personal",
+            "issueTypeName": "internal",
+            "parent": "internal",
+            "projectKey": "internal",
+            "summary": "personal",
+            "text": "personal"
+          }
+        },
+        "add-or-edit-jira-issue-comment": {
+          "scopes": [
+            "write:jira:agent-interface"
+          ],
+          "fields": {
+            "cloudId": "internal",
+            "commentBody": "personal",
+            "commentId": "internal",
+            "issueIdOrKey": "internal",
+            "text": "personal"
+          }
+        },
+        "transition-jira-issue": {
+          "scopes": [
+            "write:jira:agent-interface"
+          ],
+          "fields": {
+            "cloudId": "internal",
+            "id": "internal",
+            "issueIdOrKey": "internal",
+            "text": "personal",
+            "transition": "internal"
+          }
+        }
+      }
+    },
+    "tools": {}
+  }
+}

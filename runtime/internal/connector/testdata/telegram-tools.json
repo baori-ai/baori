@@ -1,0 +1,209 @@
+{
+  "format": 1,
+  "tools": {
+    "telegram/get-chat": {
+      "connection": "telegram",
+      "source": "package",
+      "access": "read",
+      "description": "Read up-to-date information about one chat the bot can see: its type, title or names, username and description.",
+      "input": {
+        "type": "object",
+        "required": ["chat_id"],
+        "additionalProperties": false,
+        "properties": {
+          "chat_id": {
+            "type": "string",
+            "pattern": "^(-?[1-9][0-9]{0,15}|@[A-Za-z][A-Za-z0-9_]{4,31})$",
+            "description": "The chat: its numeric id, such as 1111111 for a person or -1001234567890 for a supergroup or channel, or the @username of a public supergroup or channel.",
+            "examples": ["1111111"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["ok", "result"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "dataClass": "public"
+          },
+          "result": {
+            "type": "object",
+            "required": ["id", "type"],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "dataClass": "internal"
+              },
+              "type": {
+                "type": "string",
+                "dataClass": "public"
+              },
+              "title": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "username": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "first_name": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "last_name": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "is_forum": {
+                "type": "boolean",
+                "dataClass": "public"
+              },
+              "description": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "bio": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/getChat",
+      "hash": "sha256:2b1dfe40b24e0281f7a7f1e86524f2435e5a930cb675ea3c28b680ece503c4f9",
+      "request": {
+        "body": "none",
+        "in": {
+          "chat_id": "query"
+        }
+      }
+    },
+    "telegram/send-message": {
+      "connection": "telegram",
+      "source": "package",
+      "access": "write",
+      "description": "Send a text message from the bot to one chat. Telegram documents no idempotency key, so a send is never sent twice.",
+      "input": {
+        "type": "object",
+        "required": ["chat_id", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "chat_id": {
+            "type": "string",
+            "pattern": "^(-?[1-9][0-9]{0,15}|@[A-Za-z][A-Za-z0-9_]{4,31})$",
+            "description": "The chat: its numeric id, such as 1111111 for a person or -1001234567890 for a supergroup or channel, or the @username of a public supergroup or channel.",
+            "examples": ["1111111"],
+            "dataClass": "internal"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "The message text, 1 to 4096 characters after entities parsing.",
+            "dataClass": "personal"
+          },
+          "parse_mode": {
+            "type": "string",
+            "enum": ["MarkdownV2", "HTML"],
+            "description": "How Telegram reads formatting in the text. Left out, the text is sent as it is.",
+            "dataClass": "public"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["ok", "result"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "dataClass": "public"
+          },
+          "result": {
+            "type": "object",
+            "required": ["message_id", "date", "chat"],
+            "properties": {
+              "message_id": {
+                "type": "integer",
+                "dataClass": "internal"
+              },
+              "date": {
+                "type": "integer",
+                "dataClass": "public"
+              },
+              "chat": {
+                "type": "object",
+                "required": ["id", "type"],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "dataClass": "internal"
+                  },
+                  "type": {
+                    "type": "string",
+                    "dataClass": "public"
+                  },
+                  "title": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  },
+                  "username": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  },
+                  "first_name": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  },
+                  "last_name": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  }
+                },
+                "dataClass": "personal"
+              },
+              "from": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "dataClass": "internal"
+                  },
+                  "is_bot": {
+                    "type": "boolean",
+                    "dataClass": "public"
+                  },
+                  "first_name": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  },
+                  "username": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  }
+                },
+                "dataClass": "personal"
+              },
+              "text": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/sendMessage",
+      "hash": "sha256:94d2c138ba6aa1cb147884ce0168850330679bfa5866b14189d1d19251c12374",
+      "request": {
+        "body": "flat",
+        "encoding": "json"
+      }
+    }
+  }
+}

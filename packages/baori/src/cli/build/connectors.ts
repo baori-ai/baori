@@ -8,6 +8,8 @@ import { openReach } from '../../connectors/mcp/reach.js'
 import { describedTools } from '../../connectors/openapi/tools.js'
 import { packageTools } from '../../connectors/package/package-tools.js'
 import { connectorPackages } from '../../connectors/package/registry.js'
+import { packageReads, seedPackagePins } from '../../connectors/package/package-mcp-pins.js'
+import { withPackageClasses } from '../../connectors/package/package-mcp.js'
 import type { Project } from '../../project/load-project.js'
 import type { GuardBuild } from '../guard-process.js'
 import { pinnedIgnoredNotice } from './gitignore.js'
@@ -51,13 +53,11 @@ export async function projectTools(
 ): Promise<ConnectorTools> {
   const pins = await projectPins(project, connections, seams)
   const described = describedTools(project.root, connections)
-  const packaged = packageTools(connections, connectorPackages(project.root))
+  const packages = connectorPackages(project.root)
+  const packaged = packageTools(connections, packages)
   const { warn = quiet } = seams
-  return toolsTable(
-    capped(mcpTools(connections, pins.values()), warn),
-    capped(described, warn),
-    packaged,
-  )
+  const pinned = withPackageClasses(mcpTools(connections, pins.values()), connections, packages)
+  return toolsTable(capped(pinned, warn), capped(described, warn), packaged)
 }
 
 /** The pins of the project's mcp connections, checked against their servers when the build may. */
@@ -70,6 +70,9 @@ async function projectPins(
   const { root } = project
   const { say = quiet, warn = quiet, environment = commandEnvironment(), buildGuard } = seams
   for (const line of pinnedIgnoredNotice(root)) warn(line)
+  const packages = connectorPackages(root)
+  const marks = (connection: string): Marks => marksOf(project, connections, connection)
+  seedPackagePins({ root, connections, packages, environment, marks, say, warn })
   const reach =
     buildGuard === undefined ? undefined : openReach(root, connections, { buildGuard, environment })
   try {
@@ -79,7 +82,8 @@ async function projectPins(
       environment,
       say,
       warn,
-      marks: (connection) => marksOf(project, connections, connection),
+      marks,
+      readOf: packageReads(connections, packages),
       ...(reach && { list: reach.list }),
     })
   } finally {

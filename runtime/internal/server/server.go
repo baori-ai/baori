@@ -119,11 +119,36 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/outbox", s.outbox)
 	mux.HandleFunc("POST /mcp", s.mcpHandler())
 	mux.HandleFunc("POST /webhooks/{source}", s.webhook)
+	mux.HandleFunc("GET /webhooks/{source}", s.subscribe)
 	mux.HandleFunc("POST /webhooks/{connection}/answers", s.answers)
 	mux.HandleFunc("POST /api/channels/{connection}/press", s.press)
 	s.mounts(mux)
 	mux.HandleFunc("/", s.front)
 	return s.protect(refuseLeaving(s.locked(mux)))
+}
+
+// subscribe answers a sender's one-time subscribe check on a webhook path with its challenge as plain text, and every
+// other GET as no route, so a wrong token learns nothing. Each check spends a token of the route's bucket first, so
+// wrong tokens are throttled as deliveries are.
+func (s *Server) subscribe(w http.ResponseWriter, r *http.Request) {
+	routes := s.options.Entries.Table().Webhooks(r.URL.Path)
+	if len(routes) == 0 {
+		s.noRoute(w, r)
+		return
+	}
+	challenge, over := s.options.Door.SubscribeCheck(routes[0], r.URL.Query(), s.options.Env, s.now())
+	if !over.Passed() {
+		s.refuseDelivery(w, routes[0], over)
+		return
+	}
+	if challenge == "" {
+		s.noRoute(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(challenge)) //nolint:gosec // a plain word checked by the door, sent as nosniff text
 }
 
 func (s *Server) noRoute(w http.ResponseWriter, r *http.Request) {

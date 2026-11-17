@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7JCF5CKDCNC30GXSM9VHM18",
+  "category": "architecture-path",
+  "title": "Packages built on a vendor's own assistant (MCP) server: what ships, and who accepts a changed tool",
+  "context": "Plan Q2 and the experts' third question. Recommended shape: the package ships its pinned tool list and recorded answers; a project's first build copies the pinned list into .baori/pinned, and a server whose tools differ stops the build until baori connections:accept (as the L1 rulings D-01M73FJAWY4WF5E0D8YEJ9QVKA and D-01M73DV2WQMD1FP043ZT1D468R do for project MCP connections). The open part is who accepts a change: for an outside package nobody here should accept on the author's behalf.",
+  "options": [
+    {
+      "option_key": "ours-here-outside-resubmit",
+      "label": "Package ships pinned list and answers; our own packages are accepted here with the change recorded; outside packages are resubmitted by the author and the listing reruns the suite",
+      "one_line_preview": "Package ships pinned list and answers; our own packages are accepted here with the change recorded; outside packages are resubmitted by the author and the listing reruns the suite",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "accept-all",
+      "label": "Package ships pinned list and answers; we accept changes for every package",
+      "one_line_preview": "Package ships pinned list and answers; we accept changes for every package",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "delist",
+      "label": "Package ships pinned list and answers; an outside listing is removed until the author acts",
+      "one_line_preview": "Package ships pinned list and answers; an outside listing is removed until the author acts",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "ours-here-outside-resubmit",
+  "created_at": "2026-11-16T14:34:07.635Z",
+  "status": "resolved",
+  "change": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 98,
+    "none_reason": "No earlier ruling answers this question for L7: the nearest rulings (L1 MCP pinning, Postgres, GitHub signing, Google Workspace keys, the sweep's single pull request) cover other packages or a different situation, and are cited in the context instead."
+  },
+  "chosen": "ours-here-outside-resubmit",
+  "rationale": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026",
+  "resolved_at": "2026-11-16T14:39:04.694Z",
+  "decision_id": "D-01M7JCF5CKDCNC30GXSM9VHM18",
+  "fingerprint": "sha256:9bc836d97cca39897c2f122333be037a605a36d17a6b79775af7cda7211e1e15",
+  "question": "Packages built on a vendor's own assistant (MCP) server: what ships, and who accepts a changed tool",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "ttl_until": "2027-02-14T14:34:07.635Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "ours-here-outside-resubmit",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T14:39:04.694Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026"
+  }
+}

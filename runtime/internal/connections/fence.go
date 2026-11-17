@@ -167,6 +167,9 @@ func (t *Table) DoorOf(name string) Door {
 	if connection.Postgres != nil {
 		return postgresDoor(connection.Postgres)
 	}
+	if connection.MySQL != nil {
+		return mysqlDoor(connection.MySQL)
+	}
 	address, ok := connection.Settings["url"].(string)
 	if parsed, err := url.Parse(address); ok && err == nil && connection.Driver == DriverMCP {
 		return mcpDoor(parsed)

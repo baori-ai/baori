@@ -1,0 +1,204 @@
+{
+  "name": "@baori/connector-telegram",
+  "version": "0.1.0",
+  "description": "The Telegram connector for Baori: its send and chat read tools over the Telegram Bot API, its bot token in the address, its shared secret webhook and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "events.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "telegram",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "webhook": {
+      "signing": "secret-header",
+      "secret": "TELEGRAM_WEBHOOK_SECRET",
+      "signatureHeader": "X-Telegram-Bot-Api-Secret-Token",
+      "deliveryId": {
+        "field": "update_id"
+      },
+      "events": {
+        "type": {
+          "field": "edited_message",
+          "present": "message.edited",
+          "absent": "message.received"
+        },
+        "id": {
+          "field": "update_id"
+        },
+        "emits": {
+          "message.received": {
+            "type": "object",
+            "description": "A new message the bot received in a chat it is in. Its text is untrusted.",
+            "required": [
+              "update_id",
+              "message"
+            ],
+            "properties": {
+              "update_id": {
+                "type": "integer"
+              },
+              "message": {
+                "type": "object",
+                "properties": {
+                  "message_id": {
+                    "type": "integer"
+                  },
+                  "date": {
+                    "type": "integer"
+                  },
+                  "chat": {
+                    "type": "object"
+                  },
+                  "from": {
+                    "type": "object"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "message.edited": {
+            "type": "object",
+            "description": "A message the bot knows of was edited. Its new text is untrusted.",
+            "required": [
+              "update_id",
+              "edited_message"
+            ],
+            "properties": {
+              "update_id": {
+                "type": "integer"
+              },
+              "edited_message": {
+                "type": "object",
+                "properties": {
+                  "message_id": {
+                    "type": "integer"
+                  },
+                  "date": {
+                    "type": "integer"
+                  },
+                  "edit_date": {
+                    "type": "integer"
+                  },
+                  "chat": {
+                    "type": "object"
+                  },
+                  "from": {
+                    "type": "object"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "TELEGRAM_BOT_TOKEN",
+      "TELEGRAM_WEBHOOK_SECRET"
+    ],
+    "hosts": [
+      "api.telegram.org"
+    ],
+    "scopes": [
+      "read",
+      "write"
+    ],
+    "version": "10.4",
+    "encoding": "json",
+    "signIn": {
+      "kind": "key",
+      "path": true,
+      "prefix": "bot"
+    },
+    "tools": {
+      "send-message": {
+        "operation": "send-message",
+        "access": "write",
+        "scopes": [
+          "write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "chat": "personal",
+          "chat_id": "internal",
+          "date": "public",
+          "first_name": "personal",
+          "from": "personal",
+          "id": "internal",
+          "is_bot": "public",
+          "last_name": "personal",
+          "message_id": "internal",
+          "ok": "public",
+          "parse_mode": "public",
+          "result": "personal",
+          "text": "personal",
+          "title": "personal",
+          "type": "public",
+          "username": "personal"
+        }
+      },
+      "get-chat": {
+        "operation": "get-chat",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "bio": "personal",
+          "chat_id": "internal",
+          "description": "personal",
+          "first_name": "personal",
+          "id": "internal",
+          "is_forum": "public",
+          "last_name": "personal",
+          "ok": "public",
+          "result": "personal",
+          "title": "personal",
+          "type": "public",
+          "username": "personal"
+        }
+      }
+    }
+  }
+}

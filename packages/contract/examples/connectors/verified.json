@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "packages": [
+    {
+      "name": "@acme/baori-connector-notes",
+      "version": "0.1.0",
+      "source": {
+        "kind": "npm",
+        "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "content": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "suite": 4,
+      "result": "pass",
+      "hosts": ["api.notes.example"],
+      "scopes": ["notes:read"],
+      "tools": { "get-note": { "access": "read", "scopes": ["notes:read"] } }
+    },
+    {
+      "name": "@baori/connector-slack",
+      "version": "0.1.0",
+      "source": { "kind": "repository" },
+      "content": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["slack.com"],
+      "scopes": [],
+      "tools": {}
+    }
+  ]
+}

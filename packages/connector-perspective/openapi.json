@@ -1,0 +1,156 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Perspective funnel contacts",
+    "version": "v1",
+    "description": "The API v1 operation the Baori Perspective connector calls, written from Perspective's reference at https://developers.perspective.co/api-reference/contacts/get-contact, read on 16 November 2026. Every call carries the key in the x-perspective-api-key header and needs the crm:read permission."
+  },
+  "servers": [
+    {
+      "url": "https://api.perspective.co"
+    }
+  ],
+  "paths": {
+    "/v1/funnels/{funnelId}/contacts/{contactId}": {
+      "get": {
+        "operationId": "get-contact",
+        "summary": "Read one funnel contact by its id.",
+        "parameters": [
+          {
+            "name": "funnelId",
+            "in": "path",
+            "required": true,
+            "description": "The funnel the contact belongs to. A New Lead notice does not carry it, so the project gives it.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": ["fnl_example01"]
+            }
+          },
+          {
+            "name": "contactId",
+            "in": "path",
+            "required": true,
+            "description": "The contactId of a New Lead notice, never its id, which names the funnel session.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "examples": ["cnt_example501"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer: { data: Contact }.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "firstName": {
+                          "type": "string"
+                        },
+                        "lastName": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "website": {
+                          "type": "string"
+                        },
+                        "birthday": {
+                          "type": "string"
+                        },
+                        "address": {
+                          "type": "object",
+                          "properties": {
+                            "postalCode": {
+                              "type": "string"
+                            },
+                            "city": {
+                              "type": "string"
+                            },
+                            "state": {
+                              "type": "string"
+                            },
+                            "country": {
+                              "type": "string"
+                            },
+                            "street": {
+                              "type": "string"
+                            },
+                            "houseNumber": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "properties": {
+                            "ps_timezone": {
+                              "type": "string"
+                            },
+                            "ps_converted_at": {
+                              "type": "string"
+                            },
+                            "ps_first_seen_at": {
+                              "type": "string"
+                            },
+                            "ps_last_seen_at": {
+                              "type": "string"
+                            },
+                            "ps_source": {
+                              "type": "string"
+                            },
+                            "ps_start_slug": {
+                              "type": "string"
+                            },
+                            "ps_end_slug": {
+                              "type": "string"
+                            },
+                            "ps_email_verified": {
+                              "type": "boolean"
+                            },
+                            "ps_embed": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "utmParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        },
+                        "properties": {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

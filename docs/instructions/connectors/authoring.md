@@ -146,6 +146,26 @@ It registers one `node:test` check per rule. It reads the package as data and ru
 - A finding is one sentence that names the package, the rule, the tool when one is at fault, and what to do.
 - `connectorFindings(folder)` gives the same checks as values, for a tool that wants them. The exports are in [the API page](../../../packages/baori/api.md).
 
+## Support this with Baori
+
+One actor, a package author outside this repository, goes from a vendor to a passing package. Code writes everything it can; a person writes only mappings and prose; the suite decides when it is done.
+
+1. Find what the vendor publishes: an official MCP server, or an API description (OpenAPI 3.0 or 3.1).
+2. With an API description, run `baori make:connector <name> --scope <your scope> --from <file>`. It writes one tool per operation (`--only <operationId,...>` keeps a few), read for GET and HEAD and write otherwise, every write stating it takes no idempotency key, the hosts of its servers, every field classed `personal` and a fake from the description's examples.
+3. With an MCP server, run `baori make:connector <name> --scope <your scope> --mcp <https address>`. It writes the `mcp` block, the server's host as the one host, and an empty pin and recorded answers. Pin the server's tools into `pinned.json`, record an answer per tool into `answers.json`, mark the read tools in `mcp.read`, and give each tool its scopes and a class per field under `mcp.tools`.
+4. Write what the command lists as left for a person: each tool's scopes, lower each field's class you have checked, and the README prose.
+5. Run `npm test`. Suite version 4 checks a package backed by an MCP server by its pin and answers: the pin matches its own hashes, every pinned tool has a recorded answer its output schema accepts, the read list names only pinned tools, every field is classed, no tool asks past the package's scopes and no recorded answer holds a key.
+
+A project that installs an MCP-backed package gets the pin and answers it ships on its first build, in `.baori/pinned/`. A server that later lists a tool differently, or a newer package whose pinned description or read marking changed while the build cannot ask the server, stops the build naming the tool until `baori connections:accept <connection>`.
+
+## Publishing and the verified listing
+
+1. Keep the package in its own repository. `--scope` wrote `.github/workflows/baori-suite.yml`: on every push it runs `npm test` on Node 25 with no key and no secret, against the exact baori the package pins.
+2. Publish the package to npm under your own scope, `@<scope>/baori-connector-<name>`. The `@baori` scope is this repository's own, and a driver id another listed package holds is refused.
+3. Fork the Baori repository and run `npm run listing:add -- @<scope>/baori-connector-<name>@<version>`. It packs that exact version, reruns the suite on it in a sandbox (no write, no network, no child process, no environment), and writes your entry to `verified-packages.json` only on a pass. A failing package is refused with the checks that failed, and the file is left as it was.
+4. Open a pull request with that one change. The `verified-packages` workflow runs `npm run listing:check` on pull_request only, with a read-only token and no secrets: it reruns the suite on every entry and fails on any entry the suite does not give again.
+5. The flow ends when the pull request is merged and your entry is in `verified-packages.json`. A newer passing version replaces the older entry; delisting is a revert of the entry.
+
 ## The first-party packages
 
 | Package                                                                                       | Tools                                                                                                                                                         |

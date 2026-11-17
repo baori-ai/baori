@@ -1,0 +1,794 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Mollie payments, refunds and customers",
+    "version": "v2",
+    "description": "The Mollie API v2 operations the Baori Mollie connector calls, written from Mollie's reference at https://docs.mollie.com/reference/payments-api, read on 17 November 2026. Every call carries an API key (test_ or live_) or an advanced access token as a Bearer token. Mollie answers application/hal+json."
+  },
+  "servers": [
+    {
+      "url": "https://api.mollie.com/v2"
+    }
+  ],
+  "paths": {
+    "/payments/{id}": {
+      "get": {
+        "operationId": "get-payment",
+        "summary": "Read one payment by its id: its status, amounts and dates.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The payment's id, such as the id a webhook notice carries.",
+            "schema": {
+              "type": "string",
+              "pattern": "^tr_[A-Za-z0-9]{1,64}$",
+              "examples": ["tr_7UhSN1zuXS"]
+            }
+          },
+          {
+            "name": "testmode",
+            "in": "query",
+            "required": false,
+            "description": "Only for an advanced access token: true reads test mode. An API key is test or live by its prefix, and must leave it out.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["resource", "id", "status", "amount", "createdAt"],
+                  "properties": {
+                    "resource": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "object",
+                      "required": ["currency", "value"],
+                      "properties": {
+                        "currency": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "amountRefunded": {
+                      "type": ["object", "null"],
+                      "required": ["currency", "value"],
+                      "properties": {
+                        "currency": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "amountRemaining": {
+                      "type": ["object", "null"],
+                      "required": ["currency", "value"],
+                      "properties": {
+                        "currency": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "amountCaptured": {
+                      "type": ["object", "null"],
+                      "required": ["currency", "value"],
+                      "properties": {
+                        "currency": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "amountChargedBack": {
+                      "type": ["object", "null"],
+                      "required": ["currency", "value"],
+                      "properties": {
+                        "currency": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "method": {
+                      "type": ["string", "null"]
+                    },
+                    "metadata": {
+                      "type": ["object", "string", "number", "array", "null"]
+                    },
+                    "sequenceType": {
+                      "type": "string"
+                    },
+                    "profileId": {
+                      "type": "string"
+                    },
+                    "customerId": {
+                      "type": ["string", "null"]
+                    },
+                    "mandateId": {
+                      "type": ["string", "null"]
+                    },
+                    "subscriptionId": {
+                      "type": ["string", "null"]
+                    },
+                    "settlementId": {
+                      "type": ["string", "null"]
+                    },
+                    "orderId": {
+                      "type": ["string", "null"]
+                    },
+                    "isCancelable": {
+                      "type": ["boolean", "null"]
+                    },
+                    "countryCode": {
+                      "type": ["string", "null"]
+                    },
+                    "locale": {
+                      "type": ["string", "null"]
+                    },
+                    "redirectUrl": {
+                      "type": ["string", "null"]
+                    },
+                    "webhookUrl": {
+                      "type": ["string", "null"]
+                    },
+                    "details": {
+                      "type": ["object", "null"]
+                    },
+                    "statusReason": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "authorizedAt": {
+                      "type": ["string", "null"]
+                    },
+                    "paidAt": {
+                      "type": ["string", "null"]
+                    },
+                    "canceledAt": {
+                      "type": ["string", "null"]
+                    },
+                    "expiresAt": {
+                      "type": ["string", "null"]
+                    },
+                    "expiredAt": {
+                      "type": ["string", "null"]
+                    },
+                    "failedAt": {
+                      "type": ["string", "null"]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments": {
+      "get": {
+        "operationId": "list-payments",
+        "summary": "List payments newest first, fifty a page at most.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Start the page at this payment id and onwards.",
+            "schema": {
+              "type": "string",
+              "pattern": "^tr_[A-Za-z0-9]{1,64}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many payments to return, 50 at most here.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "desc, newest first, by default; asc for oldest first.",
+            "schema": {
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          },
+          {
+            "name": "profileId",
+            "in": "query",
+            "required": false,
+            "description": "Only for an advanced access token: the website profile to list. An API key belongs to one profile and must leave it out.",
+            "schema": {
+              "type": "string",
+              "pattern": "^pfl_[A-Za-z0-9]{1,64}$"
+            }
+          },
+          {
+            "name": "testmode",
+            "in": "query",
+            "required": false,
+            "description": "Only for an advanced access token: true reads test mode. An API key is test or live by its prefix, and must leave it out.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of payments.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["count", "_embedded"],
+                  "properties": {
+                    "count": {
+                      "type": "integer"
+                    },
+                    "_embedded": {
+                      "type": "object",
+                      "required": ["payments"],
+                      "properties": {
+                        "payments": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": ["resource", "id", "status", "amount", "createdAt"],
+                            "properties": {
+                              "resource": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "mode": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "amount": {
+                                "type": "object",
+                                "required": ["currency", "value"],
+                                "properties": {
+                                  "currency": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "amountRefunded": {
+                                "type": ["object", "null"],
+                                "required": ["currency", "value"],
+                                "properties": {
+                                  "currency": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "amountRemaining": {
+                                "type": ["object", "null"],
+                                "required": ["currency", "value"],
+                                "properties": {
+                                  "currency": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "amountCaptured": {
+                                "type": ["object", "null"],
+                                "required": ["currency", "value"],
+                                "properties": {
+                                  "currency": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "amountChargedBack": {
+                                "type": ["object", "null"],
+                                "required": ["currency", "value"],
+                                "properties": {
+                                  "currency": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "method": {
+                                "type": ["string", "null"]
+                              },
+                              "metadata": {
+                                "type": ["object", "string", "number", "array", "null"]
+                              },
+                              "sequenceType": {
+                                "type": "string"
+                              },
+                              "profileId": {
+                                "type": "string"
+                              },
+                              "customerId": {
+                                "type": ["string", "null"]
+                              },
+                              "mandateId": {
+                                "type": ["string", "null"]
+                              },
+                              "subscriptionId": {
+                                "type": ["string", "null"]
+                              },
+                              "settlementId": {
+                                "type": ["string", "null"]
+                              },
+                              "orderId": {
+                                "type": ["string", "null"]
+                              },
+                              "isCancelable": {
+                                "type": ["boolean", "null"]
+                              },
+                              "countryCode": {
+                                "type": ["string", "null"]
+                              },
+                              "locale": {
+                                "type": ["string", "null"]
+                              },
+                              "redirectUrl": {
+                                "type": ["string", "null"]
+                              },
+                              "webhookUrl": {
+                                "type": ["string", "null"]
+                              },
+                              "details": {
+                                "type": ["object", "null"]
+                              },
+                              "statusReason": {
+                                "type": ["object", "null"],
+                                "properties": {
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              },
+                              "authorizedAt": {
+                                "type": ["string", "null"]
+                              },
+                              "paidAt": {
+                                "type": ["string", "null"]
+                              },
+                              "canceledAt": {
+                                "type": ["string", "null"]
+                              },
+                              "expiresAt": {
+                                "type": ["string", "null"]
+                              },
+                              "expiredAt": {
+                                "type": ["string", "null"]
+                              },
+                              "failedAt": {
+                                "type": ["string", "null"]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "_links": {
+                      "type": "object",
+                      "properties": {
+                        "next": {
+                          "type": ["object", "null"],
+                          "properties": {
+                            "href": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "previous": {
+                          "type": ["object", "null"],
+                          "properties": {
+                            "href": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/{paymentId}/refunds": {
+      "get": {
+        "operationId": "list-refunds",
+        "summary": "List the refunds of one payment.",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the payment the refunds belong to.",
+            "schema": {
+              "type": "string",
+              "pattern": "^tr_[A-Za-z0-9]{1,64}$",
+              "examples": ["tr_7UhSN1zuXS"]
+            }
+          },
+          {
+            "name": "testmode",
+            "in": "query",
+            "required": false,
+            "description": "Only for an advanced access token: true reads test mode. An API key is test or live by its prefix, and must leave it out.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The refunds of the payment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["count", "_embedded"],
+                  "properties": {
+                    "count": {
+                      "type": "integer"
+                    },
+                    "_embedded": {
+                      "type": "object",
+                      "required": ["refunds"],
+                      "properties": {
+                        "refunds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "resource",
+                              "id",
+                              "amount",
+                              "status",
+                              "paymentId",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "resource": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "mode": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": ["string", "null"]
+                              },
+                              "amount": {
+                                "type": "object",
+                                "required": ["currency", "value"],
+                                "properties": {
+                                  "currency": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "paymentId": {
+                                "type": "string"
+                              },
+                              "settlementId": {
+                                "type": ["string", "null"]
+                              },
+                              "metadata": {
+                                "type": ["object", "string", "number", "array", "null"]
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "_links": {
+                      "type": "object",
+                      "properties": {
+                        "next": {
+                          "type": ["object", "null"],
+                          "properties": {
+                            "href": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "previous": {
+                          "type": ["object", "null"],
+                          "properties": {
+                            "href": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "create-refund",
+        "summary": "Refund a payment in whole or in part. The amount is always stated.",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the payment the refunds belong to.",
+            "schema": {
+              "type": "string",
+              "pattern": "^tr_[A-Za-z0-9]{1,64}$",
+              "examples": ["tr_7UhSN1zuXS"]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["amount"],
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "object",
+                    "required": ["currency", "value"],
+                    "additionalProperties": false,
+                    "description": "The amount to refund, at most what remains of the payment.",
+                    "properties": {
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$",
+                        "examples": ["EUR"]
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^[0-9]{1,10}\\.[0-9]{2}$",
+                        "examples": ["10.00"]
+                      }
+                    }
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "examples": ["One mug arrived broken"],
+                    "description": "The text the customer may see."
+                  },
+                  "testmode": {
+                    "type": "boolean",
+                    "description": "Only for an advanced access token: true refunds in test mode."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The refund, queued or pending.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["resource", "id", "amount", "status", "paymentId", "createdAt"],
+                  "properties": {
+                    "resource": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": ["string", "null"]
+                    },
+                    "amount": {
+                      "type": "object",
+                      "required": ["currency", "value"],
+                      "properties": {
+                        "currency": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "paymentId": {
+                      "type": "string"
+                    },
+                    "settlementId": {
+                      "type": ["string", "null"]
+                    },
+                    "metadata": {
+                      "type": ["object", "string", "number", "array", "null"]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customers/{id}": {
+      "get": {
+        "operationId": "get-customer",
+        "summary": "Read one customer by their id: name, email and locale.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The customer's id, as a payment's customerId names it.",
+            "schema": {
+              "type": "string",
+              "pattern": "^cst_[A-Za-z0-9]{1,64}$",
+              "examples": ["cst_8wmqcHMN4U"]
+            }
+          },
+          {
+            "name": "testmode",
+            "in": "query",
+            "required": false,
+            "description": "Only for an advanced access token: true reads test mode. An API key is test or live by its prefix, and must leave it out.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The customer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["resource", "id"],
+                  "properties": {
+                    "resource": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": ["string", "null"]
+                    },
+                    "email": {
+                      "type": ["string", "null"]
+                    },
+                    "locale": {
+                      "type": ["string", "null"]
+                    },
+                    "metadata": {
+                      "type": ["object", "string", "number", "array", "null"]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

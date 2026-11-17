@@ -4,18 +4,7 @@
   "title": "Baori connector package",
   "description": "The baori block in the package.json of a connector package, @baori/connector-<name>. The build reads it as data and never runs the package to find it. It declares names only: the env keys the connection reads, never a value.",
   "type": "object",
-  "required": [
-    "driver",
-    "kind",
-    "env",
-    "hosts",
-    "scopes",
-    "description",
-    "fake",
-    "suite",
-    "baori",
-    "tools"
-  ],
+  "required": ["driver", "kind", "env", "hosts", "scopes", "suite", "baori", "tools"],
   "additionalProperties": false,
   "properties": {
     "driver": {
@@ -25,8 +14,8 @@
     },
     "transport": {
       "type": "string",
-      "enum": ["https", "mail", "postgres"],
-      "description": "How the guard reaches the far side: https calls to the declared hosts, the default; mail: SMTP and IMAP over TLS to the hosts and ports each connection names; or postgres: the statements each connection declares, run over the Postgres wire protocol at the host and port the connection names. A mail or postgres package declares no hosts and no server."
+      "enum": ["https", "mail", "postgres", "mysql"],
+      "description": "How the guard reaches the far side: https calls to the declared hosts, the default; mail: SMTP and IMAP over TLS to the hosts and ports each connection names; postgres or mysql: the statements each connection declares, run over the database's own protocol at the host and port the connection names. A mail, postgres or mysql package declares no hosts and no server."
     },
     "kind": {
       "const": "connector"
@@ -72,8 +61,8 @@
     },
     "encoding": {
       "type": "string",
-      "enum": ["json", "form"],
-      "description": "How a request body is sent: as JSON, the default, or form-encoded."
+      "enum": ["json", "form", "text"],
+      "description": "How a request body is sent: as JSON, the default, form-encoded, or as the text of the whole body field as it is, such as an object S3 stores."
     },
     "webhook": {
       "$ref": "#/$defs/webhook"
@@ -101,8 +90,13 @@
     },
     "siteHost": {
       "type": "string",
-      "pattern": "^\\.[a-z0-9][a-z0-9.-]*$",
-      "description": "The ending of the one host each connection names in its site setting, such as .sharepoint.com, for a far side that serves each customer from their own host. The named host joins the connection's hosts."
+      "pattern": "^\\.([a-z0-9][a-z0-9.-]*)?$",
+      "description": "The ending of the one host each connection names in its site setting, such as .sharepoint.com, for a far side that serves each customer from their own host. A lone dot names no fixed ending: each connection names its whole host, such as shop.example.com, for a vendor each customer runs on their own server, and the fence lets only a public address of it be reached. The named host joins the connection's hosts."
+    },
+    "accountField": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "The input field, such as a path parameter, that names the vendor account a call reaches, for a far side whose every path names it, such as Twilio's Account SID. Each connection names its own account in its account setting, and the build fixes the field of every tool to it, so no call reaches another account."
     },
     "suite": {
       "type": "integer",
@@ -116,7 +110,7 @@
     },
     "tools": {
       "type": "object",
-      "description": "Each tool by name, granted as <connection>/<tool>. Empty only for a package that declares statements.",
+      "description": "Each tool by name, granted as <connection>/<tool>. Empty only for a package that declares statements or mcp.",
       "propertyNames": {
         "pattern": "^[a-z][a-z0-9-]*$",
         "maxLength": 64
@@ -141,7 +135,10 @@
     },
     "statements": {
       "const": true,
-      "description": "True for a postgres package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own."
+      "description": "True for a postgres or mysql package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own."
+    },
+    "mcp": {
+      "$ref": "#/$defs/mcp"
     }
   },
   "allOf": [
@@ -150,7 +147,7 @@
         "required": ["transport"],
         "properties": {
           "transport": {
-            "enum": ["mail", "postgres"]
+            "enum": ["mail", "postgres", "mysql"]
           }
         }
       },
@@ -229,7 +226,7 @@
         "required": ["transport"],
         "properties": {
           "transport": {
-            "const": "postgres"
+            "enum": ["postgres", "mysql"]
           },
           "tools": {
             "type": "object",
@@ -239,17 +236,37 @@
         }
       },
       "else": {
-        "properties": {
-          "tools": {
-            "type": "object",
-            "minProperties": 1,
-            "additionalProperties": {
-              "$ref": "#/$defs/packageTool"
+        "if": {
+          "required": ["mcp"]
+        },
+        "then": {
+          "properties": {
+            "tools": {
+              "type": "object",
+              "maxProperties": 0,
+              "additionalProperties": false
+            },
+            "transport": {
+              "not": {
+                "enum": ["postgres", "mysql"]
+              }
             }
-          },
-          "transport": {
-            "not": {
-              "const": "postgres"
+          }
+        },
+        "else": {
+          "required": ["description", "fake"],
+          "properties": {
+            "tools": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "$ref": "#/$defs/packageTool"
+              }
+            },
+            "transport": {
+              "not": {
+                "enum": ["postgres", "mysql"]
+              }
             }
           }
         }
@@ -297,7 +314,13 @@
       "description": "A query parameter the guard assembles from plain typed input fields: the fixed first term when one is named, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.",
       "properties": {
         "param": {
-          "$ref": "#/$defs/fieldName"
+          "type": "string",
+          "pattern": "^\\$?[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "The query parameter, which may start with $ as an OData system query option such as $search does."
+        },
+        "quoted": {
+          "type": "boolean",
+          "description": "True when the far side takes the assembled terms inside double quotes, a double quote or backslash in a term escaped with a backslash, as Microsoft Graph's $search does. A quoted query with no term is left out."
         },
         "first": {
           "type": "string",
@@ -490,13 +513,24 @@
     },
     "webhook": {
       "type": "object",
-      "required": ["signing", "secret"],
+      "required": ["signing"],
       "additionalProperties": false,
       "description": "How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.",
       "properties": {
         "signing": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github", "teams"]
+          "enum": [
+            "stripe",
+            "slack",
+            "hmac-sha256",
+            "hubspot-v3",
+            "github",
+            "teams",
+            "ed25519",
+            "hint",
+            "twilio",
+            "secret-header"
+          ]
         },
         "secret": {
           "type": "string",
@@ -508,13 +542,146 @@
         },
         "account": {
           "type": "string",
-          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
-          "description": "The top-level field of each event that names the vendor account it comes from. A connection of the package names its own account with the account setting, and an event from another account starts nothing."
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,3}$",
+          "description": "The field of each event that names the vendor account it comes from, one dot for each nested object. A connection of the package names its own account with the account setting, and an event from another account starts nothing."
         },
         "events": {
           "$ref": "#/$defs/connectorEvents"
+        },
+        "signatureHeader": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+$",
+          "description": "The header the hmac-sha256 scheme reads the signature from, left out Zendesk's; the one the stripe scheme reads its t= and v1= signature from, left out Stripe-Signature, as Calendly names Calendly-Webhook-Signature; or the one the secret-header scheme compares with the shared secret, which it must name."
+        },
+        "encoding": {
+          "type": "string",
+          "enum": ["hex", "base64"],
+          "description": "How the hmac-sha256 scheme's signature is written. Left out, base64."
+        },
+        "algorithm": {
+          "type": "string",
+          "enum": ["sha256", "sha1"],
+          "description": "The hash of the hmac-sha256 scheme's HMAC. Left out, sha256; sha1 only for a vendor that offers nothing stronger."
+        },
+        "secretEncoding": {
+          "type": "string",
+          "enum": ["base64"],
+          "description": "How the hmac-sha256 scheme's signing secret is written in its env key: base64 when the vendor keys its HMAC with the decoded bytes of a base64 secret, as Airtable's macSecret. Left out, the text as it is."
+        },
+        "prefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9=:_-]{1,16}$",
+          "description": "The text the vendor writes before the signature in its header, such as sha1=. Left out, none."
+        },
+        "publicKey": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/= \\n-]{40,800}$",
+          "description": "For the ed25519 scheme: the vendor's published Ed25519 public key, PEM or the base64 of its DER form, used when the env key secret names holds no value. A public key, never a secret."
+        },
+        "timestamp": {
+          "type": "boolean",
+          "description": "False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true."
+        },
+        "fetch": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it."
+        },
+        "items": {
+          "type": "object",
+          "required": ["path", "lists"],
+          "additionalProperties": false,
+          "description": "Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.",
+          "properties": {
+            "path": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+            },
+            "lists": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+            },
+            "keep": {
+              "type": "array",
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+            }
+          }
+        },
+        "verifyToken": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "The env key of the token a sender's one-time subscribe check presents, as Meta's GET with hub.mode, hub.verify_token and hub.challenge does. The guard answers the challenge only when the token matches; the key is listed under env too, never its value."
         }
-      }
+      },
+      "if": {
+        "anyOf": [
+          { "required": ["encoding"] },
+          { "required": ["algorithm"] },
+          { "required": ["prefix"] },
+          { "required": ["secretEncoding"] },
+          { "required": ["timestamp"] }
+        ]
+      },
+      "then": {
+        "properties": {
+          "signing": {
+            "const": "hmac-sha256"
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "required": ["signatureHeader"]
+        },
+        "then": {
+          "properties": {
+            "signing": {
+              "enum": ["hmac-sha256", "secret-header", "stripe"]
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "signing": {
+                "const": "hint"
+              }
+            },
+            "required": ["signing"]
+          },
+          "then": {
+            "required": ["fetch", "deliveryId"],
+            "properties": {
+              "secret": false,
+              "deliveryId": {
+                "type": "object",
+                "required": ["field"],
+                "additionalProperties": false,
+                "properties": {
+                  "field": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "required": ["secret"],
+            "properties": {
+              "fetch": false
+            }
+          }
+        }
+      ]
     },
     "connectorEvents": {
       "type": "object",
@@ -535,7 +702,7 @@
           "type": "object",
           "minProperties": 1,
           "propertyNames": {
-            "pattern": "^[a-z][A-Za-z0-9_]*(\\.[a-z][A-Za-z0-9_]*)*$",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*([./:][A-Za-z][A-Za-z0-9_]*)*$",
             "maxLength": 96
           },
           "additionalProperties": {
@@ -567,6 +734,18 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 64
+        },
+        "present": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*([./:][A-Za-z][A-Za-z0-9_]*)*$",
+          "maxLength": 96,
+          "description": "The type of every event whose field holds a value, such as Twilio's status callback, which names the status in MessageStatus. Named with absent, the field's value is not the type."
+        },
+        "absent": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*([./:][A-Za-z][A-Za-z0-9_]*)*$",
+          "maxLength": 96,
+          "description": "The type of every event whose field is missing or empty, such as Twilio's incoming message, which names no status."
         }
       }
     },
@@ -626,6 +805,11 @@
         "field": {
           "type": "string",
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "with": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "A second top-level field whose value joins the id after a colon when it holds one, for a sender that reuses one id for each status of a message, such as Meta's status id with its status."
         }
       },
       "minProperties": 1
@@ -753,7 +937,7 @@
       }
     },
     "signIn": {
-      "description": "How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.",
+      "description": "How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header, with its secret setting as basic auth or as an AWS Signature Version 4, or in the address. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.",
       "oneOf": [
         {
           "type": "object",
@@ -772,6 +956,84 @@
               "type": "string",
               "pattern": "^[A-Za-z]*$",
               "description": "The word before the key in the header, such as Bearer. Left out, Bearer for Authorization and none for another header."
+            },
+            "basic": {
+              "type": "boolean",
+              "description": "True when the far side takes HTTP basic auth: the guard sends the connection's key setting as the user name and its secret setting as the password, base64 encoded after Basic in Authorization. A basic sign-in names no header and no prefix."
+            },
+            "path": {
+              "type": "boolean",
+              "description": "True when the far side takes the key in the address, as Telegram's bot API does: the guard puts the prefix and the key, with no space between them, as the first segment of every call's path, such as /bot<key>/sendMessage, and takes the key out of every sentence, event and log. The key may hold only letters, digits, colon, underscore and hyphen. A path sign-in names no header and is not basic."
+            },
+            "sigv4": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,32}$",
+              "description": "The service name, such as s3, when the far side takes AWS Signature Version 4: the guard signs each call with the connection's key setting as the access key id and its secret setting as the secret access key, in the connection's region setting, and sends no presigned address. The connection's account setting names its one bucket, and its addressing setting says whether the bucket is the first label of its site, virtual, or the first segment of the path, path. A sigv4 sign-in names no header or prefix and is neither basic nor path."
+            }
+          },
+          "if": {
+            "required": ["basic"],
+            "properties": {
+              "basic": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["header"]
+                },
+                {
+                  "required": ["prefix"]
+                },
+                {
+                  "required": ["path"]
+                },
+                {
+                  "required": ["sigv4"]
+                }
+              ]
+            }
+          },
+          "else": {
+            "if": {
+              "required": ["path"],
+              "properties": {
+                "path": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": ["header"]
+                  },
+                  {
+                    "required": ["sigv4"]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "if": {
+                "required": ["sigv4"]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": ["header"]
+                    },
+                    {
+                      "required": ["prefix"]
+                    }
+                  ]
+                }
+              }
             }
           }
         },
@@ -832,8 +1094,8 @@
             },
             "grantedScope": {
               "type": "string",
-              "enum": ["space", "comma"],
-              "description": "How the token answer's scope field lists the granted scopes: space-separated, the default, or comma-separated, as GitHub writes it."
+              "enum": ["space", "comma", "entra"],
+              "description": "How the token answer's scope field lists the granted scopes: space-separated, the default, comma-separated, as GitHub writes it, or entra, as the Microsoft identity platform writes it: space-separated, possibly URL-encoded, in any case, with or without the resource address before each scope, and leaving out offline_access, openid, profile and email, which it grants with any delegated permission."
             },
             "rotatesRefresh": {
               "type": "boolean",
@@ -918,6 +1180,71 @@
           "type": "string",
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$",
           "description": "The field of a webhook event that names its value, one dot for a nested field."
+        }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "required": ["url", "pinned", "answers"],
+      "additionalProperties": false,
+      "description": "For a package backed by a vendor MCP server: the server address, whose host joins hosts, the committed pinned tool list and recorded answers it ships, the tools marked read, every other tool a write, and per tool its scopes and the data class of each field. A project's first build writes .baori/pinned/<connection>.json from the pinned list, and the recorded answers answer on fakes.",
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^(https://[^/?#@]+|http://(127\\.0\\.0\\.1|localhost)(:[0-9]+)?)(/[^?#]*)?$",
+          "description": "The https address of the vendor's MCP server. An http address is accepted only on loopback, for a fixture server under test."
+        },
+        "pinned": {
+          "$ref": "#/$defs/file",
+          "description": "The pinned tool list in the package, in the pinned.json format."
+        },
+        "answers": {
+          "$ref": "#/$defs/file",
+          "description": "The recorded answers in the package, in the recorded.json format: the complete fake."
+        },
+        "read": {
+          "type": "array",
+          "description": "The pinned tools marked read, by kebab name. Every other tool is a write.",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "uniqueItems": true
+        },
+        "tools": {
+          "type": "object",
+          "description": "Each pinned tool by kebab name: the scopes it needs and the data class of each field of its input and output.",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "maxLength": 64
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/mcpTool"
+          }
+        }
+      }
+    },
+    "mcpTool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "description": "One pinned tool of an MCP-backed package.",
+      "properties": {
+        "scopes": {
+          "type": "array",
+          "description": "The token scopes this tool needs.",
+          "items": {
+            "$ref": "#/$defs/scope"
+          },
+          "uniqueItems": true
+        },
+        "fields": {
+          "type": "object",
+          "description": "The data class of each field of the tool's input and output, by field name.",
+          "additionalProperties": {
+            "type": "string",
+            "enum": ["public", "internal", "personal", "secret"]
+          }
         }
       }
     }

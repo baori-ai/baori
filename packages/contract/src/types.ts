@@ -1279,12 +1279,21 @@ export interface Schedule {
  * How the guard verifies a webhook delivery, copied from its connection. It names the env key of the signing secret, never its value.
  */
 export interface RouteSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github'
+  scheme:
+    | 'stripe'
+    | 'slack'
+    | 'hmac-sha256'
+    | 'hubspot-v3'
+    | 'github'
+    | 'ed25519'
+    | 'hint'
+    | 'twilio'
+    | 'secret-header'
   connection: string
   /**
    * The env key the guard reads the signing secret from.
    */
-  secret: string
+  secret?: string
   /**
    * How many seconds a delivery's timestamp may be from now, either way.
    */
@@ -1294,7 +1303,79 @@ export interface RouteSigning {
   signatureHeader?: string
   timestampHeader?: string
   encoding?: 'hex' | 'base64'
+  /**
+   * The hash of the hmac-sha256 scheme's HMAC. Left out, sha256; sha1 only for a vendor that offers nothing stronger.
+   */
+  algorithm?: 'sha256' | 'sha1'
+  /**
+   * How the hmac-sha256 scheme's signing secret is written in its env key: base64 when the vendor keys its HMAC with the decoded bytes of a base64 secret, as Airtable's macSecret. Left out, the text as it is.
+   */
+  secretEncoding?: 'base64'
+  /**
+   * The text the vendor writes before the signature in its header, such as sha1=. Left out, none.
+   */
+  prefix?: string
+  /**
+   * For the ed25519 scheme: the vendor's published Ed25519 public key, PEM or the base64 of its DER form, used when the env key secret names holds no value. A public key, never a secret.
+   */
+  publicKey?: string
+  /**
+   * False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true.
+   */
+  timestamp?: boolean
   listed?: SigningListed
+  /**
+   * For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it.
+   */
+  fetch?: string
+  /**
+   * Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.
+   */
+  items?: {
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    path:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    lists:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+    /**
+     * @maxItems 8
+     */
+    keep?:
+      | []
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+  }
+  /**
+   * The env key of the token a sender's one-time subscribe check presents, as Meta's GET with hub.mode, hub.verify_token and hub.challenge does. The guard answers the challenge only when the token matches; the key is listed under env too, never its value.
+   */
+  verifyToken?: string
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
@@ -1302,9 +1383,13 @@ export interface RouteSigning {
 export interface DeliveryId {
   header?: string
   field?: string
+  /**
+   * A second top-level field whose value joins the id after a colon when it holds one, for a sender that reuses one id for each status of a message, such as Meta's status id with its status.
+   */
+  with?: string
 }
 /**
- * The vendor account a signed delivery must come from: the top-level field of each event that names it, and the connection's own account id.
+ * The vendor account a signed delivery must come from: the field of each event that names it, one dot for each nested object, and the connection's own account id.
  */
 export interface SigningAccount {
   field: string
@@ -1342,6 +1427,14 @@ export interface EventType {
   header?: string
   action?: string
   prefix?: string
+  /**
+   * The type of every event whose field holds a value, such as Twilio's status callback, which names the status in MessageStatus. Named with absent, the field's value is not the type.
+   */
+  present?: string
+  /**
+   * The type of every event whose field is missing or empty, such as Twilio's incoming message, which names no status.
+   */
+  absent?: string
 }
 /**
  * The top-level field that says when the event happened, in milliseconds or seconds since 1970 or as an ISO 8601 time.
@@ -1423,7 +1516,7 @@ export interface Connections {
  */
 export interface Connection {
   /**
-   * The driver: a built-in one (fakes, http, mcp, openapi, otlp, webhook, postgres) or the driver id of an installed driver package. A postgres connection is a database the guard can keep its store in, named by config/store.ts; its url is read through env() only. An otlp connection is the one trace collector the guard exports to: its url is a plain setting whose host joins the hosts, and its auth headers are read through env() only.
+   * The driver: a built-in one (fakes, http, mcp, openapi, otlp, webhook, postgres, mysql) or the driver id of an installed driver package. A postgres connection is a database the guard can keep its store in, named by config/store.ts; its url is read through env() only. A mysql connection declares statements a connector package runs; its dsn is read through env() only. An otlp connection is the one trace collector the guard exports to: its url is a plain setting whose host joins the hosts, and its auth headers are read through env() only.
    */
   driver: string
   /**
@@ -1460,6 +1553,7 @@ export interface Connection {
   live?: LivePolicy
   mail?: ConnectionMail
   postgres?: ConnectionPostgres
+  mysql?: ConnectionMysql
 }
 /**
  * One setting read from the environment: where it sits, the key name and whether env() gave a fallback. The fallback value itself is never written.
@@ -1476,18 +1570,100 @@ export interface EnvKey {
  * How a webhook signed for this connection is verified. It holds names only: the env key of the signing secret, never its value.
  */
 export interface ConnectionSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams'
+  scheme:
+    | 'stripe'
+    | 'slack'
+    | 'hmac-sha256'
+    | 'hubspot-v3'
+    | 'github'
+    | 'teams'
+    | 'ed25519'
+    | 'hint'
+    | 'twilio'
+    | 'secret-header'
   /**
    * The env key the guard reads the signing secret from.
    */
-  secret: string
+  secret?: string
   deliveryId: DeliveryId
   account?: SigningAccount
   signatureHeader?: string
   timestampHeader?: string
   encoding?: 'hex' | 'base64'
+  /**
+   * The hash of the hmac-sha256 scheme's HMAC. Left out, sha256; sha1 only for a vendor that offers nothing stronger.
+   */
+  algorithm?: 'sha256' | 'sha1'
+  /**
+   * How the hmac-sha256 scheme's signing secret is written in its env key: base64 when the vendor keys its HMAC with the decoded bytes of a base64 secret, as Airtable's macSecret. Left out, the text as it is.
+   */
+  secretEncoding?: 'base64'
+  /**
+   * The text the vendor writes before the signature in its header, such as sha1=. Left out, none.
+   */
+  prefix?: string
+  /**
+   * For the ed25519 scheme: the vendor's published Ed25519 public key, PEM or the base64 of its DER form, used when the env key secret names holds no value. A public key, never a secret.
+   */
+  publicKey?: string
+  /**
+   * False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true.
+   */
+  timestamp?: boolean
   listed?: SigningListed
   events?: ConnectionEvents
+  /**
+   * For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it.
+   */
+  fetch?: string
+  /**
+   * Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.
+   */
+  items?: {
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    path:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    lists:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+    /**
+     * @maxItems 8
+     */
+    keep?:
+      | []
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+  }
+  /**
+   * The env key of the token a sender's one-time subscribe check presents, as Meta's GET with hub.mode, hub.verify_token and hub.challenge does. The guard answers the challenge only when the token matches; the key is listed under env too, never its value.
+   */
+  verifyToken?: string
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
@@ -1510,6 +1686,9 @@ export interface ConnectionSignIn {
   kind: 'key' | 'person' | 'client-credentials'
   header?: string
   prefix?: string
+  basic?: boolean
+  path?: boolean
+  sigv4?: string
   authorize?: string
   token?: string
   scopes?: string[]
@@ -1519,7 +1698,7 @@ export interface ConnectionSignIn {
   revokeMethod?: 'POST' | 'DELETE'
   revokeAuth?: 'client-basic'
   tokenScope?: boolean
-  grantedScope?: 'space' | 'comma'
+  grantedScope?: 'space' | 'comma' | 'entra'
   rotatesRefresh?: boolean
   query?: string
   expires?: number
@@ -1588,6 +1767,13 @@ export interface MailEndpoint {
  * The one database a postgres connection with statements reaches: the host and the port its url must name. The fence dials only this host and port, at any address it answers, public, private or this machine. The url, with its password, is read through env() only.
  */
 export interface ConnectionPostgres {
+  host: string
+  port: number
+}
+/**
+ * The one database a mysql connection reaches: the host and the port its dsn must name. The fence dials only this host and port, at any address it answers, public, private or this machine. The dsn, with its password, is read through env() only.
+ */
+export interface ConnectionMysql {
   host: string
   port: number
 }
@@ -1694,10 +1880,24 @@ export interface Embedding {
  */
 export type Hash = string
 /**
- * The Postgres type of a statement parameter or column.
+ * The type of a statement parameter or column: text, integer, bigint, numeric, boolean, date, timestamptz, uuid and jsonb for Postgres; text, integer, bigint, decimal, double, boolean, date, datetime, bit, binary and json for MySQL.
  */
 export type SqlType =
-  'text' | 'integer' | 'bigint' | 'numeric' | 'boolean' | 'date' | 'timestamptz' | 'uuid' | 'jsonb'
+  | 'text'
+  | 'integer'
+  | 'bigint'
+  | 'numeric'
+  | 'boolean'
+  | 'date'
+  | 'timestamptz'
+  | 'uuid'
+  | 'jsonb'
+  | 'decimal'
+  | 'double'
+  | 'datetime'
+  | 'bit'
+  | 'binary'
+  | 'json'
 
 /**
  * Every connector tool of the project, compiled by the build from the pinned tool lists of mcp connections, the API descriptions of openapi connections and the connector packages. The compiler, the worker, baori doctor and the guard read this document. It never holds a key, a token or a value read through env().
@@ -1781,6 +1981,7 @@ export interface Request {
    */
   compose?: {
     param: string
+    quoted?: boolean
     first?: string
     terms: {
       [k: string]: string
@@ -1797,7 +1998,7 @@ export interface Request {
   /**
    * How the body is sent.
    */
-  encoding?: 'json' | 'form'
+  encoding?: 'json' | 'form' | 'text'
   /**
    * Where a write sends the operation id as the vendor's idempotency key: a header or a body field.
    */
@@ -1845,9 +2046,13 @@ export interface Request {
   refused?: string
 }
 /**
- * For a tool of a postgres connection, the one statement it runs: its fixed SQL, its parameters bound in order as $1, $2 and on, its limits and the type of each column it returns. A read runs in a READ ONLY transaction that is always rolled back.
+ * For a tool of a postgres or mysql connection, the one statement it runs: its fixed SQL, its parameters bound in order as $1, $2 and on, or as each ? for mysql, its limits and the type of each column it returns. A read runs in a READ ONLY transaction that is always rolled back.
  */
 export interface Statement {
+  /**
+   * Set for a statement of a mysql connection, whose parameters are each ? in order; a postgres statement has none.
+   */
+  dialect?: 'mysql'
   sql: string
   params: {
     name: string
@@ -1856,7 +2061,7 @@ export interface Statement {
   maxRows: number
   maxBytes: number
   /**
-   * The time limit of one call in milliseconds, set with SET LOCAL so it never carries over.
+   * The time limit of one call in milliseconds, set with SET LOCAL for Postgres, and for MySQL with MAX_EXECUTION_TIME for a read and the call's deadline for a write, so it never carries over.
    */
   timeout: number
   columns: {
@@ -1884,6 +2089,10 @@ export interface PinnedTools {
    * Every tool the server listed, sorted by tool.
    */
   tools: PinnedTool[]
+  /**
+   * For the connection of an MCP-backed package: the tools its package marks read when the pin was taken, sorted. A change of marking stops the build as a changed description does.
+   */
+  read?: string[]
 }
 /**
  * One pinned tool.
@@ -1969,9 +2178,9 @@ export type ConnectorMetadata = {
    */
   driver: string
   /**
-   * How the guard reaches the far side: https calls to the declared hosts, the default; mail: SMTP and IMAP over TLS to the hosts and ports each connection names; or postgres: the statements each connection declares, run over the Postgres wire protocol at the host and port the connection names. A mail or postgres package declares no hosts and no server.
+   * How the guard reaches the far side: https calls to the declared hosts, the default; mail: SMTP and IMAP over TLS to the hosts and ports each connection names; postgres or mysql: the statements each connection declares, run over the database's own protocol at the host and port the connection names. A mail, postgres or mysql package declares no hosts and no server.
    */
-  transport?: 'https' | 'mail' | 'postgres'
+  transport?: 'https' | 'mail' | 'postgres' | 'mysql'
   kind: 'connector'
   /**
    * The names of the env keys the connection reads.
@@ -1988,19 +2197,19 @@ export type ConnectorMetadata = {
   /**
    * The API description file in the package, OpenAPI 3.0 or 3.1, read as data.
    */
-  description: string
+  description?: string
   /**
    * The module in the package that answers every tool on fakes.
    */
-  fake: string
+  fake?: string
   /**
    * The one version of the far side's API the schemas and the fake were written against.
    */
   version?: string
   /**
-   * How a request body is sent: as JSON, the default, or form-encoded.
+   * How a request body is sent: as JSON, the default, form-encoded, or as the text of the whole body field as it is, such as an object S3 stores.
    */
-  encoding?: 'json' | 'form'
+  encoding?: 'json' | 'form' | 'text'
   webhook?: Webhook
   approvals?: Approvals
   source?: Source
@@ -2012,9 +2221,13 @@ export type ConnectorMetadata = {
     [k: string]: string
   }
   /**
-   * The ending of the one host each connection names in its site setting, such as .sharepoint.com, for a far side that serves each customer from their own host. The named host joins the connection's hosts.
+   * The ending of the one host each connection names in its site setting, such as .sharepoint.com, for a far side that serves each customer from their own host. A lone dot names no fixed ending: each connection names its whole host, such as shop.example.com, for a vendor each customer runs on their own server, and the fence lets only a public address of it be reached. The named host joins the connection's hosts.
    */
   siteHost?: string
+  /**
+   * The input field, such as a path parameter, that names the vendor account a call reaches, for a far side whose every path names it, such as Twilio's Account SID. Each connection names its own account in its account setting, and the build fixes the field of every tool to it, so no call reaches another account.
+   */
+  accountField?: string
   /**
    * The version of the conformance suite the package passed.
    */
@@ -2024,7 +2237,7 @@ export type ConnectorMetadata = {
    */
   baori: string
   /**
-   * Each tool by name, granted as <connection>/<tool>. Empty only for a package that declares statements.
+   * Each tool by name, granted as <connection>/<tool>. Empty only for a package that declares statements or mcp.
    */
   tools: {
     [k: string]: PackageTool
@@ -2037,9 +2250,10 @@ export type ConnectorMetadata = {
   }
   allowList?: AllowList
   /**
-   * True for a postgres package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own.
+   * True for a postgres or mysql package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own.
    */
   statements?: true
+  mcp?: Mcp
 }
 /**
  * One token scope, in the far side's own words.
@@ -2050,7 +2264,7 @@ export type Scope = string
  */
 export type FieldName = string
 /**
- * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
+ * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header, with its secret setting as basic auth or as an AWS Signature Version 4, or in the address. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
  */
 export type SignIn =
   | {
@@ -2063,6 +2277,18 @@ export type SignIn =
        * The word before the key in the header, such as Bearer. Left out, Bearer for Authorization and none for another header.
        */
       prefix?: string
+      /**
+       * True when the far side takes HTTP basic auth: the guard sends the connection's key setting as the user name and its secret setting as the password, base64 encoded after Basic in Authorization. A basic sign-in names no header and no prefix.
+       */
+      basic?: boolean
+      /**
+       * True when the far side takes the key in the address, as Telegram's bot API does: the guard puts the prefix and the key, with no space between them, as the first segment of every call's path, such as /bot<key>/sendMessage, and takes the key out of every sentence, event and log. The key may hold only letters, digits, colon, underscore and hyphen. A path sign-in names no header and is not basic.
+       */
+      path?: boolean
+      /**
+       * The service name, such as s3, when the far side takes AWS Signature Version 4: the guard signs each call with the connection's key setting as the access key id and its secret setting as the secret access key, in the connection's region setting, and sends no presigned address. The connection's account setting names its one bucket, and its addressing setting says whether the bucket is the first label of its site, virtual, or the first segment of the path, path. A sigv4 sign-in names no header or prefix and is neither basic nor path.
+       */
+      sigv4?: string
     }
   | {
       kind: 'person'
@@ -2101,9 +2327,9 @@ export type SignIn =
        */
       tokenScope?: boolean
       /**
-       * How the token answer's scope field lists the granted scopes: space-separated, the default, or comma-separated, as GitHub writes it.
+       * How the token answer's scope field lists the granted scopes: space-separated, the default, comma-separated, as GitHub writes it, or entra, as the Microsoft identity platform writes it: space-separated, possibly URL-encoded, in any case, with or without the resource address before each scope, and leaving out offline_access, openid, profile and email, which it grants with any delegated permission.
        */
-      grantedScope?: 'space' | 'comma'
+      grantedScope?: 'space' | 'comma' | 'entra'
       /**
        * True when the vendor replaces the refresh token on every renewal, so a renewal whose answer is lost may have spent it: the guard then marks the sign-in as needing sign-in again. Left out, a lost renewal refuses the call with a try-again sentence and keeps the sign-in.
        */
@@ -2137,17 +2363,107 @@ export type SignIn =
  * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
  */
 export interface Webhook {
-  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams'
+  signing:
+    | 'stripe'
+    | 'slack'
+    | 'hmac-sha256'
+    | 'hubspot-v3'
+    | 'github'
+    | 'teams'
+    | 'ed25519'
+    | 'hint'
+    | 'twilio'
+    | 'secret-header'
   /**
    * The env key of the signing secret; it is listed under env too.
    */
-  secret: string
+  secret?: string
   deliveryId?: DeliveryId
   /**
-   * The top-level field of each event that names the vendor account it comes from. A connection of the package names its own account with the account setting, and an event from another account starts nothing.
+   * The field of each event that names the vendor account it comes from, one dot for each nested object. A connection of the package names its own account with the account setting, and an event from another account starts nothing.
    */
   account?: string
   events?: ConnectorEvents
+  /**
+   * The header the hmac-sha256 scheme reads the signature from, left out Zendesk's; the one the stripe scheme reads its t= and v1= signature from, left out Stripe-Signature, as Calendly names Calendly-Webhook-Signature; or the one the secret-header scheme compares with the shared secret, which it must name.
+   */
+  signatureHeader?: string
+  /**
+   * How the hmac-sha256 scheme's signature is written. Left out, base64.
+   */
+  encoding?: 'hex' | 'base64'
+  /**
+   * The hash of the hmac-sha256 scheme's HMAC. Left out, sha256; sha1 only for a vendor that offers nothing stronger.
+   */
+  algorithm?: 'sha256' | 'sha1'
+  /**
+   * How the hmac-sha256 scheme's signing secret is written in its env key: base64 when the vendor keys its HMAC with the decoded bytes of a base64 secret, as Airtable's macSecret. Left out, the text as it is.
+   */
+  secretEncoding?: 'base64'
+  /**
+   * The text the vendor writes before the signature in its header, such as sha1=. Left out, none.
+   */
+  prefix?: string
+  /**
+   * For the ed25519 scheme: the vendor's published Ed25519 public key, PEM or the base64 of its DER form, used when the env key secret names holds no value. A public key, never a secret.
+   */
+  publicKey?: string
+  /**
+   * False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true.
+   */
+  timestamp?: boolean
+  /**
+   * For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it.
+   */
+  fetch?: string
+  /**
+   * Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.
+   */
+  items?: {
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    path:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    lists:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+    /**
+     * @maxItems 8
+     */
+    keep?:
+      | []
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+  }
+  /**
+   * The env key of the token a sender's one-time subscribe check presents, as Meta's GET with hub.mode, hub.verify_token and hub.challenge does. The guard answers the challenge only when the token matches; the key is listed under env too, never its value.
+   */
+  verifyToken?: string
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
@@ -2340,7 +2656,14 @@ export interface Failed {
  * A query parameter the guard assembles from plain typed input fields: the fixed first term when one is named, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.
  */
 export interface Compose {
-  param: FieldName
+  /**
+   * The query parameter, which may start with $ as an OData system query option such as $search does.
+   */
+  param: string
+  /**
+   * True when the far side takes the assembled terms inside double quotes, a double quote or backslash in a term escaped with a backslash, as Microsoft Graph's $search does. A quoted query with no term is left out.
+   */
+  quoted?: boolean
   first?: string
   terms: {
     [k: string]: string
@@ -2398,6 +2721,131 @@ export interface AllowList {
    * The field of a webhook event that names its value, one dot for a nested field.
    */
   event: string
+}
+/**
+ * For a package backed by a vendor MCP server: the server address, whose host joins hosts, the committed pinned tool list and recorded answers it ships, the tools marked read, every other tool a write, and per tool its scopes and the data class of each field. A project's first build writes .baori/pinned/<connection>.json from the pinned list, and the recorded answers answer on fakes.
+ */
+export interface Mcp {
+  /**
+   * The https address of the vendor's MCP server. An http address is accepted only on loopback, for a fixture server under test.
+   */
+  url: string
+  /**
+   * The pinned tool list in the package, in the pinned.json format.
+   */
+  pinned: string
+  /**
+   * The recorded answers in the package, in the recorded.json format: the complete fake.
+   */
+  answers: string
+  /**
+   * The pinned tools marked read, by kebab name. Every other tool is a write.
+   */
+  read?: string[]
+  /**
+   * Each pinned tool by kebab name: the scopes it needs and the data class of each field of its input and output.
+   */
+  tools?: {
+    [k: string]: McpTool
+  }
+}
+/**
+ * One pinned tool of an MCP-backed package.
+ */
+export interface McpTool {
+  /**
+   * The token scopes this tool needs.
+   */
+  scopes?: Scope[]
+  /**
+   * The data class of each field of the tool's input and output, by field name.
+   */
+  fields: {
+    [k: string]: 'public' | 'internal' | 'personal' | 'secret'
+  }
+}
+
+/**
+ * Where the package came from: this repository, re-checked from its workspace folder, or npm, re-checked from the tarball of that name and version with this integrity.
+ */
+export type VerifiedSource =
+  | {
+      kind: 'repository'
+    }
+  | {
+      kind: 'npm'
+      /**
+       * The npm integrity of the tarball the suite ran on.
+       */
+      integrity: string
+    }
+
+/**
+ * The verified-packages file at the root of the Baori repository: one entry per listed connector package, written by npm run listing:add only when this repository's own conformance suite passed on that exact version and content, and checked again by npm run listing:check. No entry is an opinion.
+ */
+export interface VerifiedPackages {
+  /**
+   * Verified format version.
+   */
+  format: 1
+  /**
+   * Each listed package, the newest passing version only, sorted by name.
+   */
+  packages: VerifiedEntry[]
+}
+/**
+ * One listed package and what the suite found it reads and writes.
+ */
+export interface VerifiedEntry {
+  /**
+   * The package name: @baori/connector-<driver> for this repository, @<scope>/baori-connector-<driver> for an outside author.
+   */
+  name: string
+  /**
+   * The exact version the suite passed on.
+   */
+  version: string
+  source: VerifiedSource
+  /**
+   * The sha256 over the package.json and every file the package ships, by path, as the suite read them.
+   */
+  content: string
+  /**
+   * The version of the conformance suite that passed.
+   */
+  suite: number
+  /**
+   * The suite result. Only a pass is ever listed.
+   */
+  result: 'pass'
+  /**
+   * The hosts the package may reach, sorted.
+   */
+  hosts: string[]
+  /**
+   * The token scopes the package asks for, sorted.
+   */
+  scopes: string[]
+  /**
+   * Each tool by name: read or write, and the scopes it needs.
+   */
+  tools: {
+    [k: string]: VerifiedTool
+  }
+  mcp?: VerifiedMcp
+}
+export interface VerifiedTool {
+  access: 'read' | 'write'
+  scopes: string[]
+}
+/**
+ * For a package backed by a vendor MCP server: the server version and each tool's hash, from the pin it ships.
+ */
+export interface VerifiedMcp {
+  protocol: string
+  tools: {
+    [k: string]: string
+  }
 }
 
 /**

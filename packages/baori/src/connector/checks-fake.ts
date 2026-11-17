@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 
 import { checkValue, explain, type ConnectorTool } from '@baori/contract'
 
@@ -13,6 +12,7 @@ import { eventFindings } from './checks-events.js'
 import { finding, rules, type Checked, type Finding } from './checks-shape.js'
 import { sourceAnswers } from './checks-source-fake.js'
 import { called, type Call, type Fake } from './fake-call.js'
+import { importFreshFake } from '../connectors/fakes/fresh-fake.js'
 
 interface Markers {
   readonly byKey: ReadonlyMap<string, string>
@@ -91,8 +91,6 @@ function leaks(about: { name: string; tool: string }, text: string, markers: Mar
     )
 }
 
-let runs = 0
-
 function fakeOf(
   pack: Checked,
   fake: Record<string, unknown> | undefined,
@@ -106,7 +104,9 @@ function fakeOf(
 }
 
 const toolsOf = (pack: Checked): ToolEntries =>
-  pack.block.statements === true ? sampleStatementTools() : toolsOfPackage(pack.block.driver, pack)
+  pack.block.statements === true
+    ? sampleStatementTools(pack.block.driver)
+    : toolsOfPackage(pack.block.driver, pack)
 
 /**
  * The checks that run the fake: with a marker set for every env key the package declares, each
@@ -117,9 +117,10 @@ const toolsOf = (pack: Checked): ToolEntries =>
 export async function fakeFindings(pack: Checked): Promise<Finding[]> {
   const markers = setMarkers(pack.block.env)
   try {
-    runs += 1
-    const file = `${pathToFileURL(join(pack.folder, pack.block.fake)).href}?suite=${String(runs)}`
-    const loaded = (await import(file)) as { default?: Record<string, unknown>; events?: unknown }
+    const loaded = (await importFreshFake(join(pack.folder, pack.block.fake ?? 'fake.js'))) as {
+      default?: Record<string, unknown>
+      events?: unknown
+    }
     const found: Finding[] = []
     for (const [grant, made] of toolsOf(pack)) {
       const tool = grant.slice(made.connection.length + 1)

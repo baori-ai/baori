@@ -2,24 +2,11 @@ import type { Connection } from '@baori/contract'
 
 import { badSetting } from '../../errors/config/connections.js'
 import { isObject } from '../openapi/schema.js'
-import { sqlShape } from './statement-sql.js'
+import { mysqlRefusal } from './statement-mysql.js'
+import { sqlShape, type Dialect } from './statement-sql.js'
+import { TYPES, type SqlType } from './statement-types.js'
 
 const FILE = 'config/connections.ts'
-
-/** The Postgres types a statement parameter or column may have. */
-export const SQL_TYPES = [
-  'text',
-  'integer',
-  'bigint',
-  'numeric',
-  'boolean',
-  'date',
-  'timestamptz',
-  'uuid',
-  'jsonb',
-] as const
-
-export type SqlType = (typeof SQL_TYPES)[number]
 
 const CLASSES = new Set(['public', 'internal', 'personal', 'secret'])
 const NAME = /^[a-z][a-z0-9-]*$/u
@@ -29,6 +16,7 @@ const BOUND = { bytes: 1 << 20, ceiling: 16 * (1 << 20), timeout: 30_000 }
 
 /** One statement as the build checked it: everything the guard and the tool need, the time limit in milliseconds. */
 export interface Checked {
+  readonly dialect: Dialect
   readonly name: string
   readonly access: 'read' | 'write'
   readonly description: string
@@ -43,7 +31,13 @@ export interface Checked {
 
 type Refuse = (problem: string) => never
 
-const isType = (value: unknown): value is SqlType => SQL_TYPES.includes(value as SqlType)
+interface Reading {
+  readonly dialect: Dialect
+  readonly refuse: Refuse
+}
+
+const isType = (value: unknown, dialect: Dialect): value is SqlType =>
+  TYPES[dialect].includes(value as SqlType)
 const whole = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0
 
 function millisOf(value: unknown): number | undefined {
@@ -52,7 +46,9 @@ function millisOf(value: unknown): number | undefined {
   return match === null || unit === undefined ? undefined : Number(match[1]) * unit
 }
 
-function paramsOf(given: unknown, refuse: Refuse): Checked['params'] {
+function paramsOf(given: unknown, reading: Reading): Checked['params'] {
+  const { dialect } = reading
+  const refuse: Refuse = reading.refuse
   const list = Array.isArray(given)
     ? (given as unknown[])
     : given === undefined
@@ -61,7 +57,8 @@ function paramsOf(given: unknown, refuse: Refuse): Checked['params'] {
   const params = list.map((param) => {
     const { name, type } = isObject(param) ? param : {}
     if (typeof name !== 'string' || !PARAM.test(name)) refuse('has a parameter with no plain name')
-    if (!isType(type)) refuse(`gives the parameter ${name} no type of ${SQL_TYPES.join(', ')}`)
+    if (!isType(type, dialect))
+      refuse(`gives the parameter ${name} no type of ${TYPES[dialect].join(', ')}`)
     return { name, type }
   })
   if (new Set(params.map(({ name }) => name)).size !== params.length)
@@ -69,10 +66,29 @@ function paramsOf(given: unknown, refuse: Refuse): Checked['params'] {
   return params
 }
 
-function checkSql(sql: unknown, params: Checked['params'], refuse: Refuse): string {
+function checkMarks(marks: number, params: Checked['params'], refuse: Refuse): void {
+  if (marks !== params.length)
+    refuse(
+      `holds ${String(marks)} ? placeholders but declares ${String(params.length)} parameters. Give one parameter for each ?, in order`,
+    )
+}
+
+function checkSql(
+  sql: unknown,
+  params: Checked['params'],
+  reading: Reading & { readonly access: Checked['access'] },
+): string {
+  const { dialect, access } = reading
+  const refuse: Refuse = reading.refuse
   if (typeof sql !== 'string' || sql.trim() === '') return refuse('has no sql')
-  const { commands, placeholders } = sqlShape(sql)
+  const { code, commands, placeholders, marks } = sqlShape(sql, dialect)
   if (commands !== 1) refuse('holds more than one command. Give each statement one command')
+  if (dialect === 'mysql') {
+    const refusal = mysqlRefusal(code, access)
+    if (refusal !== undefined) refuse(refusal)
+    checkMarks(marks, params, refuse)
+    return sql
+  }
   const unmatched = [...placeholders].find((at) => at < 1 || at > params.length)
   if (unmatched !== undefined) refuse(`names $${String(unmatched)}, which no parameter fills`)
   const unused = params.findIndex((_, at) => !placeholders.has(at + 1))
@@ -80,11 +96,14 @@ function checkSql(sql: unknown, params: Checked['params'], refuse: Refuse): stri
   return sql
 }
 
-function columnsOf(given: unknown, refuse: Refuse): Checked['columns'] {
+function columnsOf(given: unknown, reading: Reading): Checked['columns'] {
+  const { dialect } = reading
+  const refuse: Refuse = reading.refuse
   if (given !== undefined && !isObject(given)) refuse('has columns that are no object')
   const entries = Object.entries(isObject(given) ? given : {}).map(([name, column]) => {
     const { type, dataClass } = isObject(column) ? column : {}
-    if (!isType(type)) refuse(`gives the column ${name} no type of ${SQL_TYPES.join(', ')}`)
+    if (!isType(type, dialect))
+      refuse(`gives the column ${name} no type of ${TYPES[dialect].join(', ')}`)
     if (typeof dataClass !== 'string' || !CLASSES.has(dataClass))
       refuse(`gives the column ${name} no data class. Mark it public, internal, personal or secret`)
     return [name, { type, dataClass }] as const
@@ -123,13 +142,14 @@ function examplesOf(given: unknown, columns: Checked['columns'], refuse: Refuse)
 
 /**
  * One declared statement, checked: a name, read or write, one command of fixed SQL whose every $n
- * a typed parameter fills and every parameter is used, row, size and time limits within the
+ * a typed parameter fills and every parameter is used, or for MySQL one parameter for each ? and
+ * none of the forms MySQL commits, locks, files or stalls with, row, size and time limits within the
  * live policy, and a type and a data class for each column. Anything else stops the build.
  */
 export function checkStatement(
   connection: string,
   [name, given]: readonly [string, unknown],
-  live: Connection['live'],
+  { live, dialect }: { readonly live: Connection['live']; readonly dialect: Dialect },
 ): Checked {
   const refuse: Refuse = (problem) => {
     throw badSetting(FILE, connection, `has the statement ${name}, which ${problem}`)
@@ -138,12 +158,13 @@ export function checkStatement(
   if (!isObject(given)) return refuse('is no object')
   const { access, description } = given
   if (access !== 'read' && access !== 'write') return refuse('is not marked read or write')
-  const params = paramsOf(given.params, refuse)
-  const sql = checkSql(given.sql, params, refuse)
-  const columns = columnsOf(given.columns, refuse)
+  const reading = { dialect, refuse }
+  const params = paramsOf(given.params, reading)
+  const sql = checkSql(given.sql, params, { ...reading, access })
+  const columns = columnsOf(given.columns, reading)
   const told =
     typeof description === 'string' ? description : `Runs the ${access} statement ${name}.`
   const limits = limitsOf(given, live, refuse)
   const examples = examplesOf(given.examples, columns, refuse)
-  return { name, access, description: told, sql, params, ...limits, columns, ...examples }
+  return { dialect, name, access, description: told, sql, params, ...limits, columns, ...examples }
 }

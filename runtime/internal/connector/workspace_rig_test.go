@@ -43,6 +43,7 @@ const (
 // through the fence.
 type workspace struct {
 	t        *testing.T
+	rig      personRig
 	executor *connector.Executor
 	api      *vendortest.Server
 	oauth    *vendortest.OAuth
@@ -77,27 +78,53 @@ func workspaceEnv(key string) string {
 	}[key]
 }
 
+// personRig is what a person sign-in proof differs in: the connection, its built tools, the API and OAuth hosts and
+// the fixture addresses the fence resolves them to.
+type personRig struct {
+	name    string
+	tools   string
+	table   *connections.Table
+	env     func(string) string
+	api     map[string]string
+	oauth   [2]string
+	tokenIP string
+}
+
+func workspaceRig() personRig {
+	return personRig{
+		name: wsName, tools: "testdata/google-workspace-tools.json", table: workspaceTable(), env: workspaceEnv,
+		api:   map[string]string{gmailHost: "203.0.113.50", calendarHost: "203.0.113.51"},
+		oauth: [2]string{googleOAuth, googleAccount}, tokenIP: "203.0.113.52",
+	}
+}
+
 func newWorkspace(t *testing.T) *workspace {
 	t.Helper()
-	tools, err := connections.LoadTools("testdata/google-workspace-tools.json")
+	return newPersonRig(t, workspaceRig())
+}
+
+func newPersonRig(t *testing.T, rig personRig) *workspace {
+	t.Helper()
+	tools, err := connections.LoadTools(rig.tools)
 	if err != nil {
 		t.Fatal(err)
 	}
-	table := workspaceTable()
+	resolver, hosts := vendortest.NewResolver(), []string{}
+	for host, address := range rig.api {
+		resolver.Answer(host, address)
+		hosts = append(hosts, host)
+	}
 	w := &workspace{
-		t: t, api: vendortest.New(gmailHost, calendarHost), oauth: vendortest.NewOAuth(googleOAuth, googleAccount),
+		t: t, rig: rig, api: vendortest.New(hosts...), oauth: vendortest.NewOAuth(rig.oauth[0], rig.oauth[1]),
 		logs: &bytes.Buffer{}, now: time.Date(2026, 11, 15, 9, 0, 0, 0, time.UTC), access: map[string]string{},
 	}
 	t.Cleanup(w.api.Close)
 	t.Cleanup(w.oauth.Close)
 	w.oauth.Set(func(s *vendortest.OAuthScript) { s.ExpiresIn = 3600 })
-	w.tokens = w.signInService(table)
+	w.tokens = w.signInService(rig.table)
 	w.executor = &connector.Executor{Tools: tools, Now: func() time.Time { return w.now }, Source: connector.Source{
-		Table: table, Env: workspaceEnv, Logger: slog.New(slog.NewTextHandler(w.logs, nil)), Tokens: w.tokens,
-		Fence: connections.Fence{
-			Resolver: vendortest.NewResolver().Answer(gmailHost, "203.0.113.50").Answer(calendarHost, "203.0.113.51"),
-			Dial:     w.api.Dial, Roots: w.api.Roots(),
-		},
+		Table: rig.table, Env: rig.env, Logger: slog.New(slog.NewTextHandler(w.logs, nil)), Tokens: w.tokens,
+		Fence: connections.Fence{Resolver: resolver, Dial: w.api.Dial, Roots: w.api.Roots()},
 	}, Sleep: func(_ context.Context, wait time.Duration) error {
 		w.waits = append(w.waits, wait)
 		return nil
@@ -110,12 +137,12 @@ func newWorkspace(t *testing.T) *workspace {
 func (w *workspace) signInService(table *connections.Table) *signin.Service {
 	w.t.Helper()
 	fence := connections.Fence{
-		Resolver: vendortest.NewResolver().Answer(googleOAuth, "203.0.113.52"), Dial: w.oauth.Dial,
+		Resolver: vendortest.NewResolver().Answer(w.rig.oauth[0], w.rig.tokenIP), Dial: w.oauth.Dial,
 		Roots: w.oauth.Roots(),
 	}
 	tokens, err := signin.New(signin.Config{
 		Table: table, Store: storememory.NewSignIns(), Key: memory.Derive(bytes.Repeat([]byte{7}, 32)).SignIn,
-		Env: workspaceEnv, Public: wsGuard + "/", Record: func(event signin.Event) { w.events = append(w.events, event) },
+		Env: w.rig.env, Public: wsGuard + "/", Record: func(event signin.Event) { w.events = append(w.events, event) },
 		Network: func(name string) http.RoundTripper { return table.Network(name, fence, 1<<20) },
 		Now:     func() time.Time { return w.now },
 	})
@@ -129,7 +156,7 @@ func (w *workspace) signInService(table *connections.Table) *signin.Service {
 // outcome kind, and keeps the person's access token when they are signed in.
 func (w *workspace) signIn(person, extra string) signin.Outcome {
 	w.t.Helper()
-	link, err := w.tokens.MintLink(wsName, memory.DefaultTenant, subjectOf(person))
+	link, err := w.tokens.MintLink(w.rig.name, memory.DefaultTenant, subjectOf(person))
 	if err != nil {
 		w.t.Fatal(err)
 	}
@@ -152,7 +179,7 @@ func (w *workspace) signIn(person, extra string) signin.Outcome {
 	_ = response.Body.Close()
 	back, _ := url.Parse(response.Header.Get("Location"))
 	got := w.tokens.Back(context.Background(), back.Query())
-	if held := w.tokens.Secrets(wsName, memory.DefaultTenant, subjectOf(person)); len(held) > 0 {
+	if held := w.tokens.Secrets(w.rig.name, memory.DefaultTenant, subjectOf(person)); len(held) > 0 {
 		w.access[person] = held[0]
 	}
 	return got
@@ -164,7 +191,7 @@ func subjectOf(person string) string {
 
 func (w *workspace) call(person, grant string, input map[string]any) (any, error) {
 	w.t.Helper()
-	tool, ok := w.executor.Tools.Find(wsName + "/" + grant)
+	tool, ok := w.executor.Tools.Find(w.rig.name + "/" + grant)
 	if !ok {
 		w.t.Fatalf("%s is not among the built tools", grant)
 	}

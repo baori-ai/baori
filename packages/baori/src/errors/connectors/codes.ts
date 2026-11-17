@@ -53,4 +53,5 @@ export const connectorCodes = [
   'connector-far-side-failed',
   'connector-make-bad-name',
   'connector-make-exists',
+  'connector-make-from-empty',
 ] as const

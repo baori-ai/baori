@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "connections": {
+    "desk": {
+      "driver": "desk",
+      "settings": {},
+      "env": [{ "setting": "key", "key": "DESK_TOKEN", "fallback": false }],
+      "hosts": ["api.desk.example"],
+      "signing": {
+        "scheme": "hmac-sha256",
+        "secret": "DESK_WEBHOOK_SECRET",
+        "deliveryId": { "field": "id" },
+        "signatureHeader": "X-Desk-Signature",
+        "encoding": "hex",
+        "algorithm": "sha256",
+        "prefix": "sha256=",
+        "timestamp": false
+      }
+    }
+  }
+}

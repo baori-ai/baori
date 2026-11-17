@@ -1,0 +1,707 @@
+{
+  "format": 1,
+  "tools": {
+    "outlook/create-event": {
+      "connection": "outlook",
+      "source": "package",
+      "access": "write",
+      "description": "Create one event on the signed-in person's default calendar. Outlook sends an invitation to every attendee. The guard gives the event its transactionId from the operation id.",
+      "input": {
+        "type": "object",
+        "required": ["subject", "start", "end"],
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^[^\\r\\n]*$",
+            "dataClass": "personal"
+          },
+          "body": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["content"],
+            "properties": {
+              "contentType": {
+                "type": "string",
+                "const": "Text",
+                "default": "Text",
+                "dataClass": "internal"
+              },
+              "content": {
+                "type": "string",
+                "maxLength": 100000,
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "start": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["dateTime", "timeZone"],
+            "properties": {
+              "dateTime": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?$",
+                "dataClass": "internal"
+              },
+              "timeZone": {
+                "type": "string",
+                "pattern": "^[A-Za-z_]+(/[A-Za-z_+-]+)*$",
+                "maxLength": 64,
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "end": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["dateTime", "timeZone"],
+            "properties": {
+              "dateTime": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?$",
+                "dataClass": "internal"
+              },
+              "timeZone": {
+                "type": "string",
+                "pattern": "^[A-Za-z_]+(/[A-Za-z_+-]+)*$",
+                "maxLength": 64,
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "attendees": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["emailAddress"],
+              "properties": {
+                "emailAddress": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["address"],
+                  "properties": {
+                    "address": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                      "maxLength": 254,
+                      "dataClass": "personal"
+                    }
+                  },
+                  "dataClass": "personal"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "required",
+                  "default": "required",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "subject": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "contentType": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "content": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "start": {
+            "type": "object",
+            "properties": {
+              "dateTime": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "timeZone": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "end": {
+            "type": "object",
+            "properties": {
+              "dateTime": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "timeZone": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "webLink": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "transactionId": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "attendees": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "emailAddress": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    },
+                    "address": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    }
+                  },
+                  "dataClass": "personal"
+                },
+                "type": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "status": {
+                  "type": "object",
+                  "properties": {
+                    "response": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/v1.0/me/events",
+      "hash": "sha256:11cb9ff58e56cb147e3cf02cbb8fb5d631fbcad0356293dda309bb85cd0905c2",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "idempotency": {
+          "field": "transactionId"
+        }
+      }
+    },
+    "outlook/list-events": {
+      "connection": "outlook",
+      "source": "package",
+      "access": "read",
+      "description": "List the events of the signed-in person's default calendar between two times, each repeat as its own event. Ten events at most.",
+      "input": {
+        "type": "object",
+        "required": ["startDateTime", "endDateTime"],
+        "additionalProperties": false,
+        "properties": {
+          "startDateTime": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?$",
+            "dataClass": "internal"
+          },
+          "endDateTime": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?$",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "subject": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "bodyPreview": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "start": {
+                  "type": "object",
+                  "properties": {
+                    "dateTime": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "timeZone": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                },
+                "end": {
+                  "type": "object",
+                  "properties": {
+                    "dateTime": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "timeZone": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                },
+                "isCancelled": {
+                  "type": "boolean",
+                  "dataClass": "internal"
+                },
+                "webLink": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "attendees": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "emailAddress": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "dataClass": "personal"
+                          },
+                          "address": {
+                            "type": "string",
+                            "dataClass": "personal"
+                          }
+                        },
+                        "dataClass": "personal"
+                      },
+                      "status": {
+                        "type": "object",
+                        "properties": {
+                          "response": {
+                            "type": "string",
+                            "dataClass": "internal"
+                          }
+                        },
+                        "dataClass": "internal"
+                      }
+                    }
+                  },
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/v1.0/me/calendarView",
+      "hash": "sha256:1b0af68c5daa5876f518cfda0767795d684903f22652073fecde525eea1e1fb4",
+      "request": {
+        "body": "none",
+        "in": {
+          "startDateTime": "query",
+          "endDateTime": "query"
+        }
+      }
+    },
+    "outlook/read-message": {
+      "connection": "outlook",
+      "source": "package",
+      "access": "read",
+      "description": "Read one message of the signed-in person: sender, recipients, subject, date and its body as Outlook stores it, HTML or text.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_=-]{1,512}$",
+            "examples": ["sample1"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "subject": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "from": {
+            "type": "object",
+            "properties": {
+              "emailAddress": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  },
+                  "address": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  }
+                },
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "toRecipients": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "emailAddress": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    },
+                    "address": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    }
+                  },
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          },
+          "ccRecipients": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "emailAddress": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    },
+                    "address": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    }
+                  },
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          },
+          "receivedDateTime": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "conversationId": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "contentType": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "content": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/v1.0/me/messages/{id}",
+      "hash": "sha256:0e3ac90ea9911e61b95fad736f72cfc2df764d2f23741e2a03931eb56bd2082d",
+      "request": {
+        "body": "none",
+        "in": {
+          "id": "path"
+        }
+      }
+    },
+    "outlook/search-messages": {
+      "connection": "outlook",
+      "source": "package",
+      "access": "read",
+      "description": "Search the signed-in person's Outlook inbox by plain fields: sender, one subject word, and the days after and before. The guard writes the quoted $search; no query syntax is taken. Ten messages at most, newest sent first.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+            "maxLength": 254,
+            "dataClass": "personal"
+          },
+          "subject": {
+            "type": "string",
+            "pattern": "^[\\p{L}\\p{N}]+$",
+            "maxLength": 100,
+            "dataClass": "personal"
+          },
+          "after": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "dataClass": "internal"
+          },
+          "before": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "subject": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "from": {
+                  "type": "object",
+                  "properties": {
+                    "emailAddress": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "dataClass": "personal"
+                        },
+                        "address": {
+                          "type": "string",
+                          "dataClass": "personal"
+                        }
+                      },
+                      "dataClass": "personal"
+                    }
+                  },
+                  "dataClass": "personal"
+                },
+                "receivedDateTime": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "conversationId": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "isRead": {
+                  "type": "boolean",
+                  "dataClass": "internal"
+                },
+                "bodyPreview": {
+                  "type": "string",
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/v1.0/me/mailFolders/inbox/messages",
+      "hash": "sha256:bb240f1a61091bb2523c4aa101732067541a55af36603fa94287d7f1b4ed440c",
+      "request": {
+        "body": "none",
+        "in": {
+          "from": "query",
+          "subject": "query",
+          "after": "query",
+          "before": "query"
+        },
+        "compose": {
+          "param": "$search",
+          "quoted": true,
+          "terms": {
+            "from": "from:",
+            "subject": "subject:",
+            "after": "received>",
+            "before": "received<"
+          }
+        }
+      }
+    },
+    "outlook/send-message": {
+      "connection": "outlook",
+      "source": "package",
+      "access": "write",
+      "description": "Send one plain text message from the signed-in person's own mailbox to the given addresses. Outlook keeps a copy in Sent Items.",
+      "input": {
+        "type": "object",
+        "required": ["message"],
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["subject", "body", "toRecipients"],
+            "properties": {
+              "subject": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "^[^\\r\\n]*$",
+                "dataClass": "personal"
+              },
+              "body": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["content"],
+                "properties": {
+                  "contentType": {
+                    "type": "string",
+                    "const": "Text",
+                    "default": "Text",
+                    "dataClass": "internal"
+                  },
+                  "content": {
+                    "type": "string",
+                    "maxLength": 100000,
+                    "dataClass": "personal"
+                  }
+                },
+                "dataClass": "personal"
+              },
+              "toRecipients": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["emailAddress"],
+                  "properties": {
+                    "emailAddress": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["address"],
+                      "properties": {
+                        "address": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                          "maxLength": 254,
+                          "dataClass": "personal"
+                        }
+                      },
+                      "dataClass": "personal"
+                    }
+                  }
+                },
+                "minItems": 1,
+                "dataClass": "personal"
+              },
+              "ccRecipients": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["emailAddress"],
+                  "properties": {
+                    "emailAddress": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["address"],
+                      "properties": {
+                        "address": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                          "maxLength": 254,
+                          "dataClass": "personal"
+                        }
+                      },
+                      "dataClass": "personal"
+                    }
+                  }
+                },
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "method": "POST",
+      "path": "/v1.0/me/sendMail",
+      "hash": "sha256:8cdc988b8a0826363c9ffac7c407fe7cf209c5e7b0cb377c57ccf68bebf5e291",
+      "request": {
+        "body": "flat",
+        "encoding": "json"
+      }
+    }
+  }
+}

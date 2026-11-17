@@ -1,0 +1,22 @@
+name: baori-suite
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+      - run: npm install --no-audit --no-fund --ignore-scripts
+      - name: The Baori conformance suite, offline on the fake, with no key
+        run: npm test

@@ -190,10 +190,28 @@ modules:
       - packages/connector-sharepoint
       - packages/connector-zendesk
       - packages/connector-hubspot
+      - packages/connector-intercom
+      - packages/connector-gohighlevel
+      - packages/connector-perspective
+      - packages/connector-jira
+      - packages/connector-linear
+      - packages/connector-mailchimp
+      - packages/connector-calendly
+      - packages/connector-airtable
+      - packages/connector-microsoft-365
+      - packages/connector-confluence
       - packages/connector-google-workspace
       - packages/connector-github
       - packages/connector-email
       - packages/connector-postgres
+      - packages/connector-mysql
+      - packages/connector-shopify
+      - packages/connector-woocommerce
+      - packages/connector-mollie
+      - packages/connector-twilio
+      - packages/connector-telegram
+      - packages/connector-whatsapp
+      - packages/connector-s3
     evidence: {}
     features:
       - name: Zendesk tickets
@@ -210,6 +228,125 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-hubspot
+      - name: Intercom
+        slug: intercom
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-intercom
+      - name: GoHighLevel
+        slug: gohighlevel
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-gohighlevel
+      - name: Perspective
+        slug: perspective
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-perspective
+      - name: Shopify
+        slug: shopify
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-shopify
+      - name: WooCommerce
+        slug: woocommerce
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-woocommerce
+      - name: Mollie
+        slug: mollie
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-mollie
+      - name: Twilio
+        slug: twilio
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-twilio
+      - name: Telegram
+        slug: telegram
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-telegram
+      - name: WhatsApp
+        slug: whatsapp
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-whatsapp
+      - name: Jira
+        slug: jira
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-jira
+      - name: Linear
+        slug: linear
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-linear
+      - name: Mailchimp
+        slug: mailchimp
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-mailchimp
+      - name: S3
+        slug: s3
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-s3
+      - name: Microsoft 365
+        slug: microsoft-365
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-microsoft-365
+      - name: Airtable
+        slug: airtable
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-airtable
+      - name: Calendly
+        slug: calendly
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-calendly
+      - name: Confluence
+        slug: confluence
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-confluence
       - name: Google Workspace
         slug: google-workspace
         auto_update_feature_name: false
@@ -238,6 +375,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-postgres
+      - name: MySQL
+        slug: mysql
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-mysql
       - name: Microsoft Teams
         slug: teams
         auto_update_feature_name: false
