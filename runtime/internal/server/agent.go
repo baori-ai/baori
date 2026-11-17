@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"net/http"
 
+	"github.com/baori-ai/baori/runtime/internal/callers"
+
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/mcp"
@@ -72,18 +74,22 @@ func (s *Server) mcpHandler() http.HandlerFunc {
 	return mcp.Handler(mcp.Backend{List: s.mcpTools, Start: s.mcpStart}, guardVersion)
 }
 
-// mcpCaller decides who lists or calls: a key that passes, or no key from this machine, which sees public routes.
+// mcpCaller decides who lists or calls: a key that passes, no key from this machine, which sees public routes, or a
+// token the door checks per route when the guard trusts issuers. No token is pointed at the resource metadata.
 func (s *Server) mcpCaller(w http.ResponseWriter, r *http.Request) (door.Verdict, bool) {
 	call := s.callOf(r)
 	if call.Bearer == "" && call.Loopback {
 		return door.Verdict{}, true
 	}
 	verdict := s.options.Door.Identify(call)
-	if !verdict.Passed() {
-		s.refuse(w, r, verdict)
-		return verdict, false
+	if verdict.Passed() || call.Bearer != "" && s.options.Door.Callers != nil {
+		return verdict, true
 	}
-	return verdict, true
+	if s.options.Door.Callers != nil {
+		verdict.Challenge = s.options.Door.Callers.Challenge(callers.KindClient)
+	}
+	s.refuse(w, r, verdict)
+	return verdict, false
 }
 
 // mcpTools lists exactly the agents routed mcp that the caller may run.
@@ -95,7 +101,7 @@ func (s *Server) mcpTools(w http.ResponseWriter, r *http.Request) ([]mcp.Tool, b
 	var tools []mcp.Tool
 	for _, route := range s.options.Entries.Table().OfKind(entries.KindMCP) {
 		p, err := s.options.Plans.Lookup(route.Agent)
-		if err != nil || !verdict.MayList(route) {
+		if err != nil || !verdict.MayList(route) && !s.options.Door.Sees(route, s.callOf(r)) {
 			continue
 		}
 		schema := p.Input

@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
+	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -69,6 +70,10 @@ type Options struct {
 	Reach []Reach
 	// SignIns serves the connection sign-in pages and the owner's sign-in routes. Nil serves neither.
 	SignIns SignIns
+	// Console is the console's own sign-in, whose session answers approvals as a person. Nil holds no session.
+	Console *console.Service
+	// Approvers maps a signed-in person to the identity an approval slot names. The zero value maps nobody.
+	Approvers approvers.File
 }
 
 // Server holds what the handlers need.

@@ -96,14 +96,15 @@ func New(cfg Config) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	holder, err := randomText(cfg.Random, 12)
+	holder, err := RandomText(cfg.Random, 12)
 	if err != nil {
 		return nil, err
 	}
 	return &Service{cfg: cfg, sealer: sealer, holder: holder, limits: newLimiter()}, nil
 }
 
-func randomText(random io.Reader, size int) (string, error) {
+// RandomText is size random bytes as base64url, for a state, a nonce, a PKCE verifier or a session id.
+func RandomText(random io.Reader, size int) (string, error) {
 	raw := make([]byte, size)
 	if _, err := io.ReadFull(random, raw); err != nil {
 		return "", fmt.Errorf("the guard could not make a random value: %w", err)
@@ -156,7 +157,7 @@ func (s *Service) MintLink(connection, tenant, actor string) (string, error) {
 	if actor == "" {
 		return "", noPerson(connection)
 	}
-	value, err := randomText(s.cfg.Random, 24)
+	value, err := RandomText(s.cfg.Random, 24)
 	if err != nil {
 		return "", err
 	}

@@ -9,8 +9,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 )
 
-// challenge is the S256 challenge of a verifier. The plain method is never sent.
-func challenge(verifier string) string {
+// Challenge is the S256 challenge of a verifier. The plain method is never sent.
+func Challenge(verifier string) string {
 	sum := sha256.Sum256([]byte(verifier))
 	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
@@ -21,7 +21,7 @@ func (s *Service) authorizeAddress(connection, state, verifier string) string {
 	declared, _ := s.signIn(connection)
 	query := url.Values{
 		"response_type": {"code"}, "client_id": {s.clientID(connection)}, "redirect_uri": {s.RedirectAddress()},
-		"scope": {strings.Join(declared.Scopes, " ")}, "state": {state}, "code_challenge": {challenge(verifier)},
+		"scope": {strings.Join(declared.Scopes, " ")}, "state": {state}, "code_challenge": {Challenge(verifier)},
 		"code_challenge_method": {"S256"}, "access_type": {"offline"}, "prompt": {"consent"},
 	}
 	joiner := "?"

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/callers"
+
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -125,10 +127,12 @@ func (refusal Refusal) Value(approvalID string, step any) map[string]any {
 	return value
 }
 
-// Verified is an answer whose person a channel's signed payload and the owner's mapping vouch for.
+// Verified is an answer whose person a channel's signed payload and the owner's mapping vouch for. SignedIn, when
+// set, is the console sign-in it came through, with the person's issuer, subject and auth time.
 type Verified struct {
 	Answer   store.Answer
 	Identity approvers.Identity
+	SignedIn *callers.Person
 }
 
 // Due says whether the approval's deadline, when it has one, has come by now.

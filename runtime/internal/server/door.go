@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -28,7 +29,10 @@ func (s *Server) now() time.Time {
 }
 
 func (s *Server) callOf(r *http.Request) door.Call {
-	return door.Call{Bearer: door.Bearer(r.Header.Get("Authorization")), Loopback: fromLoopback(r), Now: s.now()}
+	return door.Call{
+		Bearer: door.Bearer(r.Header.Get("Authorization")), Loopback: fromLoopback(r), Now: s.now(),
+		Address: addressOf(r),
+	}
 }
 
 // refuse answers a door refusal with its status, its sentence and the header that goes with it, and logs it by the
@@ -36,7 +40,7 @@ func (s *Server) callOf(r *http.Request) door.Call {
 func (s *Server) refuse(w http.ResponseWriter, r *http.Request, verdict door.Verdict) {
 	switch verdict.Status {
 	case http.StatusUnauthorized:
-		w.Header().Set("WWW-Authenticate", "Bearer")
+		w.Header().Set("WWW-Authenticate", cmp.Or(verdict.Challenge, "Bearer"))
 	case http.StatusTooManyRequests:
 		w.Header().Set("Retry-After", strconv.Itoa(verdict.RetrySeconds()))
 	}
@@ -236,10 +240,13 @@ func (c caller) full() bool {
 	return c.verdict.Dev || c.verdict.Key.Holds(keys.Operator)
 }
 
-// who names the caller for an audit record: the dev key, or a key by its name.
+// who names the caller for an audit record: the dev key, a signed-in person, or a key by its name.
 func (c caller) who() string {
 	if c.verdict.Dev {
 		return "dev"
+	}
+	if c.verdict.Person != nil {
+		return c.verdict.Person.Kind + ":" + c.verdict.Person.Name()
 	}
 	return "key:" + c.verdict.Key.Name
 }
@@ -249,15 +256,15 @@ func callerOf(r *http.Request) caller {
 	return found
 }
 
-// locked puts every /api/ route behind a key: no key or a wrong one is 401 on any guard, and reload and workers need
-// the dev key or operator.
+// locked puts every /api/ route behind a key or a console session: no key or a wrong one is 401 on any guard, a
+// session's change from another site is 403, and reload and workers need the dev key or operator.
 func (s *Server) locked(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.URL.Path, "/api/") {
 			next.ServeHTTP(w, r)
 			return
 		}
-		verdict := s.options.Door.Identify(s.callOf(r))
+		verdict := s.signedInOr(r, s.options.Door.Identify(s.callOf(r)))
 		if !verdict.Passed() {
 			s.refuse(w, r, verdict)
 			return
@@ -271,10 +278,10 @@ func (s *Server) locked(next http.Handler) http.Handler {
 	})
 }
 
-// mayAgent says whether the caller may see and answer the runs of an agent: every one with full rights, otherwise
-// those it may start through one of the agent's http or mcp routes.
+// mayAgent says whether the caller may see and answer the runs of an agent: every one with full rights or as a
+// signed-in approver, otherwise those it may start through one of the agent's http or mcp routes.
 func (s *Server) mayAgent(who caller, agent string) bool {
-	if who.full() {
+	if who.full() || s.mapped(who.verdict.Person) {
 		return true
 	}
 	return slices.ContainsFunc(s.options.Entries.Table().Callable(agent), who.verdict.MayRun)

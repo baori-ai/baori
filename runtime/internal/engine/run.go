@@ -133,6 +133,9 @@ func (r *runner) newScope(input any, untrusted []string) *scope.Scope {
 	if actor.Name != "" {
 		value["name"] = actor.Name
 	}
+	if actor.Client != "" {
+		value["client"] = actor.Client
+	}
 	context.Set("actor", value, false)
 	return context
 }

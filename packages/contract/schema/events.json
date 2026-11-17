@@ -1158,18 +1158,23 @@
     },
     "actor": {
       "type": "object",
-      "description": "Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, or the dev key in fakes mode. Never the key itself.",
+      "description": "Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, the dev key in fakes mode, a person signed in through an issuer config/signin.ts lists (user), or an OAuth client carrying its person (client). Never the key or a token itself.",
       "required": ["kind"],
       "additionalProperties": false,
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["api-key", "system", "none", "dev"]
+          "enum": ["api-key", "system", "none", "dev", "user", "client"]
         },
         "name": {
           "type": "string",
           "minLength": 1,
-          "description": "The key name, or schedule:<agent> for the scheduler."
+          "description": "The key name, schedule:<agent> for the scheduler, or for a user or client the issuer's configured name and the subject joined by #, never an email."
+        },
+        "client": {
+          "type": "string",
+          "minLength": 1,
+          "description": "For a client, the OAuth client id the token names in client_id or azp."
         }
       }
     },
