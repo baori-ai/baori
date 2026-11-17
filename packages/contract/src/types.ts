@@ -1880,6 +1880,19 @@ export interface Embedding {
  */
 export type Hash = string
 /**
+ * Where the From of a write that addresses people comes from, shown on its approval card: a setting of the compiled connection by dotted path, such as mail.from, an input field by dotted path, or the account signed in to the connection.
+ */
+export type Sender =
+  | {
+      connection: string
+    }
+  | {
+      field: string
+    }
+  | {
+      signedIn: true
+    }
+/**
  * The type of a statement parameter or column: text, integer, bigint, numeric, boolean, date, timestamptz, uuid and jsonb for Postgres; text, integer, bigint, decimal, double, boolean, date, datetime, bit, binary and json for MySQL.
  */
 export type SqlType =
@@ -1949,11 +1962,19 @@ export interface ConnectorTool {
    * For an openapi or package tool, the path of its operation.
    */
   path?: string
+  addresses?: Addresses
+  sender?: Sender
   request?: Request
   statement?: Statement
 }
 /**
  * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
+ */
+export interface Addresses {
+  [k: string]: 'to' | 'cc' | 'bcc' | 'replyTo' | 'invitees'
+}
+/**
+ * How the guard calls an openapi or package tool live, kept outside the tool hash: where each input field goes, how the body is held and encoded, the idempotency mechanism, the answer that is a stated failure, or the one reason the tool cannot be called live.
  */
 export interface Request {
   /**
@@ -2358,9 +2379,8 @@ export type SignIn =
        */
       scope: string
     }
-
 /**
- * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
+ * Where the From of a write that addresses people comes from, shown on its approval card: a setting of the compiled connection by dotted path, such as mail.from, an input field by dotted path, or the account signed in to the connection.
  */
 export interface Webhook {
   signing:
@@ -2625,6 +2645,8 @@ export interface PackageTool {
    * True for a read tool whose operation is a POST that only queries, such as a database query, so the build lets it read.
    */
   query?: boolean
+  addresses?: Addresses
+  sender?: Sender
   compose?: Compose
   message?: Message
 }
@@ -2653,7 +2675,7 @@ export interface Failed {
   reason: FieldName
 }
 /**
- * A query parameter the guard assembles from plain typed input fields: the fixed first term when one is named, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.
+ * Who a write addresses: each input field that names people it sends to or invites, by its dotted path through objects and lists, with the role the approval card names it by: to, cc, bcc, replyTo or invitees. An empty object says the write addresses nobody.
  */
 export interface Compose {
   /**
