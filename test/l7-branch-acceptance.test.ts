@@ -31,6 +31,8 @@ const LATER = ['01M7MPMBCM2785WXAR4ZGSHGY9']
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
   'TestTD01M7J92ZR9RL64ebAMailApprovalWithNoShowsNamesNeitherTheRecipientsNorTheFixedFrom',
+  'TestTD01M7AQ8TP1SJ5C8BKCFR88X0NYASyncAfterAModelChangePlansNoReRead',
+  'TD-01M7ASCM0G8X5QEZ36QZH3K6X2: a page is read in one call of its block list, at most a hundred blocks and no children',
 ])
 
 const titlesOf = (source: string): string[] => [
