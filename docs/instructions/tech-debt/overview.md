@@ -30,7 +30,6 @@
 - [TD-01M7ASCNHKESVPMANSG3K6HJWX](TD-01M7ASCNHKESVPMANSG3K6HJWX.md) (bug, low): A Drive file whose download answers application/json is refused
 - [TD-01M7ASCN1F8NNZBBJSJXGPG9BM](TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md) (follow-up, low): SharePoint folder items are counted as not read on fakes only, not confirmed live
 - [TD-01M7ASCM0G8X5QEZ36QZH3K6X2](TD-01M7ASCM0G8X5QEZ36QZH3K6X2.md) (follow-up, medium): Notion reads only a page's first hundred blocks, with no child blocks
-- [TD-01M7AQ8TP1SJ5C8BKCFR88X0NY](TD-01M7AQ8TP1SJ5C8BKCFR88X0NY.md) (gap, medium): knowledge:sync plans no re-read when a set's embedding model changes
 - [TD-01M7AJ47DABEASZHW6GK1HCNFP](TD-01M7AJ47DABEASZHW6GK1HCNFP.md) (gap, low): A set pinned to an embedding model builds when no driver declares meaning
 - [TD-01M79Y6NJSQ8DF9DYAG9QNYEFW](TD-01M79Y6NJSQ8DF9DYAG9QNYEFW.md) (gap, low): Doctor on a Postgres store migrates its schema when it reads the version
 - [TD-01M79Y6NJRDMKEDGJGMCTGR7JR](TD-01M79Y6NJRDMKEDGJGMCTGR7JR.md) (gap, low): A Postgres server that asks for a clear-text password gets one, inside TLS only by default
@@ -107,12 +106,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 104 open, 104 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 103 open, 105 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 11   |
+| medium   | 10   |
 | low      | 93   |
 
 ## Re-rated as features
