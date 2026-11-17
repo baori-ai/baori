@@ -69,6 +69,10 @@
       "entry": ["test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-microsoft-365": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/connector-linear": {
       "entry": ["test/*.test.js"],
       "project": ["*.js", "test/*.js"]
