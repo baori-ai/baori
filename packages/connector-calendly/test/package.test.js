@@ -83,6 +83,12 @@ void test('AC-20: the webhook reads the Stripe-style signature from Calendly-Web
     secret: 'CALENDLY_WEBHOOK_SIGNING_KEY',
     signatureHeader: 'Calendly-Webhook-Signature',
     deliveryId: { field: 'created_at', with: 'event' },
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://developer.calendly.com/api-docs/c1ddc06ce1f1b-create-webhook-subscription',
+      manual:
+        "Create a webhook subscription with this URL and the events below, with a signing key you also set as the connection's signing secret.",
+    },
   })
   assert.deepEqual(events.type, { field: 'event' })
   assert.deepEqual(events.id, { field: 'created_at', with: 'event' })

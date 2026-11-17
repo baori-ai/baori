@@ -17,7 +17,15 @@ void test('AC-36: the connector suite passes on @baori/connector-teams', async (
 })
 
 void test('AC-37: answers are checked with the teams scheme against the bot app id, by name only', () => {
-  assert.deepEqual(connector.webhook, { signing: 'teams', secret: 'TEAMS_APP_ID' })
+  assert.deepEqual(connector.webhook, {
+    signing: 'teams',
+    secret: 'TEAMS_APP_ID',
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://learn.microsoft.com/en-us/azure/bot-service/bot-service-manage-settings',
+      manual: 'In the Azure Bot resource, Configuration, set the Messaging endpoint to this URL.',
+    },
+  })
   assert.deepEqual(connector.env, ['TEAMS_TENANT_ID', 'TEAMS_APP_ID', 'TEAMS_APP_PASSWORD'])
   assert.deepEqual(connector.signIn, {
     kind: 'client-credentials',

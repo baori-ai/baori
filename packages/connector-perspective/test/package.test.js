@@ -60,6 +60,12 @@ void test('AC-20: the webhook is an unsigned hint that fetches with get-contact 
     signing: 'hint',
     fetch: 'get-contact',
     deliveryId: { field: 'contactId' },
+    registration: {
+      checked: '2026-11-17',
+      source:
+        'https://intercom.help/perspective-funnels/en/articles/5199389-how-do-i-use-webhooks-for-my-funnel',
+      manual: "In the funnel's Webhooks integration, set this URL for the New Lead trigger.",
+    },
   })
   assert.equal(connector.tools[connector.webhook.fetch].access, 'read')
 })

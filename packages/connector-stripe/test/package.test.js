@@ -25,6 +25,24 @@ void test('AC-24: the package declares how Stripe signs the events it sends, by 
     secret: 'STRIPE_WEBHOOK_SECRET',
     deliveryId: { field: 'id' },
     events: connector.webhook.events,
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://docs.stripe.com/api/webhook_endpoints/create',
+      api: {
+        server: 'https://api.stripe.com',
+        list: { method: 'GET', path: '/v1/webhook_endpoints?limit=100' },
+        create: { method: 'POST', path: '/v1/webhook_endpoints' },
+        update: { method: 'POST', path: '/v1/webhook_endpoints/{id}' },
+        items: 'data',
+        encoding: 'form',
+        address: 'url',
+        events: 'enabled_events',
+        id: 'id',
+        secret: 'secret',
+        scope:
+          'write access to webhook endpoints: a secret key holds it, a restricted key needs it granted',
+      },
+    },
   })
   assert.ok(connector.env.includes('STRIPE_WEBHOOK_SECRET'))
 })

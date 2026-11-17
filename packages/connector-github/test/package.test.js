@@ -105,6 +105,12 @@ void test('AC-15 AC-19: the webhook block names signing github, its secret and t
     secret: 'GITHUB_WEBHOOK_SECRET',
     deliveryId: { header: 'X-GitHub-Delivery' },
     events: connector.webhook.events,
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://docs.github.com/en/rest/repos/webhooks',
+      manual:
+        "Add a repository webhook with this payload URL, content type application/json, the connection's signing secret and the events below.",
+    },
   })
   assert.deepEqual(connector.headers, {
     Accept: 'application/vnd.github+json',

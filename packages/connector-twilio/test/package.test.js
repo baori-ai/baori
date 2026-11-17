@@ -61,6 +61,11 @@ void test('AC-21: the webhook is the twilio scheme keyed with the auth token, ty
     secret: 'TWILIO_AUTH_TOKEN',
     deliveryId: { header: 'I-Twilio-Idempotency-Token' },
     account: 'AccountSid',
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://www.twilio.com/docs/phone-numbers/api/incomingphonenumber-resource',
+      manual: "Set this URL as the phone number's smsUrl, with smsMethod POST.",
+    },
   })
   assert.deepEqual(events.type, {
     field: 'MessageStatus',
