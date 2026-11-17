@@ -85,13 +85,13 @@ const addresseeLimit = 3000
 
 // addresseeLines lays out who the write addresses, above every other value, in one text block never folded away.
 func addresseeLines(card channels.Card) []any {
-	rows, counted := card.AddresseeRows(addresseeLimit)
+	rows, counted := card.AddresseeRows(addresseeLimit, addresseeLine)
 	if len(rows) == 0 {
 		return nil
 	}
 	lines := make([]string, 0, len(rows))
 	for _, row := range rows {
-		lines = append(lines, fmt.Sprintf("**%s**: %s", row.Label, escape(row.Text)))
+		lines = append(lines, addresseeLine(row))
 	}
 	body := []any{line(strings.Join(lines, "\n\n"))}
 	if counted {
@@ -201,6 +201,11 @@ func orWord(value, otherwise string) string {
 }
 
 // escape keeps a value from being read as card markdown.
+// addresseeLine is one addressee row as the text block shows it, escaped.
+func addresseeLine(row channels.Addressee) string {
+	return fmt.Sprintf("**%s**: %s", row.Label, escape(row.Text))
+}
+
 func escape(value string) string {
 	return strings.NewReplacer(`\`, `\\`, "*", `\*`, "[", `\[`, "]", `\]`).Replace(value)
 }

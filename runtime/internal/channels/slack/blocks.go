@@ -80,19 +80,24 @@ const addresseeLimit = 3000
 
 // addresseeBlocks lays out who the write addresses, above every other value, as one section never folded away.
 func addresseeBlocks(card channels.Card) []any {
-	rows, counted := card.AddresseeRows(addresseeLimit)
+	rows, counted := card.AddresseeRows(addresseeLimit, addresseeLine)
 	if len(rows) == 0 {
 		return nil
 	}
 	lines := make([]string, 0, len(rows))
 	for _, row := range rows {
-		lines = append(lines, fmt.Sprintf("*%s*: %s", row.Label, escape(row.Text)))
+		lines = append(lines, addresseeLine(row))
 	}
 	blocks := []any{section(strings.Join(lines, "\n"))}
 	if counted {
 		blocks = append(blocks, contextBlock(channels.InConsole+" <"+card.RunLink+"|Open the run page>."))
 	}
 	return blocks
+}
+
+// addresseeLine is one addressee row as the section shows it, escaped.
+func addresseeLine(row channels.Addressee) string {
+	return fmt.Sprintf("*%s*: %s", row.Label, escape(row.Text))
 }
 
 func valueLines(card channels.Card) string {

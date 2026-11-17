@@ -44,6 +44,15 @@ void test(
 )
 
 void test(
+  'AC-7: names in the Name <address> form are measured after escaping, so the card counts them before Slack caps it',
+  goProof(
+    channels(
+      'slack/TestAC7NamesInTheNameAddressFormAreMeasuredAfterEscapingAndCountedBeforeSlacksCap',
+    ),
+  ),
+)
+
+void test(
   'AC-8: the guard, Slack and Teams lay out From, To, Cc, Bcc, Reply-To and Invitees in order above the values',
   goProof(
     connections('TestAC8AddresseeRowsComeFromFirstThenToCcBccReplyToAndInviteesWhateverTheShows'),
