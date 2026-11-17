@@ -508,6 +508,10 @@
         "path": {
           "type": "boolean"
         },
+        "sigv4": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,32}$"
+        },
         "authorize": {
           "type": "string",
           "pattern": "^https://"

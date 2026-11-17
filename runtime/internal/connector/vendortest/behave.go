@@ -49,9 +49,10 @@ func (a Answer) status() int {
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(r.Body)
-	answer := s.next(Seen{
+	seen := Seen{
 		Method: r.Method, Host: r.Host, Path: r.URL.Path, Query: r.URL.RawQuery, Header: r.Header.Clone(), Body: body,
-	})
+	}
+	answer := s.next(seen)
 	if answer.Delay > 0 {
 		timer := time.NewTimer(answer.Delay)
 		select {

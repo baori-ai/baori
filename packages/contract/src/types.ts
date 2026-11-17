@@ -1688,6 +1688,7 @@ export interface ConnectionSignIn {
   prefix?: string
   basic?: boolean
   path?: boolean
+  sigv4?: string
   authorize?: string
   token?: string
   scopes?: string[]
@@ -1997,7 +1998,7 @@ export interface Request {
   /**
    * How the body is sent.
    */
-  encoding?: 'json' | 'form'
+  encoding?: 'json' | 'form' | 'text'
   /**
    * Where a write sends the operation id as the vendor's idempotency key: a header or a body field.
    */
@@ -2206,9 +2207,9 @@ export type ConnectorMetadata = {
    */
   version?: string
   /**
-   * How a request body is sent: as JSON, the default, or form-encoded.
+   * How a request body is sent: as JSON, the default, form-encoded, or as the text of the whole body field as it is, such as an object S3 stores.
    */
-  encoding?: 'json' | 'form'
+  encoding?: 'json' | 'form' | 'text'
   webhook?: Webhook
   approvals?: Approvals
   source?: Source
@@ -2263,7 +2264,7 @@ export type Scope = string
  */
 export type FieldName = string
 /**
- * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header, with its secret setting as basic auth, or in the address. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
+ * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header, with its secret setting as basic auth or as an AWS Signature Version 4, or in the address. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
  */
 export type SignIn =
   | {
@@ -2284,6 +2285,10 @@ export type SignIn =
        * True when the far side takes the key in the address, as Telegram's bot API does: the guard puts the prefix and the key, with no space between them, as the first segment of every call's path, such as /bot<key>/sendMessage, and takes the key out of every sentence, event and log. The key may hold only letters, digits, colon, underscore and hyphen. A path sign-in names no header and is not basic.
        */
       path?: boolean
+      /**
+       * The service name, such as s3, when the far side takes AWS Signature Version 4: the guard signs each call with the connection's key setting as the access key id and its secret setting as the secret access key, in the connection's region setting, and sends no presigned address. The connection's account setting names its one bucket, and its addressing setting says whether the bucket is the first label of its site, virtual, or the first segment of the path, path. A sigv4 sign-in names no header or prefix and is neither basic nor path.
+       */
+      sigv4?: string
     }
   | {
       kind: 'person'

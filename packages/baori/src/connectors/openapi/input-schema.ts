@@ -20,10 +20,16 @@ function parametersOf(listed: unknown): Parameter[] {
 
 const BODY = /^application\/(?:[\w.+-]*\+)?json$|^application\/x-www-form-urlencoded$/u
 
-/** The schema of the first JSON or form content of a body or a response, when it has one. */
-export function contentSchema(holder: unknown): unknown {
+/** A request body the guard sends as its text, as it is. */
+export const TEXT = 'text/plain'
+
+/** The schema of the first JSON or form content of a body or a response, or of a request's text, when it has one. */
+export function contentSchema(holder: unknown, sent = false): unknown {
   const content = isObject(holder) && isObject(holder.content) ? holder.content : {}
-  const type = Object.keys(content).find((one) => BODY.test(one.split(';')[0]?.trim() ?? ''))
+  const type = Object.keys(content).find((one) => {
+    const media = one.split(';')[0]?.trim() ?? ''
+    return BODY.test(media) || (sent && media === TEXT)
+  })
   const media = type === undefined ? undefined : content[type]
   return isObject(media) ? media.schema : undefined
 }
@@ -47,7 +53,7 @@ export function flat(
 }
 
 function withBody(fields: Fields, requestBody: unknown): Fields {
-  const schema = jsonSchema(contentSchema(requestBody))
+  const schema = jsonSchema(contentSchema(requestBody, true))
   if (schema === undefined) return fields
   const needed = isObject(requestBody) && requestBody.required === true
   const body = flat(schema, fields.properties) ?? {
@@ -105,8 +111,8 @@ function answersMedia(holder: unknown): boolean {
 
 /**
  * The output of one operation: the schema of its first 2xx answer with a JSON body; content and
- * mediaType for one whose 2xx answers are of another media type, such as a file; else an empty
- * object.
+ * mediaType for one whose 2xx answers are of another media type, such as a file; else an object of
+ * the headers its 2xx answers declare, none required.
  */
 export function outputSchema(operation: Json): object {
   const responses = isObject(operation.responses) ? operation.responses : {}
@@ -120,5 +126,15 @@ export function outputSchema(operation: Json): object {
   const media = codes.some((code) => answersMedia(responses[code]))
   return media
     ? structuredClone(MEDIA_ANSWER)
-    : { type: 'object', additionalProperties: false, properties: {} }
+    : {
+        type: 'object',
+        additionalProperties: false,
+        properties: Object.fromEntries(codes.flatMap((code) => headersOf(responses[code]))),
+      }
+}
+
+/** The headers a 2xx answer with no body declares, each by its lowercase name, as the guard gives them. */
+function headersOf(answer: unknown): [string, { type: 'string' }][] {
+  const headers = isObject(answer) && isObject(answer.headers) ? answer.headers : {}
+  return Object.keys(headers).map((name) => [name.toLowerCase(), { type: 'string' }])
 }

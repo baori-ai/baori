@@ -1,4 +1,4 @@
-import type { Connection } from '@baori/contract'
+import type { Connection, ConnectorMetadata } from '@baori/contract'
 
 import { badSetting } from '../../errors/config/connections.js'
 
@@ -39,5 +39,47 @@ export function siteHostOf(name: string, connection: Connection, ending: string)
     'config/connections.ts',
     name,
     `needs site: one name of letters, digits and hyphens followed by ${ending}, such as acme${ending}, with no dot, slash, at sign or port before it`,
+  )
+}
+
+/** The plain settings an AWS Signature Version 4 sign-in reads: the bucket's region and how it is addressed. */
+export function sigv4Settings(block: ConnectorMetadata): string[] {
+  return block.signIn?.kind === 'key' && block.signIn.sigv4 !== undefined
+    ? ['region', 'addressing']
+    : []
+}
+
+const REGION = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/u
+
+/**
+ * Stops the build when a connection signed with AWS Signature Version 4 names no plain region, no
+ * addressing of virtual or path, or a virtual site whose first label is not its bucket.
+ */
+export function requireSigV4(
+  block: ConnectorMetadata,
+  name: string,
+  placed: { readonly settings: Connection['settings']; readonly site: string | undefined },
+): void {
+  if (sigv4Settings(block).length === 0) return
+  const { settings, site } = placed
+  const { region, addressing, account } = settings
+  if (typeof region !== 'string' || !REGION.test(region)) {
+    throw badSetting(
+      'config/connections.ts',
+      name,
+      'needs region: the region its bucket is in, such as eu-west-1, in lowercase letters, digits and hyphens',
+    )
+  }
+  if (addressing === 'path') return
+  if (
+    addressing === 'virtual' &&
+    typeof account === 'string' &&
+    site?.startsWith(`${account}.`) === true
+  )
+    return
+  throw badSetting(
+    'config/connections.ts',
+    name,
+    "needs addressing: virtual, with a site that starts with the bucket, such as my-bucket.s3.eu-west-1.amazonaws.com, or path, with the endpoint's own host as its site and the bucket as the first segment of every path",
   )
 }

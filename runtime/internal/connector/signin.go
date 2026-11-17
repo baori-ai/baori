@@ -2,7 +2,6 @@ package connector
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -125,11 +124,14 @@ func (s *SignIn) Secrets() Secrets {
 	return held
 }
 
-// Sign puts a call's credential where the connection declares it: the key or a minted token in its header, or a
-// person's token, chosen by the run's tenant and actor on the context, in its header or its query parameter.
+// Sign puts a call's credential where the connection declares it: the key or a minted token in its header, an AWS
+// signature, or a person's token, chosen by the run's tenant and actor, in its header or its query parameter.
 func (s *SignIn) Sign(request *http.Request) error {
 	if s.declared.Kind == connections.SignInKey && s.declared.Path {
 		return s.inPath(request)
+	}
+	if s.declared.SigV4 != "" {
+		return s.sigV4(request)
 	}
 	if s.declared.Kind != connections.SignInPerson {
 		header, value, err := s.Header(request.Context())
@@ -237,11 +239,6 @@ func (s *SignIn) inPath(request *http.Request) error {
 		request.URL.RawPath = segment + request.URL.RawPath
 	}
 	return nil
-}
-
-// basicAuth is the key and the secret setting as HTTP basic auth sends them, base64 encoded.
-func basicAuth(settings map[string]string) string {
-	return base64.StdEncoding.EncodeToString([]byte(settings[settingKey] + ":" + settings[settingSecret]))
 }
 
 func (s *SignIn) fresh(ctx context.Context) (string, error) {

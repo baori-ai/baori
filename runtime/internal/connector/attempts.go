@@ -132,13 +132,13 @@ func (e *Executor) attempt(ctx context.Context, c *call) outcome {
 	for name, fixed := range c.out.headers {
 		request.Header.Set(name, fixed)
 	}
+	if c.out.media != "" {
+		request.Header.Set("Content-Type", c.out.media)
+	}
 	if err := c.signIn.Sign(request); err != nil {
 		return outcome{err: stated(err)}
 	}
 	c.signed = request
-	if c.out.media != "" {
-		request.Header.Set("Content-Type", c.out.media)
-	}
 	response, err := e.toolDoer(c.tool.Connection, c.policy.MaxAnswer).Do(request)
 	if err != nil {
 		return e.unsent(ctx, bounded, c, err, sent.Load())
@@ -272,7 +272,7 @@ func waitOf(response *http.Response, now time.Time) time.Duration {
 func (e *Executor) success(c *call, response *http.Response, data []byte) outcome {
 	name, status := c.tool.Connection, response.StatusCode
 	if len(data) == 0 {
-		return outcome{status: status, output: map[string]any{}}
+		return outcome{status: status, output: headersOf(c, response)}
 	}
 	media, _, _ := mime.ParseMediaType(response.Header.Get("Content-Type"))
 	var output any

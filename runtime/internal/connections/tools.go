@@ -82,8 +82,11 @@ const (
 	BodyNone  = "none"
 )
 
-// EncodingForm is a body sent as a form. Any other body is sent as JSON.
-const EncodingForm = "form"
+// The ways a body is sent other than JSON: as a form, or as the text of the whole body field as it is.
+const (
+	EncodingForm = "form"
+	EncodingText = "text"
+)
 
 // Request is how the guard calls an openapi or package tool live, kept outside the tool hash: where each input field
 // goes, how the body is held and sent, the idempotency mechanism, the answer that is a stated failure, or the one
