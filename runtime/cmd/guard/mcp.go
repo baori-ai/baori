@@ -158,6 +158,7 @@ func connectorOf(ctx context.Context, s serving, table *connections.Table, tools
 	return &connector.Live{
 		MCP: connector.Pinned(ctx, source, tools), HTTP: &connector.Executor{Source: source, Tools: tools},
 		Mail: &mail.Executor{Source: source, Tools: tools}, Statements: &statements.Executor{Source: source, Tools: tools},
+		MySQL: &statements.MySQL{Source: source, Tools: tools},
 	}
 }
 

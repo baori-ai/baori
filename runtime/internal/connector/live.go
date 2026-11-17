@@ -17,10 +17,11 @@ type Live struct {
 	HTTP       *Executor
 	Mail       Mailer
 	Statements Mailer
+	MySQL      Mailer
 }
 
 // Mailer calls the tools of a connection whose transport is not https: the connector driver seam the mail transport,
-// SMTP and IMAP, and the postgres transport, a connection's declared statements, plug into.
+// SMTP and IMAP, and the postgres and mysql transports, a connection's declared statements, plug into.
 type Mailer interface {
 	Handles(tool connections.Tool) bool
 	Expresses(tool connections.Tool) error
@@ -75,7 +76,7 @@ func (l *Live) Expresses(tool connections.Tool) error {
 
 // seamOf is the transport seam that calls a tool instead of the https executor, or nil.
 func (l *Live) seamOf(tool connections.Tool) Mailer {
-	for _, seam := range []Mailer{l.Mail, l.Statements} {
+	for _, seam := range []Mailer{l.Mail, l.Statements, l.MySQL} {
 		if seam != nil && seam.Handles(tool) {
 			return seam
 		}
@@ -120,7 +121,7 @@ func expresses(executor *Executor, tool connections.Tool) error {
 		return executor.Expresses(tool)
 	}
 	if held := executor.Source.Table.Connections[tool.Connection]; held.Mail != nil ||
-		(held.Postgres != nil && tool.Statement != nil) {
+		((held.Postgres != nil || held.MySQL != nil) && tool.Statement != nil) {
 		return nil
 	}
 	return executor.Expresses(tool)

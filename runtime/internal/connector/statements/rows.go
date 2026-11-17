@@ -12,18 +12,24 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/schema"
 )
 
-// bind checks an input against the statement's declared parameter types and gives the values bound as $1, $2 and on,
-// before anything is sent. A value of the wrong type is refused here, so it never reaches the database.
-func bind(tool connections.Tool, given map[string]any) ([]any, error) {
+// bind checks an input against the statement's declared parameter types and gives the values bound in order, as $1,
+// $2 and on or as each ?, before anything is sent. A value of the wrong type is refused here, so it never reaches the
+// database.
+func bind(tool connections.Tool, given map[string]any, kind dialect) ([]any, error) {
 	given = connections.Defaults(tool.Input, given)
 	compiled, err := schema.Compile("", tool.Input)
+	refused := fmt.Errorf("connection %s: the statement was given an input its parameter types refuse, so nothing "+
+		"was sent", tool.Connection)
 	if err != nil || len(compiled.Validate(given)) > 0 {
-		return nil, fmt.Errorf("connection %s: the statement was given an input its parameter types refuse, so "+
-			"nothing was sent", tool.Connection)
+		return nil, refused
 	}
 	args := make([]any, 0, len(tool.Statement.Params))
 	for _, param := range tool.Statement.Params {
-		args = append(args, boundValue(param.Type, given[param.Name]))
+		value, ok := kind.bound(param.Type, given[param.Name])
+		if !ok {
+			return nil, refused
+		}
+		args = append(args, value)
 	}
 	return args, nil
 }
@@ -31,7 +37,7 @@ func bind(tool connections.Tool, given map[string]any) ([]any, error) {
 func boundValue(kind string, value any) any {
 	number, isNumber := value.(float64)
 	switch {
-	case isNumber && (kind == "integer" || kind == "bigint"):
+	case isNumber && (kind == kindInteger || kind == kindBigint):
 		return int64(number)
 	case kind == "jsonb":
 		encoded, _ := json.Marshal(value)
@@ -92,7 +98,7 @@ func (c *call) row(rows *sql.Rows, names []string) (map[string]any, error) {
 	}
 	row := make(map[string]any, len(names))
 	for at, name := range names {
-		row[name] = decoded(c.statement.Columns[name], values[at])
+		row[name] = c.dialect.decode(c.statement.Columns[name], values[at])
 	}
 	return row, nil
 }
