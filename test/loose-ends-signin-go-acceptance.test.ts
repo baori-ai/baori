@@ -53,6 +53,11 @@ void test(
 )
 
 void test(
+  'AC-22: a slow key set fetch does not hold up a check for a cached kid, and a check that comes meanwhile waits for that fetch',
+  goProof(signing('TestAC22ASlowFetchDoesNotHoldUpACheckForAKeptKeyAndChecksShareOneFetch')),
+)
+
+void test(
   'AC-23, TD-01M6TWBPZVVWACE7A3FR5DWQ1W: input-field-cannot-name-actor, the actor is the verified person',
   goProof(
     callers('TestAC23AVerifiedPersonIsIssuerAndSubjectNeverTheEmail'),
