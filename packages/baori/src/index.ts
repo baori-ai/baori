@@ -42,6 +42,12 @@ export {
 } from './connections/define-connections.js'
 export { defineStore, type StoreSpec } from './store/define-store.js'
 export {
+  defineSignIn,
+  type ConsoleSpec,
+  type IssuerSpec,
+  type SignInSpec,
+} from './signin/define-signin.js'
+export {
   defineApprovers,
   type ApproverSpec,
   type ApproverSpecs,

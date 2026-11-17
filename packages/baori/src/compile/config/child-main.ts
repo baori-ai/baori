@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import type { Approvers, Connections, StoreChoice } from '@baori/contract'
+import type { Approvers, Connections, SignInConfig, StoreChoice } from '@baori/contract'
 
 import {
   badConnectionName,
@@ -11,7 +11,9 @@ import {
 } from '../../errors/config/connections.js'
 import { takeApprovers, type ApproverSpecs } from '../../approvers/define-approvers.js'
 import { takeStore } from '../../store/define-store.js'
+import { takeSignIn } from '../../signin/define-signin.js'
 import { keysOf } from './keys-of.js'
+import { pick, type Picked } from './pick.js'
 import { projectConfigFile, readProjectConfig } from './project-config.js'
 import type { BaoriConfig } from '../../project/define-config.js'
 import { compileConnections, type Declared } from '../../connections/compile-connections.js'
@@ -52,6 +54,8 @@ export interface ConfigCompiled {
   readonly store?: unknown
   /** The compiled .baori/store.json, filled in by the parent. */
   readonly compiledStore?: StoreChoice
+  /** The compiled .baori/signin.json, from config/signin.ts. */
+  readonly signIn?: SignInConfig
   /** The config export of baori.config.ts, read here with no environment. */
   readonly project?: BaoriConfig
 }
@@ -80,6 +84,7 @@ interface Loaded {
   readonly models?: ModelSpecs
   readonly approvers?: ApproverSpecs
   readonly store?: unknown
+  readonly signIn?: SignInConfig
 }
 
 async function loadOne(root: string, file: string): Promise<Loaded> {
@@ -88,6 +93,7 @@ async function loadOne(root: string, file: string): Promise<Loaded> {
   const models = takeModels()
   const approvers = takeApprovers(file)
   const store = takeStore(file)
+  const signIn = takeSignIn(file)
   const reads = takeReads().map(({ key }): [string, string] => [key, file])
   if (models.length > 0 && file !== MODELS) throw modelsOutsideFile(file)
   if (!holdsConnections(file)) {
@@ -99,6 +105,7 @@ async function loadOne(root: string, file: string): Promise<Loaded> {
       models: merged,
       ...(approvers && { approvers }),
       ...(store !== undefined && { store }),
+      ...(signIn && { signIn }),
     }
   }
   const entries = calls.flatMap((call) => Object.entries(call))
@@ -117,18 +124,6 @@ function checkNames(declared: readonly Declared[]): void {
     if (first !== undefined) throw duplicateConnection(connection, [first, file])
     seen.set(connection, file)
   }
-}
-
-/** The approvers and the store a config file declared, the last declaration kept. */
-interface Picked {
-  readonly approvers?: ApproverSpecs
-  readonly store?: unknown
-}
-
-const pick = (earlier: Picked, loaded: Loaded): Picked => {
-  const approvers = loaded.approvers ?? earlier.approvers
-  const store = loaded.store ?? earlier.store
-  return { ...(approvers && { approvers }), ...(store !== undefined && { store }) }
 }
 
 function problemOf(file: string, error: unknown): ConfigProblem {
