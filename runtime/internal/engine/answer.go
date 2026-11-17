@@ -106,7 +106,6 @@ func (e *Engine) judge(approvalID string, who approvers.Identity, wanted string,
 	if approval.Status != store.ApprovalPending || answering.Due(approval, e.options.Clock.Now()) {
 		return wanted, nil
 	}
-	defer e.lockRun(approval.RunID)()
 	r, err := e.load(approval.RunID)
 	if err != nil {
 		return "", err
@@ -130,12 +129,28 @@ func (e *Engine) RefuseAnswer(approvalID string, refusal Refusal) error {
 	}
 	return e.atApproval(approval, func(r *runner, a at, _ store.StepResult) {
 		r.custom(a, events.NameApprovalAnswerRefused, refusal.Value(approval.ID, ref(a)))
-	})
+	}, func(error) {})
 }
 
-// atApproval runs do on the approval's step under its run's lock, then reports the run's failure.
-func (e *Engine) atApproval(approval store.Approval, do func(*runner, at, store.StepResult)) error {
-	defer e.lockRun(approval.RunID)()
+// atApproval runs do on the approval's step under its run's lock, then calls then with the run's failure, and reports
+// it. While a drive holds the lock, as when a sibling step runs long, both run once the drive lets it go and atApproval
+// answers at once.
+func (e *Engine) atApproval(approval store.Approval, do func(*runner, at, store.StepResult), then func(error)) error {
+	var failed error
+	now := e.afterDrive(approval.RunID, func(later bool) {
+		failed = e.atApprovalLocked(approval, do)
+		then(failed)
+		if later {
+			e.failedLater(approval.RunID, "an answer could not be recorded on its run", failed)
+		}
+	})
+	if !now {
+		return nil
+	}
+	return failed
+}
+
+func (e *Engine) atApprovalLocked(approval store.Approval, do func(*runner, at, store.StepResult)) error {
 	r, err := e.load(approval.RunID)
 	if err != nil {
 		return err
@@ -160,13 +175,16 @@ func (e *Engine) take(approvalID string, given store.Answer) (store.Approval, er
 	if err := e.recordAnswer(approval); err != nil {
 		return approval, err
 	}
-	if approval.Status != store.ApprovalPending {
-		e.resume(approval.RunID)
-	}
 	return approval, nil
 }
 
+// recordAnswer records the answer on its run and resumes the run when the answer completed the approval.
 func (e *Engine) recordAnswer(approval store.Approval) error {
+	resume := func(failed error) {
+		if failed == nil && approval.Status != store.ApprovalPending {
+			e.resume(approval.RunID)
+		}
+	}
 	return e.atApproval(approval, func(r *runner, a at, saved store.StepResult) {
 		r.custom(a, events.NameApprovalAnswered, answering.Value(approval))
 		if len(approval.Reopened) > 0 {
@@ -179,7 +197,7 @@ func (e *Engine) recordAnswer(approval store.Approval) error {
 			saved.Answered = &approval
 			r.save(approval.Path, saved)
 		}
-	})
+	}, resume)
 }
 
 // ParkedWrite is what a person needs to know to settle an unknown write.

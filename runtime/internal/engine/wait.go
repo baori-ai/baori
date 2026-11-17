@@ -100,14 +100,44 @@ func (e *Engine) deliverToRuns(runs []store.Run, d Delivery) (int, error) {
 		}
 		if took {
 			delivered++
-			e.resume(run.ID)
 		}
 	}
 	return delivered, nil
 }
 
+// deliverTo reads the run's saved results without its lock and takes the lock only when a step waits for the event,
+// so a delivery never waits behind a run being driven that waits for nothing. When a drive holds the lock, the event
+// is taken, and the run resumed, once the drive lets it go.
 func (e *Engine) deliverTo(runID string, d Delivery) (bool, error) {
-	defer e.lockRun(runID)()
+	seen, err := e.load(runID)
+	if err != nil {
+		return false, err
+	}
+	a, _, found := seen.awaiting(d)
+	if !found {
+		return false, nil
+	}
+	if err := checkAgainst(a.step.Payload, d.Payload); err != nil {
+		return false, err
+	}
+	var took bool
+	var failed error
+	now := e.afterDrive(runID, func(later bool) {
+		took, failed = e.deliverLocked(runID, d)
+		if took && failed == nil {
+			e.resume(runID)
+		}
+		if later {
+			e.failedLater(runID, "an event could not be given to its run", failed)
+		}
+	})
+	if !now {
+		return true, nil
+	}
+	return took, failed
+}
+
+func (e *Engine) deliverLocked(runID string, d Delivery) (bool, error) {
 	r, err := e.load(runID)
 	if err != nil {
 		return false, err
@@ -115,9 +145,6 @@ func (e *Engine) deliverTo(runID string, d Delivery) (bool, error) {
 	a, res, found := r.awaiting(d)
 	if !found {
 		return false, nil
-	}
-	if err := checkAgainst(a.step.Payload, d.Payload); err != nil {
-		return false, err
 	}
 	r.custom(a, events.NameWaitEnded, map[string]any{keyStep: ref(a), "event": d.Event})
 	done := res
