@@ -1,0 +1,684 @@
+{
+  "format": 1,
+  "tools": {
+    "mailchimp/get-list": {
+      "connection": "mailchimp",
+      "source": "package",
+      "access": "read",
+      "description": "Read one audience: its name, its permission reminder, whether it asks for double opt-in, and its member counts.",
+      "input": {
+        "type": "object",
+        "required": ["list_id"],
+        "additionalProperties": false,
+        "properties": {
+          "list_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{1,20}$",
+            "examples": ["a6b5da1054"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "web_id": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "name": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "permission_reminder": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "date_created": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "list_rating": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "visibility": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "double_optin": {
+            "type": "boolean",
+            "dataClass": "internal"
+          },
+          "email_type_option": {
+            "type": "boolean",
+            "dataClass": "internal"
+          },
+          "stats": {
+            "type": "object",
+            "properties": {
+              "member_count": {
+                "type": "integer",
+                "dataClass": "internal"
+              },
+              "unsubscribe_count": {
+                "type": "integer",
+                "dataClass": "internal"
+              },
+              "cleaned_count": {
+                "type": "integer",
+                "dataClass": "internal"
+              },
+              "campaign_count": {
+                "type": "integer",
+                "dataClass": "internal"
+              },
+              "campaign_last_sent": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "last_sub_date": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "last_unsub_date": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/lists/{list_id}",
+      "hash": "sha256:320c3953c92fae3776273b971bd4ce31dd9d563a4e75690e0b88ba13aeefa620",
+      "request": {
+        "body": "none",
+        "in": {
+          "list_id": "path"
+        }
+      }
+    },
+    "mailchimp/get-member": {
+      "connection": "mailchimp",
+      "source": "package",
+      "access": "read",
+      "description": "Read one member of an audience by email address or its hash: status, merge fields, language, tags and when it last changed.",
+      "input": {
+        "type": "object",
+        "required": ["list_id", "subscriber_hash"],
+        "additionalProperties": false,
+        "properties": {
+          "list_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{1,20}$",
+            "examples": ["a6b5da1054"],
+            "dataClass": "internal"
+          },
+          "subscriber_hash": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{32}|[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63}){1,8})$",
+            "maxLength": 254,
+            "examples": ["robin.example@example.com"],
+            "dataClass": "personal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["id", "email_address", "status"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "email_address": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "unique_email_id": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "contact_id": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "full_name": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "email_type": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "status": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "merge_fields": {
+            "type": "object",
+            "additionalProperties": true,
+            "dataClass": "personal"
+          },
+          "language": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "vip": {
+            "type": "boolean",
+            "dataClass": "internal"
+          },
+          "member_rating": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "source": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "last_changed": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "timestamp_signup": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "timestamp_opt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "list_id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "tags_count": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "dataClass": "personal"
+                },
+                "name": {
+                  "type": "string",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/lists/{list_id}/members/{subscriber_hash}",
+      "hash": "sha256:da7c7b68532f8b4a39c4e396e4a167b46a90238092964c26f0e366d9c4831429",
+      "request": {
+        "body": "none",
+        "in": {
+          "list_id": "path",
+          "subscriber_hash": "path"
+        }
+      }
+    },
+    "mailchimp/list-campaigns": {
+      "connection": "mailchimp",
+      "source": "package",
+      "access": "read",
+      "description": "List campaigns, newest first by default, with their status, audience, subject line and report summary. It sends nothing.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 10,
+            "dataClass": "internal"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "default": 0,
+            "dataClass": "internal"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["save", "paused", "schedule", "sending", "sent"],
+            "dataClass": "internal"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["regular", "plaintext", "absplit", "rss", "variate"],
+            "dataClass": "internal"
+          },
+          "list_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{1,20}$",
+            "dataClass": "internal"
+          },
+          "since_send_time": {
+            "type": "string",
+            "format": "date-time",
+            "dataClass": "internal"
+          },
+          "before_send_time": {
+            "type": "string",
+            "format": "date-time",
+            "dataClass": "internal"
+          },
+          "sort_field": {
+            "type": "string",
+            "enum": ["create_time", "send_time"],
+            "dataClass": "internal"
+          },
+          "sort_dir": {
+            "type": "string",
+            "enum": ["ASC", "DESC"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["campaigns", "total_items"],
+        "properties": {
+          "total_items": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "web_id": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "type": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "status": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "create_time": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "send_time": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "emails_sent": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "content_type": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "recipients": {
+                  "type": "object",
+                  "properties": {
+                    "list_id": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "list_name": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "segment_text": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "recipient_count": {
+                      "type": "integer",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                },
+                "settings": {
+                  "type": "object",
+                  "properties": {
+                    "subject_line": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "preview_text": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "title": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "from_name": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "reply_to": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                },
+                "report_summary": {
+                  "type": "object",
+                  "properties": {
+                    "opens": {
+                      "type": "integer",
+                      "dataClass": "internal"
+                    },
+                    "unique_opens": {
+                      "type": "integer",
+                      "dataClass": "internal"
+                    },
+                    "open_rate": {
+                      "type": "number",
+                      "dataClass": "internal"
+                    },
+                    "clicks": {
+                      "type": "integer",
+                      "dataClass": "internal"
+                    },
+                    "subscriber_clicks": {
+                      "type": "integer",
+                      "dataClass": "internal"
+                    },
+                    "click_rate": {
+                      "type": "number",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/campaigns",
+      "hash": "sha256:cfc52aed5f79121f25bc609b1e1c49738102da205f434c6a45ccd2b3e6cb63d9",
+      "request": {
+        "body": "none",
+        "in": {
+          "count": "query",
+          "offset": "query",
+          "status": "query",
+          "type": "query",
+          "list_id": "query",
+          "since_send_time": "query",
+          "before_send_time": "query",
+          "sort_field": "query",
+          "sort_dir": "query"
+        }
+      }
+    },
+    "mailchimp/tag-member": {
+      "connection": "mailchimp",
+      "source": "package",
+      "access": "write",
+      "description": "Add tags to one member or remove them from it, each tag named active to add or inactive to remove.",
+      "input": {
+        "type": "object",
+        "required": ["list_id", "subscriber_hash", "tags"],
+        "additionalProperties": false,
+        "properties": {
+          "list_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{1,20}$",
+            "examples": ["a6b5da1054"],
+            "dataClass": "internal"
+          },
+          "subscriber_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "examples": ["52a049bc29ad102b1aa81cb43d668f62"],
+            "dataClass": "personal"
+          },
+          "tags": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "status"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "description": "The tag's name.",
+                  "dataClass": "internal"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["active", "inactive"],
+                  "description": "active adds the tag, inactive removes it.",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "method": "POST",
+      "path": "/lists/{list_id}/members/{subscriber_hash}/tags",
+      "hash": "sha256:ed1f4d939bfddbf0c8dd8d8857342d4fd49ff64a919bf73bb8a26af3539cd649",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "in": {
+          "list_id": "path",
+          "subscriber_hash": "path"
+        }
+      }
+    },
+    "mailchimp/upsert-member": {
+      "connection": "mailchimp",
+      "source": "package",
+      "access": "write",
+      "description": "Add a member to an audience, or update the member already there: status, merge fields, language and email type. It sends no campaign.",
+      "input": {
+        "type": "object",
+        "required": ["list_id", "subscriber_hash", "email_address", "status_if_new"],
+        "additionalProperties": false,
+        "properties": {
+          "list_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{1,20}$",
+            "examples": ["a6b5da1054"],
+            "dataClass": "internal"
+          },
+          "subscriber_hash": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{32}|[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63}){1,8})$",
+            "maxLength": 254,
+            "examples": ["robin.example@example.com"],
+            "dataClass": "personal"
+          },
+          "email_address": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254,
+            "description": "The member's email address.",
+            "examples": ["robin.example@example.com"],
+            "dataClass": "personal"
+          },
+          "status_if_new": {
+            "type": "string",
+            "enum": ["subscribed", "unsubscribed", "pending", "transactional"],
+            "description": "The status a new member gets; pending sends Mailchimp's own opt-in email to that one address.",
+            "dataClass": "internal"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["subscribed", "unsubscribed", "pending", "transactional"],
+            "description": "The status an existing member is set to. Left out, it is unchanged.",
+            "dataClass": "internal"
+          },
+          "merge_fields": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[A-Z0-9_]{1,10}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "Merge field values by their tag, such as FNAME.",
+            "dataClass": "personal"
+          },
+          "language": {
+            "type": "string",
+            "pattern": "^[a-z]{2}(_[A-Z]{2})?$",
+            "description": "The member's language code, such as en or pt_BR.",
+            "dataClass": "internal"
+          },
+          "email_type": {
+            "type": "string",
+            "enum": ["html", "text"],
+            "description": "The type of email the member gets.",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["id", "email_address", "status"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "email_address": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "unique_email_id": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "contact_id": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "full_name": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "email_type": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "status": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "merge_fields": {
+            "type": "object",
+            "additionalProperties": true,
+            "dataClass": "personal"
+          },
+          "language": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "vip": {
+            "type": "boolean",
+            "dataClass": "internal"
+          },
+          "member_rating": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "source": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "last_changed": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "timestamp_signup": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "timestamp_opt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "list_id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "tags_count": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "dataClass": "personal"
+                },
+                "name": {
+                  "type": "string",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "PUT",
+      "path": "/lists/{list_id}/members/{subscriber_hash}",
+      "hash": "sha256:cbf7758f4e5b62b87123c247a2183ba8f9295ba772448485dcf2a9383099f69f",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "in": {
+          "list_id": "path",
+          "subscriber_hash": "path"
+        }
+      }
+    }
+  }
+}

@@ -271,7 +271,6 @@
                   },
                   "merge_fields": {
                     "type": "object",
-                    "maxProperties": 30,
                     "propertyNames": {
                       "pattern": "^[A-Z0-9_]{1,10}$"
                     },
