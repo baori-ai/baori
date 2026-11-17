@@ -10,7 +10,7 @@ import (
 func steps() [][]string {
 	return [][]string{
 		runSteps(), sqlstore.MemorySteps("BIGINT"), knowledgeSteps(), sqlstore.BucketSteps("BIGINT"),
-		tokens.Steps("BIGINT"), runsearch.Steps("BIGINT", "DOUBLE PRECISION"),
+		tokens.Steps("BIGINT"), runsearch.Steps("BIGINT", "DOUBLE PRECISION"), sqlstore.ReReadSteps(),
 	}
 }
 

@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
@@ -23,6 +24,8 @@ func WindBack(version int) ([]string, bool) {
 		return tokens.Down(), true
 	case 6:
 		return runsearch.Down(), true
+	case 7:
+		return sqlstore.ReReadDown(), true
 	}
 	return nil, false
 }
