@@ -54,6 +54,7 @@ const connectorFolders = [
   'packages/connector-shopify',
   'packages/connector-woocommerce',
   'packages/connector-mollie',
+  'packages/connector-twilio',
 ]
 const REACHES = /\bfetch\s*\(|XMLHttpRequest|WebSocket|process\.env|\bimport\s*\(/
 const ALLOWED = /^(node:(assert\/strict|fs|path|test)|baori\/connector|\.{1,2}\/[\w./-]+)$/

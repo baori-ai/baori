@@ -204,6 +204,7 @@ modules:
       - packages/connector-shopify
       - packages/connector-woocommerce
       - packages/connector-mollie
+      - packages/connector-twilio
     evidence: {}
     features:
       - name: Zendesk tickets
@@ -262,6 +263,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-mollie
+      - name: Twilio
+        slug: twilio
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-twilio
       - name: Jira
         slug: jira
         auto_update_feature_name: false
