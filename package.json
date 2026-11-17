@@ -11,6 +11,7 @@
   "workspaces": [
     "packages/contract",
     "packages/baori",
+    "packages/connector-calendly",
     "packages/connector-confluence",
     "packages/connector-email",
     "packages/connector-github",

@@ -1,0 +1,808 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Calendly API v2, the current user, scheduled events, invitees, cancellation and single-use links",
+    "version": "v2",
+    "description": "The six calls the Baori Calendly connector makes on the Calendly API v2, written from https://developer.calendly.com/api-docs read on 17 November 2026. Every call goes to https://api.calendly.com with the personal access token as a bearer token."
+  },
+  "servers": [
+    {
+      "url": "https://api.calendly.com"
+    }
+  ],
+  "paths": {
+    "/users/me": {
+      "get": {
+        "operationId": "get-current-user",
+        "summary": "Read the user the token belongs to: name, email, timezone, scheduling page, and the user and organization uris the event list takes.",
+        "responses": {
+          "200": {
+            "description": "The user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resource": {
+                      "type": "object",
+                      "properties": {
+                        "uri": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "scheduling_url": {
+                          "type": "string"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        },
+                        "time_notation": {
+                          "type": "string",
+                          "enum": ["12h", "24h"]
+                        },
+                        "avatar_url": {
+                          "type": ["string", "null"]
+                        },
+                        "created_at": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "type": "string"
+                        },
+                        "current_organization": {
+                          "type": "string"
+                        },
+                        "resource_type": {
+                          "type": "string"
+                        },
+                        "locale": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "required": ["resource"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled_events": {
+      "get": {
+        "operationId": "list-scheduled-events",
+        "summary": "List the scheduled events of one user or one organization, by start time, status or invitee email, a page at a time. Name the user or the organization uri get-current-user answers.",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "query",
+            "description": "Events of this user, its uri such as https://api.calendly.com/users/AAAAAAAAAAAAAAAA.",
+            "schema": {
+              "type": "string",
+              "pattern": "^https://api\\.calendly\\.com/users/[A-Za-z0-9-]{1,64}$",
+              "maxLength": 120,
+              "examples": ["https://api.calendly.com/users/AAAAAAAAAAAAAAAA"]
+            }
+          },
+          {
+            "name": "organization",
+            "in": "query",
+            "description": "Events of this organization, its uri, which needs an admin or owner token.",
+            "schema": {
+              "type": "string",
+              "pattern": "^https://api\\.calendly\\.com/organizations/[A-Za-z0-9-]{1,64}$",
+              "maxLength": 120,
+              "examples": ["https://api.calendly.com/organizations/BBBBBBBBBBBBBBBB"]
+            }
+          },
+          {
+            "name": "invitee_email",
+            "in": "query",
+            "description": "Only events with this invitee.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63}){1,8}$",
+              "maxLength": 254
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Only events with this status.",
+            "schema": {
+              "type": "string",
+              "enum": ["active", "canceled"]
+            }
+          },
+          {
+            "name": "min_start_time",
+            "in": "query",
+            "description": "Only events starting after this UTC time, such as 2026-11-17T09:00:00.000000Z.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"
+            }
+          },
+          {
+            "name": "max_start_time",
+            "in": "query",
+            "description": "Only events starting before this UTC time.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The order by start time.",
+            "schema": {
+              "type": "string",
+              "enum": ["start_time:asc", "start_time:desc"]
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "description": "How many rows a page holds, at most 100.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "description": "The next_page_token of the page before, to read the next page.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/=_-]{1,512}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "collection": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "uri": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "meeting_notes_plain": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["active", "canceled"]
+                          },
+                          "start_time": {
+                            "type": "string"
+                          },
+                          "end_time": {
+                            "type": "string"
+                          },
+                          "event_type": {
+                            "type": "string"
+                          },
+                          "location": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string"
+                              },
+                              "location": {
+                                "type": ["string", "null"]
+                              },
+                              "join_url": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "invitees_counter": {
+                            "type": "object",
+                            "properties": {
+                              "total": {
+                                "type": "integer"
+                              },
+                              "active": {
+                                "type": "integer"
+                              },
+                              "limit": {
+                                "type": "integer"
+                              }
+                            }
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "updated_at": {
+                            "type": "string"
+                          },
+                          "event_memberships": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "user": {
+                                  "type": "string"
+                                },
+                                "user_email": {
+                                  "type": "string"
+                                },
+                                "user_name": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "event_guests": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "email": {
+                                  "type": "string"
+                                },
+                                "created_at": {
+                                  "type": "string"
+                                },
+                                "updated_at": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "cancellation": {
+                            "type": "object",
+                            "properties": {
+                              "canceled_by": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": ["string", "null"]
+                              },
+                              "canceler_type": {
+                                "type": "string",
+                                "enum": ["host", "invitee"]
+                              },
+                              "created_at": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "next_page": {
+                          "type": ["string", "null"]
+                        },
+                        "previous_page": {
+                          "type": ["string", "null"]
+                        },
+                        "next_page_token": {
+                          "type": ["string", "null"]
+                        },
+                        "previous_page_token": {
+                          "type": ["string", "null"]
+                        }
+                      }
+                    }
+                  },
+                  "required": ["collection", "pagination"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled_events/{uuid}": {
+      "get": {
+        "operationId": "get-scheduled-event",
+        "summary": "Read one scheduled event: its name, start and end, location, hosts, guests, invitee counts and its cancellation if it was cancelled.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The scheduled event's id, the last segment of its uri, such as GBGBDCAADAEDCRZ2.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]{1,64}$",
+              "examples": ["GBGBDCAADAEDCRZ2"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resource": {
+                      "type": "object",
+                      "properties": {
+                        "uri": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": ["string", "null"]
+                        },
+                        "meeting_notes_plain": {
+                          "type": ["string", "null"]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["active", "canceled"]
+                        },
+                        "start_time": {
+                          "type": "string"
+                        },
+                        "end_time": {
+                          "type": "string"
+                        },
+                        "event_type": {
+                          "type": "string"
+                        },
+                        "location": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string"
+                            },
+                            "location": {
+                              "type": ["string", "null"]
+                            },
+                            "join_url": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "invitees_counter": {
+                          "type": "object",
+                          "properties": {
+                            "total": {
+                              "type": "integer"
+                            },
+                            "active": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "created_at": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "type": "string"
+                        },
+                        "event_memberships": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "user": {
+                                "type": "string"
+                              },
+                              "user_email": {
+                                "type": "string"
+                              },
+                              "user_name": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "event_guests": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "email": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "cancellation": {
+                          "type": "object",
+                          "properties": {
+                            "canceled_by": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": ["string", "null"]
+                            },
+                            "canceler_type": {
+                              "type": "string",
+                              "enum": ["host", "invitee"]
+                            },
+                            "created_at": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "required": ["resource"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled_events/{uuid}/invitees": {
+      "get": {
+        "operationId": "list-event-invitees",
+        "summary": "List the invitees of one scheduled event: names, emails, their answers to the booking questions, status and cancellation, a page at a time.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The scheduled event's id, the last segment of its uri, such as GBGBDCAADAEDCRZ2.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]{1,64}$",
+              "examples": ["GBGBDCAADAEDCRZ2"]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Only invitees with this status.",
+            "schema": {
+              "type": "string",
+              "enum": ["active", "canceled"]
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "description": "Only the invitee with this email address.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63}){1,8}$",
+              "maxLength": 254
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The order by when each invitee booked.",
+            "schema": {
+              "type": "string",
+              "enum": ["created_at:asc", "created_at:desc"]
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "description": "How many rows a page holds, at most 100.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "description": "The next_page_token of the page before, to read the next page.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/=_-]{1,512}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of invitees.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "collection": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "uri": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "first_name": {
+                            "type": ["string", "null"]
+                          },
+                          "last_name": {
+                            "type": ["string", "null"]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["active", "canceled"]
+                          },
+                          "questions_and_answers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "question": {
+                                  "type": "string"
+                                },
+                                "answer": {
+                                  "type": "string"
+                                },
+                                "position": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          },
+                          "timezone": {
+                            "type": ["string", "null"]
+                          },
+                          "event": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "updated_at": {
+                            "type": "string"
+                          },
+                          "text_reminder_number": {
+                            "type": ["string", "null"]
+                          },
+                          "rescheduled": {
+                            "type": "boolean"
+                          },
+                          "old_invitee": {
+                            "type": ["string", "null"]
+                          },
+                          "new_invitee": {
+                            "type": ["string", "null"]
+                          },
+                          "cancel_url": {
+                            "type": "string"
+                          },
+                          "reschedule_url": {
+                            "type": "string"
+                          },
+                          "cancellation": {
+                            "type": "object",
+                            "properties": {
+                              "canceled_by": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": ["string", "null"]
+                              },
+                              "canceler_type": {
+                                "type": "string",
+                                "enum": ["host", "invitee"]
+                              },
+                              "created_at": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "next_page": {
+                          "type": ["string", "null"]
+                        },
+                        "previous_page": {
+                          "type": ["string", "null"]
+                        },
+                        "next_page_token": {
+                          "type": ["string", "null"]
+                        },
+                        "previous_page_token": {
+                          "type": ["string", "null"]
+                        }
+                      }
+                    }
+                  },
+                  "required": ["collection", "pagination"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled_events/{uuid}/cancellation": {
+      "post": {
+        "operationId": "cancel-scheduled-event",
+        "summary": "Cancel one scheduled event for everyone on it, with the reason given. It cannot be undone; a second cancel is refused as already cancelled.",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "The scheduled event's id, the last segment of its uri, such as GBGBDCAADAEDCRZ2.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]{1,64}$",
+              "examples": ["GBGBDCAADAEDCRZ2"]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["reason"],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "description": "Why the event is cancelled."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The cancellation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resource": {
+                      "type": "object",
+                      "properties": {
+                        "canceled_by": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": ["string", "null"]
+                        },
+                        "canceler_type": {
+                          "type": "string",
+                          "enum": ["host", "invitee"]
+                        },
+                        "created_at": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "required": ["resource"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduling_links": {
+      "post": {
+        "operationId": "create-scheduling-link",
+        "summary": "Make a single-use booking link for one event type, which one invitee can book once. It books nothing itself.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["max_event_count", "owner", "owner_type"],
+                "properties": {
+                  "max_event_count": {
+                    "type": "string",
+                    "enum": ["1"],
+                    "description": "How many events the link books: always 1."
+                  },
+                  "owner": {
+                    "type": "string",
+                    "pattern": "^https://api\\.calendly\\.com/event_types/[A-Za-z0-9-]{1,64}$",
+                    "maxLength": 120,
+                    "description": "The event type's uri, such as https://api.calendly.com/event_types/AAAAAAAAAAAAAAAA.",
+                    "examples": ["https://api.calendly.com/event_types/CCCCCCCCCCCCCCCC"]
+                  },
+                  "owner_type": {
+                    "type": "string",
+                    "enum": ["EventType"],
+                    "description": "Always EventType."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resource": {
+                      "type": "object",
+                      "properties": {
+                        "booking_url": {
+                          "type": "string"
+                        },
+                        "owner": {
+                          "type": "string"
+                        },
+                        "owner_type": {
+                          "type": "string",
+                          "enum": ["EventType"]
+                        }
+                      }
+                    }
+                  },
+                  "required": ["resource"]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
