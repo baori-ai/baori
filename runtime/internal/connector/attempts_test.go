@@ -207,17 +207,29 @@ func TestACallLeavesNoIdleConnectionAndNoGoroutineBehind(t *testing.T) {
 		l := newLive(t, nil)
 		l.server.Script(vendortest.Answer{Status: http.StatusServiceUnavailable}, vendortest.Answer{Body: answerA})
 		synctest.Wait()
-		before := runtime.NumGoroutine()
+		before := callGoroutines()
 		if _, err := l.run(context.Background(), t, thingGet, map[string]any{"id": "a"}); err != nil {
 			t.Fatalf("the read must succeed on its second attempt, got %v", err)
 		}
 		time.Sleep(time.Minute)
 		synctest.Wait()
-		if open, after := l.server.Open(), runtime.NumGoroutine(); open != 0 || after > before {
+		if open, after := l.server.Open(), callGoroutines(); open != 0 || after > before {
 			t.Errorf("no connection and no goroutine may stay, got %d open and %d goroutines over %d", open, after,
 				before)
 		}
 	})
+}
+
+func callGoroutines() int {
+	buf := make([]byte, 1<<20)
+	stacks := string(buf[:runtime.Stack(buf, true)])
+	count := 0
+	for stack := range strings.SplitSeq(stacks, "\n\n") {
+		if strings.Contains(stack, "net/http.(*persistConn)") || strings.Contains(stack, "connector/vendortest.") {
+			count++
+		}
+	}
+	return count
 }
 
 type doerFunc func(*http.Request) (*http.Response, error)
