@@ -85,6 +85,7 @@ func NewOAuth(hosts ...string) *OAuth {
 	mux.HandleFunc("GET /authorize", o.authorize)
 	mux.HandleFunc("GET /oauth/authorize", o.authorize)
 	mux.HandleFunc("POST /token", o.token)
+	mux.HandleFunc("POST /{tenant}/oauth2/v2.0/token", o.token)
 	mux.HandleFunc("POST /revoke", o.revoke)
 	mux.HandleFunc("POST /oauth/{family}/token", o.token)
 	mux.HandleFunc("POST /oauth/{family}/token/revoke", o.revoke)

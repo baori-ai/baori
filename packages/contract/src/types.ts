@@ -1560,7 +1560,7 @@ export interface ConnectionSignIn {
   revokeMethod?: 'POST' | 'DELETE'
   revokeAuth?: 'client-basic'
   tokenScope?: boolean
-  grantedScope?: 'space' | 'comma'
+  grantedScope?: 'space' | 'comma' | 'entra'
   rotatesRefresh?: boolean
   query?: string
   expires?: number
@@ -1822,6 +1822,7 @@ export interface Request {
    */
   compose?: {
     param: string
+    quoted?: boolean
     first?: string
     terms: {
       [k: string]: string
@@ -2147,9 +2148,9 @@ export type SignIn =
        */
       tokenScope?: boolean
       /**
-       * How the token answer's scope field lists the granted scopes: space-separated, the default, or comma-separated, as GitHub writes it.
+       * How the token answer's scope field lists the granted scopes: space-separated, the default, comma-separated, as GitHub writes it, or entra, as the Microsoft identity platform writes it: space-separated, possibly URL-encoded, in any case, with or without the resource address before each scope, and leaving out offline_access, openid, profile and email, which it grants with any delegated permission.
        */
-      grantedScope?: 'space' | 'comma'
+      grantedScope?: 'space' | 'comma' | 'entra'
       /**
        * True when the vendor replaces the refresh token on every renewal, so a renewal whose answer is lost may have spent it: the guard then marks the sign-in as needing sign-in again. Left out, a lost renewal refuses the call with a try-again sentence and keeps the sign-in.
        */
@@ -2415,7 +2416,14 @@ export interface Failed {
  * A query parameter the guard assembles from plain typed input fields: the fixed first term when one is named, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.
  */
 export interface Compose {
-  param: FieldName
+  /**
+   * The query parameter, which may start with $ as an OData system query option such as $search does.
+   */
+  param: string
+  /**
+   * True when the far side takes the assembled terms inside double quotes, a double quote or backslash in a term escaped with a backslash, as Microsoft Graph's $search does. A quoted query with no term is left out.
+   */
+  quoted?: boolean
   first?: string
   terms: {
     [k: string]: string
