@@ -28,6 +28,8 @@ const (
 	metaProductField = "messaging_product"
 	metaTemplate     = "template"
 	metaCode         = "code"
+	metaMessageID    = "message_id"
+	metaLocale       = "en_US"
 	metaAnswer       = `{"messaging_product":"whatsapp","contacts":[{"input":"` + metaPerson + `","wa_id":"` + metaPerson +
 		`"}],"messages":[{"id":"` + metaWamid + `","message_status":"accepted"}]}`
 	metaThrottle = `{"error":{"message":"Rate limit hit","type":"OAuthException","code":130429}}`
@@ -98,6 +100,10 @@ func TestAC24ATextIsAJSONPostFromTheConnectionsNumberWithTheTokenAsBearer(t *tes
 	sentOnly(t, seen.Body)
 }
 
+func metaOrderTemplate() map[string]any {
+	return map[string]any{"name": "order_update", "language": map[string]any{metaCode: metaLocale}}
+}
+
 func sentOnly(t *testing.T, body []byte) {
 	t.Helper()
 	var sent map[string]any
@@ -112,17 +118,17 @@ func TestAC30ATemplateAndAReadReceiptGoToTheSameCallWithTheirOwnFields(t *testin
 	m.api.Script(vendortest.Answer{Body: metaAnswer}, vendortest.Answer{Body: `{"success":true}`})
 	template := map[string]any{
 		metaProductField: metaProduct, "phone_number_id": metaNumber, "to": metaPerson, ghType: metaTemplate,
-		metaTemplate: map[string]any{"name": "order_update", "language": map[string]any{metaCode: "en_US"}},
+		metaTemplate: metaOrderTemplate(),
 	}
-	read := map[string]any{metaProductField: metaProduct, statusField: readScope, "message_id": metaWamid}
+	read := map[string]any{metaProductField: metaProduct, statusField: readScope, metaMessageID: metaWamid}
 	if _, err := m.call("send-template", template); err != nil {
 		t.Fatal(err)
 	}
 	if output, err := m.call("mark-read", read); err != nil || !strings.Contains(fmt.Sprint(output), "true") {
 		t.Fatalf("mark-read gave %v %v", output, err)
 	}
-	if seen := m.api.Seen(); len(seen) != 2 || seen[1].Path != metaPath || !strings.Contains(string(seen[1].Body),
-		`"status":"read"`) {
+	if seen := m.api.Seen(); len(seen) != 2 || seen[0].Path != metaPath || seen[1].Path != metaPath ||
+		!strings.Contains(string(seen[1].Body), `"status":"read"`) {
 		t.Fatalf("the read receipt went to %+v", seen)
 	}
 }
@@ -139,7 +145,7 @@ func TestAC41AnotherNumberAMediaLinkOrAGroupIsRefusedBeforeAnyRequest(t *testing
 	linked := map[string]any{
 		metaProductField: metaProduct, "to": metaPerson, ghType: metaTemplate,
 		metaTemplate: map[string]any{
-			"name": "order_update", "language": map[string]any{metaCode: "en_US"},
+			"name": "order_update", "language": map[string]any{metaCode: metaLocale},
 			"components": []any{map[string]any{ghType: "header", "parameters": []any{param}}},
 		},
 	}
@@ -150,6 +156,47 @@ func TestAC41AnotherNumberAMediaLinkOrAGroupIsRefusedBeforeAnyRequest(t *testing
 	}
 	if _, err := m.call("send-template", linked); err == nil {
 		t.Error("send-template took a media parameter")
+	}
+	if len(m.api.Seen()) != 0 {
+		t.Fatalf("%d requests reached Meta", len(m.api.Seen()))
+	}
+}
+
+func TestAC30EachToolRefusesAnotherToolsFieldsBeforeAnyRequest(t *testing.T) {
+	m := openMeta(t)
+	template := metaOrderTemplate()
+	read := map[string]any{metaProductField: metaProduct, statusField: readScope, metaMessageID: metaWamid}
+	readAndSend := map[string]any{
+		metaProductField: metaProduct, statusField: readScope, metaMessageID: metaWamid,
+		"to": metaPerson, ghType: textField, textField: map[string]any{bodyField: "Your refund is ready."},
+	}
+	textAndTemplate := metaTextInput()
+	textAndTemplate[metaTemplate] = template
+	templateAsText := map[string]any{
+		metaProductField: metaProduct, "to": metaPerson, ghType: textField,
+		textField: map[string]any{bodyField: "hi"},
+	}
+	templateAndRead := map[string]any{
+		metaProductField: metaProduct, "to": metaPerson, ghType: metaTemplate,
+		metaTemplate: template, statusField: readScope, metaMessageID: metaWamid,
+	}
+	textAsRead := metaTextInput()
+	for k, v := range read {
+		textAsRead[k] = v
+	}
+	for _, c := range []struct {
+		tool  string
+		input map[string]any
+	}{
+		{"mark-read", readAndSend},
+		{metaText, textAndTemplate},
+		{metaText, textAsRead},
+		{"send-template", templateAsText},
+		{"send-template", templateAndRead},
+	} {
+		if _, err := m.call(c.tool, c.input); err == nil {
+			t.Errorf("%s took another tool's fields: %v", c.tool, c.input)
+		}
 	}
 	if len(m.api.Seen()) != 0 {
 		t.Fatalf("%d requests reached Meta", len(m.api.Seen()))
