@@ -72,6 +72,17 @@ type Issuer struct {
 	Reconfirm time.Duration
 }
 
+// DefaultReconfirm is how long a sign-in vouches for a high-risk answer when its issuer names no window.
+const DefaultReconfirm = 5 * time.Minute
+
+// Window is how long a sign-in at this issuer vouches for a high-risk answer: its own window, or the default.
+func (i Issuer) Window() time.Duration {
+	if i.Reconfirm > 0 {
+		return i.Reconfirm
+	}
+	return DefaultReconfirm
+}
+
 // Console is the console sign-in with its env values read.
 type Console struct {
 	Issuer       Issuer

@@ -40,14 +40,25 @@ func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 	case !found:
 		s.refuse(w, "state")
 	case started.verifier == "":
-		s.refuse(w, "verifier")
+		s.refuseTo(w, r, started, "verifier")
 	case !s.atRedirect(r, started):
-		s.refuse(w, "redirect")
+		s.refuseTo(w, r, started, "redirect")
 	case r.URL.Query().Get("code") == "":
-		s.refuse(w, "no-code")
+		s.refuseTo(w, r, started, "no-code")
 	default:
 		s.finish(w, r, started)
 	}
+}
+
+// refuseTo refuses a started sign-in: back on the card it came from when it named one, so the person sees the
+// answer was not sent and the approval is still open, else on the plain page.
+func (s *Service) refuseTo(w http.ResponseWriter, r *http.Request, started pending, reason string) {
+	if started.back == "" {
+		s.refuse(w, reason)
+		return
+	}
+	s.record("refused", reason)
+	http.Redirect(w, r, returning(started.back, NotReconfirmed), http.StatusSeeOther)
 }
 
 func (s *Service) take(state string) (pending, bool) {
@@ -68,19 +79,19 @@ func (s *Service) atRedirect(r *http.Request, started pending) bool {
 func (s *Service) finish(w http.ResponseWriter, r *http.Request, started pending) {
 	token, err := s.exchange(r.Context(), r.URL.Query().Get("code"), started)
 	if err != nil {
-		s.refuse(w, "exchange")
+		s.refuseTo(w, r, started, "exchange")
 		return
 	}
 	person, err := s.options.Verifier.VerifyID(token, s.options.Console, callers.IDCheck{
 		Nonce: started.nonce, Now: s.options.Now(),
 	})
 	if err != nil {
-		s.refuse(w, "token")
+		s.refuseTo(w, r, started, "token")
 		return
 	}
 	id, err := signin.RandomText(s.options.Random, sessionSize)
 	if err != nil {
-		s.refuse(w, "random")
+		s.refuseTo(w, r, started, "random")
 		return
 	}
 	s.mu.Lock()
@@ -91,6 +102,10 @@ func (s *Service) finish(w http.ResponseWriter, r *http.Request, started pending
 	s.mu.Unlock()
 	http.SetCookie(w, s.cookie(SessionCookie, id, http.SameSiteStrictMode, sessionFor))
 	s.record("signed-in", "")
+	if started.back != "" {
+		http.Redirect(w, r, returning(started.back, Reconfirmed), http.StatusSeeOther)
+		return
+	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 

@@ -18,15 +18,16 @@ import (
 var ErrNotParked = errors.New("the run is not parked on an unknown write")
 
 // Answer takes one person's answer from the console or the API. The typed name is looked up in approvers.json for its
-// roles and meets the same check as a channel's answer, but a console answer may approve a high-risk approval. A
-// refusal is recorded on the run. The store's compare-and-set makes it single-use; the name is marked unverified. The
-// answer that completes the approval resumes the run, and only that answer can.
+// roles and meets the same check as a channel's answer; a high-risk approval takes it on fakes only, as live mode
+// needs a fresh sign-in. A refusal is recorded on the run. The store's compare-and-set makes it single-use; the name
+// is marked unverified. The answer that completes the approval resumes the run, and only that answer can.
 func (e *Engine) Answer(approvalID string, answer store.Answer) (store.Approval, error) {
 	who, err := answering.Who(e.options.Approvers, answer.By)
 	if err != nil {
 		return store.Approval{}, fmt.Errorf("answering: %w", err)
 	}
-	slot, err := e.judge(approvalID, who, answer.Slot, false)
+	high := answering.Risky{Through: answering.ByKey, Live: e.options.Mode == ModeLive}
+	slot, err := e.judge(approvalID, who, answer.Slot, high)
 	if err != nil {
 		e.refuseHere(approvalID, answer, err)
 		return store.Approval{}, err
@@ -65,28 +66,39 @@ func ReasonOf(err error) string {
 // ErrHighRisk refuses an answer from a channel to an approval of a high-risk agent, as answering.ErrHighRisk.
 var ErrHighRisk = answering.ErrHighRisk
 
+// ErrReconfirm refuses a high-risk answer in live mode with no fresh sign-in, as answering.ErrReconfirm.
+var ErrReconfirm = answering.ErrReconfirm
+
 const riskHigh = "high"
 
 // Verified is an answer whose person a channel vouches for, as answering.Verified.
 type Verified = answering.Verified
 
 // AnswerVerified takes an answer from a verified identity through the same path as Answer. Before the store is asked,
-// a high-risk approval is refused, and the identity must hold an open slot by its name or a role and must not be the
-// run's starter. The answer is recorded under the identity's name, verified.
+// a high-risk approval is refused from a channel and taken from a console sign-in only within its window, and the
+// identity must hold an open slot by its name or a role and must not be the run's starter. The answer is recorded
+// under the identity's name, verified, with the signed-in person and the sign-in time it used, never a token.
 func (e *Engine) AnswerVerified(approvalID string, verified Verified) (store.Approval, error) {
-	slot, err := e.judge(approvalID, verified.Identity, "", true)
+	high := answering.Risky{Through: answering.ByChannel, SignedIn: verified.SignedIn, Window: verified.Window}
+	if verified.SignedIn != nil {
+		high.Through = answering.BySignIn
+	}
+	slot, err := e.judge(approvalID, verified.Identity, "", high)
 	if err != nil {
 		return store.Approval{}, err
 	}
 	given := verified.Answer
 	given.Slot, given.By, given.Unverified = slot, verified.Identity.Name, false
+	if verified.SignedIn != nil {
+		given.Person, given.SignedInAt = verified.SignedIn.Name(), verified.SignedIn.AuthTime
+	}
 	return e.take(approvalID, given)
 }
 
 // judge is the one check every answer meets, whichever way it came. An approval no longer pending or past its deadline
 // is left to the store to refuse. Otherwise the identity must hold an open slot by its name or a role and must not be
-// the run's starter, and a channel may not answer a high-risk approval.
-func (e *Engine) judge(approvalID string, who approvers.Identity, wanted string, channel bool) (string, error) {
+// the run's starter, and a high-risk approval takes only the answers its check allows.
+func (e *Engine) judge(approvalID string, who approvers.Identity, wanted string, high answering.Risky) (string, error) {
 	approval, err := e.options.Store.Approval(approvalID)
 	if err != nil {
 		return "", fmt.Errorf("answering: %w", err)
@@ -99,8 +111,10 @@ func (e *Engine) judge(approvalID string, who approvers.Identity, wanted string,
 	if err != nil {
 		return "", err
 	}
-	if channel && r.top.Risk == riskHigh {
-		return "", ErrHighRisk
+	if r.top.Risk == riskHigh {
+		if err := high.Check(e.options.Clock.Now()); err != nil {
+			return "", err
+		}
 	}
 	return approvers.Slot(approval, who, r.run.Actor, wanted)
 }

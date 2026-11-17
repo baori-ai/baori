@@ -32,17 +32,31 @@ const (
 
 // shopIDP plays the issuer's token endpoint for the console sign-in: it signs an ID token with the nonce it is told.
 type shopIDP struct {
-	key     *ecdsa.PrivateKey
-	nonce   string
-	subject string
+	key      *ecdsa.PrivateKey
+	nonce    string
+	subject  string
+	authTime time.Time
+	token    string
+	verifier string
+	refresh  string
 }
 
 func (p *shopIDP) RoundTrip(request *http.Request) (*http.Response, error) {
+	signedIn := p.authTime
+	if signedIn.IsZero() {
+		signedIn = time.Now()
+	}
+	if request.Body != nil {
+		form, _ := io.ReadAll(request.Body)
+		values, _ := url.ParseQuery(string(form))
+		p.verifier = values.Get("code_verifier")
+	}
 	token, _ := signing.SignJWT(p.key, "k", map[string]any{
 		"iss": shopIssuer, "aud": "console-client", subClaim: cmp.Or(p.subject, "00u-sara"), "nonce": p.nonce,
-		"exp": time.Now().Add(time.Hour).Unix(), "auth_time": time.Now().Unix(),
+		"exp": time.Now().Add(time.Hour).Unix(), "auth_time": signedIn.Unix(),
 	})
-	body := fmt.Sprintf(`{"id_token":%q}`, token)
+	p.token = token
+	body := fmt.Sprintf(`{"id_token":%q,"refresh_token":%q}`, token, cmp.Or(p.refresh, "refresh"))
 	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Request: request}, nil
 }
 
@@ -51,7 +65,7 @@ type consoleSite struct {
 	idp *shopIDP
 }
 
-func newConsoleSite(t *testing.T) *consoleSite {
+func newConsoleSite(t *testing.T, more ...func(*server.Options)) *consoleSite {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -76,6 +90,9 @@ func newConsoleSite(t *testing.T) *consoleSite {
 			},
 			Verifier: verifier, Public: consoleOrigin, Network: idp, Now: time.Now, Random: rand.Reader,
 		})
+		for _, change := range more {
+			change(options)
+		}
 	})
 	return &consoleSite{site: s, idp: idp}
 }

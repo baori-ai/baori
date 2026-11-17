@@ -115,7 +115,7 @@ func (s *Server) answerSignedIn(w http.ResponseWriter, r *http.Request, person c
 		return
 	}
 	approval, err := s.options.Engine.AnswerVerified(r.PathValue("id"), engine.Verified{
-		Identity: who, SignedIn: &person, Answer: store.Answer{
+		Identity: who, SignedIn: &person, Window: s.options.Console.Window(), Answer: store.Answer{
 			Decision: req.Decision, Change: req.Change, Comment: req.Comment, Via: "console", Revision: req.Revision,
 		},
 	})
