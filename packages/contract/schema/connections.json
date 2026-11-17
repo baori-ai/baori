@@ -443,6 +443,9 @@
           "type": "string",
           "pattern": "^[A-Za-z]*$"
         },
+        "basic": {
+          "type": "boolean"
+        },
         "authorize": {
           "type": "string",
           "pattern": "^https://"

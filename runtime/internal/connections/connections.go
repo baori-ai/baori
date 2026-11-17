@@ -81,12 +81,14 @@ const (
 	SignInClientCredentials = "client-credentials"
 )
 
-// SignIn is how the guard signs a connector package connection's live calls in: the key as it is, a person's refresh
-// token renewed at the token address, or client credentials asked at the token address. Names and addresses only.
+// SignIn is how the guard signs a connector package connection's live calls in: the key as it is, or with the secret
+// setting as basic auth when Basic is set, a person's refresh token renewed at the token address, or client
+// credentials asked at the token address. Names and addresses only.
 type SignIn struct {
 	Kind      string   `json:"kind"`
 	Header    string   `json:"header,omitempty"`
 	Prefix    string   `json:"prefix,omitempty"`
+	Basic     bool     `json:"basic,omitempty"`
 	Authorize string   `json:"authorize,omitempty"`
 	Token     string   `json:"token,omitempty"`
 	Scopes    []string `json:"scopes,omitempty"`

@@ -1551,6 +1551,7 @@ export interface ConnectionSignIn {
   kind: 'key' | 'person' | 'client-credentials'
   header?: string
   prefix?: string
+  basic?: boolean
   authorize?: string
   token?: string
   scopes?: string[]
@@ -2058,7 +2059,7 @@ export type ConnectorMetadata = {
     [k: string]: string
   }
   /**
-   * The ending of the one host each connection names in its site setting, such as .sharepoint.com, for a far side that serves each customer from their own host. The named host joins the connection's hosts.
+   * The ending of the one host each connection names in its site setting, such as .sharepoint.com, for a far side that serves each customer from their own host. A lone dot names no fixed ending: each connection names its whole host, such as shop.example.com, for a vendor each customer runs on their own server, and the fence lets only a public address of it be reached. The named host joins the connection's hosts.
    */
   siteHost?: string
   /**
@@ -2097,7 +2098,7 @@ export type Scope = string
  */
 export type FieldName = string
 /**
- * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
+ * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header, or with its secret setting as basic auth. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
  */
 export type SignIn =
   | {
@@ -2110,6 +2111,10 @@ export type SignIn =
        * The word before the key in the header, such as Bearer. Left out, Bearer for Authorization and none for another header.
        */
       prefix?: string
+      /**
+       * True when the far side takes HTTP basic auth: the guard sends the connection's key setting as the user name and its secret setting as the password, base64 encoded after Basic in Authorization. A basic sign-in names no header and no prefix.
+       */
+      basic?: boolean
     }
   | {
       kind: 'person'
