@@ -1,21 +1,21 @@
 ---
-id: 'TD-01M7CQJ7BMHN65QHJB8S5KNPH8'
+id: "TD-01M7CQJ7BMHN65QHJB8S5KNPH8"
 title: "Starting a second guard on one spend file settles the other guard's live reservations, so calls count twice"
-kind: 'bug'
-severity: 'medium'
-status: 'open'
+kind: "bug"
+severity: "medium"
+status: "closed"
 files:
-  - 'runtime/internal/store/spend/spend.go'
+  - "runtime/internal/store/spend/spend.go"
 found_in:
-  change: '01M7B12G3D2SGPNPD302FMZSTN'
+  change: "01M7B12G3D2SGPNPD302FMZSTN"
   issue: null
-  stage: 'review'
-found_by: 'paqad-review'
-session: 'ff3200d6-896d-4fa8-ad9c-7d4b5dbee0a5'
-created_at: '2026-11-14T09:52:35.675Z'
+  stage: "review"
+found_by: "paqad-review"
+session: "ff3200d6-896d-4fa8-ad9c-7d4b5dbee0a5"
+created_at: "2026-11-14T09:52:35.675Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by ruling R1 and FR-8: each guard marks its reservations with a locked owner file, a starting guard settles only reservations whose owner is gone, and a settle or release for a call already settled is ignored. Proved by TestTD01M7CQJ7BMHNAc18SecondGuardDoesNotDoubleCountSpend (AC-18)."
 ---
 
 ## What
