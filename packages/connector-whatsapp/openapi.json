@@ -3,7 +3,7 @@
   "info": {
     "title": "WhatsApp Cloud API messages",
     "version": "v26.0",
-    "description": "The one WhatsApp Cloud API operation the Baori WhatsApp connector calls, POST /{phone_number_id}/messages on Graph API v26.0, written from Meta's reference at https://developers.facebook.com/documentation/business-messaging/whatsapp/reference/whatsapp-business-phone-number/message-api, read on 17 November 2026. It sends a text or template message and marks a received message read. Every call carries a system user access token as a Bearer token."
+    "description": "The one WhatsApp Cloud API call the Baori WhatsApp connector makes, POST /{phone_number_id}/messages on Graph API v26.0, written from Meta's reference at https://developers.facebook.com/documentation/business-messaging/whatsapp/reference/whatsapp-business-phone-number/message-api, read on 17 November 2026. It sends a text or template message and marks a received message read. An API description holds one POST per path, so each tool's path names the call with a fragment after #, which is never sent, and each takes only its own fields. Every call carries a system user access token as a Bearer token."
   },
   "servers": [
     {
@@ -11,10 +11,10 @@
     }
   ],
   "paths": {
-    "/{phone_number_id}/messages": {
+    "/{phone_number_id}/messages#text": {
       "post": {
-        "operationId": "send-message",
-        "summary": "Send a text or template message from the connection's business phone number, or mark a received message read.",
+        "operationId": "send-text",
+        "summary": "Send a free-form text to one person from the connection's business phone number. Meta delivers it only inside the 24-hour customer service window that opens when the person last messaged the number.",
         "parameters": [
           {
             "name": "phone_number_id",
@@ -35,7 +35,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["messaging_product"],
+                "required": ["messaging_product", "to", "type", "text"],
                 "properties": {
                   "messaging_product": {
                     "type": "string",
@@ -57,8 +57,9 @@
                   },
                   "type": {
                     "type": "string",
-                    "enum": ["text", "template"],
-                    "description": "text for a free-form message, which Meta only delivers inside the 24-hour customer service window that opens when the person last messaged the number, or template for an approved template, which may open a conversation."
+                    "const": "text",
+                    "default": "text",
+                    "description": "Always text."
                   },
                   "text": {
                     "type": "object",
@@ -77,6 +78,108 @@
                         "description": "True shows a preview of the first link in the text."
                       }
                     }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The message accepted, with its wamid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "messaging_product": {
+                      "type": "string"
+                    },
+                    "contacts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "input": {
+                            "type": "string"
+                          },
+                          "wa_id": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "messages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "message_status": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{phone_number_id}/messages#template": {
+      "post": {
+        "operationId": "send-template",
+        "summary": "Send an approved template with text parameters to one person from the connection's business phone number. A template may open a conversation.",
+        "parameters": [
+          {
+            "name": "phone_number_id",
+            "in": "path",
+            "required": true,
+            "description": "The business phone number id, fixed to the connection's account.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,32}$",
+              "examples": ["106540352242922"]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["messaging_product", "to", "type", "template"],
+                "properties": {
+                  "messaging_product": {
+                    "type": "string",
+                    "enum": ["whatsapp"],
+                    "default": "whatsapp",
+                    "description": "Always whatsapp."
+                  },
+                  "recipient_type": {
+                    "type": "string",
+                    "enum": ["individual"],
+                    "default": "individual",
+                    "description": "One person. Group messages are not sent by this connector."
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{6,14}$",
+                    "description": "The person's WhatsApp phone number in international form, digits only, such as 16315551181.",
+                    "examples": ["16315551181"]
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "template",
+                    "default": "template",
+                    "description": "Always template."
                   },
                   "template": {
                     "type": "object",
@@ -140,17 +243,6 @@
                         }
                       }
                     }
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": ["read"],
-                    "description": "read, to mark a received message as read."
-                  },
-                  "message_id": {
-                    "type": "string",
-                    "pattern": "^wamid\\.[A-Za-z0-9+/=_-]{1,256}$",
-                    "description": "The id of a received message, as the message webhook carries it.",
-                    "examples": ["wamid.HBgLMTY1MDM4Nzk0MzkVAgASGBQzQUFERjg0NDEzNDdFODU3MUMxMAA="]
                   }
                 }
               }
@@ -159,7 +251,7 @@
         },
         "responses": {
           "200": {
-            "description": "The message accepted, with its wamid, or success for a read receipt.",
+            "description": "The message accepted, with its wamid.",
             "content": {
               "application/json": {
                 "schema": {
@@ -195,7 +287,72 @@
                           }
                         }
                       }
-                    },
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{phone_number_id}/messages#read": {
+      "post": {
+        "operationId": "mark-read",
+        "summary": "Mark a received message, and the earlier ones in its chat, as read.",
+        "parameters": [
+          {
+            "name": "phone_number_id",
+            "in": "path",
+            "required": true,
+            "description": "The business phone number id, fixed to the connection's account.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,32}$",
+              "examples": ["106540352242922"]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["messaging_product", "status", "message_id"],
+                "properties": {
+                  "messaging_product": {
+                    "type": "string",
+                    "enum": ["whatsapp"],
+                    "default": "whatsapp",
+                    "description": "Always whatsapp."
+                  },
+                  "status": {
+                    "type": "string",
+                    "const": "read",
+                    "default": "read",
+                    "description": "Always read."
+                  },
+                  "message_id": {
+                    "type": "string",
+                    "pattern": "^wamid\\.[A-Za-z0-9+/=_-]{1,256}$",
+                    "description": "The id of a received message, as the message webhook carries it.",
+                    "examples": ["wamid.HBgLMTY1MDM4Nzk0MzkVAgASGBQzQUFERjg0NDEzNDdFODU3MUMxMAA="]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The read receipt accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
                     "success": {
                       "type": "boolean"
                     }

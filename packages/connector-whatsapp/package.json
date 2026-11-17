@@ -186,7 +186,7 @@
     },
     "tools": {
       "send-text": {
-        "operation": "send-message",
+        "operation": "send-text",
         "access": "write",
         "scopes": [
           "whatsapp_business_messaging"
@@ -194,31 +194,17 @@
         "idempotency": {
           "accepted": false
         },
-        "required": [
-          "to",
-          "type",
-          "text"
-        ],
         "fields": {
           "body": "personal",
-          "code": "public",
-          "components": "personal",
           "contacts": "personal",
           "id": "internal",
           "input": "personal",
-          "language": "public",
-          "message_id": "internal",
           "message_status": "public",
           "messages": "internal",
           "messaging_product": "public",
-          "name": "public",
-          "parameters": "personal",
           "phone_number_id": "internal",
           "preview_url": "public",
           "recipient_type": "public",
-          "status": "public",
-          "success": "public",
-          "template": "personal",
           "text": "personal",
           "to": "personal",
           "type": "public",
@@ -226,7 +212,7 @@
         }
       },
       "send-template": {
-        "operation": "send-message",
+        "operation": "send-template",
         "access": "write",
         "scopes": [
           "whatsapp_business_messaging"
@@ -234,30 +220,20 @@
         "idempotency": {
           "accepted": false
         },
-        "required": [
-          "to",
-          "type",
-          "template"
-        ],
         "fields": {
-          "body": "personal",
           "code": "public",
           "components": "personal",
           "contacts": "personal",
           "id": "internal",
           "input": "personal",
           "language": "public",
-          "message_id": "internal",
           "message_status": "public",
           "messages": "internal",
           "messaging_product": "public",
           "name": "public",
           "parameters": "personal",
           "phone_number_id": "internal",
-          "preview_url": "public",
           "recipient_type": "public",
-          "status": "public",
-          "success": "public",
           "template": "personal",
           "text": "personal",
           "to": "personal",
@@ -266,7 +242,7 @@
         }
       },
       "mark-read": {
-        "operation": "send-message",
+        "operation": "mark-read",
         "access": "write",
         "scopes": [
           "whatsapp_business_messaging"
@@ -274,34 +250,12 @@
         "idempotency": {
           "accepted": false
         },
-        "required": [
-          "status",
-          "message_id"
-        ],
         "fields": {
-          "body": "personal",
-          "code": "public",
-          "components": "personal",
-          "contacts": "personal",
-          "id": "internal",
-          "input": "personal",
-          "language": "public",
           "message_id": "internal",
-          "message_status": "public",
-          "messages": "internal",
           "messaging_product": "public",
-          "name": "public",
-          "parameters": "personal",
           "phone_number_id": "internal",
-          "preview_url": "public",
-          "recipient_type": "public",
           "status": "public",
-          "success": "public",
-          "template": "personal",
-          "text": "personal",
-          "to": "personal",
-          "type": "public",
-          "wa_id": "personal"
+          "success": "public"
         }
       }
     }
