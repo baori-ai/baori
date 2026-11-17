@@ -1,0 +1,263 @@
+{
+  "name": "@baori/connector-airtable",
+  "version": "0.1.0",
+  "description": "The Airtable connector for Baori: its record, base and webhook payload tools over the Airtable Web API, its signed webhook ping, its token, its scopes and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "events.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "airtable",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "AIRTABLE_TOKEN",
+      "AIRTABLE_WEBHOOK_MAC_SECRET"
+    ],
+    "hosts": [
+      "api.airtable.com"
+    ],
+    "scopes": [
+      "data.records:read",
+      "data.records:write",
+      "schema.bases:read",
+      "webhook:manage"
+    ],
+    "version": "v0",
+    "encoding": "json",
+    "signIn": {
+      "kind": "key"
+    },
+    "webhook": {
+      "signing": "hmac-sha256",
+      "secret": "AIRTABLE_WEBHOOK_MAC_SECRET",
+      "signatureHeader": "X-Airtable-Content-MAC",
+      "encoding": "hex",
+      "prefix": "hmac-sha256=",
+      "timestamp": false,
+      "secretEncoding": "base64",
+      "deliveryId": {
+        "field": "timestamp"
+      },
+      "account": "base.id",
+      "events": {
+        "type": {
+          "field": "webhook",
+          "present": "webhook.ping"
+        },
+        "id": {
+          "field": "timestamp"
+        },
+        "occurredAt": {
+          "field": "timestamp",
+          "unit": "iso"
+        },
+        "emits": {
+          "webhook.ping": {
+            "type": "object",
+            "description": "Something changed in a watched base. The ping names only the base and the webhook; read what changed with list-webhook-payloads.",
+            "required": [
+              "base",
+              "webhook",
+              "timestamp"
+            ],
+            "properties": {
+              "base": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                }
+              },
+              "webhook": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                }
+              },
+              "timestamp": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "tools": {
+      "list-records": {
+        "operation": "list-records",
+        "access": "read",
+        "scopes": [
+          "data.records:read"
+        ],
+        "fields": {
+          "baseId": "internal",
+          "createdTime": "internal",
+          "fields": "personal",
+          "filterByFormula": "personal",
+          "id": "internal",
+          "maxRecords": "public",
+          "offset": "internal",
+          "pageSize": "public",
+          "records": "personal",
+          "tableIdOrName": "internal",
+          "view": "internal"
+        }
+      },
+      "get-record": {
+        "operation": "get-record",
+        "access": "read",
+        "scopes": [
+          "data.records:read"
+        ],
+        "fields": {
+          "baseId": "internal",
+          "createdTime": "internal",
+          "fields": "personal",
+          "id": "internal",
+          "recordId": "internal",
+          "tableIdOrName": "internal"
+        }
+      },
+      "create-records": {
+        "operation": "create-records",
+        "access": "write",
+        "scopes": [
+          "data.records:write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "baseId": "internal",
+          "createdTime": "internal",
+          "fields": "personal",
+          "id": "internal",
+          "records": "personal",
+          "tableIdOrName": "internal",
+          "typecast": "public"
+        }
+      },
+      "update-records": {
+        "operation": "update-records",
+        "access": "write",
+        "scopes": [
+          "data.records:write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "baseId": "internal",
+          "createdTime": "internal",
+          "fields": "personal",
+          "id": "internal",
+          "records": "personal",
+          "tableIdOrName": "internal",
+          "typecast": "public"
+        }
+      },
+      "list-bases": {
+        "operation": "list-bases",
+        "access": "read",
+        "scopes": [
+          "schema.bases:read"
+        ],
+        "fields": {
+          "bases": "internal",
+          "id": "internal",
+          "name": "internal",
+          "offset": "internal",
+          "permissionLevel": "internal"
+        }
+      },
+      "get-base-schema": {
+        "operation": "get-base-schema",
+        "access": "read",
+        "scopes": [
+          "schema.bases:read"
+        ],
+        "fields": {
+          "baseId": "internal",
+          "description": "internal",
+          "fields": "internal",
+          "id": "internal",
+          "name": "internal",
+          "options": "internal",
+          "primaryFieldId": "internal",
+          "tables": "internal",
+          "type": "internal",
+          "views": "internal"
+        }
+      },
+      "list-webhook-payloads": {
+        "operation": "list-webhook-payloads",
+        "access": "read",
+        "scopes": [
+          "webhook:manage"
+        ],
+        "fields": {
+          "actionMetadata": "personal",
+          "baseId": "internal",
+          "baseTransactionNumber": "internal",
+          "changedTablesById": "personal",
+          "cursor": "internal",
+          "email": "personal",
+          "id": "internal",
+          "limit": "public",
+          "mightHaveMore": "public",
+          "name": "personal",
+          "payloadFormat": "internal",
+          "payloads": "personal",
+          "permissionLevel": "internal",
+          "source": "internal",
+          "sourceMetadata": "personal",
+          "timestamp": "internal",
+          "user": "personal",
+          "webhookId": "internal"
+        }
+      }
+    }
+  }
+}

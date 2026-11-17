@@ -85,6 +85,10 @@
       "entry": ["test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-airtable": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/connector-calendly": {
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
