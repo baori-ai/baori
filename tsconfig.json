@@ -21,6 +21,7 @@
     { "path": "packages/connector-mailchimp" },
     { "path": "packages/connector-microsoft-365" },
     { "path": "packages/connector-mollie" },
+    { "path": "packages/connector-mysql" },
     { "path": "packages/connector-notion" },
     { "path": "packages/connector-perspective" },
     { "path": "packages/connector-postgres" },

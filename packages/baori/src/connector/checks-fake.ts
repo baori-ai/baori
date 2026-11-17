@@ -104,7 +104,9 @@ function fakeOf(
 }
 
 const toolsOf = (pack: Checked): ToolEntries =>
-  pack.block.statements === true ? sampleStatementTools() : toolsOfPackage(pack.block.driver, pack)
+  pack.block.statements === true
+    ? sampleStatementTools(pack.block.driver)
+    : toolsOfPackage(pack.block.driver, pack)
 
 /**
  * The checks that run the fake: with a marker set for every env key the package declares, each

@@ -19,8 +19,12 @@ export interface Called {
 }
 
 function packageOf(root: string, { name, tool }: Called): ConnectorPackage | undefined {
-  if (tool.statement !== undefined)
-    return connectorPackages(root).find(({ block }) => block.statements === true)
+  if (tool.statement !== undefined) {
+    const driver = tool.statement.dialect ?? 'postgres'
+    return connectorPackages(root).find(
+      ({ block }) => block.statements === true && block.driver === driver,
+    )
+  }
   return connectorPackages(root).find((pack) =>
     toolsOfPackage(tool.connection, pack).some(
       ([grant, made]) => grant === name && made.hash === tool.hash,

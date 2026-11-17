@@ -26,6 +26,7 @@
     "packages/connector-mailchimp",
     "packages/connector-microsoft-365",
     "packages/connector-mollie",
+    "packages/connector-mysql",
     "packages/connector-notion",
     "packages/connector-perspective",
     "packages/connector-postgres",

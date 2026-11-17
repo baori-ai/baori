@@ -74,12 +74,15 @@ function checkSettings(declared: Declared, accepts: readonly string[]): void {
   )
 }
 
+/** The drivers whose connections may declare statements a connector package runs. */
+const DATABASES = new Set(['postgres', 'mysql'])
+
 function compileOne(declared: Declared): Connection {
   const spec = Object.fromEntries(Object.entries(declared.spec).filter(([key]) => key !== 'live'))
   const compiled = compileSettings({ ...declared, spec: spec as ConnectionSpec })
   const callable =
     compiled.driver === 'openapi' ||
-    (compiled.driver === 'postgres' && 'statements' in declared.spec) ||
+    (DATABASES.has(compiled.driver) && 'statements' in declared.spec) ||
     driverOf(declared.file, declared.connection, compiled.driver).connector === true
   const live = livePolicy(declared, declared.spec.live, callable)
   return live === undefined ? compiled : { ...compiled, live }
