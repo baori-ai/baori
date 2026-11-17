@@ -211,6 +211,7 @@ modules:
       - packages/connector-twilio
       - packages/connector-telegram
       - packages/connector-whatsapp
+      - packages/connector-s3
     evidence: {}
     features:
       - name: Zendesk tickets
@@ -311,6 +312,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-mailchimp
+      - name: S3
+        slug: s3
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-s3
       - name: Microsoft 365
         slug: microsoft-365
         auto_update_feature_name: false

@@ -661,6 +661,36 @@
       "tools": {}
     },
     {
+      "name": "@baori/connector-s3",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:df65ae8c9f15a504ff196999054e78af9e43ab55c0f539a96c7fa5cb05581fc8",
+      "suite": 3,
+      "result": "pass",
+      "hosts": [],
+      "scopes": ["read", "write"],
+      "tools": {
+        "get-object": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "head-object": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "list-objects": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "put-object": {
+          "access": "write",
+          "scopes": ["write"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-sharepoint",
       "version": "0.1.0",
       "source": {
