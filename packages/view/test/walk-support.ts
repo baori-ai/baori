@@ -30,22 +30,24 @@ export const AXE_TAGS = [
 
 const UNJUDGED_BY_AXE = 'svg.diagram'
 
-type Found = Violation & { readonly nodes: readonly { readonly element?: Element }[] }
-type Run = (on: Document, options: object) => Promise<Record<'violations' | 'incomplete', Found[]>>
+type Kind = 'violations' | 'incomplete'
+type Run = (on: Document, options: object) => Promise<Record<Kind, Violation[]>>
 
-export const axeViolations = async (page: Page): Promise<readonly Violation[]> => {
+type Found = Promise<readonly Violation[]>
+
+export const axeViolations = async (page: Page, kind: Kind = 'violations'): Found => {
   await page.evaluate(axeSource)
   return page.evaluate(
-    async ({ runOnly, unjudged }) => {
+    async ({ runOnly, unjudged, wanted }) => {
       const { axe } = globalThis as unknown as { axe: { run: Run } }
-      const { violations, incomplete } = await axe.run(document, { runOnly, elementRef: true })
-      const found = violations.map(({ id, help }) => ({ id, help }))
-      for (const { id, help, nodes } of incomplete)
-        if (nodes.some(({ element }) => (element?.closest(unjudged) ?? null) === null))
-          found.push({ id, help: `Needs review: ${help}` })
-      return found
+      const veil = document.createElement('style')
+      veil.textContent = `${unjudged} { display: none !important; }`
+      if (wanted === 'incomplete') document.head.append(veil)
+      const found = await axe.run(document, { runOnly })
+      veil.remove()
+      return found[wanted].map(({ id, help }) => ({ id, help }))
     },
-    { runOnly: { type: 'tag', values: [...AXE_TAGS] }, unjudged: UNJUDGED_BY_AXE },
+    { runOnly: { type: 'tag', values: [...AXE_TAGS] }, unjudged: UNJUDGED_BY_AXE, wanted: kind },
   )
 }
 
