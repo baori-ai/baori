@@ -517,6 +517,40 @@
       }
     },
     {
+      "name": "@baori/connector-shopify",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:5c6e565d31acb546a92eabc8ef093fe24502f503609de2f87c846c3211bc1d49",
+      "suite": 3,
+      "result": "pass",
+      "hosts": [],
+      "scopes": ["read_customers", "read_orders", "read_products", "write_orders"],
+      "tools": {
+        "get-order": {
+          "access": "read",
+          "scopes": ["read_orders"]
+        },
+        "search-orders": {
+          "access": "read",
+          "scopes": ["read_orders"]
+        },
+        "get-customer": {
+          "access": "read",
+          "scopes": ["read_customers"]
+        },
+        "get-product": {
+          "access": "read",
+          "scopes": ["read_products"]
+        },
+        "add-order-tags": {
+          "access": "write",
+          "scopes": ["write_orders"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-slack",
       "version": "0.1.0",
       "source": {

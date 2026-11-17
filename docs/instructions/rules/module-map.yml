@@ -201,6 +201,7 @@ modules:
       - packages/connector-github
       - packages/connector-email
       - packages/connector-postgres
+      - packages/connector-shopify
     evidence: {}
     features:
       - name: Zendesk tickets
@@ -238,6 +239,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-perspective
+      - name: Shopify
+        slug: shopify
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-shopify
       - name: Jira
         slug: jira
         auto_update_feature_name: false
