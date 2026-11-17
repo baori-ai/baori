@@ -80,7 +80,7 @@ func (s *Server) mcpFinish(r *http.Request, runID string) any {
 	if run, waited := s.waitFor(r, runID); waited {
 		return entrywait.Answer(run)
 	}
-	return map[string]string{"runId": runID}
+	return map[string]string{runIDKey: runID}
 }
 
 // mcpCaller decides who lists or calls: a key that passes, no key from this machine, which sees public routes, or a

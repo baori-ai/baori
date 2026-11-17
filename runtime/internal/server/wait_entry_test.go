@@ -71,7 +71,7 @@ func newWaitSite(t *testing.T, waitCap time.Duration, limit int) *waitSite {
 	folder := t.TempDir()
 	routes, keyPath := filepath.Join(folder, "entries.json"), filepath.Join(folder, "keys.json")
 	w := &waitSite{
-		clock: &waitClock{started: make(chan struct{}, 8), expire: make(chan struct{})}, caller: freshKey(),
+		clock: &waitClock{started: make(chan struct{}, 1), expire: make(chan struct{})}, caller: freshKey(),
 		stranger: freshKey(), release: make(chan struct{}),
 	}
 	line := func(name, value string) string {

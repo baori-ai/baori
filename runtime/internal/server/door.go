@@ -114,8 +114,11 @@ func (s *Server) answerStarted(
 		writeJSON(w, http.StatusOK, entrywait.Answer(run))
 		return
 	}
-	writeJSON(w, http.StatusAccepted, map[string]string{"runId": runID})
+	writeJSON(w, http.StatusAccepted, map[string]string{runIDKey: runID})
 }
+
+// runIDKey names the run id in an answer that starts a run.
+const runIDKey = "runId"
 
 // waitFor holds a caller of a way in that sent Prefer: wait until its run finishes, within the cap, and gives the
 // finished run. A webhook never waits: its vendor wants an answer at once.

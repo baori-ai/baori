@@ -12,6 +12,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
+const heldTotal = "total"
+
 // answeredWithin posts body to path with the dev key and gives the status and body, failing past one second.
 func answeredWithin(t *testing.T, s *site, path, body string) (int, string) {
 	t.Helper()
@@ -46,7 +48,7 @@ func TestTD01M6HPC6M2YEAC39EventsAreNotBlockedByADrivenRun(t *testing.T) {
 			case <-release:
 			case <-ctx.Done():
 			}
-			return wire.ExecuteResponse{Output: map[string]any{"id": "1042", "total": 140}}, nil
+			return wire.ExecuteResponse{Output: map[string]any{"id": "1042", heldTotal: 140}}, nil
 		},
 	})
 	held := s.startRefund()
