@@ -69,7 +69,7 @@ func (s *smtpSession) ehlo(string) {
 		lines = append(lines, "250-STARTTLS")
 	}
 	if s.secure {
-		lines = append(lines, "250-AUTH PLAIN")
+		lines = append(lines, "250-AUTH PLAIN XOAUTH2")
 	}
 	lines = append(lines, "250 8BITMIME")
 	for _, line := range lines {
@@ -92,7 +92,11 @@ func (s *smtpSession) starttls(string) {
 }
 
 func (s *smtpSession) auth(rest string) {
-	_, encoded, _ := strings.Cut(rest, " ")
+	mechanism, encoded, _ := strings.Cut(rest, " ")
+	if strings.EqualFold(mechanism, xoauthMechanism) {
+		s.xoauth(encoded)
+		return
+	}
 	decoded, _ := base64.StdEncoding.DecodeString(encoded)
 	parts := strings.Split(string(decoded), "\x00")
 	auth := Auth{Protocol: "smtp", TLS: s.secure}

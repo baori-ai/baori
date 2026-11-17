@@ -150,7 +150,7 @@ export function withPackageConnections(
       const pack = blocks.get(connection.driver)
       if (hasStatements(connection)) return [name, statementConnection(name, connection, pack)]
       if (pack === undefined || pack.block.statements === true) return [name, connection]
-      if (isMail(pack.block)) return [name, mailConnection(name, connection)]
+      if (isMail(pack.block)) return [name, mailConnection(name, connection, pack.block)]
       if (pack.block.mcp !== undefined) {
         return [
           name,

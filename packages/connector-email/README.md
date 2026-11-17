@@ -21,7 +21,9 @@ export const connections = defineConnections({
 })
 ```
 
-The password is a secret setting: the build refuses it, and the username, as a plain value, and only the key names reach `.baori/connections.json`. Sign-in is the username and password (AUTH PLAIN on SMTP, LOGIN on IMAP), sent only once TLS is complete. XOAUTH2 sign-in is later work.
+The password is a secret setting: the build refuses it, and the username, as a plain value, and only the key names reach `.baori/connections.json`. Sign-in is the username and password (AUTH PLAIN on SMTP, LOGIN on IMAP), sent only once TLS is complete.
+
+Gmail and Microsoft 365 sign in on the guard's hosted per-person sign-in instead: `signIn: 'gmail'` or `signIn: 'microsoft365'`, with `clientId: env('MAIL_CLIENT_ID')` and `clientSecret: env('MAIL_CLIENT_SECRET')`, and no username or password. The build fixes the servers to the provider's own (`mailSignIn` in this package), each person signs in with their own account, and the guard sends their access token with SASL XOAUTH2 after TLS, renewing it once when it is refused. Gmail asks only `https://mail.google.com/`; Microsoft 365 asks only `https://outlook.office.com/IMAP.AccessAsUser.All`, `https://outlook.office.com/SMTP.Send` and `offline_access`. The vendor facts, with their pages and dates, are on the [technical page](../../docs/modules/connectors/features/email/technical.md).
 
 ## TLS
 
