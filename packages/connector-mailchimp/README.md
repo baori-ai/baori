@@ -10,6 +10,14 @@ The HTTP executor on `https://{dc}.api.mailchimp.com/3.0`, with JSON bodies.
 
 Mailchimp does publish an MCP server, but it searches the documentation, not an account: its page says "This searches documentation, not your Mailchimp account" and that it "works without a Mailchimp credential", and sends an agent that should act on an account to the API ([MCP server](https://mailchimp.com/developer/marketing/build/ai-tools/mcp-server/)). No MCP server an API key can reach exists, so the package takes the HTTP path.
 
+## Install
+
+It is a workspace of this repository and private for now. A project lists it in its `dependencies`, and installing at the root links it:
+
+```sh
+npm install
+```
+
 ## The host, fixed per connection
 
 Each account lives in one data centre, named by the end of its API key, such as `us21` for a key ending in `-us21`; every call goes to `https://us21.api.mailchimp.com/3.0` ([quick start](https://mailchimp.com/developer/marketing/guides/quick-start/)). The package declares no fixed host and `siteHost: ".api.mailchimp.com"`, as Zendesk and Shopify declare theirs, so each connection names its whole host in its `site` setting and that exact host is the only one it reaches:
