@@ -128,15 +128,20 @@ func (s *Server) Handler() http.Handler {
 }
 
 // subscribe answers a sender's one-time subscribe check on a webhook path with its challenge as plain text, and every
-// other GET as no route, so a wrong token learns nothing.
+// other GET as no route, so a wrong token learns nothing. Each check spends a token of the route's bucket first, so
+// wrong tokens are throttled as deliveries are.
 func (s *Server) subscribe(w http.ResponseWriter, r *http.Request) {
 	routes := s.options.Entries.Table().Webhooks(r.URL.Path)
 	if len(routes) == 0 {
 		s.noRoute(w, r)
 		return
 	}
-	challenge, ok := door.Subscribe(routes[0], r.URL.Query(), s.options.Env)
-	if !ok {
+	challenge, over := s.options.Door.SubscribeCheck(routes[0], r.URL.Query(), s.options.Env, s.now())
+	if !over.Passed() {
+		s.refuseDelivery(w, routes[0], over)
+		return
+	}
+	if challenge == "" {
 		s.noRoute(w, r)
 		return
 	}

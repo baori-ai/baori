@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -38,6 +39,35 @@ func TestAC21MetaSubscribeCheckGetsItsChallengeAsPlainTextAndAWrongTokenNothing(
 	for _, path := range []string{ask + "fake-wrong-word", "/webhooks/nowhere?hub.mode=subscribe"} {
 		if got := s.fetch("GET", path, "", ""); got.status != 404 || got.body == "1158201444" {
 			t.Errorf("%s answered %+v", path, got)
+		}
+	}
+}
+
+func TestAC21RepeatedWrongVerifyTokensSpendTheRouteBucketAndAreThrottled(t *testing.T) {
+	limited := strings.Replace(metaSubscribeRoutes, `"public":false,`,
+		`"public":false,"rateLimit":{"count":2,"per":"min"},`, 1)
+	source := entries.NewSource("")
+	table, err := entries.Parse([]byte(limited))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source.Set(table)
+	s := newSiteWith(t, func(options *server.Options) {
+		options.Entries = source
+		options.Env = func(key string) string {
+			return map[string]string{metaVerifyEnv: "fake-verify-word"}[key]
+		}
+	})
+	ask := "/webhooks/whatsapp?hub.mode=subscribe&hub.challenge=1158201444&hub.verify_token="
+	for range 2 {
+		if got := s.fetch("GET", ask+"fake-wrong-word", "", ""); got.status != 404 {
+			t.Fatalf("a wrong token within the bucket: %+v", got)
+		}
+	}
+	for _, token := range []string{"fake-wrong-word", "fake-verify-word"} {
+		got := s.fetch("GET", ask+token, "", "")
+		if got.status != 429 || got.header.Get("Retry-After") == "" || got.body == "1158201444" {
+			t.Errorf("%s past the bucket answered %+v", token, got)
 		}
 	}
 }

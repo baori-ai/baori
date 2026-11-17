@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/entries"
 )
@@ -113,4 +114,17 @@ func Subscribe(route entries.Route, query url.Values, env func(string) string) (
 		return "", false
 	}
 	return challenge, true
+}
+
+// SubscribeCheck answers a subscribe check as Subscribe does, after spending one token of the bucket the route's POST
+// deliveries spend, before the token is compared, so a weak verify token cannot be guessed faster than the route's
+// rate limit. An empty bucket or a store that does not answer turns the check away as it would a delivery.
+func (d *Door) SubscribeCheck(route entries.Route, query url.Values, env func(string) string,
+	now time.Time,
+) (string, Received) {
+	if over, refusedNow := d.overLimit(route, now, true); refusedNow {
+		return "", over
+	}
+	challenge, _ := Subscribe(route, query, env)
+	return challenge, Received{}
 }
