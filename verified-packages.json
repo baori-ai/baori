@@ -689,6 +689,32 @@
       }
     },
     {
+      "name": "@baori/connector-whatsapp",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:e067bd853bcc19c793bb921ccec40c1db5d1044c19ee4811a84acc3b6d811874",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["graph.facebook.com"],
+      "scopes": ["whatsapp_business_messaging"],
+      "tools": {
+        "send-text": {
+          "access": "write",
+          "scopes": ["whatsapp_business_messaging"]
+        },
+        "send-template": {
+          "access": "write",
+          "scopes": ["whatsapp_business_messaging"]
+        },
+        "mark-read": {
+          "access": "write",
+          "scopes": ["whatsapp_business_messaging"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-woocommerce",
       "version": "0.1.0",
       "source": {
