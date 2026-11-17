@@ -85,6 +85,10 @@
       "entry": ["test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-calendly": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/connector-confluence": {
       "entry": ["test/*.test.js"],
       "project": ["*.js", "test/*.js"]
