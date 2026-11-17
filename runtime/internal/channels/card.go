@@ -154,6 +154,9 @@ func (c Card) Buttons() []string {
 	return []string{PressApprove, PressRefuse, PressChange}
 }
 
+// HighRiskLine is what a chat card of a high-risk approval says in place of buttons, before its link to the console.
+const HighRiskLine = "A high-risk approval must be answered in the console after you sign in again."
+
 // HighRisk says the card is answered on the console run page only.
 func (c Card) HighRisk() bool {
 	return c.Risk == riskHigh
