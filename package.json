@@ -32,6 +32,7 @@
     "packages/connector-stripe",
     "packages/connector-teams",
     "packages/connector-twilio",
+    "packages/connector-whatsapp",
     "packages/connector-woocommerce",
     "packages/connector-zendesk",
     "packages/memory-postgres",

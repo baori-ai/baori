@@ -27,6 +27,7 @@
     { "path": "packages/connector-stripe" },
     { "path": "packages/connector-teams" },
     { "path": "packages/connector-twilio" },
+    { "path": "packages/connector-whatsapp" },
     { "path": "packages/connector-woocommerce" },
     { "path": "packages/connector-zendesk" },
     { "path": "packages/memory-postgres" },

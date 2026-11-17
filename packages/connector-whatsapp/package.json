@@ -1,0 +1,309 @@
+{
+  "name": "@baori/connector-whatsapp",
+  "version": "0.1.0",
+  "description": "The WhatsApp connector for Baori: its text, template and read receipt tools over Meta's WhatsApp Cloud API, its system user token, its messaging permission, its signed message webhooks and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "events.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "whatsapp",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "webhook": {
+      "signing": "hmac-sha256",
+      "secret": "WHATSAPP_APP_SECRET",
+      "signatureHeader": "X-Hub-Signature-256",
+      "encoding": "hex",
+      "prefix": "sha256=",
+      "timestamp": false,
+      "deliveryId": {
+        "field": "id",
+        "with": "status"
+      },
+      "account": "metadata.phone_number_id",
+      "items": {
+        "path": [
+          "entry",
+          "changes",
+          "value"
+        ],
+        "lists": [
+          "messages",
+          "statuses"
+        ],
+        "keep": [
+          "metadata",
+          "contacts"
+        ]
+      },
+      "verifyToken": "WHATSAPP_VERIFY_TOKEN",
+      "events": {
+        "type": {
+          "field": "status",
+          "present": "message.status",
+          "absent": "message.received"
+        },
+        "id": {
+          "field": "id",
+          "with": "status"
+        },
+        "emits": {
+          "message.received": {
+            "type": "object",
+            "description": "A person sent a message to the connection's business number. Its text is untrusted.",
+            "required": [
+              "id",
+              "from",
+              "timestamp",
+              "type"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "timestamp": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "text": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  }
+                }
+              },
+              "metadata": {
+                "type": "object",
+                "properties": {
+                  "display_phone_number": {
+                    "type": "string"
+                  },
+                  "phone_number_id": {
+                    "type": "string"
+                  }
+                }
+              },
+              "contacts": {
+                "type": "array"
+              }
+            }
+          },
+          "message.status": {
+            "type": "object",
+            "description": "A message the number sent changed status: sent, delivered, read or failed. Each status of one message is its own event.",
+            "required": [
+              "id",
+              "status",
+              "timestamp"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "timestamp": {
+                "type": "string"
+              },
+              "recipient_id": {
+                "type": "string"
+              },
+              "errors": {
+                "type": "array"
+              },
+              "metadata": {
+                "type": "object",
+                "properties": {
+                  "display_phone_number": {
+                    "type": "string"
+                  },
+                  "phone_number_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "WHATSAPP_ACCESS_TOKEN",
+      "WHATSAPP_APP_SECRET",
+      "WHATSAPP_VERIFY_TOKEN"
+    ],
+    "hosts": [
+      "graph.facebook.com"
+    ],
+    "scopes": [
+      "whatsapp_business_messaging"
+    ],
+    "version": "v26.0",
+    "encoding": "json",
+    "accountField": "phone_number_id",
+    "signIn": {
+      "kind": "key"
+    },
+    "tools": {
+      "send-text": {
+        "operation": "send-message",
+        "access": "write",
+        "scopes": [
+          "whatsapp_business_messaging"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "required": [
+          "to",
+          "type",
+          "text"
+        ],
+        "fields": {
+          "body": "personal",
+          "code": "public",
+          "components": "personal",
+          "contacts": "personal",
+          "id": "internal",
+          "input": "personal",
+          "language": "public",
+          "message_id": "internal",
+          "message_status": "public",
+          "messages": "internal",
+          "messaging_product": "public",
+          "name": "public",
+          "parameters": "personal",
+          "phone_number_id": "internal",
+          "preview_url": "public",
+          "recipient_type": "public",
+          "status": "public",
+          "success": "public",
+          "template": "personal",
+          "text": "personal",
+          "to": "personal",
+          "type": "public",
+          "wa_id": "personal"
+        }
+      },
+      "send-template": {
+        "operation": "send-message",
+        "access": "write",
+        "scopes": [
+          "whatsapp_business_messaging"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "required": [
+          "to",
+          "type",
+          "template"
+        ],
+        "fields": {
+          "body": "personal",
+          "code": "public",
+          "components": "personal",
+          "contacts": "personal",
+          "id": "internal",
+          "input": "personal",
+          "language": "public",
+          "message_id": "internal",
+          "message_status": "public",
+          "messages": "internal",
+          "messaging_product": "public",
+          "name": "public",
+          "parameters": "personal",
+          "phone_number_id": "internal",
+          "preview_url": "public",
+          "recipient_type": "public",
+          "status": "public",
+          "success": "public",
+          "template": "personal",
+          "text": "personal",
+          "to": "personal",
+          "type": "public",
+          "wa_id": "personal"
+        }
+      },
+      "mark-read": {
+        "operation": "send-message",
+        "access": "write",
+        "scopes": [
+          "whatsapp_business_messaging"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "required": [
+          "status",
+          "message_id"
+        ],
+        "fields": {
+          "body": "personal",
+          "code": "public",
+          "components": "personal",
+          "contacts": "personal",
+          "id": "internal",
+          "input": "personal",
+          "language": "public",
+          "message_id": "internal",
+          "message_status": "public",
+          "messages": "internal",
+          "messaging_product": "public",
+          "name": "public",
+          "parameters": "personal",
+          "phone_number_id": "internal",
+          "preview_url": "public",
+          "recipient_type": "public",
+          "status": "public",
+          "success": "public",
+          "template": "personal",
+          "text": "personal",
+          "to": "personal",
+          "type": "public",
+          "wa_id": "personal"
+        }
+      }
+    }
+  }
+}
