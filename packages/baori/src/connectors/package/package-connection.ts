@@ -2,14 +2,15 @@ import type { Connection, Connections, ConnectorMetadata } from '@baori/contract
 
 type SignIn = NonNullable<ConnectorMetadata['signIn']>
 
-import { badSetting } from '../../errors/config/connections.js'
 import type { Driver } from '../../connections/drivers.js'
+import { badSetting } from '../../errors/config/connections.js'
 import { readSpec } from '../openapi/read-spec.js'
 import { allowSetting, requireListed } from './package-allow.js'
 import { mcpPackageConnection } from './package-mcp.js'
 import { isMail, mailConnection, mailSettings } from './package-mail.js'
 import { hasStatements, postgresConnection } from '../statements/statement-tools.js'
 import { serverOf } from '../openapi/servers.js'
+import { siteHostOf, siteSetting } from './package-site.js'
 import type { ConnectorPackage } from './registry.js'
 
 /** What the config child needs to know of a connector package: its driver and the settings its sign-in reads. */
@@ -25,16 +26,21 @@ const settingsBySignIn: Readonly<Record<SignIn['kind'], readonly string[]>> = {
   'client-credentials': ['tenant', 'clientId', 'clientSecret'],
 }
 
-/** The setting a connection of a package with a siteHost names its own host in. */
-const siteSetting = 'site'
+/** The setting a basic key sign-in sends as the password, after the key as the user name. */
+const basicSetting = 'secret'
 
 /** The setting a connection of a package whose events name their account holds its own account id in. */
 const accountSetting = 'account'
 
+function signInSettings(signIn: SignIn | undefined): string[] {
+  const read = [...settingsBySignIn[signIn?.kind ?? 'key']]
+  return signIn?.kind === 'key' && signIn.basic === true ? [...read, basicSetting] : read
+}
+
 /** The settings a connection of a package accepts: those its sign-in reads, and site when it serves each customer from a host of their own. */
 export function packageSettings(block: ConnectorMetadata): PackageDriverSpec {
   if (isMail(block)) return { driver: block.driver, ...mailSettings }
-  const accepts: string[] = [...settingsBySignIn[block.signIn?.kind ?? 'key']]
+  const accepts = signInSettings(block.signIn)
   const plain = [
     ...(block.siteHost === undefined ? [] : [siteSetting]),
     ...(block.webhook?.account === undefined ? [] : [accountSetting]),
@@ -64,19 +70,6 @@ export function asPackageDriver(spec: PackageDriverSpec | string): Driver {
     fake: 'optional',
     connector: true,
   }
-}
-
-const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u
-
-function siteHostOf(name: string, connection: Connection, ending: string): string {
-  const site = connection.settings[siteSetting]
-  const named = typeof site === 'string' ? site.toLowerCase() : ''
-  if (named.endsWith(ending) && LABEL.test(named.slice(0, -ending.length))) return named
-  throw badSetting(
-    'config/connections.ts',
-    name,
-    `needs site: one name of letters, digits and hyphens followed by ${ending}, such as acme${ending}, with no dot, slash, at sign or port before it`,
-  )
 }
 
 const ADDRESSES = new Set(['authorize', 'token', 'revoke'])

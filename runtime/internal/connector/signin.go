@@ -2,6 +2,7 @@ package connector
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,6 +26,7 @@ const renewBefore = time.Minute
 // The settings a sign-in reads, as the build names them.
 const (
 	settingKey          = "key"
+	settingSecret       = "secret"
 	settingClientID     = "clientId"
 	settingClientSecret = "clientSecret"
 	settingTenant       = "tenant"
@@ -81,6 +83,9 @@ func NewSignIn(source Source, name string, doer Doer, now func() time.Time) (*Si
 		if text, ok := value.(string); ok && settings[setting] == "" {
 			settings[setting] = text
 		}
+	}
+	if declared.Kind == connections.SignInKey && declared.Basic {
+		secrets[name+" basic auth"] = basicAuth(settings)
 	}
 	if now == nil {
 		now = time.Now
@@ -180,6 +185,9 @@ func (r *refusal) Unwrap() []error {
 
 // Header gives the header name and value that sign one call in.
 func (s *SignIn) Header(ctx context.Context) (string, string, error) {
+	if s.declared.Kind == connections.SignInKey && s.declared.Basic {
+		return "Authorization", "Basic " + basicAuth(s.settings), nil
+	}
 	if s.declared.Kind == connections.SignInKey {
 		header, prefix := s.declared.Header, s.declared.Prefix
 		if header == "" {
@@ -196,6 +204,11 @@ func (s *SignIn) Header(ctx context.Context) (string, string, error) {
 		return "", "", err
 	}
 	return "Authorization", "Bearer " + token, nil
+}
+
+// basicAuth is the key and the secret setting as HTTP basic auth sends them, base64 encoded.
+func basicAuth(settings map[string]string) string {
+	return base64.StdEncoding.EncodeToString([]byte(settings[settingKey] + ":" + settings[settingSecret]))
 }
 
 func (s *SignIn) fresh(ctx context.Context) (string, error) {
