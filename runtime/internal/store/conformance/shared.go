@@ -32,6 +32,11 @@ func shared(t suite.T, h Harness) {
 		durable(t, h)
 		keptAfterReopen(t, h)
 	})
+	t.Run("26 TD-01M7CQJ7W62 AC-17 AC-12 crashed-pending-claim-taken-over-after-lease by exactly one guard",
+		func(t suite.T) {
+			s := fresh(t, h)
+			leaseTakenOver(t, s, h.second(t, s))
+		})
 }
 
 // second gives another handle on the store's database, open beside it, or the store itself when the driver opens one.
@@ -133,5 +138,41 @@ func keptAfterReopen(t suite.T, h Harness) {
 	}
 	if held, claimed, err := again.ClaimRepeat(claimOf(0), noon()); claimed || held.RunID != "r1" || err != nil {
 		t.Fatalf("after the reopen the repeat key gave %+v, %v and %v, want the first run", held, claimed, err)
+	}
+}
+
+// lease is how long a pending claim of the lease checks holds its key: a short lease, as the door gives it.
+const lease = 30 * time.Second
+
+func leasedClaimOf(round int, at time.Time) store.Repeat {
+	claim := claimOf(round)
+	claim.Expires = at.Add(lease)
+	return claim
+}
+
+// leaseTakenOver leaves a pending claim as a start that crashed leaves it, then has two guards claim the key: within
+// the lease both are refused the pending claim, and past it exactly one takes the key over.
+func leaseTakenOver(t suite.T, s, other store.Store) {
+	t.Helper()
+	guards := [2]store.Store{s, other}
+	for round := range rounds {
+		if _, claimed, err := s.ClaimRepeat(leasedClaimOf(round, noon()), noon()); !claimed || err != nil {
+			t.Fatalf("round %d: the first claim gave %v and %v", round, claimed, err)
+		}
+		within := noon().Add(lease - time.Second)
+		if held, claimed, err := other.ClaimRepeat(leasedClaimOf(round, within), within); claimed || err != nil ||
+			held.RunID != "" {
+			t.Fatalf("round %d: a claim within the lease gave %+v, %v and %v, want the pending claim", round, held,
+				claimed, err)
+		}
+		past := noon().Add(lease + time.Second)
+		results := race(func(who int) error {
+			_, claimed, err := guards[who].ClaimRepeat(leasedClaimOf(round, past), past)
+			if err != nil || claimed {
+				return err
+			}
+			return errNotClaimed
+		})
+		oneWon(t, round, results, errNotClaimed)
 	}
 }
