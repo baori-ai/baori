@@ -55,7 +55,7 @@ void test('AC-3: the outside package passes its own suite as its CI would, from 
   assert.match(workflow, /run: npm test\n/u)
   const own = run('npm', ['test'], good.folder)
   assert.equal(own.status, 0, own.text)
-  assert.match(own.text, /pass 15/u)
+  assert.match(own.text, /pass 16/u)
 })
 
 void test('AC-4: listing:add --from the packed tarball writes a full entry, and listing:check passes', () => {
