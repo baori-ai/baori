@@ -54,6 +54,7 @@ const connectorFolders = [
   'packages/connector-google-workspace',
   'packages/connector-email',
   'packages/connector-postgres',
+  'packages/connector-mysql',
   'packages/connector-shopify',
   'packages/connector-woocommerce',
   'packages/connector-mollie',

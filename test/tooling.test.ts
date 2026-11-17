@@ -15,7 +15,7 @@ const tools = ['eslint', '@eslint/js', 'typescript-eslint', 'prettier', 'knip', 
 const workspaces = [
   'packages/contract',
   'packages/baori',
-  ...'airtable calendly confluence email github gohighlevel google-drive google-workspace hubspot intercom jira linear mailchimp microsoft-365 mollie notion perspective postgres sharepoint shopify slack stripe teams telegram twilio whatsapp woocommerce zendesk'
+  ...'airtable calendly confluence email github gohighlevel google-drive google-workspace hubspot intercom jira linear mailchimp microsoft-365 mollie mysql notion perspective postgres sharepoint shopify slack stripe teams telegram twilio whatsapp woocommerce zendesk'
     .split(' ')
     .map((name) => `packages/connector-${name}`),
   'packages/memory-postgres',
@@ -116,7 +116,8 @@ void test('AC-4: the Go lint config enables the rules linters and go.mod require
   const goMod = read('runtime/go.mod')
   assert.doesNotMatch(goMod, /^\s*tool\b/m)
   const direct = [...goMod.matchAll(/^\t(\S+) v\S+$/gm)].map(([, path]) => path)
-  assert.deepEqual(direct, ['github.com/jackc/pgx/v5', 'modernc.org/sqlite'])
+  const ruled = 'github.com/go-sql-driver/mysql github.com/jackc/pgx/v5 modernc.org/sqlite'
+  assert.deepEqual(direct, ruled.split(' '))
 })
 
 void test('AC-5: pre-commit checks only staged files, commit-msg stays paqad, pre-push runs both checks', () => {

@@ -15,6 +15,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 )
 
 // mysqlEnv names the MySQL server the real-server proofs run against; the connector-mysql CI job sets it.
@@ -28,9 +29,7 @@ const myTable = "baori_statements_sales"
 func mysqlServer(t *testing.T) (*MySQL, *sql.DB) {
 	t.Helper()
 	dsn := os.Getenv(mysqlEnv)
-	if dsn == "" {
-		t.Skip("skipped: set " + mysqlEnv + " to a MySQL server dsn to run the real MySQL proofs")
-	}
+	conformance.SkipUnless(t, dsn != "", "set "+mysqlEnv+" to a MySQL server dsn to run the real MySQL proofs")
 	config, err := gomysql.ParseDSN(dsn)
 	if err != nil {
 		t.Fatal(err)
@@ -121,9 +120,8 @@ func TestAC38AC67ARealMySQLResultMapsDecimalDatetimeBitAndBinaryAsStated(t *test
 
 func TestAC38AC36ARealMySQLReadRunsUnderItsOwnLimitAndAReadThatWritesIsMislabelled(t *testing.T) {
 	e, direct := mysqlServer(t)
-	if _, err := direct.ExecContext(context.Background(), "SET GLOBAL max_execution_time = 1000"); err != nil {
-		t.Skip("skipped: the server's user cannot set a global limit lower than the statement's: " + err.Error())
-	}
+	_, err := direct.ExecContext(context.Background(), "SET GLOBAL max_execution_time = 1000")
+	conformance.SkipUnless(t, err == nil, "the server's user cannot set a global limit lower than the statement's")
 	t.Cleanup(func() { _, _ = direct.ExecContext(context.Background(), "SET GLOBAL max_execution_time = 0") })
 	limit := serverStatement("read", "SELECT @@session.max_execution_time AS held", nil,
 		map[string]string{"held": typeBigint})
