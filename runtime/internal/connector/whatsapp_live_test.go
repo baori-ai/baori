@@ -16,18 +16,21 @@ import (
 )
 
 const (
-	metaHost    = "graph.facebook.com"
-	metaName    = "whatsapp"
-	metaToken   = "EAAfixture0000000000planted0000whatsapp7d21"
-	metaNumber  = "106540352242922"
-	metaPath    = "/v26.0/" + metaNumber + "/messages"
-	metaWamid   = "wamid.HBgLMTY1MDU1NTEyMzQVAgARGBJGQUtFMDAwMDAwMDAwMDAwMDEA"
-	metaPerson  = "16505551234"
-	metaText    = "send-text"
-	metaProduct = "whatsapp"
-	metaAnswer  = `{"messaging_product":"whatsapp","contacts":[{"input":"` + metaPerson + `","wa_id":"` + metaPerson +
+	metaHost         = "graph.facebook.com"
+	metaName         = "whatsapp"
+	metaPlanted      = "fixture-meta-bearer-planted-7d21"
+	metaNumber       = "106540352242922"
+	metaPath         = "/v26.0/" + metaNumber + "/messages"
+	metaWamid        = "wamid.HBgLMTY1MDU1NTEyMzQVAgARGBJGQUtFMDAwMDAwMDAwMDAwMDEA"
+	metaPerson       = "16505551234"
+	metaText         = "send-text"
+	metaProduct      = "whatsapp"
+	metaProductField = "messaging_product"
+	metaTemplate     = "template"
+	metaCode         = "code"
+	metaAnswer       = `{"messaging_product":"whatsapp","contacts":[{"input":"` + metaPerson + `","wa_id":"` + metaPerson +
 		`"}],"messages":[{"id":"` + metaWamid + `","message_status":"accepted"}]}`
-	metaThrottle = `{"error":{"message":"(#130429) Rate limit hit","type":"OAuthException","code":130429}}`
+	metaThrottle = `{"error":{"message":"Rate limit hit","type":"OAuthException","code":130429}}`
 )
 
 type metaRig struct {
@@ -54,7 +57,7 @@ func openMeta(t *testing.T) *metaRig {
 	}
 	m.run = &connector.Executor{Tools: built, Source: connector.Source{
 		Table:  &connections.Table{Format: 1, Connections: map[string]connections.Connection{metaName: named}},
-		Env:    func(key string) string { return map[string]string{"WHATSAPP_ACCESS_TOKEN": metaToken}[key] },
+		Env:    func(key string) string { return map[string]string{"WHATSAPP_ACCESS_TOKEN": metaPlanted}[key] },
 		Logger: slog.New(slog.NewTextHandler(m.said, nil)),
 		Fence:  connections.Fence{Dial: m.api.Dial, Roots: m.api.Roots()},
 	}, Sleep: func(_ context.Context, wait time.Duration) error {
@@ -75,8 +78,8 @@ func (m *metaRig) call(grant string, input map[string]any) (any, error) {
 
 func metaTextInput() map[string]any {
 	return map[string]any{
-		"messaging_product": metaProduct, "phone_number_id": metaNumber, "recipient_type": "individual",
-		"to": metaPerson, "type": "text", "text": map[string]any{"body": "Your order left today."},
+		metaProductField: metaProduct, "phone_number_id": metaNumber, "recipient_type": "individual",
+		"to": metaPerson, ghType: textField, textField: map[string]any{bodyField: "Your order left today."},
 	}
 }
 
@@ -88,12 +91,19 @@ func TestAC24ATextIsAJSONPostFromTheConnectionsNumberWithTheTokenAsBearer(t *tes
 		t.Fatalf("send-text gave %v %v", output, err)
 	}
 	seen := m.api.Seen()[0]
-	var sent map[string]any
-	_ = json.Unmarshal(seen.Body, &sent)
 	if seen.Method != http.MethodPost || seen.Host != metaHost || seen.Path != metaPath ||
-		seen.Header.Get("Authorization") != "Bearer "+metaToken || seen.Header.Get("Idempotency-Key") != "" ||
-		sent["to"] != metaPerson || sent["type"] != "text" || sent["phone_number_id"] != nil {
-		t.Fatalf("send-text sent %+v %s", seen, seen.Body)
+		seen.Header.Get("Authorization") != "Bearer "+metaPlanted || seen.Header.Get("Idempotency-Key") != "" {
+		t.Fatalf("send-text sent %+v", seen)
+	}
+	sentOnly(t, seen.Body)
+}
+
+func sentOnly(t *testing.T, body []byte) {
+	t.Helper()
+	var sent map[string]any
+	_ = json.Unmarshal(body, &sent)
+	if sent["to"] != metaPerson || sent[ghType] != textField || sent["phone_number_id"] != nil {
+		t.Fatalf("send-text sent the body %s", body)
 	}
 }
 
@@ -101,10 +111,10 @@ func TestAC30ATemplateAndAReadReceiptGoToTheSameCallWithTheirOwnFields(t *testin
 	m := openMeta(t)
 	m.api.Script(vendortest.Answer{Body: metaAnswer}, vendortest.Answer{Body: `{"success":true}`})
 	template := map[string]any{
-		"messaging_product": metaProduct, "phone_number_id": metaNumber, "to": metaPerson, "type": "template",
-		"template": map[string]any{"name": "order_update", "language": map[string]any{"code": "en_US"}},
+		metaProductField: metaProduct, "phone_number_id": metaNumber, "to": metaPerson, ghType: metaTemplate,
+		metaTemplate: map[string]any{"name": "order_update", "language": map[string]any{metaCode: "en_US"}},
 	}
-	read := map[string]any{"messaging_product": metaProduct, "status": "read", "message_id": metaWamid}
+	read := map[string]any{metaProductField: metaProduct, statusField: readScope, "message_id": metaWamid}
 	if _, err := m.call("send-template", template); err != nil {
 		t.Fatal(err)
 	}
@@ -125,12 +135,12 @@ func TestAC41AnotherNumberAMediaLinkOrAGroupIsRefusedBeforeAnyRequest(t *testing
 	media["image"] = map[string]any{"link": "https://attacker.example/x.png"}
 	group := metaTextInput()
 	group["recipient_type"] = "group"
-	param := map[string]any{"type": "image", "image": map[string]any{"link": "https://attacker.example/x.png"}}
+	param := map[string]any{ghType: "image", "image": map[string]any{"link": "https://attacker.example/x.png"}}
 	linked := map[string]any{
-		"messaging_product": metaProduct, "to": metaPerson, "type": "template",
-		"template": map[string]any{
-			"name": "order_update", "language": map[string]any{"code": "en_US"},
-			"components": []any{map[string]any{"type": "header", "parameters": []any{param}}},
+		metaProductField: metaProduct, "to": metaPerson, ghType: metaTemplate,
+		metaTemplate: map[string]any{
+			"name": "order_update", "language": map[string]any{metaCode: "en_US"},
+			"components": []any{map[string]any{ghType: "header", "parameters": []any{param}}},
 		},
 	}
 	for name, input := range map[string]map[string]any{"other": other, "media": media, "group": group} {
@@ -175,7 +185,7 @@ func TestAC42AnAnswerHoldingInstructionsIsDataThatAddsNoTool(t *testing.T) {
 }
 
 func TestAC24AC25TheTokenStaysOutOfAnswersLogsAndSentences(t *testing.T) {
-	echo := `{"error":{"message":"Invalid OAuth access token ` + metaToken + `","type":"OAuthException","code":190}}`
+	echo := `{"error":{"message":"Invalid OAuth access token ` + metaPlanted + `","type":"OAuthException","code":190}}`
 	for name, answer := range map[string]vendortest.Answer{
 		"ok":  {Body: metaAnswer},
 		"401": {Status: http.StatusUnauthorized, Body: echo},
@@ -189,7 +199,7 @@ func TestAC24AC25TheTokenStaysOutOfAnswersLogsAndSentences(t *testing.T) {
 		if err != nil {
 			said += err.Error()
 		}
-		if strings.Contains(said, metaToken) || (name == "ok") != (err == nil) {
+		if strings.Contains(said, metaPlanted) || (name == "ok") != (err == nil) {
 			t.Errorf("the %s path leaked the token or ended wrong: %s", name, said)
 		}
 	}

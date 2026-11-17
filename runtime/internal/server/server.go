@@ -143,7 +143,7 @@ func (s *Server) subscribe(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(challenge))
+	_, _ = w.Write([]byte(challenge)) //nolint:gosec // a plain word checked by the door, sent as nosniff text
 }
 
 func (s *Server) noRoute(w http.ResponseWriter, r *http.Request) {
