@@ -175,11 +175,9 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		e.Close()
 		return nil, nil, err
 	}
-	trusted := callersOf(s)
-	front := doorOf(s, memoryStore, hintFetcher(live, tools))
-	front.Callers = trusted.verifier
+	front, signedIn := frontOf(s, memoryStore, hintFetcher(live, tools))
 	api := server.New(server.Options{
-		Entries: routes, Clock: s.clock, Env: s.env, Door: front, Console: trusted.console, Approvers: people,
+		Entries: routes, Clock: s.clock, Env: s.env, Door: front, Console: signedIn, Approvers: people,
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },

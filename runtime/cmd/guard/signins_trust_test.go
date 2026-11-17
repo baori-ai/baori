@@ -16,7 +16,7 @@ import (
 
 const signInConfig = `{"format":1,"issuers":{"shop":{"issuer":"SHOP_ISSUER","jwks":"SHOP_JWKS","audience":"SHOP_AUD",` +
 	`"kinds":["user","client"],"entries":["support"]}},"console":{"issuer":"shop","clientId":"CONSOLE_ID",` +
-	`"authorize":"AUTH_AT","token":"TOKEN_AT"}}`
+	`"authorize":"AUTH_AT","token":"EXCHANGE_AT"}}`
 
 func signInServing(t *testing.T, text string) (serving, *bytes.Buffer) {
 	t.Helper()
@@ -29,11 +29,11 @@ func signInServing(t *testing.T, text string) (serving, *bytes.Buffer) {
 	values := map[string]string{
 		"SHOP_ISSUER": "https://login.shop.example", "SHOP_JWKS": "https://login.shop.example/keys",
 		"SHOP_AUD": "app", "CONSOLE_ID": "console", "AUTH_AT": "https://login.shop.example/a",
-		"TOKEN_AT": "https://login.shop.example/t",
+		"EXCHANGE_AT": "https://login.shop.example/t",
 	}
 	var logged bytes.Buffer
 	return serving{
-		options: serveOptions{entries: filepath.Join(folder, "entries.json"), addr: "127.0.0.1:4317"},
+		options: serveOptions{entries: filepath.Join(folder, "entries.json"), addr: "localhost:4317"},
 		logger:  slog.New(slog.NewTextHandler(&logged, nil)), env: func(key string) string { return values[key] },
 	}, &logged
 }
@@ -42,7 +42,7 @@ func TestAC22TheGuardTrustsTheListedIssuersWithOneFencedKeySetEach(t *testing.T)
 	s, _ := signInServing(t, signInConfig)
 	trusted := callersOf(s)
 	if trusted.verifier == nil || trusted.console == nil || len(trusted.verifier.Issuers) != 1 ||
-		trusted.verifier.Resource != "http://127.0.0.1:4317" || trusted.verifier.Keys("shop") == nil {
+		trusted.verifier.Resource != consoleOf(s.options) || trusted.verifier.Keys("shop") == nil {
 		t.Fatalf("got %+v", trusted)
 	}
 }
@@ -66,7 +66,11 @@ func TestAC22ASignInFenceReachesOnlyItsOneHost(t *testing.T) {
 	fenced := fenceTo("sign-in-shop", "https://login.shop.example/keys")
 	request, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, "https://evil.example/keys",
 		http.NoBody)
-	if _, err := fenced.RoundTrip(request); !errors.Is(err, connections.ErrFenced) {
+	response, err := fenced.RoundTrip(request)
+	if response != nil {
+		_ = response.Body.Close()
+	}
+	if !errors.Is(err, connections.ErrFenced) {
 		t.Errorf("the fence reached another host: %v", err)
 	}
 	if fenceTo("broken", "%zz") == nil {

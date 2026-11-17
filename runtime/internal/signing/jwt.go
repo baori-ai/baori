@@ -26,7 +26,9 @@ const es256Size = 64
 
 // forbiddenHeaders are header fields that would let a token name its own key or extend the check: a key address, a
 // certificate address, an embedded key or chain, and critical extensions. A token carrying any of them is refused.
-var forbiddenHeaders = []string{"jku", "x5u", "jwk", "x5c", "crit"}
+func forbiddenHeaders() []string {
+	return []string{"jku", "x5u", "jwk", "x5c", "crit"}
+}
 
 // JWK is one published key, RSA or ECDSA P-256, and the channels it may sign for, which only Teams names.
 type JWK struct {
@@ -95,7 +97,7 @@ func readHead(part string) (TokenHead, bool) {
 	if decodePart(part, &fields) != nil || decodePart(part, &head) != nil {
 		return head, false
 	}
-	for _, name := range forbiddenHeaders {
+	for _, name := range forbiddenHeaders() {
 		if _, found := fields[name]; found {
 			return head, false
 		}

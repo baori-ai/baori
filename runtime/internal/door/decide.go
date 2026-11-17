@@ -150,8 +150,10 @@ func (d *Door) window(route entries.Route, call Call, verdict Verdict) Verdict {
 
 // failedSignIns is the bucket failed sign-ins from one caller address spend: ten a minute, so tokens cannot be tried
 // in bulk. A good sign-in spends none.
-var failedSignIns = entries.Route{
-	Kind: "sign-in", Address: "failed", RateLimit: &entries.RateLimit{Count: 10, Per: "min"},
+func failedSignIns() entries.Route {
+	return entries.Route{
+		Kind: "sign-in", Address: "failed", RateLimit: &entries.RateLimit{Count: 10, Per: perMinute},
+	}
 }
 
 func signedIn(route entries.Route) bool {
@@ -163,7 +165,7 @@ func signedIn(route entries.Route) bool {
 // a verified person is counted in the route's window as itself.
 func (d *Door) admitPerson(route entries.Route, call Call) Verdict {
 	address := "address:" + call.Address
-	ok, wait, err := d.Limiter.take(address, failedSignIns, call.Now, false)
+	ok, wait, err := d.Limiter.take(address, failedSignIns(), call.Now, false)
 	if err != nil {
 		return refused(http.StatusServiceUnavailable, StoreDown)
 	}
@@ -180,7 +182,7 @@ func (d *Door) admitPerson(route entries.Route, call Call) Verdict {
 		Token: call.Bearer, Kind: route.Auth.Kind, Entry: route.Group, Now: call.Now,
 	})
 	if err != nil {
-		_, _, _ = d.Limiter.take(address, failedSignIns, call.Now, true)
+		_, _, _ = d.Limiter.take(address, failedSignIns(), call.Now, true)
 		failed := refused(http.StatusUnauthorized, NoSignIn)
 		failed.Challenge = d.Callers.Challenge(route.Auth.Kind)
 		return failed

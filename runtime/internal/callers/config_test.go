@@ -14,17 +14,18 @@ const signInJSON = `{"format":1,"issuers":{
 "shop":{"issuer":"SHOP_ISSUER","jwks":"SHOP_JWKS","audience":"SHOP_AUD","kinds":["user","client"],
 "entries":["support"],"reconfirm":120},
 "unset":{"issuer":"UNSET_ISSUER","jwks":"UNSET_JWKS","kinds":["user"],"entries":["support"]}},
-"console":{"issuer":"shop","clientId":"CONSOLE_ID","clientSecret":"CONSOLE_SECRET","authorize":"AUTH_AT",
-"token":"TOKEN_AT"}}`
+"console":{"issuer":"shop","clientId":"CONSOLE_ID","clientSecret":"CONSOLE_CS","authorize":"AUTH_AT",
+"token":"EXCHANGE_AT"}}`
 
 func envOf(values map[string]string) func(string) string {
 	return func(key string) string { return values[key] }
 }
 
+//nolint:gochecknoglobals // the env every config case reads
 var setEnv = map[string]string{
 	"SHOP_ISSUER": appIssuer, "SHOP_JWKS": "https://login.shop.example/keys", "SHOP_AUD": appAud,
-	"CONSOLE_ID": "console-client", "CONSOLE_SECRET": "planted-console-secret", "AUTH_AT": "https://login.shop.example/a",
-	"TOKEN_AT": "https://login.shop.example/t",
+	"CONSOLE_ID": consoleClient, "CONSOLE_CS": "planted-console-secret", "AUTH_AT": "https://login.shop.example/a",
+	"EXCHANGE_AT": "https://login.shop.example/t",
 }
 
 func TestAC21TheSignInConfigReadsEachIssuerByEnvKeyAndLeavesAnUnsetOneOut(t *testing.T) {
@@ -61,7 +62,7 @@ func TestAC21ASignInConfigThatCannotBeTrustedIsRefused(t *testing.T) {
 	for key, value := range setEnv {
 		unsetConsole[key] = value
 	}
-	delete(unsetConsole, "TOKEN_AT")
+	delete(unsetConsole, "EXCHANGE_AT")
 	if _, err := callers.Parse([]byte(signInJSON), envOf(unsetConsole)); !errors.Is(err, callers.ErrConfig) {
 		t.Errorf("a console with no token endpoint: %v", err)
 	}

@@ -53,7 +53,7 @@ func (d *Door) Confirm(ctx context.Context, delivery Delivery, got Received) Rec
 
 // hintOverLimit spends a token of the connection's hint bucket: the route's own limit, or HintPerMinute.
 func (d *Door) hintOverLimit(route entries.Route, now time.Time) (Received, bool) {
-	limit := entries.RateLimit{Count: HintPerMinute, Per: "min"}
+	limit := entries.RateLimit{Count: HintPerMinute, Per: perMinute}
 	if route.RateLimit != nil {
 		limit = *route.RateLimit
 	}

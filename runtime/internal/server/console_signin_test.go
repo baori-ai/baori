@@ -26,6 +26,8 @@ import (
 const (
 	consoleHost   = "guard.shop.example"
 	consoleOrigin = "https://" + consoleHost
+	originHeader  = "Origin"
+	contentType   = "Content-Type"
 )
 
 // shopIDP plays the issuer's token endpoint for the console sign-in: it signs an ID token with the nonce it is told.
@@ -37,7 +39,7 @@ type shopIDP struct {
 
 func (p *shopIDP) RoundTrip(request *http.Request) (*http.Response, error) {
 	token, _ := signing.SignJWT(p.key, "k", map[string]any{
-		"iss": shopIssuer, "aud": "console-client", "sub": cmp.Or(p.subject, "00u-sara"), "nonce": p.nonce,
+		"iss": shopIssuer, "aud": "console-client", subClaim: cmp.Or(p.subject, "00u-sara"), "nonce": p.nonce,
 		"exp": time.Now().Add(time.Hour).Unix(), "auth_time": time.Now().Unix(),
 	})
 	body := fmt.Sprintf(`{"id_token":%q}`, token)
@@ -62,7 +64,7 @@ func newConsoleSite(t *testing.T) *consoleSite {
 		t.Fatal(err)
 	}
 	idp := &shopIDP{key: key}
-	issuer := callers.Issuer{Name: "shop", URL: shopIssuer, Person: "sub", Kinds: []string{"user"}}
+	issuer := callers.Issuer{Name: "shop", URL: shopIssuer, Person: subClaim, Kinds: []string{"user"}}
 	verifier := &callers.Verifier{Issuers: []callers.Issuer{issuer}, Keys: func(string) signing.KeyLookup {
 		return func(string) (signing.JWK, error) { return signing.JWK{Public: key.Public()}, nil }
 	}}
@@ -126,7 +128,7 @@ func (s *consoleSite) answer(session *http.Cookie, header http.Header, revision 
 		s.t.Fatal(err)
 	}
 	request.Host, request.Header = consoleHost, header
-	request.Header.Set("Content-Type", jsonType)
+	request.Header.Set(contentType, jsonType)
 	request.AddCookie(session)
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
@@ -143,11 +145,20 @@ func TestAC26ASignedInApproverAnswersAsTheMappedPersonAndACrossSiteAnswerIsRefus
 	s.engine.Wait()
 	revision := s.listedRevision()
 	session := s.signIn()
-	crossSite := http.Header{"Origin": {"https://evil.example"}, "Sec-Fetch-Site": {"cross-site"}}
+	crossSite := http.Header{originHeader: {"https://evil.example"}, "Sec-Fetch-Site": {"cross-site"}}
 	if status, body := s.answer(session, crossSite, revision); status != http.StatusForbidden {
 		t.Fatalf("a cross-site answer: got %d %s", status, body)
 	}
-	status, body := s.answer(session, http.Header{"Origin": {consoleOrigin}}, revision)
+	if status, body := s.answer(session, http.Header{}, revision); status != http.StatusForbidden ||
+		!strings.Contains(body, "another site") {
+		t.Fatalf("an answer showing no origin: got %d %s", status, body)
+	}
+	early := s.send(http.MethodGet, "/api/approvals", nil, session)
+	closeBody(early)
+	if early.StatusCode != http.StatusOK {
+		t.Fatalf("a mapped approver could not list a pending approval: %d", early.StatusCode)
+	}
+	status, body := s.answer(session, http.Header{originHeader: {consoleOrigin}}, revision)
 	if status != http.StatusOK || !strings.Contains(body, `"by":"sara"`) {
 		t.Fatalf("a signed-in answer: got %d %s", status, body)
 	}
@@ -179,11 +190,11 @@ func TestAC26AConsoleSessionMustMapToAnApproverAndAnswerPlainly(t *testing.T) {
 	s.startRefund()
 	s.engine.Wait()
 	revision := s.listedRevision()
-	same := http.Header{"Origin": {consoleOrigin}}
+	same := http.Header{originHeader: {consoleOrigin}}
 	session := s.signIn()
 	request, _ := http.NewRequestWithContext(context.Background(), http.MethodPost,
 		s.url+"/api/approvals/"+s.pendingID(), strings.NewReader(`{"decision":"maybe","revision":1}`))
-	request.Host, request.Header = consoleHost, http.Header{"Origin": {consoleOrigin}, "Content-Type": {jsonType}}
+	request.Host, request.Header = consoleHost, http.Header{originHeader: {consoleOrigin}, contentType: {jsonType}}
 	request.AddCookie(session)
 	response, err := http.DefaultClient.Do(request)
 	if err != nil || response.StatusCode != http.StatusBadRequest {
@@ -197,7 +208,7 @@ func TestAC26AConsoleSessionMustMapToAnApproverAndAnswerPlainly(t *testing.T) {
 	}
 	unknown, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, s.url+"/api/approvals/none",
 		strings.NewReader(`{"decision":"approved","revision":1}`))
-	unknown.Host, unknown.Header = consoleHost, http.Header{"Origin": {consoleOrigin}, "Content-Type": {jsonType}}
+	unknown.Host, unknown.Header = consoleHost, http.Header{originHeader: {consoleOrigin}, contentType: {jsonType}}
 	s.idp.subject = ""
 	unknown.AddCookie(s.signIn())
 	if answered, err := http.DefaultClient.Do(unknown); err != nil || answered.StatusCode != http.StatusNotFound {
@@ -205,12 +216,22 @@ func TestAC26AConsoleSessionMustMapToAnApproverAndAnswerPlainly(t *testing.T) {
 	} else {
 		closeBody(answered)
 	}
-	forged := &http.Cookie{Name: console.SessionCookie, Value: "forged"}
+	forged := &http.Cookie{
+		Name: console.SessionCookie, Value: "forged", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode,
+	}
 	listed := s.send(http.MethodGet, "/api/approvals", nil, forged)
 	closeBody(listed)
 	keyed := s.send(http.MethodGet, "/api/approvals", http.Header{"Authorization": {"Bearer not-a-key"}}, session)
 	closeBody(keyed)
 	if listed.StatusCode != http.StatusUnauthorized || keyed.StatusCode != http.StatusUnauthorized {
 		t.Errorf("a forged session or a wrong key beside one: got %d and %d", listed.StatusCode, keyed.StatusCode)
+	}
+}
+
+func TestAC28AKeyIsNeverTakenForASignedInApprover(t *testing.T) {
+	s, _, _ := routedSite(t)
+	if got := s.fetch(http.MethodGet, "/api/approvals", s.keys.other, ""); got.status != http.StatusOK ||
+		strings.Contains(got.body, `"runId"`) {
+		t.Errorf("a key that may not run refund: got %d %s", got.status, got.body)
 	}
 }

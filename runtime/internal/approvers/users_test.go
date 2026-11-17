@@ -8,6 +8,12 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 )
 
+// saraSubject is the subject Sara signs in with at the shop issuer.
+const (
+	saraSubject = "00u-sara"
+	shopIssuer  = "shop"
+)
+
 func TestAC28OnlyTheMappedIssuerPlusSubjectHoldsTheRole(t *testing.T) {
 	directory, err := approvers.Parse([]byte(`{"format":1,"people":{` +
 		`"sara":{"roles":["support-lead"],"channels":{},"users":{"shop":"00u-sara"}},` +
@@ -18,11 +24,11 @@ func TestAC28OnlyTheMappedIssuerPlusSubjectHoldsTheRole(t *testing.T) {
 	cases := map[string]struct {
 		issuer, subject, want string
 	}{
-		"shop sara":                   {"shop", "00u-sara", "sara"},
-		"same subject, other issuer":  {"partner", "00u-sara", "sam"},
-		"same email, another subject": {"shop", "00u-sam", "sam"},
-		"an email is never a subject": {"shop", "team@shop.example", ""},
-		"an unknown issuer":           {"other", "00u-sara", ""},
+		"shop sara":                   {shopIssuer, saraSubject, "sara"},
+		"same subject, other issuer":  {"partner", saraSubject, "sam"},
+		"same email, another subject": {shopIssuer, "00u-sam", "sam"},
+		"an email is never a subject": {shopIssuer, "team@shop.example", ""},
+		"an unknown issuer":           {"other", saraSubject, ""},
 	}
 	for name, c := range cases {
 		who, found := directory.LookupUser(c.issuer, c.subject)
@@ -30,7 +36,7 @@ func TestAC28OnlyTheMappedIssuerPlusSubjectHoldsTheRole(t *testing.T) {
 			t.Errorf("%s: got %q %v, want %q", name, who.Name, found, c.want)
 		}
 	}
-	if who, _ := directory.LookupUser("partner", "00u-sara"); len(who.Roles) != 0 {
+	if who, _ := directory.LookupUser("partner", saraSubject); len(who.Roles) != 0 {
 		t.Errorf("the same subject under another issuer holds %v", who.Roles)
 	}
 }
@@ -41,11 +47,11 @@ func TestAC28TheFileFindsASignedInPersonByIssuerAndSubject(t *testing.T) {
 	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	who, found, err := approvers.File{Path: path}.LookupUser("shop", "00u-sara")
+	who, found, err := approvers.File{Path: path}.LookupUser(shopIssuer, saraSubject)
 	if err != nil || !found || who.Name != "sara" || who.Roles[0] != "lead" {
 		t.Errorf("got %+v %v %v", who, found, err)
 	}
-	if _, found, _ := (approvers.File{Path: path}).LookupUser("shop", ""); found {
+	if _, found, _ := (approvers.File{Path: path}).LookupUser(shopIssuer, ""); found {
 		t.Error("an empty subject named someone")
 	}
 }

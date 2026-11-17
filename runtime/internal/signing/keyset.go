@@ -125,16 +125,19 @@ func (p publishedKey) public() any {
 	if firstErr != nil || secondErr != nil || len(first) == 0 || len(second) == 0 {
 		return nil
 	}
-	switch {
-	case p.Kty == "RSA" && p.X == "" && len(second) <= 4:
+	if p.Kty == "RSA" && p.X == "" && len(second) <= 4 {
 		return &rsa.PublicKey{N: new(big.Int).SetBytes(first), E: int(new(big.Int).SetBytes(second).Int64())}
-	case p.Kty == "EC" && p.Crv == "P-256" && p.N == "" && len(first) == 32 && len(second) == 32:
-		point := append([]byte{4}, append(first, second...)...)
-		key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), point)
-		if err != nil {
-			return nil
-		}
-		return key
 	}
-	return nil
+	return p.curvePoint(first, second)
+}
+
+func (p publishedKey) curvePoint(x, y []byte) any {
+	if p.Kty != "EC" || p.Crv != "P-256" || p.N != "" || len(x) != 32 || len(y) != 32 {
+		return nil
+	}
+	key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), append([]byte{4}, append(x, y...)...))
+	if err != nil {
+		return nil
+	}
+	return key
 }
