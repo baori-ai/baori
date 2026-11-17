@@ -8,6 +8,14 @@ import { badFlag } from '../../errors/cli.js'
 import { buildGuard } from '../guard-process.js'
 import type { Io } from '../io.js'
 import { type RunningGuard, type SignInGuard, signInGuard } from './signin-guard.js'
+import {
+  connectWebhooks,
+  printLines,
+  webhookGuard,
+  type WebhookAsk,
+  type WebhookGuard,
+} from './webhook-register.js'
+import { pasteLines, webhookPlans } from '../../webhooks/registration.js'
 
 const usage =
   'baori connect <connection> [--as <person>] [--console <address>] [--url <a running guard>] [--key <an operator key>]'
@@ -30,6 +38,7 @@ export interface ConnectSeams {
     running: RunningGuard,
   ) => Promise<{ ask: SignInGuard; done: () => void }>
   readonly wait?: (ms: number) => Promise<unknown>
+  readonly webhooks?: (root: string) => Promise<{ ask: WebhookGuard; done: () => void }>
 }
 
 export function connectFlagsOf(args: readonly string[]): ConnectFlags {
@@ -48,17 +57,30 @@ export function connectFlagsOf(args: readonly string[]): ConnectFlags {
   }
 }
 
-async function builtGuard(
-  root: string,
-  running: RunningGuard,
-): Promise<{ ask: SignInGuard; done: () => void }> {
+/** Builds the guard binary into a scratch folder for one ask, and removes it when done. */
+async function withBinary<T>(make: (binary: string) => T): Promise<{ ask: T; done: () => void }> {
   const scratch = mkdtempSync(join(tmpdir(), 'baori-connect-'))
   const binary = await buildGuard({ scratch })
   return {
-    ask: signInGuard(binary, root, running),
+    ask: make(binary),
     done: () => {
       rmSync(scratch, { recursive: true, force: true })
     },
+  }
+}
+
+const builtGuard = (root: string, running: RunningGuard) =>
+  withBinary((binary) => signInGuard(binary, root, running))
+
+const builtWebhooks = (root: string) => withBinary((binary) => webhookGuard(binary, root))
+
+/** Registers a connection's webhooks through a built guard, which it removes when done. */
+async function registerWebhooks(asked: WebhookAsk, io: Io, seams: ConnectSeams): Promise<number> {
+  const { ask, done } = await (seams.webhooks ?? builtWebhooks)(io.cwd)
+  try {
+    return connectWebhooks(asked, io, ask)
+  } finally {
+    done()
   }
 }
 
@@ -68,7 +90,9 @@ const signedIn = (state: unknown): boolean => {
 }
 
 /**
- * baori connect: prints the guard's single-use sign-in address first, through the running guard when it holds the
+ * baori connect: for a connection whose webhook the build names and that signs in by key, registers the webhook with
+ * the vendor through the guard, or prints the exact address and events to paste. Otherwise it prints the guard's
+ * single-use sign-in address first, through the running guard when it holds the
  * store, then waits for the person to sign in on it
  * and prints a success line naming the connection, or the redirect page's wording when the link expires.
  */
@@ -77,6 +101,16 @@ export async function connectCommand(
   io: Io,
   seams: ConnectSeams = {},
 ): Promise<number> {
+  const plans = webhookPlans(io.cwd).filter((plan) => plan.connection === flags.connection)
+  if (plans.length > 0 && !plans.some((plan) => plan.person))
+    return registerWebhooks({ plans, publicAddress: flags.console }, io, seams)
+  const code = await signInFlow(flags, io, seams)
+  if (code === 0) for (const plan of plans) printLines(io, pasteLines(plan, flags.console))
+  return code
+}
+
+/** The person sign-in: the single-use link, then a look every two seconds until the person signs in or it expires. */
+async function signInFlow(flags: ConnectFlags, io: Io, seams: ConnectSeams): Promise<number> {
   const running = {
     ...(flags.url !== undefined && { url: flags.url }),
     ...(flags.key !== undefined && { key: flags.key }),

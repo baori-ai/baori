@@ -5,6 +5,8 @@ import { doctorLines } from './doctor-table.js'
 import type { SignInsReader } from './doctor-signins.js'
 import type { StoreReader } from './doctor-store.js'
 import type { ToolsAnswer } from './doctor-tools.js'
+import { doctorWebhooks, type WebhooksReader } from './doctor-webhooks.js'
+import { webhookPlans } from '../../webhooks/registration.js'
 
 /** What baori doctor was asked for. */
 export interface DoctorFlags {
@@ -16,6 +18,29 @@ export interface DoctorFlags {
   readonly readTools?: (root: string) => Promise<ToolsAnswer>
   /** Asks the guard for each person sign-in's state; with none doctor shows no sign-in rows. */
   readonly readSignIns?: SignInsReader
+  /** The guard's public address the vendors send webhooks to; with none doctor names the path alone. */
+  readonly console?: string
+  /** Asks the guard each webhook's registration state on live; with none doctor shows how each is registered. */
+  readonly readWebhooks?: WebhooksReader
+  /** The time a rotation's end date is judged against; the clock's when absent. */
+  readonly now?: () => Date
+}
+
+/** The webhook rows: each rotation in progress and each registration, asked of the vendor on live with --console. */
+async function webhooksOf(flags: DoctorFlags, root: string, environment: Environment) {
+  const publicAddress = flags.console
+  const asked = publicAddress !== undefined && !flags.fakes ? flags.readWebhooks : undefined
+  const states = await asked?.(root, {
+    plans: webhookPlans(root),
+    publicAddress: publicAddress ?? '',
+  })
+  return doctorWebhooks({
+    root,
+    environment,
+    now: flags.now?.() ?? new Date(),
+    ...(publicAddress === undefined ? {} : { publicAddress }),
+    ...(states === undefined ? {} : { states }),
+  })
 }
 
 /** What doctor asks the guard: the store, and on live the tools a run calls and each sign-in's state. */
@@ -35,6 +60,7 @@ export async function doctorCommand(
   environment: Environment = commandEnvironment(),
 ): Promise<number> {
   const { store, tools, signIns } = await guardAnswers(flags, io.cwd)
+  const webhooks = await webhooksOf(flags, io.cwd, environment)
   const mode = flags.fakes ? 'fakes' : 'live'
   const report = doctorReport({
     root: io.cwd,
@@ -43,6 +69,7 @@ export async function doctorCommand(
     ...(store && { store }),
     ...(tools && { tools }),
     ...(signIns && { signIns }),
+    ...(webhooks && { webhooks }),
   })
   if (flags.json) io.out(JSON.stringify(report))
   else

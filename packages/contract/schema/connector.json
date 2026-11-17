@@ -638,6 +638,7 @@
           "pattern": "^[A-Za-z0-9+/= \\n-]{40,800}$",
           "description": "For the ed25519 scheme: the vendor's published Ed25519 public key, PEM or the base64 of its DER form, used when the env key secret names holds no value. A public key, never a secret."
         },
+        "registration": { "$ref": "#/$defs/webhookRegistration" },
         "timestamp": {
           "type": "boolean",
           "description": "False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true."
@@ -1315,6 +1316,127 @@
             "type": "string",
             "enum": ["public", "internal", "personal", "secret"]
           }
+        }
+      }
+    },
+    "webhookRegistration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checked", "source"],
+      "description": "How the vendor is told where to send the webhook and which events, as read on the vendor's own page on the date checked: through its API with the connection's existing credential, or by hand, when doctor prints the exact address and events to paste.",
+      "properties": {
+        "checked": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "The date the vendor's page was read."
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://",
+          "maxLength": 300,
+          "description": "The vendor's own page the finding was read on."
+        },
+        "api": {
+          "$ref": "#/$defs/registrationApi"
+        },
+        "manual": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Why the guard cannot register it with the connection's existing credential, and where the operator pastes the address and events instead."
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["api"]
+        },
+        {
+          "required": ["manual"]
+        }
+      ]
+    },
+    "registrationApi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "server",
+        "list",
+        "create",
+        "update",
+        "encoding",
+        "address",
+        "events",
+        "id",
+        "scope"
+      ],
+      "description": "How the guard registers the webhook through the vendor's own API with the connection's existing credential, behind the fence: list the registrations, create one, or update the one found by its address. Only for a vendor whose page says that credential may.",
+      "properties": {
+        "server": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9.-]+(/[A-Za-z0-9/._-]*)?$",
+          "description": "The vendor API's address; its host is one of the package's hosts."
+        },
+        "list": {
+          "$ref": "#/$defs/registrationCall"
+        },
+        "create": {
+          "$ref": "#/$defs/registrationCall"
+        },
+        "update": {
+          "$ref": "#/$defs/registrationCall"
+        },
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,3}$",
+          "description": "The field of the list answer that holds the registrations. Left out, the answer is the list."
+        },
+        "encoding": {
+          "type": "string",
+          "enum": ["json", "form"],
+          "description": "How a registration's fields are sent: a JSON object whose dotted names nest, or a form whose list field repeats with [] after its name."
+        },
+        "address": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,3}$",
+          "description": "The field of a registration that holds the address the vendor sends to."
+        },
+        "events": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,3}$",
+          "description": "The field of a registration that lists its events, sent as the build's subscribed event names."
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,3}$",
+          "description": "The field of a registration that holds its id."
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,3}$",
+          "description": "The field of the create answer that holds a signing secret the vendor issues, kept in the env file under the webhook's secret key."
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The scope or permission the vendor's page says these calls need, named when the vendor refuses one."
+        }
+      }
+    },
+    "registrationCall": {
+      "type": "object",
+      "required": ["method", "path"],
+      "additionalProperties": false,
+      "description": "One call of the vendor's webhook API: its method, and its path under the server, where {id} stands for the registration's id.",
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "PATCH"]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/[A-Za-z0-9/{}._~=&?%-]*$",
+          "maxLength": 200
         }
       }
     }

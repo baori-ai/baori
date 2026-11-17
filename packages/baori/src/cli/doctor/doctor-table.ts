@@ -3,6 +3,7 @@ import type { DoctorReport } from './doctor-report.js'
 import { signInRows } from './doctor-signins.js'
 import { driverRows, storeRow } from './doctor-store.js'
 import { toolRows } from './doctor-tools.js'
+import { webhookRows } from './doctor-webhooks.js'
 
 const heads = {
   live: 'Connections, judged for live mode:',
@@ -29,6 +30,7 @@ export function doctorLines(report: DoctorReport): string[] {
     ...(report.store === undefined ? [] : [...storeRow(report.store), ...driverRows(report.store)]),
     ...(report.tools === undefined ? [] : toolRows(report.tools)),
     ...(report.signIns === undefined ? [] : signInRows(report.signIns)),
+    ...(report.webhooks === undefined ? [] : webhookRows(report.webhooks)),
   ]
   if (report.connections.length === 0) return ['No connections are declared in config/.', ...store]
   const rows = report.connections.flatMap(rowOf)

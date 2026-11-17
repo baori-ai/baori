@@ -9,7 +9,7 @@ type Choices = NonNullable<Parameters<typeof parseArgs>[0]>['options']
 const usages = {
   build: 'baori build [--agent <name>] [--json] [--target <name>]',
   dev: 'baori dev [--port <number>] [--live]',
-  doctor: 'baori doctor [--json] [--fakes]',
+  doctor: 'baori doctor [--json] [--fakes] [--console <address>]',
   explain: 'baori explain <agent>',
 } as const
 
@@ -21,7 +21,11 @@ const buildFlags = {
   target: { type: 'string' },
 } as const
 const devFlags = { port: { type: 'string' }, live: { type: 'boolean' } } as const
-const doctorFlags = { json: { type: 'boolean' }, fakes: { type: 'boolean' } } as const
+const doctorFlags = {
+  json: { type: 'boolean' },
+  fakes: { type: 'boolean' },
+  console: { type: 'string' },
+} as const
 
 /** What baori build was asked for. */
 export interface BuildFlags {
@@ -59,10 +63,11 @@ export function buildFlagsOf(args: readonly string[]): BuildFlags {
   return typeof values.agent === 'string' ? { agent: values.agent, json, target } : { json, target }
 }
 
-/** The two switches baori doctor takes. */
+/** The two switches baori doctor takes, and the guard's public address the vendors send webhooks to. */
 export function doctorFlagsOf(args: readonly string[]): DoctorFlags {
   const values = checked(args, doctorFlags, 'doctor')
-  return { json: values.json === true, fakes: values.fakes === true }
+  const flags = { json: values.json === true, fakes: values.fakes === true }
+  return typeof values.console === 'string' ? { ...flags, console: values.console } : flags
 }
 
 /** The guard's port from the command line: a number only, 0 for a free one. */
