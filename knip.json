@@ -93,6 +93,10 @@
       "entry": ["test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-mailchimp": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/connector-microsoft-365": {
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]

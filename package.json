@@ -21,6 +21,7 @@
     "packages/connector-intercom",
     "packages/connector-jira",
     "packages/connector-linear",
+    "packages/connector-mailchimp",
     "packages/connector-microsoft-365",
     "packages/connector-mollie",
     "packages/connector-notion",
