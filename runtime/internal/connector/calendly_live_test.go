@@ -18,7 +18,7 @@ const (
 	calHost     = "api.calendly.com"
 	calName     = "calendly"
 	calEnv      = "CALENDLY_API_TOKEN"
-	calToken    = "eyJraWQiOiJwbGFudGVkIn0.fixtureCalendlyTokenPlanted7c3e.sig"
+	calPlanted  = "eyJraWQiOiJwbGFudGVkIn0.fixtureCalendlyTokenPlanted7c3e.sig"
 	calEvent    = "GBGBDCAADAEDCRZ2"
 	calUser     = "https://api.calendly.com/users/AAAAAAAAAAAAAAAA"
 	calType     = "https://api.calendly.com/event_types/CCCCCCCCCCCCCCCC"
@@ -30,6 +30,7 @@ const (
 	calUUID     = "uuid"
 	calReason   = "reason"
 	calOwner    = "owner"
+	calWho      = "user"
 	calMeAnswer = `{"resource":{"uri":"` + calUser + `","name":"Sam Host","email":"sam.host@example.com"}}`
 	calPage     = `{"collection":[],"pagination":{"count":0,"next_page_token":null}}`
 	calDone     = `{"resource":{"canceled_by":"Sam Host","reason":"Double booked.","canceler_type":"host",` +
@@ -61,7 +62,7 @@ func openCalendly(t *testing.T, hosts ...string) *calendlyRig {
 	}}}
 	rig.exec = &connector.Executor{Tools: built, Source: connector.Source{
 		Table: table,
-		Env:   func(key string) string { return map[string]string{calEnv: calToken}[key] },
+		Env:   func(key string) string { return map[string]string{calEnv: calPlanted}[key] },
 		Fence: connections.Fence{
 			Resolver: vendortest.NewResolver().Answer(calHost, "203.0.113.31"), Dial: rig.api.Dial,
 			Roots: rig.api.Roots(),
@@ -90,7 +91,7 @@ func TestAC44TheCurrentUserIsReadOnCalendlyWithThePersonalTokenAsABearerToken(t 
 	}
 	seen := rig.api.Seen()[0]
 	if seen.Method != http.MethodGet || seen.Host != calHost || seen.Path != "/users/me" ||
-		seen.Header.Get("Authorization") != "Bearer "+calToken {
+		seen.Header.Get("Authorization") != "Bearer "+calPlanted {
 		t.Fatalf("get-current-user sent %+v", seen)
 	}
 }
@@ -101,7 +102,7 @@ func TestAC44EventsAreListedByQueryAndACancelAndALinkPostOnlyTheirOwnBodies(t *t
 		`","owner_type":"EventType"}}`
 	rig.api.Script(vendortest.Answer{Body: calPage}, vendortest.Answer{Status: http.StatusCreated, Body: calDone},
 		vendortest.Answer{Status: http.StatusCreated, Body: link})
-	ranged := map[string]any{"user": calUser, "min_start_time": "2026-11-17T00:00:00Z", "count": float64(5)}
+	ranged := map[string]any{calWho: calUser, "min_start_time": "2026-11-15T06:00:00Z", "count": float64(5)}
 	if _, err := rig.run(calList, ranged); err != nil {
 		t.Fatal(err)
 	}
@@ -112,17 +113,22 @@ func TestAC44EventsAreListedByQueryAndACancelAndALinkPostOnlyTheirOwnBodies(t *t
 	if _, err := rig.run(calLink, ask); err != nil {
 		t.Fatal(err)
 	}
-	list, cancel, made := rig.api.Seen()[0], rig.api.Seen()[1], rig.api.Seen()[2]
+	checkCalendlyWrites(t, rig.api.Seen())
+}
+
+func checkCalendlyWrites(t *testing.T, seen []vendortest.Seen) {
+	t.Helper()
+	list, cancel, made := seen[0], seen[1], seen[2]
 	query, _ := url.ParseQuery(list.Query)
-	if list.Path != "/scheduled_events" || query.Get("user") != calUser || query.Get("count") != "5" {
-		t.Fatalf("list-scheduled-events sent %s ? %s", list.Path, list.Query)
+	if list.Path != "/scheduled_events" || query.Get(calWho) != calUser || query.Get("count") != "5" {
+		t.Errorf("list-scheduled-events sent %s ? %s", list.Path, list.Query)
 	}
 	if cancel.Method != http.MethodPost || cancel.Path != "/scheduled_events/"+calEvent+"/cancellation" ||
 		string(cancel.Body) != `{"reason":"Double booked."}` {
-		t.Fatalf("cancel-scheduled-event sent %s %s %s", cancel.Method, cancel.Path, cancel.Body)
+		t.Errorf("cancel-scheduled-event sent %s %s %s", cancel.Method, cancel.Path, cancel.Body)
 	}
 	if made.Path != "/scheduling_links" || !strings.Contains(string(made.Body), `"owner":"`+calType+`"`) {
-		t.Fatalf("create-scheduling-link sent %s %s", made.Path, made.Body)
+		t.Errorf("create-scheduling-link sent %s %s", made.Path, made.Body)
 	}
 }
 
@@ -130,9 +136,9 @@ func TestAC30EachCalendlyToolRefusesAnotherToolsFieldsBeforeAnyRequest(t *testin
 	rig := openCalendly(t)
 	for grant, input := range map[string]map[string]any{
 		calMe:                 {calUUID: calEvent},
-		calList:               {"user": calUser, calReason: "x"},
+		calList:               {calWho: calUser, calReason: "x"},
 		"get-scheduled-event": {calUUID: calEvent, calOwner: calType},
-		calGuests:             {calUUID: calEvent, "user": calUser},
+		calGuests:             {calUUID: calEvent, calWho: calUser},
 		calCancel:             {calUUID: calEvent, calReason: "x", calOwner: calType},
 		calLink:               {"max_event_count": "1", calOwner: calType, "owner_type": "EventType", calReason: "x"},
 	} {
@@ -149,7 +155,7 @@ func TestAC30EachCalendlyToolRefusesAnotherToolsFieldsBeforeAnyRequest(t *testin
 			t.Errorf("cancel-scheduled-event took %v", bad)
 		}
 	}
-	if _, err := rig.run(calList, map[string]any{"user": "https://evil.example.com/users/AAAA"}); err == nil {
+	if _, err := rig.run(calList, map[string]any{calWho: "https://evil.example.com/users/AAAA"}); err == nil {
 		t.Error("list-scheduled-events took a user uri on another host")
 	}
 	if len(rig.api.Seen()) != 0 {
@@ -212,13 +218,13 @@ func flatText(value any) []string {
 }
 
 func TestAC26NoCalendlyTokenReachesAnAnswerAnErrorOrALogLine(t *testing.T) {
-	echo := `{"title":"Unauthenticated","message":"The access token ` + calToken + ` is invalid"}`
+	echo := `{"title":"Unauthenticated","message":"The access token ` + calPlanted + ` is invalid"}`
 	for name, answer := range map[string]vendortest.Answer{
-		"ok":   {Body: strings.Replace(calMeAnswer, "Sam Host", calToken, 1)},
-		"401":  {Status: http.StatusUnauthorized, Body: echo},
-		"403":  {Status: http.StatusForbidden, Body: echo, Reflect: true},
-		"500":  {Status: http.StatusInternalServerError, Body: echo},
-		"drop": {Drop: true},
+		"ok":      {Body: strings.Replace(calMeAnswer, "Sam Host", calPlanted, 1)},
+		"401":     {Status: http.StatusUnauthorized, Body: echo},
+		"403":     {Status: http.StatusForbidden, Body: echo, Reflect: true},
+		"500":     {Status: http.StatusInternalServerError, Body: echo},
+		"dropped": {Drop: true},
 	} {
 		rig := openCalendly(t)
 		rig.api.Script(answer, answer, answer, answer)
@@ -227,7 +233,8 @@ func TestAC26NoCalendlyTokenReachesAnAnswerAnErrorOrALogLine(t *testing.T) {
 		if err != nil {
 			said += err.Error()
 		}
-		if strings.Contains(said, calToken) || strings.Contains(said, "fixtureCalendlyToken") || (name == "ok") != (err == nil) {
+		leaked := strings.Contains(said, calPlanted) || strings.Contains(said, "fixtureCalendlyToken")
+		if leaked || (name == "ok") != (err == nil) {
 			t.Errorf("the %s path leaked the token or ended wrong: %s", name, said)
 		}
 	}
