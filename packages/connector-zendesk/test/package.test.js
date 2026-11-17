@@ -72,6 +72,12 @@ void test('AC-2: the package names the hmac-sha256 scheme with the Zendesk heade
     secret: 'ZENDESK_WEBHOOK_SECRET',
     deliveryId: { header: 'X-Zendesk-Webhook-Invocation-Id' },
     events: connector.webhook.events,
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://developer.zendesk.com/api-reference/webhooks/webhooks-api/webhooks/',
+      manual:
+        'Create a Zendesk webhook with this endpoint URL, POST and JSON, subscribed to the events below.',
+    },
   })
 })
 

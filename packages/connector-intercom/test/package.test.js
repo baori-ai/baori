@@ -77,6 +77,11 @@ void test('AC-21: the webhook names sha1 on hmac-sha256 and the README states wh
     prefix: 'sha1=',
     timestamp: false,
     events: connector.webhook.events,
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://developers.intercom.com/docs/webhooks/setting-up-webhooks',
+      manual: 'Set this endpoint URL on the Intercom app and subscribe it to the topics below.',
+    },
   })
   assert.ok(connector.env.includes('INTERCOM_CLIENT_SECRET'))
   assert.match(readme, /SHA-1 is accepted here only because Intercom offers nothing stronger/u)

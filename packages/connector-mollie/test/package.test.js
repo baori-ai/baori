@@ -74,6 +74,12 @@ void test('AC-20: the webhook is an unsigned hint that fetches with get-payment 
     fetch: 'get-payment',
     state: ['status', 'amountRefunded.value', 'amountChargedBack.value'],
     deliveryId: { field: 'id' },
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://docs.mollie.com/reference/webhooks',
+      manual:
+        'Mollie takes the webhook address on each request: pass this URL as webhookUrl when a payment is created.',
+    },
   })
   const fetch = connector.tools[connector.webhook.fetch]
   assert.equal(fetch.access, 'read')

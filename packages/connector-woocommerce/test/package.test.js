@@ -77,6 +77,12 @@ void test('AC-20: the webhook is base64 hmac-sha256 over the raw body in X-WC-We
     algorithm: 'sha256',
     timestamp: false,
     deliveryId: { field: 'id', header: 'X-WC-Webhook-Topic', with: 'date_modified_gmt' },
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://woocommerce.github.io/woocommerce-rest-api-docs/',
+      manual:
+        "WooCommerce holds one topic per webhook: add one webhook per event below with this delivery URL and the connection's signing secret as its secret.",
+    },
   })
   assert.deepEqual(events.type, { header: 'X-WC-Webhook-Topic' })
   assert.deepEqual(events.id, {
