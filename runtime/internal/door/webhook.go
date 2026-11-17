@@ -120,7 +120,8 @@ func (d *Door) signature(delivery Delivery) Received {
 	}
 	method, address := d.requestLine(delivery.Request)
 	err := signing.Verify(signing.Request{
-		Scheme: signed.Scheme, Secret: secret, Header: delivery.Header, Body: delivery.Body, Now: delivery.Now,
+		Scheme: signed.Scheme, Secret: secret, Previous: Previous(delivery.Env, signed.Secret, delivery.Now),
+		Header: delivery.Header, Body: delivery.Body, Now: delivery.Now,
 		Method: method, URL: address, Keys: delivery.Keys,
 		Tolerance: time.Duration(signed.Tolerance) * time.Second,
 		Headers: signing.Headers{
