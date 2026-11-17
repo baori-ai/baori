@@ -1,5 +1,6 @@
 <!-- paqad:tech-debt:start -->
 - [TD-01M7MG1TA2F8R40Y6B7PQRMAAH](TD-01M7MG1TA2F8R40Y6B7PQRMAAH.md) (gap, medium): Two WooCommerce deliveries in the same second share an id, so the second gets 422 and that order starts no run
+- [TD-01M7MF8XB2Q32FNS3SQ4YCRYE0](TD-01M7MF8XB2Q32FNS3SQ4YCRYE0.md) (gap, medium): A forged hint notice can use up the repeat slot of a real item id, so the genuine status-change notice starts no run
 - [TD-01M7M5YJGC5KAMP4FJ44KYC6QB](TD-01M7M5YJGC5KAMP4FJ44KYC6QB.md) (follow-up, low): No real published outside package is listed yet; the publishing rail is proven only on a fixture
 - [TD-01M7J92ZR93YWP05Q74JVAWWQG](TD-01M7J92ZR93YWP05Q74JVAWWQG.md) (gap, medium): Approval screen does not show a write's recipients, invitees and fixed From unless the plan's shows names them (RL-64eb)
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0T](TD-01M7HQ1A2B3C4D5E6F7G8H9J0T.md) (debt, low): The connectors page still lists live HTTP calls and per-person sign-in as not in this change
