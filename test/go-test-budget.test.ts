@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { GO_PROOF_LIMIT_MS } from './go-proofs/runner.js'
+
 // The Go tests under -race with cgo, before a push and in CI, and the 5-minute budget (RL-f26f).
 
 const root = join(import.meta.dirname, '..')
@@ -62,4 +64,11 @@ void test('AC-7: a run over the budget prints a report line and still passes', (
 void test('AC-7: a failing Go run fails whatever its time', () => {
   assert.equal(withStubGo(3, '-1').status, 3)
   assert.equal(withStubGo(3, '300').status, 3)
+})
+
+void test('a Go proof run that hangs is ended within ten minutes, and its results never start the next test inside its exit callback', () => {
+  assert.equal(GO_PROOF_LIMIT_MS, 600_000)
+  const runner = read('test/go-proofs/runner.ts')
+  assert.match(runner, /timeout: GO_PROOF_LIMIT_MS/u)
+  assert.match(runner, /setImmediate\(\(\) => \{\s+resolve\(found\)/u)
 })

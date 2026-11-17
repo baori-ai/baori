@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const modulePrefix = 'github.com/baori-ai/baori/runtime/'
+export const GO_PROOF_LIMIT_MS = 600_000
 
 interface GoEvent {
   Action?: string
@@ -30,17 +31,24 @@ function resultsOf(proving: readonly string[]): Promise<Map<string, string>> {
       `^(${names.join('|')})$`,
       ...packages,
     ]
-    execFile('go', args, { cwd: join(root, 'runtime'), maxBuffer: 2 ** 28 }, (_error, stdout) => {
-      const found = new Map<string, string>()
-      for (const line of stdout.split('\n').filter((one) => one.startsWith('{'))) {
-        const event = JSON.parse(line) as GoEvent
-        if (event.Test === undefined || !['pass', 'fail', 'skip'].includes(event.Action ?? ''))
-          continue
-        const name = `${(event.Package ?? '').replace(modulePrefix, '')}/${event.Test}`
-        if (found.get(name) !== 'fail') found.set(name, event.Action ?? '')
-      }
-      resolve(found)
-    })
+    execFile(
+      'go',
+      args,
+      { cwd: join(root, 'runtime'), maxBuffer: 2 ** 28, timeout: GO_PROOF_LIMIT_MS },
+      (_error, stdout) => {
+        const found = new Map<string, string>()
+        for (const line of stdout.split('\n').filter((one) => one.startsWith('{'))) {
+          const event = JSON.parse(line) as GoEvent
+          if (event.Test === undefined || !['pass', 'fail', 'skip'].includes(event.Action ?? ''))
+            continue
+          const name = `${(event.Package ?? '').replace(modulePrefix, '')}/${event.Test}`
+          if (found.get(name) !== 'fail') found.set(name, event.Action ?? '')
+        }
+        setImmediate(() => {
+          resolve(found)
+        })
+      },
+    )
   })
 }
 
