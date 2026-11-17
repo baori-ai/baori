@@ -29,7 +29,8 @@ var ErrNoKey = errors.New("the published key set holds no such key")
 
 // KeySet is one issuer's published keys, fetched only from its one configured address through the fence the caller
 // gives and kept a day; an unknown key id or a failed fetch tries the set again at most once a minute, so a forged id
-// cannot flood the issuer.
+// cannot flood the issuer. A fetch runs outside the lock, one at a time: a check for a kept key never waits on it, and
+// checks that need the set while it is fetched wait for that one fetch.
 type KeySet struct {
 	http    *http.Client
 	address string
@@ -38,6 +39,13 @@ type KeySet struct {
 	keys    map[string]JWK
 	fetched time.Time
 	tried   time.Time
+	flight  *flight
+}
+
+// flight is one fetch of the set under way, done when its keys or its error are known.
+type flight struct {
+	done chan struct{}
+	err  error
 }
 
 // NewKeySet returns a key set read from the address through the transport.
@@ -47,48 +55,72 @@ func NewKeySet(transport http.RoundTripper, address string, now func() time.Time
 
 // Key gives the published key of a key id.
 func (k *KeySet) Key(kid string) (JWK, error) {
+	key, found, waiting, err := k.kept(kid)
+	if found || err != nil {
+		return key, err
+	}
+	<-waiting.done
+	if waiting.err != nil {
+		return JWK{}, waiting.err
+	}
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	now := k.now()
-	key, held := k.keys[kid]
-	if held && now.Sub(k.fetched) < keysKept {
-		return key, nil
-	}
-	if !k.tried.IsZero() && now.Sub(k.tried) < keysAgain {
-		return JWK{}, ErrNoKey
-	}
-	k.tried = now
-	if err := k.fetch(); err != nil {
-		return JWK{}, err
-	}
-	if key, held = k.keys[kid]; !held {
+	if key, found = k.keys[kid]; !found {
 		return JWK{}, ErrNoKey
 	}
 	return key, nil
 }
 
-func (k *KeySet) fetch() error {
+// kept gives a key held and fresh, or the fetch to wait for: the one under way, or one it starts when the last try
+// is a minute old. Within that minute an unknown key id is refused.
+func (k *KeySet) kept(kid string) (JWK, bool, *flight, error) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	now := k.now()
+	if key, held := k.keys[kid]; held && now.Sub(k.fetched) < keysKept {
+		return key, true, nil, nil
+	}
+	if k.flight != nil {
+		return JWK{}, false, k.flight, nil
+	}
+	if !k.tried.IsZero() && now.Sub(k.tried) < keysAgain {
+		return JWK{}, false, nil, ErrNoKey
+	}
+	k.tried = now
+	k.flight = &flight{done: make(chan struct{})}
+	go k.land(k.flight)
+	return JWK{}, false, k.flight, nil
+}
+
+// land fetches the set outside the lock, keeps what it read, and lets every check waiting on the fetch go on.
+func (k *KeySet) land(started *flight) {
+	keys, err := k.fetch()
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if err == nil {
+		k.keys, k.fetched = keys, k.now()
+	}
+	started.err, k.flight = err, nil
+	close(started.done)
+}
+
+func (k *KeySet) fetch() (map[string]JWK, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), keysTimeout)
 	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, k.address, http.NoBody)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	response, err := k.http.Do(request)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { _ = response.Body.Close() }()
 	data, err := io.ReadAll(io.LimitReader(response.Body, keysLimit))
 	if err != nil || response.StatusCode != http.StatusOK {
-		return ErrRefused
+		return nil, ErrRefused
 	}
-	keys, err := ParseKeys(data)
-	if err != nil {
-		return err
-	}
-	k.keys, k.fetched = keys, k.now()
-	return nil
+	return ParseKeys(data)
 }
 
 type publishedKey struct {
