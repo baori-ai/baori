@@ -168,6 +168,7 @@ type Engine struct {
 	owner     *drivers.Set
 	mu        sync.Mutex
 	locks     map[string]*sync.Mutex
+	driving   map[string]bool
 	listeners map[*listener]struct{}
 	kinds     map[string]kind
 	schemas   sync.Map
@@ -178,6 +179,7 @@ func New(options Options) *Engine {
 	ctx, cancel := context.WithCancel(context.Background())
 	e := &Engine{
 		options: withDefaults(options), cancel: cancel, owner: drivers.New(), locks: map[string]*sync.Mutex{},
+		driving:   map[string]bool{},
 		listeners: map[*listener]struct{}{}, kinds: kindTable(),
 	}
 	e.spawn = func(work func(context.Context)) {
@@ -235,6 +237,47 @@ func (e *Engine) lockRun(runID string) func() {
 	lock := e.runLock(runID)
 	lock.Lock()
 	return lock.Unlock
+}
+
+// afterDrive runs work under the run's lock now, and tells true, unless a drive holds the lock. Then work runs on a
+// goroutine the engine owns once the drive lets the lock go, told it runs later, and afterDrive tells false, so an
+// answer or a delivery never waits behind a run being driven.
+func (e *Engine) afterDrive(runID string, work func(later bool)) bool {
+	if !e.driven(runID) {
+		defer e.lockRun(runID)()
+		work(false)
+		return true
+	}
+	e.spawn(func(context.Context) {
+		defer e.lockRun(runID)()
+		work(true)
+	})
+	return false
+}
+
+// markDriven marks a run as being driven until the mark it gives is let go; the caller holds the run's lock.
+func (e *Engine) markDriven(runID string) func() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.driving[runID] = true
+	return func() {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		delete(e.driving, runID)
+	}
+}
+
+func (e *Engine) driven(runID string) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.driving[runID]
+}
+
+// failedLater logs what work that ran after a drive could not do, as nobody waits for its answer.
+func (e *Engine) failedLater(runID, what string, err error) {
+	if err != nil {
+		e.options.Logger.Error(what, slog.String("runId", runID), slog.Any("error", err))
+	}
 }
 
 // Check refuses a plan this guard cannot run, before any step runs, with a sentence that names the step.

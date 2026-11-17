@@ -171,8 +171,8 @@ func (b *Book) Close() error {
 }
 
 // Open loads the record at a path, creating it when missing. A torn last line is skipped and truncated with a warning;
-// reservations an earlier guard left open settle at their worst case, as an estimate, unless the guard that took them is
-// still open; months older than the last twelve
+// reservations an earlier guard left open settle at their worst case, as an estimate, unless the guard that took them
+// is still open; months older than the last twelve
 // are pruned. An entry of an unknown format version leaves the record unreadable, so every budget check reads it as
 // reached. It loads under the lock every guard on the same file takes.
 func Open(path string, now time.Time, logger *slog.Logger) (*Book, error) {

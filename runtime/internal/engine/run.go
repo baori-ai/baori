@@ -106,6 +106,7 @@ func (e *Engine) load(runID string) (*runner, error) {
 
 func (e *Engine) drive(ctx context.Context, runID string) {
 	defer e.lockRun(runID)()
+	defer e.markDriven(runID)()
 	r, err := e.load(runID)
 	if err != nil {
 		e.options.Logger.Error("a run could not be loaded", slog.String("runId", runID), slog.Any("error", err))
