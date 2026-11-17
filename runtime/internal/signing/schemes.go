@@ -19,12 +19,19 @@ const (
 	AlgorithmSHA1          = "sha1"
 )
 
-// verifyStripe reads Stripe-Signature as t=<unix>,v1=<hex>[,v1=<hex>...] and passes when any v1 is the HMAC of
-// <t>.<raw body>.
+// StripeSignatureHeader is where the stripe scheme reads its signature when a package names no other header.
+const StripeSignatureHeader = "Stripe-Signature"
+
+// verifyStripe reads Stripe-Signature, or the header a package names, such as Calendly-Webhook-Signature, as
+// t=<unix>,v1=<hex>[,v1=<hex>...] and passes when any v1 is the HMAC of <t>.<raw body>.
 func verifyStripe(r Request) error {
+	header := r.Headers.Signature
+	if header == "" {
+		header = StripeSignatureHeader
+	}
 	var stamp string
 	var candidates []string
-	for part := range strings.SplitSeq(r.Header.Get("Stripe-Signature"), ",") {
+	for part := range strings.SplitSeq(r.Header.Get(header), ",") {
 		name, value, found := strings.Cut(strings.TrimSpace(part), "=")
 		switch {
 		case !found:

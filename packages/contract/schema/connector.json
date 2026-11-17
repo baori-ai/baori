@@ -551,7 +551,7 @@
         "signatureHeader": {
           "type": "string",
           "pattern": "^[A-Za-z0-9-]+$",
-          "description": "The header the hmac-sha256 scheme reads the signature from, left out Zendesk's, or the one the secret-header scheme compares with the shared secret, which it must name."
+          "description": "The header the hmac-sha256 scheme reads the signature from, left out Zendesk's; the one the stripe scheme reads its t= and v1= signature from, left out Stripe-Signature, as Calendly names Calendly-Webhook-Signature; or the one the secret-header scheme compares with the shared secret, which it must name."
         },
         "encoding": {
           "type": "string",
@@ -637,7 +637,7 @@
         "then": {
           "properties": {
             "signing": {
-              "enum": ["hmac-sha256", "secret-header"]
+              "enum": ["hmac-sha256", "secret-header", "stripe"]
             }
           }
         }
