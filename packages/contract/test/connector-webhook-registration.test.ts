@@ -53,7 +53,7 @@ void test('AC-45: the package checker refuses a registration with no dated sourc
     { ...found, source: 'http://docs.payments.example', manual: 'by hand' },
     { ...found, api: { ...api, encoding: 'xml' } },
     { ...found, api: { ...api, scope: undefined } },
-    { ...found, api: { ...api, list: call('DELETE', '/v1/webhooks') } },
+    { ...found, api: { ...api, list: call('PATCH', '/v1/webhooks') } },
   ]
   for (const registration of refused) {
     assert.equal(checkConnector(registered(registration)).ok, false, JSON.stringify(registration))

@@ -8,6 +8,7 @@ import (
 	"syscall"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/registration"
 )
 
 const version = "0.1.0"
@@ -37,7 +38,7 @@ func run(args []string) error {
 	case "tools":
 		return runTools(args[1:], os.Stdout)
 	case "webhooks":
-		return runWebhooks(context.Background(), args[1:], os.Stdout, osEnv, connections.Fence{})
+		return registration.Run(context.Background(), args[1:], os.Stdout, osEnv, connections.Fence{})
 	case "mcp":
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()

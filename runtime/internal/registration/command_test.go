@@ -1,4 +1,4 @@
-package main
+package registration_test
 
 import (
 	"bytes"
@@ -31,10 +31,12 @@ const (
 		`"create":{"method":"POST","path":"/v1/webhook_endpoints"},` +
 		`"update":{"method":"POST","path":"/v1/webhook_endpoints/{id}"},"items":"data","encoding":"form",` +
 		`"address":"url","events":"enabled_events","id":"id","secret":"secret","scope":"Webhook Endpoints: Write"}`
-	emptyList   = `{"data":[]}`
-	hookDriver  = "stripe"
-	addressFlag = "--address"
-	recipeFlag  = "--recipe"
+	emptyList       = `{"data":[]}`
+	hookDriver      = "stripe"
+	addressFlag     = "--address"
+	recipeFlag      = "--recipe"
+	connectionFlag  = "--connection"
+	connectionsFlag = "--connections"
 )
 
 // hookProject is a project holding one Stripe connection, its env file, and the fixture Stripe it registers with.
@@ -85,11 +87,11 @@ func (p *hookProject) run(verb string, answers ...vendortest.Answer) (registrati
 	}
 	var out bytes.Buffer
 	args := []string{
-		verb, mcpFile, p.file, connFlag, hookName, addressFlag, hookAddress,
+		verb, connectionsFlag, p.file, connectionFlag, hookName, addressFlag, hookAddress,
 		"--events", hookEvents, recipeFlag, hookRecipe, "--env-file", p.envFile, "--secret-key", hookSigning,
 	}
 	env := func(key string) string { return map[string]string{hookKey: hookKeyText}[key] }
-	err := runWebhooks(context.Background(), args, &out, env, fence)
+	err := registration.Run(context.Background(), args, &out, env, fence)
 	var state registration.State
 	if err == nil {
 		_ = json.Unmarshal(out.Bytes(), &state)
@@ -143,13 +145,13 @@ func registered(t *testing.T, state registration.State, line string, err error, 
 
 func TestAC43TD01M7GM4DConnectRegistersWebhookWithoutDuplicate(t *testing.T) {
 	p := newHookProject(t)
-	first, line, err := p.run(verbRegister, vendortest.Answer{Body: emptyList}, created())
+	first, line, err := p.run(registration.VerbRegister, vendortest.Answer{Body: emptyList}, created())
 	registered(t, first, line, err, true)
 	if !first.Stored || !strings.Contains(envText(t, p.envFile), hookSigning+"="+hookIssued) {
 		t.Fatal("the secret Stripe issued was not kept under the connection's signing secret key")
 	}
 	listed := endpoint(hookAddress, "invoice.paid", "charge.refunded")
-	again, line, err := p.run(verbRegister, vendortest.Answer{Body: listed})
+	again, line, err := p.run(registration.VerbRegister, vendortest.Answer{Body: listed})
 	registered(t, again, line, err, false)
 	if p.creates() != 1 {
 		t.Fatalf("connect twice created %d registrations", p.creates())
@@ -159,7 +161,7 @@ func TestAC43TD01M7GM4DConnectRegistersWebhookWithoutDuplicate(t *testing.T) {
 		!strings.Contains(string(sent.Body), "enabled_events%5B%5D=invoice.paid") {
 		t.Fatalf("the create call was not signed with the connection's key or named no events: %+v", sent)
 	}
-	state, line, err := p.run(verbState, vendortest.Answer{Body: endpoint(hookAddress, "*")})
+	state, line, err := p.run(registration.VerbState, vendortest.Answer{Body: endpoint(hookAddress, "*")})
 	registered(t, state, line, err, false)
 }
 
@@ -169,7 +171,7 @@ func TestAC42AVendorThatIssuesANewSecretOnRegistrationMovesTheOldValueToPrevious
 	if err := os.WriteFile(p.envFile, []byte(stale), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	state, line, err := p.run(verbRegister, vendortest.Answer{Body: emptyList}, created())
+	state, line, err := p.run(registration.VerbRegister, vendortest.Answer{Body: emptyList}, created())
 	if err != nil || !state.Stored {
 		t.Fatalf("got %+v %v", state, err)
 	}
@@ -190,21 +192,23 @@ func TestAC42AVendorThatIssuesANewSecretOnRegistrationMovesTheOldValueToPrevious
 
 func TestAC44DoctorReportsDriftAndARefusalNamesTheMissingScope(t *testing.T) {
 	p := newHookProject(t)
-	missing, _, _ := p.run(verbState, vendortest.Answer{Body: endpoint(hookAddress, "invoice.paid")})
+	missing, _, _ := p.run(registration.VerbState, vendortest.Answer{Body: endpoint(hookAddress, "invoice.paid")})
 	if missing.State != registration.StateDrift || strings.Join(missing.Missing, ",") != "charge.refunded" {
 		t.Fatalf("a registration missing an event: %+v", missing)
 	}
-	moved, _, _ := p.run(verbState, vendortest.Answer{Body: endpoint(hookMoved, "invoice.paid", "charge.refunded")})
+	listed := endpoint(hookMoved, "invoice.paid", "charge.refunded")
+	moved, _, _ := p.run(registration.VerbState, vendortest.Answer{Body: listed})
 	if moved.State != registration.StateDrift || moved.OldAddress != hookMoved {
 		t.Fatalf("a registration at an old address: %+v", moved)
 	}
-	fixed, _, _ := p.run(verbRegister, vendortest.Answer{Body: endpoint(hookMoved, "invoice.paid")},
+	fixed, _, _ := p.run(registration.VerbRegister, vendortest.Answer{Body: endpoint(hookMoved, "invoice.paid")},
 		vendortest.Answer{Body: `{"id":"we_1"}`})
 	last := p.seen[len(p.seen)-1]
 	if !fixed.Updated || p.creates() != 0 || last.Path != hookList+"/we_1" {
 		t.Fatalf("connect did not update the registration found at the old address: %+v %+v", fixed, last)
 	}
-	refused, _, _ := p.run(verbRegister, vendortest.Answer{Status: http.StatusForbidden, Body: `{"error":{}}`})
+	forbidden := vendortest.Answer{Status: http.StatusForbidden, Body: `{"error":{}}`}
+	refused, _, _ := p.run(registration.VerbRegister, forbidden)
 	if refused.State != registration.StateRefused || refused.Scope != "Webhook Endpoints: Write" {
 		t.Fatalf("a refusal did not name the scope: %+v", refused)
 	}
@@ -212,7 +216,7 @@ func TestAC44DoctorReportsDriftAndARefusalNamesTheMissingScope(t *testing.T) {
 
 func TestAC45AFailedOrRefusedRegistrationSavesNothing(t *testing.T) {
 	p := newHookProject(t)
-	failed, line, _ := p.run(verbRegister, vendortest.Answer{Body: emptyList},
+	failed, line, _ := p.run(registration.VerbRegister, vendortest.Answer{Body: emptyList},
 		vendortest.Answer{Status: http.StatusInternalServerError, Body: `{"secret":"` + hookIssued + `"}`})
 	if failed.State != registration.StateFailed || failed.Status != http.StatusInternalServerError {
 		t.Fatalf("a failed create: %+v", failed)
@@ -221,11 +225,11 @@ func TestAC45AFailedOrRefusedRegistrationSavesNothing(t *testing.T) {
 	if _, err := os.Stat(p.envFile); err == nil {
 		t.Fatal("a failed registration wrote the env file")
 	}
-	dropped, _, _ := p.run(verbRegister, vendortest.Answer{Drop: true})
+	dropped, _, _ := p.run(registration.VerbRegister, vendortest.Answer{Drop: true})
 	if dropped.State != registration.StateFailed {
 		t.Fatalf("an unanswered list: %+v", dropped)
 	}
-	notJSON, _, _ := p.run(verbState, vendortest.Answer{Body: "<html>"})
+	notJSON, _, _ := p.run(registration.VerbState, vendortest.Answer{Body: "<html>"})
 	if notJSON.State != registration.StateFailed {
 		t.Fatalf("an answer that is not JSON: %+v", notJSON)
 	}
@@ -234,12 +238,12 @@ func TestAC45AFailedOrRefusedRegistrationSavesNothing(t *testing.T) {
 func TestAC45AnIssuedSecretThatCannotBeKeptAndAPersonConnectionRegisterNothing(t *testing.T) {
 	p := newHookProject(t)
 	p.envFile = filepath.Join(p.envFile, "missing", ".env")
-	unkept, _, _ := p.run(verbRegister, vendortest.Answer{Body: emptyList}, created())
+	unkept, _, _ := p.run(registration.VerbRegister, vendortest.Answer{Body: emptyList}, created())
 	if unkept.State != registration.StateFailed || unkept.Stored {
 		t.Fatalf("an issued secret that could not be kept showed registered: %+v", unkept)
 	}
 	p.person = true
-	if _, _, err := p.run(verbRegister); err == nil || !strings.Contains(err.Error(), "paste the address") {
+	if _, _, err := p.run(registration.VerbRegister); err == nil || !strings.Contains(err.Error(), "paste the address") {
 		t.Fatalf("a person connection: %v", err)
 	}
 }
@@ -250,38 +254,38 @@ func TestAC45TheWebhooksVerbRefusesWhatItCannotRegister(t *testing.T) {
 	cases := [][]string{
 		{},
 		{"delete"},
-		{verbState, "--unknown-flag"},
-		{verbState, connFlag, hookName},
-		{verbState, connFlag, hookName, addressFlag, hookAddress, recipeFlag, `{"server":""}`},
-		{verbState, connFlag, hookName, addressFlag, hookAddress, recipeFlag, "{"},
+		{registration.VerbState, "--unknown-flag"},
+		{registration.VerbState, connectionFlag, hookName},
+		{registration.VerbState, connectionFlag, hookName, addressFlag, hookAddress, recipeFlag, `{"server":""}`},
+		{registration.VerbState, connectionFlag, hookName, addressFlag, hookAddress, recipeFlag, "{"},
 		{
-			verbState, connFlag, hookName, addressFlag, hookAddress, recipeFlag,
+			registration.VerbState, connectionFlag, hookName, addressFlag, hookAddress, recipeFlag,
 			strings.Replace(hookRecipe, `"form"`, `"xml"`, 1),
 		},
 		{
-			verbState, connFlag, hookName, addressFlag, hookAddress, recipeFlag, hookRecipe,
-			mcpFile, filepath.Join(t.TempDir(), "none.json"),
+			registration.VerbState, connectionFlag, hookName, addressFlag, hookAddress, recipeFlag, hookRecipe,
+			connectionsFlag, filepath.Join(t.TempDir(), "none.json"),
 		},
 	}
 	for _, args := range cases {
-		if err := runWebhooks(context.Background(), args, &out, env, connections.Fence{}); err == nil {
+		if err := registration.Run(context.Background(), args, &out, env, connections.Fence{}); err == nil {
 			t.Errorf("%v was taken", args)
 		}
 	}
 	p := newHookProject(t)
 	p.write()
 	unknown := []string{
-		verbState, mcpFile, p.file, connFlag, "other", addressFlag, hookAddress,
+		registration.VerbState, connectionsFlag, p.file, connectionFlag, "other", addressFlag, hookAddress,
 		recipeFlag, hookRecipe,
 	}
-	if err := runWebhooks(context.Background(), unknown, &out, env, connections.Fence{}); err == nil {
+	if err := registration.Run(context.Background(), unknown, &out, env, connections.Fence{}); err == nil {
 		t.Error("an unknown connection was taken")
 	}
 	unset := []string{
-		verbState, mcpFile, p.file, connFlag, hookName, addressFlag, hookAddress,
+		registration.VerbState, connectionsFlag, p.file, connectionFlag, hookName, addressFlag, hookAddress,
 		recipeFlag, hookRecipe,
 	}
-	if err := runWebhooks(context.Background(), unset, &out, env, connections.Fence{}); err == nil ||
+	if err := registration.Run(context.Background(), unset, &out, env, connections.Fence{}); err == nil ||
 		strings.Contains(err.Error(), hookKeyText) {
 		t.Errorf("a connection whose key is not set: %v", err)
 	}

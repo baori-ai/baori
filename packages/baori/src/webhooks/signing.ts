@@ -75,7 +75,10 @@ function packageSigning(
 ): ConnectionSigning | undefined {
   const declared = pack.block.webhook
   if (declared === undefined) return undefined
-  const { signing: scheme, secret, deliveryId, account: field, events, ...options } = declared
+  const { signing: scheme, secret, deliveryId, account: field, events, ...rest } = declared
+  const options = Object.fromEntries(
+    Object.entries(rest).filter(([key]) => key !== 'registration'),
+  ) as Omit<typeof rest, 'registration'>
   const id = connection.settings.account
   const account = field !== undefined && typeof id === 'string' ? { account: { field, id } } : {}
   const listed = allowListed(pack.block, connection.settings)

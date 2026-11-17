@@ -16,14 +16,14 @@ import { stateLines, webhookGuard, type WebhookState } from '../connections/webh
 import { buildGuard } from '../guard-process.js'
 
 /** A signing secret in rotation: its key, and the end date its previous secret is taken until, when one is set. */
-export interface Rotation {
+interface Rotation {
   readonly key: string
   readonly state: 'rotating' | 'no-end' | 'ended'
   readonly until?: string
 }
 
 /** One webhook as doctor shows it: by the vendor's API, with its state when doctor could ask, or by hand. */
-export interface Registration {
+interface Registration {
   readonly connection: string
   readonly path: string
   readonly events: readonly string[]
@@ -52,7 +52,7 @@ export interface StatesAsk {
   readonly publicAddress: string
 }
 
-export const planKey = (plan: WebhookPlan): string => `${plan.connection} ${plan.path}`
+const planKey = (plan: WebhookPlan): string => `${plan.connection} ${plan.path}`
 
 /** What doctor's webhook rows are judged from. */
 export interface WebhooksAsk {
