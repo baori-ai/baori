@@ -131,8 +131,8 @@ func TestADeliveredEventResumesTheRunOnceWithItsPayload(t *testing.T) {
 		}
 		payload := map[string]any{textKey: "thanks"}
 		delivered, err := b.engine.Deliver(engine.Delivery{Event: eventNam, Payload: payload})
-		if err != nil || delivered != 1 {
-			t.Fatalf("got %d, %v, want one delivery", delivered, err)
+		if err != nil || delivered.Taken != 1 {
+			t.Fatalf("got %+v, %v, want one delivery", delivered, err)
 		}
 		b.engine.Wait()
 		if got := b.status(runID); got != store.RunCompleted {
@@ -144,8 +144,8 @@ func TestADeliveredEventResumesTheRunOnceWithItsPayload(t *testing.T) {
 		}
 		again, err := b.engine.Deliver(engine.Delivery{Event: eventNam, Payload: payload})
 		b.engine.Wait()
-		if err != nil || again != 0 {
-			t.Errorf("second delivery: got %d, %v, want nothing taken", again, err)
+		if err != nil || again.Taken != 0 {
+			t.Errorf("second delivery: got %+v, %v, want nothing taken", again, err)
 		}
 		if got := len(b.stub.CallsTo(workertest.EndpointExecute, "after")); got != 1 {
 			t.Errorf("the next step ran %d times, want once", got)
@@ -172,8 +172,8 @@ func TestAnEventThatDoesNotMatchLeavesTheRunWaiting(t *testing.T) {
 				runID := b.runToRest(planOf(b.t, withSource), nil)
 				delivered, err := b.engine.Deliver(tc.delivery)
 				b.engine.Wait()
-				if err != nil || delivered != 0 {
-					b.t.Errorf("got %d, %v, want nothing taken", delivered, err)
+				if err != nil || delivered.Taken != 0 {
+					b.t.Errorf("got %+v, %v, want nothing taken", delivered, err)
 				}
 				if got := b.status(runID); got != store.RunWaiting {
 					b.t.Errorf("status: got %s, want waiting", got)

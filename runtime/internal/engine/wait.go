@@ -71,58 +71,58 @@ type Delivery struct {
 	Payload any
 }
 
-// Deliver gives an outside event to the runs waiting for it and resumes each one once. It returns how many took it; a
-// second delivery of the same event finds nobody waiting and changes nothing.
-func (e *Engine) Deliver(d Delivery) (int, error) {
-	delivered := 0
+// Delivered is what one delivery did: how many runs took the event, and how many have it queued behind the run's
+// drive, to take it once the drive lets the run go if a step still waits for it then.
+type Delivered struct {
+	Taken  int `json:"delivered"`
+	Queued int `json:"queued"`
+}
+
+// Deliver gives an outside event to the runs waiting for it and resumes each one once. It says how many took it and
+// how many have it queued; a second delivery of the same event finds nobody waiting and changes nothing.
+func (e *Engine) Deliver(d Delivery) (Delivered, error) {
+	got := Delivered{}
 	for _, status := range []string{store.RunRunning, store.RunWaiting} {
 		runs, err := e.options.Store.Runs(status)
 		if err != nil {
-			return delivered, fmt.Errorf("listing %s runs: %w", status, err)
+			return got, fmt.Errorf("listing %s runs: %w", status, err)
 		}
-		count, err := e.deliverToRuns(runs, d)
-		delivered += count
-		if err != nil {
-			return delivered, err
+		if err := e.deliverToRuns(runs, d, &got); err != nil {
+			return got, err
 		}
 	}
-	return delivered, nil
+	return got, nil
 }
 
-func (e *Engine) deliverToRuns(runs []store.Run, d Delivery) (int, error) {
-	delivered := 0
+func (e *Engine) deliverToRuns(runs []store.Run, d Delivery, got *Delivered) error {
 	for _, run := range runs {
 		if d.RunID != "" && d.RunID != run.ID {
 			continue
 		}
-		took, err := e.deliverTo(run.ID, d)
-		if err != nil {
-			return delivered, err
-		}
-		if took {
-			delivered++
+		if err := e.deliverTo(run.ID, d, got); err != nil {
+			return err
 		}
 	}
-	return delivered, nil
+	return nil
 }
 
 // deliverTo reads the run's saved results without its lock and takes the lock only when a step waits for the event,
 // so a delivery never waits behind a run being driven that waits for nothing. When a drive holds the lock, the event
-// is taken, and the run resumed, once the drive lets it go.
-func (e *Engine) deliverTo(runID string, d Delivery) (bool, error) {
+// is counted queued, not taken: the run takes it, and resumes, once the drive lets it go and only if a step still
+// waits for it.
+func (e *Engine) deliverTo(runID string, d Delivery, got *Delivered) error {
 	seen, err := e.load(runID)
 	if err != nil {
-		return false, err
+		return err
 	}
 	a, _, found := seen.awaiting(d)
 	if !found {
-		return false, nil
+		return nil
 	}
 	if err := checkAgainst(a.step.Payload, d.Payload); err != nil {
-		return false, err
+		return err
 	}
-	var took bool
-	var failed error
+	took, failed := false, error(nil)
 	now := e.runs.After(runID, func(later bool) {
 		took, failed = e.deliverLocked(runID, d)
 		if took && failed == nil {
@@ -133,9 +133,13 @@ func (e *Engine) deliverTo(runID string, d Delivery) (bool, error) {
 		}
 	})
 	if !now {
-		return true, nil
+		got.Queued++
+		return nil
 	}
-	return took, failed
+	if took && failed == nil {
+		got.Taken++
+	}
+	return failed
 }
 
 func (e *Engine) deliverLocked(runID string, d Delivery) (bool, error) {
