@@ -228,6 +228,12 @@
       "method": "POST",
       "path": "/{phone_number_id}/messages#template",
       "hash": "sha256:d32f21036e74f7fec81d6d1d65358046273ee3d6bed3d2afaa68767fc55d833c",
+      "addresses": {
+        "to": "to"
+      },
+      "sender": {
+        "field": "phone_number_id"
+      },
       "request": {
         "body": "flat",
         "encoding": "json",
@@ -351,6 +357,12 @@
       "method": "POST",
       "path": "/{phone_number_id}/messages#text",
       "hash": "sha256:660df6599239b45e1d77b3c24c6bb2a62d7d0071223bc325dbb76e7712ebc039",
+      "addresses": {
+        "to": "to"
+      },
+      "sender": {
+        "field": "phone_number_id"
+      },
       "request": {
         "body": "flat",
         "encoding": "json",

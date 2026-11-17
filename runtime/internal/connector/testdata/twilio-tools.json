@@ -465,6 +465,12 @@
       "method": "POST",
       "path": "/Accounts/{AccountSid}/Messages.json",
       "hash": "sha256:0439d3b1844d01f039c8d7d981f0ce6ce2e8868d603cefaaef596c21bc27f782",
+      "addresses": {
+        "To": "to"
+      },
+      "sender": {
+        "field": "From"
+      },
       "request": {
         "body": "flat",
         "encoding": "form",
