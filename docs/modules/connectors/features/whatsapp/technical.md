@@ -32,7 +32,7 @@ The HTTP executor on the Cloud API. Meta's official WhatsApp Business Tools MCP 
 - **Nested events read at the door (guard change, additive).** No scheme reads events nested in arrays of objects. A webhook may now name `items`: the path walked, the lists whose items are events, and the fields each event keeps. A plain route gets the events once each with their ids joined, as HubSpot batches are read.
 - **A status id joins its status.** Each status of one message carries the message's `wamid`, so the delivery id names `with: status`, and `wamid:delivered` and `wamid:read` are separate events.
 - **The account is nested.** The webhook's `account` is `metadata.phone_number_id`, one dot per level.
-- **The GET check is answered (guard change, additive).** By the Slack `url_verification` precedent, the guard answers Meta's `hub.challenge` on the webhook address when the token matches the env key `verifyToken` names; a wrong token is a 404.
+- **The GET check is answered (guard change, additive).** By the Slack `url_verification` precedent, the guard answers Meta's `hub.challenge` on the webhook address when the token matches the env key `verifyToken` names; a wrong token is a 404. The GET first spends one token of the bucket the route's POST deliveries spend, before the token is compared in constant time; an empty bucket answers 429 with `Retry-After`.
 - **Never retried.** No idempotency key, so every tool declares `accepted: false`; a throttled send fails once with Meta's code.
 - **No media tool.** The media URL is on another host, lasts five minutes and needs the token to download.
 
