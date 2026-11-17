@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 
-import { goProof } from './go-proofs/runner.js'
+import { goProof, optInProof } from './go-proofs/runner.js'
 
 const door = (name: string): string => `internal/door/${name}`
 const server = (name: string): string => `internal/server/${name}`
@@ -66,4 +66,28 @@ void test(
 void test(
   'AC-17, TD-01M7CQJ7W62WSZNTAZP6HXZ1CK: a crashed pending claim is taken over after its lease',
   goProof(door('TestTD01M7CQJ7W62AC17CrashedPendingClaimTakenOverAfterLease')),
+)
+
+const takenOver =
+  '27_TD-01M7CQJ7W62_AC-17_AC-12_a_claim_taken_over_is_neither_settled_nor_let_go_by_its_old_holder'
+
+void test(
+  'AC-17, TD-01M7CQJ7W62WSZNTAZP6HXZ1CK: a start slower than the lease never overwrites the claim that took it over',
+  goProof(
+    door('TestTD01M7CQJ7W62AC17AStartSlowerThanTheLeaseNeverOverwritesTheClaimThatTookItOver'),
+    `internal/store/memory/TestStoreConformanceOnTheMemoryStore/${takenOver}`,
+    `internal/store/embedded/TestAC1StoreConformanceOnTheEmbeddedStore/${takenOver}`,
+  ),
+)
+
+void test(
+  'AC-12: a failed start slower than the lease never lets go the claim that took it over, so no third run starts',
+  goProof(
+    door('TestTD01M7CQJ7W62AC12AFailedStartSlowerThanTheLeaseNeverLetsGoTheClaimThatTookItOver'),
+  ),
+)
+
+void test(
+  'AC-17: on Postgres, a claim taken over is neither settled nor let go by its old holder (opt-in)',
+  optInProof(`internal/store/postgres/TestAC1AC22StoreConformanceOnPostgres/${takenOver}`),
 )

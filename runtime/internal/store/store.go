@@ -45,8 +45,12 @@ type Store interface {
 	// atomic step, so two guards on one store never both claim it. It gives the record that holds the key and whether
 	// this call claimed it.
 	ClaimRepeat(claim Repeat, now time.Time) (Repeat, bool, error)
-	// ForgetRepeat drops the pending claim of a repeat key whose run did not start, and leaves a record with a run.
-	ForgetRepeat(scope, key string) error
+	// SettleRepeat keeps the run a claim started, only while the key still holds that claim: a pending record whose
+	// lease, the claim's owner token, is the one given. It says false and writes nothing when another took it over.
+	SettleRepeat(record Repeat, lease time.Time) (bool, error)
+	// ForgetRepeat drops the pending claim of a repeat key whose run did not start, only while it is still the claim
+	// whose lease is given, and leaves a record with a run or a claim another guard took over.
+	ForgetRepeat(scope, key string, lease time.Time) error
 	// TakeToken reads a rate limit bucket and, when the take spends, spends one token of it, in one atomic step.
 	TakeToken(take Take) (Taken, error)
 	// SaveCard records an approval card a channel posted, or its new state: one record per approval, connection and
