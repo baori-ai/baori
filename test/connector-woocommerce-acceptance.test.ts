@@ -101,7 +101,11 @@ void test('AC-20: the orders route checks a base64 HMAC in X-WC-Webhook-Signatur
   assert.equal(route.signing.signatureHeader, 'X-WC-Webhook-Signature')
   assert.equal(route.signing.encoding, 'base64')
   assert.equal(route.signing.timestamp, false)
-  assert.deepEqual(route.signing.deliveryId, { header: 'X-WC-Webhook-Delivery-ID' })
+  assert.deepEqual(route.signing.deliveryId, {
+    field: 'id',
+    header: 'X-WC-Webhook-Topic',
+    with: 'date_modified_gmt',
+  })
   assert.deepEqual(route.events?.type, { header: 'X-WC-Webhook-Topic' })
   assert.deepEqual(Object.keys(route.events.on), ['order.created'])
 })
