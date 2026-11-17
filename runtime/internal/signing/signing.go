@@ -23,6 +23,7 @@ const (
 	SchemeGitHub  = "github"
 	SchemeEd25519 = "ed25519"
 	SchemeHint    = "hint"
+	SchemeTwilio  = "twilio"
 )
 
 // Tolerance is how far a delivery's timestamp may be from now, either way, when a route states none.
@@ -36,7 +37,7 @@ const Refused = "This delivery could not be verified. Check that the sender sign
 var ErrRefused = errors.New("the delivery could not be verified")
 
 // Request is what a delivery is verified from. Headers name the hmac-sha256 scheme's headers and encoding; an empty
-// one takes the Zendesk default. Method and URL are the request line the hubspot-v3 scheme signs, the URL built from
+// one takes the Zendesk default. Method and URL are the request line the hubspot-v3 and twilio schemes sign, the URL built from
 // the guard's configured public address. Keys are Microsoft's published keys the teams scheme checks a token against,
 // and the teams scheme's Secret is the bot's app id the token must be meant for.
 type Request struct {
@@ -83,6 +84,8 @@ func Verify(r Request) error {
 		return verifyTeams(r)
 	case SchemeEd25519:
 		return verifyEd25519(r)
+	case SchemeTwilio:
+		return verifyTwilio(r)
 	default:
 		return ErrRefused
 	}
