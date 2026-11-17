@@ -46,18 +46,23 @@ func bothKeys(key *rsa.PrivateKey) string {
 	return strings.TrimSuffix(one, "]}") + "," + strings.TrimPrefix(other, `{"keys":[`)
 }
 
-func TestAC22ASlowFetchDoesNotHoldUpACheckForAKeptKeyAndChecksShareOneFetch(t *testing.T) {
-	key := teamsKey(t)
-	slow := &slowSet{first: setOf(key, "k1"), body: bothKeys(key), entered: make(chan struct{}, 1), release: make(chan struct{})}
+// laterOn is a clock at a fixed instant, two minutes on once later is set.
+func laterOn(later *atomic.Bool) func() time.Time {
 	start := time.Date(2026, 11, 17, 12, 0, 0, 0, time.UTC)
-	var later atomic.Bool
-	clock := func() time.Time {
+	return func() time.Time {
 		if later.Load() {
 			return start.Add(2 * time.Minute)
 		}
 		return start
 	}
-	keys := signing.NewKeySet(slow, issuerKeys, clock)
+}
+
+func TestAC22ASlowFetchDoesNotHoldUpACheckForAKeptKeyAndChecksShareOneFetch(t *testing.T) {
+	key := teamsKey(t)
+	slow := &slowSet{first: setOf(key, "k1"), body: bothKeys(key), entered: make(chan struct{}, 1)}
+	slow.release = make(chan struct{})
+	var later atomic.Bool
+	keys := signing.NewKeySet(slow, issuerKeys, laterOn(&later))
 	if _, err := keys.Key("k1"); err != nil {
 		t.Fatal(err)
 	}

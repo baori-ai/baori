@@ -78,7 +78,7 @@ func newConsoleSite(t *testing.T, more ...func(*server.Options)) *consoleSite {
 		t.Fatal(err)
 	}
 	idp := &shopIDP{key: key}
-	issuer := callers.Issuer{Name: "shop", URL: shopIssuer, Person: subClaim, Kinds: []string{"user"}}
+	issuer := callers.Issuer{Name: shopName, URL: shopIssuer, Person: subClaim, Kinds: []string{"user"}}
 	verifier := &callers.Verifier{Issuers: []callers.Issuer{issuer}, Keys: func(string) signing.KeyLookup {
 		return func(string) (signing.JWK, error) { return signing.JWK{Public: key.Public()}, nil }
 	}}
@@ -218,7 +218,7 @@ func TestAC26AConsoleSessionMustMapToAnApproverAndAnswerPlainly(t *testing.T) {
 		t.Fatalf("an unknown decision: %v %v", response, err)
 	}
 	closeBody(response)
-	s.idp.subject = "00u-nobody"
+	s.idp.subject = strangerSub
 	if status, body := s.answer(s.signIn(), same, revision); status != http.StatusForbidden ||
 		!strings.Contains(body, "approvers.json names no approver") {
 		t.Errorf("an unmapped person: got %d %s", status, body)

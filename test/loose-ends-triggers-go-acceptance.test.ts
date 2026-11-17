@@ -89,5 +89,5 @@ void test(
 
 void test(
   'AC-17: on Postgres, a claim taken over is neither settled nor let go by its old holder (opt-in)',
-  optInProof(`internal/store/postgres/TestAC1AC22StoreConformanceOnPostgres/${takenOver}`),
+  optInProof('internal/store/postgres/TestAC1AC22StoreConformanceOnPostgres'),
 )
