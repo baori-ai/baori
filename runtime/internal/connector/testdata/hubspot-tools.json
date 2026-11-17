@@ -228,6 +228,7 @@
       "method": "POST",
       "path": "/crm/objects/2026-09/notes",
       "hash": "sha256:39e7ce2aa147764e2dc48ec78dadd7042381e5a8059a65abd67f4d0244df03cb",
+      "addresses": {},
       "request": {
         "body": "flat",
         "encoding": "json"
