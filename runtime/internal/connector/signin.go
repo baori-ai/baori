@@ -20,6 +20,9 @@ import (
 // ErrSignIn marks a connection whose sign-in the far side refused or that expired: the source stops, named.
 var ErrSignIn = errors.New("the sign-in was refused or has expired")
 
+// headerAuthorization is the header a key or token is sent in when the package names no other.
+const headerAuthorization = "Authorization"
+
 // renewBefore is how long before its expiry a short-lived token is renewed.
 const renewBefore = time.Minute
 
@@ -134,7 +137,7 @@ func (s *SignIn) Sign(request *http.Request) error {
 		request.URL.RawQuery = query.Encode()
 		return nil
 	}
-	request.Header.Set("Authorization", "Bearer "+token)
+	request.Header.Set(headerAuthorization, "Bearer "+token)
 	return nil
 }
 
@@ -151,7 +154,7 @@ func (s *SignIn) person() bool {
 // Renew asks custody once for a new token after the far side refused the one a person's call carried, under the
 // context of the call, not that of the attempt that was refused.
 func (s *SignIn) Renew(ctx context.Context, request *http.Request) error {
-	used := strings.TrimPrefix(request.Header.Get("Authorization"), "Bearer ")
+	used := strings.TrimPrefix(request.Header.Get(headerAuthorization), "Bearer ")
 	if s.declared.Query != "" {
 		used = request.URL.Query().Get(s.declared.Query)
 	}
@@ -186,12 +189,12 @@ func (r *refusal) Unwrap() []error {
 // Header gives the header name and value that sign one call in.
 func (s *SignIn) Header(ctx context.Context) (string, string, error) {
 	if s.declared.Kind == connections.SignInKey && s.declared.Basic {
-		return "Authorization", "Basic " + basicAuth(s.settings), nil
+		return headerAuthorization, "Basic " + basicAuth(s.settings), nil
 	}
 	if s.declared.Kind == connections.SignInKey {
 		header, prefix := s.declared.Header, s.declared.Prefix
 		if header == "" {
-			header, prefix = "Authorization", "Bearer"
+			header, prefix = headerAuthorization, "Bearer"
 		}
 		value := s.settings[settingKey]
 		if prefix != "" {
@@ -203,7 +206,7 @@ func (s *SignIn) Header(ctx context.Context) (string, string, error) {
 	if err != nil {
 		return "", "", err
 	}
-	return "Authorization", "Bearer " + token, nil
+	return headerAuthorization, "Bearer " + token, nil
 }
 
 // basicAuth is the key and the secret setting as HTTP basic auth sends them, base64 encoded.

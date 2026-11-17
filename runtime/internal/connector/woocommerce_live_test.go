@@ -19,11 +19,14 @@ const (
 	wooHost     = "shop.example.com"
 	wooName     = "woocommerce"
 	wooKey      = "ck_fixture_5d2e8a71_planted"
-	wooSecret   = "cs_fixture_9b4c06f3_planted"
+	wooPair     = "cs_fixture_9b4c06f3_planted"
 	wooBase     = "/wp-json/wc/v3"
 	wooGetOrder = "get-order"
 	wooNote     = "add-order-note"
 	wooPublic   = "203.0.113.80"
+	wooAnswer   = `{"id":727}`
+
+	searchOrdersTool = "search-orders"
 )
 
 type woo struct {
@@ -54,7 +57,7 @@ func openWoo(t *testing.T, lookups ...string) *woo {
 		Resolver: vendortest.NewResolver().Answer(wooHost, append(lookups, wooPublic)[:max(len(lookups), 1)]...),
 		Dial:     w.store.Dial, Roots: w.store.Roots(),
 	}
-	planted := map[string]string{"WOOCOMMERCE_CONSUMER_KEY": wooKey, "WOOCOMMERCE_CONSUMER_SECRET": wooSecret}
+	planted := map[string]string{"WOOCOMMERCE_CONSUMER_KEY": wooKey, "WOOCOMMERCE_CONSUMER_SECRET": wooPair}
 	w.run = &connector.Executor{Tools: built, Source: connector.Source{
 		Table:  &connections.Table{Format: 1, Connections: map[string]connections.Connection{wooName: named}},
 		Env:    func(key string) string { return planted[key] },
@@ -80,7 +83,7 @@ func TestAC24AnOrderIsReadOnTheStoreHostWithTheKeyAndSecretAsBasicAuth(t *testin
 		t.Fatalf("get-order gave %v %v", output, err)
 	}
 	seen := w.store.Seen()[0]
-	basic := "Basic " + base64.StdEncoding.EncodeToString([]byte(wooKey+":"+wooSecret))
+	basic := "Basic " + base64.StdEncoding.EncodeToString([]byte(wooKey+":"+wooPair))
 	if seen.Method != http.MethodGet || seen.Host != wooHost || seen.Path != wooBase+"/orders/727" ||
 		seen.Header.Get("Authorization") != basic || seen.Query != "" {
 		t.Fatalf("get-order sent %+v", seen)
@@ -90,8 +93,8 @@ func TestAC24AnOrderIsReadOnTheStoreHostWithTheKeyAndSecretAsBasicAuth(t *testin
 func TestAC41ASearchSendsOnlyItsBoundedQueryAndANoteOnlyItsText(t *testing.T) {
 	w := openWoo(t)
 	w.store.Script(vendortest.Answer{Body: `[]`}, vendortest.Answer{Status: http.StatusCreated, Body: `{"id":281}`})
-	search := map[string]any{"search": "back door", "status": "completed", "per_page": float64(5)}
-	if _, err := w.call("search-orders", search); err != nil {
+	search := map[string]any{"search": "back door", statusField: "completed", "per_page": float64(5)}
+	if _, err := w.call(searchOrdersTool, search); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := w.call(wooNote, map[string]any{"id": float64(727), "note": "Called the customer."}); err != nil {
@@ -111,10 +114,10 @@ func TestAC41ASearchSendsOnlyItsBoundedQueryAndANoteOnlyItsText(t *testing.T) {
 func TestAC41ANoteToTheCustomerAnIdThatIsNotANumberOrAPageTooLargeIsRefusedBeforeAnyRequest(t *testing.T) {
 	w := openWoo(t)
 	refused := map[string]map[string]any{
-		wooNote:         {"id": float64(727), "note": "x", "customer_note": true},
-		wooGetOrder:     {"id": "../customers/25"},
-		"get-customer":  {"id": float64(0)},
-		"search-orders": {"per_page": float64(51)},
+		wooNote:          {"id": float64(727), "note": "x", "customer_note": true},
+		wooGetOrder:      {"id": "../customers/25"},
+		"get-customer":   {"id": float64(0)},
+		searchOrdersTool: {"per_page": float64(51)},
 	}
 	for grant, input := range refused {
 		if _, err := w.call(grant, input); err == nil {
@@ -142,7 +145,7 @@ func TestAC27AStoreHostThatResolvesToAPrivateAddressIsNeverReached(t *testing.T)
 
 func TestAC27AStoreHostThatTurnsPrivateBetweenCallsIsRefusedOnTheSecond(t *testing.T) {
 	w := openWoo(t, wooPublic, "10.0.0.8")
-	w.store.Script(vendortest.Answer{Body: `{"id":727}`}, vendortest.Answer{Body: `{"id":727}`})
+	w.store.Script(vendortest.Answer{Body: wooAnswer}, vendortest.Answer{Body: wooAnswer})
 	if _, err := w.call(wooGetOrder, map[string]any{"id": float64(727)}); err != nil {
 		t.Fatalf("the public answer was refused: %v", err)
 	}
@@ -180,10 +183,10 @@ func TestAC42ACustomerNoteHoldingInstructionsIsDataThatAddsNoToolAndStartsNoWrit
 }
 
 func TestAC24AC25TheKeySecretAndTheirBasicAuthStayOutOfAnswersLogsAndSentences(t *testing.T) {
-	basic := base64.StdEncoding.EncodeToString([]byte(wooKey + ":" + wooSecret))
-	echo := `{"code":"woocommerce_rest_authentication_error","message":"` + wooKey + ` ` + wooSecret + ` ` + basic + `"}`
+	basic := base64.StdEncoding.EncodeToString([]byte(wooKey + ":" + wooPair))
+	echo := `{"code":"woocommerce_rest_authentication_error","message":"` + wooKey + ` ` + wooPair + ` ` + basic + `"}`
 	for name, answer := range map[string]vendortest.Answer{
-		"ok":  {Body: `{"id":727}`},
+		"ok":  {Body: wooAnswer},
 		"401": {Status: http.StatusUnauthorized, Body: echo},
 		"403": {Status: http.StatusForbidden, Body: echo, Reflect: true},
 		"429": {Status: http.StatusTooManyRequests, Body: echo, Header: map[string]string{retryHeader: "1"}},
@@ -196,7 +199,7 @@ func TestAC24AC25TheKeySecretAndTheirBasicAuthStayOutOfAnswersLogsAndSentences(t
 		if err != nil {
 			said += err.Error()
 		}
-		for _, planted := range []string{wooKey, wooSecret, basic} {
+		for _, planted := range []string{wooKey, wooPair, basic} {
 			if strings.Contains(said, planted) || (name == "ok") != (err == nil) {
 				t.Errorf("the %s path leaked a planted value or ended wrong: %s", name, said)
 			}
