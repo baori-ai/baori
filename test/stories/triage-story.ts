@@ -4,13 +4,13 @@ import { fileURLToPath } from 'node:url'
 
 import type { Rig, StreamEvent } from '../worker-harness.js'
 
-/** The Acme Shop example the triage agent lives in. */
+/** The support triage example the triage agent lives in. */
 export const shop = join(
   dirname(fileURLToPath(import.meta.url)),
   '..',
   '..',
   'examples',
-  'acme-shop',
+  'support-triage',
 )
 
 const plantedFolder = join(shop, 'tests', 'support', 'fixtures', 'planted')
@@ -52,7 +52,7 @@ interface FakeKnowledge {
 /** Gives the Drive source of Policies the planted documents, through the testing module the worker reads. */
 export async function planted(): Promise<void> {
   const testing = (await import('../../packages/baori/dist/testing/index.js')) as FakeKnowledge
-  const policies = '../../examples/acme-shop/app/support/knowledge/Policies.js'
+  const policies = '../../examples/support-triage/app/support/knowledge/Policies.js'
   const { Policies } = (await import(policies)) as { Policies: unknown }
   testing.Knowledge.fake(Policies, plantedDocuments())
 }

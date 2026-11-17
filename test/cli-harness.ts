@@ -1,8 +1,8 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import { cpSync, mkdtempSync, rmSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { exampleCopy } from './example-copies.js'
 import { requireFreshDist, type StreamEvent } from './worker-harness.js'
 
 export const repo = fileURLToPath(new URL('..', import.meta.url))
@@ -45,25 +45,20 @@ export interface DevStart {
   readonly binary?: string
 }
 
-/** Every shop copy made, removed when the test process ends. */
-const copies = new Set<string>()
-
-process.once('exit', () => {
-  for (const root of copies) rmSync(root, { recursive: true, force: true })
-})
-
-/** What a build or a run wrote in a project, never copied: the built files and the store folder. */
-const written = /^(?:\.baori|storage)(?:\/|$)/u
+/** The support triage example, the shoe shop desk the connector suites add their ways in to. */
+export const triage = join(repo, 'examples/support-triage')
 
 /**
  * A fresh copy of Acme Shop beside it, with no build output and no storage folder, so each dev run
  * opens its own embedded store and no run leaks from one dev run into the next.
  */
 export function shopCopy(): string {
-  const root = mkdtempSync(join(repo, 'examples', 'tmp-shop-'))
-  copies.add(root)
-  cpSync(shop, root, { recursive: true, filter: (from) => !written.test(relative(shop, from)) })
-  return root
+  return exampleCopy(shop, 'shop').root
+}
+
+/** A fresh copy of the support triage example beside it, removed when the test process ends. */
+export function triageCopy(): string {
+  return exampleCopy(triage, 'triage').root
 }
 
 function spawned(start: DevStart, cwd: string): ChildProcess {

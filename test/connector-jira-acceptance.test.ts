@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test'
 import { connectorAnswer, useAnswers } from '../packages/baori/src/connectors/fakes/answer.js'
 import { setToolTable } from '../packages/baori/src/connectors/tool-table.js'
 import { compiledTools } from '../packages/baori/src/connectors/tools-file.js'
-import { bin, repo, shopCopy } from './cli-harness.js'
+import { bin, repo, triageCopy } from './cli-harness.js'
 import { builtText, doctorOf } from './connectors/zendesk-shop.js'
 
 const planted = {
@@ -67,7 +67,7 @@ const described = (tool: PinnedTool): PinnedTool =>
     : tool
 
 before(() => {
-  root = shopCopy()
+  root = triageCopy()
   edit('package.json', (text) =>
     text.replace('"dependencies": {', '"dependencies": {\n    "@baori/connector-jira": "*",'),
   )
@@ -76,12 +76,15 @@ before(() => {
   )
   edit('entries/agents.ts', (text) =>
     text.replace(
-      "entry.webhook('zendesk', Refund).signedWith('zendesk')",
-      "entry.webhook('zendesk', Refund).signedWith('zendesk')\nentry.webhook('jira-desk', Triage).signedWith('jira').on('jira:issue_created', 'comment_created')",
+      "entry.webhook('zendesk', Triage).signedWith('zendesk')",
+      "entry.webhook('zendesk', Triage).signedWith('zendesk')\nentry.webhook('jira-desk', Triage).signedWith('jira').on('jira:issue_created', 'comment_created')",
     ),
   )
   edit('app/support/agents/triage/agent.yaml', (text) =>
-    text.replace('entry: [http]', 'entry: [http, webhook:jira-desk]'),
+    text.replace(
+      "entry: [http, 'webhook:zendesk']",
+      "entry: [http, 'webhook:zendesk', webhook:jira-desk]",
+    ),
   )
   const built = build()
   printed = built.text

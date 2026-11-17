@@ -14,15 +14,15 @@ export const planted = {
   ZENDESK_WEBHOOK_SECRET: 'planted-zendesk-webhook-secret-4b8d',
 }
 
-/** A copy of Acme Shop built with the planted values in its environment, and what the build printed. */
+/** A copy of an example, Acme Shop by default, built with the planted values, and what the build printed. */
 export interface BuiltShop {
   readonly root: string
   readonly printed: string
   readonly drop: () => void
 }
 
-export function builtShop(): BuiltShop {
-  const root = shopCopy()
+export function builtShop(copy: () => string = shopCopy): BuiltShop {
+  const root = copy()
   const env = { ...process.env, ...planted }
   const run = spawnSync(process.execPath, [bin, 'build'], { cwd: root, encoding: 'utf8', env })
   if (run.status !== 0) throw new Error(`the Acme Shop build failed: ${run.stderr}`)
