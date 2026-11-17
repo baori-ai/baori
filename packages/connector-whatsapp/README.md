@@ -1,6 +1,6 @@
 # @baori/connector-whatsapp
 
-The WhatsApp connector for Baori, on the WhatsApp Business Platform: Meta's WhatsApp Cloud API. It is data: the `baori` block of package.json declares the host, the system user access token, the messaging permission, the signed message webhooks and its three tools; openapi.json describes the one Cloud API call they share; fake.js answers every tool on fakes, so Play needs no key. It holds no call code and never reads a key.
+The WhatsApp connector for Baori, on the WhatsApp Business Platform: Meta's WhatsApp Cloud API. It is data: the `baori` block of package.json declares the host, the system user access token, the messaging permission, the signed message webhooks and its three tools; openapi.json describes the one Cloud API call they make, once per tool with that tool's own fields; fake.js answers every tool on fakes, so Play needs no key. It holds no call code and never reads a key.
 
 Vendor facts were read on Meta's own pages on 17 November 2026.
 
@@ -50,7 +50,7 @@ The token needs `whatsapp_business_messaging`, which Meta says is "needed to sen
 | `send-template` | write  | `whatsapp_business_messaging` | Sends an approved template with text parameters to one person.       |
 | `mark-read`     | write  | `whatsapp_business_messaging` | Marks a received message, and the earlier ones in its chat, as read. |
 
-All three are `POST /{phone_number_id}/messages`, one operation of the description, as Slack's post and reply share `chat.postMessage`. Each tool requires its own fields. They share one permission and are all writes, so none reaches wider than its scope.
+All three are `POST /{phone_number_id}/messages`. A tool's `required` list can only add fields to an operation, never take one away, so one shared operation would let `mark-read` send a message and `send-text` send a template. So, as the Shopify package names its one GraphQL address, each tool has its own operation on the path with a fragment after `#` (`/{phone_number_id}/messages#text`, `#template` and `#read`), which no request sends. Each operation's body takes only its tool's fields and refuses any other: `send-text` takes a text, `send-template` a template, and `mark-read` only `status` and `message_id`. They share one permission and are all writes, so none reaches wider than its purpose or its scope.
 
 A free-form text is delivered only inside the 24-hour customer service window that opens when the person last messaged or called the number; outside it, Meta answers error `131047` and only a template is delivered ([send messages](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages)). A text is at most 4096 characters ([text messages](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/text-messages)). A read receipt takes the `wamid` of a received message ([mark messages as read](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/mark-message-as-read)).
 

@@ -28,7 +28,7 @@ The HTTP executor on the Cloud API. Meta's official WhatsApp Business Tools MCP 
 
 ## Choices
 
-- **One call, three tools.** Text, template and read receipt are all `POST /{phone_number_id}/messages`, and a description holds one operation per path and method, so the three tools share one operation, as Slack's post and reply share `chat.postMessage`, each requiring its own fields.
+- **One call, three tools, three operations.** Text, template and read receipt are all `POST /{phone_number_id}/messages`, and a description holds one operation per path and method. A tool's `required` list only adds fields, so a shared operation would let `mark-read` send a message. By the Shopify precedent each tool has its own path with a fragment after `#` (`#text`, `#template`, `#read`), which no request sends, and each operation's body holds only its tool's fields with no others allowed.
 - **Nested events read at the door (guard change, additive).** No scheme reads events nested in arrays of objects. A webhook may now name `items`: the path walked, the lists whose items are events, and the fields each event keeps. A plain route gets the events once each with their ids joined, as HubSpot batches are read.
 - **A status id joins its status.** Each status of one message carries the message's `wamid`, so the delivery id names `with: status`, and `wamid:delivered` and `wamid:read` are separate events.
 - **The account is nested.** The webhook's `account` is `metadata.phone_number_id`, one dot per level.
