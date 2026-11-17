@@ -13,3 +13,8 @@ func lockFile(*os.File) error {
 func unlockFile(*os.File) error {
 	return nil
 }
+
+// tryLockFile always succeeds where no lock is held, so every reservation left open settles on start.
+func tryLockFile(*os.File) bool {
+	return true
+}
