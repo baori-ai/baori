@@ -595,6 +595,19 @@
       }
     },
     {
+      "name": "@baori/connector-mysql",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:df2fa047476a60cefccce62bd187f671ccb08da819494b0ccb4f01065f9dc921",
+      "suite": 3,
+      "result": "pass",
+      "hosts": [],
+      "scopes": [],
+      "tools": {}
+    },
+    {
       "name": "@baori/connector-notion",
       "version": "0.1.0",
       "source": {

@@ -204,6 +204,7 @@ modules:
       - packages/connector-github
       - packages/connector-email
       - packages/connector-postgres
+      - packages/connector-mysql
       - packages/connector-shopify
       - packages/connector-woocommerce
       - packages/connector-mollie
@@ -366,6 +367,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-postgres
+      - name: MySQL
+        slug: mysql
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-mysql
       - name: Microsoft Teams
         slug: teams
         auto_update_feature_name: false
