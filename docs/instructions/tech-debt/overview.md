@@ -1,11 +1,12 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7NE8HSNAWHS1EDTA4XB2PG7](TD-01M7NE8HSNAWHS1EDTA4XB2PG7.md) (follow-up, low): Register webhooks through the vendor APIs the one-registration recipe does not fit
+- [TD-01M7NE1A7PSNM8FAFVSKRX0P5G](TD-01M7NE1A7PSNM8FAFVSKRX0P5G.md) (follow-up, medium): Callbacks that deliver a run's output to an address the caller names
 - [TD-01M7N8XZJH220EAZKD7GYQBFWD](TD-01M7N8XZJH220EAZKD7GYQBFWD.md) (follow-up, low): Opaque access tokens checked by introspection
 - [TD-01M7N8XZ0W7D28TME38578T4NC](TD-01M7N8XZ0W7D28TME38578T4NC.md) (follow-up, low): Dynamic client registration for MCP clients
 - [TD-01M7N8XYF584XAMGHE1VCB792F](TD-01M7N8XYF584XAMGHE1VCB792F.md) (follow-up, low): An authorization server in the guard
 - [TD-01M7N8XXXC5G9ZF67DY79VWQGW](TD-01M7N8XXXC5G9ZF67DY79VWQGW.md) (follow-up, low): SAML sign-in for the console and the user kind
 - [TD-01M7M5YJGC5KAMP4FJ44KYC6QB](TD-01M7M5YJGC5KAMP4FJ44KYC6QB.md) (follow-up, low): No real published outside package is listed yet; the publishing rail is proven only on a fixture
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0T](TD-01M7HQ1A2B3C4D5E6F7G8H9J0T.md) (debt, low): The connectors page still lists live HTTP calls and per-person sign-in as not in this change
-- [TD-01M7GM4D6T41KXPF1BPPAGWH0D](TD-01M7GM4D6T41KXPF1BPPAGWH0D.md) (follow-up, medium): Registering a webhook and its events with the vendor is a manual step
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0S](TD-01M7HQ1A2B3C4D5E6F7G8H9J0S.md) (gap, low): A Postgres write statement with no parameters goes over the simple protocol
 - [TD-01M7GD696R09DGAPC0SNTG4BJ6](TD-01M7GD696R09DGAPC0SNTG4BJ6.md) (follow-up, medium): Mistral prices and the tracing page's image versions need a check against the live pages
 - [TD-01M7GD6859F4TSKQ6BDZC1DS5D](TD-01M7GD6859F4TSKQ6BDZC1DS5D.md) (debt, low): Postgres version 6 indexes are built inside the migration transaction
@@ -25,7 +26,6 @@
 - [TD-01M7DC6332NKM0S6QJFQXXSA6E](TD-01M7DC6332NKM0S6QJFQXXSA6E.md) (debt, low): Vendor failed-block reason is uncapped and loses its untrusted mark after an unknown attempt
 - [TD-01M7D7BWP5ZCZXH629P6Q9HYMK](TD-01M7D7BWP5ZCZXH629P6Q9HYMK.md) (gap, low): The fence lets NAT64, 6to4, IPv4-compatible and other special-use ranges through
 - [TD-01M7CQJ8CR8939DEP31FWJZZN4](TD-01M7CQJ8CR8939DEP31FWJZZN4.md) (gap, low): baori.config.ts env reads made through an imported helper are not named by the build
-- [TD-01M7CQJ7BMHN65QHJB8S5KNPH8](TD-01M7CQJ7BMHN65QHJB8S5KNPH8.md) (bug, medium): Starting a second guard on one spend file settles the other guard's live reservations, so calls count twice
 - [TD-01M7ASCP1PVF9A6MBQ06X9100P](TD-01M7ASCP1PVF9A6MBQ06X9100P.md) (follow-up, medium): The run 2 live checks AC-16 to AC-18 have not been run
 - [TD-01M7ASCNHKESVPMANSG3K6HJWX](TD-01M7ASCNHKESVPMANSG3K6HJWX.md) (bug, low): A Drive file whose download answers application/json is refused
 - [TD-01M7ASCN1F8NNZBBJSJXGPG9BM](TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md) (follow-up, low): SharePoint folder items are counted as not read on fakes only, not confirmed live
@@ -43,8 +43,6 @@
 - [TD-01M78JRK7D7DTW6N4B8BVQ41AN](TD-01M78JRK7D7DTW6N4B8BVQ41AN.md) (follow-up, low): Knowledge guard check 15 with model shaping on waits for run 2
 - [TD-01M77V2H8TZ3VKBKMQQ11T1DQ6](TD-01M77V2H8TZ3VKBKMQQ11T1DQ6.md) (gap, low): RL-fed6 script exempts all of contract validate.ts; newAjv could feed runtime data unseen
 - [TD-01M77TS1A72KHP6NPM2FX9KXPA](TD-01M77TS1A72KHP6NPM2FX9KXPA.md) (follow-up, medium): RL-d85d held: axe cannot judge contrast in the diagram SVG
-- [TD-01M75WA9GXY3DEDHNY4TN1RQQT](TD-01M75WA9GXY3DEDHNY4TN1RQQT.md) (gap, medium): One signing secret per connection, no rotation overlap
-- [TD-01M75WA7RBS44WP8S8SNSXDWXY](TD-01M75WA7RBS44WP8S8SNSXDWXY.md) (follow-up, medium): Returning a run's output on the way in
 - [TD-01M75N55C4ZXMNY80EYXS3C2S3](TD-01M75N55C4ZXMNY80EYXS3C2S3.md) (gap, low): MCP servers over stdio are not supported
 - [TD-01M72PCS3N0KN4EEN80WCRY85J](TD-01M72PCS3N0KN4EEN80WCRY85J.md) (bug, low): Not-JSON 200 answers release their reservation instead of settling at most cost
 - [TD-01M70H56BQ0Y937888N77NGT7G](TD-01M70H56BQ0Y937888N77NGT7G.md) (follow-up, low): The refund manifest's PAYMENTS_KEY secret names a host no connection lists
@@ -72,7 +70,6 @@
 - [TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA](TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA.md) (debt, low): The text read of a tool file keeps known limits
 - [TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J](TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J.md) (gap, low): A bare truthy read says is set where a set value can still fail the condition
 - [TD-01M6KW9Z2B22AKVPWW6HA7WVM0](TD-01M6KW9Z2B22AKVPWW6HA7WVM0.md) (gap, low): A closing clause on one group entry reads as covering the whole group
-- [TD-01M6KW9YJMKWRH6SFMF68WM8P0](TD-01M6KW9YJMKWRH6SFMF68WM8P0.md) (gap, medium): A gate's hand-over is stated in its title and tells no team
 - [TD-01M6KN4BFY62F0CSWARWZ9W6QZ](TD-01M6KN4BFY62F0CSWARWZ9W6QZ.md) (debt, low): Old AC-n test titles can match a new spec's criteria by substring
 - [TD-01M6KN4B5K3H3MMH6VR4D61WZ5](TD-01M6KN4B5K3H3MMH6VR4D61WZ5.md) (gap, low): Refund streams take inputs and reads from the stub, not the plan
 - [TD-01M6KN4AVTG8Q8BGKGW8X9CY57](TD-01M6KN4AVTG8Q8BGKGW8X9CY57.md) (follow-up, low): The demo's reconcile finds nothing when given a real operation id
@@ -106,18 +103,17 @@
 - [TD-01M6HPC8NNCVAFSVRF8NWQ3WPQ](TD-01M6HPC8NNCVAFSVRF8NWQ3WPQ.md) (gap, low): The secret test cannot fail while the guard reads no secret
 - [TD-01M6HPC7MPSDYMKKRAXAC8NJTJ](TD-01M6HPC7MPSDYMKKRAXAC8NJTJ.md) (gap, low): events.json does not declare by on write.reconciled or unverified names
 - [TD-01M6HPC74EAFP5MTPM8XJMKA34](TD-01M6HPC74EAFP5MTPM8XJMKA34.md) (bug, low): Approvals of ended runs stay answerable; events after RUN_FINISHED keep the stream open
-- [TD-01M6HPC6M2YEGW0RZM54FD4EV3](TD-01M6HPC6M2YEGW0RZM54FD4EV3.md) (bug, medium): POST /api/events blocks behind any run being driven
 <!-- paqad:tech-debt:end -->
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 108 open, 98 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 104 open, 104 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 16   |
-| low      | 92   |
+| medium   | 11   |
+| low      | 93   |
 
 ## Re-rated as features
 
@@ -125,4 +121,3 @@ These stay open as follow-up (feature): each is a feature still to build, not ha
 
 - [TD-01M7ASCN1F8NNZBBJSJXGPG9BM](TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md) follow-up (feature), low: SharePoint folder items are counted as not read on fakes only, not confirmed live
 - [TD-01M7ASCM0G8X5QEZ36QZH3K6X2](TD-01M7ASCM0G8X5QEZ36QZH3K6X2.md) follow-up (feature), medium: Notion reads only a page's first hundred blocks, with no child blocks
-- [TD-01M75WA7RBS44WP8S8SNSXDWXY](TD-01M75WA7RBS44WP8S8SNSXDWXY.md) follow-up (feature), medium: Returning a run's output on the way in
