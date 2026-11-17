@@ -408,6 +408,40 @@
       }
     },
     {
+      "name": "@baori/connector-microsoft-365",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:7eb86c278d7fcdabc9f61706005c46fdc87dedcb843936e121636a458412a3b7",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["graph.microsoft.com", "login.microsoftonline.com"],
+      "scopes": ["calendars.read", "calendars.readwrite", "mail.read", "mail.send"],
+      "tools": {
+        "search-messages": {
+          "access": "read",
+          "scopes": ["mail.read"]
+        },
+        "read-message": {
+          "access": "read",
+          "scopes": ["mail.read"]
+        },
+        "send-message": {
+          "access": "write",
+          "scopes": ["mail.send"]
+        },
+        "list-events": {
+          "access": "read",
+          "scopes": ["calendars.read"]
+        },
+        "create-event": {
+          "access": "write",
+          "scopes": ["calendars.readwrite"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-notion",
       "version": "0.1.0",
       "source": {

@@ -195,6 +195,7 @@ modules:
       - packages/connector-perspective
       - packages/connector-jira
       - packages/connector-linear
+      - packages/connector-microsoft-365
       - packages/connector-confluence
       - packages/connector-google-workspace
       - packages/connector-github
@@ -251,6 +252,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-linear
+      - name: Microsoft 365
+        slug: microsoft-365
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-microsoft-365
       - name: Confluence
         slug: confluence
         auto_update_feature_name: false
