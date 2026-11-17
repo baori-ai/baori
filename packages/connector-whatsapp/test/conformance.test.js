@@ -7,12 +7,11 @@ import * as support from '../../../test/connectors/package-support.js'
 import fake from '../fake.js'
 import { connector } from '../index.js'
 
-const { folder, operationOf, spec } = support.connectorPackage(import.meta.dirname)
-
-connectorSuite(folder)
-
+const { spec, operationOf, folder } = support.connectorPackage(import.meta.dirname)
 const body = () => operationOf('send-message').requestBody.content['application/json'].schema
 const matches = (schema, value) => new RegExp(schema.pattern, 'u').test(value)
+
+connectorSuite(folder)
 
 void test('AC-18: the connector suite passes on @baori/connector-whatsapp and fails on a broken package', async () => {
   await support.assertSuiteHolds(folder, connector)

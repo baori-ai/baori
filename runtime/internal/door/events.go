@@ -138,19 +138,12 @@ func (p *Plan) route(event Event, routes []entries.Route, now time.Time) {
 // More than MaxEvents is refused whole, an event from another account refuses the delivery, an event with no id
 // refuses it as a plain delivery with no id is, and an id seen twice counts once.
 func split(delivery Delivery, spec *entries.Events) ([]Event, Received) {
-	input, refusal := bodyOf(delivery)
+	items, refusal := eventItems(delivery)
 	if !refusal.Passed() {
 		return nil, refusal
 	}
-	items, isList := input.([]any)
-	if !isList {
-		items = []any{input}
-	}
 	if len(items) == 0 && delivery.Route.Signing.Items != nil {
 		return nil, Received{}
-	}
-	if len(items) > MaxEvents {
-		return nil, turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, "over the event cap")
 	}
 	seen, found := map[string]bool{}, []Event{}
 	for _, item := range items {
@@ -170,6 +163,23 @@ func split(delivery Delivery, spec *entries.Events) ([]Event, Received) {
 		return nil, turnedAway(http.StatusBadRequest, NoEvents, "no event")
 	}
 	return found, Received{}
+}
+
+// eventItems reads a verified delivery's body as its items: an array as one item each, any other body as one item.
+// More than MaxEvents is refused whole.
+func eventItems(delivery Delivery) ([]any, Received) {
+	input, refusal := bodyOf(delivery)
+	if !refusal.Passed() {
+		return nil, refusal
+	}
+	items, isList := input.([]any)
+	if !isList {
+		items = []any{input}
+	}
+	if len(items) > MaxEvents {
+		return nil, turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, "over the event cap")
+	}
+	return items, Received{}
 }
 
 func eventOf(delivery Delivery, spec *entries.Events, body map[string]any) Event {

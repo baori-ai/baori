@@ -20,19 +20,22 @@ void test('AC-40: the fake accepts a text and a template with a wamid, as the Cl
 })
 
 void test('AC-40: the fake refuses a message with no text, template, number or a wrong sender', () => {
-  assert.throws(() => fake['send-text']({ to: PERSON }), /#100/u)
-  assert.throws(() => fake['send-text'](), /#100/u)
-  assert.throws(() => fake['send-text']({ to: '+1', text: { body: 'x' } }), /#131009/u)
-  assert.throws(() => fake['send-template']({ to: PERSON, template: { name: 'x' } }), /#132001/u)
-  assert.throws(() => fake['send-template'](), /#132001/u)
+  assert.throws(() => fake['send-text']({ to: PERSON }), /error 100,/u)
+  assert.throws(() => fake['send-text'](), /error 100,/u)
+  assert.throws(() => fake['send-text']({ to: '+1', text: { body: 'x' } }), /error 131009,/u)
+  assert.throws(
+    () => fake['send-template']({ to: PERSON, template: { name: 'x' } }),
+    /error 132001,/u,
+  )
+  assert.throws(() => fake['send-template'](), /error 132001,/u)
   const wrong = { to: PERSON, phone_number_id: '1', text: { body: 'x' } }
-  assert.throws(() => fake['send-text'](wrong), /#100/u)
+  assert.throws(() => fake['send-text'](wrong), /error 100,/u)
 })
 
 void test('AC-30: a received message is marked read by its wamid, and an id that is no wamid is refused', () => {
   assert.deepEqual(fake['mark-read']({ message_id: RECEIVED }), { success: true })
-  assert.throws(() => fake['mark-read']({ message_id: 'ABGGFlA5FpafAgo6EhvG' }), /#131009/u)
-  assert.throws(() => fake['mark-read'](), /#131009/u)
+  assert.throws(() => fake['mark-read']({ message_id: 'ABGGFlA5FpafAgo6EhvG' }), /error 131009,/u)
+  assert.throws(() => fake['mark-read'](), /error 131009,/u)
 })
 
 void test('AC-20: the sample events carry the number they came to, and a status names its message', () => {
