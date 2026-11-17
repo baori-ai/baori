@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -90,6 +91,9 @@ func NewSignIn(source Source, name string, doer Doer, now func() time.Time) (*Si
 	if declared.Kind == connections.SignInKey && declared.Basic {
 		secrets[name+" basic auth"] = basicAuth(settings)
 	}
+	if declared.Kind == connections.SignInKey && declared.Path {
+		secrets[name+" key in the address"] = strings.ReplaceAll(settings[settingKey], ":", "%3A")
+	}
 	if now == nil {
 		now = time.Now
 	}
@@ -116,6 +120,9 @@ func (s *SignIn) Secrets() Secrets {
 // Sign puts a call's credential where the connection declares it: the key or a minted token in its header, or a
 // person's token, chosen by the run's tenant and actor on the context, in its header or its query parameter.
 func (s *SignIn) Sign(request *http.Request) error {
+	if s.declared.Kind == connections.SignInKey && s.declared.Path {
+		return s.inPath(request)
+	}
 	if s.declared.Kind != connections.SignInPerson {
 		header, value, err := s.Header(request.Context())
 		request.Header.Set(header, value)
@@ -208,6 +215,25 @@ func (s *SignIn) Header(ctx context.Context) (string, string, error) {
 	}
 	return headerAuthorization, "Bearer " + token, nil
 }
+
+// inPath puts the prefix and the key as the first segment of the call's path, as a vendor that reads its key from the
+// address takes it. A key holding a character that could move the call elsewhere is refused before anything is sent.
+func (s *SignIn) inPath(request *http.Request) error {
+	key := s.settings[settingKey]
+	if !pathKey.MatchString(key) {
+		return fmt.Errorf("%w: connection %s has a key that cannot go in the address. Check that it is the "+
+			"whole key, with no space, slash or other mark", ErrSignIn, s.connection)
+	}
+	segment := "/" + s.declared.Prefix + key
+	request.URL.Path = segment + request.URL.Path
+	if request.URL.RawPath != "" {
+		request.URL.RawPath = segment + request.URL.RawPath
+	}
+	return nil
+}
+
+// pathKey is what a key sent in the address may hold.
+var pathKey = regexp.MustCompile(`^[A-Za-z0-9:_-]+$`)
 
 // basicAuth is the key and the secret setting as HTTP basic auth sends them, base64 encoded.
 func basicAuth(settings map[string]string) string {

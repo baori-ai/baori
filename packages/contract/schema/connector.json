@@ -528,7 +528,8 @@
             "teams",
             "ed25519",
             "hint",
-            "twilio"
+            "twilio",
+            "secret-header"
           ]
         },
         "secret": {
@@ -550,7 +551,7 @@
         "signatureHeader": {
           "type": "string",
           "pattern": "^[A-Za-z0-9-]+$",
-          "description": "The header the hmac-sha256 scheme reads the signature from. Left out, Zendesk's."
+          "description": "The header the hmac-sha256 scheme reads the signature from, left out Zendesk's, or the one the secret-header scheme compares with the shared secret, which it must name."
         },
         "encoding": {
           "type": "string",
@@ -616,7 +617,6 @@
       },
       "if": {
         "anyOf": [
-          { "required": ["signatureHeader"] },
           { "required": ["encoding"] },
           { "required": ["algorithm"] },
           { "required": ["prefix"] },
@@ -627,6 +627,15 @@
         "properties": {
           "signing": {
             "const": "hmac-sha256"
+          }
+        }
+      },
+      "dependentSchemas": {
+        "signatureHeader": {
+          "properties": {
+            "signing": {
+              "enum": ["hmac-sha256", "secret-header"]
+            }
           }
         }
       },
@@ -919,7 +928,7 @@
       }
     },
     "signIn": {
-      "description": "How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header, or with its secret setting as basic auth. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.",
+      "description": "How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header, with its secret setting as basic auth, or in the address. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.",
       "oneOf": [
         {
           "type": "object",
@@ -942,6 +951,10 @@
             "basic": {
               "type": "boolean",
               "description": "True when the far side takes HTTP basic auth: the guard sends the connection's key setting as the user name and its secret setting as the password, base64 encoded after Basic in Authorization. A basic sign-in names no header and no prefix."
+            },
+            "path": {
+              "type": "boolean",
+              "description": "True when the far side takes the key in the address, as Telegram's bot API does: the guard puts the prefix and the key, with no space between them, as the first segment of every call's path, such as /bot<key>/sendMessage, and takes the key out of every sentence, event and log. The key may hold only letters, digits, colon, underscore and hyphen. A path sign-in names no header and is not basic."
             }
           },
           "if": {
@@ -962,6 +975,20 @@
                   "required": ["prefix"]
                 }
               ]
+            }
+          },
+          "dependentSchemas": {
+            "path": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": ["header"]
+                  },
+                  {
+                    "required": ["basic"]
+                  }
+                ]
+              }
             }
           }
         },

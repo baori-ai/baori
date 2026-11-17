@@ -1280,7 +1280,15 @@ export interface Schedule {
  */
 export interface RouteSigning {
   scheme:
-    'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'ed25519' | 'hint' | 'twilio'
+    | 'stripe'
+    | 'slack'
+    | 'hmac-sha256'
+    | 'hubspot-v3'
+    | 'github'
+    | 'ed25519'
+    | 'hint'
+    | 'twilio'
+    | 'secret-header'
   connection: string
   /**
    * The env key the guard reads the signing secret from.
@@ -1567,6 +1575,7 @@ export interface ConnectionSigning {
     | 'ed25519'
     | 'hint'
     | 'twilio'
+    | 'secret-header'
   /**
    * The env key the guard reads the signing secret from.
    */
@@ -1669,6 +1678,7 @@ export interface ConnectionSignIn {
   header?: string
   prefix?: string
   basic?: boolean
+  path?: boolean
   authorize?: string
   token?: string
   scopes?: string[]
@@ -2219,7 +2229,7 @@ export type Scope = string
  */
 export type FieldName = string
 /**
- * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header, or with its secret setting as basic auth. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
+ * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header, with its secret setting as basic auth, or in the address. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
  */
 export type SignIn =
   | {
@@ -2236,6 +2246,10 @@ export type SignIn =
        * True when the far side takes HTTP basic auth: the guard sends the connection's key setting as the user name and its secret setting as the password, base64 encoded after Basic in Authorization. A basic sign-in names no header and no prefix.
        */
       basic?: boolean
+      /**
+       * True when the far side takes the key in the address, as Telegram's bot API does: the guard puts the prefix and the key, with no space between them, as the first segment of every call's path, such as /bot<key>/sendMessage, and takes the key out of every sentence, event and log. The key may hold only letters, digits, colon, underscore and hyphen. A path sign-in names no header and is not basic.
+       */
+      path?: boolean
     }
   | {
       kind: 'person'
@@ -2320,6 +2334,7 @@ export interface Webhook {
     | 'ed25519'
     | 'hint'
     | 'twilio'
+    | 'secret-header'
   /**
    * The env key of the signing secret; it is listed under env too.
    */
@@ -2331,7 +2346,7 @@ export interface Webhook {
   account?: string
   events?: ConnectorEvents
   /**
-   * The header the hmac-sha256 scheme reads the signature from. Left out, Zendesk's.
+   * The header the hmac-sha256 scheme reads the signature from, left out Zendesk's, or the one the secret-header scheme compares with the shared secret, which it must name.
    */
   signatureHeader?: string
   /**

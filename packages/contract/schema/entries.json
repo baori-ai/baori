@@ -158,7 +158,8 @@
             "github",
             "ed25519",
             "hint",
-            "twilio"
+            "twilio",
+            "secret-header"
           ]
         },
         "connection": {

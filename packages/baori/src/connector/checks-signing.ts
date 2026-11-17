@@ -13,6 +13,7 @@ const SCHEMES = [
   'ed25519',
   'hint',
   'twilio',
+  'secret-header',
 ]
 
 interface Declared {
@@ -50,6 +51,9 @@ function why(
   if (signing === 'hint') return hintWhy(webhook, tools)
   if (webhook.fetch !== undefined) {
     return `its webhook block names a fetch tool for the ${signing} scheme. Only the hint scheme fetches; leave fetch out.`
+  }
+  if (signing === 'secret-header' && typeof webhook.signatureHeader !== 'string') {
+    return 'its webhook block names the secret-header scheme and no signatureHeader. Name the header the sender puts the shared secret in.'
   }
   if (typeof secret !== 'string' || !env.includes(secret)) {
     return (
