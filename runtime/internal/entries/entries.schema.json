@@ -106,8 +106,8 @@
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["api-key", "none", "signature"],
-          "description": "Who may call: a caller with a key, anyone on this machine for a public route, or a sender whose signature verifies under a connection."
+          "enum": ["api-key", "none", "signature", "user", "client"],
+          "description": "Who may call: a caller with a key, anyone on this machine for a public route, a sender whose signature verifies under a connection, a person whose token an issuer config/signin.ts lists for the route's group signs (user), or an OAuth client whose access token for the guard's resource address carries its person (client)."
         },
         "scope": {
           "type": "string",

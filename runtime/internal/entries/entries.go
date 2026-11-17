@@ -18,9 +18,11 @@ const (
 
 // The auth kinds of a route.
 const (
-	AuthKey  = "api-key"
-	AuthNone = "none"
-	AuthSign = "signature"
+	AuthKey    = "api-key"
+	AuthNone   = "none"
+	AuthSign   = "signature"
+	AuthUser   = "user"
+	AuthClient = "client"
 )
 
 // Auth is who may call a route.

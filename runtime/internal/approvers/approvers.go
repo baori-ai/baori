@@ -37,6 +37,7 @@ type Identity struct {
 type Person struct {
 	Roles    []string          `json:"roles"`
 	Channels map[string]string `json:"channels"`
+	Users    map[string]string `json:"users,omitempty"`
 }
 
 // Directory is the whole file.
@@ -76,6 +77,18 @@ func (d Directory) Lookup(connection, user string) (Identity, bool) {
 	return Identity{}, false
 }
 
+// LookupUser finds the identity whose subject at an issuer is exactly the one given: issuer plus subject, as a
+// channel user id is matched, never an email.
+func (d Directory) LookupUser(issuer, subject string) (Identity, bool) {
+	for _, name := range slices.Sorted(maps.Keys(d.People)) {
+		person := d.People[name]
+		if id, ok := person.Users[issuer]; ok && id == subject && subject != "" {
+			return Identity{Name: name, Roles: slices.Clone(person.Roles)}, true
+		}
+	}
+	return Identity{}, false
+}
+
 // Person finds the identity the file names exactly, with its roles.
 func (d Directory) Person(name string) (Identity, bool) {
 	person, ok := d.People[name]
@@ -95,6 +108,13 @@ type File struct {
 func (f File) Lookup(connection, user string) (Identity, bool, error) {
 	directory, err := f.read()
 	who, found := directory.Lookup(connection, user)
+	return who, found, err
+}
+
+// LookupUser reads the file and finds the identity of a signed-in person by issuer and subject.
+func (f File) LookupUser(issuer, subject string) (Identity, bool, error) {
+	directory, err := f.read()
+	who, found := directory.LookupUser(issuer, subject)
 	return who, found, err
 }
 

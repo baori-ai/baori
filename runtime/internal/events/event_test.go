@@ -230,3 +230,14 @@ func TestAC6OnlyAPersonHasASubjectAndItCarriesTheActorKind(t *testing.T) {
 		t.Fatal("a fixed actor is shown as it is")
 	}
 }
+
+func TestAC23ASignedInPersonAndAClientCarryingItShareOneSubjectByIssuerAndSubject(t *testing.T) {
+	user := events.Actor{Kind: events.ActorUser, Name: "shop#00u-sara"}
+	client := events.Actor{Kind: events.ActorClient, Name: "shop#00u-sara", Client: "desk-app"}
+	if user.Subject() != "user:shop#00u-sara" || client.Subject() != user.Subject() {
+		t.Errorf("got %q and %q, want one subject", user.Subject(), client.Subject())
+	}
+	if events.SubjectName(user.Subject()) != "shop#00u-sara" || client.Person() != "shop#00u-sara" {
+		t.Errorf("got %q", events.SubjectName(user.Subject()))
+	}
+}
