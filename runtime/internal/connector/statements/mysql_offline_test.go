@@ -19,9 +19,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
+	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
-func TestAC31AMySQLInjectionAttemptIsBoundAsDataAndTheSQLNeverChanges(t *testing.T) {
+func TestAC31AC32AMySQLInjectionAttemptIsBoundAsDataAndTheSQLNeverChanges(t *testing.T) {
 	s := openRows()
 	answer, err := myRig(s, myDSN).Run(context.Background(), myFind(), map[string]any{colStatus: myInject})
 	if err != nil || answer.(map[string]any)["rowCount"] != 2 {
@@ -49,7 +51,7 @@ func TestAC31AMySQLInputOfTheWrongTypeOrAnInterpolatingDSNIsRefusedBeforeAnySend
 	}
 }
 
-func TestAC31AllowAllFilesAndMultiStatementsAreSetFalseEvenWhenTheDSNAsks(t *testing.T) {
+func TestAC31AC34AllowAllFilesAndMultiStatementsAreSetFalseEvenWhenTheDSNAsks(t *testing.T) {
 	s := openRows()
 	dsn := myDSN + "?allowAllFiles=true&multiStatements=true&allowCleartextPasswords=true&readTimeout=1s"
 	if _, err := myRig(s, dsn).Run(context.Background(), myFind(), map[string]any{colStatus: valueOpen}); err != nil {
@@ -58,6 +60,36 @@ func TestAC31AllowAllFilesAndMultiStatementsAreSetFalseEvenWhenTheDSNAsks(t *tes
 	if s.mysql.AllowAllFiles || s.mysql.MultiStatements || s.mysql.AllowCleartextPasswords || !s.mysql.ParseTime ||
 		s.mysql.Loc != time.UTC || s.mysql.InterpolateParams {
 		t.Fatalf("the guard's own settings win over the dsn, got %+v", s.mysql)
+	}
+}
+
+func TestAC32AMySQLWriteRunsOnlyAsAWriteStepWhichWaitsForItsApproval(t *testing.T) {
+	tools := &connections.Tools{Tools: map[string]connections.Tool{myConn + "/close": myTool(plan.AccessWrite, 2000, nil)}}
+	step := &plan.Step{ID: "close", Kind: plan.KindTool, Tool: myConn + "/close", Access: "read"}
+	if err := grant.ReadPinnedAsWrite(tools, step); !errors.Is(err, grant.ErrToolRefused) {
+		t.Fatalf("a mysql write called as a read step, so with no approval, is refused, got %v", err)
+	}
+	step.Access = plan.AccessWrite
+	if err := grant.ReadPinnedAsWrite(tools, step); err != nil {
+		t.Fatalf("a mysql write runs as a write step, which the engine holds for its approval, got %v", err)
+	}
+}
+
+func TestAC35AMySQLResultOneRowPastItsCapIsRefusedWholeAndStopsReading(t *testing.T) {
+	held := [][]driver.Value{}
+	for id := range 7 {
+		held = append(held, []driver.Value{int64(id), []byte(valueOpen)})
+	}
+	past := &server{columns: []string{"id", colStatus}, rows: held, broken: errors.New("read past the cap")}
+	_, err := myRig(past, myDSN).Run(context.Background(), myFind(), map[string]any{colStatus: valueOpen})
+	if err == nil || !strings.Contains(err.Error(), "more than its limit of 5 rows") ||
+		strings.Contains(err.Error(), "read past") || past.ran[len(past.ran)-1] != lineBack {
+		t.Fatalf("the sixth row stops the read, the result is refused whole and rolled back, got %v %v", err, past.ran)
+	}
+	exact := &server{columns: []string{"id", colStatus}, rows: held[:5]}
+	answer, err := myRig(exact, myDSN).Run(context.Background(), myFind(), map[string]any{colStatus: valueOpen})
+	if err != nil || answer.(map[string]any)["rowCount"] != 5 {
+		t.Fatalf("exactly the cap of 5 rows answers, got %v %v", answer, err)
 	}
 }
 
@@ -101,7 +133,7 @@ func TestAC36MaxExecutionTimeStopsAReadAndAWriteWaitsForALockNoLongerThanItsLimi
 	}
 }
 
-func TestAC39TheMySQLDriverDialsOnlyThroughTheFenceAndVerifiesTLSWhenAsked(t *testing.T) {
+func TestAC39AC34TheMySQLDriverDialsOnlyThroughTheFenceAndVerifiesTLSWhenAsked(t *testing.T) {
 	s := openRows()
 	e := myRig(s, myDSN+"?tls=true")
 	e.Source.Fence = connections.Fence{
@@ -126,7 +158,7 @@ func TestAC39TheMySQLDriverDialsOnlyThroughTheFenceAndVerifiesTLSWhenAsked(t *te
 	}
 }
 
-func TestAC39AMySQLDSNThatSkipsTLSChecksOrTheFenceIsRefused(t *testing.T) {
+func TestAC39AC34AMySQLDSNThatSkipsTLSChecksOrTheFenceIsRefused(t *testing.T) {
 	for _, dsn := range []string{
 		myDSN + "?tls=skip-verify", myDSN + "?tls=preferred", "ann:" + myPassword + "@unix(/tmp/m.sock)/shop",
 	} {

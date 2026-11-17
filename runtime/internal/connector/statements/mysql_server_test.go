@@ -144,3 +144,24 @@ func TestAC38AC36ARealMySQLReadRunsUnderItsOwnLimitAndAReadThatWritesIsMislabell
 		t.Fatalf("a read that writes is refused by the server and named, got %v", err)
 	}
 }
+
+func TestAC38AC34ALoadDataLocalFileIsRefusedAndNoRowIsAdded(t *testing.T) {
+	e, direct := mysqlServer(t)
+	if _, err := direct.ExecContext(context.Background(), "SET GLOBAL local_infile = 1"); err == nil {
+		t.Cleanup(func() { _, _ = direct.ExecContext(context.Background(), "SET GLOBAL local_infile = 0") })
+	}
+	file := t.TempDir() + "/rows.csv"
+	if err := os.WriteFile(file, []byte("7,planted\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	load := serverStatement("write", "LOAD DATA LOCAL INFILE '"+file+"' INTO TABLE "+myTable+
+		" FIELDS TERMINATED BY ',' (id, status)", nil, nil)
+	if _, err := e.Run(context.Background(), load, map[string]any{}); err == nil {
+		t.Fatal("a LOAD DATA LOCAL statement is refused, so no file on this machine is sent")
+	}
+	var count int
+	if err := direct.QueryRowContext(context.Background(), "SELECT count(*) FROM "+myTable).Scan(&count); err != nil ||
+		count != 2 {
+		t.Fatalf("no row of the file is added, got %d %v", count, err)
+	}
+}
