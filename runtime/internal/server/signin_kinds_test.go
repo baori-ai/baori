@@ -81,7 +81,7 @@ func newSignedSite(t *testing.T) *signedSite {
 	source.Set(table)
 	verifier := &callers.Verifier{
 		Issuers: []callers.Issuer{{
-			Name: "shop", URL: shopIssuer, Audience: shopAudience, Person: subClaim, Kinds: []string{"user", "client"},
+			Name: shopName, URL: shopIssuer, Audience: shopAudience, Person: subClaim, Kinds: []string{"user", "client"},
 			Entries: []string{"support"},
 		}},
 		Keys: func(string) signing.KeyLookup {

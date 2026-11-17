@@ -24,7 +24,8 @@ func parsed(t *testing.T, file string) map[string]string {
 	if err != nil {
 		t.Fatalf("the project's env reader needs node: %v", err)
 	}
-	out, err := exec.CommandContext(t.Context(), node, "--input-type=module", "-e", readBack, file).Output()
+	command := exec.CommandContext(t.Context(), node, "--input-type=module", "-e", readBack, file) //nolint:gosec // fixed
+	out, err := command.Output()
 	if err != nil {
 		t.Fatalf("reading %s back: %v", file, err)
 	}

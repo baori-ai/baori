@@ -78,7 +78,7 @@ func (s *Server) signedInOr(r *http.Request, verdict door.Verdict) door.Verdict 
 	if r.Method != http.MethodGet && !s.options.Console.SameSite(r) {
 		return door.Verdict{Status: http.StatusForbidden, Sentence: CrossSite}
 	}
-	if r.Method == http.MethodGet && slices.Contains(listings, r.URL.Path) && !s.mapped(&person) {
+	if r.Method == http.MethodGet && listing(r.URL.Path) && !s.mapped(&person) {
 		return door.Verdict{Status: http.StatusForbidden, Sentence: NotMapped}
 	}
 	return door.Verdict{Actor: person.Actor(), Person: &person}
@@ -88,8 +88,12 @@ func (s *Server) signedInOr(r *http.Request, verdict door.Verdict) door.Verdict 
 const NotMapped = "You are signed in, but approvers.json names no approver with your issuer and subject, " +
 	"so the console shows you no approvals, messages or runs. Ask the owner to add you to approvers.json."
 
-// listings are the console's lists of approvals, outbox messages and runs, shown only to a mapped approver.
-var listings = []string{"/api/approvals", "/api/outbox", "/api/runs", "/api/parked"}
+// listing says whether a path is one of the console's lists of approvals, parked writes, outbox messages and runs,
+// shown only to a mapped approver.
+func listing(path string) bool {
+	name, found := strings.CutPrefix(path, "/api/")
+	return found && slices.Contains([]string{"approvals", "parked", "outbox", "runs"}, name)
+}
 
 // mapped says whether a signed-in person is an approver approvers.json names by issuer and subject.
 func (s *Server) mapped(person *callers.Person) bool {

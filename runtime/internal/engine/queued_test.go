@@ -9,6 +9,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
+const parcelArrived = "parcel.arrived"
+
 func TestTD01M6HPC6M2YEAC39AnEventBehindADrivenRunIsQueuedNotDeliveredUntilTheRunTakesIt(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -18,7 +20,7 @@ func TestTD01M6HPC6M2YEAC39AnEventBehindADrivenRunIsQueuedNotDeliveredUntilTheRu
 		var got engine.Delivered
 		var err error
 		within(t, "a delivery behind the drive", func() {
-			got, err = b.engine.Deliver(engine.Delivery{Event: "parcel.arrived", Payload: map[string]any{}})
+			got, err = b.engine.Deliver(engine.Delivery{Event: parcelArrived, Payload: map[string]any{}})
 		})
 		if err != nil || got.Taken != 0 || got.Queued != 1 {
 			t.Fatalf("delivered %+v with %v, want it queued and not yet taken", got, err)
@@ -28,7 +30,7 @@ func TestTD01M6HPC6M2YEAC39AnEventBehindADrivenRunIsQueuedNotDeliveredUntilTheRu
 		b.engine.Wait()
 		expect(t, "wait ended once the run took it", len(named(b.events(runID), events.NameWaitEnded)), 1)
 		expect(t, "run", b.status(runID), store.RunCompleted)
-		again, err := b.engine.Deliver(engine.Delivery{Event: "parcel.arrived", Payload: map[string]any{}})
+		again, err := b.engine.Deliver(engine.Delivery{Event: parcelArrived, Payload: map[string]any{}})
 		if err != nil || again != (engine.Delivered{}) {
 			t.Errorf("a second delivery gave %+v with %v, want nobody waiting", again, err)
 		}

@@ -194,6 +194,22 @@ func takenOverStaysTaken(t suite.T, s, other store.Store) {
 	if _, claimed, err := other.ClaimRepeat(second, past); !claimed || err != nil {
 		t.Fatalf("the claim past the lease gave %v and %v", claimed, err)
 	}
+	oldHolderChangesNothing(t, s, first, second, past)
+	kept := second
+	kept.RunID, kept.Expires = "r-kept", past.Add(time.Hour)
+	if settled, err := other.SettleRepeat(kept, second.Expires); !settled || err != nil {
+		t.Fatalf("the holder could not settle its claim: %v and %v", settled, err)
+	}
+	if held, found, err := s.Repeat(repeatScope, "idem-0", past.Add(time.Minute)); !found || err != nil ||
+		held.RunID != "r-kept" {
+		t.Fatalf("the settled record: %+v, %v and %v", held, found, err)
+	}
+}
+
+// oldHolderChangesNothing has the holder of a claim taken over settle and let it go late, and checks the claim that
+// took it over still holds the key.
+func oldHolderChangesNothing(t suite.T, s store.Store, first, second store.Repeat, past time.Time) {
+	t.Helper()
 	late := first
 	late.RunID, late.Expires = "r-late", noon().Add(time.Hour)
 	if settled, err := s.SettleRepeat(late, first.Expires); settled || err != nil {
@@ -203,14 +219,5 @@ func takenOverStaysTaken(t suite.T, s, other store.Store) {
 	if held, claimed, err := s.ClaimRepeat(leasedClaimOf(0, past), past.Add(time.Second)); claimed || err != nil ||
 		held.RunID != "" || !held.Expires.Equal(second.Expires) {
 		t.Fatalf("the taken-over claim did not hold: %+v, %v and %v", held, claimed, err)
-	}
-	kept := second
-	kept.RunID, kept.Expires = "r-kept", past.Add(time.Hour)
-	if settled, err := other.SettleRepeat(kept, second.Expires); !settled || err != nil {
-		t.Fatalf("the holder could not settle its claim: %v and %v", settled, err)
-	}
-	if held, found, err := s.Repeat(repeatScope, "idem-0", past.Add(time.Minute)); !found || err != nil ||
-		held.RunID != "r-kept" {
-		t.Fatalf("the settled record: %+v, %v and %v", held, found, err)
 	}
 }
