@@ -179,6 +179,8 @@ func downOf(version int) ([]string, bool) {
 		return tokens.Down(), true
 	case 6:
 		return runsearch.Down(), true
+	case 7:
+		return ReReadDown(), true
 	}
 	return nil, false
 }
