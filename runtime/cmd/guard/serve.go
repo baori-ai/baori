@@ -156,10 +156,9 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	}
 	client := worker.New(s.options.worker)
 	checkWorker(ctx, client, s)
-	memoryStore := storeOf(s)
 	hub, tools := events.NewHub(), loadTools(s)
+	memoryStore, live := storeOf(s), connectorOf(ctx, s, table, tools)
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
-	live := connectorOf(ctx, s, table, tools)
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live,

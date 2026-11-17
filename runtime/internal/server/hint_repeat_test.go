@@ -127,7 +127,7 @@ func TestTD01M7MF8XB2AC9ForgedHintConsumesNoRepeatRecord(t *testing.T) {
 		t.Fatalf("the first notice gave %d %s", got.status, got.body)
 	}
 	forged := s.notice("tr_1")
-	if runs, records := s.counts(); runs != 1 || records != 1 || forged.header.Get(door.Replayed) != "true" {
+	if runs, records := s.counts(); runs != 1 || records != 1 || forged.header.Get(door.Replayed) != trueText {
 		t.Fatalf("a forged notice whose read shows no change left %d runs and %d records", runs, records)
 	}
 	s.mollie.set("tr_1", "paid", false)
@@ -162,11 +162,11 @@ func TestTD01M7MF8XB2AC10AHintWhoseFetchFailsKeepsNothingAndIsRetryable(t *testi
 func TestTD01M7MF8XB2AC11ABurstOfHintNoticesOverTheConnectionRateIsRefusedBeforeAnyFetch(t *testing.T) {
 	s := newTriggerSite(t)
 	s.mollie.set("tr_1", "paid", false)
-	for range door.HintLimit.Count {
+	for range door.HintPerMinute {
 		s.notice("tr_1")
 	}
 	over := s.notice("tr_1")
-	if over.status != http.StatusTooManyRequests || s.mollie.reads != door.HintLimit.Count {
+	if over.status != http.StatusTooManyRequests || s.mollie.reads != door.HintPerMinute {
 		t.Fatalf("a notice over the rate gave %d after %d reads, want 429 before any read", over.status, s.mollie.reads)
 	}
 }
@@ -201,7 +201,7 @@ func TestTD01M7MF8XB2AC13AResendAfterTheKeyFormatChangeStartsOneRunUnderTheNewKe
 	first := s.notice("tr_1")
 	again := s.notice("tr_1")
 	if first.status != http.StatusAccepted || first.header.Get(door.Replayed) != "" ||
-		again.header.Get(door.Replayed) != "true" || s.runCount() != 1 {
+		again.header.Get(door.Replayed) != trueText || s.runCount() != 1 {
 		t.Fatalf("a resend after the upgrade gave %d then %d with %d runs", first.status, again.status, s.runCount())
 	}
 	if held, found, _ := s.store.Repeat(mollieScope, "tr_1", s.clock.Now()); !found || held.RunID != old.RunID {
@@ -219,7 +219,7 @@ func TestTD01M7MG1TA2AC15WoocommerceSameSecondOrdersStartTwoRuns(t *testing.T) {
 		}
 	}
 	resend := s.order(second, "order.created")
-	if runs, _ := s.counts(); runs != 2 || resend.header.Get(door.Replayed) != "true" {
+	if runs, _ := s.counts(); runs != 2 || resend.header.Get(door.Replayed) != trueText {
 		t.Fatalf("two orders and a byte-identical resend started %d runs, want two", runs)
 	}
 }

@@ -11,7 +11,12 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entries"
 )
 
-const plantedKey = "live_planted-mollie-key-value"
+const (
+	plantedKey  = "live_planted-mollie-key-value"
+	statusField = "status"
+	paymentID   = "tr_1"
+	perHour     = "hour"
+)
 
 // stated is a Mollie that answers each read with a payment in one status, or fails every read naming a planted key.
 type stated struct {
@@ -27,12 +32,12 @@ func (s *stated) fetch(_ context.Context, route entries.Route, input any) (any, 
 	}
 	fields, _ := input.(map[string]any)
 	id, _ := fields["id"].(string)
-	return map[string]any{"id": id, "status": s.status, "amountRefunded": map[string]any{"value": "0.00"}}, nil
+	return map[string]any{"id": id, statusField: s.status, "amountRefunded": map[string]any{"value": "0.00"}}, nil
 }
 
 func statedDelivery(body string) door.Delivery {
 	delivery := mollieDelivery(body, formKind)
-	delivery.Route.Signing.State = []string{"status", "amountRefunded.value"}
+	delivery.Route.Signing.State = []string{statusField, "amountRefunded.value"}
 	return delivery
 }
 
@@ -55,11 +60,11 @@ func TestTD01M7MF8XB2AC9AHintNoticeIsKeyedOnTheFetchedStateOfItsItem(t *testing.
 		t.Fatalf("the run input is %s, want only the payment id", text)
 	}
 	plain := newDoor(t, false)
-	if got := confirmed(plain, statedDelivery("id=tr_1")); got.DeliveryID != "tr_1" {
+	if got := confirmed(plain, statedDelivery("id=tr_1")); got.DeliveryID != paymentID {
 		t.Errorf("a guard that reaches no sender keys the notice %q, want its id alone", got.DeliveryID)
 	}
 	unstated := mollieDelivery("id=tr_1", formKind)
-	if got := confirmed(d, unstated); got.DeliveryID != "tr_1" || mollie.reads != 2 {
+	if got := confirmed(d, unstated); got.DeliveryID != paymentID || mollie.reads != 2 {
 		t.Errorf("a hint route naming no state was keyed %q after %d reads", got.DeliveryID, mollie.reads)
 	}
 }
@@ -79,13 +84,13 @@ func TestTD01M7MF8XB2AC11UnverifiedNoticesOverTheConnectionLimitAreRefusedBefore
 	d := newDoor(t, false)
 	d.Fetch = mollie.fetch
 	limited := statedDelivery("id=tr_1")
-	limited.Route.RateLimit = &entries.RateLimit{Count: 2, Per: "hour"}
+	limited.Route.RateLimit = &entries.RateLimit{Count: 2, Per: perHour}
 	for range 2 {
-		if got := d.Confirm(context.Background(), limited, door.Received{DeliveryID: "tr_1"}); !got.Passed() {
+		if got := d.Confirm(context.Background(), limited, door.Received{DeliveryID: paymentID}); !got.Passed() {
 			t.Fatalf("a notice within the limit was refused: %+v", got)
 		}
 	}
-	over := d.Confirm(context.Background(), limited, door.Received{DeliveryID: "tr_1"})
+	over := d.Confirm(context.Background(), limited, door.Received{DeliveryID: paymentID})
 	if over.Status != http.StatusTooManyRequests || mollie.reads != 2 {
 		t.Fatalf("a notice over the limit gave %+v after %d reads, want 429 before any read", over, mollie.reads)
 	}

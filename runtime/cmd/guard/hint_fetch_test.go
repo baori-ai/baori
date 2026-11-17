@@ -8,6 +8,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entries"
 )
 
+const (
+	getPayment = "get-payment"
+	mollie     = "mollie"
+)
+
 // readsPayments is a live connector that answers every call with the tool it was asked to run.
 type readsPayments struct{}
 
@@ -20,13 +25,13 @@ func TestTD01M7MF8XB2AC9TheGuardReadsAHintItemOnlyWithTheRouteCompiledReadTool(t
 		t.Fatal("a guard on fakes reads hint items")
 	}
 	tools := &connections.Tools{Tools: map[string]connections.Tool{
-		"mollie/get-payment":   {Connection: "mollie", Access: "read", Name: "get-payment"},
-		"mollie/create-refund": {Connection: "mollie", Access: "write", Name: "create-refund"},
+		"mollie/get-payment":   {Connection: mollie, Access: "read", Name: getPayment},
+		"mollie/create-refund": {Connection: mollie, Access: "write", Name: "create-refund"},
 	}}
 	fetch := hintFetcher(readsPayments{}, tools)
-	route := entries.Route{Signing: &entries.Signing{Connection: "mollie", Fetch: "get-payment"}}
+	route := entries.Route{Signing: &entries.Signing{Connection: mollie, Fetch: getPayment}}
 	got, err := fetch(context.Background(), route, map[string]any{"id": "tr_1"})
-	if fields, _ := got.(map[string]any); err != nil || fields["tool"] != "get-payment" {
+	if fields, _ := got.(map[string]any); err != nil || fields["tool"] != getPayment {
 		t.Fatalf("the read gave %v and %v", got, err)
 	}
 	for _, name := range []string{"create-refund", "list-payments"} {
