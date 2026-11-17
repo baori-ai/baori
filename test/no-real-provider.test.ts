@@ -45,6 +45,7 @@ const connectorFolders = [
   'packages/connector-perspective',
   'packages/connector-jira',
   'packages/connector-linear',
+  'packages/connector-mailchimp',
   'packages/connector-microsoft-365',
   'packages/connector-confluence',
   'packages/connector-github',
