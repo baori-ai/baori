@@ -50,15 +50,16 @@ const calendars = new Map(
 
 const copy = (value) => JSON.parse(JSON.stringify(value))
 
-const sent = new Map()
+const outbox = new Map()
 let made = 0
 
 const own = (books, signedIn) => {
-  const person = String(Object(signedIn).person)
-  return books.get(person) ?? books.set(person, []).get(person)
+  const key = String(Object(signedIn).person)
+  if (!books.has(key)) books.set(key, [])
+  return books.get(key)
 }
 
-const notFound = () => {
+const missing = () => {
   throw new Error('404 ErrorItemNotFound: The specified object was not found in the store.')
 }
 
@@ -118,13 +119,13 @@ export default {
   }),
   'read-message': (given, signedIn) => {
     const input = given ?? {}
-    const found = own(mailboxes, signedIn).find(({ id }) => id === input.id) ?? notFound()
+    const found = own(mailboxes, signedIn).find(({ id }) => id === input.id) ?? missing()
     const message = copy(found)
     delete message.isRead
     return message
   },
   'send-message': (given, signedIn) => {
-    own(sent, signedIn).push(copy(given ?? {}))
+    own(outbox, signedIn).push(copy(given ?? {}))
     return {}
   },
   'list-events': (given, signedIn) => {
