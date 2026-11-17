@@ -67,6 +67,11 @@ func start(w http.ResponseWriter, r *http.Request, c call) {
 		return
 	}
 	text := `{"runId":` + strconv.Quote(runID) + `}`
+	if c.backend.Finish != nil {
+		if answer, err := json.Marshal(c.backend.Finish(r, runID)); err == nil {
+			text = string(answer)
+		}
+	}
 	write(w, c.req.ID, map[string]any{
 		"content": []map[string]string{{"type": "text", "text": text}},
 		"isError": false,

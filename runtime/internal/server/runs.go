@@ -34,7 +34,7 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) readRun(w http.ResponseWriter, r *http.Request) {
-	if !s.guardRun(w, r, r.PathValue("id")) {
+	if !s.guardRead(w, r, r.PathValue("id")) {
 		return
 	}
 	run, steps, err := s.options.Store.LoadRun(r.PathValue("id"))
