@@ -12,6 +12,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
+// PendingLease is how long a claim whose run has not started holds its key. A claim past it was left by a start that
+// crashed, so the next claim takes the key over instead of waiting out the window.
+const PendingLease = 30 * time.Second
+
 // RepeatWindow is how long a repeated call or delivery answers the run it first started, when its route states none.
 // It outlasts Stripe's retries, which stop after 3 days.
 const RepeatWindow = 72 * time.Hour
@@ -117,8 +121,9 @@ func (r *Repeats) lock(id string) func() {
 }
 
 // Once answers a repeat key with the run it started within its window, refuses it with ErrOtherBody when its body
-// differs and with ErrPending while another guard is starting it, and otherwise claims the key on the store, starts
-// the run and fills in its id. A start that fails lets the claim go, so a retry starts fresh.
+// differs and with ErrPending while another guard is starting it, and otherwise claims the key on the store for its
+// PendingLease, starts the run and keeps its id for the whole window. A start that fails lets the claim go, so a retry
+// starts fresh, and a claim left by a start that crashed is taken over once its lease has passed.
 func (r *Repeats) Once(key RepeatKey, start func() (string, error)) (Answer, error) {
 	unlock := r.lock(key.Scope + "\x00" + key.Key)
 	defer unlock()
@@ -126,7 +131,8 @@ func (r *Repeats) Once(key RepeatKey, start func() (string, error)) (Answer, err
 	if window <= 0 {
 		window = RepeatWindow
 	}
-	claim := store.Repeat{Scope: key.Scope, Key: key.Key, Digest: key.Digest, Expires: key.Now.Add(window)}
+	lease := key.Now.Add(min(window, PendingLease))
+	claim := store.Repeat{Scope: key.Scope, Key: key.Key, Digest: key.Digest, Expires: lease}
 	found, claimed, err := r.store.ClaimRepeat(claim, key.Now)
 	if err != nil {
 		return Answer{}, fmt.Errorf("%w: claiming the repeat key: %w", ErrStoreDown, err)
@@ -138,7 +144,7 @@ func (r *Repeats) Once(key RepeatKey, start func() (string, error)) (Answer, err
 	if err != nil {
 		return Answer{}, errors.Join(err, r.store.ForgetRepeat(key.Scope, key.Key))
 	}
-	claim.RunID = runID
+	claim.RunID, claim.Expires = runID, key.Now.Add(window)
 	if err := r.store.SaveRepeat(claim); err != nil {
 		return Answer{RunID: runID}, fmt.Errorf("remembering the repeat record of %s: %w", runID, err)
 	}
