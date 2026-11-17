@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { stateLines } from '../src/cli/connections/webhook-register.js'
 import { doctorWebhooks, guardWebhooks, webhookRows } from '../src/cli/doctor/doctor-webhooks.js'
 import { pasteLines, webhookPlans, type PastedPlan } from '../src/webhooks/registration.js'
-import { NOW, PUBLIC, project, standIn } from './webhook-support.js'
+import { NOW, PUBLIC, project, standIn } from './webhooks/support.js'
 
 const plan: PastedPlan = {
   connection: 'billing',

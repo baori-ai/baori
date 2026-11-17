@@ -5,7 +5,7 @@ import { connectCommand } from '../src/cli/connections/connect-command.js'
 import type { WebhookState } from '../src/cli/connections/webhook-register.js'
 import { webhookPlans } from '../src/webhooks/registration.js'
 import { keep } from './cli-support.js'
-import { ADDRESS, EVENTS, PUBLIC, SCOPE, project, seams, vendor } from './webhook-support.js'
+import { ADDRESS, EVENTS, PUBLIC, SCOPE, project, seams, vendor } from './webhooks/support.js'
 
 void test('AC-43, TD-01M7GM4D6T41KXPF1BPPAGWH0D: connect-registers-webhook-without-duplicate, and doctor shows it registered', async () => {
   const { root, drop } = project()

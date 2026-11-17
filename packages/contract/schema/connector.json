@@ -1431,7 +1431,7 @@
       "properties": {
         "method": {
           "type": "string",
-          "enum": ["GET", "POST", "PUT", "PATCH"]
+          "enum": ["GET", "POST", "PUT"]
         },
         "path": {
           "type": "string",

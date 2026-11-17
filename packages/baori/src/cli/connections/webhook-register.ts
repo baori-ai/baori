@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseEnv } from 'node:util'
 
+import { environmentWith } from '../../config.js'
 import { connectionsFile } from '../build/config-files.js'
 import type { Io } from '../io.js'
 import {
@@ -38,9 +39,9 @@ const envFile = '.env'
 
 function projectEnvironment(root: string): NodeJS.ProcessEnv {
   try {
-    return { ...parseEnv(readFileSync(join(root, envFile), 'utf8')), ...process.env }
+    return { ...parseEnv(readFileSync(join(root, envFile), 'utf8')), ...environmentWith({}) }
   } catch {
-    return { ...process.env }
+    return environmentWith({})
   }
 }
 

@@ -23,7 +23,7 @@ void test(
 void test(
   'AC-42: a secret the vendor issues on registration is kept and the old value moves to _PREVIOUS',
   goProof(
-    guard('TestAC42AVendorThatIssuesANewSecretOnRegistrationMovesTheOldValueToPrevious'),
+    registration('TestAC42AVendorThatIssuesANewSecretOnRegistrationMovesTheOldValueToPrevious'),
     registration('TestAC42KeepWritesANewEnvFileAndLeavesAnEqualValueAlone'),
     registration('TestAC42KeepMovesTheOldValueAndDropsAStaleEndDate'),
   ),
@@ -32,7 +32,7 @@ void test(
 void test(
   'AC-43, TD-01M7GM4D6T41KXPF1BPPAGWH0D: connect-registers-webhook-without-duplicate, on the fixture vendor behind the fence',
   goProof(
-    guard('TestAC43TD01M7GM4DConnectRegistersWebhookWithoutDuplicate'),
+    registration('TestAC43TD01M7GM4DConnectRegistersWebhookWithoutDuplicate'),
     registration('TestAC43AJSONRecipeCreatesWithNestedFieldsAndReadsTheIssuedSecret'),
   ),
 )
@@ -40,7 +40,7 @@ void test(
 void test(
   'AC-44: a registration missing an event or at an old address is drift, and a refusal names the missing scope',
   goProof(
-    guard('TestAC44DoctorReportsDriftAndARefusalNamesTheMissingScope'),
+    registration('TestAC44DoctorReportsDriftAndARefusalNamesTheMissingScope'),
     registration('TestAC44AJSONRecipeUpdatesTheRegistrationFoundByAddressByItsNumericID'),
     registration('TestAC44AFormRecipeReportsEveryDriftAndEveryFailure'),
   ),
@@ -49,9 +49,10 @@ void test(
 void test(
   'AC-45: a failed or refused registration saves nothing and is reported',
   goProof(
-    guard('TestAC45AFailedOrRefusedRegistrationSavesNothing'),
-    guard('TestAC45TheWebhooksVerbRefusesWhatItCannotRegister'),
-    guard('TestAC45AnIssuedSecretThatCannotBeKeptAndAPersonConnectionRegisterNothing'),
+    registration('TestAC45AFailedOrRefusedRegistrationSavesNothing'),
+    registration('TestAC45TheWebhooksVerbRefusesWhatItCannotRegister'),
+    guard('TestAC45TheGuardRunsTheWebhooksCommandAndRefusesItWithNoVerb'),
+    registration('TestAC45AnIssuedSecretThatCannotBeKeptAndAPersonConnectionRegisterNothing'),
     registration('TestAC45EveryFailingCallIsReportedAndNothingIsRegistered'),
     registration('TestAC45ARecipeMissingAFieldIsRefusedByTheChecker'),
   ),

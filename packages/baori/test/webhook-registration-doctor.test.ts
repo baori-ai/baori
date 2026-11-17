@@ -9,7 +9,7 @@ import { guardWebhooks } from '../src/cli/doctor/doctor-webhooks.js'
 import { doctorFlagsOf } from '../src/cli/parse-flags.js'
 import { webhookPlans } from '../src/webhooks/registration.js'
 import { keep } from './cli-support.js'
-import { NOW, PUBLIC, doctor, project, standIn } from './webhook-support.js'
+import { NOW, PUBLIC, doctor, project, standIn } from './webhooks/support.js'
 
 void test('AC-41: doctor warns while a previous signing secret is set, louder with no end date', async () => {
   const env = [

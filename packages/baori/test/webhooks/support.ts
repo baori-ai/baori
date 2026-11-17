@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import type { ConnectSeams } from '../src/cli/connections/connect-command.js'
-import type { WebhookGuard, WebhookState } from '../src/cli/connections/webhook-register.js'
-import { doctorCommand } from '../src/cli/doctor/doctor-command.js'
-import { doctorFlagsOf } from '../src/cli/parse-flags.js'
-import { keep } from './cli-support.js'
+import type { ConnectSeams } from '../../src/cli/connections/connect-command.js'
+import type { WebhookGuard, WebhookState } from '../../src/cli/connections/webhook-register.js'
+import { doctorCommand } from '../../src/cli/doctor/doctor-command.js'
+import { doctorFlagsOf } from '../../src/cli/parse-flags.js'
+import { keep } from '../cli-support.js'
 
-const packages = fileURLToPath(new URL('../../', import.meta.url))
+const packages = fileURLToPath(new URL('../../../', import.meta.url))
 export const PUBLIC = 'https://guard.example.com'
 export const ADDRESS = `${PUBLIC}/webhooks/billing`
 export const EVENTS = ['charge.refunded', 'invoice.paid']
