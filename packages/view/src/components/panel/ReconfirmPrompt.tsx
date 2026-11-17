@@ -1,8 +1,7 @@
-import { useEffect, useId, useRef, useState, type ReactElement, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 
 import {
   askedPhase,
-  offersSignIn,
   RECONFIRM_WORDS,
   returnedFrom,
   signInAddress,
@@ -10,7 +9,7 @@ import {
   type Phase,
   type Returned,
 } from '../../state/reconfirm/reconfirm.js'
-import { CardRefusal } from './card/CardRefusal.js'
+import { PromptButtons } from './PromptButtons.js'
 
 export interface ReconfirmPromptProps {
   /** Where to sign in again, once the guard refused a high-risk answer for want of a fresh sign-in. */
@@ -24,7 +23,9 @@ const ANNOUNCED: ReadonlySet<Phase> = new Set(['asked', 'expired', 'failed'])
 
 /** How a fresh sign-in the address names ended, read once, and the address made clean of it. */
 const useReturned = (): Returned | undefined => {
-  const [returned] = useState(() => returnedFrom(globalThis.location.search))
+  const [returned] = useState(() =>
+    returnedFrom((globalThis.location as Location | undefined)?.search ?? ''),
+  )
   useEffect(() => {
     if (returned === undefined) return
     const { pathname, search, hash } = globalThis.location
@@ -47,27 +48,6 @@ const usePhase = (
   const shown = signIn === undefined ? returned : askedPhase(returned)
   return [chosen ?? shown, setChosen]
 }
-
-interface ButtonsProps {
-  readonly phase: Phase
-  readonly onSignIn: () => void
-  readonly onCancel: () => void
-}
-
-const PromptButtons = ({ phase, onSignIn, onCancel }: ButtonsProps): ReactElement => (
-  <div className="card-buttons">
-    {offersSignIn(phase) ? (
-      <button type="button" className="fresh" onClick={onSignIn}>
-        Sign in again
-      </button>
-    ) : null}
-    {phase === 'asked' || phase === 'expired' ? (
-      <button type="button" className="fresh" onClick={onCancel}>
-        Not now
-      </button>
-    ) : null}
-  </div>
-)
 
 /** The re-confirmation of a high-risk answer: asks for a fresh sign-in, waits for it, and says how it ended. */
 export const ReconfirmPrompt = ({
@@ -104,33 +84,3 @@ export const ReconfirmPrompt = ({
     </section>
   )
 }
-
-export interface CardSaidProps {
-  readonly refused: string | undefined
-  readonly signIn: string | undefined
-  readonly runId: string | undefined
-  readonly card: RefObject<HTMLElement | null>
-  readonly onFreshRead: () => void
-}
-
-/** What a card says after its answer: the prompt for a fresh sign-in, or the guard's other refusal. */
-export const CardSaid = ({
-  refused,
-  signIn,
-  runId,
-  card,
-  onFreshRead,
-}: CardSaidProps): ReactElement => (
-  <>
-    <ReconfirmPrompt
-      signIn={signIn}
-      runId={runId}
-      onBack={() => {
-        card.current?.querySelector<HTMLElement>('.card-title')?.focus()
-      }}
-    />
-    {refused === undefined || signIn !== undefined ? null : (
-      <CardRefusal refused={refused} onFreshRead={onFreshRead} />
-    )}
-  </>
-)
