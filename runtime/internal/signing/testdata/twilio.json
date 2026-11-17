@@ -1,0 +1,15 @@
+{
+  "scheme": "twilio",
+  "source": "https://www.twilio.com/docs/usage/security#explore-the-algorithm-yourself",
+  "signingValue": "12345",
+  "url": "https://example.com/myapp.php?foo=1&bar=2",
+  "body": "Digits=1234&To=%2B18005551212&From=%2B14158675310&Caller=%2B14158675310&CallSid=CA1234567890ABCDE",
+  "headers": {
+    "X-Twilio-Signature": "L/OH5YylLD5NRKLltdqwSvS0BnU="
+  },
+  "json": {
+    "source": "https://www.twilio.com/docs/usage/security#validating-requests-are-coming-from-twilio",
+    "url": "https://example.com/myapp?bodySHA256=5ccde7145dfb8f56479710896586cb9d5911809d83afbe34627818790db0aec9",
+    "body": "{\"CallSid\":\"CA1234567890ABCDE\",\"Caller\":\"+12349013030\"}"
+  }
+}
