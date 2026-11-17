@@ -134,7 +134,7 @@ func (s *signedSite) noRuns() {
 	}
 }
 
-func TestAC19UserTokenWrongSignatureAudienceExpiryRefusedAtTheEntry(t *testing.T) {
+func TestTD01M6TWBPZVAc19UserTokenWrongSignatureAudienceExpiryRefusedAtTheEntry(t *testing.T) {
 	s := newSignedSite(t)
 	other := newSignedSite(t)
 	refused := map[string]string{
@@ -169,7 +169,7 @@ func TestAC21AnIssuerForOneEntryIsRefusedAtAnotherAndFailedSignInsAreLimited(t *
 	s.noRuns()
 }
 
-func TestAC23InputFieldCannotNameActor(t *testing.T) {
+func TestTD01M6TWBPZVAc23InputFieldCannotNameActor(t *testing.T) {
 	s := newSignedSite(t)
 	input := `{"id":"1","subject":"s","body":"b","orderId":"1042","customerId":"c",` +
 		`"actor":{"kind":"api-key","name":"ops"}}`

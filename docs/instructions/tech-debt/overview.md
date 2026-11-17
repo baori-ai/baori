@@ -1,4 +1,8 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7N8XZJH220EAZKD7GYQBFWD](TD-01M7N8XZJH220EAZKD7GYQBFWD.md) (follow-up, low): Opaque access tokens checked by introspection
+- [TD-01M7N8XZ0W7D28TME38578T4NC](TD-01M7N8XZ0W7D28TME38578T4NC.md) (follow-up, low): Dynamic client registration for MCP clients
+- [TD-01M7N8XYF584XAMGHE1VCB792F](TD-01M7N8XYF584XAMGHE1VCB792F.md) (follow-up, low): An authorization server in the guard
+- [TD-01M7N8XXXC5G9ZF67DY79VWQGW](TD-01M7N8XXXC5G9ZF67DY79VWQGW.md) (follow-up, low): SAML sign-in for the console and the user kind
 - [TD-01M7M5YJGC5KAMP4FJ44KYC6QB](TD-01M7M5YJGC5KAMP4FJ44KYC6QB.md) (follow-up, low): No real published outside package is listed yet; the publishing rail is proven only on a fixture
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0T](TD-01M7HQ1A2B3C4D5E6F7G8H9J0T.md) (debt, low): The connectors page still lists live HTTP calls and per-person sign-in as not in this change
 - [TD-01M7GM4D6T41KXPF1BPPAGWH0D](TD-01M7GM4D6T41KXPF1BPPAGWH0D.md) (follow-up, medium): Registering a webhook and its events with the vendor is a manual step
@@ -51,7 +55,6 @@
 - [TD-01M6X5XEZYAD08VERY0FTEV4XQ](TD-01M6X5XEZYAD08VERY0FTEV4XQ.md) (follow-up, low): The journey drawing's start says A ticket arrives for every agent
 - [TD-01M6TWBSY4YGEJG4XGJFJ6G73G](TD-01M6TWBSY4YGEJG4XGJFJ6G73G.md) (follow-up, low): Schedule catch-up for times missed while the guard was down
 - [TD-01M6TWBQJR2E8PGXCV2PM511YJ](TD-01M6TWBQJR2E8PGXCV2PM511YJ.md) (follow-up, low): Chat and intent routing as a way in
-- [TD-01M6TWBPZVVWACE7A3FR5DWQ1W](TD-01M6TWBPZVVWACE7A3FR5DWQ1W.md) (follow-up, medium): The user and client (OAuth) auth kinds
 - [TD-01M6T8ZZZAHQWCBKE4RA3MHC8K](TD-01M6T8ZZZAHQWCBKE4RA3MHC8K.md) (debt, low): Two root AC-3 golden tests skip since a later commit changed the contract examples
 - [TD-01M6T7668HF86BTY26DY0DJCHT](TD-01M6T7668HF86BTY26DY0DJCHT.md) (debt, low): With the panel closed a long flow is a thin band with text near 8px at 1920
 - [TD-01M6SJG2BWZ9C6Q4KECZD6VHH1](TD-01M6SJG2BWZ9C6Q4KECZD6VHH1.md) (gap, low): Runs are lost when baori dev itself restarts
@@ -109,13 +112,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 106 open, 96 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 109 open, 97 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 18   |
-| low      | 88   |
+| medium   | 17   |
+| low      | 92   |
 
 ## Re-rated as features
 
@@ -125,4 +128,3 @@ These stay open as follow-up (feature): each is a feature still to build, not ha
 - [TD-01M7ASCM0G8X5QEZ36QZH3K6X2](TD-01M7ASCM0G8X5QEZ36QZH3K6X2.md) follow-up (feature), medium: Notion reads only a page's first hundred blocks, with no child blocks
 - [TD-01M77BT3GQEHGDQKMHFVDBCZNC](TD-01M77BT3GQEHGDQKMHFVDBCZNC.md) follow-up (feature), medium: High-risk approvals need identity re-confirmation after sign-in
 - [TD-01M75WA7RBS44WP8S8SNSXDWXY](TD-01M75WA7RBS44WP8S8SNSXDWXY.md) follow-up (feature), medium: Returning a run's output on the way in
-- [TD-01M6TWBPZVVWACE7A3FR5DWQ1W](TD-01M6TWBPZVVWACE7A3FR5DWQ1W.md) follow-up (feature), medium: The user and client (OAuth) auth kinds
