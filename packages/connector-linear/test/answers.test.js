@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
 
 import { connector } from '../index.js'
 
-const own = async (name) => readFile(resolve(import.meta.dirname, '..', name), 'utf8')
-const [pin, fake, readme] = await Promise.all(
-  ['pinned.json', 'answers.json', 'README.md'].map(own),
-).then(([a, b, c]) => [JSON.parse(a), JSON.parse(b), c])
+const [pin, fake, readme] = ['pinned.json', 'answers.json', 'README.md']
+  .map((name) => readFileSync(resolve(import.meta.dirname, '..', name), 'utf8'))
+  .map((text, at) => (at < 2 ? JSON.parse(text) : text))
 const classes = connector.mcp.tools
 
 void test('AC-40: each pinned Linear tool has one authored answer, and each of its fields a data class', () => {
