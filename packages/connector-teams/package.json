@@ -86,6 +86,9 @@
           "id": "internal",
           "text": "personal",
           "type": "internal"
+        },
+        "addresses": {
+          "conversationId": "to"
         }
       }
     }

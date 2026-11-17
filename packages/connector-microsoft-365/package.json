@@ -145,6 +145,13 @@
           "message": "personal",
           "subject": "personal",
           "toRecipients": "personal"
+        },
+        "addresses": {
+          "message.toRecipients.emailAddress.address": "to",
+          "message.ccRecipients.emailAddress.address": "cc"
+        },
+        "sender": {
+          "signedIn": true
         }
       },
       "list-events": {
@@ -203,6 +210,12 @@
           "transactionId": "internal",
           "type": "internal",
           "webLink": "personal"
+        },
+        "addresses": {
+          "attendees.emailAddress.address": "invitees"
+        },
+        "sender": {
+          "signedIn": true
         }
       }
     }

@@ -209,6 +209,12 @@
           "to": "personal",
           "type": "public",
           "wa_id": "personal"
+        },
+        "addresses": {
+          "to": "to"
+        },
+        "sender": {
+          "field": "phone_number_id"
         }
       },
       "send-template": {
@@ -239,6 +245,12 @@
           "to": "personal",
           "type": "public",
           "wa_id": "personal"
+        },
+        "addresses": {
+          "to": "to"
+        },
+        "sender": {
+          "field": "phone_number_id"
         }
       },
       "mark-read": {
