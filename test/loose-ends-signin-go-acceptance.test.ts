@@ -110,6 +110,11 @@ void test(
 )
 
 void test(
+  'AC-28: an unmapped console session lists no approvals, outbox or runs and is told why; a mapped one sees them',
+  goProof(server('TestAC28AnUnmappedConsoleSessionListsNothingAndIsToldPlainly')),
+)
+
+void test(
   'AC-29, TD-01M77BT3GQEHGDQKMHFVDBCZNC: high-risk-approval-without-reconfirmation-refused, at, before and after 5 minutes',
   goProof(
     answering('TestTD01M77BT3GQAc29TheWindowHoldsAtItsLimitAndRefusesOneSecondPast'),

@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/callers"
@@ -77,8 +78,18 @@ func (s *Server) signedInOr(r *http.Request, verdict door.Verdict) door.Verdict 
 	if r.Method != http.MethodGet && !s.options.Console.SameSite(r) {
 		return door.Verdict{Status: http.StatusForbidden, Sentence: CrossSite}
 	}
+	if r.Method == http.MethodGet && slices.Contains(listings, r.URL.Path) && !s.mapped(&person) {
+		return door.Verdict{Status: http.StatusForbidden, Sentence: NotMapped}
+	}
 	return door.Verdict{Actor: person.Actor(), Person: &person}
 }
+
+// NotMapped tells a signed-in person approvers.json does not map why the console lists nothing for them.
+const NotMapped = "You are signed in, but approvers.json names no approver with your issuer and subject, " +
+	"so the console shows you no approvals, messages or runs. Ask the owner to add you to approvers.json."
+
+// listings are the console's lists of approvals, outbox messages and runs, shown only to a mapped approver.
+var listings = []string{"/api/approvals", "/api/outbox", "/api/runs", "/api/parked"}
 
 // mapped says whether a signed-in person is an approver approvers.json names by issuer and subject.
 func (s *Server) mapped(person *callers.Person) bool {

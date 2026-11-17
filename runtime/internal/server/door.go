@@ -283,11 +283,11 @@ func (s *Server) locked(next http.Handler) http.Handler {
 	})
 }
 
-// mayAgent says whether the caller may see and answer the runs of an agent: every one with full rights or as a
-// signed-in approver, otherwise those it may start through one of the agent's http or mcp routes.
+// mayAgent says whether the caller may see and answer the runs of an agent: every one with full rights or as a mapped
+// signed-in approver, none as an unmapped one, otherwise those it may start through one of the agent's routes.
 func (s *Server) mayAgent(who caller, agent string) bool {
-	if who.full() || s.mapped(who.verdict.Person) {
-		return true
+	if who.full() || who.verdict.Person != nil {
+		return who.full() || s.mapped(who.verdict.Person)
 	}
 	return slices.ContainsFunc(s.options.Entries.Table().Callable(agent), who.verdict.MayRun)
 }
