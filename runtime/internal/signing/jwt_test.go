@@ -15,7 +15,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
-const jwtKid = "app-key"
+const (
+	jwtKid   = "app-key"
+	algField = "alg"
+	kidField = "kid"
+)
 
 func ecKey(t *testing.T) *ecdsa.PrivateKey {
 	t.Helper()
@@ -54,7 +58,7 @@ func headed(token string, head map[string]any) string {
 func TestAC19BothAllowedAlgorithmsVerifyUnderTheirOwnKeyAndAWrongSignatureIsRefused(t *testing.T) {
 	rsaKey, ec := teamsKey(t), ecKey(t)
 	claims := map[string]any{"iss": "https://id.example", "sub": "p-1"}
-	for name, signer := range map[string]crypto.Signer{"RS256": rsaKey, "ES256": ec} {
+	for name, signer := range map[string]crypto.Signer{signing.AlgRS256: rsaKey, signing.AlgES256: ec} {
 		token := minted(t, signer, claims)
 		payload, _, err := signing.VerifyJWT(token, lookupOf(signer.Public()))
 		if err != nil || !strings.Contains(string(payload), "p-1") {
@@ -69,7 +73,7 @@ func TestAC19BothAllowedAlgorithmsVerifyUnderTheirOwnKeyAndAWrongSignatureIsRefu
 	if _, _, err := signing.VerifyJWT(forged, lookupOf(ec.Public())); !errors.Is(err, signing.ErrRefused) {
 		t.Errorf("a wrong signature: got %v, want refused", err)
 	}
-	crossed := headed(minted(t, ec, claims), map[string]any{"alg": "RS256", "kid": jwtKid})
+	crossed := headed(minted(t, ec, claims), map[string]any{algField: "RS256", kidField: jwtKid})
 	if _, _, err := signing.VerifyJWT(crossed, lookupOf(ec.Public())); err == nil {
 		t.Error("an ES256 key took a token naming RS256")
 	}
@@ -79,14 +83,14 @@ func TestAC20TokensNamingTheirOwnKeyOrAForbiddenAlgorithmAreRefused(t *testing.T
 	key := ecKey(t)
 	good := minted(t, key, map[string]any{"sub": "p-1"})
 	heads := map[string]map[string]any{
-		"jku":          {"alg": "ES256", "kid": jwtKid, "jku": "https://evil.example/keys"},
-		"x5u":          {"alg": "ES256", "kid": jwtKid, "x5u": "https://evil.example/cert"},
-		"embedded jwk": {"alg": "ES256", "kid": jwtKid, "jwk": map[string]string{"kty": "EC"}},
-		"x5c":          {"alg": "ES256", "kid": jwtKid, "x5c": []string{"MIIB"}},
-		"crit":         {"alg": "ES256", "kid": jwtKid, "crit": []string{"exp"}},
-		"alg none":     {"alg": "none", "kid": jwtKid},
-		"HS256":        {"alg": "HS256", "kid": jwtKid},
-		"no alg":       {"kid": jwtKid},
+		"jku":          {algField: signing.AlgES256, kidField: jwtKid, "jku": "https://evil.example/keys"},
+		"x5u":          {algField: signing.AlgES256, kidField: jwtKid, "x5u": "https://evil.example/cert"},
+		"embedded jwk": {algField: signing.AlgES256, kidField: jwtKid, "jwk": map[string]string{"kty": "EC"}},
+		"x5c":          {algField: signing.AlgES256, kidField: jwtKid, "x5c": []string{"MIIB"}},
+		"crit":         {algField: signing.AlgES256, kidField: jwtKid, "crit": []string{"exp"}},
+		"alg none":     {algField: "none", kidField: jwtKid},
+		"HS256 named":  {algField: "HS256", kidField: jwtKid},
+		"no alg":       {kidField: jwtKid},
 	}
 	for name, head := range heads {
 		if _, _, err := signing.VerifyJWT(headed(good, head), lookupOf(key.Public())); !errors.Is(err, signing.ErrRefused) {

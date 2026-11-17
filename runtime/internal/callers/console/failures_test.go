@@ -20,7 +20,7 @@ func TestAC26ASignInThatCannotMakeARandomValueOrReachTheIssuerIsRefused(t *testi
 	h := newHarness(t)
 	h.service.options.Random = io.LimitReader(rand.Reader, 0)
 	answer := httptest.NewRecorder()
-	h.service.Handler().ServeHTTP(answer, httptest.NewRequest(http.MethodGet, public+StartPath, nil))
+	h.service.Handler().ServeHTTP(answer, get(public+StartPath, nil))
 	if answer.Code != http.StatusUnauthorized {
 		t.Errorf("no random source: got %d", answer.Code)
 	}
@@ -49,7 +49,7 @@ func TestAC26ASessionAndAStartedSignInLapseAndAreDropped(t *testing.T) {
 	query, cookie := h.started(t, StartPath)
 	session := sessionOf(h.back(query.Get("state"), cookie))
 	stale, _ := h.started(t, StartPath)
-	request := httptest.NewRequest(http.MethodGet, public+"/api/approvals", nil)
+	request := get(public+"/api/approvals", nil)
 	if _, found := h.service.Session(request); found {
 		t.Error("no cookie named a person")
 	}

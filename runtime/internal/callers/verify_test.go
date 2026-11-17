@@ -21,7 +21,18 @@ const (
 	kid       = "app-1"
 )
 
-var at = time.Unix(1_800_000_000, 0)
+const (
+	consoleClient = "console-client"
+	personClaim   = "sub"
+	kindClient    = "client"
+	kindUser      = "user"
+	supportEntry  = "support"
+	partnerURL    = "https://partner.example"
+	saraName      = "shop#00u-sara"
+	nonceOne      = "n-1"
+)
+
+var at = time.Unix(1_800_000_000, 0) //nolint:gochecknoglobals // one fixed instant every case reads
 
 type fixture struct {
 	key      *ecdsa.PrivateKey
@@ -43,10 +54,10 @@ func newFixture(t *testing.T) fixture {
 	return fixture{key: key, verifier: &callers.Verifier{
 		Issuers: []callers.Issuer{
 			{
-				Name: "shop", URL: appIssuer, Audience: appAud, Person: "sub", Kinds: []string{"user", "client"},
-				Entries: []string{"support"},
+				Name: "shop", URL: appIssuer, Audience: appAud, Person: personClaim, Kinds: []string{kindUser, kindClient},
+				Entries: []string{supportEntry},
 			},
-			{Name: "partner", URL: "https://partner.example", Audience: appAud, Person: "sub", Kinds: []string{"user"}},
+			{Name: "partner", URL: partnerURL, Audience: appAud, Person: personClaim, Kinds: []string{kindUser}},
 		},
 		Keys:     func(string) signing.KeyLookup { return lookup },
 		Resource: resource,
@@ -70,7 +81,7 @@ func (f fixture) token(t *testing.T, change func(map[string]any)) string {
 }
 
 func (f fixture) user(token string, now time.Time) (callers.Person, error) {
-	return f.verifier.Verify(callers.Presented{Token: token, Kind: "user", Entry: "support", Now: now})
+	return f.verifier.Verify(callers.Presented{Token: token, Kind: kindUser, Entry: supportEntry, Now: now})
 }
 
 func TestAC19UserTokenWrongSignatureAudienceExpiryRefused(t *testing.T) {
@@ -79,7 +90,7 @@ func TestAC19UserTokenWrongSignatureAudienceExpiryRefused(t *testing.T) {
 	refused := map[string]string{
 		"wrong signature": other.token(t, nil),
 		"wrong audience":  f.token(t, func(c map[string]any) { c["aud"] = "another-app" }),
-		"wrong issuer":    f.token(t, func(c map[string]any) { c["iss"] = "https://partner.example" }),
+		"wrong issuer":    f.token(t, func(c map[string]any) { c["iss"] = partnerURL }),
 		"no person":       f.token(t, func(c map[string]any) { delete(c, "sub") }),
 		"no expiry":       f.token(t, func(c map[string]any) { delete(c, "exp") }),
 		"unlisted issuer": f.token(t, func(c map[string]any) { c["iss"] = "https://elsewhere.example" }),
@@ -116,11 +127,11 @@ func TestAC23AVerifiedPersonIsIssuerAndSubjectNeverTheEmail(t *testing.T) {
 		t.Fatal(err)
 	}
 	actor := person.Actor()
-	want := events.Actor{Kind: events.ActorUser, Name: "shop#00u-sara"}
+	want := events.Actor{Kind: events.ActorUser, Name: saraName}
 	if actor != want || !person.AuthTime.Equal(at.Add(-time.Minute)) || strings.Contains(actor.Name, "@") {
 		t.Errorf("got %+v at %v, want %+v with its auth time", actor, person.AuthTime, want)
 	}
-	if actor.Subject() != "user:shop#00u-sara" || actor.Person() != "shop#00u-sara" {
+	if actor.Subject() != "user:shop#00u-sara" || actor.Person() != saraName {
 		t.Errorf("subject %q person %q", actor.Subject(), actor.Person())
 	}
 }
@@ -128,10 +139,11 @@ func TestAC23AVerifiedPersonIsIssuerAndSubjectNeverTheEmail(t *testing.T) {
 func TestAC21AnIssuerListedForOneEntryIsRefusedAtAnother(t *testing.T) {
 	f := newFixture(t)
 	token := f.token(t, nil)
-	if _, err := f.verifier.Verify(callers.Presented{Token: token, Kind: "user", Entry: "billing", Now: at}); err == nil {
+	billing := callers.Presented{Token: token, Kind: kindUser, Entry: "billing", Now: at}
+	if _, err := f.verifier.Verify(billing); err == nil {
 		t.Error("an issuer listed for support was taken at billing")
 	}
-	partner := f.token(t, func(c map[string]any) { c["iss"] = "https://partner.example" })
+	partner := f.token(t, func(c map[string]any) { c["iss"] = partnerURL })
 	if _, err := f.user(partner, at); err == nil {
 		t.Error("an issuer listing no entry was taken")
 	}
@@ -146,7 +158,7 @@ func TestAC24ClientTokenWrongAudienceRefused(t *testing.T) {
 				change(c)
 			}
 		})
-		return f.verifier.Verify(callers.Presented{Token: token, Kind: "client", Entry: "support", Now: at})
+		return f.verifier.Verify(callers.Presented{Token: token, Kind: kindClient, Entry: supportEntry, Now: at})
 	}
 	refused := map[string]func(map[string]any){
 		"another resource": func(c map[string]any) { c["aud"] = appAud },
@@ -160,7 +172,7 @@ func TestAC24ClientTokenWrongAudienceRefused(t *testing.T) {
 		}
 	}
 	person, err := client(nil)
-	if err != nil || person.Actor() != (events.Actor{Kind: "client", Name: "shop#00u-sara", Client: "desk-app"}) {
+	if err != nil || person.Actor() != (events.Actor{Kind: kindClient, Name: saraName, Client: "desk-app"}) {
 		t.Fatalf("got %+v %v", person, err)
 	}
 	azp, err := client(func(c map[string]any) { delete(c, "client_id"); c["azp"] = "via-azp" })
@@ -187,9 +199,9 @@ func TestAC24TheResourceMetadataNamesTheClientIssuersAndARefusalPointsAtIt(t *te
 
 func TestAC26TheConsoleIDTokenNeedsTheNonceAndTheClientAsAudience(t *testing.T) {
 	f := newFixture(t)
-	console := callers.Console{Issuer: f.verifier.Issuers[0], ClientID: "console-client"}
-	token := f.token(t, func(c map[string]any) { c["aud"], c["nonce"] = "console-client", "n-1" })
-	if _, err := f.verifier.VerifyID(token, console, callers.IDCheck{Nonce: "n-1", Now: at}); err != nil {
+	console := callers.Console{Issuer: f.verifier.Issuers[0], ClientID: consoleClient}
+	token := f.token(t, func(c map[string]any) { c["aud"], c["nonce"] = consoleClient, nonceOne })
+	if _, err := f.verifier.VerifyID(token, console, callers.IDCheck{Nonce: nonceOne, Now: at}); err != nil {
 		t.Fatalf("a good ID token: %v", err)
 	}
 	for name, nonce := range map[string]string{"another nonce": "n-2", "no nonce": ""} {
@@ -198,7 +210,7 @@ func TestAC26TheConsoleIDTokenNeedsTheNonceAndTheClientAsAudience(t *testing.T) 
 		}
 	}
 	none := &callers.Verifier{Issuers: f.verifier.Issuers}
-	if _, err := none.VerifyID(token, console, callers.IDCheck{Nonce: "n-1", Now: at}); err == nil {
+	if _, err := none.VerifyID(token, console, callers.IDCheck{Nonce: nonceOne, Now: at}); err == nil {
 		t.Error("a verifier with no keys took a token")
 	}
 }

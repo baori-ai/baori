@@ -133,11 +133,19 @@ func (v *Verifier) check(token string, issuer Issuer, want check) (Person, error
 	if said.AuthTime > 0 {
 		person.AuthTime = time.Unix(said.AuthTime, 0)
 	}
-	if said.Issuer != issuer.URL || !slices.Contains(said.Audience, want.audience) || !said.Within(want.now) ||
-		subject == "" || want.nonce != "" && said.Nonce != want.nonce || want.kind == KindClient && person.Client == "" {
+	if !said.holds(issuer, want) || !person.named() {
 		return Person{}, ErrRefused
 	}
 	return person, nil
+}
+
+func (c claims) holds(issuer Issuer, want check) bool {
+	nonce := want.nonce == "" || c.Nonce == want.nonce
+	return c.Issuer == issuer.URL && slices.Contains(c.Audience, want.audience) && c.Within(want.now) && nonce
+}
+
+func (p Person) named() bool {
+	return p.Subject != "" && (p.Kind != KindClient || p.Client != "")
 }
 
 func clientOf(said claims, kind string) string {

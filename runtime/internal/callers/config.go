@@ -89,7 +89,7 @@ type Config struct {
 
 // Load reads the sign-in config at a path and its env values. A missing file trusts no issuer.
 func Load(path string, env func(string) string) (Config, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // the compiled config the guard was pointed at
 	if errors.Is(err, os.ErrNotExist) || path == "" {
 		return Config{}, nil
 	}

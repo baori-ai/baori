@@ -140,7 +140,7 @@ func (s *Service) start(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) cookie(name, value string, same http.SameSite, life time.Duration) *http.Cookie {
-	return &http.Cookie{
+	return &http.Cookie{ //nolint:gosec // always HttpOnly and Secure, Lax only for the state
 		Name: name, Value: value, Path: "/", HttpOnly: true, Secure: true, SameSite: same,
 		MaxAge: int(life / time.Second),
 	}

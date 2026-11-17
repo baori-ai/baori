@@ -8,6 +8,7 @@ import (
 	"io"
 	"math/big"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -40,41 +41,47 @@ func setOf(key *rsa.PrivateKey, kid string) string {
 	return fmt.Sprintf(`{"keys":[{"kty":"RSA","kid":"%s","n":"%s","e":"%s"}]}`, kid, n, e)
 }
 
+// fetchedAfter asks for a kid and fails unless the answer and the count of fetches are the ones wanted.
+func fetchedAfter(t *testing.T, keys *signing.KeySet, source *issuerSet, kid string, want int) error {
+	t.Helper()
+	_, err := keys.Key(kid)
+	if source.fetches != want {
+		t.Fatalf("asking for %s: got %d fetches, want %d", kid, source.fetches, want)
+	}
+	return err
+}
+
+func cachedAndRefused(t *testing.T, keys *signing.KeySet, source *issuerSet) {
+	t.Helper()
+	for range 5 {
+		if err := fetchedAfter(t, keys, source, "k1", 1); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 3 {
+		if err := fetchedAfter(t, keys, source, "rotated", 1); !errors.Is(err, signing.ErrNoKey) {
+			t.Fatalf("an unknown kid within the minute: got %v", err)
+		}
+	}
+}
+
 func TestAC22CachedKeysAreNotFetchedAgainAndAnUnknownKidRefetchesOnceAMinute(t *testing.T) {
 	key := teamsKey(t)
 	synctest.Test(t, func(t *testing.T) {
 		source := &issuerSet{body: setOf(key, "k1")}
 		keys := signing.NewKeySet(source, issuerKeys, time.Now)
-		for range 5 {
-			if _, err := keys.Key("k1"); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if source.fetches != 1 {
-			t.Fatalf("got %d fetches for cached keys, want 1", source.fetches)
-		}
-		for range 3 {
-			if _, err := keys.Key("rotated"); !errors.Is(err, signing.ErrNoKey) {
-				t.Fatalf("an unknown kid: got %v", err)
-			}
-		}
-		if source.fetches != 1 {
-			t.Fatalf("got %d fetches, want no refetch within the minute of the last", source.fetches)
-		}
+		cachedAndRefused(t, keys, source)
 		time.Sleep(time.Minute - time.Second)
-		if _, err := keys.Key("rotated"); err == nil || source.fetches != 1 {
-			t.Fatalf("one second before the minute: %d fetches", source.fetches)
+		if err := fetchedAfter(t, keys, source, "rotated", 1); err == nil {
+			t.Fatal("one second before the minute, an unknown kid was found")
 		}
 		time.Sleep(time.Second)
 		source.body = setOf(key, "rotated")
-		if _, err := keys.Key("rotated"); err != nil || source.fetches != 2 {
-			t.Fatalf("at the minute: got %v after %d fetches, want the rotated key after one refetch", err,
-				source.fetches)
+		if err := fetchedAfter(t, keys, source, "rotated", 2); err != nil {
+			t.Fatalf("at the minute: got %v, want the rotated key after one refetch", err)
 		}
-		for _, asked := range source.asked {
-			if asked != issuerKeys {
-				t.Errorf("fetched %s, want only the configured address", asked)
-			}
+		if slices.ContainsFunc(source.asked, func(asked string) bool { return asked != issuerKeys }) {
+			t.Errorf("fetched %v, want only the configured address", source.asked)
 		}
 	})
 }

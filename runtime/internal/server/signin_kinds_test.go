@@ -27,6 +27,9 @@ const (
 	shopIssuer   = "https://login.shop.example"
 	shopAudience = "baori-shop"
 	guardAddress = "https://guard.shop.example"
+	subClaim     = "sub"
+	emailClaim   = "email"
+	typeField    = "type"
 )
 
 const signedInRoutes = `{"entries":1,"routes":[` +
@@ -55,7 +58,7 @@ func actorInput(t *testing.T, plans fs.FS) fstest.MapFS {
 	if err := json.Unmarshal(data, &plan); err != nil {
 		t.Fatal(err)
 	}
-	plan["input"].(map[string]any)["properties"].(map[string]any)["actor"] = map[string]any{"type": "object"}
+	plan["input"].(map[string]any)["properties"].(map[string]any)["actor"] = map[string]any{typeField: "object"}
 	changed, _ := json.Marshal(plan)
 	return fstest.MapFS{refundFile: {Data: changed}}
 }
@@ -78,7 +81,7 @@ func newSignedSite(t *testing.T) *signedSite {
 	source.Set(table)
 	verifier := &callers.Verifier{
 		Issuers: []callers.Issuer{{
-			Name: "shop", URL: shopIssuer, Audience: shopAudience, Person: "sub", Kinds: []string{"user", "client"},
+			Name: "shop", URL: shopIssuer, Audience: shopAudience, Person: subClaim, Kinds: []string{"user", "client"},
 			Entries: []string{"support"},
 		}},
 		Keys: func(string) signing.KeyLookup {
@@ -104,8 +107,8 @@ func newSignedSite(t *testing.T) *signedSite {
 func (s *signedSite) token(change func(map[string]any)) string {
 	s.t.Helper()
 	claims := map[string]any{
-		"iss": shopIssuer, "aud": shopAudience, "sub": "00u-sara", "exp": time.Now().Add(time.Hour).Unix(),
-		"email": "team@shop.example",
+		"iss": shopIssuer, "aud": shopAudience, subClaim: "00u-sara", "exp": time.Now().Add(time.Hour).Unix(),
+		emailClaim: "team@shop.example",
 	}
 	if change != nil {
 		change(claims)
@@ -205,7 +208,7 @@ func TestAC24ClientTokenWrongAudienceRefused(t *testing.T) {
 		"another resource": s.clientToken(func(c map[string]any) { c["aud"] = shopAudience }),
 		"no token":         "",
 		"expired":          s.clientToken(func(c map[string]any) { c["exp"] = time.Now().Add(-time.Hour).Unix() }),
-		"no person":        s.clientToken(func(c map[string]any) { delete(c, "sub") }),
+		"no person":        s.clientToken(func(c map[string]any) { delete(c, subClaim) }),
 	}
 	for name, token := range refused {
 		got := s.call("/desk/refunds", token, ticketInput())
@@ -269,7 +272,8 @@ func TestAC24AnMCPClientIsPointedAtTheMetadataAndCallsWithItsToken(t *testing.T)
 		t.Error("a bad token listed a client tool")
 	}
 	call := `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"refund","arguments":` + ticketInput() + `}}`
-	if got := s.fetch(http.MethodPost, "/mcp", s.clientToken(nil), call); got.status != http.StatusOK || !strings.Contains(got.body, "runId") {
+	got := s.fetch(http.MethodPost, "/mcp", s.clientToken(nil), call)
+	if got.status != http.StatusOK || !strings.Contains(got.body, "runId") {
 		t.Errorf("a client call: got %d %s", got.status, got.body)
 	}
 }
