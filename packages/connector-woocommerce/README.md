@@ -86,7 +86,7 @@ Read on 17 November 2026.
 Unconfirmed, held as found and never guessed:
 
 1. A rate limit for authenticated REST API v3 calls. None is published; a store's host may add its own.
-2. Whether `X-WC-Webhook-Delivery-ID` is the same on a retry. The webhook class makes a new one for each attempt from the webhook id and the current second, so a retried delivery may start a second run, and two deliveries of one webhook in the same second share an id and the second is dropped as a repeat.
+2. Whether `X-WC-Webhook-Delivery-ID` is the same on a retry. The webhook class makes a new one for each attempt from the webhook id and the current second, so a retried delivery may start a second run, and two deliveries of one webhook in the same second share an id, so the guard answers the second, whose body differs, HTTP 422 as another delivery with that id. WooCommerce counts a 422 as a failed delivery and does not resend it, so that order starts no run.
 3. Whether the ping WooCommerce sends when a webhook is saved, a form body `webhook_id=<id>`, carries a signature. The route refuses it either way, as it names no declared topic.
 4. Whether every store host answers the basic auth header. The docs say some servers do not pass the `Authorization` header and suggest the key in the query string instead, which this package never does, since a key in a URL lands in logs.
 
