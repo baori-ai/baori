@@ -663,6 +663,28 @@
       }
     },
     {
+      "name": "@baori/connector-telegram",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:e50355aacf830f5491e3e503db4005be0c18c55952e44e841a8d0d2c580fb2ce",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["api.telegram.org"],
+      "scopes": ["read", "write"],
+      "tools": {
+        "send-message": {
+          "access": "write",
+          "scopes": ["write"]
+        },
+        "get-chat": {
+          "access": "read",
+          "scopes": ["read"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-twilio",
       "version": "0.1.0",
       "source": {
