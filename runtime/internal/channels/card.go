@@ -210,11 +210,12 @@ func addresseesOf(approval store.Approval) []Addressee {
 
 // AddresseeRows gives the rows a chat card shows within the channel's limit on their words: every row as it is, or,
 // when they would pass it, the count of names of each row that holds more than one, with true so the card adds
-// InConsole. A row is never left out.
-func (c Card) AddresseeRows(limit int) ([]Addressee, bool) {
+// InConsole. Each row is measured as the channel writes it, its line after escaping and a separator of two, so a row
+// escaping makes longer is counted before the channel's own cap. A row is never left out.
+func (c Card) AddresseeRows(limit int, line func(Addressee) string) ([]Addressee, bool) {
 	size := 0
 	for _, row := range c.Addressees {
-		size += len(row.Label) + len(row.Text) + 4
+		size += len(line(row)) + 2
 	}
 	if size <= limit {
 		return c.Addressees, false

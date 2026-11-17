@@ -105,6 +105,10 @@ func TestAC20AFailureIsNamedByItsReasonOnly(t *testing.T) {
 
 const deskFrom = "desk@example.com"
 
+func asWritten(row channels.Addressee) string {
+	return row.Label + ": " + row.Text
+}
+
 func TestAC7TheSharedCardCarriesTheAddresseeRowsAndCountsThemPastALimit(t *testing.T) {
 	note := refundNote()
 	note.Approval.Shows["baori.addressees"] = []any{
@@ -114,12 +118,12 @@ func TestAC7TheSharedCardCarriesTheAddresseeRowsAndCountsThemPastALimit(t *testi
 		},
 	}
 	card := channels.Compose(note, "http://127.0.0.1:4317/")
-	rows, counted := card.AddresseeRows(1000)
+	rows, counted := card.AddresseeRows(1000, asWritten)
 	if counted || len(rows) != 2 || rows[1].Text != "a@example.com, b@example.com" ||
 		rows[0].Names[0] != deskFrom {
 		t.Fatalf("the rows are %+v, counted %t", rows, counted)
 	}
-	rows, counted = card.AddresseeRows(10)
+	rows, counted = card.AddresseeRows(10, asWritten)
 	if !counted || rows[0].Text != deskFrom || rows[1].Text != "2 addresses" {
 		t.Errorf("past the limit the rows are %+v, counted %t", rows, counted)
 	}

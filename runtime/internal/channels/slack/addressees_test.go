@@ -1,6 +1,7 @@
 package slack
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -35,5 +36,34 @@ func TestAC7ASlackCardPastItsLimitShowsTheCountAndSendsTheApproverToTheConsole(t
 	}
 	if strings.Contains(text, "person199@example.com") {
 		t.Error("the card lists a name past its limit")
+	}
+}
+
+func TestAC7NamesInTheNameAddressFormAreMeasuredAfterEscapingAndCountedBeforeSlacksCap(t *testing.T) {
+	card := channeltest.Card()
+	to := make([]string, 0, 68)
+	for at := range 68 {
+		to = append(to, fmt.Sprintf("Person Number %03d <person%03d@example.com>", at, at))
+	}
+	raw := strings.Join(to, ", ")
+	card.Addressees = []channels.Addressee{
+		{Label: "From", Names: []string{"Desk <desk@example.com>"}, Text: "Desk <desk@example.com>"},
+		{Label: "To", Names: to, Text: raw},
+	}
+	if len(raw) >= addresseeLimit || len(escape(raw)) <= addresseeLimit {
+		t.Fatalf("the row is %d long and %d escaped, want it under the cap only before escaping", len(raw),
+			len(escape(raw)))
+	}
+	text := shown(t, card)
+	for _, want := range []string{"*From*: Desk &lt;desk@example.com&gt;", "*To*: 68 addresses", channels.InConsole} {
+		if !strings.Contains(text, want) {
+			t.Errorf("got %s, want it to hold %q", text, want)
+		}
+	}
+	for _, laid := range addresseeBlocks(card)[:1] {
+		inner, _ := laid.(block)[keyText].(block)
+		if words, _ := inner[keyText].(string); words == "" || len(words) > addresseeLimit {
+			t.Errorf("a block passes Slack's cap of %d or is empty: %d", addresseeLimit, len(words))
+		}
 	}
 }
