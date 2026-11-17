@@ -8,7 +8,7 @@ import { readSpec } from '../openapi/read-spec.js'
 import { accountSettings, allowSetting, requireAccount, requireListed } from './package-allow.js'
 import { mcpPackageConnection } from './package-mcp.js'
 import { isMail, mailConnection, mailSettings } from './package-mail.js'
-import { hasStatements, postgresConnection } from '../statements/statement-tools.js'
+import { databaseConnection, hasStatements } from '../statements/statement-tools.js'
 import { serverOf } from '../openapi/servers.js'
 import { siteHostOf, siteSetting } from './package-site.js'
 import type { ConnectorPackage } from './registry.js'
@@ -121,7 +121,13 @@ function statementConnection(
   connection: Connection,
   pack: ConnectorPackage | undefined,
 ): Connection {
-  if (pack?.block.statements === true) return postgresConnection(name, connection)
+  if (pack?.block.statements === true) return databaseConnection(name, connection)
+  if (connection.driver === 'mysql')
+    throw badSetting(
+      'config/connections.ts',
+      name,
+      'is a mysql connection, which needs the package @baori/connector-mysql. Install it',
+    )
   throw badSetting(
     'config/connections.ts',
     name,
