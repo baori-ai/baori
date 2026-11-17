@@ -309,7 +309,13 @@
       "description": "A query parameter the guard assembles from plain typed input fields: the fixed first term when one is named, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.",
       "properties": {
         "param": {
-          "$ref": "#/$defs/fieldName"
+          "type": "string",
+          "pattern": "^\\$?[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "The query parameter, which may start with $ as an OData system query option such as $search does."
+        },
+        "quoted": {
+          "type": "boolean",
+          "description": "True when the far side takes the assembled terms inside double quotes, a double quote or backslash in a term escaped with a backslash, as Microsoft Graph's $search does. A quoted query with no term is left out."
         },
         "first": {
           "type": "string",
@@ -937,8 +943,8 @@
             },
             "grantedScope": {
               "type": "string",
-              "enum": ["space", "comma"],
-              "description": "How the token answer's scope field lists the granted scopes: space-separated, the default, or comma-separated, as GitHub writes it."
+              "enum": ["space", "comma", "entra"],
+              "description": "How the token answer's scope field lists the granted scopes: space-separated, the default, comma-separated, as GitHub writes it, or entra, as the Microsoft identity platform writes it: space-separated, possibly URL-encoded, in any case, with or without the resource address before each scope, and leaving out offline_access, openid, profile and email, which it grants with any delegated permission."
             },
             "rotatesRefresh": {
               "type": "boolean",

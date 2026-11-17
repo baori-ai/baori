@@ -273,7 +273,9 @@ func (e *Executor) success(c *call, response *http.Response, data []byte) outcom
 	name, status := c.tool.Connection, response.StatusCode
 	media, _, _ := mime.ParseMediaType(response.Header.Get("Content-Type"))
 	var output any
-	if media != mediaJSON && !strings.HasSuffix(media, "+json") {
+	if len(data) == 0 {
+		output = map[string]any{}
+	} else if media != mediaJSON && !strings.HasSuffix(media, "+json") {
 		output = map[string]any{FieldContent: string(data), FieldMediaType: response.Header.Get("Content-Type")}
 	} else if err := json.Unmarshal(data, &output); err != nil {
 		return outcome{status: status, unknown: true, err: fmt.Errorf("connection %s: %w: it cannot be read", name,

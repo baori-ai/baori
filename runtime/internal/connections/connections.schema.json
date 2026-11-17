@@ -480,7 +480,7 @@
         },
         "grantedScope": {
           "type": "string",
-          "enum": ["space", "comma"]
+          "enum": ["space", "comma", "entra"]
         },
         "rotatesRefresh": {
           "type": "boolean"

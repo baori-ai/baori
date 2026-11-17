@@ -119,6 +119,10 @@ const RevokeClientBasic = "client-basic"
 // ScopeComma is the granted scope reading of a vendor that lists the granted scopes comma-separated.
 const ScopeComma = "comma"
 
+// ScopeEntra is the granted scope reading of the Microsoft identity platform: any case, possibly URL-encoded, with or
+// without the resource address, and the OpenID Connect scopes granted with any delegated permission left out.
+const ScopeEntra = "entra"
+
 // Source is the source ability of a connection's package: the read tool listing changes since a resume marker and
 // the read tool reading one document, with the fields each uses.
 type Source struct {

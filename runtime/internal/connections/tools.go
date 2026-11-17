@@ -127,12 +127,14 @@ type Sender struct {
 }
 
 // Compose is a query parameter the guard assembles from plain input fields: the fixed terms, the fixed first term
-// when one is named, then each given field after its prefix, as its own term.
+// when one is named, then each given field after its prefix, as its own term. Quoted sends the terms inside double
+// quotes, as Microsoft Graph's $search takes them.
 type Compose struct {
-	Param string            `json:"param"`
-	Fixed []string          `json:"fixed,omitempty"`
-	First string            `json:"first,omitempty"`
-	Terms map[string]string `json:"terms"`
+	Param  string            `json:"param"`
+	Quoted bool              `json:"quoted,omitempty"`
+	Fixed  []string          `json:"fixed,omitempty"`
+	First  string            `json:"first,omitempty"`
+	Terms  map[string]string `json:"terms"`
 }
 
 // Idempotency names where a write sends the operation id as the vendor's idempotency key, the only characters the
