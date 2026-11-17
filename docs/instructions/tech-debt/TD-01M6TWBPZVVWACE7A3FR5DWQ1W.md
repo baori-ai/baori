@@ -3,7 +3,7 @@ id: "TD-01M6TWBPZVVWACE7A3FR5DWQ1W"
 title: "The user and client (OAuth) auth kinds"
 kind: "follow-up"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/door/decide.go"
 found_in:
@@ -15,7 +15,7 @@ session: "6230a64e-fefc-4a5c-92b1-488ed1aa0bb6"
 created_at: "2026-11-07T11:30:05.407Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "The user and client auth kinds ship: TestTD01M6TWBPZVAc19UserTokenWrongSignatureAudienceExpiryRefusedAtTheEntry (AC-19) and TestTD01M6TWBPZVAc23InputFieldCannotNameActor (AC-23) in runtime/internal/server/signin_kinds_test.go perform the failures and show them refused, with AC-20 to AC-28 proven beside them."
 ---
 
 ## What
