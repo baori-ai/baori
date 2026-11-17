@@ -50,31 +50,43 @@ type Service struct {
 type held struct {
 	set     string
 	planned knowledge.Planned
+	reRead  *store.ReRead
 }
 
-// Planned is a plan's answer: the report and the token its apply needs.
+// Planned is a plan's answer: the report, the token its apply needs, and the re-read it makes when the set's
+// embedding model changed, whose cost the report shows under the same go-ahead.
 type Planned struct {
 	Report knowledge.Report `json:"report"`
 	Token  string           `json:"token"`
+	ReRead *store.ReRead    `json:"reRead,omitempty"`
 }
 
-// Applied is an apply's answer: the report it applied and what it did.
+// Applied is an apply's answer: the report it applied, what it did, and whether a re-read switched the set.
 type Applied struct {
-	Report  knowledge.Report  `json:"report"`
-	Applied knowledge.Applied `json:"applied"`
+	Report   knowledge.Report  `json:"report"`
+	Applied  knowledge.Applied `json:"applied"`
+	Switched bool              `json:"switched,omitempty"`
 }
 
-// Plan reports what a sync of the set would do, writes nothing, and gives the token its apply needs.
+// Plan reports what a sync of the set would do and gives the token its apply needs. It writes no document; when the
+// set's embedding model changed it keeps the planned re-read in the store and reports the copy's reading and cost.
 func (s *Service) Plan(ctx context.Context, name string) (Planned, error) {
 	set, err := s.lock(name)
 	if err != nil {
 		return Planned{}, err
 	}
 	defer s.unlock(name)
-	planned, err := knowledge.Plan(ctx, s.Driver, set, s.sourcesOf(set), s.pricingOf(set))
+	pricing := s.pricingOf(set)
+	reRead, err := s.reReadOf(ctx, set, pricing)
 	if err != nil {
 		return Planned{}, err
 	}
+	read := readStep(set, reRead)
+	planned, err := knowledge.Plan(ctx, s.Driver, read, s.sourcesOf(read), pricing)
+	if err != nil {
+		return Planned{}, err
+	}
+	planned.Report.Set = name
 	random := make([]byte, 16)
 	if _, err := rand.Read(random); err != nil {
 		return Planned{}, fmt.Errorf("making the go-ahead token: %w", err)
@@ -84,13 +96,13 @@ func (s *Service) Plan(ctx context.Context, name string) (Planned, error) {
 	if s.planned == nil {
 		s.planned = map[string]held{}
 	}
-	s.planned[token] = held{set: name, planned: planned}
+	s.planned[token] = held{set: name, planned: planned, reRead: reRead}
 	s.mu.Unlock()
-	return Planned{Report: planned.Report, Token: token}, nil
+	return Planned{Report: planned.Report, Token: token, ReRead: reRead}, nil
 }
 
 // Apply applies a planned sync once. With the go-ahead it embeds within the month budget; without it the documents are
-// stored for search by words and their passages wait.
+// stored for search by words and their passages wait. A re-read that read every document in switches the set.
 func (s *Service) Apply(ctx context.Context, name, token string, goAhead bool) (Applied, error) {
 	s.mu.Lock()
 	found, ok := s.planned[token]
@@ -111,8 +123,16 @@ func (s *Service) Apply(ctx context.Context, name, token string, goAhead bool) (
 		embed = s.Embed(set)
 	}
 	applied, err := found.planned.Apply(ctx, s.Driver, embed)
-	s.audit(ctx, found.planned.Event(applied))
-	return Applied{Report: found.planned.Report, Applied: applied}, err
+	switched := false
+	if err == nil {
+		switched, err = s.switchTo(ctx, found, applied)
+	}
+	event := found.planned.Event(applied)
+	if found.reRead != nil {
+		event["reReadTo"], event["switched"] = found.reRead.To, switched
+	}
+	s.audit(ctx, event)
+	return Applied{Report: found.planned.Report, Applied: applied, Switched: switched}, err
 }
 
 // Skipped records a sync that did not start because another sync of the set runs.
