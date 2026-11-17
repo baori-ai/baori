@@ -45,6 +45,10 @@
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-telegram": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/connector-whatsapp": {
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]

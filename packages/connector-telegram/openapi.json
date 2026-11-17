@@ -1,0 +1,197 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Telegram Bot API",
+    "version": "10.4",
+    "description": "The two Telegram Bot API methods the Baori Telegram connector calls, sendMessage and getChat, written from Telegram's reference at https://core.telegram.org/bots/api, read on 17 November 2026 at Bot API 10.4. Telegram takes the bot token in the address, https://api.telegram.org/bot<token>/METHOD_NAME; the paths here leave it out, and the guard puts it in as the first segment of each call's path and takes it out of every sentence, event and log. Each method has its own path and takes only its own fields."
+  },
+  "servers": [
+    {
+      "url": "https://api.telegram.org"
+    }
+  ],
+  "paths": {
+    "/sendMessage": {
+      "post": {
+        "operationId": "send-message",
+        "summary": "Send a text message from the bot to one chat. Telegram documents no idempotency key, so a send is never sent twice.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["chat_id", "text"],
+                "properties": {
+                  "chat_id": {
+                    "type": "string",
+                    "pattern": "^(-?[1-9][0-9]{0,15}|@[A-Za-z][A-Za-z0-9_]{4,31})$",
+                    "description": "The chat: its numeric id, such as 1111111 for a person or -1001234567890 for a supergroup or channel, or the @username of a public supergroup or channel.",
+                    "examples": ["1111111"]
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "description": "The message text, 1 to 4096 characters after entities parsing."
+                  },
+                  "parse_mode": {
+                    "type": "string",
+                    "enum": ["MarkdownV2", "HTML"],
+                    "description": "How Telegram reads formatting in the text. Left out, the text is sent as it is."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The sent message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok", "result"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "result": {
+                      "type": "object",
+                      "required": ["message_id", "date", "chat"],
+                      "properties": {
+                        "message_id": {
+                          "type": "integer"
+                        },
+                        "date": {
+                          "type": "integer"
+                        },
+                        "chat": {
+                          "type": "object",
+                          "required": ["id", "type"],
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "type": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "first_name": {
+                              "type": "string"
+                            },
+                            "last_name": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "from": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "is_bot": {
+                              "type": "boolean"
+                            },
+                            "first_name": {
+                              "type": "string"
+                            },
+                            "username": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "text": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/getChat": {
+      "get": {
+        "operationId": "get-chat",
+        "summary": "Read up-to-date information about one chat the bot can see: its type, title or names, username and description.",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "query",
+            "required": true,
+            "description": "The chat: its numeric id or the @username of a public supergroup or channel.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(-?[1-9][0-9]{0,15}|@[A-Za-z][A-Za-z0-9_]{4,31})$",
+              "description": "The chat: its numeric id, such as 1111111 for a person or -1001234567890 for a supergroup or channel, or the @username of a public supergroup or channel.",
+              "examples": ["1111111"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The chat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok", "result"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "result": {
+                      "type": "object",
+                      "required": ["id", "type"],
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "first_name": {
+                          "type": "string"
+                        },
+                        "last_name": {
+                          "type": "string"
+                        },
+                        "is_forum": {
+                          "type": "boolean"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "bio": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

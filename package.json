@@ -31,6 +31,7 @@
     "packages/connector-slack",
     "packages/connector-stripe",
     "packages/connector-teams",
+    "packages/connector-telegram",
     "packages/connector-twilio",
     "packages/connector-whatsapp",
     "packages/connector-woocommerce",
