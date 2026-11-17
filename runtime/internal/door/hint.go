@@ -47,7 +47,7 @@ func hintFields(delivery Delivery) (map[string]any, Received, bool) {
 }
 
 // bodyOf reads a verified delivery's body: a twilio delivery sent as a form, as Twilio sends its messaging webhooks,
-// as its form fields, and any other as JSON.
+// as its form fields, and any other as JSON, its nested events listed when its signing names where they sit.
 func bodyOf(delivery Delivery) (any, Received) {
 	if delivery.Route.Signing.Scheme == signing.SchemeTwilio && isForm(delivery.Header) {
 		fields, refusal, _ := formFields(delivery.Body)
@@ -56,6 +56,9 @@ func bodyOf(delivery Delivery) (any, Received) {
 	var input any
 	if err := json.Unmarshal(delivery.Body, &input); err != nil {
 		return nil, turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON")
+	}
+	if items := delivery.Route.Signing.Items; items != nil {
+		return itemsOf(input, items), Received{}
 	}
 	return input, Received{}
 }

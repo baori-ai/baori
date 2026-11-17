@@ -541,8 +541,8 @@
         },
         "account": {
           "type": "string",
-          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
-          "description": "The top-level field of each event that names the vendor account it comes from. A connection of the package names its own account with the account setting, and an event from another account starts nothing."
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,3}$",
+          "description": "The field of each event that names the vendor account it comes from, one dot for each nested object. A connection of the package names its own account with the account setting, and an event from another account starts nothing."
         },
         "events": {
           "$ref": "#/$defs/connectorEvents"
@@ -580,6 +580,38 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$",
           "description": "For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it."
+        },
+        "items": {
+          "type": "object",
+          "required": ["path", "lists"],
+          "additionalProperties": false,
+          "description": "Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.",
+          "properties": {
+            "path": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+            },
+            "lists": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+            },
+            "keep": {
+              "type": "array",
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+            }
+          }
+        },
+        "verifyToken": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "The env key of the token a sender's one-time subscribe check presents, as Meta's GET with hub.mode, hub.verify_token and hub.challenge does. The guard answers the challenge only when the token matches; the key is listed under env too, never its value."
         }
       },
       "if": {
@@ -755,6 +787,11 @@
         "field": {
           "type": "string",
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "with": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "A second top-level field whose value joins the id after a colon when it holds one, for a sender that reuses one id for each status of a message, such as Meta's status id with its status."
         }
       },
       "minProperties": 1

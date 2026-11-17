@@ -37,10 +37,21 @@ type RateLimit struct {
 	Burst int    `json:"burst,omitempty"`
 }
 
-// DeliveryID is where a webhook delivery carries its id: a header or a top-level field of the JSON body.
+// DeliveryID is where a webhook delivery carries its id: a header or a top-level field of the JSON body. With, when
+// named, is a second field whose value joins the id after a colon, for a sender that reuses one id for each status.
 type DeliveryID struct {
 	Header string `json:"header,omitempty"`
 	Field  string `json:"field,omitempty"`
+	With   string `json:"with,omitempty"`
+}
+
+// Items is where a sender nests its events in one JSON object: the keys walked from the body, an array at any step
+// walked item by item, the lists of the object reached whose items are the events, and the fields of that object
+// each event carries with it.
+type Items struct {
+	Path  []string `json:"path"`
+	Lists []string `json:"lists"`
+	Keep  []string `json:"keep,omitempty"`
 }
 
 // Account is the vendor account a signed delivery must come from: the field of each event that names it, and the id.
@@ -66,6 +77,8 @@ type Signing struct {
 	Timestamp       *bool      `json:"timestamp,omitempty"`
 	Listed          *Listed    `json:"listed,omitempty"`
 	Fetch           string     `json:"fetch,omitempty"`
+	Items           *Items     `json:"items,omitempty"`
+	VerifyToken     string     `json:"verifyToken,omitempty"`
 }
 
 // Listed is the values a signed delivery's event must name in its field, one dot for a nested field, or it is
