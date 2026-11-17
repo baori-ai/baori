@@ -165,6 +165,10 @@ func (s *Store) stepOf(ctx context.Context, set *plan.Step) (*plan.Step, Copy, e
 		step.Embedding = held.Model
 		return &step, held, nil
 	}
+	step, planned, err := s.plannedReRead(ctx, set)
+	if err != nil || planned {
+		return step, Copy{Set: set.Set, Model: modelOf(step)}, err
+	}
 	declared, err := s.declared(ctx, set)
 	if err != nil {
 		return nil, Copy{}, err
