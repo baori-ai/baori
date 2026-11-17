@@ -19,6 +19,7 @@ type Check struct {
 const (
 	ActionContinue = "continue"
 	ActionAlert    = "alert"
+	ActionHandOver = "handover"
 )
 
 // FailureAction says what happens when a step gives up, a gate fails or a wait runs out.

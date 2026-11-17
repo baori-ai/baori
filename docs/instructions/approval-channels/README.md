@@ -53,6 +53,10 @@ Who the write addresses comes first, above every other value and never folded aw
 
 Reminders and escalation post once each in the card's thread, naming the time left.
 
+## A gate's hand-over
+
+A gate written with `.orHandOver(team)` that does not hold stops the run and tells the team. The guard writes one outbox message to the team, on the outbox channel `team` with the team as its address, or on the channels its `via` names when it has one. It also posts a note on each approval channel to every person `approvers.json` gives that role, by their user id on that connection. The note names the run, the agent and the gate, links to the run page and has nothing to answer. No new kind of channel is involved, and a person with no id on a connection is not told there. Because the run has already stopped, the note is not recorded as `notify.sent` on the run.
+
 ## When an answer is refused
 
 A press from someone not in `config/approvers.ts`, outside the slot's roles, the run's own starter, late, or on a replaced card records nothing. The person who pressed gets a polite reply only they can see, at most three a minute, and every attempt is an `approval.answer_refused` event on the run.
