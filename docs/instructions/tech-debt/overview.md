@@ -8,10 +8,8 @@
 - [TD-01M7M5YJGC5KAMP4FJ44KYC6QB](TD-01M7M5YJGC5KAMP4FJ44KYC6QB.md) (follow-up, low): No real published outside package is listed yet; the publishing rail is proven only on a fixture
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0T](TD-01M7HQ1A2B3C4D5E6F7G8H9J0T.md) (debt, low): The connectors page still lists live HTTP calls and per-person sign-in as not in this change
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0S](TD-01M7HQ1A2B3C4D5E6F7G8H9J0S.md) (gap, low): A Postgres write statement with no parameters goes over the simple protocol
-- [TD-01M7GD696R09DGAPC0SNTG4BJ6](TD-01M7GD696R09DGAPC0SNTG4BJ6.md) (follow-up, medium): Mistral prices and the tracing page's image versions need a check against the live pages
 - [TD-01M7GD6859F4TSKQ6BDZC1DS5D](TD-01M7GD6859F4TSKQ6BDZC1DS5D.md) (debt, low): Postgres version 6 indexes are built inside the migration transaction
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0R](TD-01M7HQ1A2B3C4D5E6F7G8H9J0R.md) (gap, low): IMAP search values and credentials outside ASCII are refused
-- [TD-01M7HQ1A2B3C4D5E6F7G8H9J0Q](TD-01M7HQ1A2B3C4D5E6F7G8H9J0Q.md) (follow-up, medium): XOAUTH2 sign-in for the email connector
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0P](TD-01M7HQ1A2B3C4D5E6F7G8H9J0P.md) (gap, low): A GitHub OAuth app without expiring tokens lapses the sign-in after 8 hours
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0N](TD-01M7HQ1A2B3C4D5E6F7G8H9J0N.md) (gap, low): create-event retries a 429 with its event id although writes are not retried
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0M](TD-01M7HQ1A2B3C4D5E6F7G8H9J0M.md) (debt, low): A leftover examples/tmp-calendar directory sits in the working tree
@@ -29,7 +27,6 @@
 - [TD-01M7ASCP1PVF9A6MBQ06X9100P](TD-01M7ASCP1PVF9A6MBQ06X9100P.md) (follow-up, medium): The run 2 live checks AC-16 to AC-18 have not been run
 - [TD-01M7ASCNHKESVPMANSG3K6HJWX](TD-01M7ASCNHKESVPMANSG3K6HJWX.md) (bug, low): A Drive file whose download answers application/json is refused
 - [TD-01M7ASCN1F8NNZBBJSJXGPG9BM](TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md) (follow-up, low): SharePoint folder items are counted as not read on fakes only, not confirmed live
-- [TD-01M7ASCM0G8X5QEZ36QZH3K6X2](TD-01M7ASCM0G8X5QEZ36QZH3K6X2.md) (follow-up, medium): Notion reads only a page's first hundred blocks, with no child blocks
 - [TD-01M7AJ47DABEASZHW6GK1HCNFP](TD-01M7AJ47DABEASZHW6GK1HCNFP.md) (gap, low): A set pinned to an embedding model builds when no driver declares meaning
 - [TD-01M79Y6NJSQ8DF9DYAG9QNYEFW](TD-01M79Y6NJSQ8DF9DYAG9QNYEFW.md) (gap, low): Doctor on a Postgres store migrates its schema when it reads the version
 - [TD-01M79Y6NJRDMKEDGJGMCTGR7JR](TD-01M79Y6NJRDMKEDGJGMCTGR7JR.md) (gap, low): A Postgres server that asks for a clear-text password gets one, inside TLS only by default
@@ -106,12 +103,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 103 open, 105 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 100 open, 108 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 10   |
+| medium   | 7    |
 | low      | 93   |
 
 ## Re-rated as features
@@ -119,4 +116,3 @@ Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 103 open,
 These stay open as follow-up (feature): each is a feature still to build, not hardening debt, and keeps its severity.
 
 - [TD-01M7ASCN1F8NNZBBJSJXGPG9BM](TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md) follow-up (feature), low: SharePoint folder items are counted as not read on fakes only, not confirmed live
-- [TD-01M7ASCM0G8X5QEZ36QZH3K6X2](TD-01M7ASCM0G8X5QEZ36QZH3K6X2.md) follow-up (feature), medium: Notion reads only a page's first hundred blocks, with no child blocks
