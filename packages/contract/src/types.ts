@@ -1747,6 +1747,16 @@ export interface ConnectionSource {
       id: string
       type: string
     }
+    /**
+     * How the read tool's answer is paged and nested, for a far side such as Notion that gives a document as a list of blocks: the input field a cursor is sent in, the answer field that holds the next one, the block field that says a block has children, read with the same tool by the block's id, the most list calls one document may take, a rate-limited retry counted as one, and the most levels of blocks read. A document cut at either bound is named in the sync report and the sync goes on.
+     */
+    pages?: {
+      cursor: string
+      next: string
+      children: string
+      calls: number
+      depth: number
+    }
   }
   server?: string
 }
@@ -2695,6 +2705,16 @@ export interface Source {
        * The name of one field of an output.
        */
       type: string
+    }
+    /**
+     * How the read tool's answer is paged and nested, for a far side such as Notion that gives a document as a list of blocks: the input field a cursor is sent in, the answer field that holds the next one, the block field that says a block has children, read with the same tool by the block's id, the most list calls one document may take, a rate-limited retry counted as one, and the most levels of blocks read. A document cut at either bound is named in the sync report and the sync goes on.
+     */
+    pages?: {
+      cursor: string
+      next: string
+      children: string
+      calls: number
+      depth: number
     }
   }
   /**

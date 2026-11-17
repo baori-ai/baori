@@ -31,7 +31,7 @@ func (f *Failure) Unwrap() error {
 
 // kindOf gives the kind of failure a source tells apart, or nil.
 func kindOf(err error) error {
-	for _, kind := range []error{ErrGone, ErrNotGiven, ErrSignIn} {
+	for _, kind := range []error{ErrGone, ErrNotGiven, ErrSignIn, ErrBound} {
 		if errors.Is(err, kind) {
 			return kind
 		}
