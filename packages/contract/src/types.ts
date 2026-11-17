@@ -1516,7 +1516,7 @@ export interface Connections {
  */
 export interface Connection {
   /**
-   * The driver: a built-in one (fakes, http, mcp, openapi, otlp, webhook, postgres) or the driver id of an installed driver package. A postgres connection is a database the guard can keep its store in, named by config/store.ts; its url is read through env() only. An otlp connection is the one trace collector the guard exports to: its url is a plain setting whose host joins the hosts, and its auth headers are read through env() only.
+   * The driver: a built-in one (fakes, http, mcp, openapi, otlp, webhook, postgres, mysql) or the driver id of an installed driver package. A postgres connection is a database the guard can keep its store in, named by config/store.ts; its url is read through env() only. A mysql connection declares statements a connector package runs; its dsn is read through env() only. An otlp connection is the one trace collector the guard exports to: its url is a plain setting whose host joins the hosts, and its auth headers are read through env() only.
    */
   driver: string
   /**
@@ -1553,6 +1553,7 @@ export interface Connection {
   live?: LivePolicy
   mail?: ConnectionMail
   postgres?: ConnectionPostgres
+  mysql?: ConnectionMysql
 }
 /**
  * One setting read from the environment: where it sits, the key name and whether env() gave a fallback. The fallback value itself is never written.
@@ -1768,6 +1769,13 @@ export interface ConnectionPostgres {
   host: string
   port: number
 }
+/**
+ * The one database a mysql connection reaches: the host and the port its dsn must name. The fence dials only this host and port, at any address it answers, public, private or this machine. The dsn, with its password, is read through env() only.
+ */
+export interface ConnectionMysql {
+  host: string
+  port: number
+}
 
 /**
  * The project's models, compiled from config/models.ts by the build. Each model name agent.yaml uses maps to an ordered list of pinned provider models, tried in that order, with the connection each is called through and its price. It also holds the prompt text of each AI step. It never holds a key or a value read through env().
@@ -1871,10 +1879,24 @@ export interface Embedding {
  */
 export type Hash = string
 /**
- * The Postgres type of a statement parameter or column.
+ * The type of a statement parameter or column: text, integer, bigint, numeric, boolean, date, timestamptz, uuid and jsonb for Postgres; text, integer, bigint, decimal, double, boolean, date, datetime, bit, binary and json for MySQL.
  */
 export type SqlType =
-  'text' | 'integer' | 'bigint' | 'numeric' | 'boolean' | 'date' | 'timestamptz' | 'uuid' | 'jsonb'
+  | 'text'
+  | 'integer'
+  | 'bigint'
+  | 'numeric'
+  | 'boolean'
+  | 'date'
+  | 'timestamptz'
+  | 'uuid'
+  | 'jsonb'
+  | 'decimal'
+  | 'double'
+  | 'datetime'
+  | 'bit'
+  | 'binary'
+  | 'json'
 
 /**
  * Every connector tool of the project, compiled by the build from the pinned tool lists of mcp connections, the API descriptions of openapi connections and the connector packages. The compiler, the worker, baori doctor and the guard read this document. It never holds a key, a token or a value read through env().
@@ -2023,9 +2045,13 @@ export interface Request {
   refused?: string
 }
 /**
- * For a tool of a postgres connection, the one statement it runs: its fixed SQL, its parameters bound in order as $1, $2 and on, its limits and the type of each column it returns. A read runs in a READ ONLY transaction that is always rolled back.
+ * For a tool of a postgres or mysql connection, the one statement it runs: its fixed SQL, its parameters bound in order as $1, $2 and on, or as each ? for mysql, its limits and the type of each column it returns. A read runs in a READ ONLY transaction that is always rolled back.
  */
 export interface Statement {
+  /**
+   * Set for a statement of a mysql connection, whose parameters are each ? in order; a postgres statement has none.
+   */
+  dialect?: 'mysql'
   sql: string
   params: {
     name: string
@@ -2034,7 +2060,7 @@ export interface Statement {
   maxRows: number
   maxBytes: number
   /**
-   * The time limit of one call in milliseconds, set with SET LOCAL so it never carries over.
+   * The time limit of one call in milliseconds, set with SET LOCAL for Postgres, and for MySQL with MAX_EXECUTION_TIME for a read and the call's deadline for a write, so it never carries over.
    */
   timeout: number
   columns: {
@@ -2151,9 +2177,9 @@ export type ConnectorMetadata = {
    */
   driver: string
   /**
-   * How the guard reaches the far side: https calls to the declared hosts, the default; mail: SMTP and IMAP over TLS to the hosts and ports each connection names; or postgres: the statements each connection declares, run over the Postgres wire protocol at the host and port the connection names. A mail or postgres package declares no hosts and no server.
+   * How the guard reaches the far side: https calls to the declared hosts, the default; mail: SMTP and IMAP over TLS to the hosts and ports each connection names; postgres or mysql: the statements each connection declares, run over the database's own protocol at the host and port the connection names. A mail, postgres or mysql package declares no hosts and no server.
    */
-  transport?: 'https' | 'mail' | 'postgres'
+  transport?: 'https' | 'mail' | 'postgres' | 'mysql'
   kind: 'connector'
   /**
    * The names of the env keys the connection reads.
@@ -2223,7 +2249,7 @@ export type ConnectorMetadata = {
   }
   allowList?: AllowList
   /**
-   * True for a postgres package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own.
+   * True for a postgres or mysql package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own.
    */
   statements?: true
   mcp?: Mcp

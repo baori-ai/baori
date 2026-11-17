@@ -35,7 +35,12 @@ type Connection struct {
 	Live     *Live             `json:"live,omitempty"`
 	Mail     *Mail             `json:"mail,omitempty"`
 	Postgres *Postgres         `json:"postgres,omitempty"`
+	MySQL    *MySQL            `json:"mysql,omitempty"`
 }
+
+// MySQL is the one database a mysql connection reaches: the host and port its dsn must name. The dsn, with its
+// password, is read through env() only.
+type MySQL = Postgres
 
 // Postgres is the one database a postgres connection with statements reaches: the host and port its url must name.
 // The url, with its password, is read through env() only.
