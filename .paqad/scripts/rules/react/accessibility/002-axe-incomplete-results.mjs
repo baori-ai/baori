@@ -5,7 +5,7 @@
 // scope: changed-files
 // runtime: node
 // per_file: true
-// false_positive_surface: "Reads packages/view/test/walk-support.ts and any other file under packages/view/test that calls axe.run. Such a file must read incomplete as code, such as results.incomplete or a destructured incomplete, outside comments and strings. Whether the incomplete results then fail the test or are only reported is not judged."
+// false_positive_surface: "Reads packages/view/test/walk-support.ts and any other file under packages/view/test that calls axe.run. Such a file must read incomplete as code, such as results.incomplete or a destructured incomplete, outside comments and strings. A file that leaves nodes out of the incomplete results names them in a constant UNJUDGED_BY_AXE, which must be the one string 'svg.diagram', the diagram SVG whose contrast axe cannot judge. Whether the incomplete results then fail the test or are only reported is not judged, and a selector built elsewhere is not followed."
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -13,6 +13,8 @@ const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const TEST_DIR = /^packages\/view\/test\/.*\.[cm]?[jt]sx?$/;
 const RUN = /\baxe\s*\.\s*run\s*\(/;
+const UNJUDGED = /\bUNJUDGED_BY_AXE\b[^=\n]*=\s*(?:(['"`])((?:(?!\1).)*)\1|([^\n;]*))/;
+const ONLY_UNJUDGED = 'svg.diagram';
 
 for (const file of files) {
   if (!TEST_DIR.test(file)) continue;
@@ -22,6 +24,10 @@ for (const file of files) {
   const run = RUN.exec(bare);
   if (run && !/\bincomplete\b/.test(bare)) {
     findings.push({ file, line: lineOf(text, run.index), message: 'This axe helper reads only the violations from axe.run. Also read its incomplete results and fail or report on them.', severity: 'high' });
+  }
+  const left = UNJUDGED.exec(text);
+  if (run && left && left[2] !== ONLY_UNJUDGED) {
+    findings.push({ file, line: lineOf(text, left.index), message: `UNJUDGED_BY_AXE leaves out more than the diagram SVG. Only '${ONLY_UNJUDGED}' may be left out of the incomplete results, since axe cannot judge contrast inside it.`, severity: 'high' });
   }
 }
 report('RL-d85d');

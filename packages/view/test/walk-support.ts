@@ -17,10 +17,7 @@ export const openBrowser = async (options: LaunchOptions = {}): Promise<Browser>
 
 const axeSource = readFileSync(resolver.resolve('axe-core/axe.min.js'), 'utf8')
 
-export interface Violation {
-  readonly id: string
-  readonly help: string
-}
+export type Violation = Readonly<Record<'id' | 'help', string>>
 
 export const AXE_TAGS = [
   'wcag2a',
@@ -31,17 +28,24 @@ export const AXE_TAGS = [
   'best-practice',
 ] as const
 
+const UNJUDGED_BY_AXE = 'svg.diagram'
+
+type Found = Violation & { readonly nodes: readonly { readonly element?: Element }[] }
+type Run = (on: Document, options: object) => Promise<Record<'violations' | 'incomplete', Found[]>>
+
 export const axeViolations = async (page: Page): Promise<readonly Violation[]> => {
   await page.evaluate(axeSource)
   return page.evaluate(
-    async (tags) => {
-      const { axe } = globalThis as unknown as {
-        axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> }
-      }
-      const { violations } = await axe.run(document, { runOnly: { type: 'tag', values: tags } })
-      return violations.map(({ id, help }) => ({ id, help }))
+    async ({ runOnly, unjudged }) => {
+      const { axe } = globalThis as unknown as { axe: { run: Run } }
+      const { violations, incomplete } = await axe.run(document, { runOnly, elementRef: true })
+      const found = violations.map(({ id, help }) => ({ id, help }))
+      for (const { id, help, nodes } of incomplete)
+        if (nodes.some(({ element }) => (element?.closest(unjudged) ?? null) === null))
+          found.push({ id, help: `Needs review: ${help}` })
+      return found
     },
-    [...AXE_TAGS],
+    { runOnly: { type: 'tag', values: [...AXE_TAGS] }, unjudged: UNJUDGED_BY_AXE },
   )
 }
 
