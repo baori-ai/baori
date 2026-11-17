@@ -43,8 +43,8 @@ func TestAC20TheStripeSchemeReadsCalendlysHeaderWhenAPackageNamesIt(t *testing.T
 		t.Fatalf("a valid Calendly signature was refused: %v", err)
 	}
 	for why, r := range map[string]signing.Request{
-		"a wrong key":         calendlyDelivery(calendlyHeader, calendlySignature("fake-other", now.Unix(), calendlyBody), now),
-		"no signature":        calendlyDelivery(calendlyHeader, "", now),
+		"a wrong key":         calendlyDelivery(calendlyHeader, calendlySignature("fake-x", now.Unix(), calendlyBody), now),
+		"an absent signature": calendlyDelivery(calendlyHeader, "", now),
 		"a stale signature":   calendlyDelivery(calendlyHeader, good, now.Add(signing.Tolerance+time.Second)),
 		"an altered body":     calendlyDelivery(calendlyHeader, calendlySignature(calendlyKey, now.Unix(), "{}"), now),
 		"the Stripe header":   calendlyDelivery(signing.StripeSignatureHeader, good, now),
