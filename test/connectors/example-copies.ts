@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, rmSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const examples = fileURLToPath(new URL('../examples/', import.meta.url))
+const examples = fileURLToPath(new URL('../../examples/', import.meta.url))
 
 /** What a build or a run wrote in a project, never copied: the built files and the store folder. */
 const written = /^(?:\.baori|storage|node_modules)(?:\/|$)/u

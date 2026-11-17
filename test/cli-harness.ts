@@ -2,7 +2,7 @@ import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_pr
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { exampleCopy } from './example-copies.js'
+import { exampleCopy } from './connectors/example-copies.js'
 import { requireFreshDist, type StreamEvent } from './worker-harness.js'
 
 export const repo = fileURLToPath(new URL('..', import.meta.url))
@@ -46,7 +46,7 @@ export interface DevStart {
 }
 
 /** The support triage example, the shoe shop desk the connector suites add their ways in to. */
-export const triage = join(repo, 'examples/support-triage')
+const triage = join(repo, 'examples/support-triage')
 
 /**
  * A fresh copy of Acme Shop beside it, with no build output and no storage folder, so each dev run

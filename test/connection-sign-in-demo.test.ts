@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test'
 
 import { addressIn, buildGuard } from '../packages/baori/dist/cli/guard-process.js'
 import { bin, repo } from './cli-harness.js'
-import { exampleCopy, type ExampleCopy } from './example-copies.js'
+import { exampleCopy, type ExampleCopy } from './connectors/example-copies.js'
 import { framework, type RunningWorker } from './worker-harness.js'
 
 const fixture = join(repo, 'examples/acme-shop/tests/support/fixtures/calendar')
