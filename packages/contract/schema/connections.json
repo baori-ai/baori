@@ -191,6 +191,11 @@
           "enum": ["sha256", "sha1"],
           "description": "The hash of the hmac-sha256 scheme's HMAC. Left out, sha256; sha1 only for a vendor that offers nothing stronger."
         },
+        "secretEncoding": {
+          "type": "string",
+          "enum": ["base64"],
+          "description": "How the hmac-sha256 scheme's signing secret is written in its env key: base64 when the vendor keys its HMAC with the decoded bytes of a base64 secret, as Airtable's macSecret. Left out, the text as it is."
+        },
         "prefix": {
           "type": "string",
           "pattern": "^[A-Za-z0-9=:_-]{1,16}$",

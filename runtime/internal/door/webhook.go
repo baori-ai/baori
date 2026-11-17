@@ -122,6 +122,7 @@ func (d *Door) signature(delivery Delivery) Received {
 		Headers: signing.Headers{
 			Signature: signed.SignatureHeader, Timestamp: signed.TimestampHeader, Encoding: signed.Encoding,
 			Algorithm: signed.Algorithm, Prefix: signed.Prefix, Unstamped: signed.Timestamp != nil && !*signed.Timestamp,
+			SecretBase64: signed.SecretEncoding == signing.EncodingBase64,
 		},
 	})
 	if err != nil {

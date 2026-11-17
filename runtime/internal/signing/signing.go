@@ -55,12 +55,13 @@ type Request struct {
 
 // Headers are where the hmac-sha256 scheme reads its signature and timestamp, and how the signature is written.
 type Headers struct {
-	Signature string
-	Timestamp string
-	Encoding  string
-	Algorithm string
-	Prefix    string
-	Unstamped bool
+	Signature    string
+	Timestamp    string
+	Encoding     string
+	Algorithm    string
+	Prefix       string
+	Unstamped    bool
+	SecretBase64 bool
 }
 
 // Verify checks a delivery under its scheme: the timestamp within the window and a signature that matches the HMAC of

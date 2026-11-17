@@ -115,3 +115,27 @@ void test('AC-21: the options belong to hmac-sha256 only, and no algorithm but s
   assert.equal(checkConnector({ ...account(), webhook: md5 }).ok, false)
   assert.equal(checkConnections(signed(signing('hmac-sha256', { algorithm: 'md5' }))).ok, false)
 })
+
+void test('AC-20: hmac-sha256 may key with a base64 secret decoded, as Airtable keys its macSecret, and nothing else', () => {
+  const airtable = {
+    signatureHeader: 'X-Airtable-Content-MAC',
+    encoding: 'hex',
+    prefix: 'hmac-sha256=',
+  }
+  const declared = {
+    ...webhook(),
+    signing: 'hmac-sha256',
+    ...airtable,
+    timestamp: false,
+    secretEncoding: 'base64',
+  }
+  const result = checkConnector({ ...account(), webhook: declared })
+  assert.ok(result.ok, result.ok ? '' : explain(result.problems))
+  assert.ok(checkConnections(signed(signing('hmac-sha256', { secretEncoding: 'base64' }))).ok)
+  const route = { connection: 'crm', tolerance: 300, secretEncoding: 'base64' }
+  assert.ok(checkEntries(routed(signing('hmac-sha256', route))).ok)
+  const github = { ...webhook(), signing: 'github', secretEncoding: 'base64' }
+  assert.equal(checkConnector({ ...account(), webhook: github }).ok, false)
+  const hex = { ...webhook(), signing: 'hmac-sha256', secretEncoding: 'hex' }
+  assert.equal(checkConnector({ ...account(), webhook: hex }).ok, false)
+})

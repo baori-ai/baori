@@ -82,12 +82,22 @@ func verifyHMAC(r Request) error {
 			return ErrRefused
 		}
 	}
+	key, keyed := keyOf(headers, r.Secret)
 	text, found := strings.CutPrefix(strings.TrimSpace(r.Header.Get(headers.Signature)), headers.Prefix)
 	got, ok := decode(headers.Encoding, text)
-	if !found || !ok || !hmac.Equal(got, signWith(hashOf(headers.Algorithm), r.Secret, []byte(stamp), r.Body)) {
+	if !keyed || !found || !ok || !hmac.Equal(got, signWith(hashOf(headers.Algorithm), key, []byte(stamp), r.Body)) {
 		return ErrRefused
 	}
 	return nil
+}
+
+// keyOf is the HMAC key: the secret as it is, or the bytes of a base64 secret when the package says so.
+func keyOf(headers Headers, secret string) (string, bool) {
+	if !headers.SecretBase64 {
+		return secret, true
+	}
+	decoded, ok := decode(EncodingBase64, secret)
+	return string(decoded), ok
 }
 
 func hashOf(algorithm string) func() hash.Hash {
