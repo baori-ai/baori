@@ -5,6 +5,7 @@ type SignIn = NonNullable<ConnectorMetadata['signIn']>
 import type { Driver } from '../../connections/drivers.js'
 import { badSetting } from '../../errors/config/connections.js'
 import { readSpec } from '../openapi/read-spec.js'
+import { accountSettings, requireAccount } from './package-account.js'
 import { allowSetting, requireListed } from './package-allow.js'
 import { mcpPackageConnection } from './package-mcp.js'
 import { isMail, mailConnection, mailSettings } from './package-mail.js'
@@ -29,9 +30,6 @@ const settingsBySignIn: Readonly<Record<SignIn['kind'], readonly string[]>> = {
 /** The setting a basic key sign-in sends as the password, after the key as the user name. */
 const basicSetting = 'secret'
 
-/** The setting a connection of a package whose events name their account holds its own account id in. */
-const accountSetting = 'account'
-
 function signInSettings(signIn: SignIn | undefined): string[] {
   const read = [...settingsBySignIn[signIn?.kind ?? 'key']]
   return signIn?.kind === 'key' && signIn.basic === true ? [...read, basicSetting] : read
@@ -43,7 +41,7 @@ export function packageSettings(block: ConnectorMetadata): PackageDriverSpec {
   const accepts = signInSettings(block.signIn)
   const plain = [
     ...(block.siteHost === undefined ? [] : [siteSetting]),
-    ...(block.webhook?.account === undefined ? [] : [accountSetting]),
+    ...accountSettings(block),
     ...Object.keys(block.options ?? {}),
     ...allowSetting(block),
   ]
@@ -104,6 +102,7 @@ function packageConnection(
 ): Connection {
   const { block } = pack
   requireListed(block, name, connection.settings)
+  requireAccount(block, name, connection.settings)
   const site =
     block.siteHost === undefined ? undefined : siteHostOf(name, connection, block.siteHost)
   const server = serverOf(readSpec(pack.folder, name, block.description), site)
