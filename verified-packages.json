@@ -629,6 +629,40 @@
       }
     },
     {
+      "name": "@baori/connector-woocommerce",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:0b7f73cfc8effaaf869fa80ebd709834d3e43d6d2744be526e37a1f745d1510f",
+      "suite": 3,
+      "result": "pass",
+      "hosts": [],
+      "scopes": ["read", "write"],
+      "tools": {
+        "get-order": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "search-orders": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "get-customer": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "get-product": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "add-order-note": {
+          "access": "write",
+          "scopes": ["write"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-zendesk",
       "version": "0.1.0",
       "source": {
