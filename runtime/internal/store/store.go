@@ -125,6 +125,7 @@ type SpendEntry struct {
 	Call     string       `json:"call,omitempty"`
 	Cost     *events.Cost `json:"cost,omitempty"`
 	Estimate bool         `json:"estimate,omitempty"`
+	Owner    string       `json:"owner,omitempty"`
 	Millis   int64        `json:"millis,omitempty"`
 	At       time.Time    `json:"at"`
 }
