@@ -24,6 +24,9 @@ const (
 	molRefund  = "create-refund"
 	molRefunds = "/v2/payments/" + molPayment + "/refunds"
 	molHal     = "application/hal+json"
+	molPayID   = "paymentId"
+	molCust    = "get-customer"
+	molValue   = "value"
 	molPaid    = `{"resource":"payment","id":"` + molPayment + `","status":"paid",` +
 		`"amount":{"currency":"EUR","value":"49.95"},"createdAt":"2026-11-02T09:00:00+00:00"}`
 	molMade = `{"resource":"refund","id":"re_4qqhO89gsT","status":"queued","paymentId":"` + molPayment +
@@ -77,8 +80,8 @@ func (m *mollie) call(grant string, input map[string]any) (any, error) {
 
 func refundInput() map[string]any {
 	return map[string]any{
-		"paymentId":   molPayment,
-		"amount":      map[string]any{"currency": "EUR", "value": "10.00"},
+		molPayID:      molPayment,
+		hsAmount:      map[string]any{"currency": "EUR", molValue: "10.00"},
 		"description": "One mug arrived broken",
 	}
 }
@@ -104,9 +107,14 @@ func TestAC47ARefundDroppedAfterItExecutedIsAskedOnceMoreWithItsKeyAndRefundsOnc
 	if err != nil || output.(map[string]any)["id"] != "re_4qqhO89gsT" {
 		t.Fatalf("the refund must succeed with the first result, got %v %v", output, err)
 	}
-	seen := m.api.Seen()
-	if len(seen) != 2 || m.api.Executed() != 1 {
-		t.Fatalf("two requests and one refund, got %d and %d", len(seen), m.api.Executed())
+	expectOneRefundOneKey(t, m.api)
+}
+
+func expectOneRefundOneKey(t *testing.T, api *vendortest.Server) {
+	t.Helper()
+	seen := api.Seen()
+	if len(seen) != 2 || api.Executed() != 1 {
+		t.Fatalf("two requests and one refund, got %d and %d", len(seen), api.Executed())
 	}
 	for _, one := range seen {
 		if one.Header.Get("Idempotency-Key") != "op-mollie-7" || !bytes.Equal(one.Body, seen[0].Body) ||
@@ -140,12 +148,12 @@ func TestAC41ARefundWithNoStatedAmountOrAReroutingFieldAndAWidenedIdAreRefusedBe
 		grant string
 		input map[string]any
 	}{
-		{molRefund, map[string]any{"paymentId": molPayment}},
-		{molRefund, map[string]any{"paymentId": molPayment, "amount": map[string]any{"value": "10.00"}}},
-		{molRefund, map[string]any{"paymentId": molPayment, "amount": map[string]any{"currency": "EUR", "value": "10"}}},
+		{molRefund, map[string]any{molPayID: molPayment}},
+		{molRefund, map[string]any{molPayID: molPayment, hsAmount: map[string]any{molValue: "10.00"}}},
+		{molRefund, map[string]any{molPayID: molPayment, hsAmount: map[string]any{"currency": "EUR", molValue: "10"}}},
 		{molRefund, rerouted},
 		{molGet, map[string]any{"id": "tr_1/refunds"}},
-		{"get-customer", map[string]any{"id": "../payments"}},
+		{molCust, map[string]any{"id": "../payments"}},
 		{"list-payments", map[string]any{"limit": float64(51)}},
 	}
 	for _, one := range refused {
