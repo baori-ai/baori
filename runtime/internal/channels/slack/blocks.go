@@ -50,13 +50,14 @@ func fallback(card channels.Card) string {
 	return "Approval needed: " + card.Title
 }
 
-// Blocks lays a card out: what will change, the values, the risk, who may answer and by when, then its buttons, its
-// answer, or why it closed, and the run page link last.
+// Blocks lays a card out: what will change, who it addresses, the values, the risk, who may answer and by when, then
+// its buttons, its answer, or why it closed, and the run page link last.
 func Blocks(card channels.Card) []any {
 	blocks := []any{
 		section("*" + escape(card.Title) + "*"),
 		contextBlock(fmt.Sprintf("Agent %s, run %s", escape(card.Agent), escape(card.RunID))),
 	}
+	blocks = append(blocks, addresseeBlocks(card)...)
 	if values := valueLines(card); values != "" {
 		blocks = append(blocks, section(values))
 	}
@@ -66,6 +67,26 @@ func Blocks(card channels.Card) []any {
 	}
 	blocks = append(blocks, outcome(card)...)
 	return append(blocks, contextBlock("<"+card.RunLink+"|Open the run page> for the details."))
+}
+
+// addresseeLimit is the most characters the addressee rows take in their one section, whose text Slack caps at 3000.
+const addresseeLimit = 3000
+
+// addresseeBlocks lays out who the write addresses, above every other value, as one section never folded away.
+func addresseeBlocks(card channels.Card) []any {
+	rows, counted := card.AddresseeRows(addresseeLimit)
+	if len(rows) == 0 {
+		return nil
+	}
+	lines := make([]string, 0, len(rows))
+	for _, row := range rows {
+		lines = append(lines, fmt.Sprintf("*%s*: %s", row.Label, escape(row.Text)))
+	}
+	blocks := []any{section(strings.Join(lines, "\n"))}
+	if counted {
+		blocks = append(blocks, contextBlock(channels.InConsole+" <"+card.RunLink+"|Open the run page>."))
+	}
+	return blocks
 }
 
 func valueLines(card channels.Card) string {

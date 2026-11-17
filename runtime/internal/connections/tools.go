@@ -33,21 +33,24 @@ const (
 // ErrToolsInvalid marks a tools file the guard will not read.
 var ErrToolsInvalid = errors.New("the tools file cannot be read")
 
-// Tool is one connector tool as the build compiled it: where it comes from, read or write, and its schemas. Name is
-// the server's own name of an mcp tool, the one the guard calls.
+// Tool is one connector tool as the build compiled it: where it comes from, read or write, its schemas and, for a
+// write that addresses people, who it addresses and where its sender comes from. Name is the server's own name of an
+// mcp tool, the one the guard calls.
 type Tool struct {
-	Connection  string          `json:"connection"`
-	Source      string          `json:"source"`
-	Access      string          `json:"access"`
-	Name        string          `json:"name,omitempty"`
-	Description string          `json:"description"`
-	Input       json.RawMessage `json:"input"`
-	Output      json.RawMessage `json:"output"`
-	Hash        string          `json:"hash"`
-	Method      string          `json:"method,omitempty"`
-	Path        string          `json:"path,omitempty"`
-	Request     *Request        `json:"request,omitempty"`
-	Statement   *Statement      `json:"statement,omitempty"`
+	Connection  string            `json:"connection"`
+	Source      string            `json:"source"`
+	Access      string            `json:"access"`
+	Name        string            `json:"name,omitempty"`
+	Description string            `json:"description"`
+	Input       json.RawMessage   `json:"input"`
+	Output      json.RawMessage   `json:"output"`
+	Hash        string            `json:"hash"`
+	Method      string            `json:"method,omitempty"`
+	Path        string            `json:"path,omitempty"`
+	Request     *Request          `json:"request,omitempty"`
+	Statement   *Statement        `json:"statement,omitempty"`
+	Addresses   map[string]string `json:"addresses,omitempty"`
+	Sender      *SentFrom         `json:"sender,omitempty"`
 }
 
 // Statement is the one statement a tool of a postgres or mysql connection runs: its dialect, empty for postgres, its

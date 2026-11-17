@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -22,6 +23,17 @@ type Value struct {
 	Approved any
 	Changed  bool
 }
+
+// Addressee is one row of who a write addresses, as the guard laid it over the approval's shown values: its label,
+// From, To, Cc, Bcc, Reply-To or Invitees, the names it holds, and the words a card shows for it.
+type Addressee struct {
+	Label string
+	Names []string
+	Text  string
+}
+
+// InConsole is the line a chat card shows when its addressee rows would pass the channel's message limit.
+const InConsole = "Too many to list here: the run page in the console lists everyone this sends to."
 
 // Answered is one answer a card shows: by whom, the decision, through which channel and when.
 type Answered struct {
@@ -40,6 +52,7 @@ type Card struct {
 	Agent      string
 	RunID      string
 	Title      string
+	Addressees []Addressee
 	Values     []Value
 	Risk       string
 	Approvers  []string
@@ -57,8 +70,9 @@ func Compose(note engine.ChannelNote, console string) Card {
 	approval := note.Approval
 	card := Card{
 		ApprovalID: approval.ID, Revision: approval.Revision, Agent: note.Agent, RunID: approval.RunID,
-		Title: note.Title, Values: valuesOf(approval), Risk: note.Risk, Approvers: slices.Clone(approval.Approvers),
-		Count: max(approval.Count, 1), Deadline: approval.ExpiresAt, State: stateOf(approval),
+		Title: note.Title, Addressees: addresseesOf(approval), Values: valuesOf(approval), Risk: note.Risk,
+		Approvers: slices.Clone(approval.Approvers),
+		Count:     max(approval.Count, 1), Deadline: approval.ExpiresAt, State: stateOf(approval),
 		RunLink: strings.TrimRight(console, "/") + "/?run=" + approval.RunID,
 	}
 	for _, answer := range approval.Answers {
@@ -167,4 +181,43 @@ func (c Card) Progress() string {
 		line += ", by " + strings.Join(names, ", ")
 	}
 	return line
+}
+
+// addresseesOf gives the addressee rows of an approval, in the order the guard laid them.
+func addresseesOf(approval store.Approval) []Addressee {
+	listed, _ := approval.Shows[connections.AddresseesKey].([]any)
+	rows := make([]Addressee, 0, len(listed))
+	for _, raw := range listed {
+		one, _ := raw.(map[string]any)
+		row := Addressee{Names: []string{}}
+		row.Label, _ = one["label"].(string)
+		row.Text, _ = one["text"].(string)
+		names, _ := one["names"].([]any)
+		for _, name := range names {
+			row.Names = append(row.Names, fmt.Sprint(name))
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+// AddresseeRows gives the rows a chat card shows within the channel's limit on their words: every row as it is, or,
+// when they would pass it, the count of names of each row that holds more than one, with true so the card adds
+// InConsole. A row is never left out.
+func (c Card) AddresseeRows(limit int) ([]Addressee, bool) {
+	size := 0
+	for _, row := range c.Addressees {
+		size += len(row.Label) + len(row.Text) + 4
+	}
+	if size <= limit {
+		return c.Addressees, false
+	}
+	counted := make([]Addressee, 0, len(c.Addressees))
+	for _, row := range c.Addressees {
+		if len(row.Names) > 1 {
+			row.Text = fmt.Sprintf("%d addresses", len(row.Names))
+		}
+		counted = append(counted, row)
+	}
+	return counted, true
 }

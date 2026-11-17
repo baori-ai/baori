@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,6 +37,21 @@ func Card() channels.Card {
 		Approvers: []string{"support-lead"}, Count: 1, Deadline: time.Unix(1793800800, 0), State: store.CardOpen,
 		RunLink: "http://127.0.0.1:4317/?run=run_1",
 	}
+}
+
+// AddressedCard is Card for a send to the given number of people, its From fixed and its Cc empty.
+func AddressedCard(people int) channels.Card {
+	card := Card()
+	to := make([]string, 0, people)
+	for at := range people {
+		to = append(to, fmt.Sprintf("person%d@example.com", at))
+	}
+	card.Addressees = []channels.Addressee{
+		{Label: "From", Names: []string{"desk@example.com"}, Text: "desk@example.com"},
+		{Label: "To", Names: to, Text: strings.Join(to, ", ")},
+		{Label: "Cc", Names: []string{}, Text: "nobody named"},
+	}
+	return card
 }
 
 // Run checks a driver: every call a card needs answers, and every press its channel sends reads back as itself.
