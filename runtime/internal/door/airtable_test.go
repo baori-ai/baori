@@ -31,11 +31,15 @@ const (
 		`"encoding":"hex","prefix":"hmac-sha256=","timestamp":false,"secretEncoding":"base64"},` +
 		`"events":{"type":{"field":"webhook","present":"` + airtablePing + `"},"id":{"field":"timestamp"},` +
 		`"occurredAt":{"field":"timestamp","unit":"iso"},"on":{"` + airtablePing + `":` + airtableShape + `}}}]}`
-	airtableSent = `{"base":{"id":"` + airtableBase + `"},"webhook":{"id":"achFixture0000001"},` +
+	airtableMacText = "fixture-airtable-mac-\x01\xfe-planted-17"
+	airtableSent    = `{"base":{"id":"` + airtableBase + `"},"webhook":{"id":"achFixture0000001"},` +
 		`"timestamp":"2026-11-07T05:59:00.000Z"}`
 )
 
-var airtableMacKey = []byte("fixture-airtable-mac-\x01\xfe-planted-17")
+func airtableSigned(t *testing.T, body string) door.Delivery {
+	t.Helper()
+	return airtableDelivery(t, body, airtableMAC([]byte(airtableMacText), body))
+}
 
 func airtableMAC(key []byte, body string) string {
 	mac := hmac.New(sha256.New, key)
@@ -56,7 +60,7 @@ func airtableDelivery(t *testing.T, body, mac string) door.Delivery {
 	}
 	request := httptest.NewRequestWithContext(context.Background(), http.MethodPost,
 		"http://guard.example.com"+airtablePath, strings.NewReader(body))
-	secret := base64.StdEncoding.EncodeToString(airtableMacKey)
+	secret := base64.StdEncoding.EncodeToString([]byte(airtableMacText))
 	return door.Delivery{
 		Route: table.Routes[0], Header: header, Body: []byte(body), Now: moment(), Request: request,
 		Env: func(key string) string { return map[string]string{airtableEnv: secret}[key] },
@@ -64,17 +68,17 @@ func airtableDelivery(t *testing.T, body, mac string) door.Delivery {
 }
 
 func TestAC20AnAirtablePingMACedWithTheDecodedSecretPassesAndAWrongOrMissingOneIsRefused(t *testing.T) {
-	got := newDoor(t, true).Receive(airtableDelivery(t, airtableSent, airtableMAC(airtableMacKey, airtableSent)))
+	got := newDoor(t, true).Receive(airtableDelivery(t, airtableSent, airtableMAC([]byte(airtableMacText), airtableSent)))
 	if !got.Passed() || got.DeliveryID != "2026-11-07T05:59:00.000Z" {
 		t.Fatalf("a signed Airtable ping: %+v", got)
 	}
-	encoded := []byte(base64.StdEncoding.EncodeToString(airtableMacKey))
+	encoded := []byte(base64.StdEncoding.EncodeToString([]byte(airtableMacText)))
 	for name, mac := range map[string]string{
 		"a wrong key":         airtableMAC([]byte("fixture-other"), airtableSent),
 		"the base64 as a key": airtableMAC(encoded, airtableSent),
 		"no MAC":              "",
-		"another body":        airtableMAC(airtableMacKey, strings.Replace(airtableSent, "05:59", "06:00", 1)),
-		"no prefix":           strings.TrimPrefix(airtableMAC(airtableMacKey, airtableSent), "hmac-sha256="),
+		"another body":        airtableMAC([]byte(airtableMacText), strings.Replace(airtableSent, "05:59", "06:00", 1)),
+		"no prefix":           strings.TrimPrefix(airtableMAC([]byte(airtableMacText), airtableSent), "hmac-sha256="),
 	} {
 		got := newDoor(t, true).Receive(airtableDelivery(t, airtableSent, mac))
 		if got.Status != http.StatusUnauthorized || strings.Contains(got.Sentence, string(encoded)) {
@@ -86,7 +90,7 @@ func TestAC20AnAirtablePingMACedWithTheDecodedSecretPassesAndAWrongOrMissingOneI
 func TestAC23AnAirtablePingIsOneEventKeyedByItsTimeAndAPingForAnotherBaseOrWithNoTimeStartsNothing(t *testing.T) {
 	table, _ := entries.Parse([]byte(airtableRoute))
 	plan := func(body string) door.Plan {
-		return newDoor(t, true).ReceiveEvents(airtableDelivery(t, body, airtableMAC(airtableMacKey, body)), table.Routes)
+		return newDoor(t, true).ReceiveEvents(airtableSigned(t, body), table.Routes)
 	}
 	first, again := plan(airtableSent), plan(airtableSent)
 	if !first.Passed() || len(first.Runs) != 1 || first.Runs[0].Type != airtablePing {
@@ -96,12 +100,12 @@ func TestAC23AnAirtablePingIsOneEventKeyedByItsTimeAndAPingForAnotherBaseOrWithN
 		t.Fatal("a repeated ping must share its key")
 	}
 	other := strings.Replace(airtableSent, airtableBase, "appOther000000001", 1)
-	if got := newDoor(t, true).Receive(airtableDelivery(t, other, airtableMAC(airtableMacKey, other))); got.Status !=
+	if got := newDoor(t, true).Receive(airtableSigned(t, other)); got.Status !=
 		http.StatusForbidden {
 		t.Fatalf("a ping for another base: %+v", got)
 	}
 	bare := strings.Replace(airtableSent, `,"timestamp":"2026-11-07T05:59:00.000Z"`, "", 1)
-	if got := newDoor(t, true).Receive(airtableDelivery(t, bare, airtableMAC(airtableMacKey, bare))); got.Status !=
+	if got := newDoor(t, true).Receive(airtableSigned(t, bare)); got.Status !=
 		http.StatusBadRequest {
 		t.Fatalf("a ping with no timestamp: %+v", got)
 	}

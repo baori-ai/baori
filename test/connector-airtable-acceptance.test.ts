@@ -12,7 +12,7 @@ import { builtText, doctorOf } from './connectors/zendesk-shop.js'
 
 const secrets = {
   AIRTABLE_TOKEN: 'patPlantedAirtable.4e8c0123456789abcdefsecret',
-  AIRTABLE_WEBHOOK_MAC_SECRET: 'cGxhbnRlZC1haXJ0YWJsZS1tYWMtc2VjcmV0LTdh',
+  AIRTABLE_WEBHOOK_MAC_SECRET: 'planted_airtable-mac-secret-7a',
 }
 const where = { baseId: 'appFixture0000001', tableIdOrName: 'Tasks' }
 

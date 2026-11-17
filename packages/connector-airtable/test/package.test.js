@@ -1,18 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import * as support from '../../../test/connectors/package-support.js'
 import { connector } from '../index.js'
+import * as support from '../../../test/connectors/package-support.js'
 
-const { folder, readme, operationOf } = support.connectorPackage(import.meta.dirname)
+const airtable = support.connectorPackage(import.meta.dirname)
+const { readme } = airtable
 
-const answerOf = ({ responses }) =>
-  Object.entries(responses).find(([code]) => code.startsWith('2'))[1].content['application/json']
-    .schema
-const named = (operation) => [
-  ...support.inputOf(operation, support.propertiesOf),
-  ...support.propertiesOf(answerOf(operation)),
-]
+const successOf = (operation) => {
+  const [, answer] = Object.entries(operation.responses).find(([code]) => /^2/u.test(code))
+  return answer.content['application/json'].schema
+}
+const fieldsNamedBy = (operation) =>
+  support
+    .inputOf(operation, support.propertiesOf)
+    .concat(support.propertiesOf(successOf(operation)))
 
 void test('AC-24: one host, JSON bodies, and the personal access token sent as a bearer token', () => {
   assert.deepEqual(connector.hosts, ['api.airtable.com'])
@@ -58,7 +60,7 @@ void test('AC-41: each tool is read or write on the one Airtable scope its endpo
 })
 
 void test('AC-41: every field of every tool has a data class, and cells, formulas and people are personal', () => {
-  support.assertFieldsClassed(connector, operationOf, named)
+  support.assertFieldsClassed(connector, airtable.operationOf, fieldsNamedBy)
   const { tools } = connector
   for (const tool of ['list-records', 'get-record', 'create-records', 'update-records'])
     assert.equal(tools[tool].fields.fields, 'personal', tool)
@@ -111,5 +113,5 @@ void test('AC-43: the README records the facts with their sources and date, the 
 })
 
 void test('the package runs nothing on install and is private', () => {
-  support.assertInstallsNothing(folder)
+  support.assertInstallsNothing(airtable.folder)
 })

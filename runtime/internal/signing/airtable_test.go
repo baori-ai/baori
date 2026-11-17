@@ -14,11 +14,10 @@ import (
 
 const (
 	airtableHeader = "X-Airtable-Content-MAC"
+	airtableText   = "fixture-airtable-mac-\x00\xff-planted-17"
 	airtableBody   = `{"base":{"id":"appFixture000001"},"webhook":{"id":"achFixture000001"},` +
 		`"timestamp":"2026-11-17T09:00:00.000Z"}`
 )
-
-var airtableKey = []byte("fixture-airtable-mac-\x00\xff-planted-17")
 
 func airtableMAC(key []byte, body string) string {
 	mac := hmac.New(sha256.New, key)
@@ -42,15 +41,15 @@ func airtablePing(secret, value string, decoded bool) signing.Request {
 }
 
 func TestAC20TheHMACSchemeKeysAirtablesPingWithTheDecodedMacSecret(t *testing.T) {
-	secret := base64.StdEncoding.EncodeToString(airtableKey)
-	good := airtableMAC(airtableKey, airtableBody)
+	secret := base64.StdEncoding.EncodeToString([]byte(airtableText))
+	good := airtableMAC([]byte(airtableText), airtableBody)
 	if err := signing.Verify(airtablePing(secret, good, true)); err != nil {
 		t.Fatalf("a valid Airtable MAC was refused: %v", err)
 	}
 	for why, r := range map[string]signing.Request{
 		"a wrong key":           airtablePing(secret, airtableMAC([]byte("fake-x"), airtableBody), true),
 		"an absent MAC":         airtablePing(secret, "", true),
-		"an altered body":       airtablePing(secret, airtableMAC(airtableKey, "{}"), true),
+		"an altered body":       airtablePing(secret, airtableMAC([]byte(airtableText), "{}"), true),
 		"no prefix":             airtablePing(secret, good[len("hmac-sha256="):], true),
 		"the secret undecoded":  airtablePing(secret, good, false),
 		"a secret not base64":   airtablePing("not base64 !", good, true),

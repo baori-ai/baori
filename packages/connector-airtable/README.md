@@ -30,15 +30,15 @@ A personal access token is sent as `Authorization: Bearer <token>`; the old `api
 
 ## Tools
 
-| Tool                    | Call                                                    | Access | Scope                |
-| ----------------------- | ------------------------------------------------------- | ------ | -------------------- |
-| `list-records`          | `GET /v0/{baseId}/{tableIdOrName}`                      | read   | `data.records:read`  |
-| `get-record`            | `GET /v0/{baseId}/{tableIdOrName}/{recordId}`           | read   | `data.records:read`  |
-| `create-records`        | `POST /v0/{baseId}/{tableIdOrName}`                     | write  | `data.records:write` |
-| `update-records`        | `PATCH /v0/{baseId}/{tableIdOrName}`                    | write  | `data.records:write` |
-| `list-bases`            | `GET /v0/meta/bases`                                    | read   | `schema.bases:read`  |
-| `get-base-schema`       | `GET /v0/meta/bases/{baseId}/tables`                    | read   | `schema.bases:read`  |
-| `list-webhook-payloads` | `GET /v0/bases/{baseId}/webhooks/{webhookId}/payloads`  | read   | `webhook:manage`     |
+| Tool                    | Call                                                   | Access | Scope                |
+| ----------------------- | ------------------------------------------------------ | ------ | -------------------- |
+| `list-records`          | `GET /v0/{baseId}/{tableIdOrName}`                     | read   | `data.records:read`  |
+| `get-record`            | `GET /v0/{baseId}/{tableIdOrName}/{recordId}`          | read   | `data.records:read`  |
+| `create-records`        | `POST /v0/{baseId}/{tableIdOrName}`                    | write  | `data.records:write` |
+| `update-records`        | `PATCH /v0/{baseId}/{tableIdOrName}`                   | write  | `data.records:write` |
+| `list-bases`            | `GET /v0/meta/bases`                                   | read   | `schema.bases:read`  |
+| `get-base-schema`       | `GET /v0/meta/bases/{baseId}/tables`                   | read   | `schema.bases:read`  |
+| `list-webhook-payloads` | `GET /v0/bases/{baseId}/webhooks/{webhookId}/payloads` | read   | `webhook:manage`     |
 
 Each tool has its own operation, and its input holds only its own fields. The base id must be `app` and 14 letters and digits, a record id `rec` and 14, a webhook id `ach` and 14, and a table either its `tbl` id or a name of letters, digits, spaces and `_ ( ) . & ' -` that starts with a letter or digit, so no input can name another path. Airtable takes table names and ids alike and recommends ids ([list records](https://airtable.com/developers/web/api/list-records)).
 
