@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import {
+  closeSync,
+  existsSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -90,4 +100,64 @@ void test('AC-50: the L7 row of the launch scope says thirty, as many as the con
     'listing:check',
   ])
     assert.ok(row.includes(name), name)
+})
+
+const rules = '.paqad/scripts/rules/baori'
+const base = (): string => {
+  const found = git('merge-base', 'main', 'HEAD')
+  return found.ok && found.out !== '' ? found.out : BEFORE
+}
+
+const findingsOf = (script: string, files: readonly string[]): { file: string }[] => {
+  const dir = mkdtempSync(join(tmpdir(), 'baori-l7-rule-input-'))
+  const path = join(dir, 'input.json')
+  writeFileSync(path, JSON.stringify({ projectRoot: root, files }))
+  const input = openSync(path, 'r')
+  const done = spawnSync(process.execPath, [join(root, rules, script)], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: [input, 'pipe', 'pipe'],
+    maxBuffer: 2 ** 26,
+    timeout: 60_000,
+  })
+  closeSync(input)
+  rmSync(dir, { recursive: true, force: true })
+  assert.equal(done.status, 0, `${script}: ${done.stderr}`)
+  return (JSON.parse(done.stdout) as { findings: { file: string }[] }).findings
+}
+
+const sourcesIn = (folder: string, at: string): number =>
+  git('ls-tree', '--name-only', `${at}:${folder}`)
+    .out.split('\n')
+    .filter(
+      (name) =>
+        /\.(ts|mts|cts|tsx|go)$/u.test(name) && !/(\.d\.ts|\.test\.tsx?|_test\.go)$/u.test(name),
+    ).length
+
+const codeLines = (file: string): number =>
+  read(file)
+    .split('\n')
+    .filter((line) => line.trim() !== '' && !line.trim().startsWith('//')).length
+
+void test('AC-54: the files this change touched hold no code comment, no em dash, no Go file over 300 lines and no folder over its limit', () => {
+  const from = base()
+  const files = git('diff', '--name-only', '--diff-filter=d', from, 'HEAD')
+    .out.split('\n')
+    .filter((file) => file !== '' && existsSync(join(root, file)))
+  assert.ok(files.length > 0, `this change touches no file since ${from}`)
+  const scripts = [
+    'code-shape/001-no-code-comments-ts.mjs',
+    'code-shape/002-no-code-comments-go.mjs',
+    'constitution/001-no-em-dash.mjs',
+  ]
+  assert.deepEqual(
+    scripts.flatMap((script) => findingsOf(script, files)),
+    [],
+  )
+  const long = files.filter((file) => file.endsWith('.go') && codeLines(file) > 300)
+  assert.deepEqual(long, [])
+  const grown = findingsOf('code-shape/003-directory-size.mjs', files)
+    .map(({ file }) => dirname(file))
+    .filter((folder) => sourcesIn(folder, 'HEAD') > sourcesIn(folder, from))
+  assert.deepEqual([...new Set(grown)], [])
 })
