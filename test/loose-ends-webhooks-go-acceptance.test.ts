@@ -30,6 +30,19 @@ void test(
 )
 
 void test(
+  'AC-42: an issued secret holding #, spaces, quotes, $ or a backslash reads back unchanged through the env reader',
+  goProof(
+    registration('TestAC42AnIssuedValueReadsBackUnchangedWhateverItHolds'),
+    registration('TestAC42AnOldValueHoldingEveryQuoteMovesAsItWasWritten'),
+  ),
+)
+
+void test(
+  'AC-43: an issued secret with a line break or a NUL is refused plainly, nothing written and no key added',
+  goProof(registration('TestAC43AValueWithALineBreakOrNULIsRefusedAndAddsNoKey')),
+)
+
+void test(
   'AC-43, TD-01M7GM4D6T41KXPF1BPPAGWH0D: connect-registers-webhook-without-duplicate, on the fixture vendor behind the fence',
   goProof(
     registration('TestAC43TD01M7GM4DConnectRegistersWebhookWithoutDuplicate'),
