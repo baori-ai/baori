@@ -64,9 +64,11 @@ func TestAC35TheAnsweredValueCarriesThePersonAndTheSignInTimeOnlyUnderASignIn(t 
 	at := time.Unix(1793714400, 0)
 	signed := store.Approval{ID: "apr_1", Answers: []store.Answer{{
 		By: "sara", Decision: store.ApprovalApproved, Via: "console", Person: "shop#00u1sara", SignedInAt: at,
+		At: at.Add(time.Minute),
 	}}}
 	value := answering.Value(signed)
-	if value["person"] != "shop#00u1sara" || value["signedInAt"] != at.UnixMilli() || value["via"] != "console" {
+	if value["person"] != "shop#00u1sara" || value["signedInAt"] != at.UnixMilli() || value["via"] != "console" ||
+		value["answeredAt"] != at.Add(time.Minute).UnixMilli() {
 		t.Errorf("got %v, want the person, the sign-in time and the channel", value)
 	}
 	signed.Answers[0].Person = ""
