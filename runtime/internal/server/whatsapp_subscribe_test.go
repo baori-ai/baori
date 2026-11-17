@@ -17,6 +17,8 @@ const metaSubscribeRoutes = `{"entries":1,"routes":[{"kind":"webhook","source":"
 
 const metaVerifyEnv = "WHATSAPP_VERIFY_" + "TOKEN"
 
+const metaVerifyWord = "fake-verify-word"
+
 func TestAC21MetaSubscribeCheckGetsItsChallengeAsPlainTextAndAWrongTokenNothing(t *testing.T) {
 	source := entries.NewSource("")
 	table, err := entries.Parse([]byte(metaSubscribeRoutes))
@@ -27,11 +29,11 @@ func TestAC21MetaSubscribeCheckGetsItsChallengeAsPlainTextAndAWrongTokenNothing(
 	s := newSiteWith(t, func(options *server.Options) {
 		options.Entries = source
 		options.Env = func(key string) string {
-			return map[string]string{metaVerifyEnv: "fake-verify-word"}[key]
+			return map[string]string{metaVerifyEnv: metaVerifyWord}[key]
 		}
 	})
 	ask := "/webhooks/whatsapp?hub.mode=subscribe&hub.challenge=1158201444&hub.verify_token="
-	got := s.fetch("GET", ask+"fake-verify-word", "", "")
+	got := s.fetch("GET", ask+metaVerifyWord, "", "")
 	if got.status != 200 || got.body != "1158201444" || got.header.Get("X-Content-Type-Options") != "nosniff" ||
 		got.header.Get("Content-Type") != "text/plain; charset=utf-8" {
 		t.Fatalf("the right token: %+v", got)
@@ -55,7 +57,7 @@ func TestAC21RepeatedWrongVerifyTokensSpendTheRouteBucketAndAreThrottled(t *test
 	s := newSiteWith(t, func(options *server.Options) {
 		options.Entries = source
 		options.Env = func(key string) string {
-			return map[string]string{metaVerifyEnv: "fake-verify-word"}[key]
+			return map[string]string{metaVerifyEnv: metaVerifyWord}[key]
 		}
 	})
 	ask := "/webhooks/whatsapp?hub.mode=subscribe&hub.challenge=1158201444&hub.verify_token="
@@ -64,7 +66,7 @@ func TestAC21RepeatedWrongVerifyTokensSpendTheRouteBucketAndAreThrottled(t *test
 			t.Fatalf("a wrong token within the bucket: %+v", got)
 		}
 	}
-	for _, token := range []string{"fake-wrong-word", "fake-verify-word"} {
+	for _, token := range []string{"fake-wrong-word", metaVerifyWord} {
 		got := s.fetch("GET", ask+token, "", "")
 		if got.status != 429 || got.header.Get("Retry-After") == "" || got.body == "1158201444" {
 			t.Errorf("%s past the bucket answered %+v", token, got)
