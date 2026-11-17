@@ -69,27 +69,25 @@ func Verify(r Request) error {
 	if r.Secret == "" {
 		return ErrRefused
 	}
-	switch r.Scheme {
-	case SchemeStripe:
-		return verifyStripe(r)
-	case SchemeSlack:
-		return verifySlack(r)
-	case SchemeHMAC:
-		return verifyHMAC(r)
-	case SchemeHubSpot:
-		return verifyHubSpot(r)
-	case SchemeGitHub:
-		return verifyGitHub(r)
-	case SchemeTeams:
-		return verifyTeams(r)
-	case SchemeEd25519:
-		return verifyEd25519(r)
-	case SchemeTwilio:
-		return verifyTwilio(r)
-	case SchemeSecretHeader:
-		return verifySecretHeader(r)
-	default:
+	verify, known := verifiers()[r.Scheme]
+	if !known {
 		return ErrRefused
+	}
+	return verify(r)
+}
+
+// verifiers is the check of each scheme by its name.
+func verifiers() map[string]func(Request) error {
+	return map[string]func(Request) error{
+		SchemeStripe:       verifyStripe,
+		SchemeSlack:        verifySlack,
+		SchemeHMAC:         verifyHMAC,
+		SchemeHubSpot:      verifyHubSpot,
+		SchemeGitHub:       verifyGitHub,
+		SchemeTeams:        verifyTeams,
+		SchemeEd25519:      verifyEd25519,
+		SchemeTwilio:       verifyTwilio,
+		SchemeSecretHeader: verifySecretHeader,
 	}
 }
 

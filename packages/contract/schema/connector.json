@@ -630,8 +630,11 @@
           }
         }
       },
-      "dependentSchemas": {
-        "signatureHeader": {
+      "else": {
+        "if": {
+          "required": ["signatureHeader"]
+        },
+        "then": {
           "properties": {
             "signing": {
               "enum": ["hmac-sha256", "secret-header"]
@@ -973,21 +976,25 @@
                 },
                 {
                   "required": ["prefix"]
+                },
+                {
+                  "required": ["path"]
                 }
               ]
             }
           },
-          "dependentSchemas": {
-            "path": {
+          "else": {
+            "if": {
+              "required": ["path"],
+              "properties": {
+                "path": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
               "not": {
-                "anyOf": [
-                  {
-                    "required": ["header"]
-                  },
-                  {
-                    "required": ["basic"]
-                  }
-                ]
+                "required": ["header"]
               }
             }
           }

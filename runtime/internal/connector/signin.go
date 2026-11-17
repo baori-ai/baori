@@ -27,6 +27,9 @@ const headerAuthorization = "Authorization"
 // renewBefore is how long before its expiry a short-lived token is renewed.
 const renewBefore = time.Minute
 
+// pathKey is what a key sent in the address may hold.
+var pathKey = regexp.MustCompile(`^[A-Za-z0-9:_-]+$`)
+
 // The settings a sign-in reads, as the build names them.
 const (
 	settingKey          = "key"
@@ -88,12 +91,7 @@ func NewSignIn(source Source, name string, doer Doer, now func() time.Time) (*Si
 			settings[setting] = text
 		}
 	}
-	if declared.Kind == connections.SignInKey && declared.Basic {
-		secrets[name+" basic auth"] = basicAuth(settings)
-	}
-	if declared.Kind == connections.SignInKey && declared.Path {
-		secrets[name+" key in the address"] = strings.ReplaceAll(settings[settingKey], ":", "%3A")
-	}
+	placedSecrets(name, declared, settings, secrets)
 	if now == nil {
 		now = time.Now
 	}
@@ -101,6 +99,16 @@ func NewSignIn(source Source, name string, doer Doer, now func() time.Time) (*Si
 		connection: name, declared: declared, settings: settings, doer: doer, now: now,
 		secrets: secrets, tokens: source.Tokens,
 	}, nil
+}
+
+// placedSecrets adds the forms a key takes where it is placed: the basic auth pair, or the key escaped in an address.
+func placedSecrets(name string, declared connections.SignIn, settings map[string]string, secrets Secrets) {
+	if declared.Kind == connections.SignInKey && declared.Basic {
+		secrets[name+" basic auth"] = basicAuth(settings)
+	}
+	if declared.Kind == connections.SignInKey && declared.Path {
+		secrets[name+" key in the address"] = strings.ReplaceAll(settings[settingKey], ":", "%3A")
+	}
 }
 
 // Secrets is every value the sign-in read or minted, so no sentence, event or log holds one.
@@ -216,8 +224,7 @@ func (s *SignIn) Header(ctx context.Context) (string, string, error) {
 	return headerAuthorization, "Bearer " + token, nil
 }
 
-// inPath puts the prefix and the key as the first segment of the call's path, as a vendor that reads its key from the
-// address takes it. A key holding a character that could move the call elsewhere is refused before anything is sent.
+// inPath puts the prefix and the key as the call's first path segment; a key that could move the call is refused.
 func (s *SignIn) inPath(request *http.Request) error {
 	key := s.settings[settingKey]
 	if !pathKey.MatchString(key) {
@@ -231,9 +238,6 @@ func (s *SignIn) inPath(request *http.Request) error {
 	}
 	return nil
 }
-
-// pathKey is what a key sent in the address may hold.
-var pathKey = regexp.MustCompile(`^[A-Za-z0-9:_-]+$`)
 
 // basicAuth is the key and the secret setting as HTTP basic auth sends them, base64 encoded.
 func basicAuth(settings map[string]string) string {

@@ -16,6 +16,7 @@ const (
 	telegramSecret = "fixture_telegram-secret-token-planted-41"
 	telegramHeader = "X-Telegram-Bot-Api-Secret-Token"
 	telegramPath   = "/webhooks/telegram-bot"
+	telegramNew    = "message.received"
 	telegramRoute  = `{"entries":1,"routes":[{"kind":"webhook","source":"telegram-bot","address":"` + telegramPath +
 		`","agent":"chat","file":"entries/agents.ts","auth":{"kind":"signature","connection":"telegram"},` +
 		`"public":false,"signing":{"scheme":"secret-header","connection":"telegram","secret":"` + telegramEnv +
@@ -86,7 +87,7 @@ func TestAC23ATelegramUpdateWithNoUpdateIDStartsNothing(t *testing.T) {
 
 func TestAC23ANewAndAnEditedTelegramMessageAreTypedByWhichKeyTheUpdateHolds(t *testing.T) {
 	table, _ := entries.Parse([]byte(telegramRoute))
-	for kind, body := range map[string]string{"message.received": telegramText, "message.edited": telegramEdit} {
+	for kind, body := range map[string]string{telegramNew: telegramText, "message.edited": telegramEdit} {
 		plan := newDoor(t, true).ReceiveEvents(telegramDelivery(t, body, telegramSecret), table.Routes)
 		if !plan.Passed() || len(plan.Runs) != 1 || plan.Runs[0].Type != kind {
 			t.Fatalf("a %s update planned %+v", kind, plan)
