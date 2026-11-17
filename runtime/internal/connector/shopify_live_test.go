@@ -24,6 +24,7 @@ const (
 	shopOrder     = "gid://shopify/Order/5101"
 	shopVariables = "variables"
 	shopGetOrder  = "get-order"
+	shopTags      = "tags"
 	shopThrottled = `{"errors":[{"message":"Throttled","extensions":{"code":"THROTTLED"}}],` +
 		`"extensions":{"cost":{"requestedQueryCost":12,"actualQueryCost":null,` +
 		`"throttleStatus":{"maximumAvailable":2000,"currentlyAvailable":4,"restoreRate":100}}}}`
@@ -96,7 +97,7 @@ func TestAC44AnOrderIsReadWithTheFixedDocumentOnTheStoreHostAndTheKeyInItsHeader
 		seen.Header.Get(shopHeader) != shopPlanted || seen.Header.Get("Authorization") != "" {
 		t.Fatalf("get-order sent %+v", seen)
 	}
-	document, _ := body["query"].(string)
+	document, _ := body[ghlQuery].(string)
 	if !strings.HasPrefix(document, "query GetOrder($id: ID!) { order(id: $id)") ||
 		body[shopVariables].(map[string]any)["id"] != shopOrder {
 		t.Fatalf("get-order posted %s", seen.Body)
@@ -114,18 +115,18 @@ func TestAC41EachToolPostsItsOwnDocumentAndNoAgentDocumentIsTaken(t *testing.T) 
 	}{
 		{"search-orders", "orders(", map[string]any{"search": "status:open", "first": float64(5)}},
 		{"get-customer", "customer(", map[string]any{"id": "gid://shopify/Customer/7201"}},
-		{"add-order-tags", "tagsAdd(", map[string]any{"id": shopOrder, "tags": []any{"vip"}}},
+		{"add-order-tags", "tagsAdd(", map[string]any{"id": shopOrder, shopTags: []any{"vip"}}},
 	}
 	for at, one := range calls {
 		if _, err := s.call(one.grant, one.variables); err != nil {
 			t.Fatalf("%s: %v", one.grant, err)
 		}
-		if document, _ := s.sent(at)["query"].(string); !strings.Contains(document, one.root) {
+		if document, _ := s.sent(at)[ghlQuery].(string); !strings.Contains(document, one.root) {
 			t.Errorf("%s posted %s", one.grant, document)
 		}
 	}
 	tool, _ := s.run.Tools.Find(shopName + "/" + shopGetOrder)
-	swapped := map[string]any{"query": "{ shop { name } }", shopVariables: map[string]any{"id": shopOrder}}
+	swapped := map[string]any{ghlQuery: "{ shop { name } }", shopVariables: map[string]any{"id": shopOrder}}
 	if _, err := s.run.Run(context.Background(), tool, swapped); err == nil {
 		t.Error("a document the agent wrote was taken")
 	}
@@ -136,7 +137,7 @@ func TestAC41AnIdOfAnotherKindOrTooManyTagsIsRefusedBeforeAnyRequest(t *testing.
 	refused := map[string]map[string]any{
 		shopGetOrder:     {"id": "gid://shopify/Customer/7201"},
 		"get-product":    {"id": "../../graphql.json"},
-		"add-order-tags": {"id": "gid://shopify/Product/9301", "tags": []any{"x"}},
+		"add-order-tags": {"id": "gid://shopify/Product/9301", shopTags: []any{"x"}},
 		"search-orders":  {"first": float64(51)},
 	}
 	for grant, variables := range refused {
@@ -148,7 +149,7 @@ func TestAC41AnIdOfAnotherKindOrTooManyTagsIsRefusedBeforeAnyRequest(t *testing.
 	for at := range many {
 		many[at] = fmt.Sprintf("tag-%d", at)
 	}
-	if _, err := s.call("add-order-tags", map[string]any{"id": shopOrder, "tags": many}); err == nil {
+	if _, err := s.call("add-order-tags", map[string]any{"id": shopOrder, shopTags: many}); err == nil {
 		t.Error("eleven tags were taken")
 	}
 	if len(s.store.Seen()) != 0 {
@@ -177,7 +178,7 @@ func TestAC30AThrottledAnswerComesBackAsDataWithItsCostAndIsNotRetried(t *testin
 func TestAC30TagsWhoseAnswerIsLostAreNotSentAgain(t *testing.T) {
 	s := openShop(t)
 	s.store.Script(vendortest.Answer{Execute: true, Drop: true})
-	_, err := s.call("add-order-tags", map[string]any{"id": shopOrder, "tags": []any{"vip"}})
+	_, err := s.call("add-order-tags", map[string]any{"id": shopOrder, shopTags: []any{"follow-up"}})
 	if err == nil || len(s.store.Seen()) != 1 || s.store.Executed() != 1 {
 		t.Fatalf("lost tags gave %v after %d requests", err, len(s.store.Seen()))
 	}
@@ -204,7 +205,7 @@ func TestAC24AC25TheShopifyKeyStaysOutOfAnswersLogsAndSentences(t *testing.T) {
 		"ok":  {Body: `{"data":{"order":null}}`},
 		"401": {Status: http.StatusUnauthorized, Body: echo},
 		"402": {Status: http.StatusPaymentRequired, Body: echo, Reflect: true},
-		"429": {Status: http.StatusTooManyRequests, Body: echo, Header: map[string]string{"Retry-After": "1"}},
+		"429": {Status: http.StatusTooManyRequests, Body: echo, Header: map[string]string{retryHeader: "1"}},
 		"503": {Status: http.StatusServiceUnavailable, Body: echo},
 	} {
 		s := openShop(t)
