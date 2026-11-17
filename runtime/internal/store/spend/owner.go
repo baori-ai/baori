@@ -29,7 +29,7 @@ func claimOwner(path string) (owner, error) {
 	err := os.MkdirAll(filepath.Clean(dir), 0o700)
 	var file *os.File
 	if err == nil {
-		file, err = os.OpenFile(filepath.Join(dir, id), os.O_CREATE|os.O_RDWR, 0o600)
+		file, err = os.OpenFile(filepath.Clean(filepath.Join(dir, id)), os.O_CREATE|os.O_RDWR, 0o600)
 	}
 	if err != nil {
 		return owner{}, fmt.Errorf("naming this guard on the spend record: %w", err)
@@ -56,7 +56,7 @@ func ownerGone(path, id string) bool {
 	if id == "" || filepath.Base(id) != id {
 		return true
 	}
-	file, err := os.OpenFile(filepath.Join(ownersDir(path), id), os.O_RDWR, 0o600)
+	file, err := os.OpenFile(filepath.Clean(filepath.Join(ownersDir(path), id)), os.O_RDWR, 0o600)
 	if err != nil {
 		return true
 	}

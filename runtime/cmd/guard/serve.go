@@ -93,17 +93,18 @@ func parseServe(args []string) (serveOptions, error) {
 	if flags.NArg() > 0 {
 		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
 	}
+	return options, checkServe(options)
+}
+
+func checkServe(options serveOptions) error {
 	if options.mode != engine.ModeFakes && options.mode != engine.ModeLive {
-		return options, fmt.Errorf("guard serve: --mode is fakes or live, found %q", options.mode)
+		return fmt.Errorf("guard serve: --mode is fakes or live, found %q", options.mode)
 	}
 	if options.waitCap <= 0 || options.waitCap > entrywait.Ceiling {
-		return options, fmt.Errorf("guard serve: --wait-cap is more than 0s and at most %s, found %s", entrywait.Ceiling,
+		return fmt.Errorf("guard serve: --wait-cap is more than 0s and at most %s, found %s", entrywait.Ceiling,
 			options.waitCap)
 	}
-	if err := checkAddr(options); err != nil {
-		return options, err
-	}
-	return options, nil
+	return checkAddr(options)
 }
 
 func checkAddr(options serveOptions) error {
@@ -188,10 +189,9 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Entries: routes, Clock: s.clock, Env: s.env, Door: front, Console: signedIn, Approvers: people,
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
-		WaitCap:   s.options.waitCap,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
-		Answers:   cards.Desk(e, people),
-		Subjects:  subjectsOf(s, memoryStore, p), SignIns: signInRoutes(s, table),
+		Answers:   cards.Desk(e, people), WaitCap: s.options.waitCap,
+		Subjects: subjectsOf(s, memoryStore, p), SignIns: signInRoutes(s, table),
 		Syncs: syncsOf(s, plans, p, sourcesOf(s, table, tools)), Reach: reachOf(s, table, tools),
 	})
 	return e, api, nil

@@ -14,9 +14,10 @@ import (
 )
 
 const (
-	waitForParcel = `{"id":"parcel","kind":"waitFor","event":"parcel.arrived"}`
-	slowLookup    = `{"id":"slow","kind":"tool","tool":"t","access":"read"}`
-	lateAsk       = `{"id":"large","kind":"approval","approvers":["lead"],"via":{"email":true}}`
+	waitForParcel  = `{"id":"parcel","kind":"waitFor","event":"parcel.arrived"}`
+	slowLookup     = `{"id":"slow","kind":"tool","tool":"t","access":"read"}`
+	unrelatedEvent = "parcel.lost"
+	lateAsk        = `{"id":"large","kind":"approval","approvers":["lead"],"via":{"email":true}}`
 )
 
 // heldOpen makes the step at path wait, as a latched fake, until the release it gives is called.
@@ -64,7 +65,9 @@ func TestTD01M6HPC6M2YEAC39AnEventIsNotBlockedByARunBeingDriven(t *testing.T) {
 		if err != nil || delivered != 1 {
 			t.Fatalf("delivered %d with %v, want the waiting run to take it", delivered, err)
 		}
-		within(t, "an unrelated delivery", func() { delivered, err = b.engine.Deliver(engine.Delivery{Event: "other"}) })
+		within(t, "an unrelated delivery", func() {
+			delivered, err = b.engine.Deliver(engine.Delivery{Event: unrelatedEvent})
+		})
 		if err != nil || delivered != 0 {
 			t.Fatalf("delivered %d with %v, want none", delivered, err)
 		}
@@ -81,7 +84,7 @@ func TestTD01M6HPC6M2YEAC39AnAnswerOnARunWithALongSiblingIsNotBlocked(t *testing
 		t := b.t
 		release := heldOpen(b, "g.slow")
 		b.stub.On("g.large", workertest.Script{Map: func(wire.MapRequest) (wire.MapResponse, error) {
-			return wire.MapResponse{Input: map[string]any{"amount": 1.0}}, nil
+			return wire.MapResponse{Input: map[string]any{amountKey: 1.0}}, nil
 		}})
 		runID := b.start(planOf(t, parallelGroup(lateAsk, slowLookup)), nil)
 		synctest.Wait()
@@ -90,7 +93,7 @@ func TestTD01M6HPC6M2YEAC39AnAnswerOnARunWithALongSiblingIsNotBlocked(t *testing
 		var err error
 		within(t, "an answer", func() {
 			got, err = b.engine.Answer(approval.ID, store.Answer{
-				By: approverName, Decision: store.ApprovalApproved, Via: "email", Revision: 1,
+				By: approverName, Decision: store.ApprovalApproved, Via: emailField, Revision: 1,
 			})
 		})
 		if err != nil || got.Status != store.ApprovalApproved {

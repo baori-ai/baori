@@ -30,7 +30,7 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) {
 	if !started {
 		return
 	}
-	writeJSON(w, http.StatusAccepted, map[string]string{"runId": runID})
+	writeJSON(w, http.StatusAccepted, map[string]string{runIDKey: runID})
 }
 
 func (s *Server) readRun(w http.ResponseWriter, r *http.Request) {

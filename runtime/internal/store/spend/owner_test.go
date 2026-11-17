@@ -11,12 +11,17 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/spend"
 )
 
+func reserve(t *testing.T, book *spend.Book, call string, worst float64) {
+	t.Helper()
+	if _, ok, err := book.Reserve(entry("", call, cents(worst)), always); !ok || err != nil {
+		t.Fatalf("reserve %v %v", ok, err)
+	}
+}
+
 func TestTD01M7CQJ7BMHNAc18SecondGuardDoesNotDoubleCountSpend(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "spend.jsonl")
 	first := open(t, path, &bytes.Buffer{})
-	if _, ok, err := first.Reserve(entry("", "r1/type/1", cents(0.5)), always); !ok || err != nil {
-		t.Fatalf("reserve %v %v", ok, err)
-	}
+	reserve(t, first, "r1/type/1", 0.5)
 	second := open(t, path, &bytes.Buffer{})
 	data, _ := os.ReadFile(filepath.Clean(path))
 	if bytes.Contains(data, []byte(`"kind":"settle"`)) {
@@ -25,18 +30,13 @@ func TestTD01M7CQJ7BMHNAc18SecondGuardDoesNotDoubleCountSpend(t *testing.T) {
 	if err := first.Append(entry(store.SpendSettle, "r1/type/1", cents(0.2))); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok, err := second.Reserve(entry("", "r1/type/2", cents(0.1)), always); !ok || err != nil {
-		t.Fatalf("reserve %v %v", ok, err)
-	}
+	reserve(t, second, "r1/type/2", 0.1)
 	if err := second.Append(entry(store.SpendRelease, "r1/type/2", nil)); err != nil {
 		t.Fatal(err)
 	}
-	for name, book := range map[string]interface {
-		Month(string, string) (store.MonthTotal, error)
-	}{"first": first, "second": second} {
-		total, err := book.Month(agent, nov)
-		if err != nil || total.Cost == nil || total.Cost.Money.Amount < 0.19 || total.Cost.Money.Amount > 0.21 {
-			t.Errorf("the %s guard counts %+v %v, want the one settle of 0.2", name, total.Cost, err)
+	for name, book := range map[string]*spend.Book{"first": first, "second": second} {
+		if got := amount(t, book, agent, nov); got < 0.19 || got > 0.21 {
+			t.Errorf("the %s guard counts %v, want the one settle of 0.2", name, got)
 		}
 	}
 }

@@ -48,19 +48,18 @@ func handOverBench(t *testing.T) (*bench, *slack.Fake, *channels.Service) {
 	return b, fake, cards
 }
 
-func TestTD01M6KW9YJMAC40GateHandoverTellsTheTeam(t *testing.T) {
-	b, fake, cards := handOverBench(t)
-	b.stub.On("check", workertest.Script{Condition: func(wire.ConditionRequest) (wire.ConditionResponse, error) {
-		return wire.ConditionResponse{Result: false}, nil
-	}})
-	runID := b.runToRest(planOf(t, handOverGate), nil)
-	cards.Wait()
-	b.engine.Wait()
+// expectTeamMessage fails unless the outbox holds one message to the support team naming the gate.
+func expectTeamMessage(t *testing.T, b *bench) {
+	t.Helper()
 	messages, err := b.store.Outbox()
 	if err != nil || len(messages) != 1 || messages[0].Channel != "team" || messages[0].To != "support" ||
 		!strings.Contains(messages[0].Text, "the order is paid") {
 		t.Fatalf("the outbox holds %+v (%v), want one message to the support team naming the gate", messages, err)
 	}
+}
+
+// toldPeople gives the Slack user ids the fake posted a message to.
+func toldPeople(fake *slack.Fake) map[string]bool {
 	told := map[string]bool{}
 	for _, sent := range fake.Sent() {
 		for _, person := range []string{"U0MAYA", "U0OMAR", "U0SARA"} {
@@ -69,6 +68,19 @@ func TestTD01M6KW9YJMAC40GateHandoverTellsTheTeam(t *testing.T) {
 			}
 		}
 	}
+	return told
+}
+
+func TestTD01M6KW9YJMAC40GateHandoverTellsTheTeam(t *testing.T) {
+	b, fake, cards := handOverBench(t)
+	b.stub.On("check", workertest.Script{Condition: func(wire.ConditionRequest) (wire.ConditionResponse, error) {
+		return wire.ConditionResponse{Result: false}, nil
+	}})
+	runID := b.runToRest(planOf(t, handOverGate), nil)
+	cards.Wait()
+	b.engine.Wait()
+	expectTeamMessage(t, b)
+	told := toldPeople(fake)
 	if !told["U0MAYA"] || !told["U0OMAR"] || told["U0SARA"] {
 		t.Errorf("the notes reached %v, want each support role holder and nobody else", told)
 	}
