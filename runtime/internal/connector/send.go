@@ -7,11 +7,58 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendorwire"
 )
+
+// ErrBound marks a source call not sent because the calls one document may take are spent, so the document is cut.
+var ErrBound = errors.New("the calls one document may take are spent")
+
+// Budget bounds the attempts the source calls under one context send, each retry after a rate limit counted as one.
+type Budget struct {
+	mu   sync.Mutex
+	left int
+}
+
+type budgetKey struct{}
+
+// WithBudget gives a context whose source calls send at most calls attempts, and the budget they spend.
+func WithBudget(ctx context.Context, calls int) (context.Context, *Budget) {
+	budget := &Budget{left: calls}
+	return context.WithValue(ctx, budgetKey{}, budget), budget
+}
+
+// Spend takes one attempt from the context's budget and says whether one was left. A context with no budget always
+// has one.
+func Spend(ctx context.Context) bool {
+	budget, ok := ctx.Value(budgetKey{}).(*Budget)
+	if !ok {
+		return true
+	}
+	budget.mu.Lock()
+	defer budget.mu.Unlock()
+	if budget.left <= 0 {
+		return false
+	}
+	budget.left--
+	return true
+}
+
+// Left is how many attempts the budget has left.
+func (b *Budget) Left() int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.left
+}
+
+// spent says whether the context carries a budget with no attempt left, so a retry is not waited for.
+func spent(ctx context.Context) bool {
+	budget, ok := ctx.Value(budgetKey{}).(*Budget)
+	return ok && budget.Left() == 0
+}
 
 func (e *Executor) retries() int {
 	if e.Retries > 0 {
@@ -40,6 +87,9 @@ func (e *Executor) send(
 ) (any, error) {
 	renewed := false
 	for attempt := 0; ; attempt++ {
+		if !Spend(ctx) {
+			return nil, fmt.Errorf("connection %s: %w", tool.Connection, ErrBound)
+		}
 		e.count(func(t *Tally) { t.Calls++ })
 		answer, retryAfter, err := e.once(ctx, signIn, tool, connection, address, body)
 		var refused *unauthorized
@@ -55,6 +105,9 @@ func (e *Executor) send(
 		}
 		if retryAfter < 0 || attempt >= e.retries() {
 			return answer, err
+		}
+		if spent(ctx) {
+			return nil, fmt.Errorf("connection %s: %w", tool.Connection, ErrBound)
 		}
 		e.count(func(t *Tally) { t.Retries++ })
 		if err := e.wait(ctx, retryAfter); err != nil {
