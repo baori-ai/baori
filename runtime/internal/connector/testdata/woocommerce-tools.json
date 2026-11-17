@@ -1,0 +1,872 @@
+{
+  "format": 1,
+  "tools": {
+    "woocommerce/add-order-note": {
+      "connection": "woocommerce",
+      "source": "package",
+      "access": "write",
+      "description": "Add one private note to an order for the store's staff. It adds a note and replaces none, and never tells the customer.",
+      "input": {
+        "type": "object",
+        "required": ["id", "note"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999999999,
+            "examples": [727],
+            "dataClass": "internal"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "dataClass": "personal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "author": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "date_created": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "date_created_gmt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "note": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "customer_note": {
+            "type": "boolean",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/orders/{id}/notes",
+      "hash": "sha256:ada5b56b2f657ab79c3477d7980877b656967660dbad821f77411baec46b11f0",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "in": {
+          "id": "path"
+        }
+      }
+    },
+    "woocommerce/get-customer": {
+      "connection": "woocommerce",
+      "source": "package",
+      "access": "read",
+      "description": "Read one customer by their id, with their email, names and addresses.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999999999,
+            "examples": [25],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "date_created": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "date_modified": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "email": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "first_name": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "last_name": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "role": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "username": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "is_paying_customer": {
+            "type": "boolean",
+            "dataClass": "internal"
+          },
+          "billing": {
+            "type": "object",
+            "properties": {
+              "first_name": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "last_name": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "company": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "address_1": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "address_2": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "city": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "state": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "postcode": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "country": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "email": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "phone": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "shipping": {
+            "type": "object",
+            "properties": {
+              "first_name": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "last_name": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "company": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "address_1": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "address_2": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "city": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "state": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "postcode": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "country": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/customers/{id}",
+      "hash": "sha256:08448892d68595c8f177e10aef33fe3cf61759baa3154628dad12770c4aa4e05",
+      "request": {
+        "body": "none",
+        "in": {
+          "id": "path"
+        }
+      }
+    },
+    "woocommerce/get-order": {
+      "connection": "woocommerce",
+      "source": "package",
+      "access": "read",
+      "description": "Read one order by its id, with its status, totals, billing and shipping addresses and line items.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999999999,
+            "examples": [727],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "parent_id": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "number": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "status": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "currency": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "date_created": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "date_created_gmt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "date_modified": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "date_modified_gmt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "date_paid": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "date_completed": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "total": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "total_tax": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "shipping_total": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "discount_total": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "customer_id": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "customer_note": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "payment_method_title": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "billing": {
+            "type": "object",
+            "properties": {
+              "first_name": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "last_name": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "company": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "address_1": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "address_2": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "city": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "state": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "postcode": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "country": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "email": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "phone": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "shipping": {
+            "type": "object",
+            "properties": {
+              "first_name": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "last_name": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "company": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "address_1": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "address_2": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "city": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "state": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "postcode": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "country": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "line_items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "name": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "product_id": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "variation_id": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "sku": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "price": {
+                  "type": "number",
+                  "dataClass": "internal"
+                },
+                "total": {
+                  "type": "string",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/orders/{id}",
+      "hash": "sha256:e19a6c5e19baa6e492134a63197343a4c6fa9fdca43ddbb1c6e44341f2d41286",
+      "request": {
+        "body": "none",
+        "in": {
+          "id": "path"
+        }
+      }
+    },
+    "woocommerce/get-product": {
+      "connection": "woocommerce",
+      "source": "package",
+      "access": "read",
+      "description": "Read one product by its id, with its price, stock and categories.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999999999,
+            "examples": [794],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "name": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "slug": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "permalink": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "type": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "status": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "sku": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "price": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "regular_price": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "sale_price": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "stock_status": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "stock_quantity": {
+            "type": ["integer", "null"],
+            "dataClass": "public"
+          },
+          "short_description": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "date_modified": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "name": {
+                  "type": "string",
+                  "dataClass": "public"
+                },
+                "slug": {
+                  "type": "string",
+                  "dataClass": "public"
+                }
+              }
+            },
+            "dataClass": "public"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/products/{id}",
+      "hash": "sha256:d3f695e215a9589c645eef529709bea37f4c0d0e97c0302bc7a2ec088e25d23c",
+      "request": {
+        "body": "none",
+        "in": {
+          "id": "path"
+        }
+      }
+    },
+    "woocommerce/search-orders": {
+      "connection": "woocommerce",
+      "source": "package",
+      "access": "read",
+      "description": "List orders, newest first, matching a search text, a status, a customer or a date range, at most fifty a page.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "search": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "dataClass": "personal"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "any",
+              "pending",
+              "processing",
+              "on-hold",
+              "completed",
+              "cancelled",
+              "refunded",
+              "failed"
+            ],
+            "dataClass": "internal"
+          },
+          "customer": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999999999,
+            "dataClass": "internal"
+          },
+          "after": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$",
+            "examples": ["2026-11-01T00:00:00"],
+            "dataClass": "internal"
+          },
+          "before": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$",
+            "examples": ["2026-11-01T00:00:00"],
+            "dataClass": "internal"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "dataClass": "internal"
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "dataClass": "internal"
+            },
+            "parent_id": {
+              "type": "integer",
+              "dataClass": "internal"
+            },
+            "number": {
+              "type": "string",
+              "dataClass": "internal"
+            },
+            "status": {
+              "type": "string",
+              "dataClass": "internal"
+            },
+            "currency": {
+              "type": "string",
+              "dataClass": "internal"
+            },
+            "date_created": {
+              "type": "string",
+              "dataClass": "internal"
+            },
+            "date_created_gmt": {
+              "type": "string",
+              "dataClass": "internal"
+            },
+            "date_modified": {
+              "type": "string",
+              "dataClass": "internal"
+            },
+            "date_modified_gmt": {
+              "type": "string",
+              "dataClass": "internal"
+            },
+            "date_paid": {
+              "type": ["string", "null"],
+              "dataClass": "internal"
+            },
+            "date_completed": {
+              "type": ["string", "null"],
+              "dataClass": "internal"
+            },
+            "total": {
+              "type": "string",
+              "dataClass": "internal"
+            },
+            "total_tax": {
+              "type": "string",
+              "dataClass": "internal"
+            },
+            "shipping_total": {
+              "type": "string",
+              "dataClass": "internal"
+            },
+            "discount_total": {
+              "type": "string",
+              "dataClass": "internal"
+            },
+            "customer_id": {
+              "type": "integer",
+              "dataClass": "internal"
+            },
+            "customer_note": {
+              "type": "string",
+              "dataClass": "personal"
+            },
+            "payment_method_title": {
+              "type": "string",
+              "dataClass": "internal"
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "last_name": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "company": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "address_1": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "address_2": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "city": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "state": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "postcode": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "country": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "email": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "phone": {
+                  "type": "string",
+                  "dataClass": "personal"
+                }
+              },
+              "dataClass": "personal"
+            },
+            "shipping": {
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "last_name": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "company": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "address_1": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "address_2": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "city": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "state": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "postcode": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "country": {
+                  "type": "string",
+                  "dataClass": "personal"
+                }
+              },
+              "dataClass": "personal"
+            },
+            "line_items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "dataClass": "internal"
+                  },
+                  "name": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "product_id": {
+                    "type": "integer",
+                    "dataClass": "internal"
+                  },
+                  "variation_id": {
+                    "type": "integer",
+                    "dataClass": "internal"
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "dataClass": "internal"
+                  },
+                  "sku": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "price": {
+                    "type": "number",
+                    "dataClass": "internal"
+                  },
+                  "total": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  }
+                }
+              },
+              "dataClass": "internal"
+            }
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/orders",
+      "hash": "sha256:00f0c2b94b429efde1f028f77be6982c921c5c07eeaa767a13965419497e8fd7",
+      "request": {
+        "body": "none",
+        "in": {
+          "search": "query",
+          "status": "query",
+          "customer": "query",
+          "after": "query",
+          "before": "query",
+          "page": "query",
+          "per_page": "query"
+        }
+      }
+    }
+  }
+}
