@@ -15,7 +15,7 @@ const tools = ['eslint', '@eslint/js', 'typescript-eslint', 'prettier', 'knip', 
 const workspaces = [
   'packages/contract',
   'packages/baori',
-  ...'confluence email github gohighlevel google-drive google-workspace hubspot intercom jira linear microsoft-365 mollie notion perspective postgres sharepoint shopify slack stripe teams woocommerce zendesk'
+  ...'confluence email github gohighlevel google-drive google-workspace hubspot intercom jira linear microsoft-365 mollie notion perspective postgres sharepoint shopify slack stripe teams twilio woocommerce zendesk'
     .split(' ')
     .map((name) => `packages/connector-${name}`),
   'packages/memory-postgres',

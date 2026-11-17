@@ -663,6 +663,32 @@
       }
     },
     {
+      "name": "@baori/connector-twilio",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:78c7a438f275bdcd64ee52fb0be68841fb123bccc74e9830c15a923cdbbd577c",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["api.twilio.com"],
+      "scopes": ["read", "write"],
+      "tools": {
+        "send-sms": {
+          "access": "write",
+          "scopes": ["write"]
+        },
+        "get-message": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "list-messages": {
+          "access": "read",
+          "scopes": ["read"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-woocommerce",
       "version": "0.1.0",
       "source": {
