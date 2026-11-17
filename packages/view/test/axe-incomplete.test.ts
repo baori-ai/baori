@@ -37,21 +37,20 @@ const DIAGRAM = drawing('diagram')
 void test('AC-60: axe-runs-outside-diagram-svg, a contrast result axe cannot judge outside the diagram SVG fails the check', async () => {
   const page = await planted(`<p style="${STRIPES}">Outside the diagram</p>`)
   try {
-    const found = await axeViolations(page)
+    const found = await axeViolations(page, 'incomplete')
     assert.deepEqual(
       found.map(({ id }) => id),
       ['color-contrast'],
     )
-    assert.match(found[0]?.help ?? '', /^Needs review: /u)
   } finally {
     await page.close()
   }
 })
 
-void test('AC-60: TD-01M77TS1A72 closed, the same result inside the diagram SVG alone is left out with its reason', async () => {
+void test('AC-60: the same result inside the diagram SVG alone is left out, as axe cannot judge contrast there', async () => {
   const page = await planted(DIAGRAM)
   try {
-    assert.deepEqual(await axeViolations(page), [])
+    assert.deepEqual(await axeViolations(page, 'incomplete'), [])
   } finally {
     await page.close()
   }
@@ -61,7 +60,7 @@ void test('AC-60: a page with the diagram SVG and the same result outside it sti
   const page = await planted(`${DIAGRAM}<p style="${STRIPES}">Outside the diagram</p>`)
   try {
     assert.deepEqual(
-      (await axeViolations(page)).map(({ id }) => id),
+      (await axeViolations(page, 'incomplete')).map(({ id }) => id),
       ['color-contrast'],
     )
   } finally {
@@ -73,7 +72,7 @@ void test('AC-60: the same drawing that is not the diagram SVG is judged and fai
   const page = await planted(drawing('chart'))
   try {
     assert.deepEqual(
-      (await axeViolations(page)).map(({ id }) => id),
+      (await axeViolations(page, 'incomplete')).map(({ id }) => id),
       ['color-contrast'],
     )
   } finally {

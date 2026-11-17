@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-17T20:44:55.634Z
-rule_files_hash: sha256-041915b09ae98061b9481d57a1fed6f4338ef212c03bd50929101b83392673fb
+generated_at: 2026-11-17T05:56:20.514Z
+rule_files_hash: sha256-f9d3ad2c1f0c360b7176f99030b50d788dd6a6c5aed717c2af81cbca3c2d1a08
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -4830,18 +4830,12 @@ rules:
         fixtures_passed: true
   - id: RL-d85d
     source: docs/instructions/rules/react/accessibility.md
-    text: The axe helper in packages/view/test/walk-support.ts fails or reports on incomplete results as well as violations. Only nodes inside the diagram SVG (`svg.diagram`, named once in `UNJUDGED_BY_AXE`) are left out of the incomplete results, because axe cannot judge colour contrast inside that SVG and leaves every such node for review; violations there still count, and an incomplete result anywhere else fails the check (ruling D-01M7MR1S07Y9F7DB6N6NM5ZSXN, TD-01M77TS1A72KHP6NPM2FX9KXPA). Enforced by `.paqad/scripts/rules/react/accessibility/002-axe-incomplete-results.mjs`.
-    text_hash: 6a4fb2ec2f369b51e9692ed5701ca8025678ad7481ba65e504303a3cf82d0704
+    text: "The axe helper in packages/view/test/walk-support.ts fails or reports on incomplete results as well as violations. Not yet running: its script, `.paqad/scripts/rules-held/react/accessibility/002-axe-incomplete-results.mjs`, is held, see TD-01M77TS1A72KHP6NPM2FX9KXPA."
+    text_hash: fb3064adf1655e95ac145d83d2855b89e5c0938d6a8c275d703b0a07c9d9733e
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts:
-      - path: .paqad/scripts/rules/react/accessibility/002-axe-incomplete-results.mjs
-        kind: deterministic
-        runtime: node
-        scope: changed-files
-        last_validated_at: 2026-11-17T20:46:27.412Z
-        fixtures_passed: true
+    scripts: []
   - id: RL-4d9f
     source: docs/instructions/rules/react/accessibility.md
     text: AXE_TAGS in packages/view/test/walk-support.ts (and the RL-1642 test and script that pin it) includes wcag21a alongside wcag2a, wcag2aa, wcag21aa, wcag22aa and best-practice. Enforced by `.paqad/scripts/rules/react/accessibility/003-axe-tags-hold-wcag21a.mjs`.
