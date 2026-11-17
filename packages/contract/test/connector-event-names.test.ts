@@ -66,3 +66,14 @@ void test('AC-61: an event name may hold a colon between segments, as Jira write
   const on = { ...(first?.events as Doc), on: named(['jira:issue_created']) }
   passes(checkEntries({ ...entries, routes: [{ ...first, events: on }] }))
 })
+
+void test('AC-61: an event name may hold a slash between segments, as Shopify writes orders/create', () => {
+  passes(checkConnector(emitting(['orders/create', 'orders/updated', 'customers/create'])))
+  for (const bad of ['/orders', 'orders/', 'orders//create', 'orders/1create', 'orders/ create']) {
+    assert.equal(checkConnector(emitting([bad])).ok, false, bad)
+  }
+  const entries = read('entries', 'events.json')
+  const [first] = entries.routes as Doc[]
+  const on = { ...(first?.events as Doc), on: named(['orders/create']) }
+  passes(checkEntries({ ...entries, routes: [{ ...first, events: on }] }))
+})
