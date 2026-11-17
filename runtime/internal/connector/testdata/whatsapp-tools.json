@@ -5,10 +5,10 @@
       "connection": "whatsapp",
       "source": "package",
       "access": "write",
-      "description": "Send a text or template message from the connection's business phone number, or mark a received message read.",
+      "description": "Mark a received message, and the earlier ones in its chat, as read.",
       "input": {
         "type": "object",
-        "required": ["message_id", "messaging_product", "phone_number_id", "status"],
+        "required": ["phone_number_id", "messaging_product", "status", "message_id"],
         "additionalProperties": false,
         "properties": {
           "phone_number_id": {
@@ -26,123 +26,11 @@
             "description": "Always whatsapp.",
             "dataClass": "public"
           },
-          "recipient_type": {
-            "type": "string",
-            "enum": ["individual"],
-            "default": "individual",
-            "description": "One person. Group messages are not sent by this connector.",
-            "dataClass": "public"
-          },
-          "to": {
-            "type": "string",
-            "pattern": "^[1-9][0-9]{6,14}$",
-            "description": "The person's WhatsApp phone number in international form, digits only, such as 16315551181.",
-            "examples": ["16315551181"],
-            "dataClass": "personal"
-          },
-          "type": {
-            "type": "string",
-            "enum": ["text", "template"],
-            "description": "text for a free-form message, which Meta only delivers inside the 24-hour customer service window that opens when the person last messaged the number, or template for an approved template, which may open a conversation.",
-            "dataClass": "public"
-          },
-          "text": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["body"],
-            "description": "The free-form message, for type text.",
-            "properties": {
-              "body": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 4096,
-                "description": "The message text, at most 4096 characters.",
-                "dataClass": "personal"
-              },
-              "preview_url": {
-                "type": "boolean",
-                "description": "True shows a preview of the first link in the text.",
-                "dataClass": "public"
-              }
-            },
-            "dataClass": "personal"
-          },
-          "template": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["name", "language"],
-            "description": "An approved template, for type template. Its parameters are text only, so Meta fetches no address an agent chose.",
-            "properties": {
-              "name": {
-                "type": "string",
-                "pattern": "^[a-z0-9_]{1,512}$",
-                "description": "The template's name as approved in WhatsApp Manager.",
-                "dataClass": "public"
-              },
-              "language": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["code"],
-                "properties": {
-                  "code": {
-                    "type": "string",
-                    "pattern": "^[a-z]{2,3}(_[A-Z]{2})?$",
-                    "description": "The template's language and locale code, such as en_US.",
-                    "dataClass": "public"
-                  }
-                },
-                "dataClass": "public"
-              },
-              "components": {
-                "type": "array",
-                "maxItems": 3,
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": ["type", "parameters"],
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "enum": ["header", "body"],
-                      "description": "The part of the template the parameters fill.",
-                      "dataClass": "public"
-                    },
-                    "parameters": {
-                      "type": "array",
-                      "minItems": 1,
-                      "maxItems": 20,
-                      "items": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": ["type", "text"],
-                        "properties": {
-                          "type": {
-                            "type": "string",
-                            "enum": ["text"],
-                            "dataClass": "public"
-                          },
-                          "text": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 1024,
-                            "description": "The value of one variable of the template.",
-                            "dataClass": "personal"
-                          }
-                        }
-                      },
-                      "dataClass": "personal"
-                    }
-                  }
-                },
-                "dataClass": "personal"
-              }
-            },
-            "dataClass": "personal"
-          },
           "status": {
             "type": "string",
-            "enum": ["read"],
-            "description": "read, to mark a received message as read.",
+            "const": "read",
+            "default": "read",
+            "description": "Always read.",
             "dataClass": "public"
           },
           "message_id": {
@@ -157,44 +45,6 @@
       "output": {
         "type": "object",
         "properties": {
-          "messaging_product": {
-            "type": "string",
-            "dataClass": "public"
-          },
-          "contacts": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "input": {
-                  "type": "string",
-                  "dataClass": "personal"
-                },
-                "wa_id": {
-                  "type": "string",
-                  "dataClass": "personal"
-                }
-              }
-            },
-            "dataClass": "personal"
-          },
-          "messages": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "dataClass": "internal"
-                },
-                "message_status": {
-                  "type": "string",
-                  "dataClass": "public"
-                }
-              }
-            },
-            "dataClass": "internal"
-          },
           "success": {
             "type": "boolean",
             "dataClass": "public"
@@ -202,8 +52,8 @@
         }
       },
       "method": "POST",
-      "path": "/{phone_number_id}/messages",
-      "hash": "sha256:4b8c6dacf09a32e0b453e89c1290e8b44e521400cc764a604b651d176849f48b",
+      "path": "/{phone_number_id}/messages#read",
+      "hash": "sha256:865b3632eca1582db8f312bb8066b199f14b51f8963b1823a48589f96f2dc1db",
       "request": {
         "body": "flat",
         "encoding": "json",
@@ -216,10 +66,10 @@
       "connection": "whatsapp",
       "source": "package",
       "access": "write",
-      "description": "Send a text or template message from the connection's business phone number, or mark a received message read.",
+      "description": "Send an approved template with text parameters to one person from the connection's business phone number. A template may open a conversation.",
       "input": {
         "type": "object",
-        "required": ["messaging_product", "phone_number_id", "template", "to", "type"],
+        "required": ["phone_number_id", "messaging_product", "to", "type", "template"],
         "additionalProperties": false,
         "properties": {
           "phone_number_id": {
@@ -253,30 +103,10 @@
           },
           "type": {
             "type": "string",
-            "enum": ["text", "template"],
-            "description": "text for a free-form message, which Meta only delivers inside the 24-hour customer service window that opens when the person last messaged the number, or template for an approved template, which may open a conversation.",
+            "const": "template",
+            "default": "template",
+            "description": "Always template.",
             "dataClass": "public"
-          },
-          "text": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["body"],
-            "description": "The free-form message, for type text.",
-            "properties": {
-              "body": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 4096,
-                "description": "The message text, at most 4096 characters.",
-                "dataClass": "personal"
-              },
-              "preview_url": {
-                "type": "boolean",
-                "description": "True shows a preview of the first link in the text.",
-                "dataClass": "public"
-              }
-            },
-            "dataClass": "personal"
           },
           "template": {
             "type": "object",
@@ -349,19 +179,6 @@
               }
             },
             "dataClass": "personal"
-          },
-          "status": {
-            "type": "string",
-            "enum": ["read"],
-            "description": "read, to mark a received message as read.",
-            "dataClass": "public"
-          },
-          "message_id": {
-            "type": "string",
-            "pattern": "^wamid\\.[A-Za-z0-9+/=_-]{1,256}$",
-            "description": "The id of a received message, as the message webhook carries it.",
-            "examples": ["wamid.HBgLMTY1MDM4Nzk0MzkVAgASGBQzQUFERjg0NDEzNDdFODU3MUMxMAA="],
-            "dataClass": "internal"
           }
         }
       },
@@ -405,16 +222,12 @@
               }
             },
             "dataClass": "internal"
-          },
-          "success": {
-            "type": "boolean",
-            "dataClass": "public"
           }
         }
       },
       "method": "POST",
-      "path": "/{phone_number_id}/messages",
-      "hash": "sha256:c7db31df0c5e556855c3a08270b5de820358fcdfd57a2ad9becf99b7ef975a53",
+      "path": "/{phone_number_id}/messages#template",
+      "hash": "sha256:d32f21036e74f7fec81d6d1d65358046273ee3d6bed3d2afaa68767fc55d833c",
       "request": {
         "body": "flat",
         "encoding": "json",
@@ -427,10 +240,10 @@
       "connection": "whatsapp",
       "source": "package",
       "access": "write",
-      "description": "Send a text or template message from the connection's business phone number, or mark a received message read.",
+      "description": "Send a free-form text to one person from the connection's business phone number. Meta delivers it only inside the 24-hour customer service window that opens when the person last messaged the number.",
       "input": {
         "type": "object",
-        "required": ["messaging_product", "phone_number_id", "text", "to", "type"],
+        "required": ["phone_number_id", "messaging_product", "to", "type", "text"],
         "additionalProperties": false,
         "properties": {
           "phone_number_id": {
@@ -464,8 +277,9 @@
           },
           "type": {
             "type": "string",
-            "enum": ["text", "template"],
-            "description": "text for a free-form message, which Meta only delivers inside the 24-hour customer service window that opens when the person last messaged the number, or template for an approved template, which may open a conversation.",
+            "const": "text",
+            "default": "text",
+            "description": "Always text.",
             "dataClass": "public"
           },
           "text": {
@@ -488,91 +302,6 @@
               }
             },
             "dataClass": "personal"
-          },
-          "template": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["name", "language"],
-            "description": "An approved template, for type template. Its parameters are text only, so Meta fetches no address an agent chose.",
-            "properties": {
-              "name": {
-                "type": "string",
-                "pattern": "^[a-z0-9_]{1,512}$",
-                "description": "The template's name as approved in WhatsApp Manager.",
-                "dataClass": "public"
-              },
-              "language": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["code"],
-                "properties": {
-                  "code": {
-                    "type": "string",
-                    "pattern": "^[a-z]{2,3}(_[A-Z]{2})?$",
-                    "description": "The template's language and locale code, such as en_US.",
-                    "dataClass": "public"
-                  }
-                },
-                "dataClass": "public"
-              },
-              "components": {
-                "type": "array",
-                "maxItems": 3,
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": ["type", "parameters"],
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "enum": ["header", "body"],
-                      "description": "The part of the template the parameters fill.",
-                      "dataClass": "public"
-                    },
-                    "parameters": {
-                      "type": "array",
-                      "minItems": 1,
-                      "maxItems": 20,
-                      "items": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": ["type", "text"],
-                        "properties": {
-                          "type": {
-                            "type": "string",
-                            "enum": ["text"],
-                            "dataClass": "public"
-                          },
-                          "text": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 1024,
-                            "description": "The value of one variable of the template.",
-                            "dataClass": "personal"
-                          }
-                        }
-                      },
-                      "dataClass": "personal"
-                    }
-                  }
-                },
-                "dataClass": "personal"
-              }
-            },
-            "dataClass": "personal"
-          },
-          "status": {
-            "type": "string",
-            "enum": ["read"],
-            "description": "read, to mark a received message as read.",
-            "dataClass": "public"
-          },
-          "message_id": {
-            "type": "string",
-            "pattern": "^wamid\\.[A-Za-z0-9+/=_-]{1,256}$",
-            "description": "The id of a received message, as the message webhook carries it.",
-            "examples": ["wamid.HBgLMTY1MDM4Nzk0MzkVAgASGBQzQUFERjg0NDEzNDdFODU3MUMxMAA="],
-            "dataClass": "internal"
           }
         }
       },
@@ -616,16 +345,12 @@
               }
             },
             "dataClass": "internal"
-          },
-          "success": {
-            "type": "boolean",
-            "dataClass": "public"
           }
         }
       },
       "method": "POST",
-      "path": "/{phone_number_id}/messages",
-      "hash": "sha256:6ee88d149fd1cb7c46654a421fcdd5a7451f03585ba2eb73f34cfd2477bf454c",
+      "path": "/{phone_number_id}/messages#text",
+      "hash": "sha256:660df6599239b45e1d77b3c24c6bb2a62d7d0071223bc325dbb76e7712ebc039",
       "request": {
         "body": "flat",
         "encoding": "json",
