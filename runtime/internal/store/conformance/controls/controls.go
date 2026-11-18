@@ -40,13 +40,15 @@ func On(t suite.T, h Harness) {
 	}
 }
 
-func pair(t suite.T, h Harness) (store.Store, store.Store) {
+// pair opens a store and a second handle on it, or the same store twice when the harness has no second.
+func pair(t suite.T, h Harness) (one, two store.Store) {
 	t.Helper()
-	one := h.Fresh(t.Testing())
-	if h.Second == nil {
-		return one, one
+	one = h.Fresh(t.Testing())
+	two = one
+	if h.Second != nil {
+		two = h.Second(t.Testing(), one)
 	}
-	return one, h.Second(t.Testing(), one)
+	return one, two
 }
 
 // operator is who applies every control in the suite.
