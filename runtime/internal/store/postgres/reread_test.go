@@ -118,7 +118,8 @@ func TestAC47OnPostgresTheReReadVersionStepsDownAndThePreviousReleaseOpensTheSto
 	_ = s.Close()
 	db, err := sql.Open("pgx", in)
 	holds(t, err == nil, "open: %v", err)
-	older, err := sqlstore.New(ctx, db, connection, sqlstore.Dialect{Steps: postgres.Steps()[:beforeReRead], Numbered: true})
+	older, err := sqlstore.New(ctx, db, connection,
+		sqlstore.Dialect{Steps: postgres.Steps()[:beforeReRead], Numbered: true})
 	holds(t, err == nil, "the previous release could not open the stepped down store: %v", err)
 	_ = older.Close()
 	again := open(t, in)
