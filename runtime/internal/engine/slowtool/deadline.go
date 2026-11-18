@@ -98,8 +98,23 @@ func Expire(step *plan.Step, res store.StepResult) store.StepResult {
 	expired.Output = nil
 	expired.Untrusted = false
 	expired.Expired = true
-	expired.Error = CodeExpired + ": no answer within " + within + ", by " + deadline.UTC().Format(time.RFC3339)
+	expired.Error = CodeExpired + ": no answer within " + within + expiredBy + deadline.UTC().Format(time.RFC3339)
 	return expired
+}
+
+// expiredBy comes before the deadline in the error of an expired step.
+const expiredBy = ", by "
+
+// ExpiredBy gives the deadline an expired step's error names, as it is written there; empty for any other step.
+func ExpiredBy(res store.StepResult) string {
+	if !res.Expired {
+		return ""
+	}
+	at := strings.LastIndex(res.Error, expiredBy)
+	if at < 0 {
+		return ""
+	}
+	return res.Error[at+len(expiredBy):]
 }
 
 // TicketWakes gives a one-time sweep wake at the deadline of each step of a run that waits on a ticket.

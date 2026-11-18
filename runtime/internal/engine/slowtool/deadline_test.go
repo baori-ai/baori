@@ -63,6 +63,12 @@ func TestAC19AnExpiredStepFailsWithTheCodeItsDeadlineAndNoMarker(t *testing.T) {
 		expired.Awaiting != "" || expired.Output != nil {
 		t.Errorf("got %+v", expired)
 	}
+	if by := slowtool.ExpiredBy(expired); by != "2026-11-18T09:00:00Z" {
+		t.Errorf("the expired step was due by %q", by)
+	}
+	if by := slowtool.ExpiredBy(waitingOn(verifyPath, 1, parkedAt())); by != "" {
+		t.Errorf("a waiting step was due by %q", by)
+	}
 	if got := slowtool.Expire(nil, waitingOn(verifyPath, 1, parkedAt())).Error; !strings.Contains(got, "within 1h,") {
 		t.Errorf("a step with no deadline named %q", got)
 	}

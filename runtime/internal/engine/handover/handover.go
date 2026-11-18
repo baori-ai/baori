@@ -16,6 +16,13 @@ func Text(runID, agent, team, gate string) string {
 	return fmt.Sprintf("Run %s of %s is handed to %s: the gate %s did not hold.", runID, agent, team, gate)
 }
 
+// Expired is the sentence a hand-over says when a slow tool step got no answer by its ticket deadline, naming the run,
+// the agent, the team, the step and the deadline.
+func Expired(runID, agent, team, step, deadline string) string {
+	return fmt.Sprintf("Run %s of %s is handed to %s: the slow tool step %s got no answer by %s.",
+		runID, agent, team, step, deadline)
+}
+
 // Outbox is where the outbox message goes: the via the action names, or the team on the team channel.
 func Outbox(via map[string]any, team string) map[string]any {
 	if len(via) == 0 {

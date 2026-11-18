@@ -11,6 +11,10 @@ func TestTD01M6KW9YJMAc40AHandOverIsWordedAndAddressed(t *testing.T) {
 	if got := handover.Text("r1", "refund", "support", "paid"); !strings.Contains(got, "handed to support") {
 		t.Errorf("the sentence reads %q", got)
 	}
+	want := "Run r1 of refund is handed to support: the slow tool step check got no answer by 2026-11-18T16:00:00Z."
+	if got := handover.Expired("r1", "refund", "support", "check", "2026-11-18T16:00:00Z"); got != want {
+		t.Errorf("the expired sentence reads %q", got)
+	}
 	if got := handover.Outbox(nil, "support"); got[handover.Channel] != "support" {
 		t.Errorf("with no via the message goes to %v", got)
 	}
