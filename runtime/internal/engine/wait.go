@@ -10,6 +10,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -17,44 +18,20 @@ import (
 
 // runWait sleeps through the clock seam. In fakes mode the wait lasts at most shortenedWait, and the events say so.
 func (r *runner) runWait(ctx context.Context, a at) store.StepResult {
-	length, value, err := r.waitOf(a)
+	waited, err := stepplan.Wait(a.step, a.path, r.e.options.Clock.Now())
 	if err != nil {
 		return failureOf(err, 1)
 	}
-	r.custom(a, events.NameWaitStarted, value)
-	if err := r.e.options.Clock.Sleep(ctx, r.waitLength(length)); err != nil {
+	waited.Value[keyStep] = ref(a)
+	if r.waitLength(waited.Length) != waited.Length {
+		waited.Value["shortened"] = true
+	}
+	r.custom(a, events.NameWaitStarted, waited.Value)
+	if err := r.e.options.Clock.Sleep(ctx, r.waitLength(waited.Length)); err != nil {
 		return failureOf(err, 1)
 	}
-	r.custom(a, events.NameWaitEnded, value)
-	waited := a.step.For.Text
-	if waited == "" {
-		waited = a.step.Until
-	}
-	return store.StepResult{Status: events.StatusDone, Attempt: 1, Output: map[string]any{"waited": waited}}
-}
-
-func (r *runner) waitOf(a at) (time.Duration, map[string]any, error) {
-	s := a.step
-	value := map[string]any{keyStep: ref(a)}
-	var length time.Duration
-	switch {
-	case !s.For.IsZero():
-		length = s.For.Value
-		value["for"] = s.For.Text
-	case s.Until != "":
-		until, err := time.Parse(time.RFC3339, s.Until)
-		if err != nil {
-			return 0, nil, fmt.Errorf("step %s has an until that is not a date and time: %w", a.path, err)
-		}
-		length = until.Sub(r.e.options.Clock.Now())
-		value["until"] = until.UnixMilli()
-	default:
-		return 0, nil, fmt.Errorf("step %s is a wait with neither for nor until", a.path)
-	}
-	if r.waitLength(length) != length {
-		value["shortened"] = true
-	}
-	return length, value, nil
+	r.custom(a, events.NameWaitEnded, waited.Value)
+	return store.StepResult{Status: events.StatusDone, Attempt: 1, Output: map[string]any{"waited": waited.Text}}
 }
 
 // runWaitFor pauses the run. Nothing blocks: the run resumes through the store when Deliver finds it waiting.
