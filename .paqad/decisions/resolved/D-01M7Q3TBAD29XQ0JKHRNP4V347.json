@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7Q3TBAD29XQ0JKHRNP4V347",
+  "category": "intake.requirement",
+  "title": "B9a: AWS setup, moving back to inside timers, and the custom cloud address",
+  "context": "Who prepares the outside timer service in the cloud account, what happens to its timers if someone moves the guard back to inside timers, and may the custom cloud address be used in a real deployment? Without setup every timer fails; leftover outside timers could start a run twice; the custom address receives signed requests.",
+  "options": [
+    {
+      "option_key": "by-hand-https",
+      "label": "Recommended: set it up by hand with the steps in the deploy docs; moving back means deleting the outside timers by hand as a written step; the custom address is allowed anywhere but only as a secure web address, except on the local machine",
+      "one_line_preview": "Recommended: set it up by hand with the steps in the deploy docs; moving back means deleting the outside timers by hand as a written step; the custom address is allowed anywhere but only as a secure web address, except on the local machine",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "template-autoclear",
+      "label": "Add a setup template to this change, and the guard clears its own outside timers when it starts with inside timers",
+      "one_line_preview": "Add a setup template to this change, and the guard clears its own outside timers when it starts with inside timers",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "by-hand-local-only",
+      "label": "Set it up by hand, leave moving back out of scope, and allow the custom address for local testing only",
+      "one_line_preview": "Set it up by hand, leave moving back out of scope, and allow the custom address for local testing only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "by-hand-https",
+  "created_at": "2026-11-18T10:39:09.133Z",
+  "status": "resolved",
+  "change": "01M7Q30BH1NRF4DB1YE7SKVAWK",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 119,
+    "none_reason": "The nearest earlier answer (D-01M7JCF82SEYQZJ9N2XVGBDER1) is about connector hosts reached through the fence, where private addresses stay refused; this driver endpoint must reach a loopback emulator and also covers AWS setup and switch-back, so its reason does not carry over."
+  },
+  "chosen": "by-hand-https",
+  "rationale": "Owner chose by-hand setup and switch-back, https endpoint except loopback",
+  "resolved_at": "2026-11-18T10:42:09.294Z",
+  "decision_id": "D-01M7Q3TBAD29XQ0JKHRNP4V347",
+  "fingerprint": "sha256:ff4c66f22a0239d21b54435c0e2ddb975a0c52696324d99cc29a4b0f4fc617cb",
+  "question": "B9a: AWS setup, moving back to inside timers, and the custom cloud address",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7Q30BH1NRF4DB1YE7SKVAWK",
+  "ttl_until": "2026-12-02T10:39:09.133Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "by-hand-https",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T10:42:09.294Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose by-hand setup and switch-back, https endpoint except loopback"
+  }
+}
