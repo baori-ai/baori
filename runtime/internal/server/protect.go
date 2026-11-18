@@ -21,13 +21,19 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 )
 
+// crossOrigin is the sentence a cross-origin browser request is refused with.
+const crossOrigin = "a request from another origin is refused"
+
 // protect refuses what a web page could send to a guard on this machine, because an approver's name is only as good as
 // the guard being local: a Host that is not loopback (DNS rebinding), a cross-origin browser request, and a POST that
 // is not JSON (a form or text body needs no preflight).
 func (s *Server) protect(next http.Handler) http.Handler {
 	origins := http.NewCrossOriginProtection()
-	origins.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		writeSentence(w, http.StatusForbidden, "a request from another origin is refused")
+	origins.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.options.Controls != nil {
+			s.options.Controls.RefuseCrossSite(r, crossOrigin)
+		}
+		writeSentence(w, http.StatusForbidden, crossOrigin)
 	}))
 	checked := origins.Handler(requireJSON(next))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
