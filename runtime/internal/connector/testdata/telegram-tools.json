@@ -200,6 +200,9 @@
       "method": "POST",
       "path": "/sendMessage",
       "hash": "sha256:94d2c138ba6aa1cb147884ce0168850330679bfa5866b14189d1d19251c12374",
+      "addresses": {
+        "chat_id": "to"
+      },
       "request": {
         "body": "flat",
         "encoding": "json"

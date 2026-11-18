@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
 import { addressIn, buildGuard } from '../packages/baori/dist/cli/guard-process.js'
 import { bin, repo } from './cli-harness.js'
+import { exampleCopy, type ExampleCopy } from './connectors/example-copies.js'
 import { framework, type RunningWorker } from './worker-harness.js'
 
 const fixture = join(repo, 'examples/acme-shop/tests/support/fixtures/calendar')
-const root = mkdtempSync(join(repo, 'examples', 'tmp-calendar-'))
-const store = join(root, 'storage', 'baori.db')
+let copy: ExampleCopy | undefined
+let root = ''
+let store = ''
 const people = { ann: 'ann-key-value', bob: 'bob-key-value' } as const
 const memoryKey = { BAORI_MEMORY_KEY: Buffer.alloc(32, 7).toString('base64') }
 let guardBinary = ''
@@ -22,10 +24,9 @@ let url = ''
 const hash = (value: string): string => createHash('sha256').update(value).digest('hex')
 
 function project(): void {
-  cpSync(fixture, root, {
-    recursive: true,
-    filter: (from) => !/\/(\.baori|node_modules)(\/|$)/u.test(from),
-  })
+  copy = exampleCopy(fixture, 'calendar')
+  root = copy.root
+  store = join(root, 'storage', 'baori.db')
   const built = spawnSync(process.execPath, [bin, 'build'], { cwd: root, encoding: 'utf8' })
   assert.equal(built.status, 0, built.stderr)
   const keys = Object.entries(people).map(([name, value]) => ({
@@ -91,7 +92,7 @@ after(async () => {
     await stopped
   }
   await worker?.stop()
-  rmSync(root, { recursive: true, force: true })
+  copy?.drop()
 })
 
 /** The guard binary's owner's command on the running guard, with a person's operator key. */

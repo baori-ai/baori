@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test'
 import { connectorAnswer, useAnswers } from '../packages/baori/src/connectors/fakes/answer.js'
 import { setToolTable } from '../packages/baori/src/connectors/tool-table.js'
 import { compiledTools } from '../packages/baori/src/connectors/tools-file.js'
-import { bin, shopCopy } from './cli-harness.js'
+import { bin, triageCopy } from './cli-harness.js'
 import { builtText, doctorOf } from './connectors/zendesk-shop.js'
 
 const secrets = {
@@ -29,7 +29,7 @@ function rewrite(path: string, [from, to]: readonly [string, string]): void {
 }
 
 function buildWithShopify(): Built {
-  const root = shopCopy()
+  const root = triageCopy()
   rewrite(join(root, 'package.json'), [
     '"dependencies": {',
     '"dependencies": {\n    "@baori/connector-shopify": "*",',
@@ -39,12 +39,12 @@ function buildWithShopify(): Built {
     `  shopify: { driver: 'shopify', site: '${STORE}', key: env('SHOPIFY_ACCESS_TOKEN') },\n  slack: {`,
   ])
   rewrite(join(root, 'entries/agents.ts'), [
-    "entry.webhook('zendesk', Refund).signedWith('zendesk')",
-    "entry.webhook('zendesk', Refund).signedWith('zendesk')\nentry.webhook('shopify-orders', Triage).signedWith('shopify').on('orders/create')",
+    "entry.webhook('zendesk', Triage).signedWith('zendesk')",
+    "entry.webhook('zendesk', Triage).signedWith('zendesk')\nentry.webhook('shopify-orders', Triage).signedWith('shopify').on('orders/create')",
   ])
   rewrite(join(root, 'app/support/agents/triage/agent.yaml'), [
-    'entry: [http]',
-    'entry: [http, webhook:shopify-orders]',
+    "entry: [http, 'webhook:zendesk']",
+    "entry: [http, 'webhook:zendesk', webhook:shopify-orders]",
   ])
   const run = spawnSync(process.execPath, [bin, 'build'], {
     cwd: root,

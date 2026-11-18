@@ -83,3 +83,7 @@ Run `test/connector-hubspot-smoke.test.ts` from the repository with `HUBSPOT_SMO
 ## Check it
 
 Run `npm test`. It runs the Baori connector suite on this folder.
+
+## Registering the webhook
+
+The guard does not register this webhook. Set this target URL in the HubSpot app's webhook settings and subscribe to the events below. `baori doctor --console <the guard's public address>` and `baori connect <connection> --console <address>` print the exact address and events to paste. The vendor finding, read on 2026-11-17 on the vendor's own page, is recorded in the repository's `docs/modules/connectors/features/webhook-registration/technical.md`.

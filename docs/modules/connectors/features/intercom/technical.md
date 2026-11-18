@@ -27,3 +27,9 @@ Wrap Intercom's official MCP server. It accepts a Bearer access token as well as
 ## What the build needs
 
 - The guard's existing `hmac-sha256` scheme gains the algorithm and prefix options of plan step G01, with SHA-1 recorded as the only algorithm Intercom offers. The notification `id` is the delivery id.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://developers.intercom.com/docs/webhooks/setting-up-webhooks](https://developers.intercom.com/docs/webhooks/setting-up-webhooks). The page says "Webhooks Subscriptions are associated with your App and not a single Workspace" and configures the endpoint URL and topics on the app, so a workspace's access token does not register them.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Set this endpoint URL on the Intercom app and subscribe it to the topics below.

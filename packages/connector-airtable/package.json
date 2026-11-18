@@ -122,6 +122,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://airtable.com/developers/web/api/create-a-webhook",
+        "manual": "Create the base's webhook with this notification URL, and set the MAC secret it returns as the connection's signing secret."
       }
     },
     "tools": {

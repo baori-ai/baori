@@ -1,6 +1,6 @@
 # Email: api
 
-Driver `email` from `@baori/connector-email`, transport `mail`. Settings: `smtp` and `imap`, each `{ host, port, tls }` with `tls` `implicit` or `starttls`; `username` and `password` through `env()`; `from`, the one plain sender address. A connection may add `live.ports`, which must include both mail ports.
+Driver `email` from `@baori/connector-email`, transport `mail`. Settings: `smtp` and `imap`, each `{ host, port, tls }` with `tls` `implicit` or `starttls`; `username` and `password` through `env()`, or `signIn: 'gmail'` or `signIn: 'microsoft365'` with `clientId` and `clientSecret` through `env()` for the hosted per-person sign-in over XOAUTH2, which fixes `smtp` and `imap` to the provider's servers; `from`, the one plain sender address. A connection may add `live.ports`, which must include both mail ports.
 
 | Tool          | Access | Input                                                                                    |
 | ------------- | ------ | ---------------------------------------------------------------------------------------- |

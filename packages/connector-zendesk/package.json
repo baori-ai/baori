@@ -144,6 +144,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://developer.zendesk.com/api-reference/webhooks/webhooks-api/webhooks/",
+        "manual": "Create a Zendesk webhook with this endpoint URL, POST and JSON, subscribed to the events below."
       }
     },
     "suite": 3,

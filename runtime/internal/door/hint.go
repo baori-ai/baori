@@ -30,7 +30,7 @@ func hinted(delivery Delivery) Received {
 	}
 	input := map[string]any{field: id}
 	held, _ := json.Marshal(input)
-	return Received{DeliveryID: id, Input: input, hint: held}
+	return Received{DeliveryID: id, Input: input, keyed: held}
 }
 
 // hintFields reads a notice's fields from its form body when its Content-Type names a form, else from its JSON body.
@@ -83,11 +83,12 @@ func formFields(body []byte) (map[string]any, Received, bool) {
 	return fields, Received{}, true
 }
 
-// RepeatBody is what a delivery's repeat is compared by: the raw body, or for a hint notice the id it names, so a
-// second notice for the same item counts once however else its body differs.
+// RepeatBody is what a delivery's repeat is compared by: the raw body, or for a hint notice or a delivery whose id is
+// built from its body and a header the id it names, so a second notice for the same item counts once however else
+// its body differs.
 func (r Received) RepeatBody(raw []byte) []byte {
-	if r.hint != nil {
-		return r.hint
+	if r.keyed != nil {
+		return r.keyed
 	}
 	return raw
 }

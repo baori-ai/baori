@@ -75,17 +75,37 @@ func kept(event, object map[string]any, keep []string) map[string]any {
 	return copied
 }
 
-// idFor is an event's id: its header, or its field joined by a colon with the value of the field With names when that
-// holds one, so each status of one message has its own id.
+// idFor is an event's id: its header, or its field joined by a colon with the value of a header named beside it and
+// then of the field With names, each when it holds one, so each status of one message has its own id.
 func idFor(at entries.DeliveryID, header func(string) string, fields map[string]any) string {
 	if at.Field == "" {
 		return header(at.Header)
 	}
 	id := idOf(fields[at.Field])
-	if also := idOf(fields[at.With]); id != "" && at.With != "" && also != "" {
-		id += ":" + also
+	if id == "" {
+		return ""
+	}
+	if at.Header != "" {
+		id = joined(id, header(at.Header))
+	}
+	if at.With != "" {
+		id = joined(id, idOf(fields[at.With]))
 	}
 	return id
+}
+
+// joined adds a part to an id after a colon when the part holds a value.
+func joined(id, part string) string {
+	if part == "" {
+		return id
+	}
+	return id + ":" + part
+}
+
+// composite says a delivery id is built from a body field and a header, so the id itself names the delivery and a
+// repeat compares the id, not the raw body.
+func composite(at entries.DeliveryID) bool {
+	return at.Field != "" && at.Header != ""
 }
 
 // fieldAt is the value of a field of an event, one dot for each nested object.

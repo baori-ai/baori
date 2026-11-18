@@ -7,6 +7,45 @@
   "required": ["driver", "kind", "env", "hosts", "scopes", "suite", "baori", "tools"],
   "additionalProperties": false,
   "properties": {
+    "mailSignIn": {
+      "type": "object",
+      "description": "The hosted per-person sign-ins a mail package offers, by name, such as gmail or microsoft365: the person sign-in the guard keeps each person's tokens by, the hosts its sign-in addresses reach, and the provider's own SMTP and IMAP servers. A connection that names one in its signIn setting signs in with SASL XOAUTH2 after TLS, on those servers only, and reads no username or password.",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9]{0,31}$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["signIn", "hosts", "smtp", "imap"],
+        "additionalProperties": false,
+        "properties": {
+          "signIn": { "$ref": "#/$defs/signIn" },
+          "hosts": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" }
+          },
+          "smtp": {
+            "type": "object",
+            "required": ["host", "port", "tls"],
+            "additionalProperties": false,
+            "properties": {
+              "host": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+              "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+              "tls": { "enum": ["implicit", "starttls"] }
+            }
+          },
+          "imap": {
+            "type": "object",
+            "required": ["host", "port", "tls"],
+            "additionalProperties": false,
+            "properties": {
+              "host": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+              "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+              "tls": { "enum": ["implicit", "starttls"] }
+            }
+          }
+        }
+      }
+    },
     "driver": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$",
@@ -274,6 +313,60 @@
     }
   ],
   "$defs": {
+    "addresses": {
+      "type": "object",
+      "description": "Who a write addresses: each input field that names people it sends to or invites, by its dotted path through objects and lists, with the role the approval card names it by: to, cc, bcc, replyTo or invitees. An empty object says the write addresses nobody.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+        "maxLength": 200
+      },
+      "additionalProperties": {
+        "type": "string",
+        "enum": ["to", "cc", "bcc", "replyTo", "invitees"]
+      }
+    },
+    "sender": {
+      "description": "Where the From of a write that addresses people comes from, shown on its approval card: a setting of the compiled connection by dotted path, such as mail.from, an input field by dotted path, or the account signed in to the connection.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["connection"],
+          "additionalProperties": false,
+          "description": "A setting of the compiled connection.",
+          "properties": {
+            "connection": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+              "maxLength": 200
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["field"],
+          "additionalProperties": false,
+          "description": "An input field of the write.",
+          "properties": {
+            "field": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+              "maxLength": 200
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["signedIn"],
+          "additionalProperties": false,
+          "description": "The account signed in to the connection.",
+          "properties": {
+            "signedIn": {
+              "const": true
+            }
+          }
+        }
+      ]
+    },
     "option": {
       "type": "object",
       "required": ["tool", "field", "values", "default"],
@@ -399,6 +492,12 @@
         "query": {
           "type": "boolean",
           "description": "True for a read tool whose operation is a POST that only queries, such as a database query, so the build lets it read."
+        },
+        "addresses": {
+          "$ref": "#/$defs/addresses"
+        },
+        "sender": {
+          "$ref": "#/$defs/sender"
         },
         "compose": {
           "$ref": "#/$defs/compose"
@@ -578,6 +677,7 @@
           "pattern": "^[A-Za-z0-9+/= \\n-]{40,800}$",
           "description": "For the ed25519 scheme: the vendor's published Ed25519 public key, PEM or the base64 of its DER form, used when the env key secret names holds no value. A public key, never a secret."
         },
+        "registration": { "$ref": "#/$defs/webhookRegistration" },
         "timestamp": {
           "type": "boolean",
           "description": "False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true."
@@ -586,6 +686,15 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$",
           "description": "For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it."
+        },
+        "state": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$"
+          },
+          "description": "For the hint scheme only: the fields of the fetched item that tell its state, one dot for each nested object, such as a payment's status. The guard fetches the item with the fetch tool before it claims a repeat record, and keys the repeat on the id and these values, so a notice for an item in a state already seen starts no second run, a notice whose fetch fails records nothing, and a forged notice cannot use up the record of a later change."
         },
         "items": {
           "type": "object",
@@ -677,7 +786,8 @@
           "else": {
             "required": ["secret"],
             "properties": {
-              "fetch": false
+              "fetch": false,
+              "state": false
             }
           }
         }
@@ -809,7 +919,7 @@
         "with": {
           "type": "string",
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
-          "description": "A second top-level field whose value joins the id after a colon when it holds one, for a sender that reuses one id for each status of a message, such as Meta's status id with its status."
+          "description": "A second top-level field whose value joins the id after a colon when it holds one, for a sender that reuses one id for each status of a message, such as Meta's status id with its status. With a field, a header named too joins the id after a colon before it, when it holds one, for a sender whose own delivery id names only the second it was sent in, such as WooCommerce's resource id with its topic and date_modified_gmt."
         }
       },
       "minProperties": 1
@@ -925,6 +1035,19 @@
                   "$ref": "#/$defs/fieldName",
                   "description": "The input field that takes the media type to export as."
                 }
+              }
+            },
+            "pages": {
+              "type": "object",
+              "required": ["cursor", "next", "children", "calls", "depth"],
+              "additionalProperties": false,
+              "description": "How the read tool's answer is paged and nested, for a far side such as Notion that gives a document as a list of blocks: the input field a cursor is sent in, the answer field that holds the next one, the block field that says a block has children, read with the same tool by the block's id, the most list calls one document may take, a rate-limited retry counted as one, and the most levels of blocks read. A document cut at either bound is named in the sync report and the sync goes on.",
+              "properties": {
+                "cursor": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+                "next": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+                "children": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+                "calls": { "type": "integer", "minimum": 1, "maximum": 500 },
+                "depth": { "type": "integer", "minimum": 1, "maximum": 10 }
               }
             }
           }
@@ -1245,6 +1368,127 @@
             "type": "string",
             "enum": ["public", "internal", "personal", "secret"]
           }
+        }
+      }
+    },
+    "webhookRegistration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checked", "source"],
+      "description": "How the vendor is told where to send the webhook and which events, as read on the vendor's own page on the date checked: through its API with the connection's existing credential, or by hand, when doctor prints the exact address and events to paste.",
+      "properties": {
+        "checked": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "The date the vendor's page was read."
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://",
+          "maxLength": 300,
+          "description": "The vendor's own page the finding was read on."
+        },
+        "api": {
+          "$ref": "#/$defs/registrationApi"
+        },
+        "manual": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Why the guard cannot register it with the connection's existing credential, and where the operator pastes the address and events instead."
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["api"]
+        },
+        {
+          "required": ["manual"]
+        }
+      ]
+    },
+    "registrationApi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "server",
+        "list",
+        "create",
+        "update",
+        "encoding",
+        "address",
+        "events",
+        "id",
+        "scope"
+      ],
+      "description": "How the guard registers the webhook through the vendor's own API with the connection's existing credential, behind the fence: list the registrations, create one, or update the one found by its address. Only for a vendor whose page says that credential may.",
+      "properties": {
+        "server": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9.-]+(/[A-Za-z0-9/._-]*)?$",
+          "description": "The vendor API's address; its host is one of the package's hosts."
+        },
+        "list": {
+          "$ref": "#/$defs/registrationCall"
+        },
+        "create": {
+          "$ref": "#/$defs/registrationCall"
+        },
+        "update": {
+          "$ref": "#/$defs/registrationCall"
+        },
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,3}$",
+          "description": "The field of the list answer that holds the registrations. Left out, the answer is the list."
+        },
+        "encoding": {
+          "type": "string",
+          "enum": ["json", "form"],
+          "description": "How a registration's fields are sent: a JSON object whose dotted names nest, or a form whose list field repeats with [] after its name."
+        },
+        "address": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,3}$",
+          "description": "The field of a registration that holds the address the vendor sends to."
+        },
+        "events": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,3}$",
+          "description": "The field of a registration that lists its events, sent as the build's subscribed event names."
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,3}$",
+          "description": "The field of a registration that holds its id."
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,3}$",
+          "description": "The field of the create answer that holds a signing secret the vendor issues, kept in the env file under the webhook's secret key."
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The scope or permission the vendor's page says these calls need, named when the vendor refuses one."
+        }
+      }
+    },
+    "registrationCall": {
+      "type": "object",
+      "required": ["method", "path"],
+      "additionalProperties": false,
+      "description": "One call of the vendor's webhook API: its method, and its path under the server, where {id} stands for the registration's id.",
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT"]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/[A-Za-z0-9/{}._~=&?%-]*$",
+          "maxLength": 200
         }
       }
     }

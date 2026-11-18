@@ -41,7 +41,7 @@ func replyFor(reason string) string {
 	case ReasonReplaced:
 		return "This card was replaced after a value changed. Answer on the new card."
 	case ReasonHighRisk:
-		return "A high-risk approval is answered on the run page in the console, not here."
+		return "A high-risk approval must be answered in the console after you sign in again, not here."
 	case ReasonChange:
 		return "That change cannot be made: only the listed fields, each within what was proposed."
 	case ReasonTenant:

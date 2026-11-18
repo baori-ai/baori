@@ -43,6 +43,13 @@ Version 6 adds the columns run search reads to the runs table: `agent`, `error_c
 - Runs stored before version 6 are filled at start: the first batch before the guard serves, the rest in the background, 200 at a time, each run in its own short transaction that holds the run's row from reading its events to writing its columns and writes only a run not yet filled, so an event appended meanwhile waits and then adds to the filled cost. A filled run is marked, so the fill resumes after a restart. Until it ends, older runs may be missing from a filtered search, and each search page says `"filling": true`, which the run list shows as a note.
 - Version 6 has a way down: `StepDown` drops its indexes and columns, so a guard that knows version 5 opens the store again.
 
+## Knowledge re-reads (version 7)
+
+Version 7 adds one table, `knowledge_rereads`, with at most one row per knowledge set: the set, the embedding model its stored vectors were made with, the model it is pinned to now, and the copy its sources are read into. A sync after a model change writes the row, a further change replaces it, and the switch removes it in the transaction that moves the copy into the set, so a guard restart resumes a re-read rather than forgetting it.
+
+- The version is additive: it only creates the table, on the embedded file and on Postgres alike.
+- Version 7 has a way down: `StepDown` drops the table, so a guard that knows version 6 opens the store again. A re-read pending at that moment is forgotten; its copy stays in the knowledge tables under the copy name and the next sync after migrating forward plans the re-read again and reads only what the copy still misses.
+
 ## Durability
 
 An approval answer, a write step, a spent claim, an idempotency key, a memory write and an erase are on disk before they are acknowledged. Other run progress is committed in batches and reaches the disk with the next of those. If the store cannot write while an answer is saved, the answer is refused with a sentence and the approval stays pending. If the store does not answer when a call needs its repeat key or rate limit checked, the guard answers `503` with a plain reason, starts nothing and sends nothing, and the caller may retry.

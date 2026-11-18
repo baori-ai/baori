@@ -89,13 +89,13 @@ func TestEveryCardStateShowsWhatSlackShows(t *testing.T) {
 			c.State, c.Decision = store.CardAnswered, store.ApprovalDeclined
 			c.Answers = []channels.Answered{{By: "sara", Decision: store.ApprovalDeclined, Via: "teams", At: at}}
 		},
-		"Approved":                   func(c *channels.Card) { c.State = store.CardAnswered },
-		"answered on the run page":   func(c *channels.Card) { c.Risk = "high" },
-		"1 of 2 approved, by maya":   func(c *channels.Card) { c.Count, c.Answers = 2, []channels.Answered{{By: "maya"}} },
-		"Risk**: not stated":         func(c *channels.Card) { c.Risk, c.Deadline = "", time.Time{} },
-		"proposed 140, approved 120": func(c *channels.Card) { c.Values[0].Approved, c.Values[0].Changed = 120.0, true },
-		`Approve \\*now\\*`:          func(c *channels.Card) { c.Title = "Approve *now*" },
-		`"0 of 2 approved","type"`:   func(c *channels.Card) { c.Count = 2 },
+		"Approved":                    func(c *channels.Card) { c.State = store.CardAnswered },
+		"answered in the console aft": func(c *channels.Card) { c.Risk = "high" },
+		"1 of 2 approved, by maya":    func(c *channels.Card) { c.Count, c.Answers = 2, []channels.Answered{{By: "maya"}} },
+		"Risk**: not stated":          func(c *channels.Card) { c.Risk, c.Deadline = "", time.Time{} },
+		"proposed 140, approved 120":  func(c *channels.Card) { c.Values[0].Approved, c.Values[0].Changed = 120.0, true },
+		`Approve \\*now\\*`:           func(c *channels.Card) { c.Title = "Approve *now*" },
+		`"0 of 2 approved","type"`:    func(c *channels.Card) { c.Count = 2 },
 	}
 	for want, change := range cases {
 		card := channeltest.Card()
@@ -106,5 +106,15 @@ func TestEveryCardStateShowsWhatSlackShows(t *testing.T) {
 	}
 	if label("") != "Value" {
 		t.Error("got another label for a field with no name")
+	}
+}
+
+func TestAC33AHighRiskTeamsCardSaysToSignInAgainAndLinksTheConsole(t *testing.T) {
+	card := channeltest.Card()
+	card.Risk = "high"
+	got := shown(Card(card))
+	want := channels.HighRiskLine + " [Sign in and answer it in the console](" + card.RunLink + ")."
+	if !strings.Contains(got, want) || strings.Contains(got, "Action.Execute") {
+		t.Errorf("got %s, want %q and no buttons", got, want)
 	}
 }

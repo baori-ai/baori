@@ -59,7 +59,7 @@ The REST API v3 pages publish no rate limit for authenticated calls. Lists are p
 
 WooCommerce signs each delivery with `X-WC-Webhook-Signature`: the base64 HMAC-SHA256 of the raw body, keyed with the webhook's secret. The package names the guard's `hmac-sha256` scheme with that header, `base64`, `sha256`, no prefix and `timestamp: false`, since only the body is signed. The secret is read from `WOOCOMMERCE_WEBHOOK_SECRET`.
 
-The delivery id is `X-WC-Webhook-Delivery-ID` and the event type is the `X-WC-Webhook-Topic` header, such as `order.created`. Each delivery also carries `X-WC-Webhook-Resource`, `X-WC-Webhook-Event`, `X-WC-Webhook-ID` and `X-WC-Webhook-Source`. The package names no event time: WooCommerce's times carry no zone, so the time the delivery came is used.
+The delivery id and the event id are the resource's `id`, the `X-WC-Webhook-Topic` header and `date_modified_gmt`, joined by colons, such as `727:order.updated:2026-11-17T09:00:00`. A topic whose body has no `date_modified_gmt` falls back to the id and the topic, so two deletes of one order within the repeat window count once. Two different orders in the same second start two runs, a byte-identical resend starts none, and two edits of one order in the same second collapse into one run, since WooCommerce's modified time counts whole seconds. `X-WC-Webhook-Delivery-ID`, made from the webhook id and the current second, is no longer read. The event type is the `X-WC-Webhook-Topic` header, such as `order.created`. Each delivery also carries `X-WC-Webhook-Resource`, `X-WC-Webhook-Event`, `X-WC-Webhook-ID` and `X-WC-Webhook-Source`. The package names no event time: WooCommerce's times carry no zone, so the time the delivery came is used.
 
 | Event              | When                    |
 | ------------------ | ----------------------- |
@@ -86,7 +86,7 @@ Read on 17 November 2026.
 Unconfirmed, held as found and never guessed:
 
 1. A rate limit for authenticated REST API v3 calls. None is published; a store's host may add its own.
-2. Whether `X-WC-Webhook-Delivery-ID` is the same on a retry. The webhook class makes a new one for each attempt from the webhook id and the current second, so a retried delivery may start a second run, and two deliveries of one webhook in the same second share an id, so the guard answers the second, whose body differs, HTTP 422 as another delivery with that id. WooCommerce counts a 422 as a failed delivery and does not resend it, so that order starts no run.
+2. Which topics carry no `date_modified_gmt`. The package assumes a delete may not, and keys such a delivery on the id and the topic; not read on a vendor page.
 3. Whether the ping WooCommerce sends when a webhook is saved, a form body `webhook_id=<id>`, carries a signature. The route refuses it either way, as it names no declared topic.
 4. Whether every store host answers the basic auth header. The docs say some servers do not pass the `Authorization` header and suggest the key in the query string instead, which this package never does, since a key in a URL lands in logs.
 
@@ -97,3 +97,7 @@ Run `test/connector-woocommerce-smoke.test.ts` from the repository with `WOOCOMM
 Run `npm test`. It runs the Baori connector suite on this folder and the package's own tests.
 
 More: [the WooCommerce page of the Connectors module](../../docs/modules/connectors/features/woocommerce/technical.md).
+
+## Registering the webhook
+
+The guard does not register this webhook. WooCommerce holds one topic per webhook: add one webhook per event below with this delivery URL and the connection's signing secret as its secret. `baori doctor --console <the guard's public address>` and `baori connect <connection> --console <address>` print the exact address and events to paste. The vendor finding, read on 2026-11-17 on the vendor's own page, is recorded in the repository's `docs/modules/connectors/features/webhook-registration/technical.md`.

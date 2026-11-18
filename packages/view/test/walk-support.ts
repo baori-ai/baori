@@ -17,10 +17,7 @@ export const openBrowser = async (options: LaunchOptions = {}): Promise<Browser>
 
 const axeSource = readFileSync(resolver.resolve('axe-core/axe.min.js'), 'utf8')
 
-export interface Violation {
-  readonly id: string
-  readonly help: string
-}
+export type Violation = Readonly<Record<'id' | 'help', string>>
 
 export const AXE_TAGS = [
   'wcag2a',
@@ -31,17 +28,27 @@ export const AXE_TAGS = [
   'best-practice',
 ] as const
 
-export const axeViolations = async (page: Page): Promise<readonly Violation[]> => {
+const UNJUDGED_BY_AXE = 'svg.diagram'
+
+type Kind = 'violations' | 'incomplete'
+type Run = (on: Document, options: object) => Promise<Record<Kind, Violation[]>>
+type Found = Promise<readonly Violation[]>
+
+export const axeViolations = async (page: Page, kind: Kind = 'violations'): Found => {
   await page.evaluate(axeSource)
   return page.evaluate(
-    async (tags) => {
-      const { axe } = globalThis as unknown as {
-        axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> }
-      }
-      const { violations } = await axe.run(document, { runOnly: { type: 'tag', values: tags } })
-      return violations.map(({ id, help }) => ({ id, help }))
+    async ({ runOnly, unjudged, wanted }) => {
+      const { axe } = globalThis as unknown as { axe: { run: Run } }
+      const moving = document.getAnimations().filter((one) => one instanceof CSSTransition)
+      await Promise.allSettled(moving.map(({ finished }) => finished))
+      const veil = document.createElement('style')
+      veil.textContent = `${unjudged} { display: none !important; }`
+      if (wanted === 'incomplete') document.head.append(veil)
+      const found = await axe.run(document, { runOnly })
+      veil.remove()
+      return found[wanted].map(({ id, help }) => ({ id, help }))
     },
-    [...AXE_TAGS],
+    { runOnly: { type: 'tag', values: [...AXE_TAGS] }, unjudged: UNJUDGED_BY_AXE, wanted: kind },
   )
 }
 
@@ -141,9 +148,8 @@ export const shootFrames = async (page: Page, shots: string, name: string): Prom
       await measured(page, path)
       for (const colorScheme of THEMES) {
         await page.emulateMedia({ colorScheme })
-        await page.screenshot({
-          path: join(shots, `${colorScheme}-${name}-${String(width)}-${panel}.png`),
-        })
+        const file = `${colorScheme}-${name}-${String(width)}-${panel}.png`
+        await page.screenshot({ path: join(shots, file) })
       }
     }
     await page.locator(`[data-step="${path}"]`).click({ force: true })

@@ -58,7 +58,7 @@ func TestCardStatesShowNoStaleButton(t *testing.T) {
 		card channels.Card
 		want string
 	}{
-		{"AC-21: a high-risk card has the run page only", high, "answered on the run page in the console"},
+		{"AC-21: a high-risk card has the run page only", high, "answered in the console after you sign in again"},
 		{"AC-27: an expired card says so", expired, "The time to answer ran out, so nothing was sent."},
 		{
 			"AC-27: a voided card says replaced and links the new card", voided,
@@ -120,5 +120,15 @@ func TestFR14TheModalHoldsExactlyTheFieldsAPersonMayChange(t *testing.T) {
 	want := `{"errors":{"amount":"Give a number."},"response_action":"errors"}`
 	if got := string(FieldErrors(map[string]string{"amount": "Give a number."})); got != want {
 		t.Errorf("got %s", got)
+	}
+}
+
+func TestAC33AHighRiskSlackCardSaysToSignInAgainAndLinksTheConsole(t *testing.T) {
+	card := channeltest.Card()
+	card.Risk = "high"
+	text := shown(t, card)
+	want := channels.HighRiskLine + " <" + card.RunLink + "|Sign in and answer it in the console>."
+	if !strings.Contains(text, want) || strings.Contains(text, `"type":"actions"`) {
+		t.Errorf("got %s, want %q and no buttons", text, want)
 	}
 }

@@ -64,13 +64,17 @@ const (
 	ActorSystem = "system"
 	ActorNone   = "none"
 	ActorDev    = "dev"
+	ActorUser   = "user"
+	ActorClient = "client"
 )
 
-// Actor is who started a run, decided by the guard alone: a named key, the scheduler, no key, or the dev key. It
-// never holds the key itself.
+// Actor is who started a run, decided by the guard alone: a named key, the scheduler, no key, the dev key, a person
+// signed in through a listed issuer, or an OAuth client carrying its person. A person's name is the issuer's
+// configured name and the subject joined by #, never an email. It never holds a key or a token.
 type Actor struct {
-	Kind string `json:"kind"`
-	Name string `json:"name,omitempty"`
+	Kind   string `json:"kind"`
+	Name   string `json:"name,omitempty"`
+	Client string `json:"client,omitempty"`
 }
 
 // OrNone gives the actor, or kind none when it is empty.
@@ -81,27 +85,34 @@ func (a Actor) OrNone() Actor {
 	return a
 }
 
-// Person gives the name of an actor that is a person, a caller with a named key, and nothing for any other kind.
+// Person gives the name of an actor that is a person, a caller with a named key or a signed-in person, and nothing
+// for any other kind.
 func (a Actor) Person() string {
-	if a.Kind != ActorKey {
+	if a.Kind != ActorKey && a.Kind != ActorUser && a.Kind != ActorClient {
 		return ""
 	}
 	return a.Name
 }
 
 // Subject gives the key a person's own records are kept under, the kind and the name, so actors of two kinds with
-// one name never share one; nothing for an actor that is not a person.
+// one name never share one; a client's person is kept as the user it carries. Nothing for an actor that is not a
+// person.
 func (a Actor) Subject() string {
 	if a.Person() == "" {
 		return ""
+	}
+	if a.Kind == ActorClient {
+		return ActorUser + ":" + a.Name
 	}
 	return a.Kind + ":" + a.Name
 }
 
 // SubjectName gives the name a subject was made from, as the person is shown; any other text as it is.
 func SubjectName(subject string) string {
-	if name, ok := strings.CutPrefix(subject, ActorKey+":"); ok {
-		return name
+	for _, kind := range []string{ActorKey, ActorUser} {
+		if name, ok := strings.CutPrefix(subject, kind+":"); ok {
+			return name
+		}
 	}
 	return subject
 }

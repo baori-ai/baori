@@ -72,6 +72,11 @@ void test('AC-24, AC-28: with no key a lead is looked up, drafted, sent once aft
     recipient: robin.email,
     subject,
     draft,
+    'baori.addressees': [
+      { label: 'From', names: ['sales@example.com'], text: 'sales@example.com' },
+      { label: 'To', names: [robin.email], text: robin.email },
+      { label: 'Cc', names: [], text: 'nobody named' },
+    ],
   })
   assert.equal(sent(first), 0)
   await lead.answer(url, 'approved')

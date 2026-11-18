@@ -23,3 +23,9 @@ Taken from Microsoft's Bot Framework and Teams developer documentation and not y
 ## Tests
 
 `test/teams-channel-acceptance.test.ts` names the Go tests behind AC-36 to AC-44 and AC-61: the Teams fake passes `channeltest` unchanged, and the server tests play every press through the answers entry on the fake, beside Slack's.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://learn.microsoft.com/en-us/azure/bot-service/bot-service-manage-settings](https://learn.microsoft.com/en-us/azure/bot-service/bot-service-manage-settings). The page says the messaging endpoint is viewed and modified in the Azure Bot resource's Configuration pane.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. In the Azure Bot resource, Configuration, set the Messaging endpoint to this URL.

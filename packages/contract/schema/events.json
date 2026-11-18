@@ -861,6 +861,18 @@
         "comment": {
           "type": "string"
         },
+        "person": {
+          "type": "string",
+          "description": "The verified person a console sign-in named, as the issuer's configured name and the subject joined by #. Present only for an answer given under a sign-in; never a token."
+        },
+        "signedInAt": {
+          "type": "integer",
+          "description": "When that person last signed in, the auth_time the answer was checked against, in milliseconds."
+        },
+        "answeredAt": {
+          "type": "integer",
+          "description": "When the signed-in person answered, by the guard's clock, in milliseconds."
+        },
         "received": {
           "type": "integer",
           "description": "Approvals received so far."
@@ -1075,9 +1087,10 @@
             "replaced",
             "high-risk",
             "change-refused",
-            "other-tenant"
+            "other-tenant",
+            "reconfirm"
           ],
-          "description": "Why: no approver mapped to the user, no open slot for the identity, the run's own starter, already answered, past the deadline, a card replaced by a later one, a high-risk approval answered outside the console, a change outside canChange or out of range, or a press from another organisation than the connection's, such as another Microsoft tenant."
+          "description": "Why: no approver mapped to the user, no open slot for the identity, the run's own starter, already answered, past the deadline, a card replaced by a later one, a high-risk approval answered outside the console, a change outside canChange or out of range, a press from another organisation than the connection's, such as another Microsoft tenant, or a high-risk answer in live mode with no sign-in within its window."
         },
         "channelUser": {
           "type": "string",
@@ -1158,18 +1171,23 @@
     },
     "actor": {
       "type": "object",
-      "description": "Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, or the dev key in fakes mode. Never the key itself.",
+      "description": "Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, the dev key in fakes mode, a person signed in through an issuer config/signin.ts lists (user), or an OAuth client carrying its person (client). Never the key or a token itself.",
       "required": ["kind"],
       "additionalProperties": false,
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["api-key", "system", "none", "dev"]
+          "enum": ["api-key", "system", "none", "dev", "user", "client"]
         },
         "name": {
           "type": "string",
           "minLength": 1,
-          "description": "The key name, or schedule:<agent> for the scheduler."
+          "description": "The key name, schedule:<agent> for the scheduler, or for a user or client the issuer's configured name and the subject joined by #, never an email."
+        },
+        "client": {
+          "type": "string",
+          "minLength": 1,
+          "description": "For a client, the OAuth client id the token names in client_id or azp."
         }
       }
     },

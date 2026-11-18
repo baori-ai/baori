@@ -53,6 +53,7 @@ export type {
   Price,
   Approvers,
   StoreChoice,
+  SignInConfig,
   Person,
 } from './types.js'
 export type {
@@ -80,6 +81,9 @@ export const approversFormat = 1
 
 /** The store choice format version the build writes and the guard reads. */
 export const storeFormat = 1
+
+/** The sign-in format version the build writes and the guard reads. */
+export const signInFormat = 1
 
 /** The models format version the build writes and the guard reads. */
 export const modelsFormat = 1
@@ -109,6 +113,7 @@ function compileValidators() {
     models: validator<T.Models>(schemas.models),
     approvers: validator<T.Approvers>(schemas.approvers),
     store: validator<T.StoreChoice>(schemas.store),
+    signIn: validator<T.SignInConfig>(schemas.signIn),
   }
 }
 
@@ -152,6 +157,11 @@ export function checkModels(value: unknown): Checked<T.Models> {
 /** Checks a compiled .baori/approvers.json. */
 export function checkApprovers(value: unknown): Checked<T.Approvers> {
   return run(validators.approvers, value)
+}
+
+/** Checks a compiled .baori/signin.json. */
+export function checkSignIn(value: unknown): Checked<T.SignInConfig> {
+  return run(validators.signIn, value)
 }
 
 /** Checks a compiled .baori/store.json. */

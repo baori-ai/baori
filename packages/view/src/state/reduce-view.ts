@@ -5,6 +5,7 @@ import { emptyRun, isLive } from './run-state.js'
 import { pendingApproval } from './selectors.js'
 import type { ParkedRow, PendingRow, RunRow } from './run-rows.js'
 import type { AgentPlan, AgentRow, ViewState } from './view-state.js'
+import { afterAnswer, type AnswerWord } from './reconfirm/reconfirm.js'
 
 export type ViewAction =
   | ({
@@ -37,7 +38,7 @@ export type ViewAction =
   | { readonly type: 'stream'; readonly gone: boolean }
   | { readonly type: 'notice'; readonly sentence?: string }
   | { readonly type: 'starting'; readonly starting: boolean }
-  | { readonly type: 'answering'; readonly answering: boolean; readonly refused?: string }
+  | ({ readonly type: 'answering' } & AnswerWord)
   | { readonly type: 'settling'; readonly settling: boolean; readonly refused?: string }
 
 type ActionOf<T extends ViewAction['type']> = Extract<ViewAction, { readonly type: T }>
@@ -51,7 +52,7 @@ const omit = (state: ViewState, keys: readonly (keyof ViewState)[]): ViewState =
   ) as unknown as ViewState
 
 const leaveRun = (state: ViewState): ViewState => ({
-  ...omit(state, ['runId', 'runPlan', 'panel', 'answerRefused', 'settleRefused']),
+  ...omit(state, ['runId', 'runPlan', 'panel', 'answerRefused', 'signInAsked', 'settleRefused']),
   run: emptyRun,
   replay: false,
   streamGone: false,
@@ -133,11 +134,7 @@ const table: Table = {
   notice: (state, { sentence }) =>
     sentence === undefined ? omit(state, ['notice']) : { ...state, notice: sentence },
   starting: (state, { starting }) => ({ ...state, starting }),
-  answering: (state, { answering, refused }) => ({
-    ...omit(state, ['answerRefused']),
-    answering,
-    ...(refused === undefined ? {} : { answerRefused: refused }),
-  }),
+  answering: afterAnswer,
   settling: (state, { settling, refused }) => ({
     ...omit(state, ['settleRefused']),
     settling,

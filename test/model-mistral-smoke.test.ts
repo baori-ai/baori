@@ -5,7 +5,7 @@ import { test } from 'node:test'
 type Env = Readonly<Record<string, string | undefined>>
 
 const address = 'https://api.mistral.ai/v1/chat/completions'
-const model = 'mistral-small-2506'
+const model = 'mistral-small-2603'
 
 /** Why the Mistral smoke does not run, or nothing when it runs. It never names a value. */
 export function mistralSmokeOff(env: Env): string | undefined {

@@ -14,6 +14,30 @@
     },
     {
       "kind": "http",
+      "address": "/desk/refunds",
+      "agent": "refund",
+      "module": "support",
+      "file": "entries/agents.ts",
+      "group": "desk",
+      "auth": {
+        "kind": "client"
+      },
+      "public": false
+    },
+    {
+      "kind": "http",
+      "address": "/portal/refunds",
+      "agent": "refund",
+      "module": "support",
+      "file": "entries/agents.ts",
+      "group": "portal",
+      "auth": {
+        "kind": "user"
+      },
+      "public": false
+    },
+    {
+      "kind": "http",
       "address": "/support/refunds",
       "agent": "refund",
       "module": "support",

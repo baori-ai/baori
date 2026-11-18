@@ -94,6 +94,12 @@ void test('AC-21: the Jira webhook is the sha256= hex HMAC of the body with the 
     algorithm: 'sha256',
     prefix: 'sha256=',
     timestamp: false,
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://developer.atlassian.com/cloud/jira/platform/webhooks/',
+      manual:
+        "Create a Jira webhook with this URL, the connection's signing secret and the events below.",
+    },
   })
   assert.deepEqual(declared.occurredAt, { field: 'timestamp', unit: 'ms' })
   assert.deepEqual(declared.type, { field: 'webhookEvent' })

@@ -62,6 +62,7 @@ func calls() []string {
 		"Repeat",
 		"SaveRepeat",
 		"ClaimRepeat",
+		"SettleRepeat",
 		"ForgetRepeat",
 		"TakeToken",
 		"SaveCard",
@@ -226,11 +227,18 @@ func (b *broken) ClaimRepeat(claim store.Repeat, now time.Time) (store.Repeat, b
 	return b.Store.ClaimRepeat(claim, now)
 }
 
-func (b *broken) ForgetRepeat(scope, key string) error {
+func (b *broken) SettleRepeat(r store.Repeat, lease time.Time) (bool, error) {
+	if broke, err := b.hit("SettleRepeat"); broke {
+		return false, err
+	}
+	return b.Store.SettleRepeat(r, lease)
+}
+
+func (b *broken) ForgetRepeat(scope, key string, lease time.Time) error {
 	if broke, err := b.hit("ForgetRepeat"); broke {
 		return err
 	}
-	return b.Store.ForgetRepeat(scope, key)
+	return b.Store.ForgetRepeat(scope, key, lease)
 }
 
 func (b *broken) TakeToken(take store.Take) (store.Taken, error) {

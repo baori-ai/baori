@@ -50,6 +50,8 @@ export const ApprovalPart = ({ panel }: ApprovalPartProps): ReactElement | null 
       binds={boundWrite(plan, step, approval.binds)}
       pending={state.approvals.find(({ id }) => id === approval.id)}
       refused={state.answerRefused}
+      signInAsked={state.signInAsked}
+      runId={state.runId}
     />
   )
 }

@@ -43,10 +43,15 @@ A connector package lets an agent use an outside tool without writing call code:
 
 A Postgres connection refuses a url that asks for the simple query protocol, and an OpenAPI description over 4 MiB is refused before it is parsed; see [Postgres](../features/postgres/technical.md) and [validation](../../contract/features/validation/technical.md).
 
+## Webhook registration
+
+Each of the nineteen packages with a webhook declares how its vendor is told where to send it and which events, read on the vendor's own page on 17 November 2026: Stripe through its API, which `baori connect` uses with the connection's own key, and the others by hand, for which `baori doctor` prints the exact address and events to paste. The findings are on the [webhook registration](../features/webhook-registration/technical.md) page, with its [business](../features/webhook-registration/business.md) and [api](../features/webhook-registration/api.md) pages.
+
 ## Where it meets the other modules
 
 - [The framework](../../framework/index/summary.md) compiles each package's block into `.baori/connections.json` and `.baori/tools.json`, and answers its tools from the package fake in Play.
 - [The guard](../../guard/index/summary.md) calls the tools live through its fence, keeps the sign-ins and verifies webhook signatures. HubSpot, Zendesk, GitHub and Stripe also declare the events their vendor sends, each with its shape, and a way in subscribes to them with `.on` so each event starts its own run ([webhooks](../../../instructions/webhooks/README.md)).
 - [Knowledge](../../knowledge/index/summary.md) reads documents in through the three source packages.
-- [Acme Shop](../../acme-shop/index/summary.md) uses Slack for approvals and grants its triage agent read on Zendesk tickets.
+- [Acme Shop](../../acme-shop/index/summary.md) uses Slack for approvals.
+- [Support triage](../../support-triage/index/summary.md) grants its triage agent read on Zendesk tickets and is started by a signed Zendesk webhook.
 - [Lead follow-up](../../lead-follow-up/index/summary.md) looks leads up in HubSpot and saves a note on the contact after its approval.

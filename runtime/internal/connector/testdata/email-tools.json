@@ -230,6 +230,8 @@
       "method": "POST",
       "path": "/messages",
       "hash": "sha256:bea17f1c334597b0327d32e9102d95f9fef84f8ee52f66fe89e2890a24bd3f99",
+      "addresses": { "to": "to", "cc": "cc" },
+      "sender": { "connection": "mail.from" },
       "request": {
         "refused": "its description names no https server for the guard to call"
       }

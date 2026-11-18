@@ -124,7 +124,7 @@ func (e *Engine) settle(h handed) error {
 
 // writeIfFree writes it when the run's lock is free, resuming the run after an expiry, and says whether it was free.
 func (e *Engine) writeIfFree(h handed) (bool, error) {
-	lock := e.runLock(h.approval.RunID)
+	lock := e.runs.Of(h.approval.RunID)
 	if !lock.TryLock() {
 		return false, nil
 	}

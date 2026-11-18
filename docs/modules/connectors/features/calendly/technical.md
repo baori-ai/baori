@@ -38,3 +38,9 @@ The HTTP executor on the API v2. Calendly hosts an MCP server at `https://mcp.ca
 - Whether a retried delivery carries the same `created_at`.
 - Whether a 429 carries `Retry-After`.
 - Whether the cancel reason is shown to invitees.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://developer.calendly.com/api-docs/c1ddc06ce1f1b-create-webhook-subscription](https://developer.calendly.com/api-docs/c1ddc06ce1f1b-create-webhook-subscription). The page is rendered by script and its text could not be read, so whether a personal access token may create a webhook subscription is unconfirmed. Nothing is registered by the guard until it is read.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Create a webhook subscription with this URL and the events below, with a signing key you also set as the connection's signing secret.

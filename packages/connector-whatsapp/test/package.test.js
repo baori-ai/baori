@@ -83,6 +83,12 @@ void test('AC-21: the webhook is hmac-sha256 over the raw body keyed with the ap
       keep: ['metadata', 'contacts'],
     },
     verifyToken: 'WHATSAPP_VERIFY_TOKEN',
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://developers.facebook.com/docs/graph-api/reference/app/subscriptions/',
+      manual:
+        "Set this callback URL on the Meta app's WhatsApp webhook and subscribe to the messages field.",
+    },
   })
   assert.deepEqual(events.type, {
     field: 'status',

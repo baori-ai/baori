@@ -52,3 +52,21 @@ void test('AC-28: the README says the password is secret, read through env(), an
     assert.match(readme, new RegExp(rfc, 'u'))
   }
 })
+
+void test('AC-52, TD-01M7HQ1A2B3C4D5E6F7G8H9J0Q: the hosted sign-ins ask only the mail scopes the connector uses, on the providers own servers', () => {
+  const { gmail, microsoft365 } = connector.mailSignIn
+  assert.deepEqual(gmail.signIn.scopes, ['https://mail.google.com/'])
+  assert.deepEqual(microsoft365.signIn.scopes, [
+    'offline_access',
+    'https://outlook.office.com/IMAP.AccessAsUser.All',
+    'https://outlook.office.com/SMTP.Send',
+  ])
+  assert.deepEqual(
+    [gmail.smtp.host, gmail.imap.host, microsoft365.smtp.host, microsoft365.imap.host],
+    ['smtp.gmail.com', 'imap.gmail.com', 'smtp.office365.com', 'outlook.office365.com'],
+  )
+  for (const hosted of [gmail, microsoft365]) {
+    assert.equal(hosted.signIn.kind, 'person')
+    assert.equal(hosted.signIn.endUser, true)
+  }
+})

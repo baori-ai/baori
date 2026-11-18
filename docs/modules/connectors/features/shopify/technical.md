@@ -42,3 +42,9 @@ Each is held as found and never guessed. Sources as above, read on 17 November 2
 - The `hmac-sha256` scheme with `X-Shopify-Hmac-Sha256`, `base64`, no prefix and `timestamp: false`; the delivery id and event id from `X-Shopify-Webhook-Id`, the type from `X-Shopify-Topic`, the time from the body's `updated_at`.
 - A throttled answer is HTTP 200, so the guard returns it as data with its cost and does not retry. `add-order-tags` declares no idempotency key and is never resent. No refund tool: the key must sit inside the document, and a refund is money.
 - Proofs: the conformance suite; the live path against the fixture store in `runtime/internal/connector/shopify_live_test.go`; the door in `runtime/internal/door/shopify_test.go`; a built shop in `test/connector-shopify-acceptance.test.ts`; and the opt-in smoke `test/connector-shopify-smoke.test.ts` (`SHOPIFY_SMOKE_SHOP`, `SHOPIFY_SMOKE_TOKEN`).
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://shopify.dev/docs/api/admin-graphql/latest/mutations/webhookSubscriptionCreate](https://shopify.dev/docs/api/admin-graphql/latest/mutations/webhookSubscriptionCreate). The GraphQL Admin API lists the webhookSubscriptionCreate mutation. The access scope it needs was not in the part of the page read, so it is unconfirmed, and a GraphQL mutation does not fit the registration here; registering through it is filed as follow-up.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Subscribe to the events below with this URL, in JSON, as Shopify's webhook pages describe.

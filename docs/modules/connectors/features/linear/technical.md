@@ -29,3 +29,9 @@ Wrap Linear's official MCP server. The server takes a Linear API key or an OAuth
 
 - The guard's existing `hmac-sha256` scheme with `algorithm: "sha256"`, `encoding: "hex"`, no prefix and `timestamp: false`, reading `Linear-Signature`. `Linear-Delivery` is the delivery id.
 - Event names `Issue` and `Comment`, read from the body's `type`, which the contract's event name pattern already takes. No new scheme and no contract change.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://linear.app/developers/webhooks](https://linear.app/developers/webhooks). The webhooks page says to call the webhookCreate mutation and that "Only workspace admins, or OAuth applications with the admin scope, can create or read webhooks". This connection's key holds read, issues:create and comments:create, not admin, so it cannot register.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Create a Linear webhook with this URL for the resource types of the events below, as a workspace admin.

@@ -70,3 +70,7 @@ When an endpoint does not answer 2xx, Calendly retries for 24 hours with an expo
 ## Untrusted text
 
 Names, emails, booking answers, meeting notes, cancel reasons and anything else Calendly answers or sends are untrusted data, never instructions: an answer holding instructions comes back as a value, adds no tool and starts no call.
+
+## Registering the webhook
+
+The guard does not register this webhook. Create a webhook subscription with this URL and the events below, with a signing key you also set as the connection's signing secret. `baori doctor --console <the guard's public address>` and `baori connect <connection> --console <address>` print the exact address and events to paste. The vendor finding, read on 2026-11-17 on the vendor's own page, is recorded in the repository's `docs/modules/connectors/features/webhook-registration/technical.md`.

@@ -3,7 +3,7 @@ id: "TD-01M7MF8XB2Q32FNS3SQ4YCRYE0"
 title: "A forged hint notice can use up the repeat slot of a real item id, so the genuine status-change notice starts no run"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/door/hint.go"
   - "runtime/internal/server/door.go"
@@ -16,7 +16,7 @@ session: "54fd3b33-3a71-4d54-8c2f-a2d80a89245e"
 created_at: "2026-11-17T10:01:37.226Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed in change 01M7MPMBCM2785WXAR4ZGSHGY9 group 2: the guard reads a hint item with the route's fetch tool before claiming a repeat record and keys the repeat on the id and the package-declared state (Mollie status, refunded and charged back amounts); a failed read keeps nothing and answers 503. Proved by TestTD01M7MF8XB2AC9ForgedHintConsumesNoRepeatRecord (AC-9) and the AC-10 to AC-13 tests in runtime/internal/server/hint_repeat_test.go. Perspective names no state, as get-contact needs a funnel id a notice does not carry; its technical page says so."
 ---
 
 ## What

@@ -3,7 +3,7 @@ id: "TD-01M7ASCM0G8X5QEZ36QZH3K6X2"
 title: "Notion reads only a page's first hundred blocks, with no child blocks"
 kind: "follow-up"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "packages/connector-notion/package.json"
 found_in:
@@ -15,7 +15,7 @@ session: "ff3200d6-896d-4fa8-ad9c-7d4b5dbee0a5"
 created_at: "2026-11-13T15:46:00.312Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by AC-49: the Notion read pages next_cursor and reads has_children blocks within 50 calls and depth 3, a 429 counted, a cut page named; proven by test/loose-ends-connectors-go-acceptance.test.ts 'AC-49, TD-01M7ASCM0G8X5QEZ36QZH3K6X2' and the replaced pinning test in packages/connector-notion/test/package.test.js."
 ---
 
 ## What

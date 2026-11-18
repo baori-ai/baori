@@ -37,6 +37,7 @@ type Identity struct {
 type Person struct {
 	Roles    []string          `json:"roles"`
 	Channels map[string]string `json:"channels"`
+	Users    map[string]string `json:"users,omitempty"`
 }
 
 // Directory is the whole file.
@@ -76,6 +77,18 @@ func (d Directory) Lookup(connection, user string) (Identity, bool) {
 	return Identity{}, false
 }
 
+// LookupUser finds the identity whose subject at an issuer is exactly the one given: issuer plus subject, as a
+// channel user id is matched, never an email.
+func (d Directory) LookupUser(issuer, subject string) (Identity, bool) {
+	for _, name := range slices.Sorted(maps.Keys(d.People)) {
+		person := d.People[name]
+		if id, ok := person.Users[issuer]; ok && id == subject && subject != "" {
+			return Identity{Name: name, Roles: slices.Clone(person.Roles)}, true
+		}
+	}
+	return Identity{}, false
+}
+
 // Person finds the identity the file names exactly, with its roles.
 func (d Directory) Person(name string) (Identity, bool) {
 	person, ok := d.People[name]
@@ -83,6 +96,17 @@ func (d Directory) Person(name string) (Identity, bool) {
 		return Identity{}, false
 	}
 	return Identity{Name: name, Roles: slices.Clone(person.Roles)}, true
+}
+
+// Holding gives each person who holds a role, by name, with their user id on each channel connection.
+func (d Directory) Holding(role string) map[string]map[string]string {
+	found := map[string]map[string]string{}
+	for name, person := range d.People {
+		if slices.Contains(person.Roles, role) {
+			found[name] = maps.Clone(person.Channels)
+		}
+	}
+	return found
 }
 
 // File is the approvers file on disk, read again on each lookup. An empty path maps nobody.
@@ -98,11 +122,24 @@ func (f File) Lookup(connection, user string) (Identity, bool, error) {
 	return who, found, err
 }
 
+// LookupUser reads the file and finds the identity of a signed-in person by issuer and subject.
+func (f File) LookupUser(issuer, subject string) (Identity, bool, error) {
+	directory, err := f.read()
+	who, found := directory.LookupUser(issuer, subject)
+	return who, found, err
+}
+
 // Person reads the file and finds the identity a console answer's typed name names. A missing file names nobody.
 func (f File) Person(name string) (Identity, bool, error) {
 	directory, err := f.read()
 	who, found := directory.Person(name)
 	return who, found, err
+}
+
+// Holding reads the file and gives each person who holds a role with their channel user ids.
+func (f File) Holding(role string) (map[string]map[string]string, error) {
+	directory, err := f.read()
+	return directory.Holding(role), err
 }
 
 func (f File) read() (Directory, error) {

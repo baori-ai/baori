@@ -1,8 +1,9 @@
 import type { CatalogCode } from '../../src/index.js'
 import { compileStore, defineStore, takeStore } from '../../src/store/define-store.js'
 import { checkStorageDrivers } from '../../src/store/storage-drivers.js'
+import { signInCases } from './signin-error-cases.js'
 
-/** The catalog cases of config/store.ts. */
+/** The catalog cases of config/store.ts and config/signin.ts. */
 export const storeCases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[] = [
   [
     'store-outside-file',
@@ -37,4 +38,5 @@ export const storeCases: readonly (readonly [CatalogCode, string, () => Promise<
       return driver
     },
   ],
+  ...signInCases,
 ]

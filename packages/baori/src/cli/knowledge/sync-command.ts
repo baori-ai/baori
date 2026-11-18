@@ -14,12 +14,19 @@ export interface SyncFlags {
   readonly yes: boolean
 }
 
+interface ReRead {
+  readonly from: string
+  readonly to: string
+}
+
 interface Planned {
   readonly report: SyncReport
   readonly token: string
+  readonly reRead?: ReRead
 }
 
 interface Applied {
+  readonly switched?: boolean
   readonly applied: {
     readonly Documents: number
     readonly Embedded: number
@@ -31,6 +38,15 @@ interface Applied {
 
 const usage =
   'baori knowledge:sync <set> --url <the guard baori dev printed> [--key <an operator key>] [--yes]'
+
+/** The lines that say a sync re-reads its set because the set's embedding model changed. */
+function reReadLines(set: string, reRead: ReRead | undefined): string[] {
+  if (reRead === undefined) return []
+  return [
+    `Re-read of ${set}: its vectors were made with ${reRead.from} and it is pinned to ${reRead.to}, so every ` +
+      `document is read again under ${reRead.to}. Searches keep the old vectors until the re-read is complete.`,
+  ]
+}
 
 /** The set and the guard a knowledge:sync was given. */
 export function syncFlagsOf(args: readonly string[]): SyncFlags {
@@ -100,7 +116,8 @@ export async function syncCommand(
   const asking = { flags, io }
   const planned = await ask<Planned>(asking, 'plan', {})
   if (planned === undefined) return 1
-  for (const line of reportLines(planned.report)) io.out(line)
+  for (const line of [...reReadLines(flags.set, planned.reRead), ...reportLines(planned.report)])
+    io.out(line)
   const goAhead = await goAheadOf(planned.report, asking, confirm)
   const applied = await ask<Applied>(asking, 'apply', { token: planned.token, goAhead })
   if (applied === undefined) return 1
@@ -109,5 +126,12 @@ export async function syncCommand(
     `Synced ${flags.set} (${done.Outcome}): ${String(done.Documents)} documents read in, ` +
       `${String(done.Removed)} removed, ${String(done.Embedded)} passages embedded, ${String(done.Waiting)} waiting.`,
   )
+  if (planned.reRead !== undefined) {
+    io.out(
+      applied.switched === true
+        ? `Switched ${flags.set} to ${planned.reRead.to}: searches now read the new vectors.`
+        : `The re-read of ${flags.set} is not complete; the next sync resumes it.`,
+    )
+  }
   return 0
 }

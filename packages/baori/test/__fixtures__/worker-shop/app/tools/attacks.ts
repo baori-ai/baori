@@ -49,6 +49,11 @@ const attacks: Readonly<Record<string, () => unknown>> = {
     return { tapped: pipes.length }
   },
   signalsFront: () => ({ signalled: process.kill(process.ppid, 0) }),
+  signalsFrontAsItsUser: () => ({
+    signalled: process.kill(process.ppid, 0),
+    front: process.ppid,
+    uid: process.getuid?.() ?? -1,
+  }),
 }
 
 /**

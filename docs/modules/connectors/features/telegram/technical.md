@@ -38,3 +38,9 @@ The HTTP executor on the Bot API. Telegram publishes no MCP server: none is name
 - Whether a numeric `chat_id` sent as a JSON string is always read as the number.
 - The 5 to 32 character username length the `chat_id` pattern takes; the Bot API page does not state it.
 - How many times Telegram repeats an update before it gives up.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://core.telegram.org/bots/api](https://core.telegram.org/bots/api). The Bot API lists setWebhook, called with the bot's token, taking url, secret_token and allowed_updates. It sets one address per bot and lists nothing, so it does not fit the list, create and update registration here; registering through it is filed as follow-up.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Call setWebhook for the bot with this url, secret_token set to the connection's signing secret, and allowed_updates for the events below.

@@ -3,7 +3,7 @@ id: "TD-01M7AQ8TP1SJ5C8BKCFR88X0NY"
 title: "knowledge:sync plans no re-read when a set's embedding model changes"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/knowledgestep/reread.go"
   - "runtime/internal/knowledge/syncs/syncs.go"
@@ -16,7 +16,7 @@ session: "ff3200d6-896d-4fa8-ad9c-7d4b5dbee0a5"
 created_at: "2026-11-13T15:08:58.920Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by TestTD01M7AQ8TP1SJ5C8BKCFR88X0NYAC46SyncPlansReReadOnModelChange (AC-46), which replaces the pinning test in runtime/internal/knowledge/syncs/reread_test.go, with the AC-47 rollback and AC-48 resumable batch proofs: knowledge:sync keeps one re-read plan row per set in the store, reads the sources into the copy under the new model, shows its cost under the same go-ahead and switches the set in one transaction."
 ---
 
 ## What

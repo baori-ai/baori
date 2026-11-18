@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test'
 import { connectorAnswer, useAnswers } from '../packages/baori/src/connectors/fakes/answer.js'
 import { setToolTable } from '../packages/baori/src/connectors/tool-table.js'
 import { compiledTools } from '../packages/baori/src/connectors/tools-file.js'
-import { bin, shopCopy } from './cli-harness.js'
+import { bin, triageCopy } from './cli-harness.js'
 import { builtText, doctorOf } from './connectors/zendesk-shop.js'
 
 const planted = {
@@ -28,7 +28,7 @@ const compiled = (name: string): unknown =>
   JSON.parse(readFileSync(join(root, '.baori', name), 'utf8'))
 
 before(() => {
-  root = shopCopy()
+  root = triageCopy()
   edit('package.json', (text) =>
     text.replace('"dependencies": {', '"dependencies": {\n    "@baori/connector-whatsapp": "*",'),
   )
@@ -40,12 +40,15 @@ before(() => {
   )
   edit('entries/agents.ts', (text) =>
     text.replace(
-      "entry.webhook('zendesk', Refund).signedWith('zendesk')",
-      "entry.webhook('zendesk', Refund).signedWith('zendesk')\nentry.webhook('whatsapp-chats', Triage).signedWith('whatsapp').on('message.received')",
+      "entry.webhook('zendesk', Triage).signedWith('zendesk')",
+      "entry.webhook('zendesk', Triage).signedWith('zendesk')\nentry.webhook('whatsapp-chats', Triage).signedWith('whatsapp').on('message.received')",
     ),
   )
   edit('app/support/agents/triage/agent.yaml', (text) =>
-    text.replace('entry: [http]', 'entry: [http, webhook:whatsapp-chats]'),
+    text.replace(
+      "entry: [http, 'webhook:zendesk']",
+      "entry: [http, 'webhook:zendesk', webhook:whatsapp-chats]",
+    ),
   )
   const env = { ...process.env, ...planted }
   const run = spawnSync(process.execPath, [bin, 'build'], { cwd: root, encoding: 'utf8', env })

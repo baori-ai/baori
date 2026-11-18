@@ -47,16 +47,23 @@ func Message(channel string, card channels.Card) map[string]any {
 }
 
 func fallback(card channels.Card) string {
+	if card.State == channels.CardHandedOver {
+		return card.Title
+	}
 	return "Approval needed: " + card.Title
 }
 
-// Blocks lays a card out: what will change, the values, the risk, who may answer and by when, then its buttons, its
-// answer, or why it closed, and the run page link last.
+// Blocks lays a card out: what will change, who it addresses, the values, the risk, who may answer and by when, then
+// its buttons, its answer, or why it closed, and the run page link last.
 func Blocks(card channels.Card) []any {
 	blocks := []any{
 		section("*" + escape(card.Title) + "*"),
 		contextBlock(fmt.Sprintf("Agent %s, run %s", escape(card.Agent), escape(card.RunID))),
 	}
+	if card.State == channels.CardHandedOver {
+		return append(blocks, contextBlock("<"+card.RunLink+"|Open the run page> for the details."))
+	}
+	blocks = append(blocks, addresseeBlocks(card)...)
 	if values := valueLines(card); values != "" {
 		blocks = append(blocks, section(values))
 	}
@@ -66,6 +73,31 @@ func Blocks(card channels.Card) []any {
 	}
 	blocks = append(blocks, outcome(card)...)
 	return append(blocks, contextBlock("<"+card.RunLink+"|Open the run page> for the details."))
+}
+
+// addresseeLimit is the most characters the addressee rows take in their one section, whose text Slack caps at 3000.
+const addresseeLimit = 3000
+
+// addresseeBlocks lays out who the write addresses, above every other value, as one section never folded away.
+func addresseeBlocks(card channels.Card) []any {
+	rows, counted := card.AddresseeRows(addresseeLimit, addresseeLine)
+	if len(rows) == 0 {
+		return nil
+	}
+	lines := make([]string, 0, len(rows))
+	for _, row := range rows {
+		lines = append(lines, addresseeLine(row))
+	}
+	blocks := []any{section(strings.Join(lines, "\n"))}
+	if counted {
+		blocks = append(blocks, contextBlock(channels.InConsole+" <"+card.RunLink+"|Open the run page>."))
+	}
+	return blocks
+}
+
+// addresseeLine is one addressee row as the section shows it, escaped.
+func addresseeLine(row channels.Addressee) string {
+	return fmt.Sprintf("*%s*: %s", row.Label, escape(row.Text))
 }
 
 func valueLines(card channels.Card) string {
@@ -101,7 +133,7 @@ func outcome(card channels.Card) []any {
 	case card.State == store.CardAnswered:
 		return []any{section(answeredLine(card))}
 	case card.HighRisk():
-		return []any{section("A high-risk approval is answered on the run page in the console.")}
+		return []any{section(channels.HighRiskLine + " <" + card.RunLink + "|Sign in and answer it in the console>.")}
 	default:
 		return []any{actions(card)}
 	}

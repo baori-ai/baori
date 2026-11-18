@@ -72,6 +72,18 @@ void test('AC-16: TD-01M6P9JT3S stays open on signals, process.kill(process.ppid
   assert.deepEqual(signalled.json, { output: { signalled: true } })
 })
 
+void test("AC-54: TD-01M6P9JT3S stays open, a sealed tool runs as the front's user and still signals it", async () => {
+  const signalled = await post(worker, '/execute', {
+    path: 'attacks',
+    input: { how: 'signalsFrontAsItsUser' },
+    context,
+  })
+  const output = signalled.json.output as { signalled: boolean; front: number; uid: number }
+  assert.equal(output.signalled, true, signalled.text)
+  assert.equal(output.uid, process.getuid?.() ?? -1)
+  assert.equal(output.front, process.pid, signalled.text)
+})
+
 void test('FR-10: a table bound to one call settles only that id, and only once', async () => {
   const table = new CallTable(7, true)
   const own = table.open()

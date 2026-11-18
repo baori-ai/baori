@@ -9,11 +9,14 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
+// perMinute is the span of a rate limit refilled each minute.
+const perMinute = "min"
+
 func spanOf(per string) time.Duration {
 	switch per {
 	case "sec":
 		return time.Second
-	case "min":
+	case perMinute:
 		return time.Minute
 	case "hour":
 		return time.Hour

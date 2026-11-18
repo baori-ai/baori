@@ -30,22 +30,20 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
     assert.equal(grey.status, 1, grey.stderr)
     const store = [
       'Store:',
-      `● green  ${join(realpathSync(root), 'storage/baori.db')} (embedded, schema 0 of 6): not created yet; the guard creates it on first start`,
+      `● green  ${join(realpathSync(root), 'storage/baori.db')} (embedded, schema 0 of 7): not created yet; the guard creates it on first start`,
       'Memory:',
       '● embedded: kept across a restart',
       'Knowledge:',
       '○ embedded: searches by words; by meaning is off: the embedded store searches by words ' +
         'only; search by meaning needs the Postgres store with the vector extension',
     ]
-    const tools = [
-      'Tools, as the guard calls them in a live run:',
-      ...[
-        'add-comment',
-        'get-ticket',
-        'list-ticket-comments',
-        'search-tickets',
-        'update-status',
-      ].map((tool) => `● live-callable  zendesk-tickets/${tool} (reaches acme-shop.zendesk.com)`),
+    const webhooks = [
+      'Webhooks:',
+      '○ zendesk: webhook /webhooks/zendesk is registered by hand in the vendor settings.',
+      "  Paste in the vendor's webhook settings for zendesk:",
+      "    Address: <the guard's public address, set with --console>/webhooks/zendesk",
+      '    Events: every event it sends',
+      '    Its package declares no registration through the vendor API.',
     ]
     const rows = grey.stdout.trim().split('\n')
     assert.deepEqual(rows, [
@@ -61,10 +59,10 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       '  Fix: Set SLACK_BOT_TOKEN in .env or the environment, then run baori doctor again.',
       '○ grey  zendesk (webhook, granted): ZENDESK_WEBHOOK_SECRET not set',
       '  Fix: Set ZENDESK_WEBHOOK_SECRET in .env or the environment, then run baori doctor again.',
-      '○ grey  zendesk-tickets (zendesk, granted): ZENDESK_CLIENT_ID not set, ZENDESK_CLIENT_SECRET not set',
+      '○ grey  zendesk-tickets (zendesk, not granted): ZENDESK_CLIENT_ID not set, ZENDESK_CLIENT_SECRET not set',
       '  Fix: Set ZENDESK_CLIENT_ID and ZENDESK_CLIENT_SECRET in .env or the environment, then run baori doctor again.',
       ...store,
-      ...tools,
+      ...webhooks,
       'A granted connection is grey, so live mode is not ready.',
     ])
     writeFileSync(
@@ -81,9 +79,9 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       '● green  carrier (http, not granted): ready',
       ...rows.slice(5, 10),
       '● green  zendesk (webhook, granted): ready',
-      '● green  zendesk-tickets (zendesk, granted): ready, and baori doctor lists which of its tools a live run calls',
+      '● green  zendesk-tickets (zendesk, not granted): ready, and baori doctor lists which of its tools a live run calls',
       ...store,
-      ...tools,
+      ...webhooks,
     ])
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -104,7 +102,6 @@ void test('AC-26: Acme Shop builds with no compile warning, only its deliberate 
       ['nightly-report', 0],
       ['order-status', 0],
       ['refund', 0],
-      ['triage', 0],
     ],
   )
   assert.deepEqual(

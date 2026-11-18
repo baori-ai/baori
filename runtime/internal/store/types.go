@@ -190,7 +190,7 @@ type FailedStep struct {
 
 // Answer is one person's answer in one slot, to the revision of the values they saw. The name is recorded as given and
 // marked unverified. At is when it came, stamped by the guard's clock: an approval with a deadline refuses an answer
-// that names no time.
+// that names no time. A console answer under a sign-in keeps the verified person and the sign-in time it used.
 type Answer struct {
 	Slot       string         `json:"slot,omitempty"`
 	By         string         `json:"by"`
@@ -201,6 +201,8 @@ type Answer struct {
 	Comment    string         `json:"comment,omitempty"`
 	Via        string         `json:"via,omitempty"`
 	At         time.Time      `json:"at,omitzero"`
+	Person     string         `json:"person,omitempty"`
+	SignedInAt time.Time      `json:"signedInAt,omitzero"`
 }
 
 // Message is one line of the local outbox.

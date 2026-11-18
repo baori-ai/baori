@@ -43,13 +43,19 @@ A Slack answer counts when the identity holds an open slot by its name or one of
 
 ## The card
 
-The card says the agent and run, what will change in plain words, the values a person may change, the risk, who may answer and the deadline in each reader's own time zone. It shows nothing else of the run: customer details stay behind the run page link, since everyone in the channel can read the card.
+The card says the agent and run, what will change in plain words, who the write addresses, the values a person may change, the risk, who may answer and the deadline in each reader's own time zone. It shows nothing else of the run: customer details stay behind the run page link, since everyone in the channel can read the card. The one exception is who a send, invite or post goes to, since a person never approves a send without seeing it.
+
+Who the write addresses comes first, above every other value and never folded away, in the order From, To, Cc, Bcc, Reply-To and Invitees, whatever the flow's `shows` names. The guard lays these rows once from the package's addressee declaration, and the console, Slack and Teams lay out the rows they are given. A field with no value reads "nobody named" and one the guard cannot read "not known". When the rows would pass 3000 characters as the channel writes them, after escaping (a name such as `Sara <sara@shop.example>` grows in Slack, where `<` and `>` are escaped), the chat card shows how many addresses each row holds and sends the approver to the run page in the console, which lists everyone.
 
 - Low and medium risk: **Approve**, **Refuse** (with Slack's confirm) and, when the approval has `canChange`, **Change**, which opens a form holding exactly those fields.
-- High risk: no buttons, only the run page link. A high-risk approval is answered in the console.
+- High risk: no buttons. The card says the approval must be answered in the console after signing in again, and links to the run page. A high-risk approval is answered in the console only.
 - After an answer the buttons go, and the card says who answered, when and through which channel, with proposed and approved values side by side when they differ. An expired card says so, and a card replaced after a value changed points to the new one.
 
 Reminders and escalation post once each in the card's thread, naming the time left.
+
+## A gate's hand-over
+
+A gate written with `.orHandOver(team)` that does not hold stops the run and tells the team. The guard writes one outbox message to the team, on the outbox channel `team` with the team as its address, or on the channels its `via` names when it has one. It also posts a note on each approval channel to every person `approvers.json` gives that role, by their user id on that connection. The note names the run, the agent and the gate, links to the run page and has nothing to answer. No new kind of channel is involved, and a person with no id on a connection is not told there. Because the run has already stopped, the note is not recorded as `notify.sent` on the run.
 
 ## When an answer is refused
 
@@ -98,6 +104,8 @@ What differs from Slack, and why:
 - **The reply address.** An activity whose reply address is outside the package's hosts is refused with 403, and no call is made.
 - **The replies.** Teams waits on each press for its answer, so the guard answers it at once: the change form opens as that answer, and a refusal is shown in it to the person who pressed only. Closing the form sends Teams nothing, so no answer is recorded and the approval stays open until its deadline. Refuse has no confirm step, as Teams' card buttons have none.
 
-## Not built yet
+## Re-confirming a high-risk answer
 
-Re-confirming who answers a high-risk approval waits for the sign-in package, and the console's answers stay unverified names until then.
+In live mode a high-risk approval takes an answer only from a named person signed in to the console whose sign-in (`auth_time`) is at most five minutes old, or the issuer's own `reconfirm` window in `config/signin.ts`. An operator key and a typed name alone are refused, as is an older sign-in: the answer is not sent, the approval stays open, and the card asks the person to sign in again. Signing in again goes through `/console/sign-in/start?fresh=1`, which asks the issuer for `prompt=login`, and brings the person back to the same card, still pending, where they choose approve or decline again; nothing chosen before the sign-in is sent. A cancelled or failed sign-in comes back to the card saying the answer was not sent. On fakes the dev key keeps answering, and an operator key keeps answering approvals that are not high risk.
+
+The answer records the verified person (`<issuer>#<subject>`), the sign-in time it was checked against and the channel, and `approval.answered` carries them as `person`, `signedInAt` and `answeredAt`. No token, code, verifier or refresh token is recorded, logged or part of an error. When two answers arrive at once, from two channels or a double click, the first is taken and the second is told the approval is already answered.

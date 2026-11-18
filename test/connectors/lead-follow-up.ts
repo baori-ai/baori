@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
-import { cpSync, mkdtempSync, rmSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 
+import { exampleCopy, type ExampleCopy } from './example-copies.js'
 import { devHeaders, eventsUntil, keyed, repo, startDev, type Dev } from '../cli-harness.js'
 import { finished, type StreamEvent } from '../worker-harness.js'
 
@@ -16,18 +16,10 @@ const fakeSecret = 'fake-hubspot-client-secret-lead-example'
 export const account = 12345678
 
 const json = { 'content-type': 'application/json', ...devHeaders }
-const written = /^(?:\.baori|storage)(?:\/|$)/u
 
 /** A fresh copy of the example beside it, with no build output and no store, removed by drop. */
-export function leadsCopy(): { root: string; drop: () => void } {
-  const root = mkdtempSync(join(repo, 'examples', 'tmp-leads-'))
-  cpSync(leads, root, { recursive: true, filter: (from) => !written.test(relative(leads, from)) })
-  return {
-    root,
-    drop: () => {
-      rmSync(root, { recursive: true, force: true })
-    },
-  }
+export function leadsCopy(): ExampleCopy {
+  return exampleCopy(leads, 'leads')
 }
 
 /** The environment with no HubSpot key but the synthetic client secret the webhook is checked with. */

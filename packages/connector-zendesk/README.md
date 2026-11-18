@@ -81,3 +81,7 @@ Checked on Zendesk's own pages on 15 November 2026.
 Run `npm test`. It runs the Baori connector suite on this folder and the package's own tests.
 
 More: [the Zendesk page of the Connectors module](../../docs/modules/connectors/features/zendesk/technical.md).
+
+## Registering the webhook
+
+The guard does not register this webhook. Create a Zendesk webhook with this endpoint URL, POST and JSON, subscribed to the events below. `baori doctor --console <the guard's public address>` and `baori connect <connection> --console <address>` print the exact address and events to paste. The vendor finding, read on 2026-11-17 on the vendor's own page, is recorded in the repository's `docs/modules/connectors/features/webhook-registration/technical.md`.

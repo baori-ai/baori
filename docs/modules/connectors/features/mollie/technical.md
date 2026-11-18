@@ -22,13 +22,20 @@ The HTTP executor on the API v2. Mollie runs an official MCP server at `https://
 
 ## Unconfirmed
 
-1. Whether Mollie counts the guard's `202 Accepted` as a delivered classic webhook. Its page asks for `200 OK`; if not, Mollie retries and the guard dedupes the retry by payment id.
+1. Whether Mollie counts the guard's `202 Accepted` as a delivered classic webhook. Its page asks for `200 OK`; if not, Mollie retries and the guard answers the retry with the first run, as the payment's state is unchanged.
 2. The rate in each bucket, which Mollie sets per merchant.
 3. Whether a classic webhook ever carries a field other than `id`. The guard reads `id` alone either way.
 
 ## What was built
 
 - The `hint` scheme reads a form body when the notice's `Content-Type` is `application/x-www-form-urlencoded`, as Mollie's is, and JSON otherwise, as before. A field named twice carries no id; a form that cannot be read is refused with its own sentence. Proved in `runtime/internal/door/mollie_test.go`.
+- The guard reads the item before it claims a repeat record. A hint package names `state`, the fields of the fetched item that tell its state; Mollie names `status`, `amountRefunded.value` and `amountChargedBack.value`. A live guard calls the `fetch` tool with the notice's input, keys the repeat on the id and those values, answers `503` and keeps nothing when the read fails, and counts notices per connection before any read (60 a minute, or the route's own limit). A guard on fakes keys on the id alone. A record kept before this change under the id alone is not read again: a resend after the upgrade starts one run under the new key, and the old record expires with its window. Proved in `runtime/internal/door/confirm_test.go` and `runtime/internal/server/hint_repeat_test.go`.
 - Five tools on the HTTP executor; every id is its Mollie prefix and a plain word, a list reads fifty a page at most, and a refund takes only `amount`, `description` and `testmode`.
 - `create-refund` declares `Idempotency-Key`, as Stripe's `create-refund` does, so the guard retries it only with the same key and body, and a lost answer is asked once more and otherwise parks unknown.
 - Proofs: the conformance suite; the live path against the fixture API in `runtime/internal/connector/mollie_live_test.go`, the tools exactly as built in `packages/baori/test/mollie-tools.test.ts`; a built shop in `test/connector-mollie-acceptance.test.ts`; and the opt-in smoke `test/connector-mollie-smoke.test.ts` (`MOLLIE_SMOKE_KEY`, a `test_` key only).
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://docs.mollie.com/reference/webhooks](https://docs.mollie.com/reference/webhooks). The webhooks page says an endpoint that supports webhooks takes the parameter webhookUrl on each request. The page read names no account-wide registration.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Mollie takes the webhook address on each request: pass this URL as webhookUrl when a payment is created.

@@ -31,3 +31,9 @@ Wrap Atlassian's official MCP server, as ruling Q14 asks: Jira and Confluence ar
 
 - The guard's existing `hmac-sha256` scheme with `algorithm: "sha256"`, `prefix: "sha256="`, `encoding: "hex"` and no timestamp, on the admin webhook's secret. `X-Atlassian-Webhook-Identifier` is the delivery id.
 - An emitted event name may hold a colon between segments, since Jira writes `jira:issue_created`. The change is additive to the contract's event name pattern.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://developer.atlassian.com/cloud/jira/platform/webhooks/](https://developer.atlassian.com/cloud/jira/platform/webhooks/). The webhooks page lists POST /rest/api/3/webhook to register webhooks for Connect and OAuth 2.0 apps, with restrictions, and a separate way for other integrations. This connection signs in by key; whether that key may register was not confirmed on the part read, so it is unconfirmed.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Create a Jira webhook with this URL, the connection's signing secret and the events below.

@@ -1,9 +1,14 @@
 import { approversOutsideFile } from '../errors/config/approvers.js'
 
-/** One approver: the roles they answer for, and their user id in each channel connection by name. */
+/**
+ * One approver: the roles they answer for, their user id in each channel connection by name, and
+ * their subject at each issuer config/signin.ts names, under users.
+ */
 export interface ApproverSpec {
   readonly roles?: readonly string[]
-  readonly [connection: string]: string | readonly string[] | undefined
+  readonly users?: Readonly<Record<string, string>>
+  readonly [connection: string]:
+    string | readonly string[] | Readonly<Record<string, string>> | undefined
 }
 
 /** Approvers by identity, the name an approval slot or a role names. */

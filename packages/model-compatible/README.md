@@ -9,7 +9,7 @@ The metadata of Baori's generic model driver: one driver for any hosted service 
 
 ## Mistral as tested
 
-The facts the driver relies on, from Mistral's API reference (https://docs.mistral.ai/api/) and pricing page (https://mistral.ai/pricing#api-pricing), recorded on 15 November 2026:
+The facts the driver relies on, from Mistral's API reference (https://docs.mistral.ai/api/), recorded on 15 November 2026, and the model ids and prices from Mistral's model pages (https://docs.mistral.ai/models), read on 17 November 2026:
 
 | Fact               | Mistral                                                                              | The driver                                                          |
 | ------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
@@ -21,12 +21,13 @@ The facts the driver relies on, from Mistral's API reference (https://docs.mistr
 | Errors             | 400 bad request, 401 bad key, 422 validation, 429 rate limit with `Retry-After`, 5xx | 429 and 5xx are retried after `Retry-After`; any other 4xx is final |
 | Embeddings         | `POST {base}/embeddings`, model `mistral-embed`, 1024 dimensions                     | the shared embeddings call                                          |
 
-| Model id              | Input per million | Output per million |
-| --------------------- | ----------------- | ------------------ |
-| `mistral-small-2506`  | 0.10 USD          | 0.30 USD           |
-| `mistral-medium-2505` | 0.40 USD          | 2.00 USD           |
-| `mistral-large-2411`  | 2.00 USD          | 6.00 USD           |
-| `mistral-embed`       | 0.10 USD          | none               |
+| Model id             | Input per million | Output per million | Page                                                   |
+| -------------------- | ----------------- | ------------------ | ------------------------------------------------------ |
+| `mistral-small-2603` | 0.15 USD          | 0.60 USD           | https://docs.mistral.ai/models/mistral-small-4-0-26-03 |
+| `mistral-large-4`    | 0.70 USD          | 2.10 USD           | https://docs.mistral.ai/models/mistral-large-4-0       |
+| `mistral-embed`      | 0.10 USD          | none               | https://docs.mistral.ai/models/mistral-embed-23-12     |
+
+The ids pinned before, `mistral-small-2506`, `mistral-medium-2505` and `mistral-large-2411`, are retired on the models page (31 July, 31 August and 31 May 2026), so they were replaced by Mistral Small 4 and Mistral Large 4. Mistral Medium 3.5 is deprecated there, to retire on 30 April 2027, and is not pinned. Mistral Large 4 shows no dated id on its page, so its id is `mistral-large-4`. The pricing page (https://mistral.ai/pricing) shows the plans only in its page text, so the prices are the model pages' own.
 
 `baori.prices` names the page and the day. Prices change; check them against the page before a launch.
 

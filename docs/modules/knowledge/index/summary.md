@@ -1,6 +1,6 @@
 # Knowledge
 
-**State:** built: folders, Google Drive, Notion and SharePoint sources (SharePoint proven on fakes only), search by words on both stores and by meaning on Postgres with pgvector. A changed embedding model is not yet turned into a planned re-read by the sync (TD-01M7AQ8TP1SJ5C8BKCFR88X0NY). **Code:** `runtime/internal/knowledge` (the guard's rules, the sync and its scheduled run), `packages/baori/src/knowledge` (the `Knowledge` class) and `packages/baori/src/cli/knowledge` (`baori knowledge:sync`). The design is [memory and knowledge](../../../design/memory-and-knowledge.md), sections 6 and 10.
+**State:** built: folders, Google Drive, Notion and SharePoint sources (SharePoint proven on fakes only), search by words on both stores and by meaning on Postgres with pgvector. A changed embedding model is a planned re-read: `baori knowledge:sync` reads the set again under the new model, shows its cost with the same go-ahead and switches the set in one transaction. **Code:** `runtime/internal/knowledge` (the guard's rules, the sync and its scheduled run), `packages/baori/src/knowledge` (the `Knowledge` class) and `packages/baori/src/cli/knowledge` (`baori knowledge:sync`). The design is [memory and knowledge](../../../design/memory-and-knowledge.md), sections 6 and 10.
 
 ## What it is for
 

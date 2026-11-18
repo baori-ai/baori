@@ -1,6 +1,8 @@
 package server
 
 import (
+	"github.com/baori-ai/baori/runtime/internal/callers"
+	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -13,4 +15,9 @@ func (p *Plans) WithBrokenSchema(err error) {
 // Summarize is summarize, for the tests.
 func Summarize(run store.Run, stream []events.Event) RunRow {
 	return summarize(run, stream)
+}
+
+// MayAgentAs is mayAgent for a console session of the person given, for the tests.
+func (s *Server) MayAgentAs(person callers.Person, agent string) bool {
+	return s.mayAgent(caller{verdict: door.Verdict{Actor: person.Actor(), Person: &person}}, agent)
 }

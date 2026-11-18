@@ -113,6 +113,8 @@ type channel struct {
 func (s *Service) tellOne(note engine.ChannelNote, ch channel) []engine.CardSent {
 	card := Compose(note, s.options.Console)
 	switch note.Kind {
+	case engine.NoteHandedOver:
+		return []engine.CardSent{s.handOver(ch, card)}
 	case engine.NoteRequested:
 		return []engine.CardSent{s.post(ch, card)}
 	case engine.NoteReopened:
@@ -122,6 +124,16 @@ func (s *Service) tellOne(note engine.ChannelNote, ch channel) []engine.CardSent
 	default:
 		return s.update(ch, card)
 	}
+}
+
+// handOver posts a hand-over to one person, as a card with nothing to answer; no approval card is kept for it.
+func (s *Service) handOver(ch channel, card Card) engine.CardSent {
+	card.State = CardHandedOver
+	ref, err := s.tryPost(ch, card)
+	if err != nil {
+		return s.failed(ch, card, err)
+	}
+	return engine.CardSent{Connection: ch.connection, To: ch.to, Card: CardHandedOver, Thread: ref}
 }
 
 func (s *Service) post(ch channel, card Card) engine.CardSent {

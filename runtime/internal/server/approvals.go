@@ -40,6 +40,10 @@ type answerRequest struct {
 const AnswerHereOnly = "An approval is answered on the guard's own machine until approvers can sign in."
 
 func (s *Server) answerApproval(w http.ResponseWriter, r *http.Request) {
+	if person := callerOf(r).verdict.Person; person != nil {
+		s.answerSignedIn(w, r, *person)
+		return
+	}
 	if !fromLoopback(r) {
 		writeSentence(w, http.StatusForbidden, AnswerHereOnly)
 		return

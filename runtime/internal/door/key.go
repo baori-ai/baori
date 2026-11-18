@@ -65,11 +65,14 @@ func IsWebhookPath(path string) bool {
 	return strings.HasPrefix(path, "/webhooks/")
 }
 
-// callerScope is whose repeat records a call reads: the dev key, a named key, or none on a public route.
+// callerScope is whose repeat records and rate limit a call reads: the dev key, a named key, a signed-in person, or
+// none on a public route.
 func callerScope(verdict Verdict) string {
 	switch {
 	case verdict.Dev:
 		return "dev"
+	case verdict.Person != nil:
+		return verdict.Person.Kind + ":" + verdict.Person.Name()
 	case verdict.Key.Name != "":
 		return "key:" + verdict.Key.Name
 	default:

@@ -13,7 +13,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/connector/mail"
 	"github.com/baori-ai/baori/runtime/internal/connector/statements"
+	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/mcp/client"
 	"github.com/baori-ai/baori/runtime/internal/server"
 )
@@ -159,6 +161,22 @@ func connectorOf(ctx context.Context, s serving, table *connections.Table, tools
 		MCP: connector.Pinned(ctx, source, tools), HTTP: &connector.Executor{Source: source, Tools: tools},
 		Mail: &mail.Executor{Source: source, Tools: tools}, Statements: &statements.Executor{Source: source, Tools: tools},
 		MySQL: &statements.MySQL{Source: source, Tools: tools},
+	}
+}
+
+// hintFetcher reads the item a hint notice names with its route's fetch tool, a compiled read tool, through the live
+// connector. On fakes it reads none, so a notice is keyed on its id alone.
+func hintFetcher(live engine.Connector, tools *connections.Tools) door.Fetcher {
+	if live == nil {
+		return nil
+	}
+	return func(ctx context.Context, route entries.Route, input any) (any, error) {
+		name := route.Signing.Connection + "/" + route.Signing.Fetch
+		tool, found := tools.Find(name)
+		if !found || tool.Access != "read" {
+			return nil, fmt.Errorf("the fetch tool %s is not a compiled read tool. Run baori build again", name)
+		}
+		return live.Call(ctx, tool, input)
 	}
 }
 

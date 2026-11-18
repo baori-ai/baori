@@ -84,3 +84,7 @@ Run `test/connector-intercom-smoke.test.ts` from the repository with `INTERCOM_S
 ## Check it
 
 Run `npm test`. It runs the Baori connector suite on this folder.
+
+## Registering the webhook
+
+The guard does not register this webhook. Set this endpoint URL on the Intercom app and subscribe it to the topics below. `baori doctor --console <the guard's public address>` and `baori connect <connection> --console <address>` print the exact address and events to paste. The vendor finding, read on 2026-11-17 on the vendor's own page, is recorded in the repository's `docs/modules/connectors/features/webhook-registration/technical.md`.

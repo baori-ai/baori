@@ -39,12 +39,14 @@ var ErrRefused = errors.New("the delivery could not be verified")
 // Request is what a delivery is verified from. Headers name the hmac-sha256 scheme's headers and encoding; an empty
 // one takes the Zendesk default. Method and URL are the request line the hubspot-v3 and twilio schemes sign, the URL
 // built from the guard's configured public address. Keys are Microsoft's published keys the teams scheme checks a token
-// against, and the teams scheme's Secret is the bot's app id the token must be meant for.
+// against, and the teams scheme's Secret is the bot's app id the token must be meant for. Previous is the secret a
+// rotation replaced, taken while the caller holds it valid; the teams scheme, whose Secret is an app id, has none.
 type Request struct {
 	Scheme    string
 	Method    string
 	URL       string
 	Secret    string
+	Previous  string
 	Header    http.Header
 	Body      []byte
 	Now       time.Time
@@ -65,7 +67,8 @@ type Headers struct {
 }
 
 // Verify checks a delivery under its scheme: the timestamp within the window and a signature that matches the HMAC of
-// the timestamp and the raw body, compared in constant time. Any failure is ErrRefused.
+// the timestamp and the raw body, compared in constant time. Any failure is ErrRefused. During a rotation a delivery
+// signed with the previous secret verifies too, each secret checked the same constant-time way.
 func Verify(r Request) error {
 	if r.Secret == "" {
 		return ErrRefused
@@ -74,6 +77,11 @@ func Verify(r Request) error {
 	if !known {
 		return ErrRefused
 	}
+	err := verify(r)
+	if err == nil || r.Previous == "" || r.Scheme == SchemeTeams {
+		return err
+	}
+	r.Secret = r.Previous
 	return verify(r)
 }
 

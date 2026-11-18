@@ -22,12 +22,13 @@ type imapVerb func(s *imapSession, tag, rest string)
 
 func imapVerbs() map[string]imapVerb {
 	return map[string]imapVerb{
-		"CAPABILITY": (*imapSession).capability,
-		"STARTTLS":   (*imapSession).starttls,
-		"LOGIN":      (*imapSession).login,
-		"EXAMINE":    func(s *imapSession, tag, _ string) { s.write("* 2 EXISTS", tag+" OK [READ-ONLY] examined") },
-		"UID":        (*imapSession).uid,
-		"LOGOUT":     func(s *imapSession, tag, _ string) { s.write("* BYE", tag+" OK bye"); s.stopped = true },
+		"CAPABILITY":   (*imapSession).capability,
+		"STARTTLS":     (*imapSession).starttls,
+		"LOGIN":        (*imapSession).login,
+		"AUTHENTICATE": (*imapSession).authenticate,
+		"EXAMINE":      func(s *imapSession, tag, _ string) { s.write("* 2 EXISTS", tag+" OK [READ-ONLY] examined") },
+		"UID":          (*imapSession).uid,
+		"LOGOUT":       func(s *imapSession, tag, _ string) { s.write("* BYE", tag+" OK bye"); s.stopped = true },
 	}
 }
 
@@ -50,7 +51,7 @@ func (m *Mail) serveIMAP(conn net.Conn) {
 		tag, command, _ := strings.Cut(strings.TrimRight(line, "\r\n"), " ")
 		verb, rest, _ := strings.Cut(command, " ")
 		verb = strings.ToUpper(verb)
-		if verb != "LOGIN" {
+		if verb != "LOGIN" && verb != "AUTHENTICATE" {
 			s.m.record(func(m *Mail) { m.commands = append(m.commands, command) })
 		}
 		handle, ok := imapVerbs()[verb]
@@ -76,7 +77,7 @@ func (s *imapSession) flag(verb, uid string) {
 }
 
 func (s *imapSession) capability(tag, _ string) {
-	words := "* CAPABILITY IMAP4rev1 AUTH=PLAIN"
+	words := "* CAPABILITY IMAP4rev1 AUTH=PLAIN AUTH=XOAUTH2 SASL-IR"
 	if !s.secure && s.script.IMAP == MailStartTLS && !s.script.NoStartTLS {
 		words += " STARTTLS LOGINDISABLED"
 	}

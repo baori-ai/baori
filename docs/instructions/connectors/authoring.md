@@ -100,7 +100,15 @@ The `webhook` block may also declare the events the vendor sends, under `events`
 }
 ```
 
-The fake exports a sample of each event under `events`, by name, and the suite checks that each declared event has one and that its shape accepts it. A project subscribes an agent with `.on('<event>')` and gets one run per event; see [Webhooks](../webhooks/README.md#one-run-per-event). A package with no `events` stays valid, and its routes start one run per delivery. HubSpot, Zendesk, GitHub and Stripe declare their first events. Registering the webhook with the vendor stays a manual step each package's README describes.
+The fake exports a sample of each event under `events`, by name, and the suite checks that each declared event has one and that its shape accepts it. A project subscribes an agent with `.on('<event>')` and gets one run per event; see [Webhooks](../webhooks/README.md#one-run-per-event). A package with no `events` stays valid, and its routes start one run per delivery. HubSpot, Zendesk, GitHub and Stripe declare their first events.
+
+A `webhook` block also declares `registration`: the date (`checked`) and the vendor page (`source`) a finding was read on, and either `api` or `manual`, never both. `api` names the vendor API `server`, its `list`, `create` and `update` calls (`method` and `path`, `{id}` for the registration's id), the `encoding` (`json` or `form`), the fields of a registration's `address`, `events` and `id`, the list's `items`, a `secret` field the vendor issues on creating, and the `scope` its page says the calls need. Declare it only where the vendor's page says the connection's existing credential may register. `manual` says why not and where the operator pastes the address and events, which `baori doctor` prints:
+
+```json
+"registration": { "checked": "2026-11-17", "source": "https://vendor.example/docs/webhooks", "manual": "Set this URL in the app's webhook settings." }
+```
+
+A write that sends to, invites or posts for people declares who it addresses, so its approval card always names them whatever a flow's `shows` lists. `addresses` maps each such input field, by its dotted path through objects and lists, to its role: `to`, `cc`, `bcc`, `replyTo` or `invitees`. `sender` says where its From comes from: `{ "connection": "mail.from" }` for a setting of the connection, `{ "field": "From" }` for an input field, or `{ "signedIn": true }` for the account signed in to the connection. A write whose input only looks like it addresses people, such as a HubSpot association's `to`, declares `"addresses": {}`. The build copies both into `.baori/tools.json`, and the guard and the framework read the same declaration.
 
 A package that carries an approval channel declares `"approvals": { "channel": "slack", "scopes": ["chat:write"] }`. The suite's approval channel rule checks that it also declares a webhook block, since every answer arrives signed, and that each scope the channel needs is in `scopes`. See [Approval channels](../approval-channels/README.md).
 
@@ -130,16 +138,17 @@ connectorSuite(join(import.meta.dirname, '..'))
 
 It registers one `node:test` check per rule. It reads the package as data and runs only its fake. It needs no key and no network.
 
-| Rule                                | Fails when                                                                                                            |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| wrong shape                         | The package cannot be read, or its block is not what the contract accepts                                             |
-| host not declared                   | The description names a host the block does not declare                                                               |
-| write not marked                    | An operation that writes is not declared a write                                                                      |
-| write with no idempotency statement | A write does not state its idempotency                                                                                |
-| fake does not answer                | A tool has no fake, or its answer fails the output schema                                                             |
-| secret in output                    | A key's marker shows up in an answer, an error or a printed line                                                      |
-| events with no signing method       | A `webhook` block names no scheme, a scheme the guard does not verify, or a secret key its `env` does not list        |
-| event sample does not fit its shape | An event the `webhook` block declares has no sample under the fake's `events` export, or its shape refuses the sample |
+| Rule                                                      | Fails when                                                                                                                                                                          |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| wrong shape                                               | The package cannot be read, or its block is not what the contract accepts                                                                                                           |
+| host not declared                                         | The description names a host the block does not declare                                                                                                                             |
+| write not marked                                          | An operation that writes is not declared a write                                                                                                                                    |
+| write with no idempotency statement                       | A write does not state its idempotency                                                                                                                                              |
+| write that addresses people with no addressee declaration | A write whose input has a field such as `to`, `cc`, `attendees`, `channel` or `chat_id`, at any depth, has no `addresses`, or the declaration names a field the input does not take |
+| fake does not answer                                      | A tool has no fake, or its answer fails the output schema                                                                                                                           |
+| secret in output                                          | A key's marker shows up in an answer, an error or a printed line                                                                                                                    |
+| events with no signing method                             | A `webhook` block names no scheme, a scheme the guard does not verify, or a secret key its `env` does not list                                                                      |
+| event sample does not fit its shape                       | An event the `webhook` block declares has no sample under the fake's `events` export, or its shape refuses the sample                                                               |
 
 - The checks that read data run first. The checks that run the fake run only once the data is sound, so one defect gives one rule.
 - For the fake checks, the suite sets a marker for every env key the package declares. It calls each tool with an input its schema accepts, and then with inputs the tool may refuse.
@@ -183,6 +192,6 @@ Each is private to this repository for now. Each plays on its fake with no key a
 
 ## Not built yet
 
-- Registering the webhook with the vendor from the package: it stays a manual step, filed as TD-01M7GM4D6T41KXPF1BPPAGWH0D.
+- Registering through a vendor API that holds one topic per registration, sets one address per bot or number, is a GraphQL mutation, or needs a person's sign-in (WooCommerce, Telegram, Twilio, Shopify, GitHub, Zendesk): those print the paste lines for now.
 - Real calls. The guard will make them, and a package will still hold no call code.
 - Publishing a package and the verified listing (L7).
