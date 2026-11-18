@@ -272,6 +272,9 @@ func checkWorker(ctx context.Context, client *worker.Client, s serving) {
 
 // start checks where wakes are armed, opens the store, then wires the guard over it.
 func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Server, error) {
+	if s.env == nil {
+		s.env = osEnv
+	}
 	armer, err := wakesOf(*s)
 	if err != nil {
 		return kept{}, nil, nil, err
