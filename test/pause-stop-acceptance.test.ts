@@ -1,6 +1,13 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { goProof } from './go-proofs/runner.js'
+import { startGuard, type Guard } from './worker-guard.js'
 
 const controls = 'internal/controls/'
 const control = 'internal/engine/control/'
@@ -66,6 +73,23 @@ void test(
   goProof(cells, queued, refused, held, parked),
 )
 void test(
+  'AC-16: a guard applies all three controls through the console API with no call out to Egret',
+  { timeout: 300_000 },
+  async () => {
+    const egret = await outboundRecorder()
+    const worker = await answeringWorker()
+    const guard = await guardBehind(egret.url, worker.url)
+    try {
+      await everyControl(guard)
+    } finally {
+      await guard.stop()
+      worker.stop()
+      egret.stop()
+    }
+    assert.deepEqual(egret.heard(), [], 'the guard tried to reach out while applying the controls')
+  },
+)
+void test(
   'AC-17 AC-18 AC-36: only the operator applies a control or reads the records, and every attempt is recorded',
   goProof(`${controls}TestAC18AC36AKeyWithoutOperatorIsRefusedRecordedAndSeesOnlyTheState`),
 )
@@ -102,3 +126,113 @@ void test(
   'AC-43: the step down of version 10 is refused while a control is in force',
   goProof(`${table}TestAC43TheStepDownIsRefusedUnderAControlOrWithHeldOrQueuedRuns`),
 )
+
+const asked = {
+  plan: 1,
+  agent: 'asked',
+  version: '1.0.0',
+  input: {},
+  steps: [{ id: 'ask', kind: 'approval', approvers: ['lead'], via: { email: true } }],
+}
+
+/** Stands in for Egret and every other place outside: any request or tunnel it is asked for is heard. */
+async function outboundRecorder(): Promise<{
+  url: string
+  heard: () => string[]
+  stop: () => void
+}> {
+  const heard: string[] = []
+  const recorder = createServer((request, response) => {
+    heard.push(`${request.method ?? ''} ${request.url ?? ''}`)
+    response.writeHead(502).end()
+  })
+  recorder.on('connect', (request: { url?: string }, socket: { destroy: () => void }) => {
+    heard.push(`CONNECT ${request.url ?? ''}`)
+    socket.destroy()
+  })
+  await new Promise<void>((resolve) => recorder.listen(0, '127.0.0.1', resolve))
+  const { port } = recorder.address() as AddressInfo
+  return {
+    url: `http://127.0.0.1:${String(port)}`,
+    heard: () => [...heard],
+    stop: () => recorder.close(),
+  }
+}
+
+/** A worker on this machine that maps every step's input to nothing, so an approval step waits. */
+async function answeringWorker(): Promise<{ url: string; stop: () => void }> {
+  const worker = createServer((request, response) => {
+    request.resume()
+    response
+      .writeHead(200, { 'content-type': 'application/json' })
+      .end(JSON.stringify({ input: {} }))
+  })
+  await new Promise<void>((resolve) => worker.listen(0, '127.0.0.1', resolve))
+  const { port } = worker.address() as AddressInfo
+  return { url: `http://127.0.0.1:${String(port)}`, stop: () => worker.close() }
+}
+
+/** A guard whose every call out of this machine goes through the recorder. */
+async function guardBehind(proxy: string, worker: string): Promise<Guard> {
+  const plans = mkdtempSync(join(tmpdir(), 'baori-controls-'))
+  writeFileSync(join(plans, 'asked.json'), JSON.stringify(asked))
+  const kept = { http: process.env.HTTP_PROXY, https: process.env.HTTPS_PROXY }
+  process.env.HTTP_PROXY = proxy
+  process.env.HTTPS_PROXY = proxy
+  return startGuard(plans, worker).finally(() => {
+    restore('HTTP_PROXY', kept.http)
+    restore('HTTPS_PROXY', kept.https)
+  })
+}
+
+function restore(name: string, value: string | undefined): void {
+  if (value === undefined) Reflect.deleteProperty(process.env, name)
+  else process.env[name] = value
+}
+
+async function statusOf(guard: Guard, runId: string): Promise<string> {
+  const run = (await guard.get(`/api/runs/${runId}`)) as {
+    status?: string
+    run?: { status?: string }
+  }
+  return run.status ?? run.run?.status ?? ''
+}
+
+async function settled(guard: Guard, runId: string, want: string): Promise<void> {
+  for (let tries = 0; tries < 200 && (await statusOf(guard, runId)) !== want; tries++) {
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  assert.equal(await statusOf(guard, runId), want, `run ${runId}`)
+}
+
+async function applied(guard: Guard, action: string): Promise<void> {
+  const { status, json } = await guard.post(`/api/controls/${action}`, { reason: 'test 14' })
+  assert.equal(status, 200, `${action}: ${JSON.stringify(json)}`)
+}
+
+async function parkedRun(guard: Guard): Promise<string> {
+  const runId = await guard.start('asked', {})
+  await settled(guard, runId, 'waiting')
+  return runId
+}
+
+async function everyControl(guard: Guard): Promise<void> {
+  const first = await parkedRun(guard)
+  await applied(guard, 'pause')
+  const queuedRun = await guard.start('asked', {})
+  await settled(guard, queuedRun, 'queued')
+  await settled(guard, first, 'waiting')
+  await applied(guard, 'stop')
+  await settled(guard, first, 'stopped')
+  await settled(guard, queuedRun, 'stopped')
+  assert.equal((await guard.post('/api/runs', { agent: 'asked', input: {} })).status, 503)
+  await applied(guard, 'undoStop')
+  const second = await parkedRun(guard)
+  await applied(guard, 'emergencyStop')
+  await settled(guard, second, 'held')
+  assert.equal((await guard.post('/api/runs', { agent: 'asked', input: {} })).status, 503)
+  await applied(guard, 'undoEmergencyStop')
+  const { status } = await guard.post('/api/controls/held/release', {})
+  assert.equal(status, 200)
+  await settled(guard, second, 'waiting')
+}
