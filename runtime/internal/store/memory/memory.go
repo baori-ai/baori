@@ -31,6 +31,7 @@ type Store struct {
 	cards     map[string][]store.Card
 	subjects  map[string][]string
 	leases    leaseBook
+	controls  controlBook
 	*SignIns
 }
 

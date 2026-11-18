@@ -13,15 +13,17 @@ import (
 
 const refundAgent = "refund"
 
-func TestAC121AVersion8StoreWithRunsMigratesTo9IntactAndADownWithAnswersIsRefused(t *testing.T) {
+func TestAC121AVersion8StoreWithRunsMigratesTo10IntactAndADownWithAnswersIsRefused(t *testing.T) {
 	ctx := context.Background()
 	path := pathIn(t)
 	s := open(t, path)
 	if err := s.CreateRun(store.Run{ID: "run_1", Agent: refundAgent, Status: store.RunWaiting}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.StepDown(ctx); err != nil {
-		t.Fatalf("stepping down to 8: %v", err)
+	for _, to := range []int{9, 8} {
+		if err := s.StepDown(ctx); err != nil {
+			t.Fatalf("stepping down to %d: %v", to, err)
+		}
 	}
 	if found, _ := s.Version(ctx); found != 8 {
 		t.Fatalf("the store is at %d, want 8", found)
@@ -29,8 +31,8 @@ func TestAC121AVersion8StoreWithRunsMigratesTo9IntactAndADownWithAnswersIsRefuse
 	_ = s.Close()
 	again := open(t, path)
 	defer func() { _ = again.Close() }()
-	if found, _ := again.Version(ctx); found != 9 || again.Current() != 9 {
-		t.Fatalf("the store migrated to %d, want 9", found)
+	if found, _ := again.Version(ctx); found != 10 || again.Current() != 10 {
+		t.Fatalf("the store migrated to %d, want 10", found)
 	}
 	keptAnswers(t, again)
 }
@@ -45,6 +47,9 @@ func keptAnswers(t *testing.T, again *embedded.Store) {
 	answer := store.TicketAnswer{RunID: "run_1", Path: "verify", Attempt: 1, Payload: true, At: time.Now()}
 	if _, saved, err := again.SaveTicketAnswer(answer); !saved || err != nil {
 		t.Fatalf("saving an answer: %v %v", saved, err)
+	}
+	if err := again.StepDown(ctx); err != nil {
+		t.Fatalf("stepping down past the empty controls: %v", err)
 	}
 	if err := again.StepDown(ctx); !errors.Is(err, claimtable.ErrHoldsAnswers) {
 		t.Fatalf("a step down over kept answers gave %v", err)

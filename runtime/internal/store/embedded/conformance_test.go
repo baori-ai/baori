@@ -1,11 +1,13 @@
 package embedded_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/claims"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance/controls"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 )
 
@@ -58,4 +60,19 @@ func TestAC121ClaimsConformanceOnTheEmbeddedStore(t *testing.T) {
 		t.Cleanup(func() { _ = made.Close() })
 		return made
 	}})
+}
+
+func TestAC26ControlsConformanceOnTheEmbeddedStore(t *testing.T) {
+	controls.Run(t, controls.Harness{
+		Fresh: func(t *testing.T) store.Store {
+			t.Helper()
+			made := open(t, pathIn(t))
+			t.Cleanup(func() { _ = made.Close() })
+			return made
+		},
+		StepDown: func(ctx context.Context, s store.Store) error {
+			held, _ := s.(*embedded.Store)
+			return held.StepDown(ctx)
+		},
+	})
 }

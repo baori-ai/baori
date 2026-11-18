@@ -70,14 +70,16 @@ func TestAC70AStepDownFromTheMonthSpendVersionIsRefusedWhileSpendIsKept(t *testi
 	s := open(t, pathIn(t))
 	defer func() { _ = s.Close() }()
 	stepIn(t, monthSpendOf(t, s))
-	if err := s.StepDown(ctx); err != nil {
-		t.Fatalf("the step down past the empty claims gave %v", err)
+	for range 2 {
+		if err := s.StepDown(ctx); err != nil {
+			t.Fatalf("the step down past the empty controls and claims gave %v", err)
+		}
 	}
 	err := s.StepDown(ctx)
 	if !errors.Is(err, spendtable.ErrHoldsSpend) {
 		t.Fatalf("the step down gave %v", err)
 	}
-	if found, _ := s.Version(ctx); found != s.Current()-1 {
+	if found, _ := s.Version(ctx); found != s.Current()-2 {
 		t.Fatalf("the refused step down left version %d", found)
 	}
 }
