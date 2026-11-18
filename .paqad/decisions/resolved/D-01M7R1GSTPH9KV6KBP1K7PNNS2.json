@@ -1,0 +1,67 @@
+{
+  "id": "D-01M7R1GSTPH9KV6KBP1K7PNNS2",
+  "category": "spec.change",
+  "title": "B7: where a running run stops before checkpoints exist",
+  "context": "Until proper checkpoints exist, where should a running run stop after Stop or Emergency stop, and under Emergency stop does it end or wait to be released? Why it matters: It decides how much of a run's current work still finishes after the button is pressed, and whether an emergency stop can be undone for that run. Recommended: a step already sent is never cut, so a write is never half sent; 'Held, not cancelled' is how Emergency stop treats parked runs, so the stopped running run matches it. B14 later replaces the step boundary with real checkpoints.",
+  "options": [
+    {
+      "option_key": "after-step",
+      "label": "After the step it is doing now finishes; under Stop it ends with a reason, under Emergency stop it is held like a parked run",
+      "one_line_preview": "After the step it is doing now finishes; under Stop it ends with a reason, under Emergency stop it is held like a parked run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "after-step-end",
+      "label": "After the step it is doing now finishes; it ends with a reason under both",
+      "one_line_preview": "After the step it is doing now finishes; it ends with a reason under both",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "before-tool",
+      "label": "Before it next calls an outside tool, even mid-step",
+      "one_line_preview": "Before it next calls an outside tool, even mid-step",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "next-park",
+      "label": "At the next point where it would park and wait",
+      "one_line_preview": "At the next point where it would park and wait",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "after-step",
+  "created_at": "2026-11-18T19:18:13.590Z",
+  "status": "resolved",
+  "change": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 128,
+    "none_reason": "No earlier title asks about pause, stop or emergency stop; B7 is the first guard-wide control, so no earlier answer's reason applies here."
+  },
+  "chosen": "after-step",
+  "rationale": "Haider: after step, held under emergency stop",
+  "resolved_at": "2026-11-18T20:04:36.482Z",
+  "decision_id": "D-01M7R1GSTPH9KV6KBP1K7PNNS2",
+  "fingerprint": "sha256:bfce6d41ee06051143ec31fa193ea1e90bbfb15fb9f3afefe70f0d740c05b3ef",
+  "question": "B7: where a running run stops before checkpoints exist",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "ttl_until": "2026-12-18T19:18:13.590Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "after-step",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T20:04:36.482Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: after step, held under emergency stop"
+  }
+}

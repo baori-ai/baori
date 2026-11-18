@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7R1GMXW2MVNG3FMBGG0QA0F",
+  "category": "spec.change",
+  "title": "B7: what Pause, Stop and Emergency stop cover",
+  "context": "When someone presses Pause, Stop or Emergency stop, what should it cover? Why it matters: It decides whether one misbehaving agent can be halted without halting every other agent the customer runs. Recommended: the B7 table speaks of the guard as a whole and an emergency stop must be one press; per agent can be added later without changing the table's words.",
+  "options": [
+    {
+      "option_key": "whole",
+      "label": "Everything this runtime runs, all agents at once",
+      "one_line_preview": "Everything this runtime runs, all agents at once",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "agent",
+      "label": "One agent at a time, chosen on the Console",
+      "one_line_preview": "One agent at a time, chosen on the Console",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "both",
+      "label": "Both: everything, or one chosen agent",
+      "one_line_preview": "Both: everything, or one chosen agent",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "whole",
+  "created_at": "2026-11-18T19:18:08.573Z",
+  "status": "resolved",
+  "change": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 128,
+    "none_reason": "No earlier title asks about pause, stop or emergency stop; B7 is the first guard-wide control, so no earlier answer's reason applies here."
+  },
+  "chosen": "whole",
+  "rationale": "Haider: everything, all agents at once",
+  "resolved_at": "2026-11-18T19:54:47.855Z",
+  "decision_id": "D-01M7R1GMXW2MVNG3FMBGG0QA0F",
+  "fingerprint": "sha256:ce70c3cdce37b0dff93b6e27cdccebd0ba3f35283c7817e284d7efc35da3ab92",
+  "question": "B7: what Pause, Stop and Emergency stop cover",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "ttl_until": "2026-12-18T19:18:08.573Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "whole",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T19:54:47.855Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: everything, all agents at once"
+  }
+}

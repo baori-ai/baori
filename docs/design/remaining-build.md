@@ -250,6 +250,7 @@ A1 is Baori's; A2 is run by Egret with Baori. Both are short, timeboxed experime
 
 - All three work from the runtime's own console with Egret unreachable, and every one is recorded. The same table, word for word, in Egret.
 - **Why:** predictable controls, and words that mean the same thing everywhere.
+- **Status:** built in part on the runtime side (change 01M7R0TJ9CGP5QA38110CP75Q6): the control state and its record in the run database (schema version 10), the table in `packages/contract/schema/controls.json`, the gate at the one checked start, the checkpoint between steps, Stop and Emergency stop on parked and queued runs, the ticket answer, the schedule time, and `GET` and `POST /api/controls` for the operator. Still to build: the Console banner and buttons, the `guard controls` command, frozen deadlines of held runs, and approval answers under each control.
 
 ### B8. Resume tickets (Ruled 12:11 to 14:23)
 
