@@ -145,10 +145,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /webhooks/{connection}/answers", s.answers)
 	mux.HandleFunc("POST /api/channels/{connection}/press", s.press)
 	s.mounts(mux)
-	if s.options.Controls != nil {
-		mux.Handle(controls.Path, s.options.Controls.Handler(s.controller))
-		mux.Handle(controls.Path+"/", s.options.Controls.Handler(s.controller))
-	}
 	mux.HandleFunc("/", s.front)
 	return s.protect(refuseLeaving(s.locked(mux)))
 }
@@ -294,12 +290,6 @@ func writeSentence(w http.ResponseWriter, status int, sentence string, more ...s
 
 // retryAfter is the seconds a caller refused by a control waits before it tries again.
 const retryAfter = "60"
-
-// controller names the caller of the controls API as the door verified it.
-func (s *Server) controller(r *http.Request) controls.Caller {
-	who := callerOf(r)
-	return controls.Caller{Who: who.who(), Operator: who.full()}
-}
 
 func statusOf(err error) int {
 	statuses := []struct {
