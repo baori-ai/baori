@@ -50,6 +50,16 @@ func TestAC120TwoGuardsOnOneStoreNeverSyncOneSetAtOnce(t *testing.T) {
 	if wake.Running(policiesName) || serve.Running(policiesName) {
 		t.Fatal("a finished sync left its lease held")
 	}
+	other := store.Lease{Scope: store.LeaseSync, Key: "other", Holder: "guard_serve", Until: now.Add(time.Hour)}
+	dead := store.Lease{Scope: store.LeaseSync, Key: policiesName, Holder: "guard_dead", Until: now.Add(-time.Second)}
+	for _, lease := range []store.Lease{other, dead} {
+		if _, _, err := held.TakeLease(lease, now.Add(-time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := wake.Scheduled(t.Context(), policiesName, syncs.Payer{}); err != nil {
+		t.Fatalf("a sync beside another set's or after a crashed holder's lapsed lease gave %v", err)
+	}
 	broken := service(&logs)
 	broken.Leases = &syncs.Leases{Store: brokenLeases{memory.New()}, Holder: "guard_broken"}
 	if _, err := broken.Scheduled(t.Context(), policiesName, syncs.Payer{}); !errors.Is(err, errLeases) {
