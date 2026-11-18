@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
+	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -146,8 +147,8 @@ func (r *runner) newScope(input any, untrusted []string) *scope.Scope {
 
 func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow {
 	for i := range steps {
-		if err := ctx.Err(); err != nil {
-			return failureFlow(err)
+		if r.e.runs.Lost(r.run.ID) {
+			return flow{kind: flowFail, message: runlock.ErrLost.Error(), cutOff: true}
 		}
 		s := &steps[i]
 		outcome := r.runStep(ctx, at{step: s, path: plan.Join(f.prefix, s.ID), key: s.ID, frame: f})
