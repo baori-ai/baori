@@ -499,11 +499,9 @@
             "type": "object",
             "anyOf": [
               {
-                "type": "object",
                 "required": ["slow"]
               },
               {
-                "type": "object",
                 "required": ["deadline"]
               }
             ]
