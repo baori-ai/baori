@@ -9,6 +9,13 @@ const store = 'internal/store/'
 // declares. Every proof runs on the fake clock.
 
 void test(
+  'AC-11: a passed ticket deadline fails the waiting step and a later post to the ticket is refused as expired',
+  goProof(
+    `${engine}TestTD01M7QCASWN89DSES1BGXBVFCCGAC11APassedTicketDeadlineFailsTheStepAndTheTicketStaysRefused`,
+  ),
+)
+
+void test(
   'AC-14: a lost answer leaves its slow step by each exit its line declares',
   goProof(
     `${engine}TestAC14AC27ALostAnswerOnATriesLineGetsANewAttemptWithAFreshDeadline`,
@@ -31,6 +38,16 @@ void test(
   goProof(
     `${engine}TestAC17AC29ASlowWriteRetriedAfterItsDeadlineGoesUnderTheSameOperationIDAndKey`,
   ),
+)
+
+void test(
+  'AC-19: the failure of an expired step names the code, step, attempt and deadline but no ticket token',
+  goProof(`${engine}TestAC19TheFailureOfAnExpiredStepNamesTheCodeStepAttemptAndDeadlineButNoToken`),
+)
+
+void test(
+  'AC-21: a run with a deadline is read and written by the previous release',
+  goProof(`${store}TestAC21ARunWithADeadlineIsReadAndWrittenByThePreviousRelease`),
 )
 
 void test(
