@@ -178,6 +178,9 @@ type Approval struct {
 	EscalateAt  time.Time      `json:"escalateAt,omitzero"`
 	Reminded    bool           `json:"reminded,omitempty"`
 	Escalated   bool           `json:"escalated,omitempty"`
+	// RemindAgainAt is when the second reminder comes due, zero when the plan gives none; RemindedAgain says it went.
+	RemindAgainAt time.Time `json:"remindAgainAt,omitzero"`
+	RemindedAgain bool      `json:"remindedAgain,omitempty"`
 	// FalseNotTrusted is the reason the guard asked though the worker's condition answered false.
 	FalseNotTrusted string `json:"falseNotTrusted,omitempty"`
 }

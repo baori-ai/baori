@@ -521,7 +521,15 @@
           "$ref": "#/$defs/gateStep"
         },
         {
-          "$ref": "#/$defs/approvalStep"
+          "$ref": "#/$defs/approvalStep",
+          "if": {
+            "type": "object",
+            "required": ["remindAgainAfter"]
+          },
+          "then": {
+            "type": "object",
+            "required": ["remindAfter"]
+          }
         },
         {
           "$ref": "#/$defs/notifyStep"
@@ -781,6 +789,10 @@
         },
         "remindAfter": {
           "$ref": "#/$defs/duration"
+        },
+        "remindAgainAfter": {
+          "$ref": "#/$defs/duration",
+          "description": "When the second reminder goes, counted from when the approval was asked, like remindAfter. Only beside remindAfter."
         },
         "escalateAfter": {
           "$ref": "#/$defs/duration"

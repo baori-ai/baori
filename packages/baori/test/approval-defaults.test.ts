@@ -98,7 +98,10 @@ const compiled = (desk: Desk) =>
 
 const approvalOf = (plan: Plan, cls: string) => kindOf(plan, cls.toLowerCase(), 'approval')
 
-const timingKeys = ['within', 'remindAfter', 'escalateAfter', 'escalateTo', 'otherwise'] as const
+const timingKeys = [
+  ...['within', 'remindAfter', 'remindAgainAfter', 'escalateAfter', 'escalateTo'],
+  'otherwise',
+] as const
 
 const timingOf = (plan: Plan, cls: string): Record<string, unknown> => {
   const step = approvalOf(plan, cls) as unknown as Record<string, unknown>
@@ -128,6 +131,7 @@ void test('AC-4: an approval declaring no timing gets 7d, a reminder at 1d and e
   assert.deepEqual(timingOf(plan, 'Plain'), {
     within: '7d',
     remindAfter: '1d',
+    remindAgainAfter: '3d',
     escalateAfter: '5d',
     escalateTo: ['owner@acme.example'],
     otherwise: { action: 'stop', reason: 'no approval within 7 days' },
@@ -141,6 +145,7 @@ void test('AC-4: with no owner.person the defaults leave escalateAfter and escal
   assert.deepEqual(timingOf(plan, 'Plain'), {
     within: '7d',
     remindAfter: '1d',
+    remindAgainAfter: '3d',
     otherwise: { action: 'stop', reason: 'no approval within 7 days' },
   })
 })
@@ -153,10 +158,41 @@ void test('AC-4: the entry escalateTo wins over the owner, and the config approv
   assert.deepEqual(timingOf(plan, 'Plain'), {
     within: '3d',
     remindAfter: '1d',
+    remindAgainAfter: '3d',
     escalateAfter: '2d',
     escalateTo: ['boss'],
     otherwise: { action: 'stop', reason: 'no approval within 3 days' },
   })
+})
+
+void test('AC-5: remindAgainAfter in agent.yaml and deadlines.approval.within in config each change only their value', async () => {
+  const { plan } = await compiled({
+    asked: [{ cls: 'Plain', entry: 'remindAgainAfter: 2d' }],
+    config: `{ approval: { within: '3d' } }`,
+  })
+  assert.deepEqual(timingOf(plan, 'Plain'), {
+    within: '3d',
+    remindAfter: '1d',
+    remindAgainAfter: '2d',
+    escalateAfter: '5d',
+    escalateTo: ['owner@acme.example'],
+    otherwise: { action: 'stop', reason: 'no approval within 3 days' },
+  })
+  const step = approvalOf(plan, 'Plain') as unknown as Record<string, unknown>
+  assert.deepEqual(step.via, { email: true })
+  const keys = Object.keys(step)
+  assert.equal(keys.indexOf('remindAgainAfter'), keys.indexOf('remindAfter') + 1)
+})
+
+void test('AC-5: a second reminder in agent.yaml goes with a declared first one and is dropped without one', async () => {
+  const { plan } = await compiled({
+    asked: [
+      { cls: 'Reminded', verbs: '.remindAfter(4, "hours")', entry: 'remindAgainAfter: 1d' },
+      { cls: 'Lined', verbs: '.within(2, "days")', entry: 'remindAgainAfter: 1d' },
+    ],
+  })
+  assert.deepEqual(timingOf(plan, 'Reminded'), { remindAfter: '4h', remindAgainAfter: '1d' })
+  assert.equal('remindAgainAfter' in timingOf(plan, 'Lined'), false)
 })
 
 void test('AC-6: the build prints one notice naming the approval that took the default timing, and exits 0', async () => {
@@ -172,7 +208,7 @@ void test('AC-6: the build prints one notice naming the approval that took the d
   assert.equal(owned.err.length, 1)
   assert.match(
     owned.err[0] ?? '',
-    /^notice: desk: the approval plain declares no timing, so it takes within 7d, a reminder after 1d, escalation after 5d\.$/u,
+    /^notice: desk: the approval plain declares no timing, so it takes within 7d, reminders after 1d and 3d, escalation after 5d\.$/u,
   )
   const ownerless = await run({ asked, owner: false })
   assert.equal(ownerless.code, 0)

@@ -84,17 +84,19 @@ type Step struct {
 	Output json.RawMessage `json:"output,omitempty"`
 	Unwrap string          `json:"unwrap,omitempty"`
 
-	Approval      string         `json:"approval,omitempty"`
-	Approvers     []string       `json:"approvers,omitempty"`
-	Count         int            `json:"count,omitempty"`
-	Via           map[string]any `json:"via,omitempty"`
-	Shows         []string       `json:"shows,omitempty"`
-	CanChange     []string       `json:"canChange,omitempty"`
-	RemindAfter   Duration       `json:"remindAfter,omitzero"`
-	EscalateAfter Duration       `json:"escalateAfter,omitzero"`
-	EscalateTo    []string       `json:"escalateTo,omitempty"`
-	Within        Duration       `json:"within,omitzero"`
-	Binds         string         `json:"binds,omitempty"`
+	Approval    string         `json:"approval,omitempty"`
+	Approvers   []string       `json:"approvers,omitempty"`
+	Count       int            `json:"count,omitempty"`
+	Via         map[string]any `json:"via,omitempty"`
+	Shows       []string       `json:"shows,omitempty"`
+	CanChange   []string       `json:"canChange,omitempty"`
+	RemindAfter Duration       `json:"remindAfter,omitzero"`
+	// RemindAgainAfter is when the second reminder comes due, set only beside RemindAfter.
+	RemindAgainAfter Duration `json:"remindAgainAfter,omitzero"`
+	EscalateAfter    Duration `json:"escalateAfter,omitzero"`
+	EscalateTo       []string `json:"escalateTo,omitempty"`
+	Within           Duration `json:"within,omitzero"`
+	Binds            string   `json:"binds,omitempty"`
 
 	Notification string   `json:"notification,omitempty"`
 	Text         string   `json:"text,omitempty"`

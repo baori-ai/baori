@@ -58,8 +58,8 @@ func Expire(approval *store.Approval, at time.Time) bool {
 	return true
 }
 
-// Nudge marks the reminder and the escalation of a pending approval that are due by the given time, each once, and
-// lists the ones it marked.
+// Nudge marks the reminder, the second reminder and the escalation of a pending approval that are due by the given
+// time, each once, and lists the ones it marked: two reminders due at once are one remind nudge.
 func Nudge(approval *store.Approval, at time.Time) []string {
 	marked := []string{}
 	if approval.Status != store.ApprovalPending {
@@ -68,6 +68,12 @@ func Nudge(approval *store.Approval, at time.Time) []string {
 	if due(approval.RemindAt, approval.Reminded, at) {
 		approval.Reminded = true
 		marked = append(marked, store.NudgeRemind)
+	}
+	if due(approval.RemindAgainAt, approval.RemindedAgain, at) {
+		approval.RemindedAgain = true
+		if len(marked) == 0 {
+			marked = append(marked, store.NudgeRemind)
+		}
 	}
 	if due(approval.EscalateAt, approval.Escalated, at) {
 		approval.Escalated = true
