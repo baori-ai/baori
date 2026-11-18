@@ -1005,6 +1005,7 @@ export type Custom = {
     | 'knowledge.searched'
     | 'knowledge.synced'
     | 'eval.scored'
+    | 'control.applied'
   value: {
     [k: string]: unknown
   }
@@ -3836,6 +3837,117 @@ export interface KnowledgeFailed {
 }
 
 /**
+ * The control in force, none when there is none.
+ */
+export type Control = 'none' | 'pause' | 'stop' | 'emergencyStop'
+/**
+ * What a person did: a control, its undo, or a release or cancel of held runs. The names match the driver methods.
+ */
+export type ControlAction =
+  | 'pause'
+  | 'unpause'
+  | 'stop'
+  | 'undoStop'
+  | 'emergencyStop'
+  | 'undoEmergencyStop'
+  | 'release'
+  | 'cancel'
+/**
+ * The statuses a run moves through. queued is a new run that came under Pause; held is a run Emergency stop holds.
+ */
+export type RunStatus =
+  | 'running'
+  | 'waiting'
+  | 'parked'
+  | 'queued'
+  | 'held'
+  | 'completed'
+  | 'stopped'
+  | 'failed'
+  | 'skipped'
+
+/**
+ * What GET /api/controls answers: the control in force on a guard store, the B7 table of what each control does, and for the operator the newest records of controls. The table is defined here once, as data, and the guard, the Console and later Egret read it, so a control means the same thing everywhere.
+ */
+export interface Controls {
+  state: ControlState
+  table: ControlTable
+  /**
+   * The newest records, newest first; only the operator gets them.
+   */
+  records?: ControlRecord[]
+  /**
+   * How many runs are queued for later; only the operator gets it.
+   */
+  queued?: number
+  /**
+   * The oldest held runs, for the release screen; only the operator gets them.
+   */
+  heldRuns?: ControlRun[]
+}
+export interface ControlState {
+  action: Control
+  /**
+   * Counts every change, so a move from a stale read is refused.
+   */
+  revision: number
+  /**
+   * Who applied it; only the operator sees it.
+   */
+  who?: string
+  at?: string
+  /**
+   * The reason given, plain text.
+   */
+  reason?: string
+}
+/**
+ * The B7 table, word for word: each control and what it does to new runs, running work, parked runs, schedules and tickets that arrive.
+ */
+export interface ControlTable {
+  columns: {
+    id: 'newRuns' | 'runningWork' | 'parkedRuns' | 'schedules' | 'ticketsThatArrive'
+    name: string
+  }[]
+  rows: {
+    action: 'pause' | 'stop' | 'emergencyStop'
+    name: string
+    undo: 'unpause' | 'undoStop' | 'undoEmergencyStop'
+    undoName: string
+    cells: {
+      newRuns: string
+      runningWork: string
+      parkedRuns: string
+      schedules: string
+      ticketsThatArrive: string
+    }
+  }[]
+}
+export interface ControlRecord {
+  seq: number
+  action: ControlAction
+  outcome: 'applied' | 'refused'
+  who: string
+  at: string
+  before: Control
+  reason?: string
+  /**
+   * The sentence a refused attempt was given.
+   */
+  why?: string
+  /**
+   * How many runs a release or cancel acted on.
+   */
+  runs?: number
+}
+export interface ControlRun {
+  id: string
+  agent: string
+  status: RunStatus
+  created?: string
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
@@ -3872,6 +3984,7 @@ export const customEventNames = [
   'knowledge.searched',
   'knowledge.synced',
   'eval.scored',
+  'control.applied',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]
