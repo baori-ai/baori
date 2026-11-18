@@ -12,6 +12,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
+const serveHolder = "guard_serve"
+
 type brokenLeases struct{ *memory.Store }
 
 var errLeases = errors.New("the store is gone")
@@ -28,10 +30,10 @@ func TestAC120TwoGuardsOnOneStoreNeverSyncOneSetAtOnce(t *testing.T) {
 	held := memory.New()
 	var logs bytes.Buffer
 	serve, wake := service(&logs), service(&logs)
-	serve.Leases = &syncs.Leases{Store: held, Holder: "guard_serve"}
+	serve.Leases = &syncs.Leases{Store: held, Holder: serveHolder}
 	wake.Leases = &syncs.Leases{Store: held, Holder: "guard_wake"}
 	now := time.Now()
-	lease := store.Lease{Scope: store.LeaseSync, Key: policiesName, Holder: "guard_serve", Until: now.Add(time.Hour)}
+	lease := store.Lease{Scope: store.LeaseSync, Key: policiesName, Holder: serveHolder, Until: now.Add(time.Hour)}
 	if _, taken, err := held.TakeLease(lease, now); !taken || err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +43,7 @@ func TestAC120TwoGuardsOnOneStoreNeverSyncOneSetAtOnce(t *testing.T) {
 	if _, err := wake.Scheduled(t.Context(), policiesName, syncs.Payer{}); !errors.Is(err, knowledge.ErrSyncing) {
 		t.Fatalf("a sync beside another guard's gave %v", err)
 	}
-	if _, err := held.FreeLease(store.LeaseSync, policiesName, "guard_serve"); err != nil {
+	if _, err := held.FreeLease(store.LeaseSync, policiesName, serveHolder); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := wake.Scheduled(t.Context(), policiesName, syncs.Payer{}); err != nil {
@@ -50,7 +52,14 @@ func TestAC120TwoGuardsOnOneStoreNeverSyncOneSetAtOnce(t *testing.T) {
 	if wake.Running(policiesName) || serve.Running(policiesName) {
 		t.Fatal("a finished sync left its lease held")
 	}
-	other := store.Lease{Scope: store.LeaseSync, Key: "other", Holder: "guard_serve", Until: now.Add(time.Hour)}
+	lapsedAndOtherSetsAreFree(t, held, wake)
+	brokenLeasesCountAsRunning(t, &logs)
+}
+
+func lapsedAndOtherSetsAreFree(t *testing.T, held *memory.Store, wake *syncs.Service) {
+	t.Helper()
+	now := time.Now()
+	other := store.Lease{Scope: store.LeaseSync, Key: "other", Holder: serveHolder, Until: now.Add(time.Hour)}
 	dead := store.Lease{Scope: store.LeaseSync, Key: policiesName, Holder: "guard_dead", Until: now.Add(-time.Second)}
 	for _, lease := range []store.Lease{other, dead} {
 		if _, _, err := held.TakeLease(lease, now.Add(-time.Minute)); err != nil {
@@ -60,7 +69,11 @@ func TestAC120TwoGuardsOnOneStoreNeverSyncOneSetAtOnce(t *testing.T) {
 	if _, err := wake.Scheduled(t.Context(), policiesName, syncs.Payer{}); err != nil {
 		t.Fatalf("a sync beside another set's or after a crashed holder's lapsed lease gave %v", err)
 	}
-	broken := service(&logs)
+}
+
+func brokenLeasesCountAsRunning(t *testing.T, logs *bytes.Buffer) {
+	t.Helper()
+	broken := service(logs)
 	broken.Leases = &syncs.Leases{Store: brokenLeases{memory.New()}, Holder: "guard_broken"}
 	if _, err := broken.Scheduled(t.Context(), policiesName, syncs.Payer{}); !errors.Is(err, errLeases) {
 		t.Fatalf("a lease that cannot be taken gave %v", err)

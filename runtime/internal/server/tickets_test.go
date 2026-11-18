@@ -14,8 +14,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 )
 
-var ticketBytes = []byte("server ticket key")
-
 type ticketHost struct {
 	mu   sync.Mutex
 	refs []tickets.Ref
@@ -32,12 +30,12 @@ func TestAC117ATicketAnswerReachesTheEngineWithNoKeyIsRateLimitedAndNeverLogsThe
 	s := newSite(t)
 	host, log := &ticketHost{}, &bytes.Buffer{}
 	now := time.Now()
-	s.server.MountTickets(tickets.Handler(host, ticketBytes, func() time.Time { return now },
+	s.server.MountTickets(tickets.Handler(host, ticketBytes(), func() time.Time { return now },
 		slog.New(slog.NewTextHandler(lockedWriter{mu: &sync.Mutex{}, w: log}, nil))))
 	web := httptest.NewServer(s.server.Handler())
 	t.Cleanup(web.Close)
 	s.url = web.URL
-	address := tickets.Mint(ticketBytes, web.URL, tickets.Ref{
+	address := tickets.Mint(ticketBytes(), web.URL, tickets.Ref{
 		RunID: "run_1", Path: "verify", Attempt: 1,
 		Deadline: now.Add(time.Hour),
 	})
@@ -57,3 +55,5 @@ func TestAC117ATicketAnswerReachesTheEngineWithNoKeyIsRateLimitedAndNeverLogsThe
 		t.Fatalf("the log holds the token or no run: %s", log.String())
 	}
 }
+
+func ticketBytes() []byte { return []byte("server ticket key") }

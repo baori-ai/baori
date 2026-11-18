@@ -14,7 +14,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
-var now = time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+const runOne = "run_1"
+
+const verifyPath = "verify"
 
 type worker struct {
 	answer wire.ExecuteResponse
@@ -32,9 +34,9 @@ func (door) Mint(ref tickets.Ref) string { return "https://door/tickets/" + ref.
 
 func TestAC115AStepWithNoDeadlineGetsTheOneHourDefault(t *testing.T) {
 	w := &worker{answer: wire.ExecuteResponse{Parked: true}}
-	ctx, call := slowtool.WithTicket(context.Background(), door{}, "run_1", "verify", now, 0)
-	answer, err := slowtool.Execute(ctx, w, wire.ExecuteRequest{Path: "verify", Attempt: 2})
-	if err != nil || w.seen.Ticket == nil || !w.seen.Ticket.Deadline.Equal(now.Add(time.Hour)) {
+	ctx, call := slowtool.WithTicket(context.Background(), door{}, runOne, verifyPath, now(), 0)
+	answer, err := slowtool.Execute(ctx, w, wire.ExecuteRequest{Path: verifyPath, Attempt: 2})
+	if err != nil || w.seen.Ticket == nil || !w.seen.Ticket.Deadline.Equal(now().Add(time.Hour)) {
 		t.Fatalf("the call carried %+v %v", w.seen.Ticket, err)
 	}
 	if answer.Output.(map[string]any)["parked"] != true {
@@ -55,7 +57,7 @@ func TestAC116AQuickCallCarriesNoTicketAndAValueIsNotParked(t *testing.T) {
 	if _, err := slowtool.Execute(context.Background(), w, wire.ExecuteRequest{}); err != nil || w.seen.Ticket != nil {
 		t.Errorf("a quick call carried %+v", w.seen.Ticket)
 	}
-	ctx, call := slowtool.WithTicket(context.Background(), nil, "run_1", "verify", now, time.Minute)
+	ctx, call := slowtool.WithTicket(context.Background(), nil, runOne, verifyPath, now(), time.Minute)
 	answer, _ := slowtool.Execute(ctx, w, wire.ExecuteRequest{})
 	done := store.StepResult{Status: events.StatusDone, Output: answer.Output}
 	if w.seen.Ticket != nil || call.Park(done).Status != events.StatusDone {
@@ -101,7 +103,7 @@ var errDown = errors.New("down")
 
 func answering(held store.Store) slowtool.Answering {
 	return slowtool.Answering{
-		Store: held, Now: func() time.Time { return now },
+		Store: held, Now: now,
 		Deliver: func(string, string, any) error { return nil },
 		Free:    func(string) bool { return true }, Drive: func(string) {},
 	}
@@ -116,15 +118,15 @@ func TestSlowToolAnswersSayWhyTheyFail(t *testing.T) {
 	for id, text := range map[string]string{"run_good": good, "run_bad": bad, "run_garbled": "{"} {
 		_ = held.CreateRun(store.Run{ID: id, Status: store.RunWaiting, Plan: []byte(text)})
 	}
-	ref := tickets.Ref{RunID: "run_good", Path: "verify", Attempt: 1}
+	ref := tickets.Ref{RunID: "run_good", Path: verifyPath, Attempt: 1}
 	cases := map[string]struct {
 		a   slowtool.Answering
 		ref tickets.Ref
 	}{
 		"a load":          {answering(broken{Store: held, load: errDown}), ref},
 		"a save":          {answering(broken{Store: held, save: errDown}), ref},
-		"a garbled plan":  {answering(held), tickets.Ref{RunID: "run_garbled", Path: "verify"}},
-		"a broken schema": {answering(held), tickets.Ref{RunID: "run_bad", Path: "verify"}},
+		"a garbled plan":  {answering(held), tickets.Ref{RunID: "run_garbled", Path: verifyPath}},
+		"a broken schema": {answering(held), tickets.Ref{RunID: "run_bad", Path: verifyPath}},
 	}
 	for name, c := range cases {
 		if _, err := c.a.Answer(c.ref, map[string]any{}); err == nil || errors.Is(err, tickets.ErrGone) {
@@ -146,7 +148,7 @@ func TestAC118AnAnswerIsKeptDeliveredAndGivenAgainOnResume(t *testing.T) {
 	held := memory.New()
 	text := `{"plan":1,"agent":"a","version":"1.0.0","steps":[{"id":"verify","kind":"tool","tool":"v","access":"read",` +
 		`"slow":true,"deadline":"1h","output":{"type":"object","properties":{"ok":{"type":"boolean"}}}}]}`
-	_ = held.CreateRun(store.Run{ID: "run_1", Status: store.RunWaiting, Plan: []byte(text)})
+	_ = held.CreateRun(store.Run{ID: runOne, Status: store.RunWaiting, Plan: []byte(text)})
 	_ = held.CreateRun(store.Run{ID: "run_2", Status: store.RunRunning, Plan: []byte(text)})
 	_ = held.CreateRun(store.Run{ID: "run_3", Status: store.RunCompleted, Plan: []byte(text)})
 	delivered, driven := []string{}, []string{}
@@ -156,7 +158,7 @@ func TestAC118AnAnswerIsKeptDeliveredAndGivenAgainOnResume(t *testing.T) {
 		return nil
 	}
 	a.Drive = func(runID string) { driven = append(driven, runID) }
-	ref := tickets.Ref{RunID: "run_1", Path: "verify", Attempt: 1}
+	ref := tickets.Ref{RunID: runOne, Path: verifyPath, Attempt: 1}
 	var refused *tickets.Refused
 	if _, err := a.Answer(ref, map[string]any{"ok": "no"}); !errors.As(err, &refused) || refused.Fields[0] != "/ok" {
 		t.Errorf("a refused answer gave %v", err)
@@ -167,8 +169,13 @@ func TestAC118AnAnswerIsKeptDeliveredAndGivenAgainOnResume(t *testing.T) {
 	if first, _ := a.Answer(ref, map[string]any{"ok": false}); first {
 		t.Error("a second answer was first")
 	}
+	goneAndResumed(t, a, &delivered, &driven)
+}
+
+func goneAndResumed(t *testing.T, a slowtool.Answering, delivered, driven *[]string) {
+	t.Helper()
 	for name, gone := range map[string]tickets.Ref{
-		"an ended run": {RunID: "run_3", Path: "verify"}, "no step": {RunID: "run_1", Path: "other"},
+		"an ended run": {RunID: "run_3", Path: verifyPath}, "no step": {RunID: runOne, Path: "other"},
 	} {
 		if _, err := a.Answer(gone, nil); !errors.Is(err, tickets.ErrGone) {
 			t.Errorf("%s gave %v", name, err)
@@ -177,13 +184,15 @@ func TestAC118AnAnswerIsKeptDeliveredAndGivenAgainOnResume(t *testing.T) {
 	if err := a.Resume(); err != nil {
 		t.Fatal(err)
 	}
-	if len(delivered) != 3 || delivered[2] != "run_1 ticket:verify#1" || len(driven) != 1 || driven[0] != "run_2" {
-		t.Errorf("delivered %v driven %v", delivered, driven)
+	if len(*delivered) != 3 || (*delivered)[2] != "run_1 ticket:verify#1" || len(*driven) != 1 || (*driven)[0] != "run_2" {
+		t.Errorf("delivered %v driven %v", *delivered, *driven)
 	}
 	a.Free = func(string) bool { return false }
-	driven = nil
+	*driven = nil
 	_ = a.Resume()
-	if len(driven) != 0 {
+	if len(*driven) != 0 {
 		t.Error("a run another guard drives was driven again")
 	}
 }
+
+func now() time.Time { return time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC) }

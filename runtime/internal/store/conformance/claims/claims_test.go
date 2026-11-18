@@ -58,21 +58,6 @@ func (s stingy) TakeLease(lease store.Lease, now time.Time) (store.Lease, bool, 
 	return *s.first, false, nil
 }
 
-type refusing struct{ *memory.Store }
-
-func (refusing) TakeLease(store.Lease, time.Time) (store.Lease, bool, error) {
-	return store.Lease{}, false, nil
-}
-
-type seer struct{ *memory.Store }
-
-func (s seer) HeldLease(scope, key string, now time.Time) (store.Lease, bool, error) {
-	if key == "other" {
-		return store.Lease{Holder: "ghost"}, true, nil
-	}
-	return s.Store.HeldLease(scope, key, now)
-}
-
 type forgetful struct{ *memory.Store }
 
 func (forgetful) FreeLease(string, string, string) (bool, error) { return false, nil }

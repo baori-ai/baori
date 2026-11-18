@@ -66,15 +66,17 @@ func (s *Server) mounts(mux *http.ServeMux) {
 }
 
 // ticketRoute is the bucket shape of the ticket answers: the front door's public limit per caller address.
-var ticketRoute = entries.Route{
-	Kind: "ticket", Address: tickets.Path,
-	RateLimit: &entries.RateLimit{Count: door.HintPerMinute, Per: "min"},
+func ticketRoute() entries.Route {
+	return entries.Route{
+		Kind: "ticket", Address: tickets.Path,
+		RateLimit: &entries.RateLimit{Count: door.HintPerMinute, Per: "min"},
+	}
 }
 
 // throttled spends a token of the caller's ticket bucket before the token is read, so guessing tokens is slow.
 func (s *Server) throttled(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		allowed, wait := s.options.Door.Limiter.Allow(addressOf(r), ticketRoute, s.now())
+		allowed, wait := s.options.Door.Limiter.Allow(addressOf(r), ticketRoute(), s.now())
 		if !allowed {
 			w.Header().Set("Retry-After", strconv.Itoa(max(1, int(wait.Seconds()+0.5))))
 			writeSentence(w, http.StatusTooManyRequests, "too many ticket answers from this address, try again later")

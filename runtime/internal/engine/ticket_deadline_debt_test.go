@@ -23,8 +23,9 @@ func TestTD01M7QCASWN89DSES1BGXBVFCCGAPassedTicketDeadlineIsRefusedAndTheRunStay
 		runID, _ := e.Start(engine.StartRequest{Plan: planOf(t, slowStep("read"))})
 		e.Wait()
 		late := func() time.Time { return ticket.Deadline.Add(time.Minute) }
-		answers := tickets.Handler(e, ticketKey, late, slog.New(slog.DiscardHandler))
-		path := ticket.URL[strings.Index(ticket.URL, tickets.Path):]
+		answers := tickets.Handler(e, ticketKey(), late, slog.New(slog.DiscardHandler))
+		_, token, _ := strings.Cut(ticket.URL, tickets.Path)
+		path := tickets.Path + token
 		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, path, strings.NewReader(`{"verified":true}`))
 		r.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
