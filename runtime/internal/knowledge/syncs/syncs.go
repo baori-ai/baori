@@ -41,6 +41,8 @@ type Service struct {
 	Spend store.Spend
 	// Now is the time a scheduled sync's spend is recorded at. Nil reads the system clock.
 	Now func() time.Time
+	// Leases makes a scheduled sync hold its set's store lease too. Nil keeps the lock in this process.
+	Leases *Leases
 
 	mu      sync.Mutex
 	running map[string]bool

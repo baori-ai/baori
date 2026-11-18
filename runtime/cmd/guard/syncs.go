@@ -46,6 +46,9 @@ func syncsOf(s serving, plans *server.Plans, p engineParts, sources *liveSources
 	if s.clock != nil {
 		service.Now = s.clock.Now
 	}
+	if s.kept != nil && s.kept.kind != storeMemory {
+		service.Leases = &syncs.Leases{Store: s.kept.Store, Holder: "guard_" + freshSecret()[:16]}
+	}
 	if sources != nil {
 		sources.driver = p.knowledge.Driver
 		service.Sources = sources.readers

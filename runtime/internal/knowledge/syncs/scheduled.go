@@ -3,7 +3,6 @@ package syncs
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -27,6 +26,11 @@ func (s *Service) Scheduled(ctx context.Context, name string, payer Payer) (Appl
 		return Applied{}, err
 	}
 	defer s.unlock(name)
+	free, err := s.lease(name)
+	if err != nil {
+		return Applied{}, err
+	}
+	defer free()
 	planned, err := knowledge.Plan(ctx, s.Driver, set, s.sourcesOf(set), s.pricingOf(set))
 	if err != nil {
 		return Applied{}, err
@@ -38,11 +42,12 @@ func (s *Service) Scheduled(ctx context.Context, name string, payer Payer) (Appl
 	return Applied{Report: planned.Report, Applied: applied}, err
 }
 
-// Running says whether a sync of the set is running now.
+// Running says whether a sync of the set is running now, in this guard process or, through its lease, in another.
 func (s *Service) Running(name string) bool {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.running[name]
+	running := s.running[name]
+	s.mu.Unlock()
+	return running || s.leasedElsewhere(name)
 }
 
 // metered is the set's embedder behind the payer's month budget: each call reserves its worst case first, then
@@ -56,10 +61,7 @@ func (s *Service) metered(set *plan.Step, payer Payer) knowledge.Embedder {
 	if embed == nil {
 		return nil
 	}
-	now := s.Now
-	if now == nil {
-		now = time.Now
-	}
+	now := s.now
 	month := &ledger.Spend{Store: s.Spend, Agent: payer.Agent, Run: "sync_" + set.Set, Limit: payer.Month, Now: now}
 	calls := 0
 	return func(ctx context.Context, texts []string) ([][]float64, *events.Cost, error) {
