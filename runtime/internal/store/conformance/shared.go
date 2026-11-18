@@ -42,6 +42,10 @@ func shared(t suite.T, h Harness) {
 			s := fresh(t, h)
 			takenOverStaysTaken(t, s, h.second(t, s))
 		})
+	t.Run("28 B9a AC-90 of two guards claiming one wake's route and time exactly one claims it", func(t suite.T) {
+		s := fresh(t, h)
+		wakeRace(t, s, h.second(t, s))
+	})
 }
 
 // second gives another handle on the store's database, open beside it, or the store itself when the driver opens one.
@@ -72,6 +76,25 @@ func claimRace(t suite.T, s, other store.Store) {
 			}
 			if held.Digest != "d" || held.RunID != "" {
 				return fmt.Errorf("the losing claim read %+v, want the pending claim", held)
+			}
+			return errNotClaimed
+		})
+		oneWon(t, round, results, errNotClaimed)
+	}
+}
+
+// wakeRace races two guards on the claim a route wake takes of its route and time, under the wake scope.
+func wakeRace(t suite.T, s, other store.Store) {
+	t.Helper()
+	guards := [2]store.Store{s, other}
+	for round := range rounds {
+		claim := store.Repeat{
+			Scope: "wake", Key: fmt.Sprintf("route-0a1b2c@2026-11-18T09:00:00Z#%d", round), Expires: noon().Add(48 * time.Hour),
+		}
+		results := race(func(who int) error {
+			_, claimed, err := guards[who].ClaimRepeat(claim, noon())
+			if err != nil || claimed {
+				return err
 			}
 			return errNotClaimed
 		})

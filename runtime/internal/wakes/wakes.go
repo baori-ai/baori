@@ -1,0 +1,169 @@
+// Package wakes is the seam that turns the guard's timers into wakes an outside scheduler delivers: the wake, the
+// Scheduler a driver implements, the names a wake is armed under, the one-time wakes of an approval and a parked run,
+// the daily sweep, and what the guard does for one wake. It holds no driver: the EventBridge one is in eventbridge.
+package wakes
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+// The kinds of wake: a sweep settles every approval and parked run from the store; a route starts one schedule or
+// sync route at its time.
+const (
+	KindSweep = "sweep"
+	KindRoute = "route"
+)
+
+// NameLimit is the longest name a wake is armed under.
+const NameLimit = 64
+
+// RoutePrefix starts the name of every route wake, and no other.
+const RoutePrefix = "route-"
+
+// DailyName is the name of the daily sweep wake.
+const DailyName = "sweep-daily"
+
+const (
+	hashSize    = 24
+	dailyHour   = 3
+	remindPart  = "remind"
+	escalate    = "escalate"
+	expirePart  = "expire"
+	parkPart    = "park"
+	routeKeySep = "\x00"
+)
+
+var errWake = errors.New("the wake is refused")
+
+// Wake is one thing an outside scheduler wakes the guard for: its kind, the name it is armed under, and its time.
+type Wake struct {
+	Kind string
+	Name string
+	At   time.Time
+}
+
+// Scheduler is the driver seam that arms wakes outside the guard: a one-time wake, a repeating wake on a cadence,
+// and the cancel of a wake by its name.
+type Scheduler interface {
+	Once(ctx context.Context, wake Wake) error
+	Repeat(ctx context.Context, wake Wake, cadence entries.Schedule) error
+	Cancel(ctx context.Context, wake Wake) error
+}
+
+// Inside is the scheduler of a guard whose own loops keep the time: it arms nothing.
+type Inside struct{}
+
+// Once arms nothing.
+func (Inside) Once(context.Context, Wake) error { return nil }
+
+// Repeat arms nothing.
+func (Inside) Repeat(context.Context, Wake, entries.Schedule) error { return nil }
+
+// Cancel cancels nothing.
+func (Inside) Cancel(context.Context, Wake) error { return nil }
+
+// Refusal is a driver's answer that armed nothing: the status and the error code the scheduler gave.
+type Refusal struct {
+	Status int
+	Code   string
+	Action string
+}
+
+func (r *Refusal) Error() string {
+	return fmt.Sprintf("%s answered %d %s", r.Action, r.Status, r.Code)
+}
+
+// fitting is what a wake name may hold.
+func fitting(name string) bool {
+	return len(name) > 0 && len(name) <= NameLimit && nameShape.MatchString(name)
+}
+
+// nameShape holds the characters an outside scheduler takes in a name.
+var nameShape = regexp.MustCompile(`^[0-9A-Za-z._-]+$`)
+
+func hashed(text string) string {
+	sum := sha256.Sum256([]byte(text))
+	return hex.EncodeToString(sum[:])[:hashSize]
+}
+
+// nameOf joins its parts with hyphens, or hashes them behind the first part's kind when the result does not fit.
+func nameOf(kind string, parts ...string) string {
+	name := strings.Join(append([]string{kind}, parts...), "-")
+	if fitting(name) {
+		return name
+	}
+	return kind + "-" + hashed(strings.Join(parts, routeKeySep))
+}
+
+// RouteName is the name a route's wake is armed under: the prefix and a hash of the route's kind, set, agent and
+// address, so every route gets its own name whatever its length, and a changed cadence keeps it.
+func RouteName(route entries.Route) string {
+	return RoutePrefix + hashed(strings.Join([]string{route.Kind, route.Set, route.Agent, route.Address}, routeKeySep))
+}
+
+// ForApproval gives a one-time sweep wake for each of an approval's reminder, escalation and deadline it has.
+func ForApproval(approval store.Approval) []Wake {
+	timed := []struct {
+		part string
+		at   time.Time
+	}{{remindPart, approval.RemindAt}, {escalate, approval.EscalateAt}, {expirePart, approval.ExpiresAt}}
+	found := []Wake{}
+	for _, one := range timed {
+		if !one.at.IsZero() {
+			found = append(found, Wake{Kind: KindSweep, Name: nameOf(one.part, approval.ID), At: one.at.UTC()})
+		}
+	}
+	return found
+}
+
+// ForPark is the one-time sweep wake of a run parked at its budget, at the end of the park setting's wait.
+func ForPark(runID string, at time.Time) Wake {
+	return Wake{Kind: KindSweep, Name: nameOf(parkPart, runID), At: at.UTC()}
+}
+
+// Daily is the daily sweep wake, the backstop of every one-time wake that was not armed, and its cadence.
+func Daily() (Wake, entries.Schedule) {
+	hour, minute := dailyHour, 0
+	return Wake{Kind: KindSweep, Name: DailyName}, entries.Schedule{
+		Cadence: "daily", Hour: &hour, Minute: &minute, Zone: "UTC",
+	}
+}
+
+// Payload is a wake as an outside scheduler's target input carries it.
+type Payload struct {
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+	At   string `json:"at"`
+}
+
+// Parse reads a wake an outside scheduler delivered, and refuses one that is not JSON, has another kind, a name that
+// does not fit or a time that is not an RFC 3339 UTC instant.
+func Parse(data []byte) (Wake, error) {
+	var payload Payload
+	if err := json.Unmarshal(data, &payload); err != nil {
+		return Wake{}, fmt.Errorf("%w: it is not a JSON wake: %w", errWake, err)
+	}
+	if payload.Kind != KindSweep && payload.Kind != KindRoute {
+		return Wake{}, fmt.Errorf("%w: its kind is sweep or route, found %q", errWake, payload.Kind)
+	}
+	if !fitting(payload.Name) {
+		return Wake{}, fmt.Errorf("%w: its name is 1 to %d characters of 0-9, a-z, A-Z, '-', '_' and '.'", errWake,
+			NameLimit)
+	}
+	at, err := time.Parse(time.RFC3339, payload.At)
+	if _, offset := at.Zone(); err != nil || offset != 0 {
+		return Wake{}, fmt.Errorf("%w: its time is an RFC 3339 UTC instant, found %q", errWake, payload.At)
+	}
+	return Wake{Kind: payload.Kind, Name: payload.Name, At: at.UTC()}, nil
+}
