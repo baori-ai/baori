@@ -15,7 +15,10 @@ var errBroken = errors.New("broken")
 
 const (
 	operator       = "ops"
+	firstApproval  = "ap_1"
 	secondApproval = "ap_2"
+	stopName       = "Stop"
+	stoppedBy      = "Stop by ops"
 )
 
 type verdicts map[string]seams.Verdict
@@ -33,7 +36,7 @@ func all(outcome string) verdicts {
 	for _, column := range []string{
 		seams.ColumnNewRuns, seams.ColumnRunningWork, seams.ColumnParkedRuns, seams.ColumnSchedules, seams.ColumnTickets,
 	} {
-		made[column] = seams.Verdict{Outcome: outcome, Name: "Stop", Who: operator, Sentence: "refused"}
+		made[column] = seams.Verdict{Outcome: outcome, Name: stopName, Who: operator, Sentence: "refused"}
 	}
 	return made
 }
@@ -81,7 +84,7 @@ func TestFR16TheCheckpointStopsOrHoldsAndAnUnreadStateLetsTheStepGoOn(t *testing
 			t.Errorf("%s keeps: %v", outcome, got)
 		}
 	}
-	if control.Reason(seams.Verdict{Name: "Stop", Who: operator}) != "Stop by ops" {
+	if control.Reason(seams.Verdict{Name: stopName, Who: operator}) != stoppedBy {
 		t.Error("a reason with none given names the control and who")
 	}
 }
@@ -187,9 +190,9 @@ func TestFR20AStoppedRunsApprovalsAreClosedAndAHeldRunIsKnown(t *testing.T) {
 	if err := s.CreateRun(store.Run{ID: "run_1", Status: store.RunHeld}); err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{"ap_1", secondApproval} {
+	for _, id := range []string{firstApproval, secondApproval} {
 		err := s.CreateApproval(store.Approval{
-			ID: id, RunID: map[string]string{"ap_1": "run_1", secondApproval: "run_2"}[id], Status: store.ApprovalPending,
+			ID: id, RunID: map[string]string{firstApproval: "run_1", secondApproval: "run_2"}[id], Status: store.ApprovalPending,
 			ExpiresAt: map[string]time.Time{secondApproval: noon().Add(time.Hour)}[id], RemindAt: noon(),
 		})
 		if err != nil {

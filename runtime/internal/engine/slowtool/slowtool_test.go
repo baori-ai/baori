@@ -260,3 +260,29 @@ func TestINV3AnAnswerCountsOnlyForTheAttemptItsStepWaitsOn(t *testing.T) {
 }
 
 func now() time.Time { return time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC) }
+
+// AC-5 AC-15: under Pause and Emergency stop an answer is kept and not delivered; it is given once its run may go on.
+func TestAC5AC15AKeptAnswerIsNotDeliveredWhileAControlKeepsIt(t *testing.T) {
+	held := memory.New()
+	text := `{"plan":1,"agent":"a","version":"1.0.0","steps":[{"id":"verify","kind":"tool","tool":"v","access":"read",` +
+		`"slow":true,"deadline":"1h"}]}`
+	_ = held.CreateRun(store.Run{ID: runOne, Status: store.RunWaiting, Plan: []byte(text)})
+	delivered, keeps := 0, true
+	a := answering(held)
+	a.Keeps = func() bool { return keeps }
+	a.Deliver = func(string, string, any) error {
+		delivered++
+		return nil
+	}
+	ref := tickets.Ref{RunID: runOne, Path: verifyPath, Attempt: 1}
+	if first, err := a.Answer(ref, map[string]any{}); !first || err != nil {
+		t.Fatalf("the answer gave %v %v", first, err)
+	}
+	if delivered != 0 {
+		t.Errorf("a kept answer was delivered %d times", delivered)
+	}
+	keeps = false
+	if err := a.Redeliver(runOne); err != nil || delivered != 1 {
+		t.Errorf("once let go the answer was delivered %d times (%v)", delivered, err)
+	}
+}

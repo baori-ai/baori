@@ -206,3 +206,19 @@ func TestAC24AClaimIsHeldByOneProcessAtATime(t *testing.T) {
 		local()
 	})
 }
+
+// AC-24: a run whose lock this process holds is busy, and is free again once the lock is let go.
+func TestAC24ARunIsBusyOnlyWhileThisProcessHoldsItsLock(t *testing.T) {
+	set := runlock.New(nil)
+	if set.Busy(leasedRun) {
+		t.Fatal("a run no one locked is busy")
+	}
+	unlock := set.Lock(leasedRun)
+	if !set.Busy(leasedRun) {
+		t.Error("a locked run is not busy")
+	}
+	unlock()
+	if set.Busy(leasedRun) {
+		t.Error("a run let go is still busy")
+	}
+}
