@@ -45,6 +45,8 @@ The store's schema steps are re-runnable, the embedded store sets a 5 second bus
 
 Store version 9 adds the run and sync leases and the kept ticket answers; `internal/tickets` signs ticket addresses and serves `/tickets/` with no key, rate limited per caller address.
 
+Store version 10 adds the control state and its records; `internal/controls` reads the B7 table from `packages/contract/schema/controls.json` and every door, checkpoint, ticket and wake asks it before acting (`guard controls`, `/api/controls`).
+
 ## Not built yet
 
 `each` steps (a plan with one is refused), DBOS and the sandbox. A run found running at start is resumed from its record once its run lease lapses, and a slow tool parks its run until its job posts to `/tickets/`. Approval expiry, reminders and escalation are built. The list with reasons is in `docs/decisions-during-build.md`.
