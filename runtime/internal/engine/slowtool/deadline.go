@@ -168,9 +168,10 @@ func Retries(step *plan.Step, saved store.StepResult, tries int) bool {
 	return step.Slow && saved.Expired && saved.Status == events.StatusFailed && saved.Attempt < tries
 }
 
-// RunCode is the run error code of a run that fails on a step whose ticket deadline passed, empty for any other.
+// RunCode is the run error code of a run that fails on a step whose ticket deadline passed, empty for any other. A
+// group that fails on such a step carries its error, so the group fails the run with the same code.
 func RunCode(res store.StepResult) string {
-	if res.Expired {
+	if res.Expired || strings.HasPrefix(res.Error, CodeExpired+": no answer within ") {
 		return CodeExpired
 	}
 	return ""
