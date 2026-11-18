@@ -1,6 +1,5 @@
 <!-- paqad:tech-debt:start -->
 - [TD-01M7QEH1BG6AWG8PDCENTHSM49](TD-01M7QEH1BG6AWG8PDCENTHSM49.md) (gap, low): Run and sync leases use each guard's own clock, so cross-host clock skew over the lease term breaks exclusivity
-- [TD-01M7QCASWN89DSES1BGXBVFCCG](TD-01M7QCASWN89DSES1BGXBVFCCG.md) (follow-up, medium): RL-0671: a passed slow tool ticket deadline is only refused at the ticket and the run stays waiting
 - [TD-01M7Q563087HZDPZGJWHX7WNF8](TD-01M7Q563087HZDPZGJWHX7WNF8.md) (follow-up, low): RL-0671: the B9a wakes are not yet proven in the layer 2 emulator
 - [TD-01M7PQ5XQHW23FQ0NC1N639RA7](TD-01M7PQ5XQHW23FQ0NC1N639RA7.md) (bug, low): A settle in the month after its reservation leaves the spend file's reservation open
 - [TD-01M7NE8HSNAWHS1EDTA4XB2PG7](TD-01M7NE8HSNAWHS1EDTA4XB2PG7.md) (follow-up, low): Register webhooks through the vendor APIs the one-registration recipe does not fit

@@ -53,7 +53,7 @@ Read and write are separate grants: `payments:write` does not cover a tool that 
 
 ## A slow tool
 
-A tool whose job finishes later declares `readonly slow = true`. Its `run(input, { ticket })` gets `ticket.url` and `ticket.deadline`, starts the job, hands the url to it and returns nothing. The run waits until the job posts its answer to `ticket.url`, then goes on from its record, in this guard process or another. The deadline is 1 hour unless `.withinHours(n)` or `.withinMinutes(n)` on the flow line changes it. A slow tool may be a write: its operation settles when the job started, so a resumed run never sends it again.
+A tool whose job finishes later declares `readonly slow = true`. Its `run(input, { ticket })` gets `ticket.url` and `ticket.deadline`, starts the job, hands the url to it and returns nothing. The run waits until the job posts its answer to `ticket.url`, then goes on from its record, in this guard process or another. The deadline is 1 hour, or `deadlines.slowTool` of `baori.config.ts`, unless `.withinHours(n)` or `.withinMinutes(n)` on the flow line changes it. When it passes with no answer, the step fails and the line's own verbs retry it, hand it over or fail the run with `ticket_expired`. A slow tool may be a write: its operation settles when the job started, so a resumed run never sends it again, and a retry after the deadline goes under the same operation, so it relies on the provider honouring the idempotency key.
 
 ## What the build writes
 
