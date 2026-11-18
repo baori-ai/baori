@@ -3,13 +3,19 @@ package storetest
 import (
 	"fmt"
 	"sync"
-	"testing"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
+
+// T is what the month spend checks need of a test, so a check that fails can itself be tested.
+type T interface {
+	Helper()
+	Fatal(args ...any)
+	Fatalf(format string, args ...any)
+}
 
 // Racers is how many reservations the month spend race sends at once.
 const Racers = 200
@@ -26,7 +32,7 @@ func euros(amount float64) *events.Cost {
 
 // MonthSpendRace sends Racers reservations of one euro at once against a fresh month with a budget of fifty, and
 // checks that exactly fifty are held and the month never passes its limit.
-func MonthSpendRace(t *testing.T, spend store.Spend) {
+func MonthSpendRace(t T, spend store.Spend) {
 	t.Helper()
 	var wait sync.WaitGroup
 	var mu sync.Mutex
@@ -59,7 +65,7 @@ func MonthSpendRace(t *testing.T, spend store.Spend) {
 
 // MonthSpendSettlesOnce settles and releases calls twice, one of them in the month after its reservation, and checks
 // each counts once in the month it was reserved in.
-func MonthSpendSettlesOnce(t *testing.T, spend store.Spend) {
+func MonthSpendSettlesOnce(t T, spend store.Spend) {
 	t.Helper()
 	for _, call := range []string{"settled", "released"} {
 		e := store.SpendEntry{Agent: spendAgent, Month: spendMonth, Call: call, Cost: euros(5), At: time.Now()}
@@ -82,7 +88,7 @@ func MonthSpendSettlesOnce(t *testing.T, spend store.Spend) {
 	monthHolds(t, spend, later, nil)
 }
 
-func monthHolds(t *testing.T, spend store.Spend, month string, want *events.Cost) {
+func monthHolds(t T, spend store.Spend, month string, want *events.Cost) {
 	t.Helper()
 	total, err := spend.Month(spendAgent, month)
 	same := total.Cost == nil && want == nil || total.Cost != nil && want != nil &&

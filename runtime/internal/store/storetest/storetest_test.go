@@ -7,9 +7,12 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
+	"github.com/baori-ai/baori/runtime/internal/store/spend"
 )
 
 func TestTheMemoryStoreIsTheDefault(t *testing.T) {
@@ -91,4 +94,35 @@ func TestAStepStatementThatCreatesOrAddsWithoutIfNotExistsIsNamedAsNotRerunnable
 			t.Errorf("%q named %v, want %v", c.statement, got, c.named)
 		}
 	}
+}
+
+func TestAC65TheMonthSpendRaceHoldsOnTheSpendFileBookToo(t *testing.T) {
+	MonthSpendRace(t, spend.NewMemory())
+}
+
+func TestAC66TheEmbeddedMonthSpendCountsARepeatedSettleOrReleaseOnce(t *testing.T) {
+	s, err := embedded.Open(t.Context(), filepath.Join(t.TempDir(), "baori.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	table, err := s.MonthSpend(t.Context(), time.Date(2026, 11, 18, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	MonthSpendSettlesOnce(t, table)
+}
+
+func TestTD01M7PQ5XQHWSpendFileSettleAcrossAMonthChangeLeavesTheReservationOpen(t *testing.T) {
+	book := spend.NewMemory()
+	reserved := store.SpendEntry{Agent: spendAgent, Month: spendMonth, Call: "c", Cost: euros(5)}
+	if _, ok, err := book.Reserve(reserved, func(store.MonthTotal) bool { return true }); !ok || err != nil {
+		t.Fatal(err)
+	}
+	settle := store.SpendEntry{Kind: store.SpendSettle, Agent: spendAgent, Month: "2026-12", Call: "c", Cost: euros(3)}
+	if err := book.Append(settle); err != nil {
+		t.Fatal(err)
+	}
+	monthHolds(t, book, spendMonth, euros(5))
+	monthHolds(t, book, "2026-12", euros(3))
 }

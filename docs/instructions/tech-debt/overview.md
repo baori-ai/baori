@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7PQ5XQHW23FQ0NC1N639RA7](TD-01M7PQ5XQHW23FQ0NC1N639RA7.md) (bug, low): A settle in the month after its reservation leaves the spend file's reservation open
 - [TD-01M7NE8HSNAWHS1EDTA4XB2PG7](TD-01M7NE8HSNAWHS1EDTA4XB2PG7.md) (follow-up, low): Register webhooks through the vendor APIs the one-registration recipe does not fit
 - [TD-01M7NE1A7PSNM8FAFVSKRX0P5G](TD-01M7NE1A7PSNM8FAFVSKRX0P5G.md) (follow-up, medium): Callbacks that deliver a run's output to an address the caller names
 - [TD-01M7N8XZJH220EAZKD7GYQBFWD](TD-01M7N8XZJH220EAZKD7GYQBFWD.md) (follow-up, low): Opaque access tokens checked by introspection
@@ -103,13 +104,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 100 open, 108 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 101 open, 108 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
 | medium   | 7    |
-| low      | 93   |
+| low      | 94   |
 
 ## Re-rated as features
 
