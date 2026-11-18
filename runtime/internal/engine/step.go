@@ -100,7 +100,7 @@ func (r *runner) runLeaf(ctx context.Context, a at, entry kind) flow {
 
 // begin runs what comes before a step's work and emits STEP_STARTED; it gives a result when the step ends there.
 func (r *runner) begin(ctx context.Context, a *at, entry kind) (store.StepResult, bool) {
-	a.span = r.e.options.IDs.Hex(spanSize)
+	a.span = r.e.options.IDs.Hex(stepplan.SpanSize)
 	a.started = r.e.options.Clock.Now()
 	a.reads = stepplan.DeclaredReads(a.step)
 	early, proceed := r.prepare(ctx, a, entry)

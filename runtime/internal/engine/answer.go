@@ -258,7 +258,7 @@ func (e *Engine) Settle(runID string, settlement Settlement) (store.Operation, e
 }
 
 func (e *Engine) settleLocked(runID string, settlement Settlement) (store.Operation, error) {
-	defer e.lockRun(runID)()
+	defer e.runs.Lock(runID)()
 	r, err := e.load(runID)
 	if err != nil {
 		return store.Operation{}, err
@@ -325,7 +325,7 @@ func (e *Engine) recordCards(shown cardsShown, sent []CardSent) {
 	if len(sent) == 0 {
 		return
 	}
-	defer e.lockRun(shown.runID)()
+	defer e.runs.Lock(shown.runID)()
 	if run, _, err := e.options.Store.LoadRun(shown.runID); err == nil && finalStatus(run.Status) {
 		return
 	}

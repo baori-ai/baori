@@ -212,7 +212,7 @@ func (r *runner) proposedInput(
 
 func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding) store.Approval {
 	approval := store.Approval{
-		ID: "apr_" + r.e.options.IDs.Hex(idSize), RunID: r.run.ID, Path: a.path, Approvers: a.step.Approvers,
+		ID: "apr_" + r.e.options.IDs.Hex(stepplan.IDSize), RunID: r.run.ID, Path: a.path, Approvers: a.step.Approvers,
 		Count: max(a.step.Count, 1), CanChange: a.step.CanChange, Status: store.ApprovalPending, Shows: shown,
 	}
 	approval.ExpiresAt, approval.RemindAt = r.dueAfter(a.step.Within), r.dueAfter(a.step.RemindAfter)

@@ -179,7 +179,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Controls: p.controls,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
-	p.controls.Effect(e)
+	p.controls.Effect(e.Effects())
 	routes := loadEntries(s)
 	if err := errors.Join(reloaded(plans), refuseOpenRemote(s, routes)); err != nil {
 		e.Close()

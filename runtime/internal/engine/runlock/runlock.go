@@ -46,6 +46,16 @@ func (s *Set) Of(runID string) *sync.Mutex {
 	return lock
 }
 
+// Busy tells whether this process holds a run's lock now, without waiting for it.
+func (s *Set) Busy(runID string) bool {
+	lock := s.Of(runID)
+	if !lock.TryLock() {
+		return true
+	}
+	lock.Unlock()
+	return false
+}
+
 // Lock takes a run's lock and, with leases, the run's store lease, waiting while another guard process holds it live.
 // It gives what lets both go.
 func (s *Set) Lock(runID string) func() {
