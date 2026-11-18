@@ -140,7 +140,8 @@ func TestAC15OnlyAnExpiredSlowStepWithTriesLeftIsRetriedAndOnlyItGivesTheRunCode
 	if slowtool.RunCode(expired) != slowtool.CodeExpired || slowtool.RunCode(store.StepResult{}) != "" {
 		t.Fatal("only an expired step gives the run code ticket_expired")
 	}
-	group := store.StepResult{Status: events.StatusFailed, Error: slowtool.Expire(slow, waitingOn("check", 1, parkedAt())).Error}
+	failed := slowtool.Expire(slow, waitingOn("check", 1, parkedAt()))
+	group := store.StepResult{Status: events.StatusFailed, Error: failed.Error}
 	if slowtool.RunCode(group) != slowtool.CodeExpired {
 		t.Fatal("a group failed by an expired step gives the run code ticket_expired")
 	}
