@@ -37,6 +37,8 @@ type at struct {
 	readsPartial bool
 	// fallback marks a step that runs as another's fallback; a steps or time limit never refuses it.
 	fallback bool
+	// expired is the attempt whose ticket deadline passed that this run of the step retries; nil on a first run.
+	expired *store.StepResult
 }
 
 // kind is how the engine runs one step kind. A leaf runs and returns its result; a group runs its children and returns
@@ -54,6 +56,9 @@ func (r *runner) runStep(ctx context.Context, a at) flow {
 		return flow{kind: flowFail, code: codeStore, message: err.Error()}
 	}
 	saved, ok := r.result(a.path)
+	if retry, again := r.retryExpired(a, saved); ok && again {
+		return r.runLeaf(ctx, retry, r.e.kinds[a.step.Kind])
+	}
 	if ok && saved.Status != store.StepRunning {
 		r.replayChildren(ctx, a, saved)
 		return r.settle(ctx, a, saved)
@@ -97,7 +102,7 @@ func (r *runner) begin(ctx context.Context, a *at, entry kind) (store.StepResult
 	a.started = r.e.options.Clock.Now()
 	a.reads = stepplan.DeclaredReads(a.step)
 	early, proceed := r.prepare(ctx, a, entry)
-	r.emitStarted(*a, 1)
+	r.emitStarted(*a, a.firstTry())
 	return early, proceed
 }
 
@@ -223,9 +228,9 @@ func (r *runner) afterFailure(ctx context.Context, a at, res store.StepResult) f
 		return flow{kind: flowFail, code: codeWorker, message: res.Error}
 	}
 	if s.Otherwise != nil {
-		return flow{kind: flowStop, stoppedBy: ref(a), message: res.Error}
+		return r.stopFailed(a, res)
 	}
-	return flow{kind: flowFail, message: res.Error}
+	return flow{kind: flowFail, code: slowtool.RunCode(res), message: res.Error}
 }
 
 // gateFailure ends the run when a gate could not be evaluated, wherever it sits (D-01M6JTY1Y34QJX3YMGMC2P7176). That is
@@ -258,7 +263,7 @@ type attemptFunc func(ctx context.Context, attempt int) (store.StepResult, error
 
 func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.StepResult {
 	tries := stepplan.Tries(a.step)
-	for n := 1; ; n++ {
+	for n := a.firstTry(); ; n++ {
 		res, err := r.tryOnce(ctx, a, func(ctx context.Context) (store.StepResult, error) { return attempt(ctx, n) })
 		if err == nil {
 			res.Attempt = n

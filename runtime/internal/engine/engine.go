@@ -189,7 +189,7 @@ type Engine struct {
 	listeners map[*listener]struct{}
 	kinds     map[string]kind
 	schemas   sync.Map
-	swept     bool
+	sweeps    slowtool.Sweeps
 }
 
 // New returns an engine with the narrower default for every option left empty.

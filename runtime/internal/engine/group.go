@@ -12,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -348,4 +349,47 @@ func (r *runner) handOver(a at, action *plan.FailureAction) {
 		}
 		r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.recordCards(shown, sent) })
 	}
+}
+
+// retryExpired tells whether a slow step that failed as its ticket deadline passed has tries left, and gives it set to
+// run its next attempt, which mints a new ticket with a fresh deadline (D-01M7QMHPZGG0RRYBM7ZX4PZ9MH).
+func (r *runner) retryExpired(a at, saved store.StepResult) (at, bool) {
+	if !slowtool.Retries(a.step, saved, stepplan.Tries(a.step)) {
+		return a, false
+	}
+	next := a
+	next.expired = &saved
+	return next, true
+}
+
+// firstTry is the attempt a run of a step starts at: the one after the expired attempt it retries, else the first.
+func (a at) firstTry() int {
+	if a.expired == nil {
+		return 1
+	}
+	return a.expired.Attempt + 1
+}
+
+// operationOf gives the operation id a write goes under: a slow write retried after its ticket deadline is always sent
+// again under its first attempt's id, so the provider sees the same idempotency key (D-01M7QNBW9XK6R6CKEE9BFNMWA6).
+func (r *runner) operationOf(a at) string {
+	if a.expired != nil && a.expired.Operation != "" {
+		return a.expired.Operation
+	}
+	return r.operationFor(a.path)
+}
+
+// settledAgain tells whether an error only says the operation already has its answer, as a slow write retried after
+// its ticket deadline expects: its first attempt settled the operation when the job started.
+func (w *writer) settledAgain(err error) bool {
+	return w.a.expired != nil && errors.Is(err, store.ErrSettled)
+}
+
+// stopFailed stops the run for a failed step whose line says what to do otherwise. A step whose ticket deadline passed
+// and whose line hands over tells the team first; other failing steps keep their hand-over behaviour.
+func (r *runner) stopFailed(a at, res store.StepResult) flow {
+	if action := a.step.Otherwise; res.Expired && action.Action == plan.ActionHandOver && action.To != "" {
+		r.handOver(a, action)
+	}
+	return flow{kind: flowStop, stoppedBy: ref(a), message: res.Error}
 }

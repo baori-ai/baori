@@ -89,3 +89,47 @@ func TestPassedHoldsOnlyForASetDeadlineThatHasCome(t *testing.T) {
 		t.Error("Passed is wrong")
 	}
 }
+
+func TestTheFirstSweepIsFirstOnceUntilASweepAsksAgain(t *testing.T) {
+	sweeps := &slowtool.Sweeps{}
+	if !sweeps.First() || sweeps.First() {
+		t.Fatal("only the first sweep is first")
+	}
+	sweeps.Again()
+	if !sweeps.First() {
+		t.Fatal("a sweep asked again is first")
+	}
+}
+
+func TestAC18AC28TheSweepTakesARunPastItsDeadlineOrWithNoneOnItsFirstSweepButNotOneAtItsBudget(t *testing.T) {
+	now := parkedAt()
+	cases := []struct {
+		name  string
+		run   store.Run
+		first bool
+		want  bool
+	}{
+		{"past its deadline", store.Run{Deadline: now}, false, true},
+		{"before its deadline", store.Run{Deadline: now.Add(time.Second)}, false, false},
+		{"no deadline on the first sweep", store.Run{}, true, true},
+		{"no deadline on a later sweep", store.Run{}, false, false},
+		{"parked at its budget", store.Run{Deadline: now, Reason: store.ReasonBudget}, true, false},
+	}
+	for _, each := range cases {
+		if got := slowtool.DueRun(each.run, now, each.first); got != each.want {
+			t.Errorf("%s: got %v", each.name, got)
+		}
+	}
+}
+
+func TestAC15OnlyAnExpiredSlowStepWithTriesLeftIsRetriedAndOnlyItGivesTheRunCode(t *testing.T) {
+	slow := &plan.Step{Slow: true}
+	expired := store.StepResult{Status: events.StatusFailed, Attempt: 1, Expired: true}
+	quick := &plan.Step{}
+	if !slowtool.Retries(slow, expired, 2) || slowtool.Retries(slow, expired, 1) || slowtool.Retries(quick, expired, 2) {
+		t.Fatal("only a slow step that expired with tries left is retried")
+	}
+	if slowtool.RunCode(expired) != slowtool.CodeExpired || slowtool.RunCode(store.StepResult{}) != "" {
+		t.Fatal("only an expired step gives the run code ticket_expired")
+	}
+}
