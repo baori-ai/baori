@@ -275,6 +275,9 @@ func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Serve
 	if s.env == nil {
 		s.env = osEnv
 	}
+	if err := checkWakesStore(*s); err != nil {
+		return kept{}, nil, nil, err
+	}
 	armer, err := wakesOf(*s)
 	if err != nil {
 		return kept{}, nil, nil, err
