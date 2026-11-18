@@ -135,3 +135,24 @@ export class BigWrite extends Tool {
     return { blob: 'x'.repeat(17 * 1024 * 1024) }
   }
 }
+
+export class StartsCheck extends Tool {
+  override readonly slow = true
+  override readonly input = z.strictObject({})
+  override readonly output = total
+
+  override run(_: unknown, { ticket }: Attempt): unknown {
+    if (ticket === undefined || !(ticket.deadline instanceof Date)) return { total: -1 }
+    return ticket.url.includes('/tickets/') ? undefined : { total: -2 }
+  }
+}
+
+export class ChecksAtOnce extends Tool {
+  override readonly slow = true
+  override readonly input = z.strictObject({})
+  override readonly output = total
+
+  override run(): unknown {
+    return { total: 7 }
+  }
+}

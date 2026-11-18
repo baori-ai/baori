@@ -1,5 +1,5 @@
 import { notAStep } from '../../errors/declarations.js'
-import { subAgentFallback } from '../../errors/flow.js'
+import { subAgentFallback, withinNotSlow } from '../../errors/flow.js'
 import { lowerFirst } from '../../names.js'
 import { Agent } from '../../steps/Agent.js'
 import { AiStep } from '../../steps/AiStep.js'
@@ -19,6 +19,7 @@ import { resolveTool } from './tool.js'
 
 function resolveInstance(request: Request, instance: unknown, inherited?: Wiring): Resolved {
   if (instance instanceof Tool) return resolveTool(request, instance, inherited)
+  if (request.line.node.within !== undefined) throw withinNotSlow(request.line.where)
   if (instance instanceof AiStep) return resolveAi(request, instance, inherited)
   if (instance instanceof CodeStep) return resolveCode(request, instance, inherited)
   if (instance instanceof Agent && inherited === undefined)
