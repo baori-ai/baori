@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -34,7 +35,7 @@ func slowLine(access, handling string) string {
 func lose(b *bench, e *engine.Engine, ticket *wire.Ticket) wire.Ticket {
 	b.t.Helper()
 	lost := *ticket
-	pass(time.Until(lost.Deadline) + time.Second)
+	pastGrace(lost.Deadline)
 	expireNow(b.t, e)
 	return lost
 }
@@ -207,7 +208,7 @@ func TestAC17AC29ASlowWriteRetriedAfterItsDeadlineGoesUnderTheSameOperationIDAnd
 			t.Fatal(err)
 		}
 		e.Wait()
-		pass(2*time.Hour + time.Second)
+		pass(2*time.Hour + slowtool.Grace + time.Second)
 		expireNow(t, e)
 		if len(provider.keys) != 2 || provider.keys[0] == "" || provider.keys[0] != provider.keys[1] {
 			t.Fatalf("the provider saw the keys %v, want one key twice", provider.keys)

@@ -16,6 +16,11 @@ import (
 // CodeExpired starts the error of a slow step whose ticket deadline passed with no answer kept.
 const CodeExpired = "ticket_expired"
 
+// Grace is how long after a ticket deadline the sweep waits before it fails the step. The ticket refuses an answer
+// from its deadline on, but an answer it accepted just before may still be on its way to the store: the sweep leaves
+// it that long to be kept, so an answer told 200 is never lost to the deadline.
+const Grace = 10 * time.Second
+
 const (
 	eventPrefix   = "ticket:"
 	defaultWithin = "1h"
@@ -47,18 +52,18 @@ func Earliest(saved []store.StepResult) time.Time {
 	return earliest
 }
 
-// Passed tells whether a waiting run's earliest ticket deadline is set and has passed.
+// Passed tells whether a waiting run's earliest ticket deadline is set and has passed by the grace.
 func Passed(run store.Run, now time.Time) bool {
-	return !run.Deadline.IsZero() && !now.Before(run.Deadline)
+	return !run.Deadline.IsZero() && !now.Before(run.Deadline.Add(Grace))
 }
 
-// Due lists the steps that wait on a ticket whose deadline has passed and of whose attempt no answer is kept: a kept
-// answer wins over the deadline, as the first answer always does.
+// Due lists the steps that wait on a ticket whose deadline has passed by the grace and of whose attempt no answer is
+// kept: a kept answer wins over the deadline, as the first answer always does.
 func Due(saved []store.StepResult, answers []store.TicketAnswer, now time.Time) []store.StepResult {
 	due := []store.StepResult{}
 	for _, res := range saved {
 		deadline, ok := DeadlineOf(res)
-		if !ok || now.Before(deadline) {
+		if !ok || now.Before(deadline.Add(Grace)) {
 			continue
 		}
 		attempt := attemptOf(res)
@@ -117,12 +122,12 @@ func ExpiredBy(res store.StepResult) string {
 	return res.Error[at+len(expiredBy):]
 }
 
-// TicketWakes gives a one-time sweep wake at the deadline of each step of a run that waits on a ticket.
+// TicketWakes gives a one-time sweep wake, the grace after its deadline, for each step of a run that waits on a ticket.
 func TicketWakes(runID string, saved []store.StepResult) []wakes.Wake {
 	found := []wakes.Wake{}
 	for _, res := range saved {
 		if deadline, ok := DeadlineOf(res); ok {
-			found = append(found, wakes.ForTicket(runID, res.Path, attemptOf(res), deadline))
+			found = append(found, wakes.ForTicket(runID, res.Path, attemptOf(res), deadline.Add(Grace)))
 		}
 	}
 	return found

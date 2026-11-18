@@ -34,8 +34,8 @@ func TestAC12TheEarliestOfTwoTicketsIsTheRunDeadlineAndOnlyItIsDue(t *testing.T)
 	if got := slowtool.Earliest([]store.StepResult{approval}); !got.IsZero() {
 		t.Errorf("a run waiting on no ticket got the deadline %v", got)
 	}
-	if due := slowtool.Due(saved, nil, parkedAt().Add(time.Hour-time.Second)); len(due) != 0 {
-		t.Errorf("before the deadline %+v is due", due)
+	if due := slowtool.Due(saved, nil, parkedAt().Add(time.Hour+slowtool.Grace-time.Second)); len(due) != 0 {
+		t.Errorf("inside the grace %+v is due", due)
 	}
 	due := slowtool.Due(saved, nil, parkedAt().Add(3*time.Hour))
 	if len(due) != 1 || due[0].Path != verifyPath {
@@ -81,7 +81,8 @@ func TestAC10EachTicketWaitGivesAOneTimeSweepWakeAtItsDeadline(t *testing.T) {
 		{Path: "odd", Status: events.StatusWaiting, Awaiting: "ticket:odd#1", Output: map[string]any{"deadline": 1}},
 	}
 	found := slowtool.TicketWakes("run_1", saved)
-	if len(found) != 1 || !found[0].At.Equal(parkedAt()) || !strings.HasPrefix(found[0].Name, "deadline-") {
+	if len(found) != 1 || !found[0].At.Equal(parkedAt().Add(slowtool.Grace)) ||
+		!strings.HasPrefix(found[0].Name, "deadline-") {
 		t.Errorf("got %+v", found)
 	}
 	if _, ok := slowtool.DeadlineOf(saved[2]); ok {
@@ -89,9 +90,10 @@ func TestAC10EachTicketWaitGivesAOneTimeSweepWakeAtItsDeadline(t *testing.T) {
 	}
 }
 
-func TestPassedHoldsOnlyForASetDeadlineThatHasCome(t *testing.T) {
-	if slowtool.Passed(store.Run{}, parkedAt()) || slowtool.Passed(store.Run{Deadline: parkedAt()}, parkedAt().Add(-1)) ||
-		!slowtool.Passed(store.Run{Deadline: parkedAt()}, parkedAt()) {
+func TestPassedHoldsOnlyForASetDeadlinePassedByTheGrace(t *testing.T) {
+	graced := parkedAt().Add(slowtool.Grace)
+	if slowtool.Passed(store.Run{}, graced) || slowtool.Passed(store.Run{Deadline: parkedAt()}, graced.Add(-1)) ||
+		!slowtool.Passed(store.Run{Deadline: parkedAt()}, graced) {
 		t.Error("Passed is wrong")
 	}
 }
@@ -115,8 +117,8 @@ func TestAC18AC28TheSweepTakesARunPastItsDeadlineOrWithNoneOnItsFirstSweepButNot
 		first bool
 		want  bool
 	}{
-		{"past its deadline", store.Run{Deadline: now}, false, true},
-		{"before its deadline", store.Run{Deadline: now.Add(time.Second)}, false, false},
+		{"past its deadline by the grace", store.Run{Deadline: now.Add(-slowtool.Grace)}, false, true},
+		{"inside the grace", store.Run{Deadline: now}, false, false},
 		{"no deadline on the first sweep", store.Run{}, true, true},
 		{"no deadline on a later sweep", store.Run{}, false, false},
 		{"parked at its budget", store.Run{Deadline: now, Reason: store.ReasonBudget}, true, false},

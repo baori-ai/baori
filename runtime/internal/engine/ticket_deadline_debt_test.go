@@ -24,7 +24,7 @@ func TestTD01M7QCASWN89DSES1BGXBVFCCGAC11APassedTicketDeadlineFailsTheStepAndThe
 		ticket := parks(b)
 		runID, _ := e.Start(engine.StartRequest{Plan: planOf(t, slowStep("read"))})
 		e.Wait()
-		pass(time.Until(ticket.Deadline) + time.Second)
+		pastGrace(ticket.Deadline)
 		if err := e.ExpireDue(); err != nil {
 			t.Fatalf("sweeping: %v", err)
 		}
