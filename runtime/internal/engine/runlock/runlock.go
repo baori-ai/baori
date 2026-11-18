@@ -4,6 +4,7 @@ package runlock
 
 import (
 	"context"
+	"maps"
 	"sync"
 )
 
@@ -15,11 +16,22 @@ type Set struct {
 	spawn   func(func())
 	leases  *Leases
 	held    map[string]*holding
+	ops     map[string]string
+	ctx     context.Context
 }
 
 // New returns a set that runs work it puts off on goroutines spawn starts.
 func New(spawn func(func())) *Set {
-	return &Set{locks: map[string]*sync.Mutex{}, driving: map[string]bool{}, spawn: spawn, held: map[string]*holding{}}
+	return &Set{
+		locks: map[string]*sync.Mutex{}, driving: map[string]bool{}, spawn: spawn, held: map[string]*holding{},
+		ops: map[string]string{}, ctx: context.Background(),
+	}
+}
+
+// Within ties every lease the set waits for or renews to a context, so shutting the engine down never waits on one.
+func (s *Set) Within(ctx context.Context) *Set {
+	s.ctx = ctx
+	return s
 }
 
 // Of gives the lock of a run.
@@ -37,18 +49,26 @@ func (s *Set) Of(runID string) *sync.Mutex {
 // Lock takes a run's lock and, with leases, the run's store lease, waiting while another guard process holds it live.
 // It gives what lets both go.
 func (s *Set) Lock(runID string) func() {
+	_, unlock := s.Hold(s.ctx, runID)
+	return unlock
+}
+
+// Hold takes a run's lock and lease as Lock does, and gives a context of the given one that is cancelled once the
+// lease is lost, so a drive under it stops before it dispatches another step.
+func (s *Set) Hold(ctx context.Context, runID string) (context.Context, func()) {
 	lock := s.Of(runID)
 	lock.Lock()
 	if s.leases == nil {
-		return lock.Unlock
+		return ctx, lock.Unlock
 	}
-	h := s.leases.hold(context.Background(), runID)
+	h := s.leases.hold(ctx, runID)
 	s.mu.Lock()
 	s.held[runID] = h
 	s.mu.Unlock()
-	return func() {
+	return h.ctx, func() {
 		s.mu.Lock()
 		delete(s.held, runID)
+		maps.DeleteFunc(s.ops, func(_, of string) bool { return of == runID })
 		s.mu.Unlock()
 		h.release()
 		lock.Unlock()

@@ -107,7 +107,8 @@ func (e *Engine) load(runID string) (*runner, error) {
 }
 
 func (e *Engine) drive(ctx context.Context, runID string) {
-	defer e.lockRun(runID)()
+	ctx, unlock := e.runs.Hold(ctx, runID)
+	defer unlock()
 	defer e.runs.Drive(runID)()
 	r, err := e.load(runID)
 	if err != nil {
@@ -145,6 +146,9 @@ func (r *runner) newScope(input any, untrusted []string) *scope.Scope {
 
 func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow {
 	for i := range steps {
+		if err := ctx.Err(); err != nil {
+			return failureFlow(err)
+		}
 		s := &steps[i]
 		outcome := r.runStep(ctx, at{step: s, path: plan.Join(f.prefix, s.ID), key: s.ID, frame: f})
 		if outcome.kind != flowNext {

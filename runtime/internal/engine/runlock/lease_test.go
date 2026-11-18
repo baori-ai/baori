@@ -1,6 +1,7 @@
 package runlock_test
 
 import (
+	"context"
 	"errors"
 	"sync"
 	"testing"
@@ -61,13 +62,25 @@ func refusedWrites(t *testing.T, guarded store.Store) {
 		guarded.SaveStep(leasedRun, "b", store.StepResult{}), guarded.UpdateRun(store.Run{ID: leasedRun}),
 	}
 	_, appended := guarded.AppendEvent(leasedRun, store.Event{})
-	for _, err := range append(writes, appended) {
+	writes = append(writes, appended, guarded.CreateOperation(store.Operation{ID: "op_2", RunID: leasedRun}),
+		guarded.UpdateOperation("op_1", store.Outcome{Status: store.OpDone}))
+	for _, err := range writes {
 		if !errors.Is(err, runlock.ErrLost) {
 			t.Errorf("a write after the lease was lost gave %v", err)
 		}
 	}
 	if err := guarded.UpdateRun(store.Run{ID: "run_other"}); errors.Is(err, runlock.ErrLost) {
 		t.Error("another run was refused")
+	}
+	if err := guarded.UpdateOperation("op_other", store.Outcome{Status: store.OpDone}); errors.Is(err, runlock.ErrLost) {
+		t.Error("an operation of no lost run was refused")
+	}
+}
+
+func recordsAnOperation(t *testing.T, guarded store.Store) {
+	t.Helper()
+	if err := guarded.CreateOperation(store.Operation{ID: "op_1", RunID: leasedRun, Status: store.OpPending}); err != nil {
+		t.Fatalf("a held run could not record an operation: %v", err)
 	}
 }
 
@@ -87,9 +100,10 @@ func TestAC119ALapsedLeaseOfADeadGuardIsTakenOverAndTheOldHolderStopsWriting(t *
 		}
 		guarded := alive.Guard(held)
 		_ = held.CreateRun(store.Run{ID: leasedRun, Status: store.RunRunning})
-		if err := guarded.SaveStep(leasedRun, "a", store.StepResult{Status: "done"}); err != nil {
+		if err := guarded.SaveStep(leasedRun, "a", store.StepResult{Status: store.OpDone}); err != nil {
 			t.Fatalf("a held run could not save: %v", err)
 		}
+		recordsAnOperation(t, guarded)
 		thief := store.Lease{Scope: store.LeaseRun, Key: leasedRun, Holder: "c", Until: time.Now().Add(10 * runlock.Term)}
 		if _, taken, _ := held.TakeLease(thief, time.Now().Add(2*runlock.Term)); !taken {
 			t.Fatal("the lease was not taken by another guard")
@@ -103,6 +117,62 @@ func TestAC119ALapsedLeaseOfADeadGuardIsTakenOverAndTheOldHolderStopsWriting(t *
 		release()
 		if same := runlock.New(nil).Guard(held); same != store.Store(held) {
 			t.Error("a set without leases guarded the store")
+		}
+	})
+}
+
+type brokenRenewal struct {
+	*memory.Store
+	takes int
+}
+
+func (b *brokenRenewal) TakeLease(lease store.Lease, now time.Time) (store.Lease, bool, error) {
+	b.takes++
+	if b.takes > 1 {
+		return store.Lease{}, false, errors.New("the store is gone")
+	}
+	return b.Store.TakeLease(lease, now)
+}
+
+func (b *brokenRenewal) Unresolved(string) ([]store.Operation, error) {
+	return nil, errors.New("the store is gone")
+}
+
+func TestAC119ARenewalThatCannotReachTheStoreLosesTheLeaseAndEndsTheDrive(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		held := &brokenRenewal{Store: memory.New()}
+		set := runlock.New(nil).Leased(&runlock.Leases{Store: held, Holder: "a", Clock: scheduler.SystemClock{}})
+		ctx, release := set.Hold(t.Context(), leasedRun)
+		<-ctx.Done()
+		if !set.Lost(leasedRun) {
+			t.Error("a renewal that failed did not lose the lease")
+		}
+		if err := set.Guard(held).UpdateOperation("op_1", store.Outcome{}); !errors.Is(err, runlock.ErrLost) {
+			t.Errorf("an operation settle with the store gone gave %v", err)
+		}
+		release()
+	})
+}
+
+func TestAC119AnEndedContextGivesAHoldingAlreadyLost(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		held := memory.New()
+		now := time.Now()
+		other := store.Lease{Scope: store.LeaseRun, Key: leasedRun, Holder: "b", Until: now.Add(time.Hour)}
+		if _, taken, _ := held.TakeLease(other, now); !taken {
+			t.Fatal("the other lease was not taken")
+		}
+		ended, cancel := context.WithCancel(t.Context())
+		leases := &runlock.Leases{Store: held, Holder: "a", Clock: scheduler.SystemClock{}}
+		set := runlock.New(nil).Within(ended).Leased(leases)
+		cancel()
+		release := set.Lock(leasedRun)
+		if !set.Lost(leasedRun) {
+			t.Error("a lock taken after shutdown was not lost")
+		}
+		release()
+		if holderOf(t, held) != "b" {
+			t.Error("the other guard's lease was let go")
 		}
 	})
 }
