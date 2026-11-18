@@ -48,9 +48,6 @@ func wakesOf(s serving) (wakes.Scheduler, error) {
 		return s.wakes, nil
 	}
 	env := s.env
-	if env == nil {
-		env = osEnv
-	}
 	missing := []string{}
 	for _, key := range []string{keyRegion, eventbridge.KeyAccess, eventbridge.KeySecret, keyGroup, keyTarget, keyRole} {
 		if env(key) == "" {
@@ -69,11 +66,7 @@ func wakesOf(s serving) (wakes.Scheduler, error) {
 	if err != nil {
 		return nil, fmt.Errorf("guard: %w", err)
 	}
-	logger := s.logger
-	if logger == nil {
-		logger = slog.New(slog.DiscardHandler)
-	}
-	logger.Info("the guard arms its wakes in EventBridge Scheduler", slog.String("endpoint", settings.EndpointOf()),
+	s.logger.Info("the guard arms its wakes in EventBridge Scheduler", slog.String("endpoint", settings.EndpointOf()),
 		slog.String("group", settings.Group))
 	return driver, nil
 }
@@ -134,9 +127,6 @@ func runWake(ctx context.Context, args []string, in io.Reader, logger *slog.Logg
 // handleWake wires the guard and handles one wake, as guard wake does.
 func handleWake(ctx context.Context, s serving, wake wakes.Wake) (string, error) {
 	s.waking = true
-	if s.clock == nil {
-		s.clock = guardClock()
-	}
 	opened, e, api, err := start(ctx, &s)
 	if err != nil {
 		return wakes.OutcomeFailed, err
