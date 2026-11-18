@@ -85,10 +85,13 @@ func TestAC4AnInvalidPoolSettingStopsTheGuardNamingTheSetting(t *testing.T) {
 // postgresEnv gives the store connection's url and a memory key, or nothing for the key when none is given.
 func postgresEnv(address, key string) func(string) string {
 	return func(name string) string {
-		if name == memoryrules.KeyEnv {
+		switch name {
+		case memoryrules.KeyEnv:
 			return key
+		case "DB_URL":
+			return address
 		}
-		return address
+		return ""
 	}
 }
 
