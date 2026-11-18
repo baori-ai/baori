@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/controls.json",
+  "title": "Baori controls",
+  "description": "What GET /api/controls answers: the control in force on a guard store, the B7 table of what each control does, and for the operator the newest records of controls. The table is defined here once, as data, and the guard, the Console and later Egret read it, so a control means the same thing everywhere.",
+  "type": "object",
+  "required": ["state", "table"],
+  "additionalProperties": false,
+  "properties": {
+    "state": {
+      "$ref": "#/$defs/controlState"
+    },
+    "table": {
+      "$ref": "#/$defs/controlTable"
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/controlRecord"
+      },
+      "description": "The newest records, newest first; only the operator gets them."
+    },
+    "queued": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many runs are queued for later; only the operator gets it."
+    },
+    "heldRuns": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/controlRun"
+      },
+      "description": "The oldest held runs, for the release screen; only the operator gets them."
+    }
+  },
+  "$defs": {
+    "control": {
+      "type": "string",
+      "enum": ["none", "pause", "stop", "emergencyStop"],
+      "description": "The control in force, none when there is none."
+    },
+    "controlAction": {
+      "type": "string",
+      "enum": [
+        "pause",
+        "unpause",
+        "stop",
+        "undoStop",
+        "emergencyStop",
+        "undoEmergencyStop",
+        "release",
+        "cancel"
+      ],
+      "description": "What a person did: a control, its undo, or a release or cancel of held runs. The names match the driver methods."
+    },
+    "runStatus": {
+      "type": "string",
+      "enum": [
+        "running",
+        "waiting",
+        "parked",
+        "queued",
+        "held",
+        "completed",
+        "stopped",
+        "failed",
+        "skipped"
+      ],
+      "description": "The statuses a run moves through. queued is a new run that came under Pause; held is a run Emergency stop holds."
+    },
+    "controlState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "revision"],
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/control"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Counts every change, so a move from a stale read is refused."
+        },
+        "who": {
+          "type": "string",
+          "description": "Who applied it; only the operator sees it."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "The reason given, plain text."
+        }
+      }
+    },
+    "controlRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "action", "outcome", "who", "at", "before"],
+      "properties": {
+        "seq": {
+          "type": "integer"
+        },
+        "action": {
+          "$ref": "#/$defs/controlAction"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["applied", "refused"]
+        },
+        "who": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "before": {
+          "$ref": "#/$defs/control"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "why": {
+          "type": "string",
+          "description": "The sentence a refused attempt was given."
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many runs a release or cancel acted on."
+        }
+      }
+    },
+    "controlTable": {
+      "type": "object",
+      "description": "The B7 table, word for word: each control and what it does to new runs, running work, parked runs, schedules and tickets that arrive.",
+      "additionalProperties": false,
+      "required": ["columns", "rows"],
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": ["newRuns", "runningWork", "parkedRuns", "schedules", "ticketsThatArrive"]
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["action", "name", "undo", "undoName", "cells"],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["pause", "stop", "emergencyStop"]
+              },
+              "name": {
+                "type": "string"
+              },
+              "undo": {
+                "type": "string",
+                "enum": ["unpause", "undoStop", "undoEmergencyStop"]
+              },
+              "undoName": {
+                "type": "string"
+              },
+              "cells": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "newRuns",
+                  "runningWork",
+                  "parkedRuns",
+                  "schedules",
+                  "ticketsThatArrive"
+                ],
+                "properties": {
+                  "newRuns": {
+                    "type": "string"
+                  },
+                  "runningWork": {
+                    "type": "string"
+                  },
+                  "parkedRuns": {
+                    "type": "string"
+                  },
+                  "schedules": {
+                    "type": "string"
+                  },
+                  "ticketsThatArrive": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "const": {
+        "columns": [
+          {
+            "id": "newRuns",
+            "name": "New runs"
+          },
+          {
+            "id": "runningWork",
+            "name": "Running work"
+          },
+          {
+            "id": "parkedRuns",
+            "name": "Parked runs"
+          },
+          {
+            "id": "schedules",
+            "name": "Schedules"
+          },
+          {
+            "id": "ticketsThatArrive",
+            "name": "Tickets that arrive"
+          }
+        ],
+        "rows": [
+          {
+            "action": "pause",
+            "name": "Pause",
+            "undo": "unpause",
+            "undoName": "Unpause",
+            "cells": {
+              "newRuns": "Queued for later",
+              "runningWork": "Finishes",
+              "parkedRuns": "Keep waiting",
+              "schedules": "Skipped, shown as skipped",
+              "ticketsThatArrive": "Accepted; resumes after unpause"
+            }
+          },
+          {
+            "action": "stop",
+            "name": "Stop",
+            "undo": "undoStop",
+            "undoName": "Undo stop",
+            "cells": {
+              "newRuns": "Refused",
+              "runningWork": "Stops at the next checkpoint",
+              "parkedRuns": "Cancelled, with a reason",
+              "schedules": "Off",
+              "ticketsThatArrive": "Refused"
+            }
+          },
+          {
+            "action": "emergencyStop",
+            "name": "Emergency stop",
+            "undo": "undoEmergencyStop",
+            "undoName": "Undo emergency stop",
+            "cells": {
+              "newRuns": "Refused at once",
+              "runningWork": "Stops at the next checkpoint",
+              "parkedRuns": "Held, not cancelled",
+              "schedules": "Off",
+              "ticketsThatArrive": "Held"
+            }
+          }
+        ]
+      }
+    },
+    "controlRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "agent", "status"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/runStatus"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}
