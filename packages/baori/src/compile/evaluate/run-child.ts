@@ -37,13 +37,39 @@ function parsedOnce(stdout: string): unknown {
   }
 }
 
-function answerOf(stdout: string, subject: string): unknown {
-  const answer = parsedOnce(stdout)
-  const keys = isObject(answer) ? Object.keys(answer) : []
-  if (!isObject(answer) || keys.length !== 1) {
+/** What the child built: the plan, and the notices the build prints for it. */
+export interface ChildAnswer {
+  readonly plan: unknown
+  readonly notices: readonly string[]
+}
+
+const NOTICES = 50
+const NOTICE_LENGTH = 400
+
+/** The notices beside a plan: a list of lines, each capped, and only so many. */
+function noticesOf(value: unknown): readonly string[] | undefined {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || !value.every((line) => typeof line === 'string')) return undefined
+  return value.slice(0, NOTICES).map((line: string) => line.slice(0, NOTICE_LENGTH))
+}
+
+/** The child's one answer with its notices, or undefined when it holds more or other than that. */
+function shapeOf(answer: unknown): [Record<string, unknown>, readonly string[]] | undefined {
+  if (!isObject(answer)) return undefined
+  const notices = noticesOf(answer.notices)
+  const size = 'notices' in answer ? 2 : 1
+  return notices === undefined || Object.keys(answer).length !== size
+    ? undefined
+    : [answer, notices]
+}
+
+function answerOf(stdout: string, subject: string): ChildAnswer {
+  const shaped = shapeOf(parsedOnce(stdout))
+  if (shaped === undefined) {
     throw evaluatorStopped(subject, 'it did not answer one plan or one problem')
   }
-  if ('plan' in answer && isObject(answer.plan)) return answer.plan
+  const [answer, notices] = shaped
+  if ('plan' in answer && isObject(answer.plan)) return { plan: answer.plan, notices }
   const problem = answer.problem
   if (!isObject(problem) || typeof problem.message !== 'string') {
     throw evaluatorStopped(subject, 'it did not answer one plan or one problem')
@@ -57,7 +83,7 @@ function answerOf(stdout: string, subject: string): unknown {
  * keeps its code only when the child could honestly give it, and its message is cleaned and capped;
  * the caller checks a plan again against the declarations it holds itself.
  */
-export async function buildInChild(target: ChildTarget): Promise<unknown> {
+export async function buildInChild(target: ChildTarget): Promise<ChildAnswer> {
   const subject = `${target.agent} in ${relative(target.root, target.file)}`
   let stdout: string
   try {
