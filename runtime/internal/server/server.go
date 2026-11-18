@@ -87,6 +87,12 @@ type Server struct {
 	options Options
 	pair    swapLock
 	waiter  *entrywait.Waiter
+	tickets http.Handler
+}
+
+// MountTickets serves the answers of slow tool tickets at /tickets/, public and rate limited per caller address.
+func (s *Server) MountTickets(answers http.Handler) {
+	s.tickets = answers
 }
 
 // New returns a server.
