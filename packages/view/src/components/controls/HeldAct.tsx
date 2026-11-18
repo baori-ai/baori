@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import type { HeldMove } from '../../data/controls-api.js'
 
 /** What every button of the release screen shares: whether a move is under way, and what acts. */
-export interface HeldActs {
+interface HeldActs {
   readonly busy: boolean
   readonly onAct: (move: HeldMove, runs: readonly string[]) => void
 }
