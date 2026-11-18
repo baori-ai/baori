@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -40,20 +42,38 @@ type guardProcess struct {
 
 func (g guardProcess) serve() *exec.Cmd {
 	g.t.Helper()
-	cmd := exec.CommandContext(context.Background(), g.binary, "serve", "--addr", g.addr, "--worker", g.worker,
-		"--console", "http://"+g.addr)
+	args := []string{"serve", "--addr", g.addr, "--worker", g.worker, "--console", "http://" + g.addr}
+	cmd := exec.CommandContext(context.Background(), g.binary, args...) //nolint:gosec // the guard this test built
 	cmd.Env = append(os.Environ(), "BAORI_STORE_POSTGRES_URL=")
+	logged, err := cmd.StderrPipe()
+	if err != nil {
+		g.t.Fatal(err)
+	}
 	if err := cmd.Start(); err != nil {
 		g.t.Fatal(err)
 	}
-	for range 200 {
-		if code, _ := g.call(http.MethodGet, "/api/agents", ""); code == http.StatusOK {
+	lines := bufio.NewScanner(logged)
+	for lines.Scan() {
+		if strings.Contains(lines.Text(), "the guard is serving") {
+			go func() { _, _ = io.Copy(io.Discard, logged) }()
 			return cmd
 		}
-		time.Sleep(25 * time.Millisecond)
 	}
-	g.t.Fatal("the guard process never answered")
+	g.t.Fatal("the guard process never served")
 	return nil
+}
+
+// eventually asks again on a ticker until it holds, as a guard in another process is not in this test's bubble.
+func eventually(holds func() bool) bool {
+	tick := time.NewTicker(25 * time.Millisecond)
+	defer tick.Stop()
+	for range 400 {
+		if holds() {
+			return true
+		}
+		<-tick.C
+	}
+	return false
 }
 
 func (g guardProcess) call(method, path, body string) (int, []byte) {
@@ -72,19 +92,23 @@ func (g guardProcess) call(method, path, body string) (int, []byte) {
 
 func (g guardProcess) runOnceAt(runID, status string) store.StepResult {
 	g.t.Helper()
-	for range 200 {
+	var step store.StepResult
+	at := eventually(func() bool {
 		_, data := g.call(http.MethodGet, "/api/runs/"+runID, "")
 		var read struct {
 			Run   store.Run          `json:"run"`
 			Steps []store.StepResult `json:"steps"`
 		}
-		if json.Unmarshal(data, &read) == nil && read.Run.Status == status && len(read.Steps) == 1 {
-			return read.Steps[0]
+		if json.Unmarshal(data, &read) != nil || read.Run.Status != status || len(read.Steps) != 1 {
+			return false
 		}
-		time.Sleep(25 * time.Millisecond)
+		step = read.Steps[0]
+		return true
+	})
+	if !at {
+		g.t.Fatalf("run %s never became %s", runID, status)
 	}
-	g.t.Fatalf("run %s never became %s", runID, status)
-	return store.StepResult{}
+	return step
 }
 
 func freeAddress(t *testing.T) string {
@@ -100,7 +124,8 @@ func freeAddress(t *testing.T) string {
 func slowGuard(t *testing.T, tickets chan<- workerwire.Ticket) guardProcess {
 	t.Helper()
 	binary := filepath.Join(t.TempDir(), "guard")
-	if said, err := exec.CommandContext(context.Background(), "go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
+	build := exec.CommandContext(context.Background(), "go", "build", "-o", binary, ".") //nolint:gosec // a temp path
+	if said, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, said)
 	}
 	inProject(t, "storage/\n")
@@ -108,10 +133,11 @@ func slowGuard(t *testing.T, tickets chan<- workerwire.Ticket) guardProcess {
 	writeFile(t, ".baori/entries.json", routesOf(slowRoute))
 	stub := workertest.New()
 	var once sync.Once
-	stub.On("verify", workertest.Script{Execute: func(_ context.Context, req workerwire.ExecuteRequest) (workerwire.ExecuteResponse, error) {
+	parks := func(_ context.Context, req workerwire.ExecuteRequest) (workerwire.ExecuteResponse, error) {
 		once.Do(func() { tickets <- *req.Ticket })
 		return workerwire.ExecuteResponse{Parked: true}, nil
-	}})
+	}
+	stub.On("verify", workertest.Script{Execute: parks})
 	worker := httptest.NewServer(stub.Handler())
 	t.Cleanup(worker.Close)
 	return guardProcess{t: t, binary: binary, worker: worker.URL, addr: freeAddress(t)}

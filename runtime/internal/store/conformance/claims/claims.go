@@ -17,8 +17,6 @@ type Harness struct {
 	Second func(t *testing.T, s store.Store) store.Store
 }
 
-var start = time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
-
 // Run runs every check of the claims.
 func Run(t *testing.T, h Harness) {
 	t.Helper()
@@ -55,35 +53,36 @@ func take(t suite.T, s store.Store, holder string, until, now time.Time) (store.
 
 func liveLease(t suite.T, h Harness) {
 	one, two := pair(t, h)
-	if _, taken := take(t, one, "a", start.Add(30*time.Second), start); !taken {
+	if _, taken := take(t, one, "a", start().Add(30*time.Second), start()); !taken {
 		t.Fatal("a free lease was not taken")
 	}
-	held, taken := take(t, two, "b", start.Add(40*time.Second), start.Add(10*time.Second))
-	if taken || held.Holder != "a" || !held.Until.Equal(start.Add(30*time.Second)) {
+	held, taken := take(t, two, "b", start().Add(40*time.Second), start().Add(10*time.Second))
+	if taken || held.Holder != "a" || !held.Until.Equal(start().Add(30*time.Second)) {
 		t.Fatalf("a live lease was taken by another holder: %+v %v", held, taken)
 	}
-	if _, renewed := take(t, one, "a", start.Add(50*time.Second), start.Add(20*time.Second)); !renewed {
+	if _, renewed := take(t, one, "a", start().Add(50*time.Second), start().Add(20*time.Second)); !renewed {
 		t.Error("the holder could not renew its own lease")
 	}
-	live, found, err := two.HeldLease(store.LeaseRun, "run_1", start.Add(45*time.Second))
+	live, found, err := two.HeldLease(store.LeaseRun, "run_1", start().Add(45*time.Second))
 	if err != nil || !found || live.Holder != "a" {
 		t.Errorf("the renewed lease is not held: %+v %v %v", live, found, err)
 	}
-	if _, found, _ := two.HeldLease(store.LeaseRun, "other", start); found {
+	if _, found, _ := two.HeldLease(store.LeaseRun, "other", start()); found {
 		t.Error("a lease nobody took is held")
 	}
 }
 
 func lapsedLease(t suite.T, h Harness) {
 	one, two := pair(t, h)
-	take(t, one, "a", start.Add(30*time.Second), start)
-	if _, found, _ := two.HeldLease(store.LeaseRun, "run_1", start.Add(30*time.Second)); found {
+	take(t, one, "a", start().Add(30*time.Second), start())
+	if _, found, _ := two.HeldLease(store.LeaseRun, "run_1", start().Add(30*time.Second)); found {
 		t.Error("a lapsed lease is still held")
 	}
-	if _, taken := take(t, two, "b", start.Add(60*time.Second), start.Add(31*time.Second)); !taken {
+	if _, taken := take(t, two, "b", start().Add(60*time.Second), start().Add(31*time.Second)); !taken {
 		t.Fatal("a lapsed lease was not taken over")
 	}
-	if held, renewed := take(t, one, "a", start.Add(70*time.Second), start.Add(32*time.Second)); renewed || held.Holder != "b" {
+	held, renewed := take(t, one, "a", start().Add(70*time.Second), start().Add(32*time.Second))
+	if renewed || held.Holder != "b" {
 		t.Errorf("the old holder renewed a lease another took over: %+v", held)
 	}
 	if freed, err := one.FreeLease(store.LeaseRun, "run_1", "a"); err != nil || freed {
@@ -92,24 +91,29 @@ func lapsedLease(t suite.T, h Harness) {
 	if freed, err := two.FreeLease(store.LeaseRun, "run_1", "b"); err != nil || !freed {
 		t.Errorf("the holder could not free its lease: %v %v", freed, err)
 	}
-	if _, taken := take(t, one, "a", start.Add(90*time.Second), start.Add(33*time.Second)); !taken {
+	if _, taken := take(t, one, "a", start().Add(90*time.Second), start().Add(33*time.Second)); !taken {
 		t.Error("a freed lease was not free")
 	}
 }
 
 func firstAnswer(t suite.T, h Harness) {
 	one, two := pair(t, h)
-	first := store.TicketAnswer{RunID: "run_1", Path: "verify", Attempt: 1, Payload: map[string]any{"ok": true}, At: start}
+	payload := map[string]any{"ok": true}
+	first := store.TicketAnswer{RunID: "run_1", Path: "verify", Attempt: 1, Payload: payload, At: start()}
 	if kept, saved, err := one.SaveTicketAnswer(first); err != nil || !saved || kept.Path != "verify" {
 		t.Fatalf("the first answer was not saved: %+v %v %v", kept, saved, err)
 	}
 	second := first
 	second.Payload = map[string]any{"ok": false}
-	second.At = start.Add(time.Second)
+	second.At = start().Add(time.Second)
 	kept, saved, err := two.SaveTicketAnswer(second)
-	if first, _ := kept.Payload.(map[string]any); err != nil || saved || first["ok"] != true || !kept.At.Equal(start) {
+	if first, _ := kept.Payload.(map[string]any); err != nil || saved || first["ok"] != true || !kept.At.Equal(start()) {
 		t.Errorf("a second answer replaced the first: %+v %v %v", kept, saved, err)
 	}
+	listedAnswers(t, one, two, first)
+}
+
+func listedAnswers(t suite.T, one, two store.Store, first store.TicketAnswer) {
 	other := first
 	other.Attempt = 2
 	if _, saved, _ := two.SaveTicketAnswer(other); !saved {
@@ -123,3 +127,5 @@ func firstAnswer(t suite.T, h Harness) {
 		t.Errorf("another run has answers: %+v", none)
 	}
 }
+
+func start() time.Time { return time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC) }

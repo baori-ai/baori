@@ -297,10 +297,9 @@ func failureOf(err error, attempt int) store.StepResult {
 	}
 }
 
-var (
-	unwrapOutput = stepplan.Unwrap
-	timeoutOf    = stepplan.Timeout
-)
+func unwrapOutput(s *plan.Step, output any) (any, error) { return stepplan.Unwrap(s, output) }
+
+func timeoutOf(s *plan.Step) time.Duration { return stepplan.Timeout(s) }
 
 // shortenedWait is how long any wait lasts in fakes mode.
 const shortenedWait = 2 * time.Second

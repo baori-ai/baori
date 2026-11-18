@@ -26,7 +26,7 @@ func (h *host) AnswerTicket(_ tickets.Ref, payload any) (bool, error) {
 
 func post(t *testing.T, handler http.Handler, method, path, kind, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	req := httptest.NewRequestWithContext(t.Context(), method, path, strings.NewReader(body))
 	if kind != "" {
 		req.Header.Set("Content-Type", kind)
 	}
@@ -39,9 +39,9 @@ func TestAC117TheTicketRouteAnswersEachRefusalAndNeverLogsTheToken(t *testing.T)
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&logs, nil))
 	h := &host{first: true}
-	clock := now
-	handler := tickets.Handler(h, keys.Ticket, func() time.Time { return clock }, logger)
-	token := tickets.Token(keys.Ticket, ref)
+	clock := now()
+	handler := tickets.Handler(h, keys().Ticket, func() time.Time { return clock }, logger)
+	token := tickets.Token(keys().Ticket, ref())
 	path := tickets.Path + token
 	const json = "application/json"
 	cases := []struct {
@@ -69,6 +69,18 @@ func TestAC117TheTicketRouteAnswersEachRefusalAndNeverLogsTheToken(t *testing.T)
 	if len(h.answers) != 1 {
 		t.Errorf("the host got %d answers, want only the accepted one", len(h.answers))
 	}
+	laterAnswers(t, h, handler, path)
+	clock = ref().Deadline
+	if rec := post(t, handler, http.MethodPost, path, json, `{}`); rec.Code != 410 ||
+		strings.TrimSpace(rec.Body.String()) != `{"error":"ticket_expired"}` {
+		t.Errorf("an expired ticket: %d %s", rec.Code, rec.Body.String())
+	}
+	noTokenLogged(t, logs.String(), token)
+}
+
+func laterAnswers(t *testing.T, h *host, handler http.Handler, path string) {
+	t.Helper()
+	const json = "application/json"
 	h.first = false
 	if rec := post(t, handler, http.MethodPost, path, json, `{"verified":false}`); rec.Code != 200 ||
 		strings.TrimSpace(rec.Body.String()) != `{"status":"already_received"}` {
@@ -91,19 +103,19 @@ func TestAC117TheTicketRouteAnswersEachRefusalAndNeverLogsTheToken(t *testing.T)
 	if rec := post(t, handler, http.MethodPost, path, json, `{}`); rec.Code != 500 {
 		t.Errorf("a failed answer: %d", rec.Code)
 	}
-	clock = ref.Deadline
-	if rec := post(t, handler, http.MethodPost, path, json, `{}`); rec.Code != 410 ||
-		strings.TrimSpace(rec.Body.String()) != `{"error":"ticket_expired"}` {
-		t.Errorf("an expired ticket: %d %s", rec.Code, rec.Body.String())
-	}
+}
+
+func noTokenLogged(t *testing.T, logged, token string) {
+	t.Helper()
 	for _, outcome := range []string{"accepted", "already_received", "schema_refused", "expired"} {
-		if !strings.Contains(logs.String(), `"outcome":"`+outcome+`"`) || !strings.Contains(logs.String(), `"runId":"run_1"`) {
+		if !strings.Contains(logged, `"outcome":"`+outcome+`"`) ||
+			!strings.Contains(logged, `"runId":"run_1"`) {
 			t.Errorf("no log line records the %s outcome with its run", outcome)
 		}
 	}
 	signature := token[strings.Index(token, ".")+1:]
-	if strings.Contains(logs.String(), token) || strings.Contains(logs.String(), signature) ||
-		strings.Contains(logs.String(), "/tickets/") {
+	if strings.Contains(logged, token) || strings.Contains(logged, signature) ||
+		strings.Contains(logged, "/tickets/") {
 		t.Error("a log line holds the token or the address")
 	}
 }

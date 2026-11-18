@@ -15,8 +15,6 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-var start = time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
-
 func rawDB(t *testing.T) *sql.DB {
 	t.Helper()
 	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "claims.db")+"?_txlock=immediate")
@@ -54,25 +52,26 @@ func tableOver(db *sql.DB) *claimtable.Table {
 func TestAC121ALeaseIsTakenOnceRenewedByItsHolderAndTakenOverOnceLapsed(t *testing.T) {
 	ctx := context.Background()
 	table := tableOver(rawDB(t))
-	lease := store.Lease{Scope: store.LeaseRun, Key: "run_1", Holder: "a", Until: start.Add(30 * time.Second)}
-	if _, taken, err := table.TakeLease(ctx, lease, start); !taken || err != nil {
+	lease := store.Lease{Scope: store.LeaseRun, Key: "run_1", Holder: "a", Until: start().Add(30 * time.Second)}
+	if _, taken, err := table.TakeLease(ctx, lease, start()); !taken || err != nil {
 		t.Fatalf("take %v %v", taken, err)
 	}
 	other := lease
-	other.Holder, other.Until = "b", start.Add(time.Minute)
-	if held, taken, _ := table.TakeLease(ctx, other, start.Add(time.Second)); taken || held.Holder != "a" {
+	other.Holder, other.Until = "b", start().Add(time.Minute)
+	if held, taken, _ := table.TakeLease(ctx, other, start().Add(time.Second)); taken || held.Holder != "a" {
 		t.Errorf("a live lease was taken: %+v", held)
 	}
-	if _, found, _ := table.HeldLease(ctx, store.LeaseRun, "run_1", start.Add(30*time.Second)); found {
+	if _, found, _ := table.HeldLease(ctx, store.LeaseRun, "run_1", start().Add(30*time.Second)); found {
 		t.Error("a lapsed lease is held")
 	}
-	if _, taken, _ := table.TakeLease(ctx, other, start.Add(31*time.Second)); !taken {
+	if _, taken, _ := table.TakeLease(ctx, other, start().Add(31*time.Second)); !taken {
 		t.Error("a lapsed lease was not taken over")
 	}
 	if freed, _ := table.FreeLease(ctx, store.LeaseRun, "run_1", "a"); freed {
 		t.Error("a non-holder freed the lease")
 	}
-	if held, found, _ := table.HeldLease(ctx, store.LeaseRun, "run_1", start.Add(31*time.Second)); !found || held.Holder != "b" {
+	held, found, _ := table.HeldLease(ctx, store.LeaseRun, "run_1", start().Add(31*time.Second))
+	if !found || held.Holder != "b" {
 		t.Errorf("held %+v", held)
 	}
 }
@@ -80,7 +79,7 @@ func TestAC121ALeaseIsTakenOnceRenewedByItsHolderAndTakenOverOnceLapsed(t *testi
 func TestAC121AFirstTicketAnswerIsKept(t *testing.T) {
 	ctx := context.Background()
 	table := tableOver(rawDB(t))
-	first := store.TicketAnswer{RunID: "r", Path: "p", Attempt: 1, Payload: map[string]any{"v": 1.0}, At: start}
+	first := store.TicketAnswer{RunID: "r", Path: "p", Attempt: 1, Payload: map[string]any{"v": 1.0}, At: start()}
 	if _, saved, err := table.SaveTicketAnswer(ctx, first); !saved || err != nil {
 		t.Fatalf("save %v %v", saved, err)
 	}
@@ -111,18 +110,25 @@ func TestClaimTableFailuresAreErrors(t *testing.T) {
 	if _, err := table.TicketAnswers(ctx, "odd"); err == nil {
 		t.Error("an answer that does not scan was read")
 	}
-	if _, saved, err := table.SaveTicketAnswer(ctx, store.TicketAnswer{RunID: "bad", Path: "p", Attempt: 1}); saved || err == nil {
+	bad := store.TicketAnswer{RunID: "bad", Path: "p", Attempt: 1}
+	if _, saved, err := table.SaveTicketAnswer(ctx, bad); saved || err == nil {
 		t.Error("a kept answer that does not decode was given back")
 	}
 	_ = db.Close()
-	lease := store.Lease{Scope: "s", Key: "k", Holder: "h", Until: start}
-	if _, _, err := table.TakeLease(ctx, lease, start); !errors.Is(err, sql.ErrConnDone) && err == nil {
+	closedFails(t, table)
+}
+
+func closedFails(t *testing.T, table *claimtable.Table) {
+	t.Helper()
+	ctx := context.Background()
+	lease := store.Lease{Scope: "s", Key: "k", Holder: "h", Until: start()}
+	if _, _, err := table.TakeLease(ctx, lease, start()); !errors.Is(err, sql.ErrConnDone) && err == nil {
 		t.Error("a take on a closed database did not fail")
 	}
 	if _, err := table.FreeLease(ctx, "s", "k", "h"); err == nil {
 		t.Error("a free on a closed database did not fail")
 	}
-	if _, _, err := table.HeldLease(ctx, "s", "k", start); err == nil {
+	if _, _, err := table.HeldLease(ctx, "s", "k", start()); err == nil {
 		t.Error("a read on a closed database did not fail")
 	}
 	if _, _, err := table.SaveTicketAnswer(ctx, store.TicketAnswer{}); err == nil {
@@ -163,3 +169,5 @@ func TestClaimTableRefusesADownWhileAnswersAreKept(t *testing.T) {
 		t.Error("a missing table did not fail")
 	}
 }
+
+func start() time.Time { return time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC) }

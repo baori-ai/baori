@@ -166,7 +166,8 @@ func TestAC119ARunsListThatCannotBeReadOrATicketKeyThatCannotStopsTheStart(t *te
 	}
 	defer func() { _ = opened.Close() }()
 	defer e.Close()
-	broken := engine.New(engine.Options{Store: failing{Store: memory.New(), runs: true}, Logger: slog.New(slog.DiscardHandler)})
+	unreadable := failing{Store: memory.New(), runs: true}
+	broken := engine.New(engine.Options{Store: unreadable, Logger: slog.New(slog.DiscardHandler)})
 	defer broken.Close()
 	if err := startSlowTools(serving{logger: s.logger, clock: s.clock}, broken, api); !errors.Is(err, errBroken) {
 		t.Fatalf("a runs list that cannot be read gave %v", err)

@@ -1,6 +1,7 @@
-// Package tickets mints and opens the signed one-time addresses a slow tool's outside job posts its answer to. A token
-// is the readable ref of the run, step path, attempt and deadline it answers, with its HMAC-SHA256 under the ticket key,
-// so the address is a bearer secret: it is never logged, and a token that does not open says nothing of why.
+// Package tickets mints and opens the signed one-time addresses a slow tool's outside job posts its answer to. A
+// token is the readable ref of the run, step path, attempt and deadline it answers, with its HMAC-SHA256 under the
+// ticket key, so the address is a bearer secret: it is never logged, and a token that does not open says nothing of
+// why.
 package tickets
 
 import (
@@ -35,8 +36,6 @@ type wireRef struct {
 	Until int64 `json:"d"`
 }
 
-var encoding = base64.RawURLEncoding
-
 // Mint gives the ticket address of a ref on the front door base.
 func Mint(key []byte, base string, ref Ref) string {
 	return strings.TrimRight(base, "/") + Path + Token(key, ref)
@@ -45,18 +44,18 @@ func Mint(key []byte, base string, ref Ref) string {
 // Token gives the signed token of a ref, its deadline kept to the second.
 func Token(key []byte, ref Ref) string {
 	data, _ := json.Marshal(wireRef{Ref: ref, Until: ref.Deadline.Unix()})
-	body := encoding.EncodeToString(data)
-	return body + "." + encoding.EncodeToString(sign(key, body))
+	body := base64.RawURLEncoding.EncodeToString(data)
+	return body + "." + base64.RawURLEncoding.EncodeToString(sign(key, body))
 }
 
 // Open checks a token's signature over every field of its ref, in constant time, then its deadline at now.
 func Open(key []byte, token string, now time.Time) (Ref, error) {
 	body, signature, found := strings.Cut(token, ".")
-	got, err := encoding.DecodeString(signature)
+	got, err := base64.RawURLEncoding.DecodeString(signature)
 	if !found || err != nil || !hmac.Equal(got, sign(key, body)) {
 		return Ref{}, ErrUnknown
 	}
-	data, err := encoding.DecodeString(body)
+	data, err := base64.RawURLEncoding.DecodeString(body)
 	var read wireRef
 	if err != nil || json.Unmarshal(data, &read) != nil || read.RunID == "" || read.Path == "" {
 		return Ref{}, ErrUnknown

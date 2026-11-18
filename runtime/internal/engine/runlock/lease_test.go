@@ -3,8 +3,8 @@ package runlock_test
 import (
 	"errors"
 	"sync"
-	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
@@ -13,108 +13,96 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
-var start = time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+const leasedRun = "run_1"
 
-func guard(held store.Store, holder string, clock runlock.Clock, spawned *sync.WaitGroup) *runlock.Set {
+func guard(held store.Store, holder string, spawned *sync.WaitGroup) *runlock.Set {
 	return runlock.New(func(work func()) { spawned.Go(work) }).
-		Leased(&runlock.Leases{Store: held, Holder: holder, Clock: clock})
+		Leased(&runlock.Leases{Store: held, Holder: holder, Clock: scheduler.SystemClock{}})
+}
+
+func holderOf(t *testing.T, held store.Store) string {
+	t.Helper()
+	lease, found, err := held.HeldLease(store.LeaseRun, leasedRun, time.Now())
+	if err != nil || !found {
+		return ""
+	}
+	return lease.Holder
 }
 
 func TestAC119TwoGuardsNeverDriveOneRunWhileItsLeaseIsLive(t *testing.T) {
-	held := memory.New()
-	clock := scheduler.NewManualClock(start)
-	var spawned sync.WaitGroup
-	one, two := guard(held, "a", clock, &spawned), guard(held, "b", clock, &spawned)
-	unlock := one.Lock("run_1")
-	if two.Free("run_1") {
-		t.Error("a leased run is free")
-	}
-	var second atomic.Bool
-	took := make(chan func())
-	go func() {
-		release := two.Lock("run_1")
-		second.Store(true)
-		took <- release
-	}()
-	time.Sleep(150 * time.Millisecond)
-	if second.Load() {
-		t.Fatal("the second guard drove a run whose lease is live")
-	}
-	ran := make(chan bool, 1)
-	if two.After("run_1", func(later bool) { ran <- later }) {
-		t.Error("work on a run another guard drives ran at once")
-	}
-	unlock()
-	release := <-took
-	if lease, found, _ := held.HeldLease(store.LeaseRun, "run_1", clock.Now()); !found || lease.Holder != "b" {
-		t.Errorf("the second guard does not hold the lease: %+v", lease)
-	}
-	release()
-	spawned.Wait()
-	if !<-ran {
-		t.Error("the put-off work was not told it ran later")
-	}
-	if _, found, _ := held.HeldLease(store.LeaseRun, "run_1", clock.Now()); found {
-		t.Error("a released lease is still held")
-	}
-	if !one.Free("run_1") {
-		t.Error("a released run is not free")
-	}
+	synctest.Test(t, func(t *testing.T) {
+		held := memory.New()
+		var spawned sync.WaitGroup
+		one, two := guard(held, "a", &spawned), guard(held, "b", &spawned)
+		unlock := one.Lock(leasedRun)
+		ran := make(chan string, 1)
+		if two.After(leasedRun, func(later bool) { ran <- map[bool]string{true: holderOf(t, held)}[later] }) {
+			t.Error("work on a run another guard drives ran at once")
+		}
+		time.Sleep(time.Minute)
+		synctest.Wait()
+		if len(ran) != 0 || two.Free(leasedRun) || holderOf(t, held) != "a" {
+			t.Fatal("the second guard drove a run whose lease is live and renewed")
+		}
+		unlock()
+		if holder := <-ran; holder != "b" {
+			t.Errorf("the put-off work ran without the lease or not later: %q", holder)
+		}
+		spawned.Wait()
+		if holderOf(t, held) != "" || !one.Free(leasedRun) {
+			t.Error("the released lease is still held")
+		}
+	})
 }
 
-func TestAC119ALapsedLeaseOfADeadGuardIsTakenOverAndTheOldHolderStopsWriting(t *testing.T) {
-	held := memory.New()
-	clock := scheduler.NewManualClock(start)
-	var spawned sync.WaitGroup
-	dead := store.Lease{Scope: store.LeaseRun, Key: "run_1", Holder: "dead", Until: clock.Now().Add(runlock.Term)}
-	if _, taken, _ := held.TakeLease(dead, clock.Now()); !taken {
-		t.Fatal("the dead guard's lease was not taken")
-	}
-	alive := guard(held, "b", clock, &spawned)
-	took := make(chan func())
-	go func() { took <- alive.Lock("run_1") }()
-	time.Sleep(100 * time.Millisecond)
-	clock.Set(start.Add(runlock.Term + time.Second))
-	release := <-took
-	guarded := alive.Guard(held)
-	if err := held.CreateRun(store.Run{ID: "run_1", Status: store.RunRunning}); err != nil {
-		t.Fatal(err)
-	}
-	if err := guarded.SaveStep("run_1", "a", store.StepResult{Status: "done"}); err != nil {
-		t.Fatalf("a held run could not save: %v", err)
-	}
-	clock.Set(start.Add(runlock.Term + runlock.Renew + 2*time.Second))
-	time.Sleep(50 * time.Millisecond)
-	clock.Set(start.Add(3*runlock.Term + runlock.Renew))
-	thief := store.Lease{Scope: store.LeaseRun, Key: "run_1", Holder: "c", Until: clock.Now().Add(runlock.Term)}
-	if _, taken, _ := held.TakeLease(thief, clock.Now()); !taken {
-		t.Fatal("the lapsed lease was not taken by another guard")
-	}
-	clock.Set(start.Add(3*runlock.Term + 2*runlock.Renew))
-	deadline := time.Now().Add(2 * time.Second)
-	for !alive.Lost("run_1") && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
-	if !alive.Lost("run_1") {
-		t.Fatal("the guard did not see its lease lost")
-	}
+func refusedWrites(t *testing.T, guarded store.Store) {
+	t.Helper()
 	writes := []error{
-		guarded.SaveStep("run_1", "b", store.StepResult{}), guarded.UpdateRun(store.Run{ID: "run_1"}),
+		guarded.SaveStep(leasedRun, "b", store.StepResult{}), guarded.UpdateRun(store.Run{ID: leasedRun}),
 	}
-	_, appended := guarded.AppendEvent("run_1", store.Event{})
+	_, appended := guarded.AppendEvent(leasedRun, store.Event{})
 	for _, err := range append(writes, appended) {
 		if !errors.Is(err, runlock.ErrLost) {
 			t.Errorf("a write after the lease was lost gave %v", err)
 		}
 	}
-	if _, err := guarded.AppendEvent("run_2", store.Event{}); err == nil {
-		t.Log("another run is not refused")
-	}
-	if err := guarded.UpdateRun(store.Run{ID: "run_1x"}); errors.Is(err, runlock.ErrLost) {
+	if err := guarded.UpdateRun(store.Run{ID: "run_other"}); errors.Is(err, runlock.ErrLost) {
 		t.Error("another run was refused")
 	}
-	release()
-	if same := runlock.New(nil).Guard(held); same != store.Store(held) {
-		t.Error("a set without leases guarded the store")
-	}
+}
+
+func TestAC119ALapsedLeaseOfADeadGuardIsTakenOverAndTheOldHolderStopsWriting(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		held := memory.New()
+		var spawned sync.WaitGroup
+		began := time.Now()
+		dead := store.Lease{Scope: store.LeaseRun, Key: leasedRun, Holder: "dead", Until: began.Add(runlock.Term)}
+		if _, taken, _ := held.TakeLease(dead, began); !taken {
+			t.Fatal("the dead guard's lease was not taken")
+		}
+		alive := guard(held, "b", &spawned)
+		release := alive.Lock(leasedRun)
+		if time.Since(began) < runlock.Term || holderOf(t, held) != "b" {
+			t.Fatal("the dead guard's lease was taken before it lapsed")
+		}
+		guarded := alive.Guard(held)
+		_ = held.CreateRun(store.Run{ID: leasedRun, Status: store.RunRunning})
+		if err := guarded.SaveStep(leasedRun, "a", store.StepResult{Status: "done"}); err != nil {
+			t.Fatalf("a held run could not save: %v", err)
+		}
+		thief := store.Lease{Scope: store.LeaseRun, Key: leasedRun, Holder: "c", Until: time.Now().Add(10 * runlock.Term)}
+		if _, taken, _ := held.TakeLease(thief, time.Now().Add(2*runlock.Term)); !taken {
+			t.Fatal("the lease was not taken by another guard")
+		}
+		time.Sleep(runlock.Renew + time.Second)
+		synctest.Wait()
+		if !alive.Lost(leasedRun) {
+			t.Fatal("the guard did not see its lease lost")
+		}
+		refusedWrites(t, guarded)
+		release()
+		if same := runlock.New(nil).Guard(held); same != store.Store(held) {
+			t.Error("a set without leases guarded the store")
+		}
+	})
 }

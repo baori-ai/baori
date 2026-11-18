@@ -7,14 +7,17 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
 )
+
+const refundAgent = "refund"
 
 func TestAC121AVersion8StoreWithRunsMigratesTo9IntactAndADownWithAnswersIsRefused(t *testing.T) {
 	ctx := context.Background()
 	path := pathIn(t)
 	s := open(t, path)
-	if err := s.CreateRun(store.Run{ID: "run_1", Agent: "refund", Status: store.RunWaiting}); err != nil {
+	if err := s.CreateRun(store.Run{ID: "run_1", Agent: refundAgent, Status: store.RunWaiting}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.StepDown(ctx); err != nil {
@@ -29,6 +32,12 @@ func TestAC121AVersion8StoreWithRunsMigratesTo9IntactAndADownWithAnswersIsRefuse
 	if found, _ := again.Version(ctx); found != 9 || again.Current() != 9 {
 		t.Fatalf("the store migrated to %d, want 9", found)
 	}
+	keptAnswers(t, again)
+}
+
+func keptAnswers(t *testing.T, again *embedded.Store) {
+	t.Helper()
+	ctx := context.Background()
 	run, _, err := again.LoadRun("run_1")
 	if err != nil || run.Status != store.RunWaiting {
 		t.Fatalf("the run did not survive the migration: %+v %v", run, err)

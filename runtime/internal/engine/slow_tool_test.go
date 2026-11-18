@@ -19,12 +19,14 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
-var ticketKey = []byte("bench ticket key")
+const verifiedTrue = `{"verified":true}`
+
+const verifiedField = "verified"
 
 type doorMinter struct{}
 
 func (doorMinter) Mint(ref tickets.Ref) string {
-	return tickets.Mint(ticketKey, "https://door.example", ref)
+	return tickets.Mint(ticketKey(), "https://door.example", ref)
 }
 
 const verifyOutput = `"output":{"type":"object","required":["verified"],"properties":{"verified":{"type":"boolean"}}}`
@@ -44,19 +46,19 @@ func (b *bench) slowEngine() *engine.Engine {
 // parks scripts the slow tool to start its job and return nothing, and keeps the ticket its call carried.
 func parks(b *bench) *wire.Ticket {
 	held := &wire.Ticket{}
-	b.stub.On("verify", workertest.Script{Execute: func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+	b.stub.On("verify", script(func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 		if req.Ticket != nil {
 			*held = *req.Ticket
 		}
 		return wire.ExecuteResponse{Parked: true}, nil
-	}})
+	}))
 	return held
 }
 
 func refOf(t *testing.T, ticket *wire.Ticket, now time.Time) tickets.Ref {
 	t.Helper()
 	token := ticket.URL[strings.LastIndex(ticket.URL, "/")+1:]
-	ref, err := tickets.Open(ticketKey, token, now)
+	ref, err := tickets.Open(ticketKey(), token, now)
 	if err != nil {
 		t.Fatalf("the minted ticket does not open: %v", err)
 	}
@@ -104,30 +106,36 @@ func TestAC118TheFirstAnswerTheSchemaAcceptsBecomesTheUntrustedOutputAndASecondC
 		e.Wait()
 		ref := refOf(t, ticket, time.Now())
 		var refused *tickets.Refused
-		if _, err := e.AnswerTicket(ref, map[string]any{"verified": "yes"}); !errors.As(err, &refused) ||
+		if _, err := e.AnswerTicket(ref, map[string]any{verifiedField: "yes"}); !errors.As(err, &refused) ||
 			strings.Join(refused.Fields, ",") != "/verified" {
 			t.Fatalf("a refused answer gave %v", err)
 		}
 		expect(t, "status after a refused answer", b.status(runID), store.RunWaiting)
-		if first, err := e.AnswerTicket(ref, map[string]any{"verified": true}); !first || err != nil {
+		if first, err := e.AnswerTicket(ref, map[string]any{verifiedField: true}); !first || err != nil {
 			t.Fatalf("the first answer gave %v %v", first, err)
 		}
 		e.Wait()
 		expect(t, "status", b.status(runID), store.RunCompleted)
 		res := b.stepResult(runID, "verify")
-		if !res.Untrusted || asText(t, res.Output) != `{"verified":true}` {
+		if !res.Untrusted || asText(t, res.Output) != verifiedTrue {
 			t.Errorf("the step ended %+v", res)
 		}
-		if first, err := e.AnswerTicket(ref, map[string]any{"verified": false}); first || !errors.Is(err, tickets.ErrGone) {
-			t.Errorf("a second answer gave %v %v", first, err)
-		}
-		if asText(t, b.stepResult(runID, "verify").Output) != `{"verified":true}` {
-			t.Error("a second answer changed the output")
-		}
-		if len(named(b.events(runID), events.NameWaitEnded)) != 1 {
-			t.Error("the delivery did not end the wait once")
-		}
+		secondChangesNothing(t, b, e, ref, runID)
 	})
+}
+
+func secondChangesNothing(t *testing.T, b *bench, e *engine.Engine, ref tickets.Ref, runID string) {
+	t.Helper()
+	first, err := e.AnswerTicket(ref, map[string]any{verifiedField: false})
+	if first || !errors.Is(err, tickets.ErrGone) {
+		t.Errorf("a second answer gave %v %v", first, err)
+	}
+	if asText(t, b.stepResult(runID, "verify").Output) != verifiedTrue {
+		t.Error("a second answer changed the output")
+	}
+	if len(named(b.events(runID), events.NameWaitEnded)) != 1 {
+		t.Error("the delivery did not end the wait once")
+	}
 }
 
 func TestAC118ASecondAnswerToAWaitingRunIsAlreadyReceived(t *testing.T) {
@@ -140,15 +148,15 @@ func TestAC118ASecondAnswerToAWaitingRunIsAlreadyReceived(t *testing.T) {
 		runID, _ := e.Start(engine.StartRequest{Plan: p})
 		e.Wait()
 		ref := refOf(t, ticket, time.Now())
-		if first, _ := e.AnswerTicket(ref, map[string]any{"verified": true}); !first {
+		if first, _ := e.AnswerTicket(ref, map[string]any{verifiedField: true}); !first {
 			t.Fatal("the first answer was not first")
 		}
 		e.Wait()
-		if first, err := e.AnswerTicket(ref, map[string]any{"verified": false}); first || err != nil {
+		if first, err := e.AnswerTicket(ref, map[string]any{verifiedField: false}); first || err != nil {
 			t.Errorf("a second answer gave %v %v", first, err)
 		}
 		e.Wait()
-		if asText(t, b.stepResult(runID, "verify").Output) != `{"verified":true}` {
+		if asText(t, b.stepResult(runID, "verify").Output) != verifiedTrue {
 			t.Error("a second answer changed the output")
 		}
 	})
@@ -159,13 +167,13 @@ func TestAC116ASlowToolThatReturnsAValueEndsWithoutParking(t *testing.T) {
 		t := b.t
 		e := b.slowEngine()
 		defer e.Close()
-		b.stub.On("verify", workertest.Script{Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
-			return wire.ExecuteResponse{Output: map[string]any{"verified": true}}, nil
-		}})
+		b.stub.On("verify", script(func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			return wire.ExecuteResponse{Output: map[string]any{verifiedField: true}}, nil
+		}))
 		runID, _ := e.Start(engine.StartRequest{Plan: planOf(t, slowStep("read"))})
 		e.Wait()
 		expect(t, "status", b.status(runID), store.RunCompleted)
-		expect(t, "output", asText(t, b.stepResult(runID, "verify").Output), `{"verified":true}`)
+		expect(t, "output", asText(t, b.stepResult(runID, "verify").Output), verifiedTrue)
 	})
 }
 
@@ -174,18 +182,18 @@ func TestAC118AnAnswerPostedBeforeTheParkIsHeldAndAppliedOnceAfterIt(t *testing.
 		t := b.t
 		e := b.slowEngine()
 		defer e.Close()
-		b.stub.On("verify", workertest.Script{Execute: func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
-			first, err := e.AnswerTicket(refOf(t, req.Ticket, time.Now()), map[string]any{"verified": true})
+		b.stub.On("verify", script(func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			first, err := e.AnswerTicket(refOf(t, req.Ticket, time.Now()), map[string]any{verifiedField: true})
 			if !first || err != nil {
 				t.Errorf("an early answer gave %v %v", first, err)
 			}
 			return wire.ExecuteResponse{Parked: true}, nil
-		}})
+		}))
 		runID, _ := e.Start(engine.StartRequest{Plan: planOf(t, slowStep("read"))})
 		e.Wait()
 		e.Wait()
 		expect(t, "status", b.status(runID), store.RunCompleted)
-		expect(t, "output", asText(t, b.stepResult(runID, "verify").Output), `{"verified":true}`)
+		expect(t, "output", asText(t, b.stepResult(runID, "verify").Output), verifiedTrue)
 		expect(t, "wait ends", len(named(b.events(runID), events.NameWaitEnded)), 1)
 	})
 }
@@ -199,7 +207,8 @@ func TestAC118AHeldAnswerIsAppliedByAFreshEngineAndASlowWriteIsNeverSentAgain(t 
 		first.Wait()
 		first.Close()
 		ref := refOf(t, ticket, time.Now())
-		held := store.TicketAnswer{RunID: runID, Path: ref.Path, Attempt: ref.Attempt, Payload: map[string]any{"verified": true}}
+		payload := map[string]any{verifiedField: true}
+		held := store.TicketAnswer{RunID: runID, Path: ref.Path, Attempt: ref.Attempt, Payload: payload}
 		if _, saved, err := b.store.SaveTicketAnswer(held); !saved || err != nil {
 			t.Fatal(err)
 		}
@@ -253,4 +262,10 @@ func TestAC117ATicketForNoSlowStepOrAnEndedRunOrNoRunAnswersNothing(t *testing.T
 			}
 		}
 	})
+}
+
+func ticketKey() []byte { return []byte("bench ticket key") }
+
+func script(execute func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error)) workertest.Script {
+	return workertest.Script{Execute: execute}
 }

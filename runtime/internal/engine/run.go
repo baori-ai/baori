@@ -51,7 +51,7 @@ type flow struct {
 	output     any
 }
 
-var finalStatus = stepplan.Final
+func finalStatus(status string) bool { return stepplan.Final(status) }
 
 type runner struct {
 	e     *Engine
