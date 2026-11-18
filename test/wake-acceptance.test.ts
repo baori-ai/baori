@@ -56,7 +56,7 @@ void test(
 )
 
 void test('AC-88: RL-0671 is open and the driver is proven only against the in-process fake', async () => {
-  const entry = debts().find((debt) => debt.title.startsWith('RL-0671'))
+  const entry = debts().find((debt) => debt.title.startsWith('RL-0671: the B9a wakes'))
   assert.equal(entry?.status, 'open')
   const overview = readFileSync(join(root, 'docs/instructions/tech-debt/overview.md'), 'utf8')
   assert.match(overview, /RL-0671/)
