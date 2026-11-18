@@ -1,0 +1,8 @@
+{"type":"CUSTOM","timestamp":1795003200000,"runId":"run_controlled","seq":1,"name":"control.applied","value":{"action":"pause","who":"ops@acme.example","at":"2026-11-18T12:00:00Z"}}
+{"type":"CUSTOM","timestamp":1795003200001,"runId":"run_controlled","seq":2,"name":"control.applied","value":{"action":"unpause","who":"ops@acme.example","at":"2026-11-18T12:01:00Z"}}
+{"type":"CUSTOM","timestamp":1795003200002,"runId":"run_controlled","seq":3,"name":"control.applied","value":{"action":"stop","who":"ops@acme.example","at":"2026-11-18T12:02:00Z","reason":"Refund tool misbehaving"}}
+{"type":"CUSTOM","timestamp":1795003200003,"runId":"run_controlled","seq":4,"name":"control.applied","value":{"action":"undoStop","who":"ops@acme.example","at":"2026-11-18T12:03:00Z"}}
+{"type":"CUSTOM","timestamp":1795003200004,"runId":"run_controlled","seq":5,"name":"control.applied","value":{"action":"emergencyStop","who":"ops@acme.example","at":"2026-11-18T12:04:00Z"}}
+{"type":"CUSTOM","timestamp":1795003200005,"runId":"run_controlled","seq":6,"name":"control.applied","value":{"action":"undoEmergencyStop","who":"ops@acme.example","at":"2026-11-18T12:05:00Z"}}
+{"type":"CUSTOM","timestamp":1795003200006,"runId":"run_controlled","seq":7,"name":"control.applied","value":{"action":"release","who":"ops@acme.example","at":"2026-11-18T12:06:00Z"}}
+{"type":"CUSTOM","timestamp":1795003200007,"runId":"run_controlled","seq":8,"name":"control.applied","value":{"action":"cancel","who":"ops@acme.example","at":"2026-11-18T12:07:00Z"}}

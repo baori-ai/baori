@@ -1,0 +1,121 @@
+{
+  "state": {
+    "action": "pause",
+    "revision": 1,
+    "who": "ops@acme.example",
+    "at": "2026-11-18T12:00:00Z",
+    "reason": "Checking a tool"
+  },
+  "table": {
+    "columns": [
+      {
+        "id": "newRuns",
+        "name": "New runs"
+      },
+      {
+        "id": "runningWork",
+        "name": "Running work"
+      },
+      {
+        "id": "parkedRuns",
+        "name": "Parked runs"
+      },
+      {
+        "id": "schedules",
+        "name": "Schedules"
+      },
+      {
+        "id": "ticketsThatArrive",
+        "name": "Tickets that arrive"
+      }
+    ],
+    "rows": [
+      {
+        "action": "pause",
+        "name": "Pause",
+        "undo": "unpause",
+        "undoName": "Unpause",
+        "cells": {
+          "newRuns": "Queued for later",
+          "runningWork": "Finishes",
+          "parkedRuns": "Keep waiting",
+          "schedules": "Skipped, shown as skipped",
+          "ticketsThatArrive": "Accepted; resumes after unpause"
+        }
+      },
+      {
+        "action": "stop",
+        "name": "Stop",
+        "undo": "undoStop",
+        "undoName": "Undo stop",
+        "cells": {
+          "newRuns": "Refused",
+          "runningWork": "Stops at the next checkpoint",
+          "parkedRuns": "Cancelled, with a reason",
+          "schedules": "Off",
+          "ticketsThatArrive": "Refused"
+        }
+      },
+      {
+        "action": "emergencyStop",
+        "name": "Emergency stop",
+        "undo": "undoEmergencyStop",
+        "undoName": "Undo emergency stop",
+        "cells": {
+          "newRuns": "Refused at once",
+          "runningWork": "Stops at the next checkpoint",
+          "parkedRuns": "Held, not cancelled",
+          "schedules": "Off",
+          "ticketsThatArrive": "Held"
+        }
+      }
+    ]
+  },
+  "heldRuns": [
+    {
+      "id": "run_running",
+      "agent": "refund",
+      "status": "running"
+    },
+    {
+      "id": "run_waiting",
+      "agent": "refund",
+      "status": "waiting"
+    },
+    {
+      "id": "run_parked",
+      "agent": "refund",
+      "status": "parked"
+    },
+    {
+      "id": "run_queued",
+      "agent": "refund",
+      "status": "queued"
+    },
+    {
+      "id": "run_held",
+      "agent": "refund",
+      "status": "held"
+    },
+    {
+      "id": "run_completed",
+      "agent": "refund",
+      "status": "completed"
+    },
+    {
+      "id": "run_stopped",
+      "agent": "refund",
+      "status": "stopped"
+    },
+    {
+      "id": "run_failed",
+      "agent": "refund",
+      "status": "failed"
+    },
+    {
+      "id": "run_skipped",
+      "agent": "refund",
+      "status": "skipped"
+    }
+  ]
+}
