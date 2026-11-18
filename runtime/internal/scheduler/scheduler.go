@@ -11,6 +11,8 @@ import (
 const (
 	Missed  = "the guard was not looking at this time, so it did not start"
 	Overlap = "the run this schedule started before is still going, so this one did not start"
+	// Paused is a time Pause skipped; it is not run after Unpause.
+	Paused = "Pause is in force, so this time was skipped and is not run after Unpause"
 )
 
 // Clock is the time the scheduler reads and waits on. A test drives it; the guard gives the system clock.

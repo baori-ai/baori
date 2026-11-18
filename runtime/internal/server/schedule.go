@@ -6,9 +6,11 @@ import (
 	"slices"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
+	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -40,6 +42,9 @@ func (g Scheduled) Routes() []entries.Route {
 // StartScheduled starts a run with input {} and the schedule as its actor, or for a sync route the set's sync, paid
 // from the month budget of the agent the route names.
 func (g Scheduled) StartScheduled(route entries.Route) error {
+	if g.controlled(route) {
+		return nil
+	}
 	if route.Kind == entries.KindSync {
 		return g.startSync(route)
 	}
@@ -84,8 +89,34 @@ func (g Scheduled) StillGoing(route entries.Route) bool {
 	if err != nil {
 		return true
 	}
-	live := []string{store.RunRunning, store.RunWaiting, store.RunParked}
+	live := []string{store.RunRunning, store.RunWaiting, store.RunParked, store.RunQueued, store.RunHeld}
 	return slices.ContainsFunc(runs, func(run store.Run) bool {
 		return run.Agent == route.Agent && run.Entry == entryOf(route) && slices.Contains(live, run.Status)
 	})
+}
+
+// controlled is the one check of a schedule time against the control in force, for the in-process scheduler and the
+// outside wake alike: under Pause the time is recorded as skipped, under Stop and Emergency stop schedules are off and
+// the time starts nothing and is logged. A state that cannot be read starts nothing.
+func (g Scheduled) controlled(route entries.Route) bool {
+	if g.s.options.Controls == nil {
+		return false
+	}
+	now := g.s.now()
+	verdict, err := g.s.options.Controls.Verdict(seams.ColumnSchedules)
+	if err != nil {
+		g.s.options.Logger.Warn("a schedule time started nothing, as the control state could not be read",
+			"route", entryOf(route), "at", now, "error", err)
+		return true
+	}
+	switch verdict.Outcome {
+	case seams.OutcomeSkip:
+		g.Skip(route, now, scheduler.Paused)
+		return true
+	case seams.OutcomeOff:
+		g.s.options.Logger.Info("a schedule time started nothing, as schedules are off", "route", entryOf(route),
+			"at", now, "control", verdict.Name)
+		return true
+	}
+	return false
 }
