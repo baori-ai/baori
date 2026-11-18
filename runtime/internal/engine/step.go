@@ -8,6 +8,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -346,6 +347,11 @@ func (e *Engine) answering() slowtool.Answering {
 // kept and becomes the step's output, marked untrusted, and the run goes on from its record.
 func (e *Engine) AnswerTicket(ref tickets.Ref, payload any) (bool, error) {
 	return e.answering().Answer(ref, payload)
+}
+
+// TicketVerdict says what the control in force does to a ticket answer that arrives.
+func (e *Engine) TicketVerdict() (seams.Verdict, error) {
+	return e.control.Verdict(seams.ColumnTickets)
 }
 
 // ResumeLapsed resumes every running run no guard process drives, from its record, and gives every waiting run its
