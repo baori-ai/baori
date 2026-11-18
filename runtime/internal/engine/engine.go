@@ -28,6 +28,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
@@ -109,6 +110,9 @@ type Options struct {
 	// Approvers finds the person a console answer's typed name names in approvers.json. Nil names nobody, so a console
 	// answer then holds only a slot that names it.
 	Approvers People
+	// Wakes arms the one-time wakes of an approval and of a run parked at its budget outside the guard. Nil arms
+	// nothing, as a guard whose own loops keep the time.
+	Wakes wakes.Scheduler
 }
 
 // People finds an approver identity by its name.
@@ -232,6 +236,21 @@ func (e *Engine) Close() {
 
 func (e *Engine) lockRun(runID string) func() {
 	return e.runs.Lock(runID)
+}
+
+// arm arms wakes of what is already in the store, apart from the run's drive, and never fails the run.
+func (e *Engine) arm(owner slog.Attr, found ...wakes.Wake) {
+	if e.options.Wakes != nil && len(found) > 0 {
+		arming := wakes.Arming{Scheduler: e.options.Wakes, Sleep: e.options.Clock.Sleep, Logger: e.options.Logger}
+		e.spawn(func(ctx context.Context) { arming.Arm(ctx, owner, found...) })
+	}
+}
+
+// armParked arms the wake that stops a run parked at its budget once the park setting's wait has passed.
+func (r *runner) armParked() {
+	if r.parked {
+		r.e.arm(slog.String("runId", r.run.ID), wakes.ForPark(r.run.ID, r.run.ParkedAt.Add(r.top.Budget.Park.Wait.Value)))
+	}
 }
 
 // failedLater logs what work that ran after a drive could not do, as nobody waits for its answer.

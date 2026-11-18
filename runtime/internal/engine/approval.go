@@ -39,6 +39,7 @@ func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 	if err := r.e.options.Store.CreateApproval(approval); err != nil {
 		return failureOf(fmt.Errorf("recording the approval: %w", err), 1)
 	}
+	r.e.armApproval(approval)
 	r.custom(a, events.NameApprovalRequested, r.requestedValue(a, approval, read.failed))
 	r.tellChannels(a, r.outboxOnly(a.step.Via), requestText(a, approval, read.failed))
 	r.tellCards(a, NoteRequested, approval)

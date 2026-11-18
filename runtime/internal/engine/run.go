@@ -166,6 +166,7 @@ func (r *runner) finish(ctx context.Context, sc *scope.Scope, outcome flow) {
 			r.run.Reason, r.run.ParkedAt = store.ReasonBudget, r.e.options.Clock.Now()
 		}
 		r.setStatus(outcome.status)
+		r.armParked()
 		return
 	}
 	final := outcome
