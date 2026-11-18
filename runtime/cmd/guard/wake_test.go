@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -39,6 +40,9 @@ const (
 const nudgedRoute = `{"kind":"http","address":"/nudged","agent":"nudged","file":"entries/agents.ts",` +
 	`"auth":{"kind":"api-key"},"public":false}`
 
+// storeChoice is the compiled store choice a wake guard reads.
+const storeChoice = ".baori/store.json"
+
 func routesOf(routes ...string) string {
 	return `{"entries":1,"routes":[` + strings.Join(routes, ",") + `]}`
 }
@@ -61,8 +65,8 @@ func (b *lockedBuffer) String() string {
 	return b.text.String()
 }
 
-// wakeGuard is a project a guard serves on its embedded store with --wakes eventbridge, a recorder in place of the
-// driver and a clock the test moves, and that guard wake then runs on with serve stopped.
+// wakeGuard is a project a guard serves on a Postgres schema of its own with --wakes eventbridge, a recorder in place
+// of the driver and a clock the test moves, and that guard wake then runs on with serve stopped.
 type wakeGuard struct {
 	t        *testing.T
 	options  serveOptions
@@ -78,7 +82,10 @@ func slotAt(hour int) time.Time {
 
 func newWakeGuard(t *testing.T, plans map[string]string, routes string) *wakeGuard {
 	t.Helper()
+	address := postgresSchema(t)
 	inProject(t, "storage/\n")
+	writeFile(t, storeChoice, `{"store":1,"connection":"db"}`)
+	writeFile(t, ".baori/connections.json", postgresConnections)
 	for name, text := range plans {
 		writeFile(t, filepath.Join(".baori/plans", name+".json"), text)
 	}
@@ -87,22 +94,17 @@ func newWakeGuard(t *testing.T, plans map[string]string, routes string) *wakeGua
 	t.Cleanup(worker.Close)
 	return &wakeGuard{
 		t: t, clock: scheduler.NewManualClock(slotAt(9)), recorder: &wakestest.Recorder{}, logs: &lockedBuffer{},
+		env: postgresEnv(address, hex.EncodeToString(bytes.Repeat([]byte{7}, 32))),
 		options: serveOptions{
 			plans: ".baori/plans", entries: ".baori/entries.json", worker: worker.URL, mode: engine.ModeFakes,
-			store: embedded.DefaultPath, storeConfig: ".baori/store.json", connections: ".baori/connections.json",
+			store: embedded.DefaultPath, storeConfig: storeChoice, connections: ".baori/connections.json",
 			approvers: ".baori/approvers.json", wakes: wakesEventBridge, waitCap: time.Second,
 		},
 	}
 }
 
 func (g *wakeGuard) serving() serving {
-	s := serving{
-		options: g.options, logger: slog.New(slog.NewJSONHandler(g.logs, nil)), clock: g.clock,
-		env: func(string) string { return "" },
-	}
-	if g.env != nil {
-		s.env = g.env
-	}
+	s := serving{options: g.options, logger: slog.New(slog.NewJSONHandler(g.logs, nil)), clock: g.clock, env: g.env}
 	if g.recorder != nil {
 		s.wakes = g.recorder
 	}

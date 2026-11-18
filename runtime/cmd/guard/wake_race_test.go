@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"database/sql"
@@ -16,6 +15,12 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 )
+
+// postgresSchema is the url of a Postgres schema of its own for a wake guard, skipped when no server is named.
+func postgresSchema(t *testing.T) string {
+	t.Helper()
+	return freshSchema(t, conformance.PostgresURL(t))
+}
 
 // freshSchema gives the server's url on a schema of its own, dropped when the test ends.
 func freshSchema(t *testing.T, address string) string {
@@ -45,11 +50,7 @@ func freshSchema(t *testing.T, address string) string {
 }
 
 func TestAC90TwoGuardWakesForOneRouteAndTimeStartOneRun(t *testing.T) {
-	address := freshSchema(t, conformance.PostgresURL(t))
 	g := newWakeGuard(t, map[string]string{nudgedAgent: nudgedPlan}, routesOf(scheduleRoute(nudgedAgent)))
-	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
-	writeFile(t, ".baori/connections.json", postgresConnections)
-	g.env = postgresEnv(address, hex.EncodeToString(bytes.Repeat([]byte{7}, 32)))
 	g.kept(func(store.Store) {})
 	g.clock.Set(slotAt(10))
 	outcomes, failures := make([]string, 2), make([]error, 2)

@@ -275,7 +275,7 @@ func TestGuardWakeNamesAFlagAWakeItCannotReadAndSettingsItLacks(t *testing.T) {
 	}{
 		{[]string{"--nowhere"}, strings.NewReader(""), "guard wake: flag provided but not defined"},
 		{nil, unreadable{}, "reading the wake"},
-		{nil, strings.NewReader(`{"kind":"sweep","name":"sweep-daily","at":"2026-11-18T03:00:00Z"}`), keyGroup},
+		{nil, strings.NewReader(`{"kind":"sweep","name":"sweep-daily","at":"2026-11-18T03:00:00Z"}`), "Postgres store"},
 	}
 	for _, tc := range cases {
 		err := runWake(context.Background(), tc.args, tc.in, discard())

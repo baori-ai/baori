@@ -71,6 +71,33 @@ func wakesOf(s serving) (wakes.Scheduler, error) {
 	return driver, nil
 }
 
+// checkWakesStore refuses --wakes eventbridge on any store but Postgres: guard wake opens the store serve holds, which
+// on --store memory is a store of its own and on the embedded file is locked while serve runs.
+func checkWakesStore(s serving) error {
+	if s.options.wakes != wakesEventBridge {
+		return nil
+	}
+	command := serveCommandName
+	if s.waking {
+		command = wakeCommandName
+	}
+	if s.options.store == storeMemory {
+		return fmt.Errorf("guard %s: --wakes eventbridge needs the Postgres store, and --store memory keeps a store "+
+			"guard wake cannot reach; declare a Postgres store in config/store.ts and build again, or use --wakes inside",
+			command)
+	}
+	_, found, err := readStoreConfig(s.options.storeConfig)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return fmt.Errorf("guard %s: --wakes eventbridge needs the Postgres store, and the embedded store file is "+
+			"locked while serve runs, so guard wake could not open it; declare a Postgres store in config/store.ts "+
+			"and build again, or use --wakes inside", command)
+	}
+	return nil
+}
+
 // startTimers runs the guard's own expiry sweep and schedule loop under --wakes inside and arms nothing; under
 // --wakes eventbridge it runs no loop and arms a wake for every schedule and sync route and the daily sweep, and stops
 // the guard when one is not armed.

@@ -173,7 +173,10 @@ void test(
 
 void test(
   'AC-105: each missing setting is named and nothing is armed',
-  goProof(`${guard}TestAC105EachMissingSettingIsNamedAndServeAndGuardWakeArmNothing`),
+  goProof(
+    `${guard}TestAC105EachMissingSettingIsNamedAndServeAndGuardWakeArmNothing`,
+    `${guard}TestAC105EventBridgeWakesAreRefusedOnTheMemoryAndEmbeddedStores`,
+  ),
 )
 
 void test(
