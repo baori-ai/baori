@@ -8,6 +8,8 @@ const (
 	LeaseRun = "run"
 	// LeaseSync is the lease of a scheduled knowledge sync, keyed by its set.
 	LeaseSync = "sync"
+	// LeaseQueue is the lease of the pass that starts the runs queued for later, so they start in arrival order.
+	LeaseQueue = "queue"
 )
 
 // Lease says which guard process holds a scope and key, and until when. A lease whose until has passed is free.

@@ -6,6 +6,8 @@ import (
 	"context"
 	"maps"
 	"sync"
+
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // Set is the locks of every run the engine touched, and the runs being driven now.
@@ -54,6 +56,28 @@ func (s *Set) Busy(runID string) bool {
 	}
 	lock.Unlock()
 	return false
+}
+
+// Claim takes the local lock of a scope and key and, with leases, its store lease, once and without waiting. It says
+// whether it took both and gives what lets them go.
+func (s *Set) Claim(scope, key string) (func(), bool) {
+	lock := s.Of(scope + "/" + key)
+	if !lock.TryLock() {
+		return nil, false
+	}
+	if s.leases == nil {
+		return lock.Unlock, true
+	}
+	now := s.leases.Clock.Now()
+	lease := store.Lease{Scope: scope, Key: key, Holder: s.leases.Holder, Until: now.Add(Term)}
+	if _, taken, err := s.leases.Store.TakeLease(lease, now); err != nil || !taken {
+		lock.Unlock()
+		return nil, false
+	}
+	return func() {
+		_, _ = s.leases.Store.FreeLease(scope, key, s.leases.Holder)
+		lock.Unlock()
+	}, true
 }
 
 // Lock takes a run's lock and, with leases, the run's store lease, waiting while another guard process holds it live.

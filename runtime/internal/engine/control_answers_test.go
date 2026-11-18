@@ -3,6 +3,7 @@ package engine_test
 import (
 	"errors"
 	"log/slog"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -165,8 +166,10 @@ func leased(b *bench, holder string) (*engine.Engine, *controls.Service) {
 	return e, service
 }
 
+// AC-24: each queued run starts exactly once across two processes, in arrival order.
 func TestAC24TwoProcessesActOnUnpauseAndEachQueuedRunStartsOnce(t *testing.T) {
 	inBubble(t, func(b *bench) {
+		order := startOrder(b)
 		serve, s := leased(b, "serve")
 		wake, _ := leased(b, "wake")
 		var calls atomic.Int32
@@ -196,5 +199,6 @@ func TestAC24TwoProcessesActOnUnpauseAndEachQueuedRunStartsOnce(t *testing.T) {
 			expect(t, "status of "+runID, b.status(runID), store.RunCompleted)
 		}
 		expect(t, "calls", calls.Load(), int32(3))
+		expect(t, "start order", strings.Join(order.started(), ","), strings.Join(runs, ","))
 	})
 }

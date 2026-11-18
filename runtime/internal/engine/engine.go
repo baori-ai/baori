@@ -183,9 +183,7 @@ func withDefaults(options Options) Options {
 }
 
 // Wait blocks until no run is being driven: each one has finished or is paused in the store.
-func (e *Engine) Wait() {
-	e.owner.Wait()
-}
+func (e *Engine) Wait() { e.owner.Wait() }
 
 // Close cancels every run being driven and waits for them to stop.
 func (e *Engine) Close() {
@@ -259,6 +257,9 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 		return "", fmt.Errorf("encoding the plan of %s: %w", req.Plan.Agent, err)
 	}
 	run := e.newRun(req, data, queued)
+	if queued {
+		defer e.runs.Lock(run.ID)()
+	}
 	if err := e.options.Store.CreateRun(run); err != nil {
 		return "", fmt.Errorf("recording the run: %w", err)
 	}
@@ -370,16 +371,17 @@ func (e *Engine) Act(runID string, verdict seams.Verdict) error {
 	return errors.Join(moved.Err, r.failed(), moved.GoOn(e.resume, e.answering().Redeliver))
 }
 
-// ResumeLapsed resumes every running run no guard process drives, from its record, and gives every waiting run its
-// kept ticket answers again. Guard start, serve and wake all call it.
+// ResumeLapsed resumes every running run no guard process drives, from its record, gives every waiting run its kept
+// ticket answers again, and finishes what a control left, such as runs queued for later with no control in force.
+// Guard start, serve and wake all call it.
 func (e *Engine) ResumeLapsed() error {
-	return e.answering().Resume()
+	return errors.Join(e.Effects().Sweep(), e.answering().Resume())
 }
 
 // Effects brings waiting, parked, queued and held runs in line with the control in force, and releases or cancels held
 // runs.
 func (e *Engine) Effects() control.Parked {
-	return control.Parked{Gate: e.control, Store: e.options.Store, Runs: e, Now: e.options.Clock.Now}
+	return control.Parked{Gate: e.control, Store: e.options.Store, Runs: e, Now: e.options.Clock.Now, Claim: e.runs.Claim}
 }
 
 func (e *Engine) acting() control.Acting {

@@ -23,13 +23,22 @@ type Lister interface {
 	LapsedRuns(status string, now time.Time, after int64, limit int) ([]string, int64, error)
 }
 
-// Parked brings waiting, parked, queued and held runs in line with the control in force.
+// Claim takes a lease of a scope and key once, without waiting, so one guard process at a time does a pass. It says
+// whether it took it and gives what lets it go.
+type Claim func(scope, key string) (func(), bool)
+
+// Parked brings waiting, parked, queued and held runs in line with the control in force. Claim, when set, keeps two
+// processes from starting queued runs at once, so they start in arrival order.
 type Parked struct {
 	Gate  Gate
 	Store Lister
 	Runs  Runs
 	Now   func() time.Time
+	Claim Claim
 }
+
+// queueKey is the key of the lease one process holds while it starts the runs queued for later.
+const queueKey = "start"
 
 // Enforce acts on every run the parked runs column reaches: Stop cancels waiting, parked and queued runs, Emergency
 // stop holds them, and with no control the runs queued for later start and kept answers are given. It is resumable:
@@ -39,10 +48,13 @@ func (p Parked) Enforce() error {
 	if err != nil {
 		return err
 	}
+	if verdict.Outcome == seams.OutcomeAsToday {
+		_, given := p.each(store.RunWaiting, verdict)
+		return errors.Join(p.startQueued(verdict), given)
+	}
 	statuses := map[string][]string{
-		seams.OutcomeCancel:  {store.RunQueued, store.RunWaiting, store.RunParked},
-		seams.OutcomeHold:    {store.RunQueued, store.RunWaiting, store.RunParked},
-		seams.OutcomeAsToday: {store.RunQueued, store.RunWaiting},
+		seams.OutcomeCancel: {store.RunQueued, store.RunWaiting, store.RunParked},
+		seams.OutcomeHold:   {store.RunQueued, store.RunWaiting, store.RunParked},
 	}[verdict.Outcome]
 	found := []error{}
 	for _, status := range statuses {
@@ -170,13 +182,38 @@ func Back(heldFrom string) string {
 	return store.RunRunning
 }
 
-// Sweep finishes what Stop or Emergency stop left: a pass cut short by a crash leaves runs the next sweep reaches.
+// Sweep finishes what a control left, as a pass cut short by a crash leaves runs the next sweep reaches: the runs Stop
+// or Emergency stop has not reached yet, and with no control in force the runs queued for later that Unpause has not
+// started, including one queued after its pass listed them.
 func (p Parked) Sweep() error {
 	verdict, err := p.Gate.Verdict(seams.ColumnParkedRuns)
-	if err != nil || (verdict.Outcome != seams.OutcomeCancel && verdict.Outcome != seams.OutcomeHold) {
+	switch {
+	case err != nil:
+		return err
+	case verdict.Outcome == seams.OutcomeCancel || verdict.Outcome == seams.OutcomeHold:
+		return p.Enforce()
+	case verdict.Outcome == seams.OutcomeAsToday:
+		return p.startQueued(verdict)
+	}
+	return nil
+}
+
+// startQueued starts the runs queued for later, oldest first, while this process holds the queue's claim; another
+// process starting them leaves them to it. A store with no queued run is not claimed.
+func (p Parked) startQueued(verdict seams.Verdict) error {
+	first, _, err := p.Store.LapsedRuns(store.RunQueued, p.Now(), 0, 1)
+	if err != nil || len(first) == 0 {
 		return err
 	}
-	return p.Enforce()
+	if p.Claim != nil {
+		release, took := p.Claim(store.LeaseQueue, queueKey)
+		if !took {
+			return nil
+		}
+		defer release()
+	}
+	_, err = p.each(store.RunQueued, verdict)
+	return err
 }
 
 // Held tells whether a run is held, so no sweep, deadline or reminder acts on it. A run that cannot be read is not.
