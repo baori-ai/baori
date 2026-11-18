@@ -264,16 +264,20 @@ func (r *runner) stopAtBudget(a at, by, sentence string) {
 	r.endWithOutcome(flow{kind: flowStop, stoppedBy: ref(a), message: sentence}, nil)
 }
 
-// stopUnanswered stops every run parked at its budget that nobody answered within the park setting's wait.
+// stopUnanswered stops every run parked at its budget that nobody answered within the park setting's wait, and fails
+// each slow step whose ticket deadline passed with no answer.
 func (e *Engine) stopUnanswered(now time.Time) error {
 	runs, err := e.options.Store.Runs(store.RunWaiting)
 	if err != nil {
 		return fmt.Errorf("listing the waiting runs: %w", err)
 	}
-	found := []error{}
+	found, first := []error{}, e.firstSweep()
 	for _, run := range runs {
 		if run.Reason == store.ReasonBudget {
 			found = append(found, e.stopIfDue(run.ID, now))
+		}
+		if dueTickets(run, now, first) {
+			found = append(found, e.expireTickets(run.ID, now))
 		}
 	}
 	return errors.Join(found...)

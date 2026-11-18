@@ -75,6 +75,8 @@ type Run struct {
 	ParkedAt time.Time `json:"parkedAt,omitzero"`
 	// Raised holds the run and month envelopes a person raised while the run was parked, by envelope name.
 	Raised map[string]*plan.Envelope `json:"raised,omitempty"`
+	// Deadline is the earliest deadline of the run's steps that wait on a slow tool's ticket, zero when none does.
+	Deadline time.Time `json:"deadline,omitzero"`
 }
 
 // ReasonBudget is the reason of a run waiting at its budget for a person to raise the limit or stop it.
@@ -114,6 +116,8 @@ type StepResult struct {
 	Awaiting    string          `json:"awaiting,omitempty"`
 	Binding     *Binding        `json:"binding,omitempty"`
 	Answered    *Approval       `json:"answered,omitempty"`
+	// Expired marks a slow step failed because its ticket deadline passed with no answer kept.
+	Expired bool `json:"expired,omitempty"`
 }
 
 // Binding is what an answered approval authorises: one operation, with exactly this input.

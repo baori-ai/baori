@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -42,6 +43,7 @@ const (
 	escalate    = "escalate"
 	expirePart  = "expire"
 	parkPart    = "park"
+	ticketPart  = "deadline"
 	routeKeySep = "\x00"
 )
 
@@ -136,6 +138,11 @@ func ForApproval(approval store.Approval) []Wake {
 // ForPark is the one-time sweep wake of a run parked at its budget, at the end of the park setting's wait.
 func ForPark(runID string, at time.Time) Wake {
 	return Wake{Kind: KindSweep, Name: nameOf(parkPart, runID), At: at.UTC()}
+}
+
+// ForTicket is the one-time sweep wake at the deadline of one attempt of a slow step's ticket.
+func ForTicket(runID, path string, attempt int, at time.Time) Wake {
+	return Wake{Kind: KindSweep, Name: nameOf(ticketPart, runID, path, strconv.Itoa(attempt)), At: at.UTC()}
 }
 
 // Daily is the daily sweep wake, the backstop of every one-time wake that was not armed, and its cadence.
