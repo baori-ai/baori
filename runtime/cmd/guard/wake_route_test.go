@@ -183,7 +183,7 @@ func TestAC86TheInsideDefaultArmsNothingAndItsLoopExpiresTheApproval(t *testing.
 }
 
 func TestAC106ServeStopsWhenTheDailySweepIsNotArmedAndKeepsServingWhenAReloadArmFails(t *testing.T) {
-	g := newWakeGuard(t, map[string]string{nudgedAgent: nudgedPlan}, routesOf(scheduleRoute(nudgedAgent)))
+	g := newWakeGuard(t, map[string]string{nudgedAgent: nudgedPlan}, routesOf(scheduleRoute(nudgedAgent), nudgedRoute))
 	g.recorder.FailWith(func(call wakestest.Call) error {
 		return &wakes.Refusal{Status: 403, Code: "AccessDeniedException", Action: "POST /schedules/" + call.Wake.Name}
 	})
@@ -192,27 +192,7 @@ func TestAC106ServeStopsWhenTheDailySweepIsNotArmedAndKeepsServingWhenAReloadArm
 		t.Fatalf("serve gave %v, want it stopped naming the daily sweep", err)
 	}
 	g.recorder.FailWith(nil)
-	s := g.serving()
-	_, e, api, err := start(context.Background(), &s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer e.Close()
-	defer func() { _ = s.kept.Close() }()
-	g.recorder.FailWith(func(call wakestest.Call) error {
-		if call.Wake.Kind == wakes.KindRoute {
-			return errors.New("throttled")
-		}
-		return nil
-	})
-	if w := apiPost(api.Handler(), "/api/reload", ""); w.Code != 200 {
-		t.Fatalf("the reload gave %d %s", w.Code, w.Body.String())
-	}
-	logged := g.logs.String()
-	if !strings.Contains(logged, "wake not armed") || !strings.Contains(logged, "schedule hourly UTC") ||
-		!strings.Contains(logged, wakes.RouteName(hourlyOf(nudgedAgent))) {
-		t.Errorf("the failed reload arm was not logged: %s", logged)
-	}
+	aReloadArmsInServesOwnGoroutineSoASlowArmDelaysNoRunStart(t, g)
 }
 
 func wakeSettings() map[string]string {

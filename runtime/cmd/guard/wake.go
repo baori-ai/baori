@@ -100,7 +100,7 @@ func checkWakesStore(s serving) error {
 
 // startTimers runs the guard's own expiry sweep and schedule loop under --wakes inside and arms nothing; under
 // --wakes eventbridge it runs no loop and arms a wake for every schedule and sync route and the daily sweep, and stops
-// the guard when one is not armed.
+// the guard when one is not armed, then re-arms them after each reload in a goroutine serve owns.
 func startTimers(ctx context.Context, owner *sync.WaitGroup, s serving, e *engine.Engine, api *server.Server) error {
 	if s.wakes == nil {
 		owner.Go(func() { e.WatchExpiry(ctx) })
@@ -111,18 +111,35 @@ func startTimers(ctx context.Context, owner *sync.WaitGroup, s serving, e *engin
 	if err := wakes.ArmRoutes(ctx, s.wakes, api.Scheduled().Routes(), s.logger); err != nil {
 		return fmt.Errorf("guard serve: --wakes eventbridge stopped the guard, as a wake was not armed: %w", err)
 	}
+	owner.Go(func() { rearmRoutes(ctx, s, api) })
 	return nil
 }
 
-// watchRoutes re-arms every route's wake after each reload of the entries, under --wakes eventbridge. A wake not armed
-// is logged with its route and name, and the guard goes on.
-func watchRoutes(s serving, routes *entries.Source, api *server.Server) {
-	if s.wakes == nil || s.waking {
+// watchRoutes asks serve to re-arm every route's wake after each reload of the entries, under --wakes eventbridge. It
+// only signals, as a reload swaps the routes under the lock every run start waits on.
+func watchRoutes(s serving, routes *entries.Source) {
+	if s.rearm == nil {
 		return
 	}
 	routes.Watch(func(*entries.Table) {
-		_ = wakes.ArmRoutes(context.Background(), s.wakes, api.Scheduled().Routes(), s.logger)
+		select {
+		case s.rearm <- struct{}{}:
+		default:
+		}
 	})
+}
+
+// rearmRoutes re-arms every route's wake after each reload until serve stops. A wake not armed is logged with its
+// route and name, and the guard goes on.
+func rearmRoutes(ctx context.Context, s serving, api *server.Server) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.rearm:
+			_ = wakes.ArmRoutes(ctx, s.wakes, api.Scheduled().Routes(), s.logger)
+		}
+	}
 }
 
 // runWake is guard wake, the target an outside scheduler runs: it reads one wake, wires the guard as serve does without

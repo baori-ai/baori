@@ -2,14 +2,79 @@ package main
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/wakes/wakestest"
 )
+
+// gatedArmer holds a route's repeat once gated, until the test releases it, as a slow scheduler would.
+type gatedArmer struct {
+	*wakestest.Recorder
+	gated   atomic.Bool
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (a *gatedArmer) Repeat(ctx context.Context, wake wakes.Wake, cadence entries.Schedule) error {
+	if wake.Kind != wakes.KindRoute || !a.gated.Load() {
+		return a.Recorder.Repeat(ctx, wake, cadence)
+	}
+	a.entered <- struct{}{}
+	<-a.release
+	return errors.New("throttled")
+}
+
+func aReloadArmsInServesOwnGoroutineSoASlowArmDelaysNoRunStart(t *testing.T, g *wakeGuard) {
+	t.Helper()
+	armer := &gatedArmer{Recorder: g.recorder, entered: make(chan struct{}), release: make(chan struct{})}
+	s := g.serving()
+	s.wakes = armer
+	opened, e, api, err := start(context.Background(), &s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = opened.Close() }()
+	defer e.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	var owner sync.WaitGroup
+	defer owner.Wait()
+	defer cancel()
+	if err := startTimers(ctx, &owner, s, e, api); err != nil {
+		t.Fatal(err)
+	}
+	armer.gated.Store(true)
+	reloaded, started := make(chan int, 1), make(chan int, 1)
+	owner.Go(func() { reloaded <- apiPost(api.Handler(), "/api/reload", "").Code })
+	<-armer.entered
+	owner.Go(func() { started <- apiPost(api.Handler(), "/api/runs", `{"agent":"`+nudgedAgent+`"}`).Code })
+	select {
+	case code := <-started:
+		close(armer.release)
+		if code >= 300 || <-reloaded != 200 {
+			t.Fatalf("the run start gave %d while a reload armed its wakes", code)
+		}
+	case <-time.After(5 * time.Second):
+		close(armer.release)
+		t.Fatal("a run start waited on a slow arm after a reload")
+	}
+	cancel()
+	owner.Wait()
+	e.Wait()
+	logged := g.logs.String()
+	if !strings.Contains(logged, "wake not armed") || !strings.Contains(logged, "schedule hourly UTC") ||
+		!strings.Contains(logged, wakes.RouteName(hourlyOf(nudgedAgent))) {
+		t.Errorf("the failed reload arm was not logged: %s", logged)
+	}
+}
 
 func TestAC84AnUnreadableEntriesFileFailsGuardWakeAndCancelsNothing(t *testing.T) {
 	g := newWakeGuard(t, map[string]string{nudgedAgent: nudgedPlan}, routesOf(scheduleRoute(nudgedAgent)))
