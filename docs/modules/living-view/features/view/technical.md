@@ -23,7 +23,7 @@
 
 ## Controls
 
-`state/controls/controls.ts` turns the `GET /api/controls` answer into the banner, the moves allowed from the state in force and whether the release screen is offered; `hooks/use-controls.ts` reads it every 5 seconds and after each move. `components/controls` draws the banner and buttons, `ControlConfirm` (the action's B7 row and an optional reason before Stop and Emergency stop) and `ReleaseScreen` (held runs to release or cancel). Escape closes either, and focus returns to the button that opened it. A refusal shows the guard's sentence. `RunRow` says `queued for later`, `held`, `stopped` and `skipped` in words with the reason.
+`state/controls/controls.ts` turns the `GET /api/controls` answer into the banner, the moves allowed from the state in force and whether the release screen is offered; `hooks/controls/use-controls.ts` reads it every 5 seconds and after each move. `components/controls` draws the banner and buttons, `ControlConfirm` (the action's B7 row and an optional reason before Stop and Emergency stop) and `ReleaseScreen` (held runs to release or cancel). Escape closes either, and focus returns to the button that opened it. A refusal shows the guard's sentence. `RunRow` says `queued for later`, `held`, `stopped` and `skipped` in words with the reason.
 
 ## Title and credits
 

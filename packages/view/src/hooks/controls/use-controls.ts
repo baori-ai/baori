@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Controls } from '@baori/contract'
 
-import type { ControlBody, ControlsApi, HeldMove } from '../data/controls-api.js'
-import { asksConfirm, type Move } from '../state/controls/controls.js'
+import type { ControlBody, ControlsApi, HeldMove } from '../../data/controls-api.js'
+import { asksConfirm, type Move } from '../../state/controls/controls.js'
 
 /** How often the view reads the control state again, so a control applied elsewhere shows. */
 const READ_EVERY_MS = 5_000
