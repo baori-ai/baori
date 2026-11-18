@@ -113,28 +113,33 @@ func TestAC16AnAnswerOnTheFirstTicketAfterTheRetryIsRefusedAndOnlyTheSecondResum
 // exit is a line's failure handling and where a lost answer on it leaves the run.
 type exit struct {
 	name, handling, status string
-	check                  func(b *bench, runID string)
+	check                  func(b *bench, runID string, lost wire.Ticket)
 }
 
 func exits() []exit {
 	return []exit{
-		{"orHandOver tells the team and stops", handOverTo, store.RunStopped, func(b *bench, _ string) {
+		{"orHandOver tells the team and stops", handOverTo, store.RunStopped, func(b *bench, runID string, lost wire.Ticket) {
+			said := "Run " + runID + " of demo is handed to support: the slow tool step verify got no answer by " +
+				lost.Deadline.UTC().Format(time.RFC3339) + "."
 			expect(b.t, "hand-over messages", outboxStarting(b, "Run "), 1)
+			expect(b.t, "hand-over words", outboxStarting(b, said), 1)
 		}},
 		{
 			"orUse runs the fallback", `"orUse":{"id":"manual","kind":"tool","tool":"` + manualCheck + `","access":"read"},`,
-			store.RunCompleted, func(b *bench, runID string) {
+			store.RunCompleted, func(b *bench, runID string, _ wire.Ticket) {
 				expect(b.t, "fallback.used", len(named(b.events(runID), events.NameFallbackUsed)), 1)
 			},
 		},
 		{"orContinue goes on with undefined", `"otherwise":{"action":"continue"},`, store.RunCompleted, nil},
 		{
 			"orStop stops with its reason", `"otherwise":{"action":"stop","reason":"no word from the checker"},`,
-			store.RunStopped, func(b *bench, _ string) {
+			store.RunStopped, func(b *bench, _ string, _ wire.Ticket) {
 				expect(b.t, "hand-over messages", outboxStarting(b, "Run "), 0)
 			},
 		},
-		{"no handling fails the run with ticket_expired and alerts", "", store.RunFailed, func(b *bench, runID string) {
+		{"no handling fails the run with ticket_expired and alerts", "", store.RunFailed, func(
+			b *bench, runID string, _ wire.Ticket,
+		) {
 			expect(b.t, "code", runErrorCode(b, runID), "ticket_expired")
 			expect(b.t, "onFailed alerts", outboxStarting(b, "run "+runID+" of demo failed"), 1)
 		}},
@@ -156,12 +161,12 @@ func TestAC14AC28ALostAnswerLeavesTheWaitByTheOneExitItsLineDeclares(t *testing.
 					t.Fatal(err)
 				}
 				e.Wait()
-				lose(b, e, ticket)
+				lost := lose(b, e, ticket)
 				expect(t, "status", b.status(runID), each.status)
 				expect(t, "expired", b.stepResult(runID, verifyStep).Expired, true)
 				expect(t, "tickets minted", len(b.stub.CallsTo(workertest.EndpointExecute, "verify")), 1)
 				if each.check != nil {
-					each.check(b, runID)
+					each.check(b, runID, lost)
 				}
 				b.expectValidStream(runID)
 			})

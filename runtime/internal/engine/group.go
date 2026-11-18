@@ -326,11 +326,20 @@ func (r *runner) changedWithoutOrder(a at) string {
 // handOver tells the team a gate handed its run to: an outbox message to the team, by the action's via when it names
 // one, and a note through the approval channels to each person the approvers file gives the team's role.
 func (r *runner) handOver(a at, action *plan.FailureAction) {
-	gate := a.step.Title
-	if gate == "" {
-		gate = a.path
+	r.tellTeam(a, action, handover.Text(r.run.ID, r.top.Agent, action.To, titleOf(a)))
+}
+
+// titleOf names a step by its title, or by its path when it has none.
+func titleOf(a at) string {
+	if a.step.Title != "" {
+		return a.step.Title
 	}
-	text := handover.Text(r.run.ID, r.top.Agent, action.To, gate)
+	return a.path
+}
+
+// tellTeam gives the team a hand-over says the run is handed to its sentence: an outbox message, and a note to each of
+// its people on the channel connections they hold.
+func (r *runner) tellTeam(a at, action *plan.FailureAction, text string) {
 	r.saveOutbox(handover.Outbox(r.outboxOnly(action.Via), action.To), a.path, text)
 	holders, lists := r.e.options.Approvers.(Holders)
 	if r.e.options.Channels == nil || !lists {
@@ -389,7 +398,7 @@ func (w *writer) settledAgain(err error) bool {
 // and whose line hands over tells the team first; other failing steps keep their hand-over behaviour.
 func (r *runner) stopFailed(a at, res store.StepResult) flow {
 	if action := a.step.Otherwise; a.step.Slow && res.Expired && action.Action == plan.ActionHandOver && action.To != "" {
-		r.handOver(a, action)
+		r.tellTeam(a, action, handover.Expired(r.run.ID, r.top.Agent, action.To, titleOf(a), slowtool.ExpiredBy(res)))
 	}
 	return flow{kind: flowStop, stoppedBy: ref(a), message: res.Error}
 }
