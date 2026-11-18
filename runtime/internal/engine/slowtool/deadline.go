@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -110,4 +111,47 @@ func TicketWakes(runID string, saved []store.StepResult) []wakes.Wake {
 		}
 	}
 	return found
+}
+
+// Sweeps tells whether an engine's sweep is its first, the one that also takes the waiting runs parked before runs
+// kept a ticket deadline. A sweep that had to leave a busy run asks for the next one to be first again.
+type Sweeps struct {
+	mu    sync.Mutex
+	swept bool
+}
+
+// First tells whether this sweep is the first, and marks it taken.
+func (s *Sweeps) First() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	first := !s.swept
+	s.swept = true
+	return first
+}
+
+// Again makes the next sweep a first one again.
+func (s *Sweeps) Again() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.swept = false
+}
+
+// DueRun tells whether the sweep takes a waiting run for its tickets: its deadline passed, or, on the engine's first
+// sweep, it has none written, as a run parked before runs kept one. A run parked at its budget is not taken.
+func DueRun(run store.Run, now time.Time, first bool) bool {
+	return run.Reason != store.ReasonBudget && (Passed(run, now) || first && run.Deadline.IsZero())
+}
+
+// Retries tells whether a slow step that failed as its ticket deadline passed has tries left for a new attempt, which
+// mints a new ticket with a fresh deadline (D-01M7QMHPZGG0RRYBM7ZX4PZ9MH).
+func Retries(step *plan.Step, saved store.StepResult, tries int) bool {
+	return step.Slow && saved.Expired && saved.Status == events.StatusFailed && saved.Attempt < tries
+}
+
+// RunCode is the run error code of a run that fails on a step whose ticket deadline passed, empty for any other.
+func RunCode(res store.StepResult) string {
+	if res.Expired {
+		return CodeExpired
+	}
+	return ""
 }

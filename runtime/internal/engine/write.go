@@ -35,8 +35,8 @@ type writer struct {
 }
 
 func (r *runner) runWrite(ctx context.Context, a at) store.StepResult {
-	w := &writer{r: r, a: a, operation: r.operationFor(a.path)}
-	for attempt := 1; ; attempt++ {
+	w := &writer{r: r, a: a, operation: r.operationOf(a)}
+	for attempt := a.firstTry(); ; attempt++ {
 		if res, refused := w.authorise(ctx, attempt); refused {
 			return res
 		}
@@ -76,7 +76,7 @@ func (r *runner) approvalsOf(path string) []store.StepResult {
 // authorise does everything that must hold before a request may leave: the input is the approved one, no sibling has
 // ended the group, the operation is on record and the unique key is held. It ends the step when one does not hold.
 func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, bool) {
-	if attempt > 1 {
+	if attempt > w.a.firstTry() {
 		if res, ended := w.remap(ctx, attempt); ended {
 			return res, true
 		}
@@ -183,7 +183,7 @@ func (w *writer) record(attempt int) string {
 		ID: w.operation, RunID: w.r.run.ID, Path: w.a.path, Attempt: attempt, Tool: w.a.step.Tool,
 		Digest: w.digest, Status: store.OpPending, Key: key, Created: options.Clock.Now(),
 	})
-	if err != nil {
+	if err != nil && !w.settledAgain(err) {
 		return fmt.Sprintf("the write is refused: %s", err)
 	}
 	if len(key) == 0 {
@@ -262,7 +262,8 @@ func (w *writer) send(ctx context.Context, attempt int) (wire.ExecuteResponse, e
 }
 
 func (w *writer) update(status string) {
-	if err := w.r.e.options.Store.UpdateOperation(w.operation, store.Outcome{Status: status}); err != nil {
+	err := w.r.e.options.Store.UpdateOperation(w.operation, store.Outcome{Status: status})
+	if err != nil && !w.settledAgain(err) {
 		w.r.fail(fmt.Errorf("recording operation %s as %s: %w", w.operation, status, err))
 	}
 }
@@ -272,6 +273,9 @@ func (w *writer) done(attempt int, answer wire.ExecuteResponse) store.StepResult
 	w.reconciled(store.OpDone, attempt)
 	res := doneWith(answer.Output, answer)
 	res.Attempt = attempt
+	if w.a.step.Slow {
+		res.Operation = w.operation
+	}
 	return res
 }
 

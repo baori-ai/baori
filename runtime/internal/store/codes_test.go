@@ -37,3 +37,10 @@ func TestAC29ACodeTheCatalogDoesNotHoldSaysSo(t *testing.T) {
 		t.Fatalf("codes %+v", codes)
 	}
 }
+
+func TestAC23TicketExpiredIsARunErrorCodeTheCatalogDescribes(t *testing.T) {
+	if Describe("ticket_expired") == NoDescription {
+		t.Fatal("ticket_expired has no run code description")
+	}
+	TestAC29EveryRunErrorCodeIsDescribedAsTheCatalogSays(t)
+}

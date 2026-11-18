@@ -118,6 +118,8 @@ type StepResult struct {
 	Answered    *Approval       `json:"answered,omitempty"`
 	// Expired marks a slow step failed because its ticket deadline passed with no answer kept.
 	Expired bool `json:"expired,omitempty"`
+	// Operation is the operation id of a slow write, kept so a retry after its ticket deadline goes under it again.
+	Operation string `json:"operation,omitempty"`
 }
 
 // Binding is what an answered approval authorises: one operation, with exactly this input.
