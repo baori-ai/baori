@@ -12,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/schema"
@@ -350,6 +351,7 @@ func groupResult(outcome flow) store.StepResult {
 		res.Status = events.StatusFailed
 		res.Unreachable = outcome.code == codeWorker
 		res.GateUnread = outcome.gateUnread
+		res.Expired = outcome.code == slowtool.CodeExpired
 	}
 	if outcome.refused {
 		res.Status = store.StepRefused

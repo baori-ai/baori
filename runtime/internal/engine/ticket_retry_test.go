@@ -223,3 +223,36 @@ func TestAC17AC29ASlowWriteRetriedAfterItsDeadlineGoesUnderTheSameOperationIDAnd
 		b.expectValidStream(runID)
 	})
 }
+
+func TestAC15ASlowStepThatExpiresInsideAContainerFailsTheRunWithTicketExpired(t *testing.T) {
+	containers := []struct{ name, path, step string }{
+		{"sequence", "flow.verify", `{"id":"flow","kind":"sequence","steps":[` + slowStep("read") + `]}`},
+		{
+			"parallel", "both.verify",
+			`{"id":"both","kind":"parallel","steps":[` + slowStep("read") + `,{"id":"other","kind":"code"}]}`,
+		},
+	}
+	for _, each := range containers {
+		t.Run(each.name, func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				e := b.slowEngine()
+				defer e.Close()
+				ticket := &wire.Ticket{}
+				b.stub.On(each.path, script(func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+					*ticket = *req.Ticket
+					return wire.ExecuteResponse{Parked: true}, nil
+				}))
+				runID, err := e.Start(engine.StartRequest{Plan: planOf(t, each.step)})
+				if err != nil {
+					t.Fatal(err)
+				}
+				e.Wait()
+				lose(b, e, ticket)
+				expect(t, "expired", b.stepResult(runID, each.path).Expired, true)
+				expect(t, "status", b.status(runID), store.RunFailed)
+				expect(t, "code", runErrorCode(b, runID), "ticket_expired")
+				b.expectValidStream(runID)
+			})
+		})
+	}
+}
