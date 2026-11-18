@@ -187,8 +187,12 @@ func isFile(path string) bool {
 }
 
 // markInterrupted marks every run found running at start as interrupted: the guard stopped under it, and it is not
-// resumed. Pending approvals stay pending, read from their saved records.
+// resumed. Pending approvals stay pending, read from their saved records. Guard wake marks none, as a guard serving
+// beside it may be driving them.
 func markInterrupted(s serving, st store.Store) error {
+	if s.waking {
+		return nil
+	}
 	running, err := st.Runs(store.RunRunning)
 	if err != nil {
 		return fmt.Errorf("guard serve: reading the runs found running: %w", err)

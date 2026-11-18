@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
@@ -29,17 +30,21 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("baori guard %s: name a command, `guard serve`, `guard store`, `guard tools`, "+
+		return fmt.Errorf("baori guard %s: name a command, `guard serve`, `guard wake`, `guard store`, `guard tools`, "+
 			"`guard webhooks`, `guard mcp` or `guard version`", version)
 	}
 	switch args[0] {
 	case "version":
 		fmt.Println("baori guard " + version)
 		return nil
-	case "serve":
+	case serveCommandName:
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
 		return runServe(ctx, args[1:])
+	case wakeCommandName:
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		return runWake(ctx, args[1:], os.Stdin, slog.New(slog.NewTextHandler(os.Stderr, nil)))
 	case "store":
 		return runStore(context.Background(), args[1:], os.Stdout, osEnv)
 	case "tools":
@@ -52,7 +57,7 @@ func run(args []string) error {
 		return runMCP(ctx, args[1:], mcpStreams{in: os.Stdin, out: os.Stdout, log: os.Stderr, env: osEnv})
 	default:
 		return fmt.Errorf("baori guard %s: %q is not a command, "+
-			"use `guard serve`, `guard store`, `guard tools`, `guard webhooks`, `guard mcp` or `guard version`",
+			"use `guard serve`, `guard wake`, `guard store`, `guard tools`, `guard webhooks`, `guard mcp` or `guard version`",
 			version, args[0])
 	}
 }
