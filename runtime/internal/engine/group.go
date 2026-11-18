@@ -388,7 +388,7 @@ func (w *writer) settledAgain(err error) bool {
 // stopFailed stops the run for a failed step whose line says what to do otherwise. A step whose ticket deadline passed
 // and whose line hands over tells the team first; other failing steps keep their hand-over behaviour.
 func (r *runner) stopFailed(a at, res store.StepResult) flow {
-	if action := a.step.Otherwise; res.Expired && action.Action == plan.ActionHandOver && action.To != "" {
+	if action := a.step.Otherwise; a.step.Slow && res.Expired && action.Action == plan.ActionHandOver && action.To != "" {
 		r.handOver(a, action)
 	}
 	return flow{kind: flowStop, stoppedBy: ref(a), message: res.Error}
