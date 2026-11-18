@@ -141,3 +141,22 @@ func TestTheInsideSchedulerArmsNothingAndARefusalNamesItsStatusAndCode(t *testin
 		t.Errorf("got %v", refusal)
 	}
 }
+
+func TestAC10AnApprovalWithASecondReminderGivesFourOneTimeWakes(t *testing.T) {
+	at := time.Date(2026, 11, 18, 9, 0, 0, 0, time.UTC)
+	for _, id := range []string{"apr_1", "approval_" + strings.Repeat("9", 70)} {
+		found := wakes.ForApproval(store.Approval{
+			ID: id, RemindAt: at, RemindAgainAt: at.Add(48 * time.Hour),
+			EscalateAt: at.Add(96 * time.Hour), ExpiresAt: at.Add(144 * time.Hour),
+		})
+		if len(found) != 4 || namesOf(t, found) != 4 {
+			t.Errorf("got %+v, want four apart one-time sweep wakes", found)
+		}
+		if len(found) == 4 && !found[1].At.Equal(at.Add(48*time.Hour)) {
+			t.Errorf("got the second reminder at %v, want two days after the first", found[1].At)
+		}
+	}
+	if found := wakes.ForApproval(store.Approval{ID: "a", RemindAt: at}); len(found) != 1 {
+		t.Errorf("an approval with no second reminder gave %+v", found)
+	}
+}

@@ -295,6 +295,10 @@
           "remindAfter": {
             "$ref": "plan.json#/$defs/duration"
           },
+          "remindAgainAfter": {
+            "$ref": "plan.json#/$defs/duration",
+            "description": "When the second reminder goes; it applies with a remindAfter, or with the deadlines.approval defaults of baori.config.ts."
+          },
           "escalateAfter": {
             "$ref": "plan.json#/$defs/duration"
           },

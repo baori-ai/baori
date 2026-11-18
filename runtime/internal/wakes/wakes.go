@@ -38,6 +38,7 @@ const (
 	hashSize    = 24
 	dailyHour   = 3
 	remindPart  = "remind"
+	againPart   = "remind-again"
 	escalate    = "escalate"
 	expirePart  = "expire"
 	parkPart    = "park"
@@ -112,12 +113,17 @@ func RouteName(route entries.Route) string {
 	return RoutePrefix + hashed(strings.Join([]string{route.Kind, route.Set, route.Agent, route.Address}, routeKeySep))
 }
 
-// ForApproval gives a one-time sweep wake for each of an approval's reminder, escalation and deadline it has.
+// ForApproval gives a one-time sweep wake for each of an approval's reminders, escalation and deadline it has.
 func ForApproval(approval store.Approval) []Wake {
 	timed := []struct {
 		part string
 		at   time.Time
-	}{{remindPart, approval.RemindAt}, {escalate, approval.EscalateAt}, {expirePart, approval.ExpiresAt}}
+	}{
+		{remindPart, approval.RemindAt},
+		{againPart, approval.RemindAgainAt},
+		{escalate, approval.EscalateAt},
+		{expirePart, approval.ExpiresAt},
+	}
 	found := []Wake{}
 	for _, one := range timed {
 		if !one.at.IsZero() {

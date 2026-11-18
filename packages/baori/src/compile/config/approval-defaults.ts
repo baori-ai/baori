@@ -30,7 +30,9 @@ function defaultTiming(unit: Unit, key: string, entry: Fields): Fields {
   const { approval } = deadlinesOf(unit.project.config)
   const owner = unit.manifest.owner?.person
   const escalateTo = entry.escalateTo ?? (owner === undefined ? undefined : [owner])
-  const timing = `within ${approval.within}, a reminder after ${approval.remindAfter}`
+  const again =
+    typeof entry.remindAgainAfter === 'string' ? entry.remindAgainAfter : approval.remindAgainAfter
+  const timing = `within ${approval.within}, reminders after ${approval.remindAfter} and ${again}`
   const escalation =
     escalateTo === undefined
       ? `; the escalation after ${approval.escalateAfter} is skipped, because agent.yaml names no owner.person`
@@ -40,9 +42,19 @@ function defaultTiming(unit: Unit, key: string, entry: Fields): Fields {
   )
   return {
     remindAfter: approval.remindAfter,
+    remindAgainAfter: again,
     escalateAfter: escalateTo === undefined ? undefined : approval.escalateAfter,
     escalateTo,
     within: approval.within,
+  }
+}
+
+/** The declared reminders: the second one from agent.yaml, only beside a first one. */
+function remindersOf(node: FlowNode, entry: Fields): Fields {
+  const remindAfter = node.remindAfter?.code ?? entry.remindAfter
+  return {
+    remindAfter,
+    remindAgainAfter: remindAfter === undefined ? undefined : entry.remindAgainAfter,
   }
 }
 
@@ -52,7 +64,7 @@ export function timingOf(unit: Unit, line: Line, entry: Fields): Fields {
   const declared = declaresTiming(node, entry)
   const given = declared
     ? {
-        remindAfter: node.remindAfter?.code ?? entry.remindAfter,
+        ...remindersOf(node, entry),
         escalateAfter: node.escalateAfter?.code ?? entry.escalateAfter,
         escalateTo: entry.escalateTo,
         within: node.within?.code ?? entry.within,

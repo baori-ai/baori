@@ -16,8 +16,11 @@ const (
 	oneDay       = 24 * time.Hour
 	nudgedAsk    = `{"id":"approval","kind":"approval","approvers":["` + leadSlot + `"],"via":{"email":true},` +
 		`"remindAfter":"4h","escalateAfter":"1d","escalateTo":["support-manager"],"within":"2d"}`
-	busyNudged  = `{"id":"group","kind":"parallel","steps":[` + nudgedAsk + `,{"id":"coolOff","kind":"wait","for":"7d"}]}`
-	reminderTo  = "Reminder: "
+	busyNudged = `{"id":"group","kind":"parallel","steps":[` + nudgedAsk + `,{"id":"coolOff","kind":"wait","for":"7d"}]}`
+	reminderTo = "Reminder: "
+	defaultAsk = `{"id":"approval","kind":"approval","approvers":["` + leadSlot + `"],"via":{"email":true},` +
+		`"remindAfter":"1d","remindAgainAfter":"3d","escalateAfter":"5d","escalateTo":["support-manager"],` +
+		`"within":"7d","otherwise":{"action":"stop","reason":"no approval within 7 days"}}`
 	escalatedTo = "Escalated to support-manager: "
 )
 
@@ -127,5 +130,45 @@ func TestANudgeThatWaitedForTheLockIsDroppedOnceTheApprovalIsAnswered(t *testing
 		release()
 		b.engine.Wait()
 		expectNudges(b, runID, 0, 0)
+	})
+}
+
+func TestAC8TheDefaultTimingRemindsOnDayOneAndThreeEscalatesOnFiveAndStopsOnSeven(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		runID := b.runToRest(planOf(b.t, defaultAsk), nil)
+		pass(oneDay)
+		b.sweep()
+		expectNudges(b, runID, 1, 0)
+		pass(2 * oneDay)
+		b.sweep()
+		b.sweep()
+		expectNudges(b, runID, 2, 0)
+		pass(2 * oneDay)
+		b.sweep()
+		expectNudges(b, runID, 2, 1)
+		expect(b.t, "status", b.status(runID), store.RunWaiting)
+		pass(2*oneDay - time.Second)
+		b.sweep()
+		expect(b.t, "status", b.status(runID), store.RunWaiting)
+		pass(time.Second)
+		b.sweep()
+		expectNudges(b, runID, 2, 1)
+		expect(b.t, "status", b.status(runID), store.RunStopped)
+		b.expectValidStream(runID)
+	})
+}
+
+func TestAC9AnApprovalDecidedOnDayTwoGetsNoLaterReminderEscalationOrExpiry(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		runID := b.runToRest(planOf(b.t, defaultAsk), nil)
+		pass(oneDay)
+		b.sweep()
+		pass(oneDay)
+		b.answer(pendingApproval(b).ID, approveWith(nil))
+		pass(6 * oneDay)
+		b.sweep()
+		expectNudges(b, runID, 1, 0)
+		expect(b.t, "expired", len(named(b.events(runID), events.NameApprovalExpired)), 0)
+		expect(b.t, "status", b.status(runID), store.RunCompleted)
 	})
 }

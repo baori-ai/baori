@@ -11,7 +11,10 @@ import { compact, schemaAt, type Fields, type JsonSchema } from '../scope.js'
 import { slotOf } from '../unit.js'
 import { conditionOf, declared, wordsOf, type Request, type Resolved } from './request.js'
 
-const settings = ['approvers', 'count', 'canChange', 'remindAfter', 'escalateAfter', 'escalateTo']
+const settings = [
+  ...['approvers', 'count', 'canChange', 'remindAfter', 'remindAgainAfter'],
+  ...['escalateAfter', 'escalateTo'],
+]
 const notChannels = new Set([...settings, 'within'])
 
 /** An approval's entry in agent.yaml, or nothing set when it has none. */

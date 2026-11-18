@@ -191,6 +191,10 @@ export type ApprovalStep = Common & {
    */
   canChange?: string[]
   remindAfter?: Duration
+  /**
+   * A duration such as 5s, 10m, 2d, 1w.
+   */
+  remindAgainAfter?: string
   escalateAfter?: Duration
   escalateTo?: string[]
   /**
@@ -851,6 +855,10 @@ export interface AgentManifest {
        * A duration such as 5s, 10m, 2d, 1w.
        */
       remindAfter?: string
+      /**
+       * A duration such as 5s, 10m, 2d, 1w.
+       */
+      remindAgainAfter?: string
       /**
        * A duration such as 5s, 10m, 2d, 1w.
        */
