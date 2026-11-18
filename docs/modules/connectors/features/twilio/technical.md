@@ -34,3 +34,9 @@ The HTTP executor on the REST API 2010-04-01. Twilio's hosted MCP server at `htt
 - Whether `I-Twilio-Idempotency-Token` is on every messaging webhook.
 - The exact Restricted key Messaging permission names, published only as a PDF.
 - Whether a 429 carries `Retry-After`.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://www.twilio.com/docs/phone-numbers/api/incomingphonenumber-resource](https://www.twilio.com/docs/phone-numbers/api/incomingphonenumber-resource). The IncomingPhoneNumber resource takes smsUrl and smsMethod (POST) on update, with the account's credentials. The address is set per phone number, not as a registration that lists events, so it does not fit the registration here; registering through it is filed as follow-up.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Set this URL as the phone number's smsUrl, with smsMethod POST.

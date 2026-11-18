@@ -51,7 +51,7 @@ func (s *session) reading(ctx context.Context, read func(*wire) (any, error)) (a
 			return nil, stated(fmt.Errorf("connection %s: %w", s.connection, err))
 		}
 	}
-	if err := s.login(w); err != nil {
+	if err := s.signIn(ctx, w); err != nil {
 		return nil, err
 	}
 	if _, err := w.command("EXAMINE " + `"` + mailbox + `"`); err != nil {

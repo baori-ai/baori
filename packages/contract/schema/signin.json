@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/signin.json",
+  "title": "Baori sign-in",
+  "description": "The issuers the guard trusts to say who is calling, compiled from config/signin.ts by the build to .baori/signin.json. Every address, audience and client value is the name of an env key, never a value. A token is checked with RS256 or ES256 only, against keys fetched only from the issuer's own key set address; a person is the issuer's name and the subject, never an email.",
+  "type": "object",
+  "required": ["format", "issuers"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "Sign-in format version."
+    },
+    "issuers": {
+      "type": "object",
+      "description": "Each trusted issuer by its name, the name approvers.json maps a subject under.",
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "additionalProperties": { "$ref": "#/$defs/issuer" }
+    },
+    "console": {
+      "$ref": "#/$defs/console"
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "maxLength": 64
+    },
+    "envKey": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "description": "The name of an env key the guard reads the value from."
+    },
+    "issuer": {
+      "type": "object",
+      "required": ["issuer", "jwks", "kinds", "entries"],
+      "additionalProperties": false,
+      "description": "One issuer: where its tokens say they come from, where its keys are published, the audience a user token names, the claim naming the person, the kinds it signs, the entry groups it may serve and its re-confirmation window.",
+      "properties": {
+        "issuer": {
+          "$ref": "#/$defs/envKey",
+          "description": "The env key holding the exact iss value."
+        },
+        "jwks": {
+          "$ref": "#/$defs/envKey",
+          "description": "The env key holding the https address of the key set."
+        },
+        "audience": {
+          "$ref": "#/$defs/envKey",
+          "description": "The env key holding the aud a user token must name. A client token names the guard's resource address instead."
+        },
+        "person": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "The claim that names the person, sub when absent."
+        },
+        "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["user", "client"] },
+          "description": "The caller kinds the issuer signs for: user, client or both."
+        },
+        "entries": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/name" },
+          "description": "The entry groups, by prefix, whose user or client routes take this issuer's tokens. A token is refused at any other."
+        },
+        "reconfirm": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600,
+          "description": "How many seconds a sign-in counts as fresh for a high-risk answer, overriding the default."
+        }
+      }
+    },
+    "console": {
+      "type": "object",
+      "required": ["issuer", "clientId", "authorize", "token"],
+      "additionalProperties": false,
+      "description": "The console's own sign-in: OpenID Connect authorization code with PKCE against one listed user issuer.",
+      "properties": {
+        "issuer": {
+          "$ref": "#/$defs/name",
+          "description": "The name of a listed issuer that signs user tokens."
+        },
+        "clientId": { "$ref": "#/$defs/envKey" },
+        "clientSecret": { "$ref": "#/$defs/envKey" },
+        "authorize": {
+          "$ref": "#/$defs/envKey",
+          "description": "The env key holding the authorization endpoint."
+        },
+        "token": {
+          "$ref": "#/$defs/envKey",
+          "description": "The env key holding the token endpoint."
+        }
+      }
+    }
+  }
+}

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/server"
@@ -67,8 +68,8 @@ type unkept struct {
 	store.Store
 }
 
-func (unkept) SaveRepeat(store.Repeat) error {
-	return errors.New("the store did not answer")
+func (unkept) SettleRepeat(store.Repeat, time.Time) (bool, error) {
+	return false, errors.New("the store did not answer")
 }
 
 func TestARunWhoseRepeatRecordIsNotKeptIsAnsweredAndLoggedByItsIDOnly(t *testing.T) {

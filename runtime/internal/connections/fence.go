@@ -209,10 +209,15 @@ func (d doorway) RoundTrip(request *http.Request) (*http.Response, error) {
 // Network is the fenced network of one connection under its egress: one lookup checked and pinned per dial, no proxy
 // read from the environment, only the declared scheme and ports, and an answer no larger than the limit, none when
 // the limit is zero. Every live request of the connection crosses it. No connection is kept once its answer is read,
-// so a network no one holds leaves nothing open, and Go never replays a request on a reused connection.
+// so a network no one holds leaves nothing open, and Go never replays a request on a reused connection. A mail
+// connection's network is https on 443, which only its hosted sign-in's token calls cross.
 func (t *Table) Network(connection string, fence Fence, limit int64) http.RoundTripper {
+	door := t.DoorOf(connection)
+	if door.Scheme == schemeMail {
+		door = Door{Scheme: schemeHTTPS, Ports: []int{443}}
+	}
 	return t.Transport(connection, doorway{
-		connection: connection, door: t.DoorOf(connection), limit: limit,
+		connection: connection, door: door, limit: limit,
 		next: fence.transport(connection),
 	})
 }

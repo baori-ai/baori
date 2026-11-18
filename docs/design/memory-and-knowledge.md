@@ -1,5 +1,7 @@
 # Memory and knowledge: the contracts (L4)
 
+**Current build instruction:** what is left of memory and knowledge is built from section 8 of `docs/design/remaining-build.md` (17 November 2026), which corrects this page where they differ.
+
 Designed with the owner on 11 and 12 November 2026. This is the specification the L4 contracts build run and the L6 drivers build run are written from. No code was written in the design session.
 
 **Status: agreed.** Every part below is ruled by the owner. The summary is in `docs/design/decisions-47-51.md`; where the two differ, this page is right.

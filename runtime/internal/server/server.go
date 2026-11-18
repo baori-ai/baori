@@ -14,13 +14,16 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
+	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
@@ -69,12 +72,21 @@ type Options struct {
 	Reach []Reach
 	// SignIns serves the connection sign-in pages and the owner's sign-in routes. Nil serves neither.
 	SignIns SignIns
+	// Console is the console's own sign-in, whose session answers approvals as a person. Nil holds no session.
+	Console *console.Service
+	// Approvers maps a signed-in person to the identity an approval slot names. The zero value maps nobody.
+	Approvers approvers.File
+	// WaitCap is the longest a caller sending Prefer: wait is held for its run's output: 30 seconds when zero, 60 at
+	// most. WaitLimit is how many callers may wait at once; zero takes the default.
+	WaitCap   time.Duration
+	WaitLimit int
 }
 
 // Server holds what the handlers need.
 type Server struct {
 	options Options
 	pair    swapLock
+	waiter  *entrywait.Waiter
 }
 
 // New returns a server.
@@ -93,7 +105,7 @@ func New(options Options) *Server {
 	if options.Env == nil {
 		options.Env = os.Getenv
 	}
-	return &Server{options: options}
+	return &Server{options: options, waiter: waiterOf(options)}
 }
 
 // Handler serves the API of design section 4.5.
@@ -211,7 +223,7 @@ func (s *Server) deliverEvent(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"delivered": delivered})
+	writeJSON(w, http.StatusOK, delivered)
 }
 
 // fromLoopback judges the connection itself; Host and X-Forwarded-For are for anyone to write.
@@ -257,8 +269,13 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	_ = json.NewEncoder(w).Encode(value)
 }
 
-func writeSentence(w http.ResponseWriter, status int, sentence string) {
-	writeJSON(w, status, map[string]string{"error": sentence})
+// writeSentence answers with the sentence a person reads and, in pairs, any field beside it.
+func writeSentence(w http.ResponseWriter, status int, sentence string, more ...string) {
+	body := map[string]string{"error": sentence}
+	for at := 0; at+1 < len(more); at += 2 {
+		body[more[at]] = more[at+1]
+	}
+	writeJSON(w, status, body)
 }
 
 func statusOf(err error) int {
@@ -276,6 +293,7 @@ func statusOf(err error) int {
 		{engine.ErrMovedOn, http.StatusConflict},
 		{approvers.ErrIneligible, http.StatusForbidden},
 		{approvers.ErrStarter, http.StatusForbidden},
+		{engine.ErrReconfirm, http.StatusForbidden},
 		{engine.ErrRaise, http.StatusBadRequest},
 		{store.ErrNoSuchSlot, http.StatusBadRequest},
 		{store.ErrNotChangeable, http.StatusBadRequest},
@@ -300,6 +318,10 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	status := statusOf(err)
 	if status == http.StatusInternalServerError {
 		s.options.Logger.Error("a request failed", slog.String("path", r.URL.Path), slog.Any("error", err))
+	}
+	if errors.Is(err, engine.ErrReconfirm) && s.options.Console != nil {
+		writeSentence(w, status, err.Error(), "signIn", console.StartPath+"?fresh=1")
+		return
 	}
 	writeSentence(w, status, ruleOf(err))
 }

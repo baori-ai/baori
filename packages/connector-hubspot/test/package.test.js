@@ -102,6 +102,12 @@ void test('FR-14: the README records the inferred notes path, the sources dated 
     deliveryId: { field: 'eventId' },
     account: 'portalId',
     events: connector.webhook.events,
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://developers.hubspot.com/docs/api-reference/webhooks-webhooks-v3/guide',
+      manual:
+        "Set this target URL in the HubSpot app's webhook settings and subscribe to the events below.",
+    },
   })
 })
 

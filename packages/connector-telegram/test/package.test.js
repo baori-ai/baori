@@ -70,6 +70,12 @@ void test('AC-20: the webhook checks the shared secret header and types an updat
     secret: 'TELEGRAM_WEBHOOK_SECRET',
     signatureHeader: 'X-Telegram-Bot-Api-Secret-Token',
     deliveryId: { field: 'update_id' },
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://core.telegram.org/bots/api',
+      manual:
+        "Call setWebhook for the bot with this url, secret_token set to the connection's signing secret, and allowed_updates for the events below.",
+    },
   })
   assert.deepEqual(events.type, {
     field: 'edited_message',

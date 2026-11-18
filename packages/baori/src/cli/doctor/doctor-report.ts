@@ -17,6 +17,7 @@ import { signedConnections } from '../../webhooks/signing.js'
 import type { SignInsLine } from './doctor-signins.js'
 import type { StoreLine } from './doctor-store.js'
 import { grantedTools, type ToolsAnswer } from './doctor-tools.js'
+import type { WebhooksLine } from './doctor-webhooks.js'
 
 /** The version of the doctor's JSON shape, raised when the shape changes. */
 const doctorFormat = 1
@@ -36,6 +37,8 @@ export interface DoctorReport {
   readonly tools?: ToolsAnswer
   /** Each person sign-in's state and the redirect address to register, when doctor asked the guard. */
   readonly signIns?: SignInsLine
+  /** Each signing secret in rotation and each webhook's registration, when the build names a webhook. */
+  readonly webhooks?: WebhooksLine
 }
 
 /** Where and how to judge: the project, the mode and the environment it reads keys from. */
@@ -46,6 +49,7 @@ export interface DoctorAsk {
   readonly store?: StoreLine
   readonly tools?: ToolsAnswer
   readonly signIns?: SignInsLine
+  readonly webhooks?: WebhooksLine
 }
 
 function parsed(root: string, file: string): unknown {
@@ -107,5 +111,6 @@ export function doctorReport(ask: DoctorAsk): DoctorReport {
     ...(store && { store }),
     ...(tools && { tools }),
     ...(ask.signIns && { signIns: ask.signIns }),
+    ...(ask.webhooks && { webhooks: ask.webhooks }),
   }
 }

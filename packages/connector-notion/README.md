@@ -18,7 +18,7 @@ The Notion connector for Baori. It feeds a knowledge set from the pages of one N
 
 ## How a sync reads Notion
 
-Each sync lists the whole database (`full: true`): the cursor only turns pages. A page that is archived, or no longer listed, is withdrawn from the set. Each listed page is read by its blocks: headings open passages, and paragraphs, list items, to-dos, quotes, callouts and toggles are read as their text. Images, embeds, tables and other kinds are counted, and a page with no text block is listed as not read in the sync report. Only the first hundred blocks of a page, without the children of a toggle, are read at launch.
+Each sync lists the whole database (`full: true`): the cursor only turns pages. A page that is archived, or no longer listed, is withdrawn from the set. Each listed page is read by its blocks: headings open passages, and paragraphs, list items, to-dos, quotes, callouts and toggles are read as their text. Images, embeds, tables and other kinds are counted, and a page with no text block is listed as not read in the sync report. A page is read whole: its block list is paged by `next_cursor`, and the children of a block with `has_children`, such as a toggle or a column, are read after it, while a block that holds another page or database is left to that page. The package bounds one page at 50 block-list calls and three levels of blocks (`source.read.pages`); a rate-limited answer waits its `Retry-After` and counts toward the 50, and the calls keep to about three a second. A page cut at either bound keeps what was read and is named in the sync report's not-read list with the bound it reached; the sync goes on.
 
 ## Install
 

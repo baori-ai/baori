@@ -20,6 +20,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
@@ -56,6 +57,7 @@ type serveOptions struct {
 	console     string
 	store       string
 	storeConfig string
+	waitCap     time.Duration
 }
 
 func parseServe(args []string) (serveOptions, error) {
@@ -80,22 +82,29 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.StringVar(&options.store, "store", embedded.DefaultPath, "the store file, or memory to keep nothing")
 	flags.StringVar(&options.storeConfig, "store-config", ".baori/store.json", "the compiled store choice")
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
+	flags.DurationVar(&options.waitCap, "wait-cap", entrywait.DefaultCap, "the longest a caller asking to wait waits")
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
 			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --connections, --tools, --worker, --mode, --view, "+
-				"--samples, --models, --models-live, --spend, --approvers, --console, --store, --store-config and --allow-remote",
+				"--samples, --models, --models-live, --spend, --approvers, --console, --store, --store-config, --wait-cap and "+
+				"--allow-remote",
 			err)
 	}
 	if flags.NArg() > 0 {
 		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
 	}
+	return options, checkServe(options)
+}
+
+func checkServe(options serveOptions) error {
 	if options.mode != engine.ModeFakes && options.mode != engine.ModeLive {
-		return options, fmt.Errorf("guard serve: --mode is fakes or live, found %q", options.mode)
+		return fmt.Errorf("guard serve: --mode is fakes or live, found %q", options.mode)
 	}
-	if err := checkAddr(options); err != nil {
-		return options, err
+	if options.waitCap <= 0 || options.waitCap > entrywait.Ceiling {
+		return fmt.Errorf("guard serve: --wait-cap is more than 0s and at most %s, found %s", entrywait.Ceiling,
+			options.waitCap)
 	}
-	return options, nil
+	return checkAddr(options)
 }
 
 func checkAddr(options serveOptions) error {
@@ -156,12 +165,12 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	}
 	client := worker.New(s.options.worker)
 	checkWorker(ctx, client, s)
-	memoryStore := storeOf(s)
 	hub, tools := events.NewHub(), loadTools(s)
+	memoryStore, live := storeOf(s), connectorOf(ctx, s, table, tools)
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
-		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: connectorOf(ctx, s, table, tools),
+		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
@@ -175,14 +184,14 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		e.Close()
 		return nil, nil, err
 	}
+	front, signedIn := frontOf(s, memoryStore, hintFetcher(live, tools))
 	api := server.New(server.Options{
-		Entries: routes, Clock: s.clock, Env: s.env,
-		Door:   doorOf(s, memoryStore),
+		Entries: routes, Clock: s.clock, Env: s.env, Door: front, Console: signedIn, Approvers: people,
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
-		Answers:   cards.Desk(e, people),
-		Subjects:  subjectsOf(s, memoryStore, p), SignIns: signInRoutes(s, table),
+		Answers:   cards.Desk(e, people), WaitCap: s.options.waitCap,
+		Subjects: subjectsOf(s, memoryStore, p), SignIns: signInRoutes(s, table),
 		Syncs: syncsOf(s, plans, p, sourcesOf(s, table, tools)), Reach: reachOf(s, table, tools),
 	})
 	return e, api, nil
@@ -195,9 +204,9 @@ func storeOf(s serving) store.Store {
 	return s.kept.Store
 }
 
-func doorOf(s serving, held store.Store) *door.Door {
+func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {
 	live, public, limiter := s.options.mode == engine.ModeLive, consoleOf(s.options), door.NewStoredLimiter(held)
-	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: limiter, Live: live, Public: public}
+	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: limiter, Live: live, Public: public, Fetch: fetch}
 }
 
 // refuseOpenRemote refuses --allow-remote while an open route is held, since a proxy makes outside callers look local.

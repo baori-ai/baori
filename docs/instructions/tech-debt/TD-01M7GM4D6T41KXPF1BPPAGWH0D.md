@@ -3,7 +3,7 @@ id: "TD-01M7GM4D6T41KXPF1BPPAGWH0D"
 title: "Registering a webhook and its events with the vendor is a manual step"
 kind: "follow-up"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "docs/instructions/connectors/authoring.md"
   - "docs/instructions/webhooks/README.md"
@@ -16,7 +16,7 @@ session: "7e1c3dda-9c37-4eaa-b355-2c187a78ae4a"
 created_at: "2026-11-15T22:09:34.895Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Packages declare registration as data; baori connect registers Stripe through the guard behind the fence without duplicates, doctor shows state, drift and scope, and prints paste lines for every other vendor; proven by TestAC43TD01M7GM4DConnectRegistersWebhookWithoutDuplicate (AC-43). Vendor APIs the recipe does not fit are filed as follow-up."
 ---
 
 ## What

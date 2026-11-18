@@ -46,11 +46,11 @@ func (s *Service) Start(link string) (string, error) {
 	if err != nil {
 		return "", errLink
 	}
-	state, err := randomText(s.cfg.Random, 24)
+	state, err := RandomText(s.cfg.Random, 24)
 	if err != nil {
 		return "", err
 	}
-	verifier, err := randomText(s.cfg.Random, 48)
+	verifier, err := RandomText(s.cfg.Random, 48)
 	if err != nil {
 		return "", err
 	}

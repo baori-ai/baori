@@ -99,14 +99,36 @@ func (m *Store) ClaimRepeat(claim store.Repeat, now time.Time) (store.Repeat, bo
 	return claim, true, nil
 }
 
-// ForgetRepeat drops the pending claim of a repeat key, and leaves a record that has its run.
-func (m *Store) ForgetRepeat(scope, key string) error {
+// SettleRepeat keeps the run of a claim only while the key still holds that pending claim, by its lease.
+func (m *Store) SettleRepeat(record store.Repeat, lease time.Time) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if found, held := m.repeats.records[repeatID(scope, key)]; held && m.repeats.recordOf(found).RunID == "" {
-		m.repeats.forget(found)
+	if !m.repeats.holds(record.Scope, record.Key, lease) {
+		return false, nil
+	}
+	m.repeats.save(record)
+	return true, nil
+}
+
+// ForgetRepeat drops the pending claim of a repeat key while it is the one with the lease given, and leaves a record
+// that has its run or a claim another guard took over.
+func (m *Store) ForgetRepeat(scope, key string, lease time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.repeats.holds(scope, key, lease) {
+		m.repeats.forget(m.repeats.records[repeatID(scope, key)])
 	}
 	return nil
+}
+
+// holds says whether a key's record is still the pending claim with the lease given.
+func (b *repeatBook) holds(scope, key string, lease time.Time) bool {
+	found, held := b.records[repeatID(scope, key)]
+	if !held {
+		return false
+	}
+	record := b.recordOf(found)
+	return record.RunID == "" && record.Expires.Equal(lease)
 }
 
 func (b *repeatBook) recordOf(element *list.Element) store.Repeat {

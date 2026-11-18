@@ -25,8 +25,7 @@ const workspaces = [
   'packages/model-local',
   'packages/model-openai',
   'packages/view',
-  'examples/acme-shop',
-  'examples/lead-follow-up',
+  ...['acme-shop', 'lead-follow-up', 'support-triage'].map((name) => `examples/${name}`),
 ]
 
 interface Manifest {

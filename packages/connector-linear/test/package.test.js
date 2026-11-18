@@ -55,6 +55,12 @@ void test('AC-21: the Linear webhook is the bare hex HMAC of the body with Linea
     encoding: 'hex',
     algorithm: 'sha256',
     timestamp: false,
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://linear.app/developers/webhooks',
+      manual:
+        'Create a Linear webhook with this URL for the resource types of the events below, as a workspace admin.',
+    },
   })
   assert.deepEqual(declared.occurredAt, { field: 'createdAt', unit: 'iso' })
   assert.deepEqual(declared.type, { field: 'type' })

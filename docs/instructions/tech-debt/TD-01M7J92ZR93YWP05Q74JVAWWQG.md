@@ -3,7 +3,7 @@ id: "TD-01M7J92ZR93YWP05Q74JVAWWQG"
 title: "Approval screen does not show a write's recipients, invitees and fixed From unless the plan's shows names them (RL-64eb)"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "packages/view/src/components/panel/card/ApprovalCard.tsx"
   - "runtime/internal/connections/defaults.go"
@@ -17,7 +17,7 @@ session: "7e1c3dda-9c37-4eaa-b355-2c187a78ae4a"
 created_at: "2026-11-16T13:35:02.876Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed in change 01M7MPMBCM2785WXAR4ZGSHGY9: every write that addresses people declares addresses and sender as package data, the guard lays From, To, Cc, Bcc, Reply-To and Invitees over the shown values under baori.addressees, and console, Slack and Teams show them first. Proven by TestTD01M7J92ZR9AC1AMailApprovalWithNoShowsNamesItsRecipientsAndTheFixedFrom (AC-1), which replaces the pinning test, and approval-card-{console,slack,teams}-shows-addressees-when-shows-omits (AC-1, AC-2, AC-3)."
 ---
 
 ## What

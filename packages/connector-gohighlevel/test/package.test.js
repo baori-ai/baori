@@ -82,6 +82,12 @@ void test('AC-20: the webhook names ed25519 with the published key, webhookId an
       '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg=\n-----END PUBLIC KEY-----\n',
     deliveryId: { field: 'webhookId' },
     account: 'locationId',
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://marketplace.gohighlevel.com/docs/webhook/WebhookIntegrationGuide/index.html',
+      manual:
+        "In the marketplace app's Advanced Settings, Webhooks section, paste this URL against the events below.",
+    },
   })
   assert.deepEqual(events.id, { field: 'webhookId' })
   assert.equal(JSON.stringify(connector).includes('X-WH-Signature'), false)

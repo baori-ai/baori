@@ -76,6 +76,13 @@ void test('AC-20: the webhook is base64 hmac-sha256 over the raw body in X-Shopi
     algorithm: 'sha256',
     timestamp: false,
     deliveryId: { header: 'X-Shopify-Webhook-Id' },
+    registration: {
+      checked: '2026-11-17',
+      source:
+        'https://shopify.dev/docs/api/admin-graphql/latest/mutations/webhookSubscriptionCreate',
+      manual:
+        "Subscribe to the events below with this URL, in JSON, as Shopify's webhook pages describe.",
+    },
   })
   assert.deepEqual(events.type, { header: 'X-Shopify-Topic' })
   assert.deepEqual(events.id, { header: 'X-Shopify-Webhook-Id' })

@@ -71,7 +71,14 @@
         "tool": "read-blocks",
         "id": "block_id",
         "body": "results",
-        "media": "type"
+        "media": "type",
+        "pages": {
+          "cursor": "start_cursor",
+          "next": "next_cursor",
+          "children": "has_children",
+          "calls": 50,
+          "depth": 3
+        }
       },
       "server": "https://api.notion.com"
     },

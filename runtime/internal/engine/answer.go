@@ -18,15 +18,16 @@ import (
 var ErrNotParked = errors.New("the run is not parked on an unknown write")
 
 // Answer takes one person's answer from the console or the API. The typed name is looked up in approvers.json for its
-// roles and meets the same check as a channel's answer, but a console answer may approve a high-risk approval. A
-// refusal is recorded on the run. The store's compare-and-set makes it single-use; the name is marked unverified. The
-// answer that completes the approval resumes the run, and only that answer can.
+// roles and meets the same check as a channel's answer; a high-risk approval takes it on fakes only, as live mode
+// needs a fresh sign-in. A refusal is recorded on the run. The store's compare-and-set makes it single-use; the name
+// is marked unverified. The answer that completes the approval resumes the run, and only that answer can.
 func (e *Engine) Answer(approvalID string, answer store.Answer) (store.Approval, error) {
 	who, err := answering.Who(e.options.Approvers, answer.By)
 	if err != nil {
 		return store.Approval{}, fmt.Errorf("answering: %w", err)
 	}
-	slot, err := e.judge(approvalID, who, answer.Slot, false)
+	high := answering.Risky{Through: answering.ByKey, Live: e.options.Mode == ModeLive}
+	slot, err := e.judge(approvalID, who, answer.Slot, high)
 	if err != nil {
 		e.refuseHere(approvalID, answer, err)
 		return store.Approval{}, err
@@ -65,28 +66,39 @@ func ReasonOf(err error) string {
 // ErrHighRisk refuses an answer from a channel to an approval of a high-risk agent, as answering.ErrHighRisk.
 var ErrHighRisk = answering.ErrHighRisk
 
+// ErrReconfirm refuses a high-risk answer in live mode with no fresh sign-in, as answering.ErrReconfirm.
+var ErrReconfirm = answering.ErrReconfirm
+
 const riskHigh = "high"
 
 // Verified is an answer whose person a channel vouches for, as answering.Verified.
 type Verified = answering.Verified
 
 // AnswerVerified takes an answer from a verified identity through the same path as Answer. Before the store is asked,
-// a high-risk approval is refused, and the identity must hold an open slot by its name or a role and must not be the
-// run's starter. The answer is recorded under the identity's name, verified.
+// a high-risk approval is refused from a channel and taken from a console sign-in only within its window, and the
+// identity must hold an open slot by its name or a role and must not be the run's starter. The answer is recorded
+// under the identity's name, verified, with the signed-in person and the sign-in time it used, never a token.
 func (e *Engine) AnswerVerified(approvalID string, verified Verified) (store.Approval, error) {
-	slot, err := e.judge(approvalID, verified.Identity, "", true)
+	high := answering.Risky{Through: answering.ByChannel, SignedIn: verified.SignedIn, Window: verified.Window}
+	if verified.SignedIn != nil {
+		high.Through = answering.BySignIn
+	}
+	slot, err := e.judge(approvalID, verified.Identity, "", high)
 	if err != nil {
 		return store.Approval{}, err
 	}
 	given := verified.Answer
 	given.Slot, given.By, given.Unverified = slot, verified.Identity.Name, false
+	if verified.SignedIn != nil {
+		given.Person, given.SignedInAt = verified.SignedIn.Name(), verified.SignedIn.AuthTime
+	}
 	return e.take(approvalID, given)
 }
 
 // judge is the one check every answer meets, whichever way it came. An approval no longer pending or past its deadline
 // is left to the store to refuse. Otherwise the identity must hold an open slot by its name or a role and must not be
-// the run's starter, and a channel may not answer a high-risk approval.
-func (e *Engine) judge(approvalID string, who approvers.Identity, wanted string, channel bool) (string, error) {
+// the run's starter, and a high-risk approval takes only the answers its check allows.
+func (e *Engine) judge(approvalID string, who approvers.Identity, wanted string, high answering.Risky) (string, error) {
 	approval, err := e.options.Store.Approval(approvalID)
 	if err != nil {
 		return "", fmt.Errorf("answering: %w", err)
@@ -94,13 +106,14 @@ func (e *Engine) judge(approvalID string, who approvers.Identity, wanted string,
 	if approval.Status != store.ApprovalPending || answering.Due(approval, e.options.Clock.Now()) {
 		return wanted, nil
 	}
-	defer e.lockRun(approval.RunID)()
 	r, err := e.load(approval.RunID)
 	if err != nil {
 		return "", err
 	}
-	if channel && r.top.Risk == riskHigh {
-		return "", ErrHighRisk
+	if r.top.Risk == riskHigh {
+		if err := high.Check(e.options.Clock.Now()); err != nil {
+			return "", err
+		}
 	}
 	return approvers.Slot(approval, who, r.run.Actor, wanted)
 }
@@ -116,12 +129,28 @@ func (e *Engine) RefuseAnswer(approvalID string, refusal Refusal) error {
 	}
 	return e.atApproval(approval, func(r *runner, a at, _ store.StepResult) {
 		r.custom(a, events.NameApprovalAnswerRefused, refusal.Value(approval.ID, ref(a)))
-	})
+	}, func(error) {})
 }
 
-// atApproval runs do on the approval's step under its run's lock, then reports the run's failure.
-func (e *Engine) atApproval(approval store.Approval, do func(*runner, at, store.StepResult)) error {
-	defer e.lockRun(approval.RunID)()
+// atApproval runs do on the approval's step under its run's lock, then calls then with the run's failure, and reports
+// it. While a drive holds the lock, as when a sibling step runs long, both run once the drive lets it go and atApproval
+// answers at once.
+func (e *Engine) atApproval(approval store.Approval, do func(*runner, at, store.StepResult), then func(error)) error {
+	var failed error
+	now := e.runs.After(approval.RunID, func(later bool) {
+		failed = e.atApprovalLocked(approval, do)
+		then(failed)
+		if later {
+			e.failedLater(approval.RunID, "an answer could not be recorded on its run", failed)
+		}
+	})
+	if !now {
+		return nil
+	}
+	return failed
+}
+
+func (e *Engine) atApprovalLocked(approval store.Approval, do func(*runner, at, store.StepResult)) error {
 	r, err := e.load(approval.RunID)
 	if err != nil {
 		return err
@@ -146,13 +175,16 @@ func (e *Engine) take(approvalID string, given store.Answer) (store.Approval, er
 	if err := e.recordAnswer(approval); err != nil {
 		return approval, err
 	}
-	if approval.Status != store.ApprovalPending {
-		e.resume(approval.RunID)
-	}
 	return approval, nil
 }
 
+// recordAnswer records the answer on its run and resumes the run when the answer completed the approval.
 func (e *Engine) recordAnswer(approval store.Approval) error {
+	resume := func(failed error) {
+		if failed == nil && approval.Status != store.ApprovalPending {
+			e.resume(approval.RunID)
+		}
+	}
 	return e.atApproval(approval, func(r *runner, a at, saved store.StepResult) {
 		r.custom(a, events.NameApprovalAnswered, answering.Value(approval))
 		if len(approval.Reopened) > 0 {
@@ -165,7 +197,7 @@ func (e *Engine) recordAnswer(approval store.Approval) error {
 			saved.Answered = &approval
 			r.save(approval.Path, saved)
 		}
-	})
+	}, resume)
 }
 
 // ParkedWrite is what a person needs to know to settle an unknown write.
@@ -322,13 +354,4 @@ func (e *Engine) recordCards(shown cardsShown, sent []CardSent) {
 func (r *runner) stepOutput(path string) json.RawMessage {
 	saved, _ := r.result(path)
 	return grant.OutputSchema(r.e.options.Tools, r.atPath(path, saved).step)
-}
-
-// needsOf gives the fields a person settling a parked write as happened supplies: those its output schema requires.
-func (e *Engine) needsOf(runID, path string) []string {
-	r, err := e.load(runID)
-	if err != nil {
-		return nil
-	}
-	return answering.Needs(r.stepOutput(path))
 }

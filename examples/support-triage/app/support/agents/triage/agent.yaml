@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://baori.ai/schema/agent.json
-# Triage agent for Acme Shop, the shoe shop of the memory and knowledge demos. Owner: the support team.
+# Triage agent of the shoe shop support desk. Owner: the support team.
 name: triage
 version: 1.0.0
 description: Answers a customer mail from the shop's own policies and knows a returning customer.
@@ -21,7 +21,7 @@ never:
 risk: low
 riskDrivers: [reads personal data]
 
-entry: [http]
+entry: [http, 'webhook:zendesk']
 
 input: Ticket
 output: TriageResult

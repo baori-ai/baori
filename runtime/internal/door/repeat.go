@@ -12,6 +12,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
+// PendingLease is how long a claim whose run has not started holds its key. A claim past it was left by a start that
+// crashed, so the next claim takes the key over instead of waiting out the window.
+const PendingLease = 30 * time.Second
+
 // RepeatWindow is how long a repeated call or delivery answers the run it first started, when its route states none.
 // It outlasts Stripe's retries, which stop after 3 days.
 const RepeatWindow = 72 * time.Hour
@@ -37,6 +41,11 @@ var ErrOtherBody = errors.New("the repeat key was already used for a different b
 
 // ErrPending marks a repeat key claimed by another guard whose run has not started yet.
 var ErrPending = errors.New("the repeat key is claimed and its run has not started yet")
+
+// ErrTakenOver marks a run whose start outlasted its claim's lease while another guard took the key over: the run
+// started, but the key keeps the other guard's run.
+var ErrTakenOver = errors.New("another guard took the repeat key over while this run was starting, so the key " +
+	"keeps that guard's run")
 
 // ErrStoreDown marks a repeat or limit check the store did not answer, so nothing was started or sent.
 var ErrStoreDown = errors.New("the store cannot be reached")
@@ -117,8 +126,11 @@ func (r *Repeats) lock(id string) func() {
 }
 
 // Once answers a repeat key with the run it started within its window, refuses it with ErrOtherBody when its body
-// differs and with ErrPending while another guard is starting it, and otherwise claims the key on the store, starts
-// the run and fills in its id. A start that fails lets the claim go, so a retry starts fresh.
+// differs and with ErrPending while another guard is starting it, and otherwise claims the key on the store for its
+// PendingLease, starts the run and keeps its id for the whole window. A start that fails lets the claim go, so a retry
+// starts fresh, and a claim left by a start that crashed is taken over once its lease has passed. The lease is the
+// claim's owner token: a start slower than it neither keeps its run over the claim that took the key over nor lets
+// that claim go, so later calls replay the run of the guard that holds the key.
 func (r *Repeats) Once(key RepeatKey, start func() (string, error)) (Answer, error) {
 	unlock := r.lock(key.Scope + "\x00" + key.Key)
 	defer unlock()
@@ -126,7 +138,8 @@ func (r *Repeats) Once(key RepeatKey, start func() (string, error)) (Answer, err
 	if window <= 0 {
 		window = RepeatWindow
 	}
-	claim := store.Repeat{Scope: key.Scope, Key: key.Key, Digest: key.Digest, Expires: key.Now.Add(window)}
+	lease := key.Now.Add(min(window, PendingLease))
+	claim := store.Repeat{Scope: key.Scope, Key: key.Key, Digest: key.Digest, Expires: lease}
 	found, claimed, err := r.store.ClaimRepeat(claim, key.Now)
 	if err != nil {
 		return Answer{}, fmt.Errorf("%w: claiming the repeat key: %w", ErrStoreDown, err)
@@ -136,11 +149,15 @@ func (r *Repeats) Once(key RepeatKey, start func() (string, error)) (Answer, err
 	}
 	runID, err := start()
 	if err != nil {
-		return Answer{}, errors.Join(err, r.store.ForgetRepeat(key.Scope, key.Key))
+		return Answer{}, errors.Join(err, r.store.ForgetRepeat(key.Scope, key.Key, lease))
 	}
-	claim.RunID = runID
-	if err := r.store.SaveRepeat(claim); err != nil {
+	claim.RunID, claim.Expires = runID, key.Now.Add(window)
+	kept, err := r.store.SettleRepeat(claim, lease)
+	if err != nil {
 		return Answer{RunID: runID}, fmt.Errorf("remembering the repeat record of %s: %w", runID, err)
+	}
+	if !kept {
+		return Answer{RunID: runID}, ErrTakenOver
 	}
 	return Answer{RunID: runID}, nil
 }

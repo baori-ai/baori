@@ -44,6 +44,11 @@
       "fetch": "get-contact",
       "deliveryId": {
         "field": "contactId"
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://intercom.help/perspective-funnels/en/articles/5199389-how-do-i-use-webhooks-for-my-funnel",
+        "manual": "In the funnel's Webhooks integration, set this URL for the New Lead trigger."
       }
     },
     "suite": 3,

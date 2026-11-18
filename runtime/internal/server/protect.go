@@ -5,10 +5,16 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/callers"
+	"github.com/baori-ai/baori/runtime/internal/callers/console"
+	"github.com/baori-ai/baori/runtime/internal/door"
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/signin"
+	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
@@ -43,6 +49,96 @@ func (s *Server) mounts(mux *http.ServeMux) {
 		mux.Handle(signInPrefix, s.options.SignIns.Handler())
 		mux.Handle(signin.OwnerPrefix, s.options.SignIns.Owner(ownerOf))
 	}
+	if s.options.Console != nil {
+		mux.Handle(console.Prefix, s.options.Console.Handler())
+	}
+	if s.options.Door.Callers != nil {
+		mux.HandleFunc("GET "+callers.MetadataPath, func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, http.StatusOK, s.options.Door.Callers.Metadata())
+		})
+	}
+}
+
+// CrossSite refuses a change a console session sends from another site.
+const CrossSite = "This change came from another site. Answer from the console itself."
+
+// NotApprover refuses a signed-in person approvers.json does not map by issuer and subject.
+const NotApprover = "You are signed in, but approvers.json names no approver with your issuer and subject."
+
+// signedInOr gives a refused key verdict's place to a console session when no key was presented: the person the
+// session names, refused 403 for a change from another site. Any other verdict is given back as it is.
+func (s *Server) signedInOr(r *http.Request, verdict door.Verdict) door.Verdict {
+	if verdict.Passed() || s.options.Console == nil || door.Bearer(r.Header.Get("Authorization")) != "" {
+		return verdict
+	}
+	person, found := s.options.Console.Session(r)
+	if !found {
+		return verdict
+	}
+	if r.Method != http.MethodGet && !s.options.Console.SameSite(r) {
+		return door.Verdict{Status: http.StatusForbidden, Sentence: CrossSite}
+	}
+	if r.Method == http.MethodGet && listing(r.URL.Path) && !s.mapped(&person) {
+		return door.Verdict{Status: http.StatusForbidden, Sentence: NotMapped}
+	}
+	return door.Verdict{Actor: person.Actor(), Person: &person}
+}
+
+// NotMapped tells a signed-in person approvers.json does not map why the console lists nothing for them.
+const NotMapped = "You are signed in, but approvers.json names no approver with your issuer and subject, " +
+	"so the console shows you no approvals, messages or runs. Ask the owner to add you to approvers.json."
+
+// listing says whether a path is one of the console's lists of approvals, parked writes, outbox messages and runs,
+// shown only to a mapped approver.
+func listing(path string) bool {
+	name, found := strings.CutPrefix(path, "/api/")
+	return found && slices.Contains([]string{"approvals", "parked", "outbox", "runs"}, name)
+}
+
+// mapped says whether a signed-in person is an approver approvers.json names by issuer and subject.
+func (s *Server) mapped(person *callers.Person) bool {
+	if person == nil {
+		return false
+	}
+	_, found, err := s.options.Approvers.LookupUser(person.Issuer, person.Subject)
+	return err == nil && found
+}
+
+// addressOf is the caller's address as the connection shows it, without the port.
+func addressOf(r *http.Request) string {
+	address, err := netip.ParseAddrPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return address.Addr().Unmap().String()
+}
+
+// answerSignedIn takes a console answer from a signed-in person: the person must map to an approver by issuer and
+// subject, and the answer is recorded under that identity, verified, with the sign-in beside it.
+func (s *Server) answerSignedIn(w http.ResponseWriter, r *http.Request, person callers.Person) {
+	var req answerRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	if req.Decision != store.ApprovalApproved && req.Decision != store.ApprovalDeclined {
+		writeSentence(w, http.StatusBadRequest, "an answer's decision is approved or declined")
+		return
+	}
+	who, found, err := s.options.Approvers.LookupUser(person.Issuer, person.Subject)
+	if err != nil || !found {
+		writeSentence(w, http.StatusForbidden, NotApprover)
+		return
+	}
+	approval, err := s.options.Engine.AnswerVerified(r.PathValue("id"), engine.Verified{
+		Identity: who, SignedIn: &person, Window: s.options.Console.Window(), Answer: store.Answer{
+			Decision: req.Decision, Change: req.Change, Comment: req.Comment, Via: "console", Revision: req.Revision,
+		},
+	})
+	if err != nil {
+		s.writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, approval)
 }
 
 // SignIns is the guard's hosted sign-in as a guard mounts it: the pages a person opens, and the owner's commands.

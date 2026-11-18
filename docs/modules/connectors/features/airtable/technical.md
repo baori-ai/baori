@@ -47,3 +47,9 @@ The HTTP executor on the Web API. Airtable runs an official MCP server at `https
 - The 10-record limit on the Web API itself.
 - Restore from trash by plan.
 - Whether a 429 carries `Retry-After`.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://airtable.com/developers/web/api/create-a-webhook](https://airtable.com/developers/web/api/create-a-webhook). The page is rendered by script and its text could not be read, so the request and the token scope it needs are unconfirmed. Nothing is registered by the guard until it is read.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Create the base's webhook with this notification URL, and set the MAC secret it returns as the connection's signing secret.

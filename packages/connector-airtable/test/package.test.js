@@ -82,6 +82,12 @@ void test('AC-20: the ping is signed hex HMAC-SHA256 after hmac-sha256= over the
     secretEncoding: 'base64',
     deliveryId: { field: 'timestamp' },
     account: 'base.id',
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://airtable.com/developers/web/api/create-a-webhook',
+      manual:
+        "Create the base's webhook with this notification URL, and set the MAC secret it returns as the connection's signing secret.",
+    },
   })
   assert.deepEqual(events.type, { field: 'webhook', present: 'webhook.ping' })
   assert.deepEqual(events.id, { field: 'timestamp' })

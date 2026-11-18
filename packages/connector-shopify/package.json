@@ -168,6 +168,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://shopify.dev/docs/api/admin-graphql/latest/mutations/webhookSubscriptionCreate",
+        "manual": "Subscribe to the events below with this URL, in JSON, as Shopify's webhook pages describe."
       }
     },
     "suite": 3,

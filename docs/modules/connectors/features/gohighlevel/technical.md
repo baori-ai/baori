@@ -41,3 +41,9 @@ Each is held as found and never guessed. Sources as above, read on 16 November 2
 - The contract's emitted event name now takes a capital first letter, so the vendor's names are kept verbatim.
 - Eight tools on the HTTP executor with a Private Integration token as a Bearer key and the `Version: 2021-07-28` header. A 429 waits the burst window or, when the day's count is spent, the daily reset, and is not retried in a loop.
 - Proofs: the conformance suite, the live path against the fixture server in `runtime/internal/connector/gohighlevel_live_test.go`, the door in `runtime/internal/door/gohighlevel_test.go` with a key pair made in the test, a built shop in `test/connector-gohighlevel-acceptance.test.ts`, and the opt-in smoke `test/connector-gohighlevel-smoke.test.ts` (`GOHIGHLEVEL_SMOKE_TOKEN`, `GOHIGHLEVEL_SMOKE_LOCATION`).
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://marketplace.gohighlevel.com/docs/webhook/WebhookIntegrationGuide/index.html](https://marketplace.gohighlevel.com/docs/webhook/WebhookIntegrationGuide/index.html). The integration guide says to head to the webhook section under the app's advanced settings and paste the webhook URL against the events. No registration call with a location's key was found on the page.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. In the marketplace app's Advanced Settings, Webhooks section, paste this URL against the events below.

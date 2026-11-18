@@ -200,6 +200,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://linear.app/developers/webhooks",
+        "manual": "Create a Linear webhook with this URL for the resource types of the events below, as a workspace admin."
       }
     },
     "suite": 4,

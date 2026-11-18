@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/notion/blocks"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -81,9 +82,9 @@ func (l *liveSources) readers(set *plan.Step) []knowledge.Reader {
 		case source.Kind == plan.SourceFolder:
 			readers = append(readers, knowledge.Folder{FS: os.DirFS("."), Source: source})
 		case connection.Source != nil:
-			readers = append(readers, knowledge.Connection{
+			readers = append(readers, blocks.Wrap(knowledge.Connection{
 				Source: source, Ability: *connection.Source, Caller: l.executor, Markers: markers,
-			})
+			}))
 		}
 	}
 	return readers

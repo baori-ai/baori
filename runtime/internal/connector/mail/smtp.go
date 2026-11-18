@@ -45,7 +45,7 @@ func sendMail(ctx context.Context, s *session, input map[string]any) (any, error
 	if err != nil {
 		return nil, stated(fmt.Errorf("connection %s: tool %s: %w", s.connection, s.grant, err))
 	}
-	client, err := s.smtpClient(ctx)
+	client, err := s.smtpSignedIn(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -89,10 +89,6 @@ func (s *session) unknown(err error) error {
 }
 
 func (s *session) envelope(client *smtp.Client, recipients []string) error {
-	if err := client.Auth(smtp.PlainAuth("", s.username, s.password, s.mail.SMTP.Host)); err != nil {
-		return stated(fmt.Errorf("%w: connection %s: the SMTP server refused the username and password: %w",
-			connector.ErrSignIn, s.connection, err))
-	}
 	if err := client.Mail(s.mail.From); err != nil {
 		return stated(fmt.Errorf("connection %s: the SMTP server refused the sender %s: %w", s.connection,
 			s.mail.From, err))

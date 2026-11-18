@@ -28,7 +28,7 @@ type pickerShown struct {
 // pickerTicket admits the person who signed in to a connection that picks files to its Picker page, once and
 // for LinkLife; it is empty when the ticket cannot be kept.
 func (s *Service) pickerTicket(row rowKey) string {
-	value, err := randomText(s.cfg.Random, 24)
+	value, err := RandomText(s.cfg.Random, 24)
 	if err != nil {
 		return ""
 	}
@@ -51,7 +51,7 @@ func (s *Service) pickerPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	token, err := s.Token(r.Context(), pending.Connection, pending.Tenant, pending.Actor)
-	nonce, failed := randomText(s.cfg.Random, 18)
+	nonce, failed := RandomText(s.cfg.Random, 18)
 	if err != nil || failed != nil {
 		render(w, http.StatusBadRequest, outcomePage(Outcome{Kind: outcomeRefused, Connection: pending.Connection}),
 			"")

@@ -102,3 +102,32 @@ func TestAC20AFailureIsNamedByItsReasonOnly(t *testing.T) {
 		t.Fatal("unreachable")
 	}
 }
+
+const deskFrom = "desk@example.com"
+
+func asWritten(row channels.Addressee) string {
+	return row.Label + ": " + row.Text
+}
+
+func TestAC7TheSharedCardCarriesTheAddresseeRowsAndCountsThemPastALimit(t *testing.T) {
+	note := refundNote()
+	note.Approval.Shows["baori.addressees"] = []any{
+		map[string]any{"label": "From", "names": []any{deskFrom}, "text": deskFrom},
+		map[string]any{
+			"label": "To", "names": []any{"a@example.com", "b@example.com"}, "text": "a@example.com, b@example.com",
+		},
+	}
+	card := channels.Compose(note, "http://127.0.0.1:4317/")
+	rows, counted := card.AddresseeRows(1000, asWritten)
+	if counted || len(rows) != 2 || rows[1].Text != "a@example.com, b@example.com" ||
+		rows[0].Names[0] != deskFrom {
+		t.Fatalf("the rows are %+v, counted %t", rows, counted)
+	}
+	rows, counted = card.AddresseeRows(10, asWritten)
+	if !counted || rows[0].Text != deskFrom || rows[1].Text != "2 addresses" {
+		t.Errorf("past the limit the rows are %+v, counted %t", rows, counted)
+	}
+	if got := channels.Compose(refundNote(), "").Addressees; len(got) != 0 {
+		t.Errorf("an approval with no rows gave %+v", got)
+	}
+}

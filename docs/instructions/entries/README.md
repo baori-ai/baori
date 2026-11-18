@@ -23,7 +23,7 @@ entry.schedule(NightlyReport).daily().at(6).in('Europe/Amsterdam')
 ```
 
 - `entry([...ways], Agent)` registers several ways on one line; a way is `http:/path`, `http` or `mcp`. A bare `http` is `/<agent>`, or `/<prefix>/<agent>` in a group.
-- `entry.group({ prefix, by, rateLimit, burst }, body)` shares settings. `by` is `api-key` by default, `api-key:<group>` or `none`. `rateLimit` is a token bucket per caller per route: `<count>/sec`, `/min`, `/hour` or `/day` refills count tokens per span, and `burst`, a whole number at least the count, is how many calls may come at once (the count when absent, which admits what the old fixed window admitted). No route gets a limit it does not state.
+- `entry.group({ prefix, by, rateLimit, burst }, body)` shares settings. `by` is `api-key` by default, `api-key:<group>`, `user`, `client` or `none`. A group by `user` or `client` needs a prefix: it is the name an issuer of `config/signin.ts` lists in its `entries`. `rateLimit` is a token bucket per caller per route: `<count>/sec`, `/min`, `/hour` or `/day` refills count tokens per span, and `burst`, a whole number at least the count, is how many calls may come at once (the count when absent, which admits what the old fixed window admitted). No route gets a limit it does not state.
 - `entry.webhook(source, Agent).signedWith(connection)` registers a signed webhook at `/webhooks/<source>`, one per source; the manifest lists it as `webhook:<source>`. Add `.on('<event>', ...)` to subscribe to events the connection's package declares, one run per event; several ways in may then share a source, each with its own events. See [One run per event](../webhooks/README.md#one-run-per-event). A group gives a webhook only its rate limit, counted per source. See [Webhooks](../webhooks/README.md).
 - `.repeatWindow('12 hours')` on any way in sets how long a repeated call answers the run it first started; 3 days when absent. See [Repeated calls](../idempotency/README.md).
 - `.public()` marks the rare open route: no key, from this machine only. The build warns about it, and `baori build --target <name>` stops for any target but `localhost`. A rate limit on a public route stops the build, as there is no key to count. A guard started with `--allow-remote` refuses to start while an open route exists, and refuses a reload that brings one in with 422, keeping its previous routes, since a proxy on the same machine makes outside callers look local.
@@ -44,6 +44,8 @@ curl -X POST http://127.0.0.1:4317/support/refunds \
 
 It answers `202` with `{"runId": ...}`. No key or a wrong one answers `401` with `WWW-Authenticate: Bearer`; a key that may not call it answers `403`; a call over the bucket answers `429` with `Retry-After`, the time until the next token. The sentence never says which part failed.
 
+A call that wants the run's output in the same answer sends `Prefer: wait=<seconds>`. See [Waiting for the output](#waiting-for-the-output).
+
 A public local call needs no key, from this machine only: `curl -X POST http://127.0.0.1:4317/order-status -H 'content-type: application/json' -d '{"orderId":"A-1001"}'`.
 
 A call with no `Idempotency-Key` header starts a new run. A caller that may retry sends one: a repeat with the same key and body answers the first run's id with `Idempotent-Replayed: true`, and the same key with another body is refused with 422. See [Repeated calls](../idempotency/README.md).
@@ -52,10 +54,53 @@ A call with no `Idempotency-Key` header starts a new run. A caller that may retr
 
 `POST /mcp` speaks MCP (JSON-RPC 2.0, protocol `2025-06-18`). `tools/list` shows only the agents routed `mcp` that the presented key may run; `tools/call` starts a run and answers its id, checked against the key like any http call.
 
+## Waiting for the output
+
+A caller of an http or MCP way in may send `Prefer: wait=<seconds>`. The guard then holds the answer until the run finishes, and answers `200` with `{"runId", "status", "output"}`; `output` is there when the run completed, and it is the output the guard checked against the agent's output schema before keeping it. A run still going when the wait runs out, such as one waiting on an approval, answers `202` with `{"runId": ...}` as a call that did not ask would.
+
+- The wait is at most the guard's cap: 30 seconds unless the operator starts the guard with `--wait-cap`, which takes at most `60s`. A longer ask is cut to the cap, never refused.
+- Only so many callers wait at once. A caller past that limit gets `202` with the run id at once.
+- The wait listens for the run's own finish signal and reads the run once per signal; it never polls.
+- A webhook never waits: its vendor gets its answer at once.
+- `tools/call` on `POST /mcp` reads the same header, and its text answer carries the same fields.
+
+Only the caller that started a run reads its output or status by its id: `GET /api/runs/<id>` and its event stream refuse another key with `403`, even one that may run the agent. An operator key, the dev key and a signed-in person in `approvers.json` read every run. There are no callbacks.
+
 ## Schedules
 
 The guard fires each schedule from its clock, as the actor `{ kind: 'system', name: 'schedule:<agent>' }`. A time missed while the guard was not looking, or landing on a run of the same schedule that is still going, is skipped and shown in the run list with its reason. A daylight-saving gap fires right after it; a repeated hour fires once.
 
 ## Who started a run
 
-Every run records its actor, shown in the view's run list and readable in a flow as `c.actor`: a named key (`api-key`), the scheduler or a webhook (`system`, as `schedule:<agent>` or `webhook:<source>`), a public call (`none`) or the dev key (`dev`). Keys are on [the keys page](../keys/README.md).
+Every run records its actor, shown in the view's run list and readable in a flow as `c.actor`: a named key (`api-key`), the scheduler or a webhook (`system`, as `schedule:<agent>` or `webhook:<source>`), a public call (`none`), the dev key (`dev`), a signed-in person (`user`) or an OAuth client carrying its person (`client`, with `client` naming the client id). A person's name is the issuer's name and the subject, such as `shop#00u1sara`, never an email. No input field sets it, one named `actor` included. Keys are on [the keys page](../keys/README.md).
+
+## Signed-in callers
+
+`config/signin.ts` names the issuers the guard trusts, every address read with `env()`:
+
+```ts
+import { defineSignIn, env } from 'baori'
+
+defineSignIn({
+  issuers: {
+    shop: {
+      issuer: env('SHOP_ISSUER'),
+      jwks: env('SHOP_JWKS_URL'),
+      audience: env('SHOP_AUDIENCE'),
+      kinds: ['user', 'client'],
+      entries: ['portal'],
+    },
+  },
+  console: {
+    issuer: 'shop',
+    clientId: env('CONSOLE_CLIENT_ID'),
+    authorize: env('SHOP_AUTHORIZE_URL'),
+    token: env('SHOP_TOKEN_URL'),
+  },
+})
+```
+
+- `user` (the trust bridge): the customer's app signs a token for the person and sends it as `Authorization: Bearer <token>`. The guard checks RS256 or ES256 only, against keys fetched only from `jwks` through a fence that reaches that one host, kept a day; `jku`, `x5u`, an embedded key, `none` and HS algorithms are refused. `iss`, `aud`, `exp` and `nbf` are checked with the five-minute tolerance, and the person is the `person` claim, `sub` when not named.
+- `client`: the guard is an OAuth protected resource only. `GET /.well-known/oauth-protected-resource` names the guard's address as the resource and the issuers that sign `client` as authorization servers. The access token must be a JWT whose `aud` is the guard's public address, with a person and a client id (`client_id` or `azp`). A refusal points at the metadata in `WWW-Authenticate`. The client's token is never passed to a connector, which keeps using its own credentials.
+- The console signs a person in at `/console/sign-in/start` by OIDC authorization code with PKCE; register `<public address>/console/sign-in/callback` with the issuer. A refused sign-in lands on a plain page with a link to sign in again. A signed-in approver answers from the console as the identity `approvers.json` maps under `users`. Only a person `approvers.json` maps by issuer and subject sees the console's approvals, outbox and runs; anyone else the issuer signs in gets `403` on those lists with a sentence saying `approvers.json` names no approver for them, and sees no run of any agent, even one with a `user` route. In live mode a high-risk approval needs a sign-in at most five minutes old, or the issuer's `reconfirm` seconds; the console asks for a fresh one through `/console/sign-in/start?fresh=1&return=<card path>` and brings the person back to the same card (see [approval channels](../approval-channels/README.md#re-confirming-a-high-risk-answer)).
+- Ten failed sign-ins a minute from one address are allowed; past them the address gets 429. SAML, an authorization server, dynamic client registration and opaque tokens are not supported yet.

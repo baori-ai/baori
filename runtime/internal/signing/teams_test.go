@@ -123,7 +123,8 @@ func TestAC37MicrosoftsPublishedKeysAreReadByIDWithTheirEndorsements(t *testing.
 	set := fmt.Sprintf(`{"keys":[{"kty":"RSA","kid":"%s","n":"%s","e":"%s","endorsements":["msteams"]},`+
 		`{"kty":"EC","kid":"ec"},{"kty":"RSA","kid":"bad","n":"!","e":"AQAB"}]}`, keyID, n, e)
 	keys, err := signing.ParseTeamsKeys([]byte(set))
-	if err != nil || len(keys) != 1 || keys[keyID].Public.N.Cmp(key.N) != 0 || keys[keyID].Endorsements[0] != "msteams" {
+	same := len(keys) == 1 && key.PublicKey.Equal(keys[keyID].Public)
+	if err != nil || !same || keys[keyID].Endorsements[0] != "msteams" {
 		t.Fatalf("keys %+v (%v)", keys, err)
 	}
 	if _, err := signing.ParseTeamsKeys([]byte("not json")); !errors.Is(err, signing.ErrRefused) {

@@ -212,6 +212,12 @@
       "method": "POST",
       "path": "/v1.0/me/events",
       "hash": "sha256:11cb9ff58e56cb147e3cf02cbb8fb5d631fbcad0356293dda309bb85cd0905c2",
+      "addresses": {
+        "attendees.emailAddress.address": "invitees"
+      },
+      "sender": {
+        "signedIn": true
+      },
       "request": {
         "body": "flat",
         "encoding": "json",
@@ -698,6 +704,13 @@
       "method": "POST",
       "path": "/v1.0/me/sendMail",
       "hash": "sha256:8cdc988b8a0826363c9ffac7c407fe7cf209c5e7b0cb377c57ccf68bebf5e291",
+      "addresses": {
+        "message.toRecipients.emailAddress.address": "to",
+        "message.ccRecipients.emailAddress.address": "cc"
+      },
+      "sender": {
+        "signedIn": true
+      },
       "request": {
         "body": "flat",
         "encoding": "json"

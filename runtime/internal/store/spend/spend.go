@@ -27,6 +27,7 @@ const keptMonths = 12
 type month struct {
 	settled scope.Tally
 	open    map[string]store.SpendEntry
+	done    map[string]bool
 	steps   int
 	time    time.Duration
 }
@@ -46,6 +47,7 @@ type Book struct {
 	file   *os.File
 	broken error
 	shared shared
+	owner  owner
 }
 
 var _ store.Spend = (*Book)(nil)
@@ -72,7 +74,7 @@ func (b *Book) Reserve(e store.SpendEntry, fits func(store.MonthTotal) bool) (st
 	if !fits(total) {
 		return total, false, nil
 	}
-	e.Kind = store.SpendReserve
+	e.Kind, e.Owner = store.SpendReserve, b.owner.id
 	return total, true, b.write(e)
 }
 
@@ -105,7 +107,7 @@ func (b *Book) Month(agent, name string) (store.MonthTotal, error) {
 func (b *Book) at(agent, name string) *month {
 	found, ok := b.index[key(agent, name)]
 	if !ok {
-		found = &month{open: map[string]store.SpendEntry{}}
+		found = &month{open: map[string]store.SpendEntry{}, done: map[string]bool{}}
 		b.index[key(agent, name)] = found
 	}
 	return found
@@ -135,8 +137,16 @@ func (b *Book) write(e store.SpendEntry) error {
 	return nil
 }
 
+// count adds one entry to the index. A settle or release for a call already settled or released is ignored, so a
+// call never counts twice.
 func (b *Book) count(e store.SpendEntry) {
 	m := b.at(e.Agent, e.Month)
+	if (e.Kind == store.SpendSettle || e.Kind == store.SpendRelease) && e.Call != "" {
+		if m.done[e.Call] {
+			return
+		}
+		m.done[e.Call] = true
+	}
 	switch e.Kind {
 	case store.SpendReserve:
 		m.open[e.Call] = e
@@ -157,11 +167,12 @@ func (b *Book) Close() error {
 	if b.file == nil {
 		return nil
 	}
-	return errors.Join(b.file.Close(), b.shared.lock.Close())
+	return errors.Join(b.file.Close(), b.shared.lock.Close(), b.owner.release(b.shared.path))
 }
 
 // Open loads the record at a path, creating it when missing. A torn last line is skipped and truncated with a warning;
-// reservations an earlier guard left open settle at their worst case, as an estimate; months older than the last twelve
+// reservations an earlier guard left open settle at their worst case, as an estimate, unless the guard that took them
+// is still open; months older than the last twelve
 // are pruned. An entry of an unknown format version leaves the record unreadable, so every budget check reads it as
 // reached. It loads under the lock every guard on the same file takes.
 func Open(path string, now time.Time, logger *slog.Logger) (*Book, error) {
@@ -176,6 +187,10 @@ func Open(path string, now time.Time, logger *slog.Logger) (*Book, error) {
 		return b, err
 	}
 	b.shared.lock = held
+	b.owner, err = claimOwner(path)
+	if err != nil {
+		return nil, errors.Join(err, b.file.Close(), held.Close())
+	}
 	return b, nil
 }
 
@@ -228,12 +243,15 @@ func (b *Book) attach(path string, good int64) error {
 	return nil
 }
 
-// settleOpen closes every reservation an earlier guard left open at its worst case.
+// settleOpen closes at its worst case every reservation a guard that is no longer open left behind. A reservation
+// whose guard is still open stays live, so that guard's own settle or release counts once.
 func (b *Book) settleOpen(now time.Time) error {
 	open := []store.SpendEntry{}
 	for _, m := range b.index {
 		for _, held := range m.open {
-			open = append(open, held)
+			if ownerGone(b.shared.path, held.Owner) {
+				open = append(open, held)
+			}
 		}
 	}
 	slices.SortFunc(open, func(a, c store.SpendEntry) int { return a.At.Compare(c.At) })

@@ -12,4 +12,4 @@ Driver `woocommerce` from `@baori/connector-woocommerce`, on the WooCommerce RES
 
 Each answer is the store's JSON as REST API v3 sends it. A list counts its results in `X-WP-Total` and `X-WP-TotalPages`. `add-order-note` answers HTTP 201 with the note.
 
-A webhook entry `entry.webhook('<source>', Agent).signedWith('woocommerce').on('order.created')` checks `X-WC-Webhook-Signature` as the base64 HMAC-SHA256 of the raw body under the `hmac-sha256` scheme with no timestamp; `X-WC-Webhook-Delivery-ID` is the delivery id and `X-WC-Webhook-Topic` the event type, one of `order.created`, `order.updated` and `customer.created`. See [webhooks](../../../../instructions/webhooks/README.md).
+A webhook entry `entry.webhook('<source>', Agent).signedWith('woocommerce').on('order.created')` checks `X-WC-Webhook-Signature` as the base64 HMAC-SHA256 of the raw body under the `hmac-sha256` scheme with no timestamp; the resource `id`, the topic and `date_modified_gmt` make the delivery id and `X-WC-Webhook-Topic` is the event type, one of `order.created`, `order.updated` and `customer.created`. See [webhooks](../../../../instructions/webhooks/README.md).

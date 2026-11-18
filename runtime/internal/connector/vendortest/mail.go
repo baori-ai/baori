@@ -28,6 +28,10 @@ type MailScript struct {
 	RefuseSignIn bool
 	DataReply    string
 	SearchAnswer string
+	// Tokens are the access tokens an XOAUTH2 sign-in is accepted with; any other is refused with an error challenge.
+	Tokens []string
+	// TenantAuthOff answers an SMTP XOAUTH2 sign-in as a Microsoft 365 tenant with SMTP AUTH turned off.
+	TenantAuthOff bool
 }
 
 // Auth is one sign-in the fixture received, and whether TLS was complete when it came.
@@ -36,6 +40,8 @@ type Auth struct {
 	TLS      bool
 	Username string
 	Password string
+	// Mechanism is XOAUTH2 for a token sign-in, whose user is Username and whose token is Password; empty otherwise.
+	Mechanism string
 }
 
 // Delivery is one message the SMTP fixture accepted: its envelope and its text.

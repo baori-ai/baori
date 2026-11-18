@@ -3,7 +3,7 @@ id: "TD-01M6HPC6M2YEGW0RZM54FD4EV3"
 title: "POST /api/events blocks behind any run being driven"
 kind: "bug"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/run.go"
   - "runtime/internal/engine/wait.go"
@@ -16,7 +16,7 @@ session: "185ae530-da5d-407c-b7ab-fc9502f0d005"
 created_at: "2026-11-03T21:52:20.091Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by FR-16 group: a delivery reads saved results without the drive lock and takes it only when a step waits for the event, and an answer beside a driven run is recorded once the drive lets go. Proved by TestTD01M6HPC6M2YEAC39EventsAreNotBlockedByADrivenRun (AC-39) under -race."
 ---
 
 ## What

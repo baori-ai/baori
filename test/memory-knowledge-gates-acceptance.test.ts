@@ -172,7 +172,9 @@ void test('AC-48: no file this change touches breaks the size limits', async () 
   const files = runTouched()
   assert.ok(files.length > 0, 'run 2 touches no file')
   const eslint = new ESLint({ cwd: root, ruleFilter: ({ ruleId }) => sizeRules.has(ruleId) })
-  const scripts = files.filter((file) => /\.(ts|tsx|mjs|js)$/.test(file))
+  const scripts = files.filter(
+    (file) => /\.(ts|tsx|mjs|js)$/.test(file) && existsSync(join(root, file)),
+  )
   const results = []
   for (const filePath of scripts)
     if (!(await eslint.isPathIgnored(filePath)))

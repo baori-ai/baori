@@ -54,3 +54,15 @@ func TestAC35ADriverThatBreaksTheContractIsNamed(t *testing.T) {
 		})
 	}
 }
+
+func TestAC8TheAddressedCardNamesFromToAndCcInOrder(t *testing.T) {
+	card := channeltest.AddressedCard(3)
+	labels := []string{}
+	for _, row := range card.Addressees {
+		labels = append(labels, row.Label)
+	}
+	if len(labels) != 3 || labels[0] != "From" || labels[1] != "To" || labels[2] != "Cc" ||
+		len(card.Addressees[1].Names) != 3 {
+		t.Errorf("the rows are %+v", card.Addressees)
+	}
+}

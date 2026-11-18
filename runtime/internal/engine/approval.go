@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
+	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -218,6 +219,8 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 		approval.OperationID = binding.OperationID
 		approval.Digest = binding.Digest
 		approval.Proposed = binding.Input
+		senders := connections.Senders{Table: r.e.options.Connections, Person: r.run.Actor.Person()}
+		approval.Shows = r.e.options.Tools.Addressed(r.stepAt(binding.Path), shown, binding.Input, senders)
 	}
 	return approval
 }

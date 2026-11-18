@@ -33,7 +33,14 @@ Not found on Perspective's pages. Each is held as not found and never guessed.
 
 ## What was built
 
+- Perspective names no `state`, so the guard does not read the contact before it claims a repeat record and keys a notice on `contactId` alone: `get-contact` needs the funnel id, which a notice does not carry. A forged notice for a known `contactId` starts a run that reads the real contact, and the genuine notice is then a replay.
 - The guard's `hint` webhook scheme. A package names `signing: 'hint'`, the read tool that fetches what a notice names in `fetch`, and the id field in `deliveryId.field`; it names no secret. The door skips the signature but keeps the rate limit, reads only `contactId`, refuses a notice whose `contactId` is missing or null with the no-delivery-id answer, starts the run with exactly `{ "contactId": "<id>" }`, and starts one run per contact id per route. There are no `.on` events, since the body names no event type. The suite checks that `fetch` names a read tool of the package.
 - The funnel id comes from the project: `get-contact` takes `funnelId` as input, the way the GoHighLevel tools take a location id.
 - One tool on the HTTP executor with the key in `x-perspective-api-key`. A 429 waits the seconds of `RateLimit-Reset`, or of `retryAfter` in its body, and is not retried in a loop.
 - Proofs: the conformance suite, the live path against the fixture server in `runtime/internal/connector/perspective_live_test.go`, the door in `runtime/internal/door/perspective_test.go`, a built shop in `test/connector-perspective-acceptance.test.ts`, and the opt-in smoke `test/connector-perspective-smoke.test.ts` (`PERSPECTIVE_SMOKE_TOKEN`, `PERSPECTIVE_SMOKE_FUNNEL`), registered only when both are set.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://intercom.help/perspective-funnels/en/articles/5199389-how-do-i-use-webhooks-for-my-funnel](https://intercom.help/perspective-funnels/en/articles/5199389-how-do-i-use-webhooks-for-my-funnel). The help article says Perspective forwards each new response to the webhook URL set in the funnel's webhook integration, with triggers such as New Lead. No registration API was found.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. In the funnel's Webhooks integration, set this URL for the New Lead trigger.

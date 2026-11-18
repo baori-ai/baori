@@ -33,7 +33,7 @@
       "type": "object",
       "required": ["roles", "channels"],
       "additionalProperties": false,
-      "description": "One approver: the roles they answer for and their user id in each channel connection.",
+      "description": "One approver: the roles they answer for, their user id in each channel connection, and their subject at each sign-in issuer.",
       "properties": {
         "roles": {
           "type": "array",
@@ -52,6 +52,18 @@
           "additionalProperties": {
             "type": "string",
             "pattern": "^([UW][A-Z0-9]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+          }
+        },
+        "users": {
+          "type": "object",
+          "description": "Per issuer config/signin.ts names, the person's subject at that issuer: a signed-in person is user:<issuer>#<subject>, matched exactly, never by email. Two people sharing an email under another issuer or subject never share a role.",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
           }
         }
       }

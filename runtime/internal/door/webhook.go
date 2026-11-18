@@ -46,7 +46,7 @@ type Received struct {
 	Dropped    string
 	DeliveryID string
 	Input      any
-	hint       []byte
+	keyed      []byte
 }
 
 // Unset is the sentence for a connection whose signing secret is not set: it names the env key, never a value.
@@ -60,7 +60,11 @@ func turnedAway(status int, sentence, reason string) Received {
 }
 
 func (d *Door) overLimit(route entries.Route, now time.Time, spend bool) (Received, bool) {
-	ok, wait, err := d.Limiter.take("webhook:"+route.Source, route, now, spend)
+	return d.overLimitOf("webhook:"+route.Source, route, now, spend)
+}
+
+func (d *Door) overLimitOf(key string, route entries.Route, now time.Time, spend bool) (Received, bool) {
+	ok, wait, err := d.Limiter.take(key, route, now, spend)
 	if err != nil {
 		return turnedAway(http.StatusServiceUnavailable, StoreDown, "the store did not answer"), true
 	}
@@ -116,7 +120,8 @@ func (d *Door) signature(delivery Delivery) Received {
 	}
 	method, address := d.requestLine(delivery.Request)
 	err := signing.Verify(signing.Request{
-		Scheme: signed.Scheme, Secret: secret, Header: delivery.Header, Body: delivery.Body, Now: delivery.Now,
+		Scheme: signed.Scheme, Secret: secret, Previous: Previous(delivery.Env, signed.Secret, delivery.Now),
+		Header: delivery.Header, Body: delivery.Body, Now: delivery.Now,
 		Method: method, URL: address, Keys: delivery.Keys,
 		Tolerance: time.Duration(signed.Tolerance) * time.Second,
 		Headers: signing.Headers{
@@ -165,7 +170,15 @@ func verified(delivery Delivery) Received {
 	if id == "" {
 		return turnedAway(http.StatusBadRequest, NoDeliveryID, "no delivery id")
 	}
-	return Received{DeliveryID: id, Input: input}
+	return keyedBy(signed.DeliveryID, Received{DeliveryID: id, Input: input})
+}
+
+// keyedBy has a delivery whose id is built from a body field and a header compared by that id, not its raw body.
+func keyedBy(at entries.DeliveryID, got Received) Received {
+	if composite(at) {
+		got.keyed = []byte(got.DeliveryID)
+	}
+	return got
 }
 
 // batch reads a JSON array of events on a hubspot-v3 route, as HubSpot posts them, or the events a route's signing
@@ -222,4 +235,39 @@ func idOf(value any) string {
 // WebhookActor is who a webhook run records as its starter: the system, as webhook:<source>.
 func WebhookActor(route entries.Route) events.Actor {
 	return events.Actor{Kind: events.ActorSystem, Name: "webhook:" + route.Source}
+}
+
+// The suffixes of the env keys a rotation reads beside a connection's signing secret: the secret it replaced, and the
+// end of the window that secret is still taken in.
+const (
+	PreviousSuffix = "_PREVIOUS"
+	UntilSuffix    = "_PREVIOUS_UNTIL"
+)
+
+// Previous is the secret a rotation replaced, read from <key>_PREVIOUS beside the connection's own key, so a previous
+// secret only ever verifies its own connection's deliveries. It is taken until <key>_PREVIOUS_UNTIL, a date or an
+// RFC 3339 time, passes, and with no end date until it is unset. An end date that does not read ends the window now.
+func Previous(env func(string) string, key string, now time.Time) string {
+	if key == "" {
+		return ""
+	}
+	previous := env(key + PreviousSuffix)
+	until := env(key + UntilSuffix)
+	if previous == "" || until == "" {
+		return previous
+	}
+	end, ok := EndOf(until)
+	if !ok || !now.Before(end) {
+		return ""
+	}
+	return previous
+}
+
+// EndOf reads a rotation's end: an RFC 3339 time, or a date, which ends at the start of that day in UTC.
+func EndOf(text string) (time.Time, bool) {
+	if at, err := time.Parse(time.RFC3339, text); err == nil {
+		return at, true
+	}
+	at, err := time.Parse(time.DateOnly, text)
+	return at, err == nil
 }

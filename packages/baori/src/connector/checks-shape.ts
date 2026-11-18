@@ -33,6 +33,7 @@ export const rules = {
   read: 'read names a tool not pinned',
   classed: 'field with no data class',
   scopes: 'tool wider than its scopes',
+  addresses: 'write that addresses people with no addressee declaration',
 } as const
 
 /** One rule of the suite. */

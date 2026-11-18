@@ -1,0 +1,26 @@
+{
+  "name": "support-triage",
+  "version": "0.1.0",
+  "description": "Support triage: a shoe shop answers each Zendesk ticket from its own policies and puts a customer who writes again first. Plays on fakes, no key needed.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=25"
+  },
+  "scripts": {
+    "dev": "baori dev",
+    "build": "baori build",
+    "test": "tsx --test tests/*/*.test.ts"
+  },
+  "dependencies": {
+    "@baori/connector-slack": "*",
+    "@baori/connector-zendesk": "*",
+    "@baori/model-anthropic": "*",
+    "baori": "*",
+    "zod": "^4.6.0"
+  },
+  "devDependencies": {
+    "@baori/contract": "*"
+  }
+}

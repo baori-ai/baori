@@ -404,6 +404,8 @@ On 10 November 2026 the owner ruled that ten items ship before the public launch
 
 This changes section 16: memory and knowledge are no longer "after launch". It adds to the build order of section 14 and does not change a fixed decision of section 15.
 
+The remaining build before release is defined in `docs/design/remaining-build.md` (17 November 2026), summarised in `docs/launch-scope.md`. It is the build instruction for Baori from that date. It replaces "Baori design: runs, waiting, big work, storage and deployment (17 Nov 2026)" and the Baori parts of "Memory and knowledge: what is built, how it runs with Egret, what is left (17 Nov 2026)". None of it is built yet.
+
 ## 19. Memory and knowledge: the contracts (v1.3)
 
 On 11 and 12 November 2026 the owner ruled the two contracts of launch item L4, the picks that were open in L1 and L2, and the acceptance demos of L6. `docs/design/memory-and-knowledge.md` is the specification; `docs/design/decisions-47-51.md` is the summary. Nothing of it is built yet. In short:

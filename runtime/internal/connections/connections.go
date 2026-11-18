@@ -55,6 +55,9 @@ type Mail struct {
 	SMTP Endpoint `json:"smtp"`
 	IMAP Endpoint `json:"imap"`
 	From string   `json:"from"`
+	// Provider names the hosted per-person sign-in the connection uses, such as gmail or microsoft365; empty, the
+	// username and password are read through env().
+	Provider string `json:"provider,omitempty"`
 }
 
 // Endpoint is one mail server: its host, its port and how TLS starts on it.
@@ -164,6 +167,18 @@ type SourceRead struct {
 	Media    string        `json:"media,omitempty"`
 	Location string        `json:"location,omitempty"`
 	Export   *SourceExport `json:"export,omitempty"`
+	Pages    *SourcePages  `json:"pages,omitempty"`
+}
+
+// SourcePages pages and nests a read tool's answer for a far side that gives a document as a list of blocks: the
+// input field a cursor is sent in, the answer field holding the next one, the block field that says a block has
+// children, and the bounds of list calls per document and levels of blocks read.
+type SourcePages struct {
+	Cursor   string `json:"cursor"`
+	Next     string `json:"next"`
+	Children string `json:"children"`
+	Calls    int    `json:"calls"`
+	Depth    int    `json:"depth"`
 }
 
 // SourceExport names the read tool that exports a document kept in the far side's own format as a type sync reads.

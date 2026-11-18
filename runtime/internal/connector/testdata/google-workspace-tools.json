@@ -173,6 +173,12 @@
       "method": "POST",
       "path": "/calendar/v3/calendars/primary/events",
       "hash": "sha256:2e3fb0ca5959be82cab855d0d58e98826ddb6dab9f544478467ee829d1cd70a8",
+      "addresses": {
+        "attendees.email": "invitees"
+      },
+      "sender": {
+        "signedIn": true
+      },
       "request": {
         "body": "flat",
         "encoding": "json",
@@ -594,6 +600,13 @@
       "method": "POST",
       "path": "/gmail/v1/users/me/messages/send",
       "hash": "sha256:afd2b8e354f59abbb6a5f68f2610bc6b7123cc54a70b6a54867ebb43eced85d5",
+      "addresses": {
+        "to": "to",
+        "cc": "cc"
+      },
+      "sender": {
+        "signedIn": true
+      },
       "request": {
         "body": "flat",
         "encoding": "json",

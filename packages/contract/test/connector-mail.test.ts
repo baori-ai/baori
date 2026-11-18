@@ -14,3 +14,17 @@ void test('FR-9: a mail tool may declare a composed message with its sender, and
   const raw = { ...tool, message: { kind: 'raw', field: 'raw' } }
   assert.equal(checkConnector({ ...example, tools: { 'send-message': raw } }).ok, false)
 })
+
+void test('AC-4: a write declares each addressee role and one sender, and an unknown role or two senders are refused', () => {
+  const tool = example.tools['send-message'] ?? {}
+  const withTool = (changed: Record<string, unknown>): unknown => ({
+    ...example,
+    tools: { 'send-message': { ...tool, ...changed } },
+  })
+  assert.deepEqual(Object.values(tool.addresses ?? {}), ['to', 'cc', 'bcc', 'replyTo', 'invitees'])
+  assert.equal(checkConnector(withTool({ sender: { connection: 'mail.from' } })).ok, true)
+  assert.equal(checkConnector(withTool({ addresses: {} })).ok, true)
+  assert.equal(checkConnector(withTool({ addresses: { to: 'someone' } })).ok, false)
+  assert.equal(checkConnector(withTool({ addresses: { 'to.': 'to' } })).ok, false)
+  assert.equal(checkConnector(withTool({ sender: { field: 'from', signedIn: true } })).ok, false)
+})

@@ -1,5 +1,6 @@
 import { approverCodes } from './config/approvers.js'
 import { configCodes } from './config/codes.js'
+import { signInCodes } from './config/signin.js'
 import { storeCodes } from './config/store.js'
 import { webhookCodes } from './config/webhooks.js'
 import { connectorCodes } from './connectors/codes.js'
@@ -114,6 +115,7 @@ export const catalogCodes: readonly [
   ...typeof memoryCodes,
   ...typeof approverCodes,
   ...typeof storeCodes,
+  ...typeof signInCodes,
   ...typeof keyCodes,
 ] = [
   ...declarationCodes,
@@ -126,6 +128,7 @@ export const catalogCodes: readonly [
   ...memoryCodes,
   ...approverCodes,
   ...storeCodes,
+  ...signInCodes,
   ...keyCodes,
 ] as const
 

@@ -176,6 +176,15 @@ modules:
       - examples/lead-follow-up
     evidence: {}
     features: []
+  - name: Support triage (the example)
+    slug: support-triage
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - examples/support-triage
+    evidence: {}
+    features: []
   - name: Connectors
     slug: connectors
     auto_update_module_name: false

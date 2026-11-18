@@ -23,6 +23,60 @@
     }
   },
   "$defs": {
+    "addresses": {
+      "type": "object",
+      "description": "Who a write addresses: each input field that names people it sends to or invites, by its dotted path through objects and lists, with the role the approval card names it by: to, cc, bcc, replyTo or invitees. An empty object says the write addresses nobody.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+        "maxLength": 200
+      },
+      "additionalProperties": {
+        "type": "string",
+        "enum": ["to", "cc", "bcc", "replyTo", "invitees"]
+      }
+    },
+    "sender": {
+      "description": "Where the From of a write that addresses people comes from, shown on its approval card: a setting of the compiled connection by dotted path, such as mail.from, an input field by dotted path, or the account signed in to the connection.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["connection"],
+          "additionalProperties": false,
+          "description": "A setting of the compiled connection.",
+          "properties": {
+            "connection": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+              "maxLength": 200
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["field"],
+          "additionalProperties": false,
+          "description": "An input field of the write.",
+          "properties": {
+            "field": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+              "maxLength": 200
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["signedIn"],
+          "additionalProperties": false,
+          "description": "The account signed in to the connection.",
+          "properties": {
+            "signedIn": {
+              "const": true
+            }
+          }
+        }
+      ]
+    },
     "grantName": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$",
@@ -80,6 +134,12 @@
           "type": "string",
           "pattern": "^/",
           "description": "For an openapi or package tool, the path of its operation."
+        },
+        "addresses": {
+          "$ref": "#/$defs/addresses"
+        },
+        "sender": {
+          "$ref": "#/$defs/sender"
         },
         "request": {
           "$ref": "#/$defs/request"

@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 
 import type { ApprovalState } from '../../../state/run-state.js'
 import { CardButtons } from './CardButtons.js'
+import { AnsweredBy } from '../AnsweredBy.js'
 import { Fact } from '../detail/Fact.js'
 import { ValuePair } from './ValuePair.js'
 
@@ -48,9 +49,7 @@ export const AnsweredCard = ({
       </p>
     )}
     {approval.approved === undefined ? null : <ValuePair approval={approval} />}
-    {approval.by === undefined ? null : (
-      <Fact label="Named in the answer, not verified" value={approval.by} />
-    )}
+    <AnsweredBy approval={approval} />
     {approval.comment === undefined ? null : <Fact label="Comment" value={approval.comment} />}
     {stoppedAnswers === true ? <CardButtons closed onApprove={noop} onDecline={noop} /> : null}
   </section>

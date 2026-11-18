@@ -153,11 +153,30 @@ func (s *Store) ClaimRepeat(claim store.Repeat, now time.Time) (store.Repeat, bo
 	return held, false, err
 }
 
-// ForgetRepeat drops the pending claim of a repeat key whose run did not start.
-func (s *Store) ForgetRepeat(scope, key string) error {
+// SettleRepeat keeps the run of a claim only while the key still holds that pending claim, by its lease, in one
+// conditional update, so a claim another guard took over is never overwritten by its old holder.
+func (s *Store) SettleRepeat(record store.Repeat, lease time.Time) (bool, error) {
+	settled := false
+	err := s.tx(s.ctx(), true, func(tx *sql.Tx) error {
+		done, err := tx.ExecContext(s.ctx(), s.q(`UPDATE repeats SET digest = ?, run_id = ?, expires = ?
+			WHERE scope = ? AND rkey = ? AND run_id = '' AND expires = ?`), record.Digest, record.RunID,
+			nanos(record.Expires), s.scopeOf(record.Scope), record.Key, nanos(lease))
+		if err != nil {
+			return writeErr(err)
+		}
+		changed, err := done.RowsAffected()
+		settled = changed == 1
+		return writeErr(err)
+	})
+	return settled, err
+}
+
+// ForgetRepeat drops the pending claim of a repeat key whose run did not start, only while it is the claim with the
+// lease given.
+func (s *Store) ForgetRepeat(scope, key string, lease time.Time) error {
 	return s.tx(s.ctx(), true, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(s.ctx(), s.q(`DELETE FROM repeats WHERE scope = ? AND rkey = ? AND run_id = ''`),
-			s.scopeOf(scope), key)
+		_, err := tx.ExecContext(s.ctx(), s.q(`DELETE FROM repeats WHERE scope = ? AND rkey = ? AND run_id = ''
+			AND expires = ?`), s.scopeOf(scope), key, nanos(lease))
 		return writeErr(err)
 	})
 }
@@ -179,6 +198,8 @@ func downOf(version int) ([]string, bool) {
 		return tokens.Down(), true
 	case 6:
 		return runsearch.Down(), true
+	case 7:
+		return ReReadDown(), true
 	}
 	return nil, false
 }

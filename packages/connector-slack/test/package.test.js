@@ -24,6 +24,11 @@ void test('AC-24: the package declares how Slack signs the events it sends, by n
     signing: 'slack',
     secret: 'SLACK_SIGNING_SECRET',
     deliveryId: { field: 'event_id' },
+    registration: {
+      checked: '2026-11-17',
+      source: 'https://api.slack.com/apis/events-api',
+      manual: 'In the Slack app settings, turn on Event Subscriptions and set this Request URL.',
+    },
   })
   assert.ok(connector.env.includes('SLACK_SIGNING_SECRET'))
 })

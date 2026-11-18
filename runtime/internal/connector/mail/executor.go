@@ -57,6 +57,7 @@ type session struct {
 	password   string
 	policy     connections.Policy
 	secrets    connector.Secrets
+	hosted     *hostedSignIn
 }
 
 // Handles says whether a tool belongs to a mail connection, which this executor calls instead of the https one.
@@ -99,7 +100,7 @@ func (e *Executor) Run(ctx context.Context, tool connections.Tool, input any) (a
 	if err := e.Expresses(tool); err != nil {
 		return nil, stated(err)
 	}
-	s, err := e.open(tool)
+	s, err := e.open(ctx, tool)
 	if err != nil {
 		return nil, stated(err)
 	}
@@ -119,7 +120,7 @@ func (e *Executor) Run(ctx context.Context, tool connections.Tool, input any) (a
 	return s.cleanOutput(output)
 }
 
-func (e *Executor) open(tool connections.Tool) (*session, error) {
+func (e *Executor) open(ctx context.Context, tool connections.Tool) (*session, error) {
 	source := e.Source
 	if source.Env == nil {
 		source.Env = func(string) string { return "" }
@@ -138,6 +139,9 @@ func (e *Executor) open(tool connections.Tool) (*session, error) {
 		case settingPassword:
 			s.password = value
 		}
+	}
+	if s.mail.Provider != "" {
+		return s, s.signInOf(ctx, connection)
 	}
 	if s.username == "" || s.password == "" {
 		return nil, fmt.Errorf("%w: connection %s needs its username and password in the guard's environment, "+

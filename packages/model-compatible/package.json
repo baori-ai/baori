@@ -35,27 +35,19 @@
     "version": "v1",
     "hosted": true,
     "models": {
-      "mistral-small-2506": {
+      "mistral-small-2603": {
         "maxTokens": 1024,
         "price": {
-          "in": 0.1,
-          "out": 0.3,
+          "in": 0.15,
+          "out": 0.6,
           "currency": "USD"
         }
       },
-      "mistral-medium-2505": {
+      "mistral-large-4": {
         "maxTokens": 1024,
         "price": {
-          "in": 0.4,
-          "out": 2,
-          "currency": "USD"
-        }
-      },
-      "mistral-large-2411": {
-        "maxTokens": 1024,
-        "price": {
-          "in": 2,
-          "out": 6,
+          "in": 0.7,
+          "out": 2.1,
           "currency": "USD"
         }
       }
@@ -73,10 +65,10 @@
       }
     },
     "prices": {
-      "source": "https://mistral.ai/pricing#api-pricing",
-      "checked": "2026-11-15",
-      "embeddingsSource": "https://mistral.ai/pricing#api-pricing",
-      "embeddingsChecked": "2026-11-15"
+      "source": "https://docs.mistral.ai/models",
+      "checked": "2026-11-17",
+      "embeddingsSource": "https://docs.mistral.ai/models/mistral-embed-23-12",
+      "embeddingsChecked": "2026-11-17"
     }
   }
 }

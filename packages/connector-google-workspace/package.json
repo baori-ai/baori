@@ -151,6 +151,13 @@
           "subject": "personal",
           "threadId": "internal",
           "to": "personal"
+        },
+        "addresses": {
+          "to": "to",
+          "cc": "cc"
+        },
+        "sender": {
+          "signedIn": true
         }
       },
       "list-events": {
@@ -210,6 +217,12 @@
           "status": "internal",
           "summary": "personal",
           "timeZone": "internal"
+        },
+        "addresses": {
+          "attendees.email": "invitees"
+        },
+        "sender": {
+          "signedIn": true
         }
       }
     }

@@ -1028,14 +1028,18 @@ export interface RunStarted {
   threadId: string
 }
 /**
- * Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, or the dev key in fakes mode. Never the key itself.
+ * Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, the dev key in fakes mode, a person signed in through an issuer config/signin.ts lists (user), or an OAuth client carrying its person (client). Never the key or a token itself.
  */
 export interface Actor {
-  kind: 'api-key' | 'system' | 'none' | 'dev'
+  kind: 'api-key' | 'system' | 'none' | 'dev' | 'user' | 'client'
   /**
-   * The key name, or schedule:<agent> for the scheduler.
+   * The key name, schedule:<agent> for the scheduler, or for a user or client the issuer's configured name and the subject joined by #, never an email.
    */
   name?: string
+  /**
+   * For a client, the OAuth client id the token names in client_id or azp.
+   */
+  client?: string
 }
 export interface RunFinished {
   type: 'RUN_FINISHED'
@@ -1224,9 +1228,9 @@ export interface Route {
 }
 export interface Auth {
   /**
-   * Who may call: a caller with a key, anyone on this machine for a public route, or a sender whose signature verifies under a connection.
+   * Who may call: a caller with a key, anyone on this machine for a public route, a sender whose signature verifies under a connection, a person whose token an issuer config/signin.ts lists for the route's group signs (user), or an OAuth client whose access token for the guard's resource address carries its person (client).
    */
-  kind: 'api-key' | 'none' | 'signature'
+  kind: 'api-key' | 'none' | 'signature' | 'user' | 'client'
   /**
    * The group a key's <group>:* permission names, from by: 'api-key:<group>'.
    */
@@ -1329,6 +1333,12 @@ export interface RouteSigning {
    */
   fetch?: string
   /**
+   * For the hint scheme only: the fields of the fetched item that tell its state, one dot for each nested object, such as a payment's status. The guard fetches the item with the fetch tool before it claims a repeat record, and keys the repeat on the id and these values, so a notice for an item in a state already seen starts no second run, a notice whose fetch fails records nothing, and a forged notice cannot use up the record of a later change.
+   *
+   * @minItems 1
+   */
+  state?: [string, ...string[]]
+  /**
    * Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.
    */
   items?: {
@@ -1384,7 +1394,7 @@ export interface DeliveryId {
   header?: string
   field?: string
   /**
-   * A second top-level field whose value joins the id after a colon when it holds one, for a sender that reuses one id for each status of a message, such as Meta's status id with its status.
+   * A second top-level field whose value joins the id after a colon when it holds one, for a sender that reuses one id for each status of a message, such as Meta's status id with its status. With a field, a header named too joins the id after a colon before it, when it holds one, for a sender whose own delivery id names only the second it was sent in, such as WooCommerce's resource id with its topic and date_modified_gmt.
    */
   with?: string
 }
@@ -1617,6 +1627,12 @@ export interface ConnectionSigning {
    */
   fetch?: string
   /**
+   * For the hint scheme only: the fields of the fetched item that tell its state, one dot for each nested object, such as a payment's status. The guard fetches the item with the fetch tool before it claims a repeat record, and keys the repeat on the id and these values, so a notice for an item in a state already seen starts no second run, a notice whose fetch fails records nothing, and a forged notice cannot use up the record of a later change.
+   *
+   * @minItems 1
+   */
+  state?: [string, ...string[]]
+  /**
    * Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.
    */
   items?: {
@@ -1731,6 +1747,16 @@ export interface ConnectionSource {
       id: string
       type: string
     }
+    /**
+     * How the read tool's answer is paged and nested, for a far side such as Notion that gives a document as a list of blocks: the input field a cursor is sent in, the answer field that holds the next one, the block field that says a block has children, read with the same tool by the block's id, the most list calls one document may take, a rate-limited retry counted as one, and the most levels of blocks read. A document cut at either bound is named in the sync report and the sync goes on.
+     */
+    pages?: {
+      cursor: string
+      next: string
+      children: string
+      calls: number
+      depth: number
+    }
   }
   server?: string
 }
@@ -1751,11 +1777,15 @@ export interface LivePolicy {
   idempotencyHeader?: string
 }
 /**
- * The mail endpoints of a mail package connection: the SMTP server it sends through and the IMAP server it reads, each a host, a port and a TLS mode, implicit TLS or a STARTTLS upgrade that must complete, and the one fixed From address. The username and password are read through env() only.
+ * The mail endpoints of a mail package connection: the SMTP server it sends through and the IMAP server it reads, each a host, a port and a TLS mode, implicit TLS or a STARTTLS upgrade that must complete, and the one fixed From address. The username and password are read through env(), unless the connection signs in on a hosted per-person sign-in named in provider.
  */
 export interface ConnectionMail {
   smtp: MailEndpoint
   imap: MailEndpoint
+  /**
+   * The hosted per-person sign-in the connection uses, as its package names it, such as gmail or microsoft365: the person signed in on the guard's sign-in page, their access token sent with SASL XOAUTH2 only after TLS. Left out, the username and password are read through env().
+   */
+  provider?: string
   from: string
 }
 export interface MailEndpoint {
@@ -1880,6 +1910,19 @@ export interface Embedding {
  */
 export type Hash = string
 /**
+ * Where the From of a write that addresses people comes from, shown on its approval card: a setting of the compiled connection by dotted path, such as mail.from, an input field by dotted path, or the account signed in to the connection.
+ */
+export type Sender =
+  | {
+      connection: string
+    }
+  | {
+      field: string
+    }
+  | {
+      signedIn: true
+    }
+/**
  * The type of a statement parameter or column: text, integer, bigint, numeric, boolean, date, timestamptz, uuid and jsonb for Postgres; text, integer, bigint, decimal, double, boolean, date, datetime, bit, binary and json for MySQL.
  */
 export type SqlType =
@@ -1949,11 +1992,19 @@ export interface ConnectorTool {
    * For an openapi or package tool, the path of its operation.
    */
   path?: string
+  addresses?: Addresses
+  sender?: Sender
   request?: Request
   statement?: Statement
 }
 /**
  * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
+ */
+export interface Addresses {
+  [k: string]: 'to' | 'cc' | 'bcc' | 'replyTo' | 'invitees'
+}
+/**
+ * How the guard calls an openapi or package tool live, kept outside the tool hash: where each input field goes, how the body is held and encoded, the idempotency mechanism, the answer that is a stated failure, or the one reason the tool cannot be called live.
  */
 export interface Request {
   /**
@@ -2174,6 +2225,28 @@ export type ConnectorMetadata = {
   [k: string]: unknown
 } & {
   /**
+   * The hosted per-person sign-ins a mail package offers, by name, such as gmail or microsoft365: the person sign-in the guard keeps each person's tokens by, the hosts its sign-in addresses reach, and the provider's own SMTP and IMAP servers. A connection that names one in its signIn setting signs in with SASL XOAUTH2 after TLS, on those servers only, and reads no username or password.
+   */
+  mailSignIn?: {
+    [k: string]: {
+      signIn: SignIn
+      /**
+       * @minItems 1
+       */
+      hosts: [string, ...string[]]
+      smtp: {
+        host: string
+        port: number
+        tls: 'implicit' | 'starttls'
+      }
+      imap: {
+        host: string
+        port: number
+        tls: 'implicit' | 'starttls'
+      }
+    }
+  }
+  /**
    * The driver id, the last part of the package name: @baori/connector-stripe is stripe.
    */
   driver: string
@@ -2255,14 +2328,6 @@ export type ConnectorMetadata = {
   statements?: true
   mcp?: Mcp
 }
-/**
- * One token scope, in the far side's own words.
- */
-export type Scope = string
-/**
- * The name of one field of an output.
- */
-export type FieldName = string
 /**
  * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header, with its secret setting as basic auth or as an AWS Signature Version 4, or in the address. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
  */
@@ -2358,9 +2423,37 @@ export type SignIn =
        */
       scope: string
     }
-
 /**
- * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
+ * One token scope, in the far side's own words.
+ */
+export type Scope = string
+/**
+ * How the vendor is told where to send the webhook and which events, as read on the vendor's own page on the date checked: through its API with the connection's existing credential, or by hand, when doctor prints the exact address and events to paste.
+ */
+export type WebhookRegistration = {
+  /**
+   * The date the vendor's page was read.
+   */
+  checked: string
+  /**
+   * The vendor's own page the finding was read on.
+   */
+  source: string
+  api?: RegistrationApi
+  /**
+   * Why the guard cannot register it with the connection's existing credential, and where the operator pastes the address and events instead.
+   */
+  manual?: string
+} & WebhookRegistration1
+export type WebhookRegistration1 = {
+  [k: string]: unknown
+}
+/**
+ * The name of one field of an output.
+ */
+export type FieldName = string
+/**
+ * Where the From of a write that addresses people comes from, shown on its approval card: a setting of the compiled connection by dotted path, such as mail.from, an input field by dotted path, or the account signed in to the connection.
  */
 export interface Webhook {
   signing:
@@ -2408,6 +2501,7 @@ export interface Webhook {
    * For the ed25519 scheme: the vendor's published Ed25519 public key, PEM or the base64 of its DER form, used when the env key secret names holds no value. A public key, never a secret.
    */
   publicKey?: string
+  registration?: WebhookRegistration
   /**
    * False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true.
    */
@@ -2416,6 +2510,12 @@ export interface Webhook {
    * For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it.
    */
   fetch?: string
+  /**
+   * For the hint scheme only: the fields of the fetched item that tell its state, one dot for each nested object, such as a payment's status. The guard fetches the item with the fetch tool before it claims a repeat record, and keys the repeat on the id and these values, so a notice for an item in a state already seen starts no second run, a notice whose fetch fails records nothing, and a forged notice cannot use up the record of a later change.
+   *
+   * @minItems 1
+   */
+  state?: [string, ...string[]]
   /**
    * Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.
    */
@@ -2481,6 +2581,53 @@ export interface ConnectorEvents {
 }
 /**
  * Where an event names its type: a top-level field or a header, then an action field joined with a dot when one is named, with a prefix the vendor puts before every type taken off.
+ */
+export interface RegistrationApi {
+  /**
+   * The vendor API's address; its host is one of the package's hosts.
+   */
+  server: string
+  list: RegistrationCall
+  create: RegistrationCall
+  update: RegistrationCall
+  /**
+   * The field of the list answer that holds the registrations. Left out, the answer is the list.
+   */
+  items?: string
+  /**
+   * How a registration's fields are sent: a JSON object whose dotted names nest, or a form whose list field repeats with [] after its name.
+   */
+  encoding: 'json' | 'form'
+  /**
+   * The field of a registration that holds the address the vendor sends to.
+   */
+  address: string
+  /**
+   * The field of a registration that lists its events, sent as the build's subscribed event names.
+   */
+  events: string
+  /**
+   * The field of a registration that holds its id.
+   */
+  id: string
+  /**
+   * The field of the create answer that holds a signing secret the vendor issues, kept in the env file under the webhook's secret key.
+   */
+  secret?: string
+  /**
+   * The scope or permission the vendor's page says these calls need, named when the vendor refuses one.
+   */
+  scope: string
+}
+/**
+ * One call of the vendor's webhook API: its method, and its path under the server, where {id} stands for the registration's id.
+ */
+export interface RegistrationCall {
+  method: 'GET' | 'POST' | 'PUT'
+  path: string
+}
+/**
+ * The approval channel the package carries: the guard's channel driver id, and the token scopes posting and updating a card needs. A package declaring it also declares webhook signing, since every answer arrives signed.
  */
 export interface Approvals {
   /**
@@ -2585,6 +2732,16 @@ export interface Source {
        */
       type: string
     }
+    /**
+     * How the read tool's answer is paged and nested, for a far side such as Notion that gives a document as a list of blocks: the input field a cursor is sent in, the answer field that holds the next one, the block field that says a block has children, read with the same tool by the block's id, the most list calls one document may take, a rate-limited retry counted as one, and the most levels of blocks read. A document cut at either bound is named in the sync report and the sync goes on.
+     */
+    pages?: {
+      cursor: string
+      next: string
+      children: string
+      calls: number
+      depth: number
+    }
   }
   /**
    * The address the two read tools' paths are called at, one of the package's hosts.
@@ -2625,6 +2782,8 @@ export interface PackageTool {
    * True for a read tool whose operation is a POST that only queries, such as a database query, so the build lets it read.
    */
   query?: boolean
+  addresses?: Addresses
+  sender?: Sender
   compose?: Compose
   message?: Message
 }
@@ -2653,7 +2812,7 @@ export interface Failed {
   reason: FieldName
 }
 /**
- * A query parameter the guard assembles from plain typed input fields: the fixed first term when one is named, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.
+ * Who a write addresses: each input field that names people it sends to or invites, by its dotted path through objects and lists, with the role the approval card names it by: to, cc, bcc, replyTo or invitees. An empty object says the write addresses nobody.
  */
 export interface Compose {
   /**
@@ -2869,7 +3028,7 @@ export interface Approvers {
   }
 }
 /**
- * One approver: the roles they answer for and their user id in each channel connection.
+ * One approver: the roles they answer for, their user id in each channel connection, and their subject at each sign-in issuer.
  */
 export interface Person {
   /**
@@ -2880,6 +3039,12 @@ export interface Person {
    * Per connection name, the person's user id in that channel: for Slack, U or W then capitals and digits; for Teams, the Microsoft directory object id, a lowercase GUID.
    */
   channels: {
+    [k: string]: string
+  }
+  /**
+   * Per issuer config/signin.ts names, the person's subject at that issuer: a signed-in person is user:<issuer>#<subject>, matched exactly, never by email. Two people sharing an email under another issuer or subject never share a role.
+   */
+  users?: {
     [k: string]: string
   }
 }
@@ -2896,6 +3061,78 @@ export interface StoreChoice {
    * The name of a connection in config/connections.ts whose driver is postgres.
    */
   connection: string
+}
+
+export type Name = string
+/**
+ * The name of an env key the guard reads the value from.
+ */
+export interface SignInConfig {
+  /**
+   * Sign-in format version.
+   */
+  format: 1
+  /**
+   * Each trusted issuer by its name, the name approvers.json maps a subject under.
+   */
+  issuers: {
+    [k: string]: Issuer
+  }
+  console?: Console
+}
+/**
+ * One issuer: where its tokens say they come from, where its keys are published, the audience a user token names, the claim naming the person, the kinds it signs, the entry groups it may serve and its re-confirmation window.
+ */
+export interface Issuer {
+  /**
+   * The env key holding the exact iss value.
+   */
+  issuer: string
+  /**
+   * The env key holding the https address of the key set.
+   */
+  jwks: string
+  /**
+   * The env key holding the aud a user token must name. A client token names the guard's resource address instead.
+   */
+  audience?: string
+  /**
+   * The claim that names the person, sub when absent.
+   */
+  person?: string
+  /**
+   * The caller kinds the issuer signs for: user, client or both.
+   *
+   * @minItems 1
+   */
+  kinds: ['user' | 'client', ...('user' | 'client')[]]
+  /**
+   * The entry groups, by prefix, whose user or client routes take this issuer's tokens. A token is refused at any other.
+   */
+  entries: Name[]
+  /**
+   * How many seconds a sign-in counts as fresh for a high-risk answer, overriding the default.
+   */
+  reconfirm?: number
+}
+/**
+ * The console's own sign-in: OpenID Connect authorization code with PKCE against one listed user issuer.
+ */
+export interface Console {
+  /**
+   * The name of a listed issuer that signs user tokens.
+   */
+  issuer: string
+  clientId: EnvKey
+  clientSecret?: EnvKey
+  /**
+   * The name of an env key the guard reads the value from.
+   */
+  authorize: string
+  /**
+   * The name of an env key the guard reads the value from.
+   */
+  token: string
 }
 
 /**

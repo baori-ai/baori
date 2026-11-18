@@ -3,7 +3,7 @@ id: "TD-01M6KW9YJMKWRH6SFMF68WM8P0"
 title: "A gate's hand-over is stated in its title and tells no team"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/kinds.go"
 found_in:
@@ -15,7 +15,7 @@ session: "72f62ab0-e813-4109-af29-5acc25450b53"
 created_at: "2026-11-04T18:14:26.626Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by FR-19: a gate's hand-over writes an outbox message to the team and posts a note on the approval channels to each person approvers.json gives that role. Proved by TestTD01M6KW9YJMAC40GateHandoverTellsTheTeam (AC-40)."
 ---
 
 ## What

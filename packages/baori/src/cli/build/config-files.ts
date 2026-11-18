@@ -17,6 +17,9 @@ export const connectionsFile = '.baori/connections.json'
 /** The compiled approvers, beside the plans folder: the file the guard reads read-only. */
 const approversFile = '.baori/approvers.json'
 
+/** The compiled sign-in issuers, beside the plans folder: the file the guard trusts callers by. */
+const signInFile = '.baori/signin.json'
+
 /** The compiled store choice, beside the plans folder: the Postgres connection the guard keeps its store in. */
 export const storeFile = '.baori/store.json'
 
@@ -43,7 +46,7 @@ function writeChanged(file: string, text: string): void {
   writeWhole(file, text)
 }
 
-/** Writes the connections file, config.d.ts and .env.example, each only when its text changed. */
+/** Writes the connections, store, sign-in and approvers files, config.d.ts and .env.example, each only when its text changed. */
 export function writeConfigFiles(root: string, compiled: ConfigCompiled): void {
   realFolder(root, '.baori')
   writeChanged(join(root, connectionsFile), `${JSON.stringify(compiled.connections, null, 2)}\n`)
@@ -51,6 +54,8 @@ export function writeConfigFiles(root: string, compiled: ConfigCompiled): void {
   writeChanged(join(root, envExampleFile), envExampleText(compiled.keys))
   if (compiled.compiledStore === undefined) rmSync(join(root, storeFile), { force: true })
   else writeChanged(join(root, storeFile), `${JSON.stringify(compiled.compiledStore, null, 2)}\n`)
+  if (compiled.signIn === undefined) rmSync(join(root, signInFile), { force: true })
+  else writeChanged(join(root, signInFile), `${JSON.stringify(compiled.signIn, null, 2)}\n`)
   if (compiled.compiledApprovers === undefined) return
   writeChanged(
     join(root, approversFile),
