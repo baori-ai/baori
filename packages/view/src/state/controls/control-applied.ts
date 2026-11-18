@@ -1,7 +1,7 @@
 import { controlTable } from '@baori/contract'
 
-import { stringOf, type Value } from './reduce-approval.js'
-import { firstLine, type RunState } from './run-state.js'
+import { stringOf, type Value } from '../reduce-approval.js'
+import { firstLine, type RunState } from '../run-state.js'
 
 const undone: Readonly<Record<string, string>> = {
   release: 'released the run',

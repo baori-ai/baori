@@ -1,6 +1,6 @@
-import { schemas } from './schemas.js'
-import { run, validator, type Checked } from './validate.js'
-import type * as T from './types.js'
+import { schemas } from '../schemas.js'
+import { run, validator, type Checked } from '../validate.js'
+import type * as T from '../types.js'
 
 export type {
   Control,
@@ -11,7 +11,7 @@ export type {
   ControlState,
   ControlTable,
   RunStatus,
-} from './types.js'
+} from '../types.js'
 
 interface TableDef {
   $defs: { controlTable: { const: T.ControlTable } }
