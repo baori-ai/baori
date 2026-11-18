@@ -97,6 +97,14 @@ export type ToolStep = Common & {
    */
   reconcile?: boolean
   /**
+   * The tool starts an outside job and returns nothing: the run parks and its answer arrives at a signed ticket address on the front door. Only true is written; a quick tool leaves it out.
+   */
+  slow?: true
+  /**
+   * A duration such as 5s, 10m, 2d, 1w.
+   */
+  deadline?: string
+  /**
    * The step's key: how its output is reached in later steps, c.<key>.
    */
   approval?: string

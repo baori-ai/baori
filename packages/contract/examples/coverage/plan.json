@@ -263,6 +263,15 @@
       }
     },
     {
+      "id": "verify",
+      "kind": "tool",
+      "title": "Verify the identity",
+      "tool": "verify-identity",
+      "access": "read",
+      "slow": true,
+      "deadline": "2h"
+    },
+    {
       "id": "note",
       "kind": "memory",
       "title": "Remember the customer notes",

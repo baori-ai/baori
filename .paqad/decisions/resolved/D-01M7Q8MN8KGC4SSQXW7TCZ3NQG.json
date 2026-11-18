@@ -1,0 +1,66 @@
+{
+  "id": "D-01M7Q8MN8KGC4SSQXW7TCZ3NQG",
+  "category": "intake.requirement",
+  "title": "O1: the developer shape and names of slow tools and resume tickets",
+  "context": "B3 and B8 (grown into B1 by D-01M7Q85WRGSEKHJPMBXA7AZAMJ) need the developer-facing shape, open item O1 of docs/design/remaining-build.md. The design's sample, const ticket = await run.ticket({ deadline: '1h' }); ...; const result = await ticket, cannot be kept literally: a parked run resumes in a fresh process, and a half-run TypeScript function cannot continue there unless the guard re-runs the body from its start (replay). Today a Tool declares access, tries, timeout and run(input, attempt). Nothing is live, so nothing must stay compatible.",
+  "options": [
+    {
+      "option_key": "tool-ticket",
+      "label": "A slow tool declares readonly slow = true and readonly deadline = '1h' (default 1 hour; a flow line overrides it with .deadline('2h')). Its run(input, { ticket }) gets ticket.url and ticket.deadline, starts the outside job with callbackUrl: ticket.url and returns nothing; the run parks, and what is posted to the ticket becomes the step output, checked against the tool's output schema and marked untrusted. A slow tool that returns a value (its fake on dev, or a job done at once) ends without parking. run.ticket() and await ticket are dropped.",
+      "one_line_preview": "A slow tool declares readonly slow = true and readonly deadline = '1h' (default 1 hour; a flow line overrides it with .deadline('2h')). Its run(input, { ticket }) gets ticket.url and ticket.deadline, starts the outside job with callbackUrl: ticket.url and returns nothing; the run parks, and what is posted to the ticket becomes the step output, checked against the tool's output schema and marked untrusted. A slow tool that returns a value (its fake on dev, or a job done at once) ends without parking. run.ticket() and await ticket are dropped.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "run-ticket",
+      "label": "Keep the design's run.ticket({ deadline }) usable in any tool or code body with await ticket parking: on resume the guard re-runs the body from its start and the held answer resolves the await (replay), so everything before the await must be safe to run twice. Larger build, and bodies run twice.",
+      "one_line_preview": "Keep the design's run.ticket({ deadline }) usable in any tool or code body with await ticket parking: on resume the guard re-runs the body from its start and the held answer resolves the await (replay), so everything before the await must be safe to run twice. Larger build, and bodies run twice.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "speed-field",
+      "label": "As tool-ticket, but the declaration is readonly speed: 'quick' | 'slow' instead of readonly slow = true.",
+      "one_line_preview": "As tool-ticket, but the declaration is readonly speed: 'quick' | 'slow' instead of readonly slow = true.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "tool-ticket, but no duration strings: a slow tool declares readonly slow = true; its deadline defaults to 1 hour (B4) and a flow line changes it with the framework's existing time verbs (.withinHours(2), .withinMinutes(30), reusing within where it fits), never '1h'. Duration strings only in agent.yaml per RL-c6bf. run(input, { ticket }) starts the job with ticket.url and returns nothing so the run parks; what is posted becomes the step output, checked against the output schema and untrusted; run.ticket() is dropped.",
+      "one_line_preview": "tool-ticket, but no duration strings: a slow tool declares readonly slow = true; its deadline defaults to 1 hour (B4) and a flow line changes it with the framework's existing time verbs (.withinHours(2), .withinMinutes(30), reusing within where it fits), never '1h'. Duration strings only in agent.yaml per RL-c6bf. run(input, { ticket }) starts the job with ticket.url and returns nothing so the run parks; what is posted becomes the step output, checked against the output schema and untrusted; run.ticket() is dropped.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "tool-ticket",
+  "created_at": "2026-11-18T12:03:25.587Z",
+  "status": "resolved",
+  "change": "01M7Q85NN9S2J65NVHKXS7M45C",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 123,
+    "none_reason": "No earlier packet decides the developer shape or names of slow tools or resume tickets; D-01M7Q85WRGSEKHJPMBXA7AZAMJ only grew the scope to include them"
+  },
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-18T12:08:13.650Z",
+  "decision_id": "D-01M7Q8MN8KGC4SSQXW7TCZ3NQG",
+  "fingerprint": "sha256:2e812b3b32ff6ef061b03aa51fa2f9adabe4ccc0ca2dbd6036d50b98310fe920",
+  "question": "O1: the developer shape and names of slow tools and resume tickets",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7Q85NN9S2J65NVHKXS7M45C",
+  "ttl_until": "2026-12-02T12:03:25.587Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T12:08:13.650Z",
+    "responded_by": "human",
+    "carry_over_scope": "task"
+  }
+}
