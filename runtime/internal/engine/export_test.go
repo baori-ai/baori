@@ -6,7 +6,7 @@ func (e *Engine) FenceOnEntry(runID, path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return r.parallelFrame(at{step: r.stepAt(path), path: path}).fence.raisedBy(), nil
+	return r.parallelFrame(at{step: r.stepAt(path), path: path}).fence.RaisedBy(), nil
 }
 
 // HoldRun takes a run's lock the way an answer or a delivery holds it for a moment, and gives back the release.

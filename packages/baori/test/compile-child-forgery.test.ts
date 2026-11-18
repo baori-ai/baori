@@ -84,3 +84,16 @@ void test('FR-13: an honest code keeps its code with the message cleaned and cap
   const odd = problemError({ code: 7, message: 'm' }, 'desk')
   assert.match(odd.message, /problem code 7, which it cannot honestly give/u)
 })
+
+void test('AC-6: the notices beside a plan are capped lines, and notices that are not lines are refused', async () => {
+  const plan = await honestPlan()
+  const long = 'x'.repeat(1000)
+  const many = Array.from({ length: 60 }, () => long)
+  const { notices } = (await compiledWith({ plan, notices: many })) as { notices: string[] }
+  assert.equal(notices.length, 50)
+  assert.equal(notices[0]?.length, 400)
+  await assert.rejects(
+    compiledWith({ plan, notices: [1] }),
+    stoppedSaying(/did not answer one plan or one problem/u),
+  )
+})

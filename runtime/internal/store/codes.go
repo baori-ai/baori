@@ -9,6 +9,8 @@ func runCodeWords() map[string]string {
 		"store_failed":       "The guard could not write the run to its store.",
 		"guard_stopped":      "The guard stopped while the run was still working.",
 		ReasonInterrupted:    "The guard stopped while the run was running, and the run was not resumed.",
+		"ticket_expired": "A slow tool's ticket deadline passed with no answer, and its line has no failure " +
+			"handling left.",
 	}
 }
 

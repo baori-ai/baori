@@ -68,14 +68,14 @@ const firstApproval = async (name: string): Promise<Step | undefined> =>
   (await sentences(name)).steps.find((step) => step.kind === 'approval')
 
 const approvals: readonly (readonly [string, string])[] = [
-  ['OneApprover', 'Support lead approves'],
-  ['TwoApprovers', 'Support lead and finance approve'],
-  ['OneOfTwo', 'A or b approves'],
-  ['OneOfThree', 'A, b or c approves'],
-  ['SomeOfThree', '2 of a, b and c approve'],
+  ['OneApprover', 'Support lead approves within 7 days'],
+  ['TwoApprovers', 'Support lead and finance approve within 7 days'],
+  ['OneOfTwo', 'A or b approves within 7 days'],
+  ['OneOfThree', 'A, b or c approves within 7 days'],
+  ['SomeOfThree', '2 of a, b and c approve within 7 days'],
   ['WithinADay', 'Support lead approves within a day'],
-  ['MailedApprover', 'When order total is over 5, sara.Lee@acme.example approves'],
-  ['AddressFirst', 'sara.Lee@acme.example approves'],
+  ['MailedApprover', 'When order total is over 5, sara.Lee@acme.example approves within 7 days'],
+  ['AddressFirst', 'sara.Lee@acme.example approves within 7 days'],
   ['FromManifest', 'First lead and second lead approve within a day'],
   ['WrittenTitle', 'The lead signs off'],
   ['WrittenTitleWhen', 'The lead signs off when order total is over 5'],
@@ -159,7 +159,7 @@ void test('AC-18: a flow other than the refund flow follows the same rules', asy
     'Stop unless it is a refund',
     'Find order and person',
     'When order total is at least 50, lead approves within 4 hours',
-    'When the lead wants it, lead approves',
+    'When the lead wants it, lead approves within 7 days',
     'Pay back, 5 tries, or pay later',
   ])
 })

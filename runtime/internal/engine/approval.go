@@ -216,7 +216,7 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 		Count: max(a.step.Count, 1), CanChange: a.step.CanChange, Status: store.ApprovalPending, Shows: shown,
 	}
 	approval.ExpiresAt, approval.RemindAt = r.dueAfter(a.step.Within), r.dueAfter(a.step.RemindAfter)
-	approval.EscalateAt = r.dueAfter(a.step.EscalateAfter)
+	approval.EscalateAt, approval.RemindAgainAt = r.dueAfter(a.step.EscalateAfter), r.dueAfter(a.step.RemindAgainAfter)
 	if binding != nil {
 		approval.Binds = binding.Path
 		approval.OperationID = binding.OperationID

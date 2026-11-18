@@ -16,6 +16,7 @@ export const configCodes = [
   'connections-in-config',
   'config-reads-env',
   'config-not-data',
+  'config-bad-deadline',
   'env-not-ignored',
   'doctor-no-build',
   'doctor-bad-file',

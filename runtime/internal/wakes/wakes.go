@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -38,9 +39,11 @@ const (
 	hashSize    = 24
 	dailyHour   = 3
 	remindPart  = "remind"
+	againPart   = "remind-again"
 	escalate    = "escalate"
 	expirePart  = "expire"
 	parkPart    = "park"
+	ticketPart  = "deadline"
 	routeKeySep = "\x00"
 )
 
@@ -112,12 +115,17 @@ func RouteName(route entries.Route) string {
 	return RoutePrefix + hashed(strings.Join([]string{route.Kind, route.Set, route.Agent, route.Address}, routeKeySep))
 }
 
-// ForApproval gives a one-time sweep wake for each of an approval's reminder, escalation and deadline it has.
+// ForApproval gives a one-time sweep wake for each of an approval's reminders, escalation and deadline it has.
 func ForApproval(approval store.Approval) []Wake {
 	timed := []struct {
 		part string
 		at   time.Time
-	}{{remindPart, approval.RemindAt}, {escalate, approval.EscalateAt}, {expirePart, approval.ExpiresAt}}
+	}{
+		{remindPart, approval.RemindAt},
+		{againPart, approval.RemindAgainAt},
+		{escalate, approval.EscalateAt},
+		{expirePart, approval.ExpiresAt},
+	}
 	found := []Wake{}
 	for _, one := range timed {
 		if !one.at.IsZero() {
@@ -130,6 +138,11 @@ func ForApproval(approval store.Approval) []Wake {
 // ForPark is the one-time sweep wake of a run parked at its budget, at the end of the park setting's wait.
 func ForPark(runID string, at time.Time) Wake {
 	return Wake{Kind: KindSweep, Name: nameOf(parkPart, runID), At: at.UTC()}
+}
+
+// ForTicket is the one-time sweep wake at the deadline of one attempt of a slow step's ticket.
+func ForTicket(runID, path string, attempt int, at time.Time) Wake {
+	return Wake{Kind: KindSweep, Name: nameOf(ticketPart, runID, path, strconv.Itoa(attempt)), At: at.UTC()}
 }
 
 // Daily is the daily sweep wake, the backstop of every one-time wake that was not armed, and its cadence.

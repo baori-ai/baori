@@ -2,7 +2,7 @@ import { dirname, resolve } from 'node:path'
 
 import { walkPlan, type Entries, type Models, type Plan } from '@baori/contract'
 
-import { compileWithWarnings } from '../../compile/compile-agent.js'
+import { compileWithWarnings, type CompileOptions } from '../../compile/compile-agent.js'
 import type { ConfigCompiled } from '../../compile/config/child-main.js'
 import { runConfig } from '../../compile/config/run-config.js'
 import { compileEntries, entriesText } from '../../compile/entries/compile-entries.js'
@@ -96,6 +96,21 @@ async function openProject(root: string, seams: BuildSeams) {
   return { project, config, tools }
 }
 
+/** Compiles each target in turn, telling each notice of its build as it comes. */
+async function compileAll(
+  names: readonly string[],
+  shared: Omit<CompileOptions, 'agent'>,
+  warn: (line: string) => void,
+) {
+  const compiled = []
+  for (const name of names) {
+    const one = await compileWithWarnings({ ...shared, agent: name })
+    for (const line of one.notices) warn(`notice: ${line}`)
+    compiled.push({ name, ...one })
+  }
+  return compiled
+}
+
 /** Compiles every target first and writes only when all pass, so one failure leaves the folder as it was. */
 export async function buildProject(
   root: string,
@@ -103,11 +118,8 @@ export async function buildProject(
   options: BuildOptions = {},
 ): Promise<Built> {
   const { project, config, tools } = await openProject(root, options)
-  const compiled = []
   const shared = { root, connections: config.connections, config: project.config, tools }
-  for (const name of targetsOf(project, agent)) {
-    compiled.push({ name, ...(await compileWithWarnings({ ...shared, agent: name })) })
-  }
+  const compiled = await compileAll(targetsOf(project, agent), shared, options.warn ?? quiet)
   const entries = compileEntries(project, await readEntries(project))
   const byAgent = new Map(compiled.map(({ name, plan }) => [name, plan]))
   const entryWarnings = [

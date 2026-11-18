@@ -112,3 +112,26 @@ func (RandomIDs) Hex(size int) string {
 	_, _ = rand.Read(buffer)
 	return hex.EncodeToString(buffer)
 }
+
+// Waited is how long a wait step lasts from a moment, what its wait.started value says of it, and what it gives back.
+type Waited struct {
+	Length time.Duration
+	Value  map[string]any
+	Text   string
+}
+
+// Wait reads a wait step's for or until from the given moment.
+func Wait(s *plan.Step, path string, now time.Time) (Waited, error) {
+	switch {
+	case !s.For.IsZero():
+		return Waited{Length: s.For.Value, Value: map[string]any{"for": s.For.Text}, Text: s.For.Text}, nil
+	case s.Until != "":
+		until, err := time.Parse(time.RFC3339, s.Until)
+		if err != nil {
+			return Waited{}, fmt.Errorf("step %s has an until that is not a date and time: %w", path, err)
+		}
+		return Waited{Length: until.Sub(now), Value: map[string]any{"until": until.UnixMilli()}, Text: s.Until}, nil
+	default:
+		return Waited{}, fmt.Errorf("step %s is a wait with neither for nor until", path)
+	}
+}

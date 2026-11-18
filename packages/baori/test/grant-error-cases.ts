@@ -55,6 +55,11 @@ export const grantCases: readonly Case[] = [
     projectConfig('export const config = { namespace: new Date(0) }\n'),
   ],
   [
+    'config-bad-deadline',
+    'a deadline in baori.config.ts that is no duration',
+    projectConfig("export const config = { deadlines: { slowTool: 'two hours' } }\n"),
+  ],
+  [
     'within-not-slow',
     'a within on a quick tool line',
     (): Promise<unknown> => compile('flows/slow.ts', 'QuickWithin'),

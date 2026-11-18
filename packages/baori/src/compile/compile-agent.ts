@@ -45,6 +45,8 @@ export interface CompileOptions {
 export interface Compiled {
   readonly plan: Plan
   readonly warnings: readonly CompileWarning[]
+  /** What the build tells a person about the plan, such as an approval taking the default timing. */
+  readonly notices: readonly string[]
 }
 
 /** Compiles one agent into its plan, or stops with the first BuildError. Nothing is written. */
@@ -77,7 +79,7 @@ export async function compileWithWarnings(options: CompileOptions): Promise<Comp
   checkConnectorGrants(granting, connections, tools)
   checkOwnGrants(project, options.agent)
   const file = resolve(project.root, options.module ?? project.classFile(options.agent))
-  const plan = (await buildInChild({
+  const built = await buildInChild({
     root: project.root,
     file,
     name: options.exportName ?? 'default',
@@ -86,7 +88,8 @@ export async function compileWithWarnings(options: CompileOptions): Promise<Comp
     connections,
     config,
     tools,
-  })) as Plan
+  })
+  const plan = built.plan as Plan
   const checked = checkPlan(plan)
   if (!checked.ok)
     throw invalidPlan(classOf(options, file), explain(checked.problems).replace(/\n/g, '; '))
@@ -96,5 +99,6 @@ export async function compileWithWarnings(options: CompileOptions): Promise<Comp
   return {
     plan: checked.value,
     warnings: unusedDeclarations(project, options.agent, checked.value),
+    notices: built.notices,
   }
 }
