@@ -41,6 +41,7 @@ func waitingOnApproval(b *bench, e *engine.Engine) (string, store.Approval) {
 	return "", store.Approval{}
 }
 
+// AC-32.
 func TestAC32AnApprovalAnswerIsKeptUnderPauseAndAppliedOnUnpause(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -61,6 +62,7 @@ func TestAC32AnApprovalAnswerIsKeptUnderPauseAndAppliedOnUnpause(t *testing.T) {
 	})
 }
 
+// AC-32.
 func TestAC32AnApprovalAnswerIsRefusedUnderStop(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -72,6 +74,7 @@ func TestAC32AnApprovalAnswerIsRefusedUnderStop(t *testing.T) {
 	})
 }
 
+// AC-32 AC-30.
 func TestAC32AC30AnApprovalAnswerIsHeldUntilReleaseAndItsDeadlineContinues(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -108,6 +111,7 @@ func TestAC32AC30AnApprovalAnswerIsHeldUntilReleaseAndItsDeadlineContinues(t *te
 	})
 }
 
+// AC-29.
 func TestAC29AStopCutShortIsFinishedWhenTheGuardStartsAgainAndRecordedOnce(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, _ := controlled(b)
@@ -132,6 +136,7 @@ func TestAC29AStopCutShortIsFinishedWhenTheGuardStartsAgainAndRecordedOnce(t *te
 	})
 }
 
+// AC-31.
 func TestAC31AfterUndoStopNewRunsStartAndStoppedRunsStayStopped(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)

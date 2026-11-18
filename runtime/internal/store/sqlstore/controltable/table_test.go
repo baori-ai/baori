@@ -52,6 +52,7 @@ func tableOver(db *sql.DB) *controltable.Table {
 
 func start() time.Time { return time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC) }
 
+// AC-27.
 func TestAC27AControlIsWrittenOnceFromItsRevisionAndRecorded(t *testing.T) {
 	ctx := context.Background()
 	table := tableOver(rawDB(t))
@@ -73,6 +74,7 @@ func TestAC27AControlIsWrittenOnceFromItsRevisionAndRecorded(t *testing.T) {
 	}
 }
 
+// AC-43.
 func TestAC43TheStepDownIsRefusedUnderAControlOrWithHeldOrQueuedRuns(t *testing.T) {
 	ctx := context.Background()
 	db := rawDB(t)
@@ -113,6 +115,7 @@ func TestAC43TheStepDownIsRefusedUnderAControlOrWithHeldOrQueuedRuns(t *testing.
 	}
 }
 
+// AC-28.
 func TestAC28AControlOnABrokenDatabaseIsNotInForce(t *testing.T) {
 	ctx := context.Background()
 	db := rawDB(t)

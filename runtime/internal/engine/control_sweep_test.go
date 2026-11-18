@@ -103,6 +103,7 @@ func TestAC24AC1TheSweepStartsQueuedRunsAnUnpauseLeft(t *testing.T) {
 
 // AC-24: a guard that starts again after an Unpause cut short starts the queued runs in arrival order, and a sweep
 // under Pause starts none.
+// Proves AC-24.
 func TestAC24ARestartStartsQueuedRunsAndPauseKeepsThem(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		order := startOrder(b)
@@ -143,6 +144,7 @@ const remindedNoDeadline = `{"id":"approval","kind":"approval","approvers":["` +
 
 // AC-8: Stop closes an approval with no deadline, so it leaves the pending list and no reminder or escalation of it
 // is told after.
+// Proves AC-8.
 func TestAC8StopClosesAnApprovalWithNoDeadlineAndItsRemindersStop(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -169,6 +171,7 @@ func TestAC8StopClosesAnApprovalWithNoDeadlineAndItsRemindersStop(t *testing.T) 
 
 // AC-8: the sweep tells no reminder of an approval whose run ended while it stayed pending, and still acts on the
 // approvals of a run it cannot read.
+// Proves AC-8.
 func TestAC8TheSweepTellsNoReminderOfAnEndedRun(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		ended := store.Run{ID: "run_ended", Status: store.RunStopped}

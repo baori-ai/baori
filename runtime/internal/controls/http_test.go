@@ -23,6 +23,7 @@ func call(t *testing.T, h http.Handler, method, path, body string) (int, map[str
 	return w.Code, found
 }
 
+// AC-18 AC-36.
 func TestAC18AC36AKeyWithoutOperatorIsRefusedRecordedAndSeesOnlyTheState(t *testing.T) {
 	s := memory.New()
 	made, _ := service(t, s)
@@ -48,6 +49,7 @@ func TestAC18AC36AKeyWithoutOperatorIsRefusedRecordedAndSeesOnlyTheState(t *test
 	}
 }
 
+// AC-20.
 func TestAC20AC59AStaleOrUnknownOrBrokenControlIsRefused(t *testing.T) {
 	made, _ := service(t, memory.New())
 	operator := made.Handler(func(*http.Request) controls.Caller { return controls.Caller{Who: dev, Operator: true} })
@@ -82,6 +84,7 @@ func TestAC20AC59AStaleOrUnknownOrBrokenControlIsRefused(t *testing.T) {
 
 // AC-28: a control saved and recorded whose runs were not all brought in line is in force, so the caller is told it
 // took effect, with a warning, and the sweep finishes the runs.
+// Proves AC-28.
 func TestAC28AControlInForceWhoseSettleFailedAnswersWithAWarning(t *testing.T) {
 	made, e := service(t, memory.New())
 	e.fail = errBroken

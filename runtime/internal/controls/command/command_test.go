@@ -74,6 +74,7 @@ func state(t *testing.T, s *controls.Service) string {
 	return held.Action
 }
 
+// AC-37.
 func TestAC37EachSubcommandAppliesTheSameMoveAsTheConsole(t *testing.T) {
 	server, s := guard(t)
 	steps := []struct {
@@ -107,6 +108,7 @@ func TestAC37EachSubcommandAppliesTheSameMoveAsTheConsole(t *testing.T) {
 	}
 }
 
+// AC-37.
 func TestAC37StopAsksToConfirmAndPrintsItsRowOfTheTable(t *testing.T) {
 	server, s := guard(t)
 	declined := run(t, server.URL, operatorKey, "no\n", "stop")
@@ -129,6 +131,7 @@ func TestAC37StopAsksToConfirmAndPrintsItsRowOfTheTable(t *testing.T) {
 	}
 }
 
+// AC-37.
 func TestAC37ARefusalExitsNonZeroWithTheGuardsSentence(t *testing.T) {
 	server, s := guard(t)
 	if got := run(t, server.URL, "start-key", "", "pause"); got.err == nil ||
@@ -150,6 +153,7 @@ func TestAC37ARefusalExitsNonZeroWithTheGuardsSentence(t *testing.T) {
 
 // AC-37: with no --key-env the command sends the dev key, as `guard store sign-in` does on a guard on fakes, and
 // --addr names the guard when no --url is given.
+// Proves AC-37.
 func TestAC37TheDevKeyIsSentWhenNoKeyEnvIsNamed(t *testing.T) {
 	service, err := controls.New(memory.New(), fixedClock{})
 	if err != nil {
