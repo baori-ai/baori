@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import type { ControlsModel } from '../../hooks/use-controls.js'
+import type { ControlsModel } from '../../hooks/controls/use-controls.js'
 import { moveName, movesFrom, offersRelease, type Move } from '../../state/controls/controls.js'
 
 /** What opened a prompt: a move's button or the held runs button. */

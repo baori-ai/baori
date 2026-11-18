@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react'
 
 import type { ControlsApi } from '../../data/controls-api.js'
-import { useControls } from '../../hooks/use-controls.js'
+import { useControls } from '../../hooks/controls/use-controls.js'
 import { bannerOf } from '../../state/controls/controls.js'
 import { Notice } from '../Notice.js'
 import { ControlButtons, type Buttons } from './ControlButtons.js'
