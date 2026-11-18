@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/drivers"
@@ -352,4 +353,47 @@ func failureFlow(err error) flow {
 		return flow{kind: flowFail, code: codeWorker, message: err.Error(), cutOff: cutOff}
 	}
 	return flow{kind: flowFail, message: err.Error(), cutOff: cutOff}
+}
+
+// keyEvent names the event a wait ended on.
+const keyEvent = "event"
+
+// expireTickets is the sweep's turn at a waiting run whose ticket deadline passed, or whose deadline is not known yet
+// as it parked before runs kept one. Under the run's lock it reloads the run and fails each step whose deadline passed
+// with no answer kept for its attempt, then resumes the run so its failure handling decides; a run with none due only
+// has its deadline written. A run this process is busy with is left to a later sweep, which then takes the runs with
+// no deadline written again.
+func (e *Engine) expireTickets(runID string, now time.Time) error {
+	if busy := e.runs.Of(runID); busy.TryLock() {
+		busy.Unlock()
+	} else {
+		e.sweeps.Again()
+		return nil
+	}
+	defer e.lockRun(runID)()
+	r, err := e.load(runID)
+	if err != nil || r.run.Status != store.RunWaiting {
+		return err
+	}
+	answers, err := e.options.Store.TicketAnswers(runID)
+	if err != nil {
+		return fmt.Errorf("reading the ticket answers of run %s: %w", runID, err)
+	}
+	due := slowtool.Due(r.savedSteps(), answers, now)
+	for _, res := range due {
+		a := r.atPath(res.Path, res)
+		r.custom(a, events.NameWaitEnded, map[string]any{keyStep: refAt(a, res.Attempt), keyEvent: res.Awaiting})
+		r.complete(a, slowtool.Expire(a.step, res))
+	}
+	if len(due) == 0 {
+		if deadline := r.ticketDeadline(store.RunWaiting); !deadline.Equal(r.run.Deadline) {
+			r.setStatus(store.RunWaiting)
+		}
+		return r.failed()
+	}
+	if err := r.failed(); err != nil {
+		return err
+	}
+	e.resume(runID)
+	return nil
 }
