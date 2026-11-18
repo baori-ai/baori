@@ -32,4 +32,6 @@ void test('AC-42: a release resumes a held run and a cancel or Stop is named', (
   assert.equal(other.sentence, 'x odd')
   const cancelled = reduceAll([custom(1, 'control.applied', { action: 'cancel', who: 'x', at })])
   assert.equal(cancelled.sentence, 'x cancelled the run')
+  const unnamed = reduceAll([custom(1, 'control.applied', { who: 'x', at })])
+  assert.equal(unnamed.sentence, 'x')
 })

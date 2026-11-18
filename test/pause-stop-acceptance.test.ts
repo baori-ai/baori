@@ -55,7 +55,24 @@ void test(
     `${engine}TestAC7UnderStopAStepRunningFinishesOnceAndTheRunEndsStoppedAtItsNextCheckpoint`,
   ),
 )
-void test('AC-8: parked runs are cancelled by Stop with a reason', goProof(parked))
+void test(
+  'AC-8: parked runs are cancelled by Stop with a reason and their approvals closed',
+  goProof(
+    parked,
+    `${engine}TestAC8StopClosesAnApprovalWithNoDeadlineAndItsRemindersStop`,
+    `${engine}TestAC8TheSweepTellsNoReminderOfAnEndedRun`,
+  ),
+)
+void test(
+  'AC-24: queued runs start once, in arrival order, from Unpause, the sweep or a restart',
+  goProof(
+    `${engine}TestAC24TwoProcessesActOnUnpauseAndEachQueuedRunStartsOnce`,
+    `${engine}TestAC24AC1TheSweepStartsQueuedRunsAnUnpauseLeft`,
+    `${engine}TestAC24ARestartStartsQueuedRunsAndPauseKeepsThem`,
+    `${control}TestAC24OneProcessAtATimeStartsTheQueuedRuns`,
+    'internal/engine/runlock/TestAC24AClaimIsHeldByOneProcessAtATime',
+  ),
+)
 void test('AC-9 AC-14 AC-34: under Stop and Emergency stop schedules are off', goProof(schedules))
 void test('AC-10 AC-33: a ticket under Stop is refused 410 with no token', goProof(answers))
 void test(
