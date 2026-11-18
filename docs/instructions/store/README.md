@@ -24,7 +24,7 @@ The guard keeps runs, their steps and events, approvals, write operations, idemp
   | `BAORI_STORE_CONN_MAX_LIFETIME`  | `30m`   | Longest a connection is reused, a Go duration above zero    |
   | `BAORI_STORE_CONN_MAX_IDLE_TIME` | `5m`    | Longest a connection waits idle, a Go duration above zero   |
 
-- **Memory.** `--store memory` keeps everything in the guard process. Go tests use it. It is no durable store: the guard prints one warning at start that its repeat keys and rate limits are neither shared with another guard nor kept across a restart, and otherwise behaves as before. The month spend file `.baori/spend.jsonl` stays a file on every store, locked across processes. `baori dev` never passes it: each root test dev run gets its own copy of the project, so it opens its own `storage/baori.db`. An empty `--store` is refused with a sentence rather than kept in memory.
+- **Memory.** `--store memory` keeps everything in the guard process. Go tests use it. It is no durable store: the guard prints one warning at start that its repeat keys and rate limits are neither shared with another guard nor kept across a restart, and otherwise behaves as before. Its month spend stays in the file `.baori/spend.jsonl`, locked across processes; a durable store keeps it in its own tables (version 8). `baori dev` never passes it: each root test dev run gets its own copy of the project, so it opens its own `storage/baori.db`. An empty `--store` is refused with a sentence rather than kept in memory.
 
 ## Git
 
@@ -49,6 +49,19 @@ Version 7 adds one table, `knowledge_rereads`, with at most one row per knowledg
 
 - The version is additive: it only creates the table, on the embedded file and on Postgres alike.
 - Version 7 has a way down: `StepDown` drops the table, so a guard that knows version 6 opens the store again. A re-read pending at that moment is forgotten; its copy stays in the knowledge tables under the copy name and the next sync after migrating forward plans the re-read again and reads only what the copy still misses.
+
+## Month spend (version 8)
+
+Version 8 moves the month spend out of `.baori/spend.jsonl` into two tables of the run database, on the embedded file and on Postgres alike, so every guard on one database shares one month budget (remaining build, item B22a).
+
+- `spend_months` has one row per agent and UTC calendar month: the settled money in whole nanos with its currency, the settled tokens, the started steps and the run time in milliseconds. `spend_calls` has one row per model call: whether its reservation is still open, and the reservation itself.
+- A reservation inserts its month row when it is missing, locks it (`FOR UPDATE` on Postgres, the immediate write lock on the embedded file), reads the settled total and every open reservation, and writes the reservation only when it fits, all in one durable transaction. On Postgres it waits at most five seconds for the lock (`lock_timeout`), then fails, which the budget reads as reached.
+- A settle or release closes the call's open reservation in the month it was reserved in; only a call that changes from open to closed adds its cost, so a repeat counts once. A settle for a call never reserved counts once, in its own month.
+- An open reservation counts at its worst case until it is settled or released. A guard that stopped mid call leaves it counted until the month ends; the database cannot tell whether a guard on another machine still runs.
+- A reservation that cannot be read, or a store that does not answer, refuses every call of that month as a reached budget, never as zero spend.
+- Months older than the last twelve are deleted in batches of 500 when the guard opens the tables.
+- No old spend file is imported: nothing was live when version 8 shipped. A guard on `--store memory` keeps the file as before.
+- Version 8 steps down only while no month spend is kept: `StepDown` refuses with a sentence otherwise, since dropping the tables would reset every month budget to zero.
 
 ## Durability
 
