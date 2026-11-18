@@ -3,6 +3,7 @@ package postgres
 import (
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
 
@@ -11,6 +12,7 @@ func steps() [][]string {
 	return [][]string{
 		runSteps(), sqlstore.MemorySteps("BIGINT"), knowledgeSteps(), sqlstore.BucketSteps("BIGINT"),
 		tokens.Steps("BIGINT"), runsearch.Steps("BIGINT", "DOUBLE PRECISION"), sqlstore.ReReadSteps(),
+		spendtable.Steps("BIGINT"),
 	}
 }
 

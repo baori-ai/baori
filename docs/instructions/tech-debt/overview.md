@@ -1,4 +1,9 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7Q6DFAMWHV6TAGFDTZHC9VY](TD-01M7Q6DFAMWHV6TAGFDTZHC9VY.md) (gap, low): A guard wake killed mid-run leaves the run running, so its schedule records Overlap until serve starts
+- [TD-01M7Q6DES2ZTJH8C3AWN435RVV](TD-01M7Q6DES2ZTJH8C3AWN435RVV.md) (gap, medium): Scheduled sync overlap and lock are per process, so guard wakes can sync one set twice at once
+- [TD-01M7Q6DE5G3JCN7B4R3S1HJD7Y](TD-01M7Q6DE5G3JCN7B4R3S1HJD7Y.md) (gap, medium): Guard wake and serve can drive one run at once, as run locks are per process
+- [TD-01M7Q563087HZDPZGJWHX7WNF8](TD-01M7Q563087HZDPZGJWHX7WNF8.md) (follow-up, low): RL-0671: the B9a wakes are not yet proven in the layer 2 emulator
+- [TD-01M7PQ5XQHW23FQ0NC1N639RA7](TD-01M7PQ5XQHW23FQ0NC1N639RA7.md) (bug, low): A settle in the month after its reservation leaves the spend file's reservation open
 - [TD-01M7NE8HSNAWHS1EDTA4XB2PG7](TD-01M7NE8HSNAWHS1EDTA4XB2PG7.md) (follow-up, low): Register webhooks through the vendor APIs the one-registration recipe does not fit
 - [TD-01M7NE1A7PSNM8FAFVSKRX0P5G](TD-01M7NE1A7PSNM8FAFVSKRX0P5G.md) (follow-up, medium): Callbacks that deliver a run's output to an address the caller names
 - [TD-01M7N8XZJH220EAZKD7GYQBFWD](TD-01M7N8XZJH220EAZKD7GYQBFWD.md) (follow-up, low): Opaque access tokens checked by introspection
@@ -103,13 +108,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 100 open, 108 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 102 open, 108 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
 | medium   | 7    |
-| low      | 93   |
+| low      | 95   |
 
 ## Re-rated as features
 

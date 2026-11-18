@@ -245,12 +245,17 @@ func TestTD01M7AQ8TP1SJ5C8BKCFR88X0NYAC46APinnedModelChangedBackForgetsThePlan(t
 	r.want(r.documents(store.ReReadCopy(policiesName, largeModel)) == 0, "a model changed back kept the copy")
 }
 
+// beforeReRead is the schema version before the knowledge re-read plans.
+const beforeReRead = 6
+
 func TestTD01M7AQ8TP1SJ5C8BKCFR88X0NYAC47ARollbackForgetsAPendingReReadAndTheNextSyncPlansItAgain(t *testing.T) {
 	r := rigOf(t, 2)
 	r.synced(true)
 	r.set.Embedding = largeModel
 	r.synced(false)
-	r.want(r.opened.StepDown(context.Background()) == nil, "the step down failed")
+	for range r.opened.Current() - beforeReRead {
+		r.want(r.opened.StepDown(context.Background()) == nil, "the step down failed")
+	}
 	_, _, err := r.knowledge().ReReadOf(context.Background(), knowledge.Tenant, policiesName)
 	r.want(err != nil, "the plan table outlived the step down")
 	r.restart()

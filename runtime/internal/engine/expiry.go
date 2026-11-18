@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
 const (
@@ -36,6 +37,11 @@ func (r *runner) dueAfter(d plan.Duration) time.Time {
 		return time.Time{}
 	}
 	return r.e.options.Clock.Now().Add(d.Value).UTC()
+}
+
+// armApproval arms the wakes of an approval's reminder, escalation and deadline, once it is in the store.
+func (e *Engine) armApproval(approval store.Approval) {
+	e.arm(slog.String("approvalId", approval.ID), wakes.ForApproval(approval)...)
 }
 
 // WatchExpiry sweeps once a second through the clock until the context ends. It is not one of the runs the engine owns,
