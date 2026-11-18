@@ -12,11 +12,22 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/storetest"
 )
 
-var spendNow = time.Date(2026, 11, 18, 9, 0, 0, 0, time.UTC)
+const spendMonth = "2026-11"
+
+func spendNow() time.Time {
+	return time.Date(2026, 11, 18, 9, 0, 0, 0, time.UTC)
+}
+
+func stepIn(t *testing.T, table *spendtable.Table) {
+	t.Helper()
+	if err := table.Append(store.SpendEntry{Kind: store.SpendStep, Agent: "refund", Month: spendMonth}); err != nil {
+		t.Fatal(err)
+	}
+}
 
 func monthSpendOf(t *testing.T, s *embedded.Store) *spendtable.Table {
 	t.Helper()
-	table, err := s.MonthSpend(context.Background(), spendNow)
+	table, err := s.MonthSpend(context.Background(), spendNow())
 	if err != nil {
 		t.Fatalf("opening the month spend: %v", err)
 	}
@@ -38,17 +49,15 @@ func TestAC66ARepeatedSettleOrReleaseCountsOnceInTheMonthOfItsReservationOnTheEm
 func TestAC65TheMonthSpendIsKeptAcrossAGuardRestart(t *testing.T) {
 	path := pathIn(t)
 	s := open(t, path)
-	e := store.SpendEntry{Agent: "refund", Month: "2026-11", Call: "c1", At: spendNow}
+	e := store.SpendEntry{Agent: "refund", Month: spendMonth, Call: "c1", At: spendNow()}
 	if _, ok, err := monthSpendOf(t, s).Reserve(e, func(store.MonthTotal) bool { return true }); !ok || err != nil {
 		t.Fatalf("reserving: %v", err)
 	}
-	if err := monthSpendOf(t, s).Append(store.SpendEntry{Kind: store.SpendStep, Agent: "refund", Month: "2026-11"}); err != nil {
-		t.Fatal(err)
-	}
+	stepIn(t, monthSpendOf(t, s))
 	_ = s.Close()
 	again := open(t, path)
 	defer func() { _ = again.Close() }()
-	total, err := monthSpendOf(t, again).Month("refund", "2026-11")
+	total, err := monthSpendOf(t, again).Month("refund", spendMonth)
 	if err != nil || total.Steps != 1 {
 		t.Fatalf("after the restart the month holds %+v (%v)", total, err)
 	}
@@ -58,9 +67,7 @@ func TestAC70AStepDownFromTheMonthSpendVersionIsRefusedWhileSpendIsKept(t *testi
 	ctx := context.Background()
 	s := open(t, pathIn(t))
 	defer func() { _ = s.Close() }()
-	if err := monthSpendOf(t, s).Append(store.SpendEntry{Kind: store.SpendStep, Agent: "refund", Month: "2026-11"}); err != nil {
-		t.Fatal(err)
-	}
+	stepIn(t, monthSpendOf(t, s))
 	err := s.StepDown(ctx)
 	if !errors.Is(err, spendtable.ErrHoldsSpend) {
 		t.Fatalf("the step down gave %v", err)

@@ -1,6 +1,7 @@
 package storetest
 
 import (
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -60,33 +61,37 @@ func MonthSpendRace(t *testing.T, spend store.Spend) {
 // each counts once in the month it was reserved in.
 func MonthSpendSettlesOnce(t *testing.T, spend store.Spend) {
 	t.Helper()
-	always := func(store.MonthTotal) bool { return true }
 	for _, call := range []string{"settled", "released"} {
 		e := store.SpendEntry{Agent: spendAgent, Month: spendMonth, Call: call, Cost: euros(5), At: time.Now()}
-		if _, ok, err := spend.Reserve(e, always); !ok || err != nil {
+		if _, ok, err := spend.Reserve(e, func(store.MonthTotal) bool { return true }); !ok || err != nil {
 			t.Fatalf("reserving %s: %v", call, err)
 		}
 	}
 	later := "2026-12"
 	for range 2 {
-		settle := store.SpendEntry{Kind: store.SpendSettle, Agent: spendAgent, Month: later, Call: "settled", Cost: euros(3)}
-		release := store.SpendEntry{Kind: store.SpendRelease, Agent: spendAgent, Month: spendMonth, Call: "released"}
-		if err := spend.Append(settle); err != nil {
-			t.Fatal(err)
-		}
-		if err := spend.Append(release); err != nil {
-			t.Fatal(err)
+		for _, e := range []store.SpendEntry{
+			{Kind: store.SpendSettle, Agent: spendAgent, Month: later, Call: "settled", Cost: euros(3)},
+			{Kind: store.SpendRelease, Agent: spendAgent, Month: spendMonth, Call: "released"},
+		} {
+			if err := spend.Append(e); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
-	total, err := spend.Month(spendAgent, spendMonth)
-	if err != nil || total.Cost == nil || total.Cost.Money.Amount != 3 || total.Cost.TokensIn != 10 {
-		t.Fatalf("the reserved month holds %+v (%v), not the one settlement of 3", total.Cost, err)
-	}
-	if next, err := spend.Month(spendAgent, later); err != nil || next.Cost != nil {
-		t.Fatalf("the settle month holds %+v (%v)", next.Cost, err)
+	monthHolds(t, spend, spendMonth, euros(3))
+	monthHolds(t, spend, later, nil)
+}
+
+func monthHolds(t *testing.T, spend store.Spend, month string, want *events.Cost) {
+	t.Helper()
+	total, err := spend.Month(spendAgent, month)
+	same := total.Cost == nil && want == nil || total.Cost != nil && want != nil &&
+		total.Cost.Money.Amount == want.Money.Amount && total.Cost.TokensIn == want.TokensIn
+	if err != nil || !same {
+		t.Fatalf("%s holds %+v (%v), want %+v", month, total.Cost, err, want)
 	}
 }
 
 func callID(i int) string {
-	return "call-" + string(rune('a'+i%26)) + string(rune('a'+i/26))
+	return fmt.Sprintf("call-%03d", i)
 }

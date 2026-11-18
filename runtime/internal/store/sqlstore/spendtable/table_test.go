@@ -23,7 +23,7 @@ const (
 	month = "2026-11"
 )
 
-var always = func(store.MonthTotal) bool { return true }
+func always(store.MonthTotal) bool { return true }
 
 func rawDB(t *testing.T) *sql.DB {
 	t.Helper()
@@ -35,7 +35,7 @@ func rawDB(t *testing.T) *sql.DB {
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { _ = db.Close() })
 	for _, statement := range spendtable.Steps("INTEGER") {
-		if _, err := db.Exec(statement); err != nil {
+		if _, err := db.ExecContext(context.Background(), statement); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -77,7 +77,8 @@ func TestAC67AnUnreadableReservationRefusesEveryCallOfItsMonth(t *testing.T) {
 	db := rawDB(t)
 	table := tableOver(db, "")
 	reserve(t, table, "good", 1)
-	if _, err := db.Exec(`UPDATE spend_calls SET doc = '{"format": 9}' WHERE call = 'good'`); err != nil {
+	unknown := `UPDATE spend_calls SET doc = '{"format": 9}' WHERE call = 'good'`
+	if _, err := db.ExecContext(context.Background(), unknown); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := table.Month(agent, month); !errors.Is(err, store.ErrSpendUnreadable) {
@@ -93,7 +94,7 @@ func TestAC67AReservationThatIsNotJSONIsUnreadableToo(t *testing.T) {
 	db := rawDB(t)
 	table := tableOver(db, "")
 	reserve(t, table, "good", 1)
-	if _, err := db.Exec(`UPDATE spend_calls SET doc = 'not json'`); err != nil {
+	if _, err := db.ExecContext(context.Background(), `UPDATE spend_calls SET doc = 'not json'`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := table.Month(agent, month); !errors.Is(err, store.ErrSpendUnreadable) {
@@ -127,7 +128,8 @@ func TestAC68PruningRunsInBatchesUntilEveryOldMonthIsGone(t *testing.T) {
 	db := rawDB(t)
 	table := tableOver(db, "")
 	for i := range 1200 {
-		_, err := db.Exec(`INSERT INTO spend_calls (agent, month, call, open, doc) VALUES (?, '2024-01', ?, 0, '{}')`,
+		_, err := db.ExecContext(context.Background(),
+			`INSERT INTO spend_calls (agent, month, call, open, doc) VALUES (?, '2024-01', ?, 0, '{}')`,
 			agent, i)
 		if err != nil {
 			t.Fatal(err)
@@ -137,7 +139,8 @@ func TestAC68PruningRunsInBatchesUntilEveryOldMonthIsGone(t *testing.T) {
 		t.Fatal(err)
 	}
 	var left int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM spend_calls`).Scan(&left); err != nil || left != 0 {
+	err := db.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM spend_calls`).Scan(&left)
+	if err != nil || left != 0 {
 		t.Fatalf("%d old calls were left (%v)", left, err)
 	}
 }
@@ -239,7 +242,7 @@ func TestAC67AMissingTableFailsEachStepOfAWrite(t *testing.T) {
 	for _, table := range []string{"spend_calls", "spend_months"} {
 		db := rawDB(t)
 		spend := tableOver(db, "")
-		if _, err := db.Exec(`DROP TABLE ` + table); err != nil {
+		if _, err := db.ExecContext(context.Background(), `DROP TABLE `+table); err != nil {
 			t.Fatal(err)
 		}
 		_, _, reserveErr := spend.Reserve(store.SpendEntry{Agent: agent, Month: month, Call: "c"}, always)
@@ -253,7 +256,7 @@ func TestAC67AMissingTableFailsEachStepOfAWrite(t *testing.T) {
 func TestAC67ASettleWhoseMonthRowCannotBeWrittenFails(t *testing.T) {
 	db := rawDB(t)
 	spend := tableOver(db, "")
-	if _, err := db.Exec(`DROP TABLE spend_months`); err != nil {
+	if _, err := db.ExecContext(context.Background(), `DROP TABLE spend_months`); err != nil {
 		t.Fatal(err)
 	}
 	if err := spend.Append(store.SpendEntry{Kind: store.SpendSettle, Agent: agent, Month: month}); err == nil {
@@ -289,7 +292,7 @@ func TestAC67ACostThatCannotBeWrittenIsRefused(t *testing.T) {
 func TestAC70TheMonthSpendVersionStepsDownOnlyWhenNoSpendIsKept(t *testing.T) {
 	db := rawDB(t)
 	refuse := func() error {
-		tx, err := db.Begin()
+		tx, err := db.BeginTx(context.Background(), nil)
 		if err != nil {
 			return err
 		}
@@ -306,7 +309,7 @@ func TestAC70TheMonthSpendVersionStepsDownOnlyWhenNoSpendIsKept(t *testing.T) {
 		t.Fatalf("a kept month spend gave %v", err)
 	}
 	for _, statement := range spendtable.Down() {
-		if _, err := db.Exec(statement); err != nil {
+		if _, err := db.ExecContext(context.Background(), statement); err != nil {
 			t.Fatal(err)
 		}
 	}
