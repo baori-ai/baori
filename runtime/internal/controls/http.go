@@ -16,6 +16,9 @@ const Path = "/api/controls"
 // keyError names the sentence of a refusal in a reply.
 const keyError = "error"
 
+// keyState names the state in force in a reply.
+const keyState = "state"
+
 // recordLimit is how many of the newest records GET gives the operator.
 const recordLimit = 50
 
@@ -55,8 +58,8 @@ func (s *Service) Handler(callerOf func(*http.Request) Caller) http.Handler {
 			s.read(w, who)
 			return
 		}
-		action := strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, Path+"/"), "held/")
-		if r.Method != http.MethodPost || !s.known(action) {
+		action, known := s.actionOf(r.URL.Path)
+		if r.Method != http.MethodPost || !known {
 			reply(w, http.StatusNotFound, map[string]string{keyError: "no such control"})
 			return
 		}
@@ -71,17 +74,27 @@ const CrossSite = "a request from another site"
 // RefuseCrossSite records a control the cross-origin protection refused, so the attempt is in the record of controls.
 // A request that is not a known control records nothing.
 func (s *Service) RefuseCrossSite(r *http.Request, why string) {
-	action := strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, Path+"/"), "held/")
-	if r.Method != http.MethodPost || !strings.HasPrefix(r.URL.Path, Path+"/") || !s.known(action) {
+	action, known := s.actionOf(r.URL.Path)
+	if r.Method != http.MethodPost || !known {
 		return
 	}
 	_ = s.Refuse(Request{Action: action, Who: CrossSite, Revision: -1}, why)
 }
 
-func (s *Service) known(action string) bool {
-	if action == store.ControlRelease || action == store.ControlCancel {
-		return true
+// actionOf gives the action a path names: one of the six controls and undos under Path, or release or cancel under
+// Path/held. Any other path names none.
+func (s *Service) actionOf(path string) (string, bool) {
+	rest, under := strings.CutPrefix(path, Path+"/")
+	if !under {
+		return "", false
 	}
+	if action, held := strings.CutPrefix(rest, "held/"); held {
+		return action, action == store.ControlRelease || action == store.ControlCancel
+	}
+	return rest, s.known(rest)
+}
+
+func (s *Service) known(action string) bool {
 	for _, row := range s.table.Rows {
 		if action == row.Action || action == row.Undo {
 			return true
@@ -131,11 +144,13 @@ func (s *Service) apply(w http.ResponseWriter, r *http.Request, who Caller, acti
 	var refused *RefusedError
 	switch {
 	case errors.As(err, &refused):
-		reply(w, http.StatusConflict, map[string]any{keyError: refused.Sentence, "state": held})
+		reply(w, http.StatusConflict, map[string]any{keyError: refused.Sentence, keyState: held})
+	case errors.Is(err, ErrUnsettled):
+		reply(w, http.StatusOK, map[string]any{keyState: held, "warning": err.Error()})
 	case err != nil:
 		reply(w, http.StatusServiceUnavailable, map[string]string{keyError: err.Error()})
 	default:
-		reply(w, http.StatusOK, map[string]any{"state": held})
+		reply(w, http.StatusOK, map[string]any{keyState: held})
 	}
 }
 

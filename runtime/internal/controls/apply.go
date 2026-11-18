@@ -107,7 +107,7 @@ func (s *Service) settle() error {
 		return nil
 	}
 	if err := s.effects.Enforce(); err != nil {
-		return fmt.Errorf("bringing the runs in line with the control: %w", err)
+		return fmt.Errorf("%w: bringing the runs in line with the control: %w", ErrUnsettled, err)
 	}
 	return nil
 }

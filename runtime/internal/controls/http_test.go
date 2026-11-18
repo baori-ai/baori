@@ -12,6 +12,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
+const dev = "dev"
+
 func call(t *testing.T, h http.Handler, method, path, body string) (int, map[string]any) {
 	t.Helper()
 	w := httptest.NewRecorder()
@@ -24,7 +26,7 @@ func call(t *testing.T, h http.Handler, method, path, body string) (int, map[str
 func TestAC18AC36AKeyWithoutOperatorIsRefusedRecordedAndSeesOnlyTheState(t *testing.T) {
 	s := memory.New()
 	made, _ := service(t, s)
-	operator := made.Handler(func(*http.Request) controls.Caller { return controls.Caller{Who: "dev", Operator: true} })
+	operator := made.Handler(func(*http.Request) controls.Caller { return controls.Caller{Who: dev, Operator: true} })
 	starter := made.Handler(func(*http.Request) controls.Caller { return controls.Caller{Who: "key:shop"} })
 	if code, _ := call(t, operator, http.MethodPost, controls.Path+"/pause", `{"reason":"deploy"}`); code != 200 {
 		t.Fatalf("the operator's pause gave %d", code)
@@ -48,7 +50,7 @@ func TestAC18AC36AKeyWithoutOperatorIsRefusedRecordedAndSeesOnlyTheState(t *test
 
 func TestAC20AC59AStaleOrUnknownOrBrokenControlIsRefused(t *testing.T) {
 	made, _ := service(t, memory.New())
-	operator := made.Handler(func(*http.Request) controls.Caller { return controls.Caller{Who: "dev", Operator: true} })
+	operator := made.Handler(func(*http.Request) controls.Caller { return controls.Caller{Who: dev, Operator: true} })
 	for _, c := range []struct {
 		method, path, body string
 		want               int
@@ -56,6 +58,10 @@ func TestAC20AC59AStaleOrUnknownOrBrokenControlIsRefused(t *testing.T) {
 		{http.MethodPost, controls.Path + "/unpause", `{}`, http.StatusConflict},
 		{http.MethodPost, controls.Path + "/pause", `{"revision":7}`, http.StatusConflict},
 		{http.MethodPost, controls.Path + "/lift", `{}`, http.StatusNotFound},
+		{http.MethodPost, controls.Path + "/held/stop", `{}`, http.StatusNotFound},
+		{http.MethodPost, controls.Path + "/release", `{}`, http.StatusNotFound},
+		{http.MethodPost, controls.Path + "/cancel", `{}`, http.StatusNotFound},
+		{http.MethodPost, controls.Path + "/held/", `{}`, http.StatusNotFound},
 		{http.MethodPost, controls.Path + "/pause", `not json`, http.StatusBadRequest},
 		{http.MethodPost, controls.Path + "/held/cancel", `{"runs":["run_1"]}`, http.StatusOK},
 		{http.MethodGet, controls.Path + "/pause", ``, http.StatusNotFound},
@@ -71,5 +77,18 @@ func TestAC20AC59AStaleOrUnknownOrBrokenControlIsRefused(t *testing.T) {
 			http.StatusServiceUnavailable {
 			t.Errorf("%s on an unread state gave %d", method, code)
 		}
+	}
+}
+
+// AC-28: a control saved and recorded whose runs were not all brought in line is in force, so the caller is told it
+// took effect, with a warning, and the sweep finishes the runs.
+func TestAC28AControlInForceWhoseSettleFailedAnswersWithAWarning(t *testing.T) {
+	made, e := service(t, memory.New())
+	e.fail = errBroken
+	operator := made.Handler(func(*http.Request) controls.Caller { return controls.Caller{Who: dev, Operator: true} })
+	code, read := call(t, operator, http.MethodPost, controls.Path+"/stop", `{}`)
+	state, _ := read["state"].(map[string]any)
+	if code != http.StatusOK || state["action"] != store.ControlStop || read["warning"] == nil {
+		t.Errorf("a stop whose settle failed gave %d %v", code, read)
 	}
 }
