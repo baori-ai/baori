@@ -429,8 +429,9 @@ func (e *Engine) Act(runID string, verdict seams.Verdict) error {
 		r.run.HeldFrom, r.run.HeldAt = "", time.Time{}
 		r.setStatus(back)
 	}
+	answered := control.Answered(r.savedSteps())
 	unlock()
-	return errors.Join(err, r.failed(), e.goOn(runID, step, r.run.Status))
+	return errors.Join(err, r.failed(), e.goOn(runID, step, r.run.Status, answered))
 }
 
 // thaw moves a released run's deadlines on by how long it was held, and arms their wakes again.
@@ -450,9 +451,9 @@ func (r *runner) thaw() error {
 }
 
 // goOn drives a run a control started or released, or gives a waiting one its kept answers.
-func (e *Engine) goOn(runID, step, status string) error {
+func (e *Engine) goOn(runID, step, status string, answered bool) error {
 	woken := step == control.StepRelease || step == control.StepStart
-	if woken && status == store.RunRunning {
+	if woken && status == store.RunRunning || answered && (step == control.StepRelease || step == control.StepGive) {
 		e.resume(runID)
 		return nil
 	}

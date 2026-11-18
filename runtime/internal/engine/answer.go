@@ -164,6 +164,9 @@ func (e *Engine) atApprovalLocked(approval store.Approval, do func(*runner, at, 
 }
 
 func (e *Engine) take(approvalID string, given store.Answer) (store.Approval, error) {
+	if err := e.control.Answer(); err != nil {
+		return store.Approval{}, err
+	}
 	given.At = e.options.Clock.Now()
 	approval, err := e.options.Store.AnswerApproval(approvalID, given)
 	if errors.Is(err, store.ErrApprovalExpired) {
@@ -181,7 +184,7 @@ func (e *Engine) take(approvalID string, given store.Answer) (store.Approval, er
 // recordAnswer records the answer on its run and resumes the run when the answer completed the approval.
 func (e *Engine) recordAnswer(approval store.Approval) error {
 	resume := func(failed error) {
-		if failed == nil && approval.Status != store.ApprovalPending {
+		if failed == nil && approval.Status != store.ApprovalPending && !e.control.Keeps() {
 			e.resume(approval.RunID)
 		}
 	}
