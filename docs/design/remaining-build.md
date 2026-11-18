@@ -311,6 +311,7 @@ interface FrontDesk {
 - **Decision:** the month spend (today `.baori/spend.jsonl`, a locked local file) becomes a table in the run database on every store, with the same rules.
 - **Why:** Lambda has no lasting disk, and many Lambdas spend at once. A file cannot hold a budget across them.
 - **Done when:** 200 parallel runs against one month budget never overspend, on Postgres and on the embedded file.
+- **Status (18 November 2026):** built as schema version 8 (`internal/store/sqlstore/spendtable`), proven by AC-65 to AC-70 in `test/month-spend-acceptance.test.ts`. See the store instructions, section Month spend.
 
 ### B23. Secrets
 
