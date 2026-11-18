@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -14,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/registration"
+	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
@@ -185,4 +187,19 @@ func runTools(args []string, out io.Writer) error {
 	}
 	_, err = fmt.Fprintln(out, string(data))
 	return err
+}
+
+// viewOf gives the bundle folder, or no view at all with no flag: GET / then says how to build it.
+func viewOf(folder string) fs.FS {
+	if folder == "" {
+		return nil
+	}
+	return server.ViewFolder(folder)
+}
+
+func samplesOf(folder string) fs.FS {
+	if folder == "" {
+		return nil
+	}
+	return os.DirFS(folder)
 }

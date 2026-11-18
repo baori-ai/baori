@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -246,21 +245,6 @@ func loadEntries(s serving) *entries.Source {
 	}
 	setEntries(routes, table, s)
 	return routes
-}
-
-// viewOf gives the bundle folder, or no view at all with no flag: GET / then says how to build it.
-func viewOf(folder string) fs.FS {
-	if folder == "" {
-		return nil
-	}
-	return server.ViewFolder(folder)
-}
-
-func samplesOf(folder string) fs.FS {
-	if folder == "" {
-		return nil
-	}
-	return os.DirFS(folder)
 }
 
 func checkWorker(ctx context.Context, client *worker.Client, s serving) {
