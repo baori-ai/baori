@@ -44,28 +44,38 @@ func (s *Set) Leased(leases *Leases) *Set {
 	return s
 }
 
-// holding is one lease this process holds, renewed until it is let go.
+// holding is one lease this process holds, renewed until it is let go. Its context is cancelled once it is lost.
 type holding struct {
 	leases *Leases
 	runID  string
+	ctx    context.Context
+	lose   context.CancelFunc
 	stop   context.CancelFunc
 	done   sync.WaitGroup
 	lost   atomic.Bool
 }
 
 // hold waits, with a growing pause, until the run's lease is taken, then renews it every Renew until released. A
-// store that cannot be read is waited out too, so a run is never driven without its lease.
+// store that cannot be read is waited out too, so a run is never driven without its lease. A context that ends first
+// gives a holding already lost, so nothing is written under it.
 func (l *Leases) hold(ctx context.Context, runID string) *holding {
-	for wait := firstWait; ; wait = min(2*wait, mostWait) {
-		if l.take(runID) {
-			break
+	driving, lose := context.WithCancel(ctx)
+	h := &holding{leases: l, runID: runID, ctx: driving, lose: lose, stop: func() {}}
+	for wait := firstWait; !l.take(runID); wait = min(2*wait, mostWait) {
+		if l.Clock.Sleep(ctx, wait) != nil {
+			h.loseIt()
+			return h
 		}
-		_ = l.Clock.Sleep(ctx, wait)
 	}
 	renewing, stop := context.WithCancel(ctx)
-	h := &holding{leases: l, runID: runID, stop: stop}
+	h.stop = stop
 	h.done.Go(func() { h.renew(renewing) })
 	return h
+}
+
+func (h *holding) loseIt() {
+	h.lost.Store(true)
+	h.lose()
 }
 
 func (l *Leases) take(runID string) bool {
@@ -79,8 +89,8 @@ func (h *holding) renew(ctx context.Context) {
 	for h.leases.Clock.Sleep(ctx, Renew) == nil {
 		now := h.leases.Clock.Now()
 		lease := store.Lease{Scope: store.LeaseRun, Key: h.runID, Holder: h.leases.Holder, Until: now.Add(Term)}
-		if _, taken, err := h.leases.Store.TakeLease(lease, now); err == nil && !taken {
-			h.lost.Store(true)
+		if _, taken, err := h.leases.Store.TakeLease(lease, now); err != nil || !taken {
+			h.loseIt()
 			return
 		}
 	}
@@ -89,6 +99,7 @@ func (h *holding) renew(ctx context.Context) {
 func (h *holding) release() {
 	h.stop()
 	h.done.Wait()
+	h.lose()
 	_, _ = h.leases.Store.FreeLease(store.LeaseRun, h.runID, h.leases.Holder)
 }
 
@@ -98,6 +109,19 @@ func (s *Set) Lost(runID string) bool {
 	defer s.mu.Unlock()
 	h, held := s.held[runID]
 	return held && h.lost.Load()
+}
+
+// lostRuns lists the runs this process held the lease of and lost.
+func (s *Set) lostRuns() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lost := []string{}
+	for runID, h := range s.held {
+		if h.lost.Load() {
+			lost = append(lost, runID)
+		}
+	}
+	return lost
 }
 
 // leasedElsewhere tells whether another guard process holds a live lease of the run.

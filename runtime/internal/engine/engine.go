@@ -201,7 +201,7 @@ func New(options Options) *Engine {
 	e.spawn = func(work func(context.Context)) {
 		e.owner.Go(func() { work(ctx) })
 	}
-	e.runs = runlock.New(e.owner.Go).Leased(options.Leases)
+	e.runs = runlock.New(e.owner.Go).Within(ctx).Leased(options.Leases)
 	e.options.Store = e.runs.Guard(e.options.Store)
 	return e
 }
