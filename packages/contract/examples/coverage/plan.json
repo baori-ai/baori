@@ -239,6 +239,18 @@
       }
     },
     {
+      "id": "signOff",
+      "kind": "approval",
+      "title": "Support lead approves within 7 days",
+      "approvers": ["support-lead"],
+      "via": {
+        "email": true
+      },
+      "remindAfter": "1d",
+      "remindAgainAfter": "3d",
+      "within": "7d"
+    },
+    {
       "id": "charge",
       "kind": "tool",
       "title": "Charge the card",

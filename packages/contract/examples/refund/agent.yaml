@@ -70,7 +70,6 @@ approvals:
     slack: '#refund-approvals'
     canChange: [amount]
     remindAfter: 4h
-    remindAgainAfter: 12h
     escalateAfter: 1d
     escalateTo: [support-manager]
   fourEyes:
