@@ -26,11 +26,19 @@ func (s *Service) Scheduled(ctx context.Context, name string, payer Payer) (Appl
 		return Applied{}, err
 	}
 	defer s.unlock(name)
-	free, err := s.lease(name)
+	held, free, err := s.lease(ctx, name)
 	if err != nil {
 		return Applied{}, err
 	}
-	defer free()
+	applied, err := s.scheduled(held, set, payer)
+	if free() {
+		return applied, fmt.Errorf("%w: %s: its sync lease was lost to another guard process, so the sync stopped",
+			knowledge.ErrSyncing, name)
+	}
+	return applied, err
+}
+
+func (s *Service) scheduled(ctx context.Context, set *plan.Step, payer Payer) (Applied, error) {
 	planned, err := knowledge.Plan(ctx, s.Driver, set, s.sourcesOf(set), s.pricingOf(set))
 	if err != nil {
 		return Applied{}, err

@@ -2,12 +2,16 @@ package syncs_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
@@ -81,4 +85,51 @@ func brokenLeasesCountAsRunning(t *testing.T, logs *bytes.Buffer) {
 	if !broken.Running(policiesName) {
 		t.Fatal("a lease that cannot be read was not counted as running")
 	}
+}
+
+// slowRead is a source whose read takes past three lease terms, or sees another guard take the lease, and then
+// reports who holds the set's lease.
+type slowRead struct {
+	held  *memory.Store
+	steal bool
+	seen  *string
+}
+
+func (slowRead) Name() string { return "slow" }
+
+func (r slowRead) Read(ctx context.Context, _ *plan.Step) (knowledge.Listing, error) {
+	if r.steal {
+		now := time.Now()
+		thief := store.Lease{Scope: store.LeaseSync, Key: policiesName, Holder: "guard_thief", Until: now.Add(time.Hour)}
+		_, _, _ = r.held.TakeLease(thief, now.Add(time.Hour))
+	}
+	select {
+	case <-time.After(3 * runlock.Term):
+	case <-ctx.Done():
+	}
+	lease, _, _ := r.held.HeldLease(store.LeaseSync, policiesName, time.Now())
+	*r.seen = lease.Holder
+	return knowledge.Listing{}, ctx.Err()
+}
+
+func TestAC120ASyncRenewsItsLeaseWhileItRunsAndStopsOnceItIsLost(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		for _, steal := range []bool{false, true} {
+			held := memory.New()
+			var logs bytes.Buffer
+			seen := ""
+			serve := service(&logs)
+			serve.Leases = &syncs.Leases{Store: held, Holder: serveHolder}
+			serve.Sources = func(*plan.Step) []knowledge.Reader {
+				return []knowledge.Reader{slowRead{held: held, steal: steal, seen: &seen}}
+			}
+			_, err := serve.Scheduled(t.Context(), policiesName, syncs.Payer{})
+			if steal != errors.Is(err, knowledge.ErrSyncing) {
+				t.Errorf("a sync that lost its lease (%v) gave %v", steal, err)
+			}
+			if want := map[bool]string{false: serveHolder, true: "guard_thief"}[steal]; seen != want {
+				t.Errorf("past three terms the lease was held by %q, want %q", seen, want)
+			}
+		}
+	})
 }

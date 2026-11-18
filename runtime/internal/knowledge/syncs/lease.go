@@ -1,16 +1,17 @@
 package syncs
 
 import (
+	"context"
 	"fmt"
+	"sync"
+	"sync/atomic"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
-
-// LeaseTerm is how long a scheduled sync holds its set's store lease at most: a sync whose process died frees the set
-// once it lapses.
-const LeaseTerm = time.Hour
 
 // Leaser is the store seam of the sync leases.
 type Leaser interface {
@@ -33,22 +34,56 @@ func (s *Service) now() time.Time {
 	return s.Now()
 }
 
-// lease takes the set's store lease, refused as a sync running when another guard process holds it. It gives what lets
-// it go.
-func (s *Service) lease(name string) (func(), error) {
+// lease takes the set's store lease on the run lease's term, refused as a sync running when another guard process
+// holds it, and renews it every runlock.Renew while the sync runs, so a sync whose process died frees the set within
+// one term. It gives a context cancelled once the lease is lost, and what lets the lease go, which tells whether it
+// was lost.
+func (s *Service) lease(ctx context.Context, name string) (context.Context, func() bool, error) {
 	if s.Leases == nil {
-		return func() {}, nil
+		return ctx, func() bool { return false }, nil
 	}
+	if err := s.take(name); err != nil {
+		return nil, nil, err
+	}
+	held, lose := context.WithCancel(ctx)
+	var lost atomic.Bool
+	var renewing sync.WaitGroup
+	renewing.Go(func() {
+		tick := time.NewTicker(runlock.Renew)
+		defer tick.Stop()
+		for {
+			select {
+			case <-held.Done():
+				return
+			case <-tick.C:
+			}
+			if s.take(name) != nil {
+				lost.Store(true)
+				lose()
+				return
+			}
+		}
+	})
+	return held, func() bool {
+		lose()
+		renewing.Wait()
+		_, _ = s.Leases.Store.FreeLease(store.LeaseSync, name, s.Leases.Holder)
+		return lost.Load()
+	}, nil
+}
+
+// take takes or renews the set's store lease for one term.
+func (s *Service) take(name string) error {
 	now := s.now()
-	held := store.Lease{Scope: store.LeaseSync, Key: name, Holder: s.Leases.Holder, Until: now.Add(LeaseTerm)}
+	held := store.Lease{Scope: store.LeaseSync, Key: name, Holder: s.Leases.Holder, Until: now.Add(runlock.Term)}
 	_, taken, err := s.Leases.Store.TakeLease(held, now)
 	if err != nil {
-		return nil, fmt.Errorf("taking the sync lease of %s: %w", name, err)
+		return fmt.Errorf("taking the sync lease of %s: %w", name, err)
 	}
 	if !taken {
-		return nil, fmt.Errorf("%w: %s", knowledge.ErrSyncing, name)
+		return fmt.Errorf("%w: %s", knowledge.ErrSyncing, name)
 	}
-	return func() { _, _ = s.Leases.Store.FreeLease(store.LeaseSync, name, s.Leases.Holder) }, nil
+	return nil
 }
 
 // leasedElsewhere tells whether another guard process holds the set's live sync lease; a store that cannot be read
