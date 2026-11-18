@@ -330,6 +330,9 @@ func (r *runner) runSlowTool(ctx context.Context, a at) store.StepResult {
 func (e *Engine) answering() slowtool.Answering {
 	return slowtool.Answering{
 		Store: e.options.Store, Now: e.options.Clock.Now, Free: e.runs.Free, Drive: e.resume,
+		Failed: func(runID string, err error) {
+			e.failedLater(runID, "a held ticket answer could not be given to its run", err)
+		},
 		Deliver: func(runID, event string, payload any) error {
 			_, err := e.Deliver(Delivery{Event: event, RunID: runID, Payload: payload})
 			return err

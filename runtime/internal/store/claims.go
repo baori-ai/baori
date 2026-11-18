@@ -26,6 +26,8 @@ type TicketAnswer struct {
 	Attempt int
 	Payload any
 	At      time.Time
+	// Delivered marks an answer whose step attempt ended, so no pass gives it to its run again.
+	Delivered bool
 }
 
 // Claims is what keeps two guard processes apart on one store: leases, and the first answer of a ticket.
@@ -42,6 +44,13 @@ type Claims interface {
 	SaveTicketAnswer(answer TicketAnswer) (TicketAnswer, bool, error)
 	// TicketAnswers lists the ticket answers of a run, oldest first.
 	TicketAnswers(runID string) ([]TicketAnswer, error)
+	// LapsedRuns lists a page of the runs of a status whose run lease lapsed by now or that hold none, in the order
+	// they were created, after the position given, at most limit. It gives the position of the last run listed. Saving
+	// a step result that is not waiting marks the ticket answer of that step attempt delivered, in the same write.
+	LapsedRuns(status string, now time.Time, after int64, limit int) ([]string, int64, error)
+	// UndeliveredAnswers lists a page of the ticket answers not yet delivered to waiting runs, ordered by run, path and
+	// attempt, after the answer given, at most limit.
+	UndeliveredAnswers(after TicketAnswer, limit int) ([]TicketAnswer, error)
 }
 
 // LeaseFree tells whether a lease may be taken by a holder at a time: nobody holds it, it lapsed, or it is theirs.

@@ -29,7 +29,7 @@ func (t *Table) SaveTicketAnswer(ctx context.Context, answer store.TicketAnswer)
 	if err != nil || saved {
 		return answer, saved, err
 	}
-	kept, err := t.answers(ctx, `SELECT run_id, path, attempt, doc, received FROM ticket_answers
+	kept, err := t.answers(ctx, `SELECT run_id, path, attempt, doc, received, delivered FROM ticket_answers
 		WHERE run_id = ? AND path = ? AND attempt = ?`, answer.RunID, answer.Path, answer.Attempt)
 	if err != nil || len(kept) == 0 {
 		return store.TicketAnswer{}, false, err
@@ -39,7 +39,7 @@ func (t *Table) SaveTicketAnswer(ctx context.Context, answer store.TicketAnswer)
 
 // TicketAnswers lists a run's ticket answers, oldest first.
 func (t *Table) TicketAnswers(ctx context.Context, runID string) ([]store.TicketAnswer, error) {
-	return t.answers(ctx, `SELECT run_id, path, attempt, doc, received FROM ticket_answers WHERE run_id = ?
+	return t.answers(ctx, `SELECT run_id, path, attempt, doc, received, delivered FROM ticket_answers WHERE run_id = ?
 		ORDER BY received, path, attempt`, runID)
 }
 
@@ -53,14 +53,14 @@ func (t *Table) answers(ctx context.Context, query string, args ...any) ([]store
 	for rows.Next() {
 		var answer store.TicketAnswer
 		var doc string
-		var received int64
-		if err := rows.Scan(&answer.RunID, &answer.Path, &answer.Attempt, &doc, &received); err != nil {
+		var received, delivered int64
+		if err := rows.Scan(&answer.RunID, &answer.Path, &answer.Attempt, &doc, &received, &delivered); err != nil {
 			return nil, failed("reading a ticket answer", err)
 		}
 		if err := json.Unmarshal([]byte(doc), &answer.Payload); err != nil {
 			return nil, failed("decoding a ticket answer", err)
 		}
-		answer.At = timeOf(received)
+		answer.At, answer.Delivered = timeOf(received), delivered == 1
 		found = append(found, answer)
 	}
 	return found, failed("reading ticket answers", rows.Err())

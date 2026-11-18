@@ -3,6 +3,7 @@ package slowtool_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -67,15 +68,21 @@ func TestAC116AQuickCallCarriesNoTicketAndAValueIsNotParked(t *testing.T) {
 
 type broken struct {
 	*memory.Store
-	runs, answers, save, load error
-	waitingOnly               bool
+	lapsed, held, answers, save, load error
 }
 
-func (b broken) Runs(status string) ([]store.Run, error) {
-	if b.runs != nil && (status == store.RunWaiting || !b.waitingOnly) {
-		return nil, b.runs
+func (b broken) LapsedRuns(status string, now time.Time, after int64, limit int) ([]string, int64, error) {
+	if b.lapsed != nil {
+		return nil, 0, b.lapsed
 	}
-	return b.Store.Runs(status)
+	return b.Store.LapsedRuns(status, now, after, limit)
+}
+
+func (b broken) UndeliveredAnswers(after store.TicketAnswer, limit int) ([]store.TicketAnswer, error) {
+	if b.held != nil {
+		return nil, b.held
+	}
+	return b.Store.UndeliveredAnswers(after, limit)
 }
 
 func (b broken) TicketAnswers(runID string) ([]store.TicketAnswer, error) {
@@ -133,14 +140,17 @@ func TestSlowToolAnswersSayWhyTheyFail(t *testing.T) {
 			t.Errorf("%s gave %v", name, err)
 		}
 	}
-	if err := answering(broken{Store: held, answers: errDown}).Resume(); !errors.Is(err, errDown) {
+	if _, err := answering(broken{Store: held, answers: errDown}).Answer(ref, nil); !errors.Is(err, errDown) {
 		t.Errorf("a broken answers read gave %v", err)
 	}
-	if err := answering(broken{Store: held, runs: errDown, waitingOnly: true}).Resume(); !errors.Is(err, errDown) {
-		t.Errorf("a broken waiting list gave %v", err)
+	if err := answering(broken{Store: held, answers: errDown}).Redeliver("run_good"); !errors.Is(err, errDown) {
+		t.Errorf("a broken redelivery read gave %v", err)
 	}
-	if err := answering(broken{Store: held, runs: errDown}).Resume(); err == nil {
-		t.Error("a broken running list gave nothing")
+	if err := answering(broken{Store: held, held: errDown}).Resume(); !errors.Is(err, errDown) {
+		t.Errorf("a broken held answers list gave %v", err)
+	}
+	if err := answering(broken{Store: held, lapsed: errDown}).Resume(); !errors.Is(err, errDown) {
+		t.Errorf("a broken lapsed list gave %v", err)
 	}
 }
 
@@ -184,7 +194,7 @@ func goneAndResumed(t *testing.T, a slowtool.Answering, delivered, driven *[]str
 	if err := a.Resume(); err != nil {
 		t.Fatal(err)
 	}
-	if len(*delivered) != 3 || (*delivered)[2] != "run_1 ticket:verify#1" || len(*driven) != 1 || (*driven)[0] != "run_2" {
+	if len(*delivered) != 2 || (*delivered)[1] != "run_1 ticket:verify#1" || len(*driven) != 1 || (*driven)[0] != "run_2" {
 		t.Errorf("delivered %v driven %v", *delivered, *driven)
 	}
 	a.Free = func(string) bool { return false }
@@ -192,6 +202,59 @@ func goneAndResumed(t *testing.T, a slowtool.Answering, delivered, driven *[]str
 	_ = a.Resume()
 	if len(*driven) != 0 {
 		t.Error("a run another guard drives was driven again")
+	}
+}
+
+func TestFR27ResumePagesEveryLapsedRunAndEveryHeldAnswerAndLogsOneThatFails(t *testing.T) {
+	held := memory.New()
+	for i := range slowtool.Batch + 1 {
+		_ = held.CreateRun(store.Run{ID: fmt.Sprintf("run_%03d", i), Status: store.RunRunning})
+		_ = held.CreateRun(store.Run{ID: fmt.Sprintf("wait_%03d", i), Status: store.RunWaiting})
+		answer := store.TicketAnswer{RunID: fmt.Sprintf("wait_%03d", i), Path: verifyPath, Attempt: 1}
+		_, _, _ = held.SaveTicketAnswer(answer)
+	}
+	_ = held.SaveStep("wait_000", verifyPath, store.StepResult{Status: events.StatusDone, Attempt: 1})
+	driven, failed := 0, []string{}
+	a := answering(held)
+	a.Drive = func(string) { driven++ }
+	a.Deliver = func(string, string, any) error { return errDown }
+	a.Failed = func(runID string, _ error) { failed = append(failed, runID) }
+	if err := a.Resume(); err != nil {
+		t.Fatalf("a pass with answers that cannot be given gave %v", err)
+	}
+	if driven != slowtool.Batch+1 || len(failed) != slowtool.Batch || failed[0] != "wait_001" {
+		t.Errorf("drove %d runs and failed %d answers from %v", driven, len(failed), failed[:1])
+	}
+}
+
+func TestINV3AnAnswerCountsOnlyForTheAttemptItsStepWaitsOn(t *testing.T) {
+	held := memory.New()
+	text := `{"plan":1,"agent":"a","version":"1.0.0","steps":[{"id":"verify","kind":"tool","tool":"v","access":"read",` +
+		`"slow":true,"deadline":"1h"}]}`
+	_ = held.CreateRun(store.Run{ID: runOne, Status: store.RunWaiting, Plan: []byte(text)})
+	delivered := 0
+	a := answering(held)
+	a.Deliver = func(string, string, any) error {
+		delivered++
+		return nil
+	}
+	ref := tickets.Ref{RunID: runOne, Path: verifyPath, Attempt: 2}
+	for name, saved := range map[string]store.StepResult{
+		"a step that ended":         {Status: events.StatusDone, Attempt: 2},
+		"a step on another attempt": {Status: events.StatusWaiting, Attempt: 1, Awaiting: slowtool.Event(verifyPath, 1)},
+	} {
+		_ = held.SaveStep(runOne, verifyPath, saved)
+		if _, err := a.Answer(ref, true); !errors.Is(err, tickets.ErrGone) {
+			t.Errorf("an answer to %s gave %v", name, err)
+		}
+	}
+	_ = held.SaveStep(runOne, verifyPath, store.StepResult{Status: events.StatusFailed, Attempt: 1})
+	if first, err := a.Answer(ref, true); !first || err != nil {
+		t.Errorf("an early answer of the retry gave %v %v", first, err)
+	}
+	_ = held.SaveStep(runOne, verifyPath, store.StepResult{Status: events.StatusDone, Attempt: 2})
+	if err := a.Redeliver(runOne); err != nil || delivered != 1 {
+		t.Errorf("a delivered answer was given again: %d %v", delivered, err)
 	}
 }
 

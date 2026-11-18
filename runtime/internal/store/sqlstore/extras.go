@@ -330,32 +330,3 @@ func (s *Store) RunsAbout(subject string) ([]store.Run, error) {
 	return s.runsOf(s.q(`SELECT r.doc, r.plan FROM runs r JOIN subjects t ON t.run_id = r.id WHERE t.subject = ?
 		ORDER BY r.ord`), subject)
 }
-
-func (s *Store) claims() *claimtable.Table {
-	return claimtable.New(claimtable.Dialect{DB: s.db, Tx: s.tx, Q: s.q})
-}
-
-// TakeLease takes a lease that is free, lapsed or the holder's own, in one conditional upsert.
-func (s *Store) TakeLease(lease store.Lease, now time.Time) (store.Lease, bool, error) {
-	return s.claims().TakeLease(s.ctx(), lease, now)
-}
-
-// FreeLease drops a lease while the holder given holds it.
-func (s *Store) FreeLease(scope, key, holder string) (bool, error) {
-	return s.claims().FreeLease(s.ctx(), scope, key, holder)
-}
-
-// HeldLease reads a live lease.
-func (s *Store) HeldLease(scope, key string, now time.Time) (store.Lease, bool, error) {
-	return s.claims().HeldLease(s.ctx(), scope, key, now)
-}
-
-// SaveTicketAnswer keeps the first answer of a run, path and attempt.
-func (s *Store) SaveTicketAnswer(answer store.TicketAnswer) (store.TicketAnswer, bool, error) {
-	return s.claims().SaveTicketAnswer(s.ctx(), answer)
-}
-
-// TicketAnswers lists a run's ticket answers, oldest first.
-func (s *Store) TicketAnswers(runID string) ([]store.TicketAnswer, error) {
-	return s.claims().TicketAnswers(s.ctx(), runID)
-}

@@ -1,8 +1,11 @@
 package memory
 
 import (
+	"cmp"
 	"slices"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -81,4 +84,56 @@ func (m *Store) TicketAnswers(runID string) ([]store.TicketAnswer, error) {
 	defer m.mu.Unlock()
 	m.leases.ready()
 	return slices.Clone(m.leases.answers[runID]), nil
+}
+
+func (c *leaseBook) delivered(runID string, res store.StepResult) {
+	if res.Status == events.StatusWaiting {
+		return
+	}
+	for i, answer := range c.answers[runID] {
+		if answer.Path == res.Path && answer.Attempt == res.Attempt {
+			c.answers[runID][i].Delivered = true
+		}
+	}
+}
+
+// LapsedRuns lists a page of the runs of a status whose run lease lapsed or that hold none, by creation order.
+func (m *Store) LapsedRuns(status string, now time.Time, after int64, limit int) ([]string, int64, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.leases.ready()
+	found := []string{}
+	for at := int(max(after, 0)); at < len(m.runOrder) && len(found) < limit; at++ {
+		id := m.runOrder[at]
+		held, leased := m.leases.held[repeatID(store.LeaseRun, id)]
+		if m.runs[id].run.Status == status && (!leased || !now.Before(held.Until)) {
+			found, after = append(found, id), int64(at+1)
+		}
+	}
+	return found, after, nil
+}
+
+// UndeliveredAnswers lists a page of the ticket answers not yet delivered to waiting runs, by run, path and attempt.
+func (m *Store) UndeliveredAnswers(after store.TicketAnswer, limit int) ([]store.TicketAnswer, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.leases.ready()
+	found := []store.TicketAnswer{}
+	for runID, answers := range m.leases.answers {
+		record, ok := m.runs[runID]
+		if !ok || record.run.Status != store.RunWaiting {
+			continue
+		}
+		for _, answer := range answers {
+			if !answer.Delivered && answerOrder(after, answer) < 0 {
+				found = append(found, answer)
+			}
+		}
+	}
+	slices.SortFunc(found, answerOrder)
+	return found[:min(len(found), limit)], nil
+}
+
+func answerOrder(a, b store.TicketAnswer) int {
+	return cmp.Or(cmp.Compare(a.RunID, b.RunID), cmp.Compare(a.Path, b.Path), cmp.Compare(a.Attempt, b.Attempt))
 }

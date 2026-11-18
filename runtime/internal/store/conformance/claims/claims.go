@@ -3,9 +3,11 @@
 package claims
 
 import (
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/suite"
 )
@@ -31,6 +33,9 @@ func On(t suite.T, h Harness) {
 		lapsedLease(t, h)
 	})
 	t.Run("AC-121 a second ticket answer keeps the first", func(t suite.T) { firstAnswer(t, h) })
+	t.Run("FR-27 FR-28 lapsed runs and undelivered answers are listed by lease and delivery", func(t suite.T) {
+		resumePages(t, h)
+	})
 }
 
 func pair(t suite.T, h Harness) (store.Store, store.Store) {
@@ -44,7 +49,7 @@ func pair(t suite.T, h Harness) (store.Store, store.Store) {
 
 func take(t suite.T, s store.Store, holder string, until, now time.Time) (store.Lease, bool) {
 	t.Helper()
-	held, taken, err := s.TakeLease(store.Lease{Scope: store.LeaseRun, Key: "run_1", Holder: holder, Until: until}, now)
+	held, taken, err := s.TakeLease(store.Lease{Scope: store.LeaseRun, Key: runOne, Holder: holder, Until: until}, now)
 	if err != nil {
 		t.Fatalf("taking a lease: %v", err)
 	}
@@ -63,7 +68,7 @@ func liveLease(t suite.T, h Harness) {
 	if _, renewed := take(t, one, "a", start().Add(50*time.Second), start().Add(20*time.Second)); !renewed {
 		t.Error("the holder could not renew its own lease")
 	}
-	live, found, err := two.HeldLease(store.LeaseRun, "run_1", start().Add(45*time.Second))
+	live, found, err := two.HeldLease(store.LeaseRun, runOne, start().Add(45*time.Second))
 	if err != nil || !found || live.Holder != "a" {
 		t.Errorf("the renewed lease is not held: %+v %v %v", live, found, err)
 	}
@@ -75,7 +80,7 @@ func liveLease(t suite.T, h Harness) {
 func lapsedLease(t suite.T, h Harness) {
 	one, two := pair(t, h)
 	take(t, one, "a", start().Add(30*time.Second), start())
-	if _, found, _ := two.HeldLease(store.LeaseRun, "run_1", start().Add(30*time.Second)); found {
+	if _, found, _ := two.HeldLease(store.LeaseRun, runOne, start().Add(30*time.Second)); found {
 		t.Error("a lapsed lease is still held")
 	}
 	if _, taken := take(t, two, "b", start().Add(60*time.Second), start().Add(31*time.Second)); !taken {
@@ -85,10 +90,10 @@ func lapsedLease(t suite.T, h Harness) {
 	if renewed || held.Holder != "b" {
 		t.Errorf("the old holder renewed a lease another took over: %+v", held)
 	}
-	if freed, err := one.FreeLease(store.LeaseRun, "run_1", "a"); err != nil || freed {
+	if freed, err := one.FreeLease(store.LeaseRun, runOne, "a"); err != nil || freed {
 		t.Errorf("a non-holder freed the lease: %v %v", freed, err)
 	}
-	if freed, err := two.FreeLease(store.LeaseRun, "run_1", "b"); err != nil || !freed {
+	if freed, err := two.FreeLease(store.LeaseRun, runOne, "b"); err != nil || !freed {
 		t.Errorf("the holder could not free its lease: %v %v", freed, err)
 	}
 	if _, taken := take(t, one, "a", start().Add(90*time.Second), start().Add(33*time.Second)); !taken {
@@ -99,8 +104,8 @@ func lapsedLease(t suite.T, h Harness) {
 func firstAnswer(t suite.T, h Harness) {
 	one, two := pair(t, h)
 	payload := map[string]any{"ok": true}
-	first := store.TicketAnswer{RunID: "run_1", Path: "verify", Attempt: 1, Payload: payload, At: start()}
-	if kept, saved, err := one.SaveTicketAnswer(first); err != nil || !saved || kept.Path != "verify" {
+	first := store.TicketAnswer{RunID: runOne, Path: verifyPath, Attempt: 1, Payload: payload, At: start()}
+	if kept, saved, err := one.SaveTicketAnswer(first); err != nil || !saved || kept.Path != verifyPath {
 		t.Fatalf("the first answer was not saved: %+v %v %v", kept, saved, err)
 	}
 	second := first
@@ -119,13 +124,44 @@ func listedAnswers(t suite.T, one, two store.Store, first store.TicketAnswer) {
 	if _, saved, _ := two.SaveTicketAnswer(other); !saved {
 		t.Error("an answer to another attempt was not saved")
 	}
-	listed, err := one.TicketAnswers("run_1")
+	listed, err := one.TicketAnswers(runOne)
 	if err != nil || len(listed) != 2 || listed[0].Attempt != 1 {
 		t.Errorf("the answers of the run: %+v %v", listed, err)
 	}
-	if none, _ := one.TicketAnswers("run_2"); len(none) != 0 {
+	if none, _ := one.TicketAnswers(runTwo); len(none) != 0 {
 		t.Errorf("another run has answers: %+v", none)
 	}
 }
+
+func resumePages(t suite.T, h Harness) {
+	one, two := pair(t, h)
+	for _, run := range []store.Run{
+		{ID: runOne, Status: store.RunRunning},
+		{ID: runTwo, Status: store.RunRunning},
+		{ID: "run_3", Status: store.RunWaiting},
+	} {
+		if err := one.CreateRun(run); err != nil {
+			t.Fatalf("creating a run: %v", err)
+		}
+	}
+	take(t, one, "a", start().Add(time.Minute), start())
+	lapsed, _, err := two.LapsedRuns(store.RunRunning, start(), 0, 5)
+	for _, runID := range []string{runTwo, "run_3"} {
+		_, _, _ = one.SaveTicketAnswer(store.TicketAnswer{RunID: runID, Path: verifyPath, Attempt: 1, At: start()})
+	}
+	before, _ := two.UndeliveredAnswers(store.TicketAnswer{}, 5)
+	_ = one.SaveStep("run_3", verifyPath, store.StepResult{Status: events.StatusDone, Attempt: 1})
+	after, _ := two.UndeliveredAnswers(store.TicketAnswer{}, 5)
+	if err != nil || !slices.Equal(lapsed, []string{runTwo}) || len(before) != 1 || len(after) != 0 {
+		t.Errorf("lapsed %v (%v), held answers before the step ended %d and after %d", lapsed, err, len(before),
+			len(after))
+	}
+}
+
+const (
+	runOne     = "run_1"
+	runTwo     = "run_2"
+	verifyPath = "verify"
+)
 
 func start() time.Time { return time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC) }

@@ -126,9 +126,10 @@ func TestAC118TheFirstAnswerTheSchemaAcceptsBecomesTheUntrustedOutputAndASecondC
 
 func secondChangesNothing(t *testing.T, b *bench, e *engine.Engine, ref tickets.Ref, runID string) {
 	t.Helper()
-	first, err := e.AnswerTicket(ref, map[string]any{verifiedField: false})
-	if first || !errors.Is(err, tickets.ErrGone) {
-		t.Errorf("a second answer gave %v %v", first, err)
+	for _, repeat := range []any{map[string]any{verifiedField: false}, map[string]any{verifiedField: "yes"}} {
+		if first, err := e.AnswerTicket(ref, repeat); first || err != nil {
+			t.Errorf("a second answer %v to a finished run gave %v %v, not already received", repeat, first, err)
+		}
 	}
 	if asText(t, b.stepResult(runID, "verify").Output) != verifiedTrue {
 		t.Error("a second answer changed the output")
@@ -268,4 +269,37 @@ func ticketKey() []byte { return []byte("bench ticket key") }
 
 func script(execute func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error)) workertest.Script {
 	return workertest.Script{Execute: execute}
+}
+
+func TestAC118AnAnswerOfAStaleAttemptOrAStepThatEndedIsRefused(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		e := b.slowEngine()
+		defer e.Close()
+		held := &wire.Ticket{}
+		b.stub.On("verify", script(func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			*held = *req.Ticket
+			return wire.ExecuteResponse{Output: map[string]any{verifiedField: true}}, nil
+		}))
+		p := planOf(t, slowStep("read"), `{"id":"ask","kind":"waitFor","event":"later"}`)
+		runID, _ := e.Start(engine.StartRequest{Plan: p})
+		e.Wait()
+		ended := refOf(t, held, time.Now())
+		if first, err := e.AnswerTicket(ended, map[string]any{verifiedField: false}); first ||
+			!errors.Is(err, tickets.ErrGone) {
+			t.Errorf("an answer to a step that ended gave %v %v", first, err)
+		}
+		if answers, _ := b.store.TicketAnswers(runID); len(answers) != 0 {
+			t.Errorf("a refused answer was kept: %+v", answers)
+		}
+		parked := parks(b)
+		second, _ := e.Start(engine.StartRequest{Plan: planOf(t, slowStep("read"))})
+		e.Wait()
+		stale := refOf(t, parked, time.Now())
+		stale.Attempt++
+		if _, err := e.AnswerTicket(stale, map[string]any{verifiedField: true}); !errors.Is(err, tickets.ErrGone) {
+			t.Errorf("an answer of an attempt the step does not wait on gave %v", err)
+		}
+		expect(t, "status after a stale answer", b.status(second), store.RunWaiting)
+	})
 }

@@ -22,7 +22,8 @@ func Steps(integer string) []string {
 		`CREATE INDEX IF NOT EXISTS leases_until ON leases (until_at)`,
 		`CREATE TABLE IF NOT EXISTS ticket_answers (run_id TEXT NOT NULL, path TEXT NOT NULL,
 			attempt ` + integer + ` NOT NULL, doc TEXT NOT NULL, received ` + integer + ` NOT NULL,
-			PRIMARY KEY (run_id, path, attempt))`,
+			delivered ` + integer + ` NOT NULL DEFAULT 0, PRIMARY KEY (run_id, path, attempt))`,
+		`CREATE INDEX IF NOT EXISTS ticket_answers_undelivered ON ticket_answers (delivered, run_id, path, attempt)`,
 	}
 }
 

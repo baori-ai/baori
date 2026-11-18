@@ -97,6 +97,7 @@ func (m *Store) SaveStep(runID, path string, r store.StepResult) error {
 	}
 	saved := store.CloneStep(r)
 	saved.Path = path
+	m.leases.delivered(runID, saved)
 	at := slices.IndexFunc(record.steps, func(s store.StepResult) bool { return s.Path == path })
 	if at < 0 {
 		record.steps = append(record.steps, saved)
