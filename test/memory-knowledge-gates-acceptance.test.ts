@@ -59,6 +59,9 @@ const replacedOnPurpose: Readonly<Record<string, readonly string[]>> = {
     "    body: JSON.stringify({ decision: 'approved', by: 'local developer', revision: row.revision }),",
     '    const guardPids = pidsUnder(running.dev.child.pid ?? 0)',
   ],
+  'test/store-restart-acceptance.test.ts': [
+    "  'AC-11': ['cmd/guard/TestAC11ARunFoundRunningAtStartIsShownInterruptedAndNotResumed'],",
+  ],
   'test/refund-acceptance.test.ts': [
     "void test('AC-23: typecheck, lint, format and duplicates pass; knip fails and is left out, as TD-01M6KN4AHPY1TVAKYE30KK77HB records', () => {",
     "  for (const script of ['typecheck', 'lint', 'format:check', 'duplicates']) npm(script)",
