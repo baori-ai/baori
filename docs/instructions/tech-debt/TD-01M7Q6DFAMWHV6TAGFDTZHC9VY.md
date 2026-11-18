@@ -3,7 +3,7 @@ id: "TD-01M7Q6DFAMWHV6TAGFDTZHC9VY"
 title: "A guard wake killed mid-run leaves the run running, so its schedule records Overlap until serve starts"
 kind: "gap"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "runtime/cmd/guard/store.go"
   - "runtime/internal/server/schedule.go"
@@ -16,7 +16,7 @@ session: "54fd3b33-3a71-4d54-8c2f-a2d80a89245e"
 created_at: "2026-11-18T11:24:32.951Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Change 01M7Q85NN9S2J65NVHKXS7M45C: every guard start, serve and wake resumes a running run whose lease lapsed from its record; proven by TestAC119ARunFoundRunningAtStartIsResumedFromItsRecordNotInterrupted and TestAC119ARunFoundRunningWithNoDriveIsResumedFromItsRecord."
 ---
 
 ## What
