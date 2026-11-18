@@ -77,6 +77,13 @@ Version 9 adds two tables on the embedded file and on Postgres: `leases`, which 
 - Every guard start, serve and `guard wake` resumes each running run whose lease lapsed, and gives each waiting run its kept ticket answers not yet delivered. Both are read 100 at a time until none is left. An answer is marked delivered in the same write that saves its step result.
 - Version 9 steps down only while no ticket answer is kept, since a run waiting on it would never get it.
 
+## Controls (version 10)
+
+Version 10 adds two tables on the embedded file and on Postgres: `control_state`, one row with the control in force (none, Pause, Stop or Emergency stop), who applied it, when, the reason and a revision, and `control_records`, the append-only record of every control, undo, release, cancel and refused attempt. A move writes the state and its record in one transaction, only from the revision the caller read, so of two operators exactly one applies and the other is refused. Runs gain the statuses `queued` and `held`, kept in the existing `runs` table.
+
+- Every guard process reads the state from the store when it decides, so a control applied by one is obeyed by all at once; there is no cache and no wait.
+- Version 10 steps down only while no control is in force and no run is held or queued: `StepDown` refuses with a sentence otherwise, and with none it drops only the two control tables.
+
 ## Memory
 
 In fakes mode, `baori dev` keeps remembered customers for the session only, so it forgets them on restart. In live mode with `BAORI_MEMORY_KEY` set, memory records live in the store and survive a restart. Personal fields are sealed before the store sees them, and the memory key is never written under `storage/`. Losing the memory key makes the stored personal fields unreadable.
