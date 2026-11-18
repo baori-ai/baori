@@ -494,7 +494,24 @@
     "step": {
       "oneOf": [
         {
-          "$ref": "#/$defs/toolStep"
+          "$ref": "#/$defs/toolStep",
+          "if": {
+            "type": "object",
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["slow"]
+              },
+              {
+                "type": "object",
+                "required": ["deadline"]
+              }
+            ]
+          },
+          "then": {
+            "type": "object",
+            "required": ["slow", "deadline"]
+          }
         },
         {
           "$ref": "#/$defs/aiStep"
@@ -627,10 +644,6 @@
           "$ref": "#/$defs/stepId",
           "description": "The approval step that must authorise this write. The runtime maps this tool's full input at approval time, binds its digest to the approval, and refuses the write at execute time unless the digest matches (canChange fields excepted, to the approved values)."
         }
-      },
-      "dependentRequired": {
-        "deadline": ["slow"],
-        "slow": ["deadline"]
       },
       "unevaluatedProperties": false,
       "description": "A lookup or an action against a system. A write is dispatched write-ahead under a runtime-minted operation id; its outcome is pending, sent, done, failed or unknown; an unknown write is never retried, replaced or passed until reconciled."
