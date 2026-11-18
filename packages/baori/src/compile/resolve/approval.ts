@@ -2,11 +2,10 @@ import type { AgentManifest } from '@baori/contract'
 
 import { noApprovers } from '../../errors/declarations.js'
 import { listed } from '../../errors/where.js'
-import { spokenDuration } from '../../flow/durations.js'
-import type { FlowNode } from '../../flow/nodes.js'
 import { capital, kebabCase, sentenceCase, spoken } from '../../names.js'
 import type { Approval } from '../../steps/Approval.js'
 import { conditionCheck } from '../condition/check.js'
+import { timingOf, withinWords } from '../config/approval-defaults.js'
 import { checkReads } from '../reads.js'
 import { compact, schemaAt, type Fields, type JsonSchema } from '../scope.js'
 import { slotOf } from '../unit.js'
@@ -42,27 +41,6 @@ function shownOf(request: Request, approval: Approval): Shown {
 function viaOf(approval: Approval, entry: Fields): Fields {
   if (approval.via !== undefined) return approval.via
   return Object.fromEntries(Object.entries(entry).filter(([key]) => !notChannels.has(key)))
-}
-
-function withinWords(node: FlowNode, within: unknown): string | undefined {
-  if (typeof within !== 'string') return undefined
-  return node.within?.words ?? spokenDuration(within)
-}
-
-function stopOf(node: FlowNode, within: unknown): Fields | undefined {
-  const words = withinWords(node, within)
-  return words === undefined ? undefined : { action: 'stop', reason: `no approval within ${words}` }
-}
-
-function timingOf(node: FlowNode, entry: Fields): Fields {
-  const within = node.within?.code ?? entry.within
-  return {
-    remindAfter: node.remindAfter?.code ?? entry.remindAfter,
-    escalateAfter: node.escalateAfter?.code ?? entry.escalateAfter,
-    escalateTo: entry.escalateTo,
-    within,
-    otherwise: node.otherwise ?? stopOf(node, within),
-  }
 }
 
 function peopleOf(request: Request, approval: Approval, entry: Entry): People {
@@ -116,7 +94,7 @@ export function resolveApproval(request: Request, approval: Approval): Resolved 
   const shown = shownOf(request, approval)
   const condition = checkedCondition(request)
   const people = peopleOf(request, approval, entry)
-  const timing = timingOf(line.node, entry)
+  const timing = timingOf(unit, line, entry)
   const step = compact({
     id: key,
     kind: 'approval',

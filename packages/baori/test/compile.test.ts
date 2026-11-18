@@ -154,20 +154,26 @@ void test('AC-8: .title on an approval wins over any composed sentence', async (
 })
 
 void test('AC-8: an approval with a given label uses it as the words of its sentence', async () => {
-  assert.equal(await leadTitle('LabelGiven'), 'When the lead wants it, lead approves')
+  assert.equal(await leadTitle('LabelGiven'), 'When the lead wants it, lead approves within 7 days')
 })
 
 void test('AC-8: an approval with no label takes the words of its condition', async () => {
-  assert.equal(await leadTitle('WordsDerived'), 'When order total is over 5, lead approves')
+  assert.equal(
+    await leadTitle('WordsDerived'),
+    'When order total is over 5, lead approves within 7 days',
+  )
 })
 
 void test('AC-8: an approval with no condition still says who approves', async () => {
-  assert.equal(await leadTitle('NoCondition'), 'Lead approves')
+  assert.equal(await leadTitle('NoCondition'), 'Lead approves within 7 days')
 })
 
 void test('AC-7: a compound condition reads as words in the title and the label', async () => {
   const lead = stepOf(await titles('Compound'), 'lead')
-  assert.equal(lead?.title, 'When order total is over 1 and order id is set, lead approves')
+  assert.equal(
+    lead?.title,
+    'When order total is over 1 and order id is set, lead approves within 7 days',
+  )
   assert.equal(lead.condition?.label, 'when order total is over 1 and order id is set')
 })
 
@@ -190,11 +196,14 @@ void test('AC-12: an approval whose condition reads nothing is refused with no l
 })
 
 void test('AC-12: an approval whose condition reads nothing compiles with a label', async () => {
-  assert.equal(await leadTitle('NoWordsLabelled'), 'When always, lead approves')
+  assert.equal(await leadTitle('NoWordsLabelled'), 'When always, lead approves within 7 days')
 })
 
 void test('AC-12: an approval with an empty label reads its condition', async () => {
-  assert.equal(await leadTitle('EmptyLabel'), 'When order total is over 5, lead approves')
+  assert.equal(
+    await leadTitle('EmptyLabel'),
+    'When order total is over 5, lead approves within 7 days',
+  )
 })
 
 const promised = (agent: string): Promise<Plan> =>
