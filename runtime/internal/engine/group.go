@@ -281,6 +281,9 @@ func (r *runner) runGrantedTool(ctx context.Context, a at) store.StepResult {
 		r.connectorRefused(a, err)
 		return failureOf(err, 0)
 	}
+	if a.step.Slow {
+		return r.runSlowTool(ctx, a)
+	}
 	return r.runTool(ctx, a)
 }
 

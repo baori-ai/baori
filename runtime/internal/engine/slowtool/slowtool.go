@@ -1,0 +1,90 @@
+// Package slowtool is how the engine runs a slow tool: its call carries a minted ticket, a parked answer turns the step
+// into a wait on that ticket, and the first answer posted to it is checked, kept and delivered through the engine's
+// waiting-step delivery, in this guard process or any later one.
+package slowtool
+
+import (
+	"context"
+	"strconv"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/tickets"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
+)
+
+// DefaultDeadline is how long a ticket stays open when the plan names no deadline.
+const DefaultDeadline = time.Hour
+
+// Minter gives the ticket address of a ref on the customer's front door.
+type Minter interface {
+	Mint(ref tickets.Ref) string
+}
+
+// Executor is the worker call a slow tool's body runs through.
+type Executor interface {
+	Execute(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error)
+}
+
+// Call is one slow step being run: what its ticket answers, and whether its body parked.
+type Call struct {
+	mint     Minter
+	runID    string
+	path     string
+	deadline time.Time
+	attempt  int
+	parked   bool
+}
+
+type key struct{}
+
+// WithTicket marks the context of a slow step's run, whose ticket stays open for the deadline given from now.
+func WithTicket(ctx context.Context, mint Minter, runID, path string, now time.Time, open time.Duration) (
+	context.Context, *Call,
+) {
+	if open <= 0 {
+		open = DefaultDeadline
+	}
+	call := &Call{mint: mint, runID: runID, path: path, deadline: now.Add(open).Truncate(time.Second)}
+	return context.WithValue(ctx, key{}, call), call
+}
+
+// Execute runs a body. On a slow step's call it carries the ticket, and a parked answer shows as the parked marker.
+func Execute(ctx context.Context, worker Executor, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+	call, slow := ctx.Value(key{}).(*Call)
+	if slow && call.mint != nil {
+		ref := tickets.Ref{RunID: call.runID, Path: call.path, Attempt: req.Attempt, Deadline: call.deadline}
+		req.Ticket = &wire.Ticket{URL: call.mint.Mint(ref), Deadline: call.deadline}
+	}
+	answer, err := worker.Execute(ctx, req)
+	if err == nil && slow && answer.Parked {
+		call.parked, call.attempt = true, req.Attempt
+		answer.Output = Marker(call.runID, call.path)
+	}
+	return answer, err
+}
+
+// Marker is what a parked call shows as its tool result: the run and step, never the ticket address.
+func Marker(runID, path string) map[string]any {
+	return map[string]any{"parked": true, "runId": runID, "step": path}
+}
+
+// Event names the wait of one attempt of one step; a delivery names its run, so it is unique per run.
+func Event(path string, attempt int) string {
+	return "ticket:" + path + "#" + strconv.Itoa(attempt)
+}
+
+// Park turns the result of a call whose body parked into a wait on its ticket, marked untrusted, since what comes is
+// an outside service's word. Any other result stays as it was.
+func (c *Call) Park(res store.StepResult) store.StepResult {
+	if !c.parked || res.Status != events.StatusDone {
+		return res
+	}
+	waiting := res
+	waiting.Status = events.StatusWaiting
+	waiting.Awaiting = Event(c.path, c.attempt)
+	waiting.Output = nil
+	waiting.Untrusted = true
+	return waiting
+}
