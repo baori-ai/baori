@@ -117,7 +117,7 @@ func TestFR20FR22FR24StopAndEmergencyStopReachEveryWaitingParkedAndQueuedRun(t *
 		seams.OutcomeCancel: 3, seams.OutcomeHold: 3, seams.OutcomeAsToday: 2, seams.OutcomeWait: 0,
 	} {
 		parked, runs := parkedOver(t, outcome, statuses...)
-		if err := parked.Settle(); err != nil || len(runs.runs) != want {
+		if err := parked.Enforce(); err != nil || len(runs.runs) != want {
 			t.Errorf("%s reached %v (%v), want %d runs", outcome, runs.runs, err, want)
 		}
 		swept, again := parkedOver(t, outcome, statuses...)
@@ -126,7 +126,7 @@ func TestFR20FR22FR24StopAndEmergencyStopReachEveryWaitingParkedAndQueuedRun(t *
 		}
 	}
 	unread := control.Parked{Gate: control.New(verdicts{}), Store: memory.New(), Runs: &acted{}, Now: noon}
-	if unread.Settle() == nil || unread.Sweep() == nil {
+	if unread.Enforce() == nil || unread.Sweep() == nil {
 		t.Error("an unread state settled")
 	}
 }
@@ -144,7 +144,7 @@ func TestFR36AReleaseOrCancelReachesTheNamedHeldRunsOrEveryOne(t *testing.T) {
 
 func TestFR21AListThatFailsIsTold(t *testing.T) {
 	parked := control.Parked{Gate: control.New(all(seams.OutcomeCancel)), Store: broken{}, Runs: &acted{}, Now: noon}
-	if err := parked.Settle(); !errors.Is(err, errBroken) {
+	if err := parked.Enforce(); !errors.Is(err, errBroken) {
 		t.Errorf("a broken list gave %v", err)
 	}
 }

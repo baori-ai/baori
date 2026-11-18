@@ -160,7 +160,7 @@ func leased(b *bench, holder string) (*engine.Engine, *controls.Service) {
 		Store: b.store, Worker: b.stub, Hub: b.hub, IDs: b.ids, Logger: slog.New(slog.DiscardHandler),
 		Controls: service, Leases: &runlock.Leases{Store: b.store, Holder: holder, Clock: scheduler.SystemClock{}},
 	})
-	service.Effect(e)
+	service.Effect(e.Effects())
 	b.t.Cleanup(e.Close)
 	return e, service
 }
@@ -184,7 +184,7 @@ func TestAC24TwoProcessesActOnUnpauseAndEachQueuedRunStartsOnce(t *testing.T) {
 		var both sync.WaitGroup
 		for _, e := range []*engine.Engine{serve, wake} {
 			both.Go(func() {
-				if err := e.Enforce(); err != nil {
+				if err := e.Effects().Enforce(); err != nil {
 					t.Error(err)
 				}
 			})

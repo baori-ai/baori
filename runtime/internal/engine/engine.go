@@ -3,6 +3,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -174,18 +175,10 @@ func withDefaults(options Options) Options {
 	if filled.Workers == nil {
 		filled.Workers = NewWorkers("", filled.Worker)
 	}
-	if filled.Mode == "" {
-		filled.Mode = ModeFakes
-	}
-	if filled.Clock == nil {
-		filled.Clock = scheduler.SystemClock{}
-	}
-	if filled.IDs == nil {
-		filled.IDs = stepplan.RandomIDs{}
-	}
-	if filled.Logger == nil {
-		filled.Logger = slog.Default()
-	}
+	filled.Mode = cmp.Or(filled.Mode, ModeFakes)
+	filled.Clock = cmp.Or[Clock](filled.Clock, scheduler.SystemClock{})
+	filled.IDs = cmp.Or[IDs](filled.IDs, stepplan.RandomIDs{})
+	filled.Logger = cmp.Or(filled.Logger, slog.Default())
 	return filled
 }
 
@@ -201,10 +194,6 @@ func (e *Engine) Close() {
 	if e.options.Channels != nil {
 		e.options.Channels.Close()
 	}
-}
-
-func (e *Engine) lockRun(runID string) func() {
-	return e.runs.Lock(runID)
 }
 
 // arm arms wakes of what is already in the store, apart from the run's drive, and never fails the run.
@@ -231,38 +220,14 @@ func (e *Engine) failedLater(runID, what string, err error) {
 
 // Check refuses a plan this guard cannot run, before any step runs, with a sentence that names the step.
 func (e *Engine) Check(p *plan.Plan) error {
-	var found error
-	plan.Walk(p, func(path string, s *plan.Step) {
-		if found == nil {
-			found = e.checkStep(path, s)
-		}
-	})
-	if found != nil {
-		return found
+	guard := check.Guard{Known: func(kind string) bool { _, known := e.kinds[kind]; return known }}
+	if e.options.Mode == ModeLive {
+		guard.Live = &check.Live{Models: e.options.Models != nil, Memory: e.options.Memory, Tools: e.options.Tools}
 	}
-	for _, sentence := range []string{plan.SiblingRead(p), check.FallbackOfBoundWrite(p)} {
-		if sentence != "" {
-			return fmt.Errorf("%w: %s", ErrRefused, sentence)
-		}
+	if err := guard.Plan(p); err != nil {
+		return fmt.Errorf("%w: %w", ErrRefused, err)
 	}
 	return conditionalGroupBinding(p)
-}
-
-func (e *Engine) checkStep(path string, s *plan.Step) error {
-	if _, known := e.kinds[s.Kind]; !known {
-		return fmt.Errorf("%w: step %s is a %s step, which is not supported by this guard yet", ErrRefused, path, s.Kind)
-	}
-	if e.options.Mode == ModeLive {
-		live := check.Live{Models: e.options.Models != nil, Memory: e.options.Memory, Tools: e.options.Tools}
-		if err := check.LiveStep(path, s, live); err != nil {
-			return fmt.Errorf("%w: %w", ErrRefused, err)
-		}
-	}
-	if s.Kind == plan.KindApproval && s.Count > len(s.Approvers) {
-		return fmt.Errorf("%w: step %s asks for %d approvals from %d approvers, list as many approvers as it needs",
-			ErrRefused, path, s.Count, len(s.Approvers))
-	}
-	return nil
 }
 
 // StartRequest says what to run.
@@ -315,12 +280,12 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 func (e *Engine) newRun(req StartRequest, data []byte, queued bool) store.Run {
 	thread := req.ThreadID
 	if thread == "" {
-		thread = "thread_" + e.options.IDs.Hex(idSize)
+		thread = "thread_" + e.options.IDs.Hex(stepplan.IDSize)
 	}
 	return store.Run{
-		ID: "run_" + e.options.IDs.Hex(idSize), Agent: req.Plan.Agent, ThreadID: thread, Mode: e.options.Mode,
+		ID: "run_" + e.options.IDs.Hex(stepplan.IDSize), Agent: req.Plan.Agent, ThreadID: thread, Mode: e.options.Mode,
 		Status: map[bool]string{false: store.RunRunning, true: store.RunQueued}[queued], Input: req.Input, Plan: data,
-		TraceID: e.options.IDs.Hex(traceSize), RootSpan: e.options.IDs.Hex(spanSize),
+		TraceID: e.options.IDs.Hex(stepplan.TraceSize), RootSpan: e.options.IDs.Hex(stepplan.SpanSize),
 		Created: e.options.Clock.Now(), Worker: e.options.Workers.Current(),
 		Actor: req.Actor.OrNone(), Entry: req.Entry,
 	}
@@ -332,12 +297,6 @@ func (e *Engine) resume(runID string) {
 		e.failedLater(runID, "a held ticket answer could not be given to its run", e.answering().Redeliver(runID))
 	})
 }
-
-const (
-	idSize    = 13
-	traceSize = 16
-	spanSize  = 8
-)
 
 // failureFlow is a failure that came from no step's result, such as asking for an agent's output. It carries the same
 // mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.
@@ -358,13 +317,11 @@ const keyEvent = "event"
 // has its deadline written. A run this process is busy with is left to a later sweep, which then takes the runs with
 // no deadline written again.
 func (e *Engine) expireTickets(runID string, now time.Time) error {
-	if busy := e.runs.Of(runID); busy.TryLock() {
-		busy.Unlock()
-	} else {
+	if e.runs.Busy(runID) {
 		e.sweeps.Again()
 		return nil
 	}
-	defer e.lockRun(runID)()
+	defer e.runs.Lock(runID)()
 	r, err := e.load(runID)
 	if err != nil || r.run.Status != store.RunWaiting {
 		return err
@@ -394,90 +351,51 @@ func (e *Engine) expireTickets(runID string, now time.Time) error {
 
 // controlled stops or holds a run at its checkpoint, between steps, as the control in force rules.
 func (r *runner) controlled(verdict seams.Verdict) flow {
-	r.append(events.Custom(events.NameControlApplied, control.Event(verdict, r.e.options.Clock.Now())), r.rootTrace())
-	if verdict.Outcome == seams.OutcomeHold {
-		r.run.HeldFrom, r.run.HeldAt = store.RunRunning, r.e.options.Clock.Now()
+	if r.e.acting().Checkpoint(acting{r}, verdict) {
 		return flow{kind: flowPause, status: store.RunHeld}
 	}
-	r.run.Reason = control.Reason(verdict)
 	return flow{kind: flowStop, message: r.run.Reason}
 }
 
 // Act brings one waiting, parked, queued or held run in line with a control, under the run's lock.
 func (e *Engine) Act(runID string, verdict seams.Verdict) error {
-	unlock := e.lockRun(runID)
+	unlock := e.runs.Lock(runID)
 	r, err := e.load(runID)
 	if err != nil {
 		unlock()
 		return err
 	}
-	step := control.Step(r.run.Status, verdict)
-	if step == control.StepEnd || step == control.StepHold {
-		r.append(events.Custom(events.NameControlApplied, control.Event(verdict, e.options.Clock.Now())), r.rootTrace())
-	}
-	switch step {
-	case control.StepEnd:
-		r.run.Reason = control.Reason(verdict)
-		r.endWithOutcome(flow{kind: flowStop, message: r.run.Reason}, nil)
-		err = control.Close(e.options.Store, runID, e.options.Clock.Now())
-	case control.StepHold:
-		r.run.HeldFrom, r.run.HeldAt = r.run.Status, e.options.Clock.Now()
-		r.setStatus(store.RunHeld)
-	case control.StepRelease, control.StepStart:
-		err = r.thaw()
-		back := control.Back(r.run.HeldFrom)
-		r.run.HeldFrom, r.run.HeldAt = "", time.Time{}
-		r.setStatus(back)
-	}
-	answered := control.Answered(r.savedSteps())
+	moved := e.acting().Move(acting{r}, verdict)
 	unlock()
-	return errors.Join(err, r.failed(), e.goOn(runID, step, r.run.Status, answered))
+	return errors.Join(moved.Err, r.failed(), moved.GoOn(e.resume, e.answering().Redeliver))
 }
 
-// thaw moves a released run's deadlines on by how long it was held, and arms their wakes again.
-func (r *runner) thaw() error {
-	thawed, err := control.Thaw(r.e.options.Store, r.run, r.savedSteps(), control.HeldFor(r.run, r.e.options.Clock.Now()))
-	r.mu.Lock()
-	for _, res := range thawed.Steps {
-		r.saved[res.Path] = res
-	}
-	r.mu.Unlock()
-	r.run.Deadline = thawed.Deadline
-	for _, approval := range thawed.Approvals {
-		r.e.armApproval(approval)
-	}
-	r.e.arm(slog.String("runId", r.run.ID), slowtool.TicketWakes(r.run.ID, thawed.Steps)...)
-	return err
-}
-
-// goOn drives a run a control started or released, or gives a waiting one its kept answers.
-func (e *Engine) goOn(runID, step, status string, answered bool) error {
-	woken := step == control.StepRelease || step == control.StepStart
-	if woken && status == store.RunRunning || answered && (step == control.StepRelease || step == control.StepGive) {
-		e.resume(runID)
-		return nil
-	}
-	if step == control.StepRelease || step == control.StepGive {
-		return e.answering().Redeliver(runID)
-	}
-	return nil
-}
-
-// Enforce brings every waiting, parked, queued and held run in line with the control in force.
-func (e *Engine) Enforce() error {
-	return e.parked().Settle()
-}
-
-// Release resumes held runs with their held answers.
-func (e *Engine) Release(ids []string, who string) (int, error) {
-	return e.parked().Release(ids, who)
-}
-
-// Cancel ends held runs as Stop does.
-func (e *Engine) Cancel(ids []string, who string) (int, error) {
-	return e.parked().Cancel(ids, who)
-}
-
-func (e *Engine) parked() control.Parked {
+// Effects brings waiting, parked, queued and held runs in line with the control in force, and releases or cancels held
+// runs.
+func (e *Engine) Effects() control.Parked {
 	return control.Parked{Gate: e.control, Store: e.options.Store, Runs: e, Now: e.options.Clock.Now}
+}
+
+func (e *Engine) acting() control.Acting {
+	return control.Acting{Store: e.options.Store, Now: e.options.Clock.Now, Arm: e.arm}
+}
+
+// acting is a run as a control moves it under its lock.
+type acting struct{ r *runner }
+
+func (a acting) Record() *store.Run        { return &a.r.run }
+func (a acting) Saved() []store.StepResult { return a.r.savedSteps() }
+func (a acting) SetStatus(status string)   { a.r.setStatus(status) }
+func (a acting) End(reason string)         { a.r.endWithOutcome(flow{kind: flowStop, message: reason}, nil) }
+
+func (a acting) Applied(v map[string]any) {
+	a.r.append(events.Custom(events.NameControlApplied, v), a.r.rootTrace())
+}
+
+func (a acting) Thawed(thawed control.Thawed) {
+	a.r.mu.Lock()
+	for _, res := range thawed.Steps {
+		a.r.saved[res.Path] = res
+	}
+	a.r.mu.Unlock()
 }

@@ -196,7 +196,7 @@ func (e *Engine) AnswerBudget(runID string, answer BudgetAnswer) error {
 }
 
 func (e *Engine) answerBudgetLocked(runID string, answer BudgetAnswer) (bool, error) {
-	defer e.lockRun(runID)()
+	defer e.runs.Lock(runID)()
 	r, err := e.load(runID)
 	if err != nil {
 		return false, err
@@ -286,7 +286,7 @@ func (e *Engine) stopUnanswered(now time.Time) error {
 }
 
 func (e *Engine) stopIfDue(runID string, now time.Time) error {
-	defer e.lockRun(runID)()
+	defer e.runs.Lock(runID)()
 	r, err := e.load(runID)
 	if err != nil {
 		return err

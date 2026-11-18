@@ -36,7 +36,7 @@ func controlled(b *bench) (*engine.Engine, *controls.Service) {
 		Store: b.store, Worker: b.stub, Hub: b.hub, IDs: b.ids, Logger: slog.New(slog.DiscardHandler),
 		Controls: service,
 	})
-	service.Effect(e)
+	service.Effect(e.Effects())
 	b.t.Cleanup(e.Close)
 	return e, service
 }
@@ -72,7 +72,7 @@ func TestAC1ANewRunUnderPauseIsQueuedForLaterAndStartsOnceOnUnpause(t *testing.T
 		}
 		applied(b, s, store.ControlUnpause)
 		e.Wait()
-		if err := e.Enforce(); err != nil {
+		if err := e.Effects().Enforce(); err != nil {
 			t.Fatal(err)
 		}
 		e.Wait()

@@ -29,7 +29,7 @@ func controlledSite(t *testing.T) (*site, *controls.Service) {
 			Logger: slog.New(slog.DiscardHandler), Controls: made, Memory: shopMemory(), Knowledge: shopKnowledge(),
 		})
 		t.Cleanup(e.Close)
-		made.Effect(e)
+		made.Effect(e.Effects())
 		options.Engine, options.Controls, service = e, made, made
 	})
 	s.stub = stub

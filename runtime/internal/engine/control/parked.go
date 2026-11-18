@@ -31,10 +31,10 @@ type Parked struct {
 	Now   func() time.Time
 }
 
-// Settle acts on every run the parked runs column reaches: Stop cancels waiting, parked and queued runs, Emergency
+// Enforce acts on every run the parked runs column reaches: Stop cancels waiting, parked and queued runs, Emergency
 // stop holds them, and with no control the runs queued for later start and kept answers are given. It is resumable:
 // a pass cut short leaves the rest for the next.
-func (p Parked) Settle() error {
+func (p Parked) Enforce() error {
 	verdict, err := p.Gate.Verdict(seams.ColumnParkedRuns)
 	if err != nil {
 		return err
@@ -171,7 +171,7 @@ func (p Parked) Sweep() error {
 	if err != nil || (verdict.Outcome != seams.OutcomeCancel && verdict.Outcome != seams.OutcomeHold) {
 		return err
 	}
-	return p.Settle()
+	return p.Enforce()
 }
 
 // Held tells whether a run is held, so no sweep, deadline or reminder acts on it. A run that cannot be read is not.
