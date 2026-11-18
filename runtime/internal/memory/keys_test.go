@@ -44,3 +44,18 @@ func TestAc10TheSignInKeyHasItsOwnLabelAndNeverEqualsAnotherKey(t *testing.T) {
 		}
 	}
 }
+
+func TestAC117TheTicketKeyHasItsOwnLabelAndNeverEqualsAnotherKey(t *testing.T) {
+	root := bytes.Repeat([]byte{9}, 32)
+	keys := Derive(root)
+	mac := hmac.New(sha256.New, root)
+	mac.Write([]byte("baori slow tool ticket key v1"))
+	if !bytes.Equal(keys.Ticket, mac.Sum(nil)) {
+		t.Fatal("the ticket key is not the HMAC-SHA256 of its own label")
+	}
+	for _, other := range [][]byte{keys.Seal, keys.Digest, keys.Input, keys.SignIn, root} {
+		if bytes.Equal(keys.Ticket, other) {
+			t.Fatal("the ticket key repeats another key")
+		}
+	}
+}
