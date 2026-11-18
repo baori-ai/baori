@@ -27,6 +27,8 @@ type Answering struct {
 	Deliver func(runID, event string, payload any) error
 	Free    func(runID string) bool
 	Drive   func(runID string)
+	// Keeps tells whether an answer is kept and not delivered now, as under Pause and Emergency stop. Nil keeps none.
+	Keeps func() bool
 	// Failed hears of a held answer a pass could not give to its run; the pass goes on with the next.
 	Failed func(runID string, err error)
 }
@@ -135,6 +137,9 @@ func trimmed(pointer string) string {
 }
 
 func (a Answering) deliver(answer store.TicketAnswer) error {
+	if a.Keeps != nil && a.Keeps() {
+		return nil
+	}
 	return a.Deliver(answer.RunID, Event(answer.Path, answer.Attempt), answer.Payload)
 }
 

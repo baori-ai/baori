@@ -52,6 +52,11 @@ func (p Parked) Enforce() error {
 	return errors.Join(found...)
 }
 
+// TicketVerdict says what the control in force does to a ticket answer that arrives.
+func (p Parked) TicketVerdict() (seams.Verdict, error) {
+	return p.Gate.Verdict(seams.ColumnTickets)
+}
+
 // Release wakes held runs, the ones named or every one when none is named, and gives how many it reached.
 func (p Parked) Release(ids []string, who string) (int, error) {
 	return p.held(ids, seams.Verdict{

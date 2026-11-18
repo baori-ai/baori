@@ -12,7 +12,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
-	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/schema"
@@ -182,7 +181,7 @@ func (r *runner) emitToolCall(a at, call string) {
 
 func (r *runner) emitToolResult(a at, call string, output any) {
 	r.emit(a, events.Event{
-		Type: events.TypeToolCallResult, ToolCallID: call, MessageID: "msg_" + r.e.options.IDs.Hex(stepplan.SpanSize),
+		Type: events.TypeToolCallResult, ToolCallID: call, MessageID: "msg_" + r.e.options.IDs.Hex(spanSize),
 		Role: "tool", Content: asJSON(output),
 	})
 }
