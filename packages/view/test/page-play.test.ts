@@ -54,8 +54,11 @@ void test('AC-23: an agent with no sample stays on the drawing with one sentence
   const { page, guard, done } = await opened(browser, { samples: [] })
   try {
     await playButton(page).click()
-    await page.locator('[data-notice]').waitFor()
-    assert.match((await page.locator('[data-notice]').textContent()) ?? '', /has no sample yet/)
+    await page.locator('[data-notice]:not([data-controls] *)').waitFor()
+    assert.match(
+      (await page.locator('[data-notice]:not([data-controls] *)').textContent()) ?? '',
+      /has no sample yet/,
+    )
     assert.equal(startedRuns(guard), 0)
     assert.equal(await page.locator('[data-rail="runs"] li').count(), 0)
     assert.equal(await playButton(page).isEnabled(), true)
@@ -73,7 +76,7 @@ void test('FR-11: Play uses the samples the guard holds now, though the plan dig
     await page.locator('[data-empty]').waitFor()
     guard.set({ samples: [{ id: 'NEW-T-3' }] })
     await playButton(page).click()
-    await page.locator('[data-notice]').waitFor()
+    await page.locator('[data-notice]:not([data-controls] *)').waitFor()
     const sent = JSON.stringify(guard.posts.filter(({ url }) => url === '/api/runs'))
     assert.match(sent, /NEW-T-3/)
     assert.doesNotMatch(sent, /OLD-T-3/)
@@ -88,9 +91,9 @@ void test('AC-23: a sample the guard refuses shows its sentence with no rail row
   })
   try {
     await playButton(page).click()
-    await page.locator('[data-notice]').waitFor()
+    await page.locator('[data-notice]:not([data-controls] *)').waitFor()
     assert.match(
-      (await page.locator('[data-notice]').textContent()) ?? '',
+      (await page.locator('[data-notice]:not([data-controls] *)').textContent()) ?? '',
       /does not match the schema/,
     )
     assert.equal(await page.locator('[data-rail="runs"] li').count(), 0)

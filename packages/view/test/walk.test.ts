@@ -265,7 +265,7 @@ for (const [order, proposed, amount] of [
 void test('AC-49: when the samples run out the failure line teaches the rule and the restart', async () => {
   await playAndApprove('120')
   await liveWord(page, 'The run failed.')
-  const line = (await page.locator('[data-notice]').textContent()) ?? ''
+  const line = (await page.locator('[data-notice]:not([data-controls] *)').textContent()) ?? ''
   assert.match(line, /already done once for order A-1001/)
   assert.match(line, /unique rule on issue-refund/)
   assert.match(line, /removing storage\/baori\.db resets it/)
