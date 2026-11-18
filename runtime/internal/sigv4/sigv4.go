@@ -39,6 +39,9 @@ type Scope struct {
 	Region    string
 	Service   string
 	Time      time.Time
+	// NoChecksum leaves x-amz-checksum-sha256 out of a signed request with a body, for a service such as the
+	// EventBridge Scheduler that does not ask for it. S3 leaves it false.
+	NoChecksum bool
 }
 
 func (s Scope) credential() string {
