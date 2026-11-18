@@ -50,6 +50,7 @@ Validation uses Ajv in 2020-12 mode with `allErrors`. `dataClass` is registered 
 - `internal/store`: the store interface and its records. `internal/store/embedded` (SQLite at `storage/baori.db`, the default) and `internal/store/postgres` (over pgx, chosen in `config/store.ts`) share `internal/store/sqlstore` and pass `internal/store/conformance`, so a run outlives the process. `internal/store/memory` keeps everything in the process, for Go tests and `--store memory`. See [the store](../store/README.md).
 - `internal/worker`: the HTTP client of the worker. `internal/worker/wire`: the protocol's messages. `internal/worker/workertest`: the stub worker, usable directly or over HTTP.
 - `internal/events`: the event shape and the hub that wakes stream readers. `internal/server`: the HTTP API and the SSE stream.
+- `internal/wakes`: the wake scheduler seam and the handling of one wake delivered from outside. `internal/wakes/eventbridge`: the Amazon EventBridge Scheduler driver, signed by `internal/sigv4`. `internal/wakes/wakestest`: a recorder for tests.
 
 The real TypeScript worker is not connected yet: the guard calls `/health`, `/map`, `/execute`, `/condition`, `/output`, `/fake` and `/reconcile` over local HTTP, and in the tests the stub answers. The guard never evaluates user code; the worker never holds a key. The behaviour and API are in `docs/modules/guard/`.
 
@@ -66,6 +67,7 @@ The interfaces with a reason to exist under RL-f3a4:
 | `engine.Channels`, approval cards in the channels an approval's via names, told under the run's lock                             | `internal/engine`   | `channels.Service`                                 |
 | `channels.Driver`, one approval channel: post, update, thread replies, the change modal and reading a verified press             | `internal/channels` | `slack.Client`, `slack.Fake`                       |
 | `signing.Verify`, the signing scheme a webhook or channel driver names, chosen by the scheme name as data, standard library only | `internal/signing`  | `stripe`, `slack`, `hmac-sha256`, `hubspot-v3`     |
+| `wakes.Scheduler`, arming a wake from outside the process: `Once`, `Repeat`, `Cancel`, used under `--wakes eventbridge`          | `internal/wakes`    | `eventbridge.Client`, `wakestest.Recorder`         |
 
 ## The first slice, in build order
 
