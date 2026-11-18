@@ -29,6 +29,8 @@ void test(
     `${guard}TestAC84ServeArmsTheScheduleAndGuardWakeStartsItOnceRecordsAnOverlapAndCancelsAWakeOfARemovedRoute`,
     `${wakes}TestAC84AC85ARepeatedDeliveryIsADuplicateAndARouteStillGoingIsAnOverlap`,
     `${wakes}TestAC84ARemovedRouteCancelsItsOwnWakeAndOnlyARouteWakeIsCancelled`,
+    `${wakes}TestAC84AC102AnUnreadableTableOrARouteThisGuardCannotFireFailsTheWakeAndCancelsNothing`,
+    `${guard}TestAC84AnUnreadableEntriesFileFailsGuardWakeAndCancelsNothing`,
   ),
 )
 
@@ -152,7 +154,10 @@ void test(
 
 void test(
   'AC-102: an hourly wake half an hour late starts and one an hour and a half late is missed',
-  goProof(`${wakes}TestAC102AnHourlyWakeHalfAnHourLateStartsAndOneAnHourAndAHalfLateIsMissed`),
+  goProof(
+    `${wakes}TestAC102AnHourlyWakeHalfAnHourLateStartsAndOneAnHourAndAHalfLateIsMissed`,
+    `${wakes}TestAC84AC102AnUnreadableTableOrARouteThisGuardCannotFireFailsTheWakeAndCancelsNothing`,
+  ),
 )
 
 void test(
