@@ -29,7 +29,7 @@ type Run interface {
 // Closer is what a move needs of the store: closing a stopped run's approvals and moving a released run's deadlines.
 type Closer interface {
 	Shifter
-	ExpireApproval(id string, at time.Time) (store.Approval, bool, error)
+	CloseApproval(id string) (store.Approval, bool, error)
 }
 
 // Acting moves runs as a control rules, with the store, the clock, and what arms the wakes of a released run.
@@ -71,7 +71,7 @@ func (a Acting) Move(run Run, verdict seams.Verdict) Moved {
 		run.Applied(Event(verdict, now))
 		record.Reason = Reason(verdict)
 		run.End(record.Reason)
-		err = Close(a.Store, record.ID, now)
+		err = Close(a.Store, record.ID)
 	case StepHold:
 		run.Applied(Event(verdict, now))
 		record.HeldFrom, record.HeldAt = record.Status, now

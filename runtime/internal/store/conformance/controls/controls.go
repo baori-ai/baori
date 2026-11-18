@@ -34,6 +34,7 @@ func On(t suite.T, h Harness) {
 	t.Run("AC-27 AC-22 a write from a stale revision is refused and writes nothing", func(t suite.T) { stale(t, h) })
 	t.Run("AC-27 records are appended and listed newest first", func(t suite.T) { appended(t, h) })
 	t.Run("AC-30 a held run's approval times move on by the time held", func(t suite.T) { shifted(t, h) })
+	t.Run("AC-8 a stopped run's approval closes whatever its deadline", func(t suite.T) { closed(t, h) })
 	if h.StepDown != nil {
 		t.Run("AC-27 AC-43 the step down is refused while a control is in force", func(t suite.T) { down(t, h) })
 	}
@@ -146,5 +147,30 @@ func shifted(t suite.T, h Harness) {
 	if !moved.ExpiresAt.Equal(at.Add(2*time.Hour)) || !read.RemindAt.Equal(at.Add(time.Hour)) ||
 		!read.EscalateAt.IsZero() {
 		t.Errorf("the shifted approval is %+v", read)
+	}
+}
+
+func closed(t suite.T, h Harness) {
+	s := h.Fresh(t.Testing())
+	given := store.Approval{
+		ID: "appr_open", RunID: "run_stopped", Path: "ask", Approvers: []string{"lead"}, Count: 1,
+		Status: store.ApprovalPending, RemindAt: noon(),
+	}
+	if err := s.CreateApproval(given); err != nil {
+		t.Fatalf("creating an approval: %v", err)
+	}
+	first, done, err := s.CloseApproval(given.ID)
+	if err != nil || !done || first.Status != store.ApprovalExpired {
+		t.Fatalf("closing an approval with no deadline gave %+v, %v (%v)", first, done, err)
+	}
+	if _, again, err := s.CloseApproval(given.ID); err != nil || again {
+		t.Errorf("closing it again gave %v (%v)", again, err)
+	}
+	pending, err := s.PendingApprovals()
+	if err != nil || len(pending) != 0 {
+		t.Errorf("a closed approval is still pending: %v (%v)", pending, err)
+	}
+	if _, _, err := s.CloseApproval("appr_missing"); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("closing a missing approval gave %v", err)
 	}
 }

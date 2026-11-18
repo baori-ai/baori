@@ -66,10 +66,8 @@ func (e *Engine) ExpireDue() error {
 	}
 	now := e.options.Clock.Now()
 	found := []error{}
-	for _, approval := range pending {
-		if !control.Held(e.options.Store, approval.RunID) {
-			found = append(found, e.nudge(approval.ID, now), e.expire(approval.ID, now))
-		}
+	for _, due := range control.Dues(e.options.Store, pending, now) {
+		found = append(found, e.nudge(due.ID, due.NudgeAt), e.expire(due.ID, now))
 	}
 	found = append(found, e.stopUnanswered(now), e.options.Memory.Sweep(context.Background(), now), e.Effects().Sweep())
 	return errors.Join(found...)

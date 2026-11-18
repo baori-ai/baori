@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -146,11 +147,12 @@ func Event(verdict seams.Verdict, at time.Time) map[string]any {
 	return value
 }
 
-// Close closes the pending approvals of a run a control ended, so no channel or sweep acts on them again.
+// Close closes every pending approval of a run a control ended, deadline or not, so it leaves the pending list and no
+// channel, reminder, escalation or sweep acts on it again.
 func Close(s interface {
 	PendingApprovals() ([]store.Approval, error)
-	ExpireApproval(id string, at time.Time) (store.Approval, bool, error)
-}, runID string, at time.Time,
+	CloseApproval(id string) (store.Approval, bool, error)
+}, runID string,
 ) error {
 	pending, err := s.PendingApprovals()
 	if err != nil {
@@ -159,18 +161,11 @@ func Close(s interface {
 	found := []error{}
 	for _, approval := range pending {
 		if approval.RunID == runID {
-			_, _, err := s.ExpireApproval(approval.ID, latest(at, approval.ExpiresAt))
+			_, _, err := s.CloseApproval(approval.ID)
 			found = append(found, err)
 		}
 	}
 	return errors.Join(found...)
-}
-
-func latest(at, deadline time.Time) time.Time {
-	if deadline.After(at) {
-		return deadline
-	}
-	return at
 }
 
 // Back gives the status a released run goes back to: a run held at its checkpoint or while queued runs again, and a
@@ -216,11 +211,31 @@ func (p Parked) startQueued(verdict seams.Verdict) error {
 	return err
 }
 
-// Held tells whether a run is held, so no sweep, deadline or reminder acts on it. A run that cannot be read is not.
-func Held(s interface {
+// Due is a pending approval the expiry sweep acts on, and the time its reminders and escalation are due by: now, or
+// the zero time for an approval of a run that ended, so no reminder or escalation of it is told.
+type Due struct {
+	ID      string
+	NudgeAt time.Time
+}
+
+// Dues gives the pending approvals the expiry sweep acts on: none of a held run, whose deadlines wait for its release,
+// and no reminder or escalation of a run that ended. A run that cannot be read is acted on as today.
+func Dues(s interface {
 	LoadRun(runID string) (store.Run, []store.StepResult, error)
-}, runID string,
-) bool {
-	run, _, err := s.LoadRun(runID)
-	return err == nil && run.Status == store.RunHeld
+}, pending []store.Approval, now time.Time,
+) []Due {
+	found := []Due{}
+	for _, approval := range pending {
+		run, _, err := s.LoadRun(approval.RunID)
+		switch {
+		case err != nil:
+			found = append(found, Due{ID: approval.ID, NudgeAt: now})
+		case run.Status == store.RunHeld:
+		case stepplan.Final(run.Status):
+			found = append(found, Due{ID: approval.ID})
+		default:
+			found = append(found, Due{ID: approval.ID, NudgeAt: now})
+		}
+	}
+	return found
 }

@@ -58,6 +58,16 @@ func Expire(approval *store.Approval, at time.Time) bool {
 	return true
 }
 
+// Close moves a pending approval to expired whatever its deadline, as when a control ends its run, and tells whether
+// it did. An approval already answered or expired stays as it is.
+func Close(approval *store.Approval) bool {
+	if approval.Status != store.ApprovalPending {
+		return false
+	}
+	approval.Status = store.ApprovalExpired
+	return true
+}
+
 // Nudge marks the reminder, the second reminder and the escalation of a pending approval that are due by the given
 // time, each once, and lists the ones it marked: two reminders due at once are one remind nudge.
 func Nudge(approval *store.Approval, at time.Time) []string {
