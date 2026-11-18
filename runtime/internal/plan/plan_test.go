@@ -219,3 +219,22 @@ func TestWalkYieldsNestedPaths(t *testing.T) {
 		}
 	}
 }
+
+func TestAC115APlanReadsASlowToolAndItsDeadline(t *testing.T) {
+	data := `{"plan":1,"agent":"a","version":"1.0.0","steps":[{"id":"v","kind":"tool","tool":"verify","access":"read",` +
+		`"slow":true,"deadline":"2h"}]}`
+	p, err := plan.Decode(strings.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := p.Steps[0]; !s.Slow || s.Deadline.Value != 2*time.Hour {
+		t.Errorf("slow %v deadline %v", s.Slow, s.Deadline)
+	}
+	refused := strings.Replace(data, `"slow":true,`, "", 1)
+	if err := plan.Validate([]byte(refused)); err == nil {
+		t.Error("a deadline without slow was valid")
+	}
+	if err := plan.Validate([]byte(data)); err != nil {
+		t.Errorf("a slow tool was refused: %v", err)
+	}
+}
