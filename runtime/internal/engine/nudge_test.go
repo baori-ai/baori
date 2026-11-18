@@ -2,12 +2,14 @@ package engine_test
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -173,11 +175,19 @@ func TestAC9AnApprovalDecidedOnDayTwoGetsNoLaterReminderEscalationOrExpiry(t *te
 	})
 }
 
-// TestAC22APlanCompiledBeforeB4SendsNoSecondReminder runs the refund example plan as compiled before B4, unedited:
-// its approval names no remindAgainAfter, so it is reminded once, escalated once and stops at its deadline.
+// preB4Refund is the refund example plan as compiled before B4: the same plan with no remindAgainAfter key, which B4
+// added to the example.
+func preB4Refund(t *testing.T) *plan.Plan {
+	t.Helper()
+	secondReminder := regexp.MustCompile(`\s*"remindAgainAfter": "[^"]*",`)
+	return decodePlan(t, secondReminder.ReplaceAllString(string(contractFile(t, "plan.json")), ""))
+}
+
+// TestAC22APlanCompiledBeforeB4SendsNoSecondReminder runs the refund example plan as compiled before B4: its approval
+// names no remindAgainAfter, so it is reminded once, escalated once and stops at its deadline.
 func TestAC22APlanCompiledBeforeB4SendsNoSecondReminder(t *testing.T) {
 	inBubble(t, func(b *bench) {
-		refund := refundPlan(b.t)
+		refund := preB4Refund(b.t)
 		for _, step := range refund.Steps {
 			if step.Kind == "approval" && !step.RemindAgainAfter.IsZero() {
 				t.Fatalf("the fixture's approval %s names a second reminder", step.ID)
