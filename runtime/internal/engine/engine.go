@@ -17,10 +17,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
+	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 
-	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
@@ -44,28 +44,14 @@ var ErrRefused = errors.New("the plan is refused")
 // ErrInput marks a run input or event payload that does not match its schema.
 var ErrInput = errors.New("the input does not match the schema")
 
-// Worker is everything the engine asks of the agent's own code. It is a driver seam: internal/worker's HTTP client
-// satisfies it, and the tests use a recording stub.
-type Worker interface {
-	Map(ctx context.Context, req wire.MapRequest) (wire.MapResponse, error)
-	Execute(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error)
-	Condition(ctx context.Context, req wire.ConditionRequest) (wire.ConditionResponse, error)
-	Output(ctx context.Context, req wire.OutputRequest) (wire.OutputResponse, error)
-	Fake(ctx context.Context, req wire.FakeRequest) (wire.FakeResponse, error)
-	Reconcile(ctx context.Context, req wire.ReconcileRequest) (wire.ReconcileResponse, error)
-	Report(ctx context.Context, req wire.ReportRequest) (wire.ReportResponse, error)
-}
+// Worker is everything the engine asks of the agent's own code; see seams.Worker.
+type Worker = seams.Worker
 
 // Clock is the seam for reading and spending time.
-type Clock interface {
-	Now() time.Time
-	Sleep(ctx context.Context, d time.Duration) error
-}
+type Clock = seams.Clock
 
 // IDs is the seam for random ids; it gives a number of random bytes as hex.
-type IDs interface {
-	Hex(size int) string
-}
+type IDs = seams.IDs
 
 // Workers is every worker the guard has started runs on, by generation.
 type Workers = workerset.Set[Worker]
@@ -121,15 +107,10 @@ type Options struct {
 }
 
 // People finds an approver identity by its name.
-type People interface {
-	Person(name string) (approvers.Identity, bool, error)
-}
+type People = seams.People
 
-// Holders is what People may also do: list each person holding a role with their user id on each channel connection,
-// so a gate's hand-over reaches the team's people. People that cannot list tell nobody.
-type Holders interface {
-	Holding(role string) (map[string]map[string]string, error)
-}
+// Holders is what People may also do: list each person holding a role with their user id on each channel connection.
+type Holders = seams.Holders
 
 // The notes the engine gives approval channels.
 const (
@@ -143,37 +124,14 @@ const (
 	NoteHandedOver = "handedOver"
 )
 
-// Channels is the outbound seam to approval channels, a driver seam: internal/channels satisfies it. The engine tells
-// it what happened to an approval under the run's lock and never waits on a channel: Send returns at once, and the
-// engine writes notify.sent for each card the report names, under the run's lock again. It never asks a channel for a
-// decision; answers come back through AnswerVerified.
-type Channels interface {
-	Send(note ChannelNote, report func([]CardSent))
-	// Holds says a via key names one of its connections, which then shows a card and is no outbox target.
-	Holds(connection string) bool
-	// Close stops what is in flight and waits for it. The engine closes its channels when it closes.
-	Close()
-}
+// Channels is the outbound seam to approval channels; see seams.Channels.
+type Channels = seams.Channels
 
 // ChannelNote is one thing that happened to an approval, with what a card needs to show it.
-type ChannelNote struct {
-	Kind     string
-	Approval store.Approval
-	Agent    string
-	Title    string
-	Risk     string
-	Via      map[string]any
-}
+type ChannelNote = seams.ChannelNote
 
-// CardSent is what a channel did with a card: the connection and channel, the card state or nudge, the channel's own
-// reference of the message, and the reason code when it failed.
-type CardSent struct {
-	Connection string
-	To         string
-	Card       string
-	Thread     string
-	Reason     string
-}
+// CardSent is what a channel did with a card.
+type CardSent = seams.CardSent
 
 // Models is what a guard with live models calls; see modelcall.Models.
 type Models = modelcall.Models
@@ -189,6 +147,7 @@ type Engine struct {
 	listeners map[*listener]struct{}
 	kinds     map[string]kind
 	schemas   sync.Map
+	sweeps    slowtool.Sweeps
 }
 
 // New returns an engine with the narrower default for every option left empty.
@@ -394,4 +353,47 @@ func failureFlow(err error) flow {
 		return flow{kind: flowFail, code: codeWorker, message: err.Error(), cutOff: cutOff}
 	}
 	return flow{kind: flowFail, message: err.Error(), cutOff: cutOff}
+}
+
+// keyEvent names the event a wait ended on.
+const keyEvent = "event"
+
+// expireTickets is the sweep's turn at a waiting run whose ticket deadline passed, or whose deadline is not known yet
+// as it parked before runs kept one. Under the run's lock it reloads the run and fails each step whose deadline passed
+// with no answer kept for its attempt, then resumes the run so its failure handling decides; a run with none due only
+// has its deadline written. A run this process is busy with is left to a later sweep, which then takes the runs with
+// no deadline written again.
+func (e *Engine) expireTickets(runID string, now time.Time) error {
+	if busy := e.runs.Of(runID); busy.TryLock() {
+		busy.Unlock()
+	} else {
+		e.sweeps.Again()
+		return nil
+	}
+	defer e.lockRun(runID)()
+	r, err := e.load(runID)
+	if err != nil || r.run.Status != store.RunWaiting {
+		return err
+	}
+	answers, err := e.options.Store.TicketAnswers(runID)
+	if err != nil {
+		return fmt.Errorf("reading the ticket answers of run %s: %w", runID, err)
+	}
+	due := slowtool.Due(r.savedSteps(), answers, now)
+	for _, res := range due {
+		a := r.atPath(res.Path, res)
+		r.custom(a, events.NameWaitEnded, map[string]any{keyStep: refAt(a, res.Attempt), keyEvent: res.Awaiting})
+		r.complete(a, slowtool.Expire(a.step, res))
+	}
+	if len(due) == 0 {
+		if deadline := r.ticketDeadline(store.RunWaiting); !deadline.Equal(r.run.Deadline) {
+			r.setStatus(store.RunWaiting)
+		}
+		return r.failed()
+	}
+	if err := r.failed(); err != nil {
+		return err
+	}
+	e.resume(runID)
+	return nil
 }

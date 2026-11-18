@@ -77,3 +77,47 @@ func TestAnUnknownApprovalIsNotFound(t *testing.T) {
 		t.Error("got no error, want not found")
 	}
 }
+
+func remindedTwice(t *testing.T) *memory.Store {
+	t.Helper()
+	m := memory.New()
+	approval := store.Approval{
+		ID: "apr_1", RunID: "run_1", Path: "ask", Count: 1, Status: store.ApprovalPending,
+		RemindAt: created().Add(24 * time.Hour), RemindAgainAt: created().Add(72 * time.Hour),
+		EscalateAt: created().Add(120 * time.Hour),
+	}
+	if err := m.CreateApproval(approval); err != nil {
+		t.Fatalf("creating: %v", err)
+	}
+	return m
+}
+
+func TestAC9TheSecondReminderIsMarkedOnceAsARemindNudge(t *testing.T) {
+	m := remindedTwice(t)
+	steps := []struct {
+		at   time.Duration
+		want []string
+	}{
+		{24 * time.Hour, []string{store.NudgeRemind}},
+		{48 * time.Hour, []string{}},
+		{72 * time.Hour, []string{store.NudgeRemind}},
+		{73 * time.Hour, []string{}},
+		{120 * time.Hour, []string{store.NudgeEscalate}},
+	}
+	for _, step := range steps {
+		if got := nudged(t, m, created().Add(step.at)); !slices.Equal(got, step.want) {
+			t.Errorf("at %v: got %v, want %v", step.at, got, step.want)
+		}
+	}
+	held, err := m.Approval("apr_1")
+	if err != nil || !held.Reminded || !held.RemindedAgain {
+		t.Errorf("got reminded %v and again %v (%v), want both kept", held.Reminded, held.RemindedAgain, err)
+	}
+}
+
+func TestAC9TwoRemindersDueAtOnceAreOneRemindNudge(t *testing.T) {
+	got := nudged(t, remindedTwice(t), created().Add(96*time.Hour))
+	if !slices.Equal(got, []string{store.NudgeRemind}) {
+		t.Errorf("got %v, want one remind", got)
+	}
+}

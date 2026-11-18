@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
@@ -21,7 +22,7 @@ type frame struct {
 	scope  *scope.Scope
 	prefix string
 	parent string
-	fence  *fence
+	fence  *fence.Fence
 }
 
 // at is one step being run.
@@ -37,6 +38,8 @@ type at struct {
 	readsPartial bool
 	// fallback marks a step that runs as another's fallback; a steps or time limit never refuses it.
 	fallback bool
+	// expired is the attempt whose ticket deadline passed that this run of the step retries; nil on a first run.
+	expired *store.StepResult
 }
 
 // kind is how the engine runs one step kind. A leaf runs and returns its result; a group runs its children and returns
@@ -54,6 +57,9 @@ func (r *runner) runStep(ctx context.Context, a at) flow {
 		return flow{kind: flowFail, code: codeStore, message: err.Error()}
 	}
 	saved, ok := r.result(a.path)
+	if retry, again := r.retryExpired(a, saved); ok && again {
+		return r.runLeaf(ctx, retry, r.e.kinds[a.step.Kind])
+	}
 	if ok && saved.Status != store.StepRunning {
 		r.replayChildren(ctx, a, saved)
 		return r.settle(ctx, a, saved)
@@ -97,7 +103,7 @@ func (r *runner) begin(ctx context.Context, a *at, entry kind) (store.StepResult
 	a.started = r.e.options.Clock.Now()
 	a.reads = stepplan.DeclaredReads(a.step)
 	early, proceed := r.prepare(ctx, a, entry)
-	r.emitStarted(*a, 1)
+	r.emitStarted(*a, a.firstTry())
 	return early, proceed
 }
 
@@ -223,9 +229,9 @@ func (r *runner) afterFailure(ctx context.Context, a at, res store.StepResult) f
 		return flow{kind: flowFail, code: codeWorker, message: res.Error}
 	}
 	if s.Otherwise != nil {
-		return flow{kind: flowStop, stoppedBy: ref(a), message: res.Error}
+		return r.stopFailed(a, res)
 	}
-	return flow{kind: flowFail, message: res.Error}
+	return flow{kind: flowFail, code: slowtool.RunCode(res), message: res.Error}
 }
 
 // gateFailure ends the run when a gate could not be evaluated, wherever it sits (D-01M6JTY1Y34QJX3YMGMC2P7176). That is
@@ -258,7 +264,7 @@ type attemptFunc func(ctx context.Context, attempt int) (store.StepResult, error
 
 func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.StepResult {
 	tries := stepplan.Tries(a.step)
-	for n := 1; ; n++ {
+	for n := a.firstTry(); ; n++ {
 		res, err := r.tryOnce(ctx, a, func(ctx context.Context) (store.StepResult, error) { return attempt(ctx, n) })
 		if err == nil {
 			res.Attempt = n
@@ -309,13 +315,6 @@ func (r *runner) waitLength(d time.Duration) time.Duration {
 		return min(d, shortenedWait)
 	}
 	return d
-}
-
-// slowWorker carries a slow step's ticket on its call and shows a parked answer as the parked marker.
-type slowWorker struct{ Worker }
-
-func (w slowWorker) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
-	return slowtool.Execute(ctx, w.Worker, req)
 }
 
 // runSlowTool runs a slow tool as any tool, its call carrying a ticket open until the step's deadline; a body that

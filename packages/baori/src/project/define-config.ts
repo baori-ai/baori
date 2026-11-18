@@ -10,6 +10,30 @@ export interface BaoriConfig {
   readonly memory?: Readonly<Record<string, MemoryRetention>>
   /** What baori dev --live reaches. Off by default: connector tools stay on fakes. */
   readonly dev?: DevSettings
+  /** How long each kind of parked step waits, as a duration such as 30m, 24h or 7d. Each key left out keeps its default. */
+  readonly deadlines?: DeadlineSettings
+}
+
+/** The deadline of each kind of wait. Model and webhook kinds are checked only until the guard acts on them. */
+interface DeadlineSettings {
+  /** A model call that answers by callback. Default 30m. */
+  readonly modelCallback?: string
+  /** A model batch job. Default 24h. */
+  readonly modelBatch?: string
+  /** A slow tool's ticket, when its line has no within. Default 1h. */
+  readonly slowTool?: string
+  /** A webhook the agent waits on. Default 24h. */
+  readonly webhook?: string
+  /** An approval whose line and agent.yaml entry declare no within, remindAfter or escalateAfter. */
+  readonly approval?: ApprovalDeadlineSettings
+}
+
+/** The default timing of an approval that declares none: 7d, reminders at 1d and 3d, escalation at 5d. */
+interface ApprovalDeadlineSettings {
+  readonly within?: string
+  readonly remindAfter?: string
+  readonly remindAgainAfter?: string
+  readonly escalateAfter?: string
 }
 
 /** The settings of baori dev. */

@@ -73,7 +73,7 @@ func Marker(runID, path string, deadline time.Time) map[string]any {
 
 // Event names the wait of one attempt of one step; a delivery names its run, so it is unique per run.
 func Event(path string, attempt int) string {
-	return "ticket:" + path + "#" + strconv.Itoa(attempt)
+	return eventPrefix + path + "#" + strconv.Itoa(attempt)
 }
 
 // Park turns the result of a call whose body parked into a wait on its ticket, marked untrusted, since what comes is

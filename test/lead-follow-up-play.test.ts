@@ -45,7 +45,7 @@ const stopper = (id: string): object => ({
   id,
   path: id,
   kind: 'approval',
-  title: 'Sales lead approves',
+  title: 'Sales lead approves within 7 days',
 })
 
 before(async () => {

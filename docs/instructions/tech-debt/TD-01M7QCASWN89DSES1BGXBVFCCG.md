@@ -3,7 +3,7 @@ id: "TD-01M7QCASWN89DSES1BGXBVFCCG"
 title: "RL-0671: a passed slow tool ticket deadline is only refused at the ticket and the run stays waiting"
 kind: "follow-up"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/slowtool/slowtool.go"
   - "runtime/internal/tickets/handler.go"
@@ -16,7 +16,7 @@ session: "b807971f-a89e-4601-a61d-351cbb6aea80"
 created_at: "2026-11-18T13:07:56.919Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "B4 built in change 01M7QMPE7T95E5BDSNV88HZCXK: a passed ticket deadline fails the step at its deadline wake or the sweep, and the line retries, hands over or fails the run with ticket_expired"
 ---
 
 ## What

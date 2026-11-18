@@ -70,3 +70,22 @@ func TestStepplanUnwrapsAndJudges(t *testing.T) {
 		t.Errorf("hex %q", got)
 	}
 }
+
+func TestStepplanReadsAWaitForAndUntil(t *testing.T) {
+	now := time.Date(2026, 11, 18, 9, 0, 0, 0, time.UTC)
+	five := plan.Step{ID: "w", Kind: plan.KindWait, For: plan.Duration{Value: 5 * time.Minute, Text: "5m"}}
+	got, err := stepplan.Wait(&five, "w", now)
+	if err != nil || got.Length != 5*time.Minute || got.Value["for"] != "5m" || got.Text != "5m" {
+		t.Errorf("for: got %+v, %v", got, err)
+	}
+	until := plan.Step{ID: "u", Kind: plan.KindWait, Until: "2026-11-18T10:00:00Z"}
+	got, err = stepplan.Wait(&until, "u", now)
+	if err != nil || got.Length != time.Hour || got.Value["until"] != now.Add(time.Hour).UnixMilli() {
+		t.Errorf("until: got %+v, %v", got, err)
+	}
+	for _, bad := range []plan.Step{{ID: "b", Until: "noon"}, {ID: "n"}} {
+		if _, err := stepplan.Wait(&bad, bad.ID, now); err == nil {
+			t.Errorf("%s: got no error", bad.ID)
+		}
+	}
+}

@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7QNBW9XK6R6CKEE9BFNMWA6",
+  "category": "intake.requirement",
+  "title": "B4: retrying a slow write after its deadline passes",
+  "context": "A slow write's answer time passes and the agent's line says to try again (.tries). Some outside services do not spot a repeated request, so a retry could make the same change twice (for example two payments). The plan reuses the first attempt's operation id and idempotency key (T02) on the retry. Slow writes were allowed by D-01M7Q9FB73RMCTPKHSGCHXTHJ1. Same question as the experts' 'slow write retried after its deadline' item.",
+  "options": [
+    {
+      "option_key": "always",
+      "label": "Always retry and trust the outside service to spot the repeat (same key as the first attempt)",
+      "one_line_preview": "Always retry and trust the outside service to spot the repeat (same key as the first attempt)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "safe-only",
+      "label": "Retry only writes marked as safe to repeat; others hand over or fail",
+      "one_line_preview": "Retry only writes marked as safe to repeat; others hand over or fail",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "never",
+      "label": "Never retry a write after its time passes; hand over or fail",
+      "one_line_preview": "Never retry a write after its time passes; hand over or fail",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "always",
+  "created_at": "2026-11-18T15:45:49.373Z",
+  "status": "resolved",
+  "change": "01M7QMPE7T95E5BDSNV88HZCXK",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 126,
+    "none_reason": "D-01M7Q9FB73RMCTPKHSGCHXTHJ1 allowed slow writes guarded by the operation record, but did not rule whether a write is retried after its ticket deadline passes; no earlier answer covers that."
+  },
+  "chosen": "always",
+  "rationale": "Haider: retry under the same key",
+  "resolved_at": "2026-11-18T15:46:39.979Z",
+  "decision_id": "D-01M7QNBW9XK6R6CKEE9BFNMWA6",
+  "fingerprint": "sha256:aef85acfc330db88785fd0cc090dd185bac06a39e85d8a3374133b9b974efb71",
+  "question": "B4: retrying a slow write after its deadline passes",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7QMPE7T95E5BDSNV88HZCXK",
+  "ttl_until": "2026-12-02T15:45:49.373Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "always",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T15:46:39.979Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: retry under the same key"
+  }
+}

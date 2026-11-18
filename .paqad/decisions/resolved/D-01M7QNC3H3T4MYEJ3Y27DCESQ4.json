@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7QNC3H3T4MYEJ3Y27DCESQ4",
+  "category": "intake.requirement",
+  "title": "B4: telling developers when an approval picks up the new default timing",
+  "context": "Approvals that never said how long to wait will, after this change, remind the approver on day 1 and day 3, tell the owner on day 5 and end after 7 days. With no owner.person in agent.yaml the day 5 escalation is skipped. A developer may be surprised when a run ends after a week, or when the owner is never told. Same question as the experts' 'telling developers about approval defaults' item.",
+  "options": [
+    {
+      "option_key": "notice",
+      "label": "Show a one-line notice at build for each approval that now uses the defaults",
+      "one_line_preview": "Show a one-line notice at build for each approval that now uses the defaults",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "docs",
+      "label": "Mention it only in the docs and change notes",
+      "one_line_preview": "Mention it only in the docs and change notes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "silent",
+      "label": "Say nothing; the defaults are expected",
+      "one_line_preview": "Say nothing; the defaults are expected",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "notice",
+  "created_at": "2026-11-18T15:45:56.772Z",
+  "status": "resolved",
+  "change": "01M7QMPE7T95E5BDSNV88HZCXK",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 126,
+    "none_reason": "D-01M7QMHQ7PGGEQQ2CMJG2AX2A8 put approval defaults in scope but did not rule whether developers are told at build when an approval picks them up; no other earlier title is close."
+  },
+  "chosen": "notice",
+  "rationale": "Haider: one-line build notice per defaulted approval",
+  "resolved_at": "2026-11-18T15:46:40.441Z",
+  "decision_id": "D-01M7QNC3H3T4MYEJ3Y27DCESQ4",
+  "fingerprint": "sha256:e7f96b43fd13c6939b062d5a7a4b14d0717d47ebf71a9cff9d547d860a8de33e",
+  "question": "B4: telling developers when an approval picks up the new default timing",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7QMPE7T95E5BDSNV88HZCXK",
+  "ttl_until": "2026-12-02T15:45:56.772Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "notice",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T15:46:40.441Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: one-line build notice per defaulted approval"
+  }
+}

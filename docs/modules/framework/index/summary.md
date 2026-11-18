@@ -28,6 +28,12 @@ What the source page `docs/design/memory-and-knowledge.md` gives the framework, 
 - The fakes and assertions in `baori/testing` (`Memory.fake`, `Knowledge.fake` and their `assert...` calls).
 - The worker only maps: it computes `.about()`, `.with()` and `.for()` and never holds the memory key or the tenant.
 
+## Deadlines
+
+- `baori.config.ts` takes a `deadlines` block: `modelCallback` (default 30m), `modelBatch` (24h), `slowTool` (1h, for a slow tool line with no within) and `webhook` (24h), plus `approval` with `within`, `remindAfter`, `remindAgainAfter` and `escalateAfter`. A value that is not a duration stops the build with `config-bad-deadline`. The model and webhook kinds are checked only until the guard waits on them (B10).
+- An approval whose line and `agent.yaml` entry declare no timing takes 7d, reminders at 1d and 3d and escalation at 5d to `owner.person`, or no escalation without one. The build prints a `notice:` line on stderr naming it, and its title ends "within 7 days".
+- `remindAgainAfter` is the second reminder in `plan.json` and `agent.yaml`, allowed only beside `remindAfter`.
+
 ## Planned scope in the first slice
 
 From `docs/requirements.md` section 14, step 2 and step 3:

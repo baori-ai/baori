@@ -9,13 +9,16 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
 // runParallel runs its children at once. A child's optional failure is settled inside runStep, so any failure that
@@ -40,7 +43,7 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 			child := at{step: s, path: plan.Join(a.path, s.ID), key: s.ID, frame: f}
 			outcomes[i] = r.untilSiblingsEnd(childContext, child, r.runStep(childContext, child), work)
 			if outcomes[i].kind == flowFail || outcomes[i].kind == flowStop {
-				f.fence.raise(s.ID)
+				f.fence.Raise(s.ID)
 				cancel()
 			}
 		})
@@ -125,46 +128,17 @@ func (r *runner) leftAGate(s *plan.Step, path string) bool {
 	return s.OrUse != nil && ran && hasFailed(res.Status) && r.leftAGate(s.OrUse, plan.Join(path, s.OrUse.ID))
 }
 
-// fence says a parallel group has ended for its writes: a sibling failed or stopped. It reaches every step under the
-// group, and the fences of the groups around it reach them too.
-type fence struct {
-	outer   *fence
-	mu      sync.Mutex
-	sibling string
-}
-
-func (f *fence) raise(sibling string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.sibling == "" {
-		f.sibling = sibling
-	}
-}
-
-// raisedBy names the sibling that ended a group around this step, or nothing.
-func (f *fence) raisedBy() string {
-	for at := f; at != nil; at = at.outer {
-		at.mu.Lock()
-		sibling := at.sibling
-		at.mu.Unlock()
-		if sibling != "" {
-			return sibling
-		}
-	}
-	return ""
-}
-
 // parallelFrame is where a group's children run. It reads their saved results, so a group entered again on a resume
 // knows at once that one ended it.
 func (r *runner) parallelFrame(a at) frame {
-	f := &fence{outer: a.frame.fence}
+	f := fence.New(a.frame.fence)
 	steps := a.step.Steps
 	for i := range steps {
 		s := &steps[i]
 		res, ran := r.result(plan.Join(a.path, s.ID))
 		carried := s.Optional || s.OrUse != nil || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue)
 		if ran && (res.Status == events.StatusStopped || (hasFailed(res.Status) && !carried)) {
-			f.raise(s.ID)
+			f.Raise(s.ID)
 		}
 	}
 	return frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: f}
@@ -274,6 +248,13 @@ func (r *runner) planAround(path string) *plan.Plan {
 	return r.top
 }
 
+// slowWorker carries a slow step's ticket on its call and shows a parked answer as the parked marker.
+type slowWorker struct{ Worker }
+
+func (w slowWorker) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+	return slowtool.Execute(ctx, w.Worker, req)
+}
+
 // runGrantedTool refuses a tool step whose connection its plan does not grant, before any call to the worker, so the
 // tool never runs. Every other tool step runs as before.
 func (r *runner) runGrantedTool(ctx context.Context, a at) store.StepResult {
@@ -325,11 +306,20 @@ func (r *runner) changedWithoutOrder(a at) string {
 // handOver tells the team a gate handed its run to: an outbox message to the team, by the action's via when it names
 // one, and a note through the approval channels to each person the approvers file gives the team's role.
 func (r *runner) handOver(a at, action *plan.FailureAction) {
-	gate := a.step.Title
-	if gate == "" {
-		gate = a.path
+	r.tellTeam(a, action, handover.Text(r.run.ID, r.top.Agent, action.To, titleOf(a)))
+}
+
+// titleOf names a step by its title, or by its path when it has none.
+func titleOf(a at) string {
+	if a.step.Title != "" {
+		return a.step.Title
 	}
-	text := handover.Text(r.run.ID, r.top.Agent, action.To, gate)
+	return a.path
+}
+
+// tellTeam gives the team a hand-over says the run is handed to its sentence: an outbox message, and a note to each of
+// its people on the channel connections they hold.
+func (r *runner) tellTeam(a at, action *plan.FailureAction, text string) {
 	r.saveOutbox(handover.Outbox(r.outboxOnly(action.Via), action.To), a.path, text)
 	holders, lists := r.e.options.Approvers.(Holders)
 	if r.e.options.Channels == nil || !lists {
@@ -348,4 +338,47 @@ func (r *runner) handOver(a at, action *plan.FailureAction) {
 		}
 		r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.recordCards(shown, sent) })
 	}
+}
+
+// retryExpired tells whether a slow step that failed as its ticket deadline passed has tries left, and gives it set to
+// run its next attempt, which mints a new ticket with a fresh deadline (D-01M7QMHPZGG0RRYBM7ZX4PZ9MH).
+func (r *runner) retryExpired(a at, saved store.StepResult) (at, bool) {
+	if !slowtool.Retries(a.step, saved, stepplan.Tries(a.step)) {
+		return a, false
+	}
+	next := a
+	next.expired = &saved
+	return next, true
+}
+
+// firstTry is the attempt a run of a step starts at: the one after the expired attempt it retries, else the first.
+func (a at) firstTry() int {
+	if a.expired == nil {
+		return 1
+	}
+	return a.expired.Attempt + 1
+}
+
+// operationOf gives the operation id a write goes under: a slow write retried after its ticket deadline is always sent
+// again under its first attempt's id, so the provider sees the same idempotency key (D-01M7QNBW9XK6R6CKEE9BFNMWA6).
+func (r *runner) operationOf(a at) string {
+	if a.expired != nil && a.expired.Operation != "" {
+		return a.expired.Operation
+	}
+	return r.operationFor(a.path)
+}
+
+// settledAgain tells whether an error only says the operation already has its answer, as a slow write retried after
+// its ticket deadline expects: its first attempt settled the operation when the job started.
+func (w *writer) settledAgain(err error) bool {
+	return w.a.expired != nil && errors.Is(err, store.ErrSettled)
+}
+
+// stopFailed stops the run for a failed step whose line says what to do otherwise. A step whose ticket deadline passed
+// and whose line hands over tells the team first; other failing steps keep their hand-over behaviour.
+func (r *runner) stopFailed(a at, res store.StepResult) flow {
+	if action := a.step.Otherwise; a.step.Slow && res.Expired && action.Action == plan.ActionHandOver && action.To != "" {
+		r.tellTeam(a, action, handover.Expired(r.run.ID, r.top.Agent, action.To, titleOf(a), slowtool.ExpiredBy(res)))
+	}
+	return flow{kind: flowStop, stoppedBy: ref(a), message: res.Error}
 }

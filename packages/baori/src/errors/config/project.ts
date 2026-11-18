@@ -16,3 +16,11 @@ export function configNotData(why: string): BuildError {
       'memory retention as plain values.',
   )
 }
+
+export function badDeadline(path: string, value: unknown): BuildError {
+  return new BuildError(
+    'config-bad-deadline',
+    `baori.config.ts sets ${path} = ${JSON.stringify(value)}, but a deadline is a ` +
+      "duration such as '30m', '24h' or '7d'. Write it that way, or leave it out for the default.",
+  )
+}

@@ -169,7 +169,7 @@ func (r *runner) finish(ctx context.Context, sc *scope.Scope, outcome flow) {
 			r.run.Reason, r.run.ParkedAt = store.ReasonBudget, r.e.options.Clock.Now()
 		}
 		r.setStatus(outcome.status)
-		r.armParked()
+		r.armWaits()
 		return
 	}
 	final := outcome
@@ -262,7 +262,7 @@ func (r *runner) alert() {
 }
 
 func (r *runner) setStatus(status string) {
-	r.run.Status = status
+	r.run.Status, r.run.Deadline = status, r.ticketDeadline(status)
 	if err := r.e.options.Store.UpdateRun(r.run); err != nil {
 		r.fail(fmt.Errorf("recording run status %s: %w", status, err))
 	}

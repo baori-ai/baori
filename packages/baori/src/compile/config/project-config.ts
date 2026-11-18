@@ -7,6 +7,7 @@ import { connectionsInConfig } from '../../errors/config/connections.js'
 import { configNotData, configReadsEnv } from '../../errors/config/project.js'
 import type { BaoriConfig } from '../../project/define-config.js'
 import { notJson } from '../../worker/fakehost/json-value.js'
+import { deadlinesOf } from './deadlines.js'
 
 export const projectConfigFile = 'baori.config.ts'
 
@@ -67,5 +68,7 @@ export async function readProjectConfig(root: string): Promise<BaoriConfig | und
     throw configNotData('it is not an object')
   }
   if ('connections' in config) throw connectionsInConfig()
-  return JSON.parse(JSON.stringify(config)) as BaoriConfig
+  const read = JSON.parse(JSON.stringify(config)) as BaoriConfig
+  deadlinesOf(read)
+  return read
 }

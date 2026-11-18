@@ -49,13 +49,14 @@ A run whose output the agent's output schema refuses ends failed with the code `
 
 A run that ends with an error carries one of these codes. `GET /api/runs/codes` serves each code seen on the caller's runs with its run count and the description below, and the run list's error-code picker shows both. A code not in this table is listed with `No catalog description for this code.` The test `TestAC29EveryRunErrorCodeIsDescribedAsTheCatalogSays` in `runtime/internal/store/codes_test.go` checks this table against the guard.
 
-| Code                 | Description                                                                             |
-| -------------------- | --------------------------------------------------------------------------------------- |
-| `output_invalid`     | The agent's output did not match its output schema, so it was held back and not stored. |
-| `worker_unreachable` | The guard could not reach the worker that runs the agent's code.                        |
-| `store_failed`       | The guard could not write the run to its store.                                         |
-| `guard_stopped`      | The guard stopped while the run was still working.                                      |
-| `interrupted`        | The guard stopped while the run was running, and the run was not resumed.               |
+| Code                 | Description                                                                                     |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| `output_invalid`     | The agent's output did not match its output schema, so it was held back and not stored.         |
+| `worker_unreachable` | The guard could not reach the worker that runs the agent's code.                                |
+| `store_failed`       | The guard could not write the run to its store.                                                 |
+| `guard_stopped`      | The guard stopped while the run was still working.                                              |
+| `interrupted`        | The guard stopped while the run was running, and the run was not resumed.                       |
+| `ticket_expired`     | A slow tool's ticket deadline passed with no answer, and its line has no failure handling left. |
 
 Since change 01M7Q85NN9S2J65NVHKXS7M45C no run is given `interrupted`: a run found running at start is resumed from its record once its lease lapsed. Older runs keep the code.
 
@@ -63,16 +64,16 @@ Since change 01M7Q85NN9S2J65NVHKXS7M45C no run is given `interrupted`: a run fou
 
 `POST /tickets/<token>` takes the answer of a slow tool's job. It needs no key, and no log line holds the token.
 
-| Status | Body                                                         | Cause                                                                       | Fix                                             |
-| ------ | ------------------------------------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------- |
-| 202    | `{"status": "accepted"}`                                     | The first answer the tool's output schema accepts                           | Nothing                                         |
-| 200    | `{"status": "already_received"}`                             | A later answer, also after the run finished; the first stands               | Nothing                                         |
-| 404    | none                                                         | A bad or altered token, or a step that ended or another attempt; not stored | Nothing                                         |
-| 410    | `{"error": "ticket_expired"}`                                | The ticket's deadline passed                                                | The run stays waiting until B4; stop it         |
-| 413    | none                                                         | A body over 1 MiB                                                           | Send a smaller answer                           |
-| 400    | none                                                         | A body that is not JSON                                                     | Send JSON with `Content-Type: application/json` |
-| 422    | `{"error": "answer_refused", "fields": [...]}`               | The tool's output schema refuses the answer, at the paths named             | Send an answer that fits the schema             |
-| 429    | `too many ticket answers from this address, try again later` | More than 60 answers a minute from one address                              | Wait for `Retry-After`                          |
+| Status | Body                                                         | Cause                                                                       | Fix                                                                                                 |
+| ------ | ------------------------------------------------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 202    | `{"status": "accepted"}`                                     | The first answer the tool's output schema accepts                           | Nothing                                                                                             |
+| 200    | `{"status": "already_received"}`                             | A later answer, also after the run finished; the first stands               | Nothing                                                                                             |
+| 404    | none                                                         | A bad or altered token, or a step that ended or another attempt; not stored | Nothing                                                                                             |
+| 410    | `{"error": "ticket_expired"}`                                | The ticket's deadline passed                                                | The step already failed or will at its deadline wake; the line retries, hands over or fails the run |
+| 413    | none                                                         | A body over 1 MiB                                                           | Send a smaller answer                                                                               |
+| 400    | none                                                         | A body that is not JSON                                                     | Send JSON with `Content-Type: application/json`                                                     |
+| 422    | `{"error": "answer_refused", "fields": [...]}`               | The tool's output schema refuses the answer, at the paths named             | Send an answer that fits the schema                                                                 |
+| 429    | `too many ticket answers from this address, try again later` | More than 60 answers a minute from one address                              | Wait for `Retry-After`                                                                              |
 
 ## Connection refusals at execute
 

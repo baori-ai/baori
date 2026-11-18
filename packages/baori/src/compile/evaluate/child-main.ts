@@ -9,6 +9,7 @@ import type { BaoriConfig } from '../../project/define-config.js'
 import { loadProject } from '../../project/load-project.js'
 import { Agent } from '../../steps/Agent.js'
 import { buildPlan } from '../build-plan.js'
+import { takeNotices } from '../config/notices.js'
 import { serializePlan } from '../emit/serialize.js'
 import { evaluate } from './evaluate.js'
 import type { Outcome, Problem } from './outcome.js'
@@ -110,8 +111,11 @@ export async function runChild(request: ChildRequest): Promise<string> {
     sub: false,
     file,
   }
+  takeNotices()
   try {
-    return `${JSON.stringify({ plan: serializePlan(buildPlan(unit, agent)) })}\n`
+    const plan = serializePlan(buildPlan(unit, agent))
+    const notices = takeNotices()
+    return `${JSON.stringify(notices.length === 0 ? { plan } : { plan, notices })}\n`
   } catch (error) {
     return problemAnswer(error)
   }
