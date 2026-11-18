@@ -121,7 +121,7 @@ func TestFR20FR22FR24StopAndEmergencyStopReachEveryWaitingParkedAndQueuedRun(t *
 			t.Errorf("%s reached %v (%v), want %d runs", outcome, runs.runs, err, want)
 		}
 		swept, again := parkedOver(t, outcome, statuses...)
-		if err := swept.Sweep(); err != nil || (outcome == seams.OutcomeAsToday && len(again.runs) != 0) {
+		if err := swept.Sweep(); err != nil || (outcome == seams.OutcomeAsToday && len(again.runs) != 1) {
 			t.Errorf("the sweep under %s reached %v (%v)", outcome, again.runs, err)
 		}
 	}
@@ -213,3 +213,29 @@ func TestFR20AStoppedRunsApprovalsAreClosedAndAHeldRunIsKnown(t *testing.T) {
 type closedStore struct{ *memory.Store }
 
 func (closedStore) PendingApprovals() ([]store.Approval, error) { return nil, errBroken }
+
+// AC-24: one process at a time starts the queued runs; one that finds the claim taken leaves them, and a store with no
+// queued run is not claimed.
+func TestAC24OneProcessAtATimeStartsTheQueuedRuns(t *testing.T) {
+	claims := 0
+	taken := func(string, string) (func(), bool) {
+		claims++
+		return nil, false
+	}
+	parked, runs := parkedOver(t, seams.OutcomeAsToday, store.RunQueued, store.RunQueued)
+	parked.Claim = taken
+	if err := parked.Sweep(); err != nil || len(runs.runs) != 0 || claims != 1 {
+		t.Errorf("with the claim taken the sweep reached %v (%v) after %d claims", runs.runs, err, claims)
+	}
+	idle, _ := parkedOver(t, seams.OutcomeAsToday, store.RunCompleted)
+	idle.Claim = taken
+	if err := idle.Sweep(); err != nil || claims != 1 {
+		t.Errorf("a store with no queued run was claimed: %d (%v)", claims, err)
+	}
+	released := false
+	free, reached := parkedOver(t, seams.OutcomeAsToday, store.RunQueued, store.RunQueued)
+	free.Claim = func(string, string) (func(), bool) { return func() { released = true }, true }
+	if err := free.Sweep(); err != nil || len(reached.runs) != 2 || reached.runs[0] != "run_a" || !released {
+		t.Errorf("with the claim free the sweep reached %v (%v), released %v", reached.runs, err, released)
+	}
+}
