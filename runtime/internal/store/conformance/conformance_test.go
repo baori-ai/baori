@@ -23,6 +23,7 @@ func opened(t *testing.T, path string) *embedded.Store {
 	return s
 }
 
+// AC-36.
 func TestAC36TheStoreSuiteRunsOnAStoreThatKeepsNothing(t *testing.T) {
 	Store(t, Harness{Fresh: func(*testing.T) store.Store { return memory.New() }})
 }
@@ -67,6 +68,7 @@ func (f onFile) fresh(t *testing.T) store.Store {
 	return f.handle(path)
 }
 
+// AC-36.
 func TestAC36TheStoreSuiteRunsOnAStoreThatKeepsItsFile(t *testing.T) {
 	f := onFile{t: t, paths: map[store.Store]string{}}
 	Store(t, Harness{
@@ -80,6 +82,7 @@ func TestAC36TheStoreSuiteRunsOnAStoreThatKeepsItsFile(t *testing.T) {
 	})
 }
 
+// AC-36.
 func TestAC36TheRetentionScanRunsOnADurableRecordsDriver(t *testing.T) {
 	held := map[wire.Driver]*embedded.Store{}
 	open := func(path string) wire.Driver {
@@ -96,6 +99,7 @@ func TestAC36TheRetentionScanRunsOnADurableRecordsDriver(t *testing.T) {
 		})
 }
 
+// AC-36.
 func TestAC36APostgresCheckIsSkippedWhenNoServerIsNamed(t *testing.T) {
 	t.Setenv(PostgresEnv, "")
 	skipped := t.Run("no server", func(t *testing.T) { PostgresURL(t) })

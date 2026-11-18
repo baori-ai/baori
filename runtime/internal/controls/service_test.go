@@ -108,6 +108,7 @@ func after(t *testing.T, s store.Controls, before []string) *controls.Service {
 	return made
 }
 
+// AC-20 AC-21.
 func TestAC20AC21OnlyTheAllowedMovesApplyAndEveryOtherIsRefusedAndRecorded(t *testing.T) {
 	for _, c := range []struct {
 		name    string
@@ -146,6 +147,7 @@ func TestAC20AC21OnlyTheAllowedMovesApplyAndEveryOtherIsRefusedAndRecorded(t *te
 	}
 }
 
+// AC-22.
 func TestAC22OfTwoOperatorsFromOneReadOnlyOneApplies(t *testing.T) {
 	s := memory.New()
 	made, _ := service(t, s)
@@ -181,6 +183,7 @@ func (brokenRead) Control() (store.ControlState, error) { return store.ControlSt
 
 func (brokenRead) RecordControl(store.ControlRecord) error { return errBroken }
 
+// AC-28.
 func TestAC28AControlTheStoreDidNotTakeIsNotInForceAndAffectsNoRun(t *testing.T) {
 	made, e := service(t, brokenWrite{memory.New()})
 	if err := apply(t, made, store.ControlStop); !errors.Is(err, controls.ErrNotInForce) {
@@ -207,6 +210,7 @@ func TestAC28AControlTheStoreDidNotTakeIsNotInForceAndAffectsNoRun(t *testing.T)
 	}
 }
 
+// AC-35.
 func TestAC35AReasonIsPlainTextOfAtMost500CharactersAndMayBeLeftOut(t *testing.T) {
 	long := "<b>bad</b>\x00\n\t" + strings.Repeat("é", 600)
 	cleaned := controls.Clean(long)
@@ -245,6 +249,7 @@ func TestFR36AReleaseWaitsForTheUndoAndACancelComesAtAnyTime(t *testing.T) {
 	}
 }
 
+// AC-28.
 func TestAC28ASettleThatFailsAndAServiceWithNoEngineAreTold(t *testing.T) {
 	made, e := service(t, memory.New())
 	e.fail = errBroken
@@ -283,6 +288,7 @@ type unrecorded struct{ *memory.Store }
 
 func (unrecorded) RecordControl(store.ControlRecord) error { return errBroken }
 
+// AC-18.
 func TestAC18ARefusedAttemptIsRecordedOrItsFailureIsTold(t *testing.T) {
 	s := memory.New()
 	made, _ := service(t, s)

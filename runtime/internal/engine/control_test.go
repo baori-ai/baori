@@ -59,6 +59,7 @@ func counted(b *bench, name string, calls *atomic.Int32, then func()) {
 	}))
 }
 
+// AC-1.
 func TestAC1ANewRunUnderPauseIsQueuedForLaterAndStartsOnceOnUnpause(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -81,6 +82,7 @@ func TestAC1ANewRunUnderPauseIsQueuedForLaterAndStartsOnceOnUnpause(t *testing.T
 	})
 }
 
+// AC-6 AC-11.
 func TestAC6AC11ANewRunUnderStopIsRefusedAndUnderEmergencyStopBeforeItsChecks(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -102,6 +104,7 @@ func TestAC6AC11ANewRunUnderStopIsRefusedAndUnderEmergencyStopBeforeItsChecks(t 
 	})
 }
 
+// AC-7.
 func TestAC7UnderStopAStepRunningFinishesOnceAndTheRunEndsStoppedAtItsNextCheckpoint(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -124,6 +127,7 @@ func TestAC7UnderStopAStepRunningFinishesOnceAndTheRunEndsStoppedAtItsNextCheckp
 	})
 }
 
+// AC-12 AC-30.
 func TestAC12AC30UnderEmergencyStopARunningRunIsHeldAndOnReleaseGoesOn(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -147,6 +151,7 @@ func TestAC12AC30UnderEmergencyStopARunningRunIsHeldAndOnReleaseGoesOn(t *testin
 	})
 }
 
+// AC-8 AC-13.
 func TestAC8AC13ARunParkedOnAnApprovalIsCancelledByStopAndHeldByEmergencyStop(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -177,6 +182,7 @@ func TestAC8AC13ARunParkedOnAnApprovalIsCancelledByStopAndHeldByEmergencyStop(t 
 	})
 }
 
+// AC-23.
 func TestAC23RunsQueuedForLaterFollowTheParkedRunsOfTheStrongerControl(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)

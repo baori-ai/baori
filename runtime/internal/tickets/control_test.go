@@ -20,6 +20,7 @@ type controlledHost struct {
 
 func (c *controlledHost) TicketVerdict() (seams.Verdict, error) { return c.verdict, c.err }
 
+// AC-10 AC-15 AC-33.
 func TestAC10AC15AC33ATicketIsRefusedUnderStopHeldUnderEmergencyStopAndAcceptedUnderPause(t *testing.T) {
 	path := tickets.Path + tickets.Token(keys().Ticket, ref())
 	for _, c := range []struct {

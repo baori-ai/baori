@@ -38,6 +38,7 @@ func controlledSite(t *testing.T) (*site, *controls.Service) {
 	return s, service
 }
 
+// AC-1 AC-6.
 func TestAC1AC6ANewRunIsQueuedUnderPauseAndRefusedWith503UnderStop(t *testing.T) {
 	s, _ := controlledSite(t)
 	s.expectStatus(http.MethodPost, "/api/controls/pause", `{"reason":"a deploy"}`, http.StatusOK)
@@ -61,6 +62,7 @@ func TestAC1AC6ANewRunIsQueuedUnderPauseAndRefusedWith503UnderStop(t *testing.T)
 	s.expectStatus(http.MethodPost, "/api/controls/pause", `{}`, http.StatusConflict)
 }
 
+// AC-4 AC-9 AC-34.
 func TestAC4AC9AC34AScheduleTimeIsSkippedUnderPauseAndStartsNothingUnderStop(t *testing.T) {
 	s, service := controlledSite(t)
 	route := entries.Route{Kind: entries.KindSchedule, Agent: agentName, Address: "every hour"}
@@ -89,6 +91,7 @@ func TestAC4AC9AC34AScheduleTimeIsSkippedUnderPauseAndStartsNothingUnderStop(t *
 	}
 }
 
+// AC-19.
 func TestAC19AControlPostedFromAnotherSiteIsRefusedAndRecorded(t *testing.T) {
 	s, service := controlledSite(t)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, s.url+controls.Path+"/stop",

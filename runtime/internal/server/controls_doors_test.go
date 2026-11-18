@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
+// AC-25.
 func TestAC25ARepeatKeyQueuesOneRunUnderPauseAndARefusedCallStartsFreshAfterUndoStop(t *testing.T) {
 	s, _ := controlledSite(t)
 	s.expectStatus(http.MethodPost, controls.Path+"/pause", `{}`, http.StatusOK)
@@ -31,6 +32,7 @@ func TestAC25ARepeatKeyQueuesOneRunUnderPauseAndARefusedCallStartsFreshAfterUndo
 	}
 }
 
+// AC-45.
 func TestAC45AScheduleTimeInTheSecondOfAControlHasExactlyOneOutcome(t *testing.T) {
 	route := entries.Route{Kind: entries.KindSchedule, Agent: agentName, Address: "every hour"}
 	for _, moves := range [][2]string{

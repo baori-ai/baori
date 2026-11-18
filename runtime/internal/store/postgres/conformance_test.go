@@ -75,6 +75,7 @@ type opened struct {
 	address string
 }
 
+// AC-1 AC-22.
 func TestAC1AC22StoreConformanceOnPostgres(t *testing.T) {
 	address := server(t)
 	reopen := func(t *testing.T, s store.Store) store.Store {
@@ -103,6 +104,7 @@ func TestAC1AC22StoreConformanceOnPostgres(t *testing.T) {
 	})
 }
 
+// AC-10 AC-19.
 func TestAC10AC19MemoryConformanceDriverChecksOnPostgres(t *testing.T) {
 	address := server(t)
 	held := map[*sqlstore.Memory]opened{}
@@ -165,6 +167,7 @@ func TestAC121ClaimsConformanceOnPostgres(t *testing.T) {
 	})
 }
 
+// AC-26.
 func TestAC26ControlsConformanceOnPostgres(t *testing.T) {
 	address := server(t)
 	controls.Run(t, controls.Harness{

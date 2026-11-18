@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 )
 
+// AC-1.
 func TestAC1StoreConformanceOnTheEmbeddedStore(t *testing.T) {
 	conformance.Store(t, conformance.Harness{
 		Fresh: func(t *testing.T) store.Store {
@@ -62,6 +63,7 @@ func TestAC121ClaimsConformanceOnTheEmbeddedStore(t *testing.T) {
 	}})
 }
 
+// AC-26.
 func TestAC26ControlsConformanceOnTheEmbeddedStore(t *testing.T) {
 	controls.Run(t, controls.Harness{
 		Fresh: func(t *testing.T) store.Store {

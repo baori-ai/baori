@@ -223,6 +223,7 @@ func (closedStore) PendingApprovals() ([]store.Approval, error) { return nil, er
 
 // AC-24: one process at a time starts the queued runs; one that finds the claim taken leaves them, and a store with no
 // queued run is not claimed.
+// Proves AC-24.
 func TestAC24OneProcessAtATimeStartsTheQueuedRuns(t *testing.T) {
 	claims := 0
 	taken := func(string, string) (func(), bool) {
