@@ -19,9 +19,10 @@ import (
 )
 
 const (
-	firstTool  = `{"id":"first","kind":"tool","tool":"first","access":"read"}`
-	secondTool = `{"id":"second","kind":"tool","tool":"second","access":"read"}`
-	askLead    = `{"id":"ask","kind":"approval","approvers":["lead"],"via":{"email":true}}`
+	operatorName = "ops"
+	firstTool    = `{"id":"first","kind":"tool","tool":"first","access":"read"}`
+	secondTool   = `{"id":"second","kind":"tool","tool":"second","access":"read"}`
+	askLead      = `{"id":"ask","kind":"approval","approvers":["lead"],"via":{"email":true}}`
 )
 
 // controlled wires an engine to the controls of its store, as guard serve does.
@@ -42,7 +43,8 @@ func controlled(b *bench) (*engine.Engine, *controls.Service) {
 
 func applied(b *bench, s *controls.Service, action string) {
 	b.t.Helper()
-	if _, err := s.Apply(controls.Request{Action: action, Who: "ops", Reason: "a bad deploy", Revision: -1}); err != nil {
+	req := controls.Request{Action: action, Who: operatorName, Reason: "a bad deploy", Revision: -1}
+	if _, err := s.Apply(req); err != nil {
 		b.t.Fatalf("applying %s: %v", action, err)
 	}
 }
@@ -165,7 +167,7 @@ func TestAC8AC13ARunParkedOnAnApprovalIsCancelledByStopAndHeldByEmergencyStop(t 
 		expect(t, "pending approvals of the held run", len(pending), 1)
 		applied(b, s, store.ControlUndoEmergencyStop)
 		applied(b, s, store.ControlStop)
-		if _, err := s.Apply(controls.Request{Action: store.ControlCancel, Who: "ops", Revision: -1}); err != nil {
+		if _, err := s.Apply(controls.Request{Action: store.ControlCancel, Who: operatorName, Revision: -1}); err != nil {
 			t.Fatal(err)
 		}
 		expect(t, "status after cancel", b.status(held), store.RunStopped)

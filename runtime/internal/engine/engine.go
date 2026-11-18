@@ -396,7 +396,7 @@ func (e *Engine) expireTickets(runID string, now time.Time) error {
 func (r *runner) controlled(verdict seams.Verdict) flow {
 	r.append(events.Custom(events.NameControlApplied, control.Event(verdict, r.e.options.Clock.Now())), r.rootTrace())
 	if verdict.Outcome == seams.OutcomeHold {
-		r.run.HeldFrom = store.RunRunning
+		r.run.HeldFrom, r.run.HeldAt = store.RunRunning, r.e.options.Clock.Now()
 		return flow{kind: flowPause, status: store.RunHeld}
 	}
 	r.run.Reason = control.Reason(verdict)
@@ -421,14 +421,32 @@ func (e *Engine) Act(runID string, verdict seams.Verdict) error {
 		r.endWithOutcome(flow{kind: flowStop, message: r.run.Reason}, nil)
 		err = control.Close(e.options.Store, runID, e.options.Clock.Now())
 	case control.StepHold:
-		r.run.HeldFrom = r.run.Status
+		r.run.HeldFrom, r.run.HeldAt = r.run.Status, e.options.Clock.Now()
 		r.setStatus(store.RunHeld)
 	case control.StepRelease, control.StepStart:
-		r.run.HeldFrom = ""
-		r.setStatus(control.Back(r.run.HeldFrom))
+		err = r.thaw()
+		back := control.Back(r.run.HeldFrom)
+		r.run.HeldFrom, r.run.HeldAt = "", time.Time{}
+		r.setStatus(back)
 	}
 	unlock()
 	return errors.Join(err, r.failed(), e.goOn(runID, step, r.run.Status))
+}
+
+// thaw moves a released run's deadlines on by how long it was held, and arms their wakes again.
+func (r *runner) thaw() error {
+	thawed, err := control.Thaw(r.e.options.Store, r.run, r.savedSteps(), control.HeldFor(r.run, r.e.options.Clock.Now()))
+	r.mu.Lock()
+	for _, res := range thawed.Steps {
+		r.saved[res.Path] = res
+	}
+	r.mu.Unlock()
+	r.run.Deadline = thawed.Deadline
+	for _, approval := range thawed.Approvals {
+		r.e.armApproval(approval)
+	}
+	r.e.arm(slog.String("runId", r.run.ID), slowtool.TicketWakes(r.run.ID, thawed.Steps)...)
+	return err
 }
 
 // goOn drives a run a control started or released, or gives a waiting one its kept answers.

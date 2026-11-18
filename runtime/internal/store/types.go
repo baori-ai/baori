@@ -81,6 +81,8 @@ type Run struct {
 	Raised map[string]*plan.Envelope `json:"raised,omitempty"`
 	// HeldFrom is the status a held run had before Emergency stop held it, and goes back to on release.
 	HeldFrom string `json:"heldFrom,omitempty"`
+	// HeldAt is when Emergency stop held the run, so its deadlines continue on release from the time they had left.
+	HeldAt time.Time `json:"heldAt,omitzero"`
 	// Deadline is the earliest deadline of the run's steps that wait on a slow tool's ticket, zero when none does.
 	Deadline time.Time `json:"deadline,omitzero"`
 }

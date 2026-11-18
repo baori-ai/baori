@@ -68,6 +68,9 @@ type Controls interface {
 	RecordControl(record ControlRecord) error
 	// ControlRecords lists the newest records, newest first, at most limit.
 	ControlRecords(limit int) ([]ControlRecord, error)
+	// ShiftApproval moves the deadline, reminders and escalation of a pending approval on by a duration, as a released
+	// run's deadlines continue from the time they had left.
+	ShiftApproval(id string, by time.Duration) (Approval, error)
 }
 
 // Stale tells whether next is not the move after the state in force.

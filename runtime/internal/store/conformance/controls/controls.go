@@ -33,6 +33,7 @@ func On(t suite.T, h Harness) {
 	t.Run("AC-26 a control set on one handle is read at once on another", func(t suite.T) { shared(t, h) })
 	t.Run("AC-27 AC-22 a write from a stale revision is refused and writes nothing", func(t suite.T) { stale(t, h) })
 	t.Run("AC-27 records are appended and listed newest first", func(t suite.T) { appended(t, h) })
+	t.Run("AC-30 a held run's approval times move on by the time held", func(t suite.T) { shifted(t, h) })
 	if h.StepDown != nil {
 		t.Run("AC-27 AC-43 the step down is refused while a control is in force", func(t suite.T) { down(t, h) })
 	}
@@ -124,5 +125,26 @@ func down(t suite.T, h Harness) {
 	}
 	if held, err := s.Control(); err != nil || held.Action != store.ControlPause {
 		t.Fatalf("the refused step down left %+v (%v)", held, err)
+	}
+}
+
+func shifted(t suite.T, h Harness) {
+	s := h.Fresh(t.Testing())
+	at := noon()
+	given := store.Approval{
+		ID: "appr_held", RunID: "run_held", Path: "ask", Approvers: []string{"lead"}, Count: 1,
+		Status: store.ApprovalPending, ExpiresAt: at, RemindAt: at.Add(-time.Hour),
+	}
+	if err := s.CreateApproval(given); err != nil {
+		t.Fatalf("creating an approval: %v", err)
+	}
+	moved, err := s.ShiftApproval(given.ID, 2*time.Hour)
+	if err != nil {
+		t.Fatalf("shifting an approval: %v", err)
+	}
+	read, _ := s.Approval(given.ID)
+	if !moved.ExpiresAt.Equal(at.Add(2*time.Hour)) || !read.RemindAt.Equal(at.Add(time.Hour)) ||
+		!read.EscalateAt.IsZero() {
+		t.Errorf("the shifted approval is %+v", read)
 	}
 }
