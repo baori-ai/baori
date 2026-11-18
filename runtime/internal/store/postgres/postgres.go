@@ -135,7 +135,7 @@ func openWith(
 	}
 	opened, err := sqlstore.New(ctx, db, connection, sqlstore.Dialect{
 		Steps: steps(), Numbered: true, HexScopes: true, AddsColumnIfMissing: true,
-		ForUpdate: " FOR UPDATE", Words: words(), Meaning: meaning(),
+		ForUpdate: " FOR UPDATE", LockWait: `SET LOCAL lock_timeout = '5s'`, Words: words(), Meaning: meaning(),
 	})
 	if err != nil {
 		_ = db.Close()
