@@ -76,7 +76,7 @@ void test(
   goProof(
     `${store}memory/TestAC121ClaimsConformanceOnTheMemoryStore`,
     `${store}embedded/TestAC121ClaimsConformanceOnTheEmbeddedStore`,
-    `${store}embedded/TestAC121AVersion8StoreWithRunsMigratesTo9IntactAndADownWithAnswersIsRefused`,
+    `${store}embedded/TestAC121AVersion8StoreWithRunsMigratesTo10IntactAndADownWithAnswersIsRefused`,
     `${store}sqlstore/claimtable/TestAC121ALeaseIsTakenOnceRenewedByItsHolderAndTakenOverOnceLapsed`,
     `${store}sqlstore/claimtable/TestAC121AFirstTicketAnswerIsKept`,
     `${store}conformance/claims/TestAC121ClaimsConformanceRunsOnOneHandle`,

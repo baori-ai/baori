@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7R1GQKC151BCCE1036H7XYX",
+  "category": "spec.change",
+  "title": "B7: how work starts again after Stop or Emergency stop",
+  "context": "After Stop or Emergency stop, how does work start again, what is that step called, and what happens to held runs, held answers and schedules? Why it matters: Without a ruled way back, the guard cannot be brought back into service the same way every time, and no screen may show a word the document has not ruled. Recommended: Unpause is the table's own word; 'Undo stop' and 'Undo emergency stop' avoid the unruled word lift. Released runs get their held answers delivered once (Answering.Redeliver). The state lives in the run database, so it survives a restart until undone.",
+  "options": [
+    {
+      "option_key": "undo-all",
+      "label": "One undo (Undo stop, Undo emergency stop) returns everything to normal: held runs carry on with their held answers, schedules come back on",
+      "one_line_preview": "One undo (Undo stop, Undo emergency stop) returns everything to normal: held runs carry on with their held answers, schedules come back on",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "undo-release-each",
+      "label": "Undo turns schedules back on; held runs wait for the operator to release or cancel each one",
+      "one_line_preview": "Undo turns schedules back on; held runs wait for the operator to release or cancel each one",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "undo-screen",
+      "label": "Undoing Emergency stop shows one screen where the operator releases or cancels the held runs, all at once or one by one; undoing Stop just turns new runs, tickets and schedules back on",
+      "one_line_preview": "Undoing Emergency stop shows one screen where the operator releases or cancels the held runs, all at once or one by one; undoing Stop just turns new runs, tickets and schedules back on",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "undo-screen",
+  "created_at": "2026-11-18T19:18:11.308Z",
+  "status": "resolved",
+  "change": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 128,
+    "none_reason": "No earlier title asks about pause, stop or emergency stop; B7 is the first guard-wide control, so no earlier answer's reason applies here."
+  },
+  "chosen": "undo-screen",
+  "rationale": "Haider: release screen",
+  "resolved_at": "2026-11-18T20:02:56.028Z",
+  "decision_id": "D-01M7R1GQKC151BCCE1036H7XYX",
+  "fingerprint": "sha256:b1d328fc33c53ef15165be506318b00fd55860b25ddad918ecae1ccf9affeef7",
+  "question": "B7: how work starts again after Stop or Emergency stop",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "ttl_until": "2026-12-18T19:18:11.308Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "undo-screen",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T20:02:56.028Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: release screen"
+  }
+}

@@ -23,6 +23,7 @@ func opened(t *testing.T, path string) *embedded.Store {
 	return s
 }
 
+// AC-36: the store suite runs on a store that keeps nothing.
 func TestAC36TheStoreSuiteRunsOnAStoreThatKeepsNothing(t *testing.T) {
 	Store(t, Harness{Fresh: func(*testing.T) store.Store { return memory.New() }})
 }
@@ -46,7 +47,7 @@ func (f onFile) handle(path string) store.Store {
 	}
 	db.SetMaxOpenConns(1)
 	s, err := sqlstore.New(context.Background(), db, "file", sqlstore.Dialect{
-		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}},
+		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}},
 	})
 	if err != nil {
 		f.t.Fatalf("opening the store: %v", err)
@@ -67,6 +68,7 @@ func (f onFile) fresh(t *testing.T) store.Store {
 	return f.handle(path)
 }
 
+// AC-36: the store suite runs on a store that keeps its file.
 func TestAC36TheStoreSuiteRunsOnAStoreThatKeepsItsFile(t *testing.T) {
 	f := onFile{t: t, paths: map[store.Store]string{}}
 	Store(t, Harness{
@@ -80,6 +82,7 @@ func TestAC36TheStoreSuiteRunsOnAStoreThatKeepsItsFile(t *testing.T) {
 	})
 }
 
+// AC-36: the retention scan runs on a durable records driver.
 func TestAC36TheRetentionScanRunsOnADurableRecordsDriver(t *testing.T) {
 	held := map[wire.Driver]*embedded.Store{}
 	open := func(path string) wire.Driver {
@@ -96,6 +99,7 @@ func TestAC36TheRetentionScanRunsOnADurableRecordsDriver(t *testing.T) {
 		})
 }
 
+// AC-36: a Postgres check is skipped when no server is named.
 func TestAC36APostgresCheckIsSkippedWhenNoServerIsNamed(t *testing.T) {
 	t.Setenv(PostgresEnv, "")
 	skipped := t.Run("no server", func(t *testing.T) { PostgresURL(t) })

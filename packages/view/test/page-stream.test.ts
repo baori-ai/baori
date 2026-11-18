@@ -87,7 +87,7 @@ void test('AC-28: a dropped stream stops the clock and the pulse, says so once, 
   try {
     await page.locator('[data-pulse]').waitFor({ state: 'attached' })
     guard.drop()
-    await page.locator('[data-notice]').waitFor()
+    await page.locator('[data-notice]:not([data-controls] *)').waitFor()
     assert.match(
       (await page.getByRole('main').textContent()) ?? '',
       /The stream of this run dropped/,

@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7R1GQ54XABX1DAYQ7GK0R6C",
+  "category": "spec.change",
+  "title": "B7: moving between Pause, Stop and Emergency stop",
+  "context": "Which moves between the three actions are allowed, and what happens to runs queued for later when Pause is followed by Stop or Emergency stop? Why it matters: It decides which buttons the console offers in each state, and the table does not say what happens to runs waiting from a pause. Recommended: Emergency stop must always be one press away, and queued runs then follow the parked runs column of the stronger action.",
+  "options": [
+    {
+      "option_key": "escalate",
+      "label": "Any stronger action may follow a weaker one; runs queued for later are cancelled with a reason under Stop and held under Emergency stop",
+      "one_line_preview": "Any stronger action may follow a weaker one; runs queued for later are cancelled with a reason under Stop and held under Emergency stop",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "escalate-keep",
+      "label": "Any stronger action may follow; runs queued for later stay queued until everything is undone",
+      "one_line_preview": "Any stronger action may follow; runs queued for later stay queued until everything is undone",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "one-at-a-time",
+      "label": "One action at a time; it must be undone before another is chosen",
+      "one_line_preview": "One action at a time; it must be undone before another is chosen",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "escalate",
+  "created_at": "2026-11-18T19:18:10.853Z",
+  "status": "resolved",
+  "change": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 128,
+    "none_reason": "No earlier title asks about pause, stop or emergency stop; B7 is the first guard-wide control, so no earlier answer's reason applies here."
+  },
+  "chosen": "escalate",
+  "rationale": "Haider: escalate",
+  "resolved_at": "2026-11-18T20:02:55.575Z",
+  "decision_id": "D-01M7R1GQ54XABX1DAYQ7GK0R6C",
+  "fingerprint": "sha256:2b7bc9b29b00c37bcf31fdf65561c4eb3c6907ac7f9aa61edc8e532754e11673",
+  "question": "B7: moving between Pause, Stop and Emergency stop",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "ttl_until": "2026-12-18T19:18:10.853Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "escalate",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T20:02:55.575Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: escalate"
+  }
+}

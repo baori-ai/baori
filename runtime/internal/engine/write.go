@@ -55,7 +55,7 @@ func (r *runner) operationFor(path string) string {
 	for _, approval := range r.approvalsOf(path) {
 		return approval.Binding.OperationID
 	}
-	return "op_" + r.e.options.IDs.Hex(idSize)
+	return "op_" + r.e.options.IDs.Hex(stepplan.IDSize)
 }
 
 // approvalsOf gives the approvals with an operation id for a write path. A skip's record has none: the id is minted at

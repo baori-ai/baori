@@ -103,6 +103,13 @@ func Final(status string) bool {
 		status == store.RunSkipped
 }
 
+// The sizes in bytes of the random ids the engine makes: run, approval and operation ids, trace ids and span ids.
+const (
+	IDSize    = 13
+	TraceSize = 16
+	SpanSize  = 8
+)
+
 // RandomIDs gives random ids from the system's random source.
 type RandomIDs struct{}
 

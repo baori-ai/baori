@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -65,10 +66,10 @@ func (e *Engine) ExpireDue() error {
 	}
 	now := e.options.Clock.Now()
 	found := []error{}
-	for _, approval := range pending {
-		found = append(found, e.nudge(approval.ID, now), e.expire(approval.ID, now))
+	for _, due := range control.Dues(e.options.Store, pending, now) {
+		found = append(found, e.nudge(due.ID, due.NudgeAt), e.expire(due.ID, now))
 	}
-	found = append(found, e.stopUnanswered(now), e.options.Memory.Sweep(context.Background(), now))
+	found = append(found, e.stopUnanswered(now), e.options.Memory.Sweep(context.Background(), now), e.Effects().Sweep())
 	return errors.Join(found...)
 }
 
@@ -154,7 +155,7 @@ func (e *Engine) retrySettle(ctx context.Context, h handed) {
 			return
 		}
 	}
-	unlock := e.lockRun(h.approval.RunID)
+	unlock := e.runs.Lock(h.approval.RunID)
 	err := e.writeHanded(h)
 	unlock()
 	e.logSettle(h, err)

@@ -97,6 +97,8 @@ modules:
         confidence: medium
         source_paths:
           - runtime/cmd/guard
+          - runtime/internal/controls
+          - runtime/internal/store/sqlstore/controltable
       - name: Connection sign-in
         slug: connection-sign-in
         auto_update_feature_name: false

@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7R1GNCBGXT9G9TQS3S71BN2",
+  "category": "spec.change",
+  "title": "B7: who may press and undo the controls, and who may read them",
+  "context": "Who may press Pause, Stop and Emergency stop, who may undo them, and what does everyone else see? Why it matters: These controls halt every agent's work; too many hands lets one person stop the business by mistake, too few means nobody can press Emergency stop in time. Recommended: security on by default; operator means a key holding keys.Operator, the dev key in fakes mode (so the free guard is fully usable, P6) or a mapped Console session, all checked locally so Emergency stop works with Egret unreachable. The existing cross-site check refuses a session's POST /api/controls from another site with 403.",
+  "options": [
+    {
+      "option_key": "operator",
+      "label": "Only the operator may press and undo all three and read who pressed them; others see only the current state",
+      "one_line_preview": "Only the operator may press and undo all three and read who pressed them; others see only the current state",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "pause-anyone",
+      "label": "Anyone signed in may pause; only the operator may stop, emergency stop or undo",
+      "one_line_preview": "Anyone signed in may pause; only the operator may stop, emergency stop or undo",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "all-anyone",
+      "label": "Anyone signed in may use all three; only the operator may undo Stop and Emergency stop",
+      "one_line_preview": "Anyone signed in may use all three; only the operator may undo Stop and Emergency stop",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "operator",
+  "created_at": "2026-11-18T19:18:09.035Z",
+  "status": "resolved",
+  "change": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 128,
+    "none_reason": "Closest is D-01M783QQB50TBBVT62EBTHRVJW (subject:show and erase limited to an admin key, audited) and the F1 console identity rulings; they are about other commands and approvers, not about who may halt the whole guard, so the owner rules this one."
+  },
+  "chosen": "operator",
+  "rationale": "Haider: operator only",
+  "resolved_at": "2026-11-18T19:54:48.436Z",
+  "decision_id": "D-01M7R1GNCBGXT9G9TQS3S71BN2",
+  "fingerprint": "sha256:e0926e5ca91f4f0d5cc512f17eda18d91eefd91654f0e96ff34c8d702d2aa160",
+  "question": "B7: who may press and undo the controls, and who may read them",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "ttl_until": "2026-12-18T19:18:09.035Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "operator",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T19:54:48.436Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: operator only"
+  }
+}

@@ -22,6 +22,7 @@ export const schemas: {
   readonly approvers: Record<string, unknown>
   readonly store: Record<string, unknown>
   readonly signIn: Record<string, unknown>
+  readonly controls: Record<string, unknown>
 } = {
   plan: planSchema,
   agent: load('agent.json'),
@@ -33,6 +34,7 @@ export const schemas: {
   approvers: load('approvers.json'),
   store: load('store.json'),
   signIn: load('signin.json'),
+  controls: load('controls.json'),
   ...toolSchemas,
   ...storeSchemas,
 } as const
@@ -48,6 +50,7 @@ export const schemaIds = {
   approvers: 'https://baori.ai/schema/approvers.json',
   store: 'https://baori.ai/schema/store.json',
   signIn: 'https://baori.ai/schema/signin.json',
+  controls: 'https://baori.ai/schema/controls.json',
   tools: 'https://baori.ai/schema/tools.json',
   pinned: 'https://baori.ai/schema/pinned.json',
   recorded: 'https://baori.ai/schema/recorded.json',

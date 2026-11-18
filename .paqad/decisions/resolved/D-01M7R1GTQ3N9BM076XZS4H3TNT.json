@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7R1GTQ3N9BM076XZS4H3TNT",
+  "category": "spec.change",
+  "title": "B7: what Off covers and whether deadlines keep counting",
+  "context": "Under Stop and Emergency stop schedules are off. Does off include knowledge sync times, and do deadlines keep counting while paused or held? Why it matters: A deadline that passes during a long hold could fail runs nobody chose to fail, and a sync that keeps running may write while everything is meant to be still. Recommended: Held, not cancelled must not quietly turn into failed. A wake (EventBridge included) arriving while off is acknowledged and recorded with no run row, so it is never retried or dead-lettered; repeating wakes stay armed.",
+  "options": [
+    {
+      "option_key": "all-off-held-frozen",
+      "label": "Off covers every timed start, agent schedules and knowledge sync; under Pause deadlines keep counting as today; under Emergency stop a held run's deadlines stop counting until it is released",
+      "one_line_preview": "Off covers every timed start, agent schedules and knowledge sync; under Pause deadlines keep counting as today; under Emergency stop a held run's deadlines stop counting until it is released",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "schedules-only",
+      "label": "Off covers agent schedules only, knowledge sync keeps running; deadlines as in the first",
+      "one_line_preview": "Off covers agent schedules only, knowledge sync keeps running; deadlines as in the first",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "all-off-count",
+      "label": "Off covers every timed start; deadlines keep counting under every control, and a held run past its deadline is handled as today once released",
+      "one_line_preview": "Off covers every timed start; deadlines keep counting under every control, and a held run past its deadline is handled as today once released",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "all-off-held-frozen",
+  "created_at": "2026-11-18T19:18:14.500Z",
+  "status": "resolved",
+  "change": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 128,
+    "none_reason": "No earlier title asks about pause, stop or emergency stop; B7 is the first guard-wide control, so no earlier answer's reason applies here."
+  },
+  "chosen": "all-off-held-frozen",
+  "rationale": "Haider: all off, held frozen",
+  "resolved_at": "2026-11-18T20:05:47.004Z",
+  "decision_id": "D-01M7R1GTQ3N9BM076XZS4H3TNT",
+  "fingerprint": "sha256:547b002e124c11362075398e181ea7e9a1678fadef45d3b78f36737be19a1104",
+  "question": "B7: what Off covers and whether deadlines keep counting",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "ttl_until": "2026-12-18T19:18:14.500Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "all-off-held-frozen",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T20:05:47.004Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: all off, held frozen"
+  }
+}

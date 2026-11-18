@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7R1GR1RS9BMEDNBDVS2D8GV",
+  "category": "spec.change",
+  "title": "B7: new runs while paused",
+  "context": "While paused, what is the caller told, how many new runs may wait and for how long, in what order do they start after unpause, and does running work finish to its end or stop at its next park? Why it matters: A long pause with a busy outside service could pile up many waiting runs that all start at once, and a run that parks during a pause needs a known place to wait. Recommended: Pause must lose nothing; queued runs are stored with their input in the run database and started once by one process on unpause; the repeat key of a queued run is kept so a redelivered webhook does not queue twice.",
+  "options": [
+    {
+      "option_key": "no-limit",
+      "label": "The caller gets the run id and 'queued for later'; no limit; all start once in arrival order after unpause; running work finishes to its end, and a run that parks keeps waiting, carrying on after unpause",
+      "one_line_preview": "The caller gets the run id and 'queued for later'; no limit; all start once in arrival order after unpause; running work finishes to its end, and a run that parks keeps waiting, carrying on after unpause",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "count-limit",
+      "label": "As the first, but past a set number of waiting runs new runs are refused",
+      "one_line_preview": "As the first, but past a set number of waiting runs new runs are refused",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "age-limit",
+      "label": "As the first, but a waiting run older than a set time is cancelled with a reason",
+      "one_line_preview": "As the first, but a waiting run older than a set time is cancelled with a reason",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "no-limit",
+  "created_at": "2026-11-18T19:18:11.768Z",
+  "status": "resolved",
+  "change": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 128,
+    "none_reason": "No earlier title asks about pause, stop or emergency stop; B7 is the first guard-wide control, so no earlier answer's reason applies here."
+  },
+  "chosen": "no-limit",
+  "rationale": "Haider: no limit",
+  "resolved_at": "2026-11-18T20:02:56.480Z",
+  "decision_id": "D-01M7R1GR1RS9BMEDNBDVS2D8GV",
+  "fingerprint": "sha256:e9174946ed818de91f7137b3a73de2d968cc7bdb174cc5b988a4a7f6ccf6392a",
+  "question": "B7: new runs while paused",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "ttl_until": "2026-12-18T19:18:11.768Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "no-limit",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T20:02:56.480Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: no limit"
+  }
+}

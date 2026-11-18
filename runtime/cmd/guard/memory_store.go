@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/store"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -30,6 +31,7 @@ type engineParts struct {
 	spend     store.Spend
 	memory    *memorystep.Store
 	knowledge *knowledgestep.Store
+	controls  *controls.Service
 }
 
 func enginePartsOf(s serving, table *connections.Table) (engineParts, error) {
@@ -45,7 +47,9 @@ func enginePartsOf(s serving, table *connections.Table) (engineParts, error) {
 	if known != nil && s.options.mode == engine.ModeLive {
 		known.Meaning, known.Shaping = meaningOf(models), shapingOf(models)
 	}
-	return engineParts{live: models, spend: spend, memory: remembered, knowledge: known}, err
+	held, made := controls.New(storeOf(s), s.clock)
+	return engineParts{live: models, spend: spend, memory: remembered, knowledge: known, controls: held},
+		errors.Join(err, made)
 }
 
 // meaningOf gives live searches the pinned embedding models and the model connections that embed, so only the guard

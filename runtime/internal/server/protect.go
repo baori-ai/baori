@@ -11,6 +11,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
+	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -21,13 +22,19 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 )
 
+// crossOrigin is the sentence a cross-origin browser request is refused with.
+const crossOrigin = "a request from another origin is refused"
+
 // protect refuses what a web page could send to a guard on this machine, because an approver's name is only as good as
 // the guard being local: a Host that is not loopback (DNS rebinding), a cross-origin browser request, and a POST that
 // is not JSON (a form or text body needs no preflight).
 func (s *Server) protect(next http.Handler) http.Handler {
 	origins := http.NewCrossOriginProtection()
-	origins.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		writeSentence(w, http.StatusForbidden, "a request from another origin is refused")
+	origins.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.options.Controls != nil {
+			s.options.Controls.RefuseCrossSite(r, crossOrigin)
+		}
+		writeSentence(w, http.StatusForbidden, crossOrigin)
 	}))
 	checked := origins.Handler(requireJSON(next))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -58,11 +65,21 @@ func (s *Server) mounts(mux *http.ServeMux) {
 	if s.tickets != nil {
 		mux.Handle("POST "+tickets.Path, s.throttled(s.tickets))
 	}
+	if s.options.Controls != nil {
+		mux.Handle(controls.Path, s.options.Controls.Handler(controller))
+		mux.Handle(controls.Path+"/", s.options.Controls.Handler(controller))
+	}
 	if s.options.Door.Callers != nil {
 		mux.HandleFunc("GET "+callers.MetadataPath, func(w http.ResponseWriter, _ *http.Request) {
 			writeJSON(w, http.StatusOK, s.options.Door.Callers.Metadata())
 		})
 	}
+}
+
+// controller names the caller of the controls API as the door verified it.
+func controller(r *http.Request) controls.Caller {
+	who := callerOf(r)
+	return controls.Caller{Who: who.who(), Operator: who.full()}
 }
 
 // ticketRoute is the bucket shape of the ticket answers: the front door's public limit per caller address.

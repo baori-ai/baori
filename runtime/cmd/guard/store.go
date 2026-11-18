@@ -225,7 +225,7 @@ func startSlowTools(s serving, e *engine.Engine, api *server.Server) error {
 		leases = &runlock.Leases{Store: s.kept.Store, Holder: "guard_" + freshSecret()[:16], Clock: s.clock}
 	}
 	e.UseSlowTools(ticketMinter{key: key, base: consoleOf(s.options)}, leases)
-	api.MountTickets(tickets.Handler(e, key, s.clock.Now, s.logger))
+	api.MountTickets(tickets.Handler(controlledHost{e, e.Effects()}, key, s.clock.Now, s.logger))
 	if err := e.ResumeLapsed(); err != nil {
 		return fmt.Errorf("guard serve: resuming the runs found running: %w", err)
 	}
@@ -316,4 +316,19 @@ func fillRuns(ctx context.Context, logger *slog.Logger, held store.Store) {
 			more = fill()
 		}
 	}()
+}
+
+// controlledHost is the engine as the tickets door sees it: it takes answers and says what the control in force does
+// to them.
+type controlledHost struct {
+	tickets.Host
+	tickets.Controlled
+}
+
+// storeOf gives the store serve opened, or one in memory when none was, as tests that wire the guard do.
+func storeOf(s serving) store.Store {
+	if s.kept == nil {
+		return memory.New()
+	}
+	return s.kept.Store
 }

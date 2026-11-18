@@ -1,0 +1,159 @@
+{
+  "state": {
+    "action": "none",
+    "revision": 6
+  },
+  "table": {
+    "columns": [
+      {
+        "id": "newRuns",
+        "name": "New runs"
+      },
+      {
+        "id": "runningWork",
+        "name": "Running work"
+      },
+      {
+        "id": "parkedRuns",
+        "name": "Parked runs"
+      },
+      {
+        "id": "schedules",
+        "name": "Schedules"
+      },
+      {
+        "id": "ticketsThatArrive",
+        "name": "Tickets that arrive"
+      }
+    ],
+    "rows": [
+      {
+        "action": "pause",
+        "name": "Pause",
+        "undo": "unpause",
+        "undoName": "Unpause",
+        "cells": {
+          "newRuns": "Queued for later",
+          "runningWork": "Finishes",
+          "parkedRuns": "Keep waiting",
+          "schedules": "Skipped, shown as skipped",
+          "ticketsThatArrive": "Accepted; resumes after unpause"
+        }
+      },
+      {
+        "action": "stop",
+        "name": "Stop",
+        "undo": "undoStop",
+        "undoName": "Undo stop",
+        "cells": {
+          "newRuns": "Refused",
+          "runningWork": "Stops at the next checkpoint",
+          "parkedRuns": "Cancelled, with a reason",
+          "schedules": "Off",
+          "ticketsThatArrive": "Refused"
+        }
+      },
+      {
+        "action": "emergencyStop",
+        "name": "Emergency stop",
+        "undo": "undoEmergencyStop",
+        "undoName": "Undo emergency stop",
+        "cells": {
+          "newRuns": "Refused at once",
+          "runningWork": "Stops at the next checkpoint",
+          "parkedRuns": "Held, not cancelled",
+          "schedules": "Off",
+          "ticketsThatArrive": "Held"
+        }
+      }
+    ]
+  },
+  "records": [
+    {
+      "seq": 9,
+      "action": "cancel",
+      "outcome": "applied",
+      "who": "ops@acme.example",
+      "at": "2026-11-18T12:08:00Z",
+      "before": "none",
+      "runs": 1
+    },
+    {
+      "seq": 8,
+      "action": "release",
+      "outcome": "applied",
+      "who": "ops@acme.example",
+      "at": "2026-11-18T12:07:00Z",
+      "before": "none",
+      "runs": 1
+    },
+    {
+      "seq": 7,
+      "action": "undoEmergencyStop",
+      "outcome": "applied",
+      "who": "ops@acme.example",
+      "at": "2026-11-18T12:06:00Z",
+      "before": "emergencyStop"
+    },
+    {
+      "seq": 6,
+      "action": "pause",
+      "outcome": "refused",
+      "who": "ops@acme.example",
+      "at": "2026-11-18T12:05:00Z",
+      "before": "emergencyStop",
+      "why": "Emergency stop is in force, applied by ops@acme.example at 2026-11-18T12:04:00Z, so Pause cannot be applied."
+    },
+    {
+      "seq": 5,
+      "action": "emergencyStop",
+      "outcome": "applied",
+      "who": "ops@acme.example",
+      "at": "2026-11-18T12:04:00Z",
+      "before": "none",
+      "reason": "Wrong prices sent"
+    },
+    {
+      "seq": 4,
+      "action": "undoStop",
+      "outcome": "applied",
+      "who": "ops@acme.example",
+      "at": "2026-11-18T12:03:00Z",
+      "before": "stop"
+    },
+    {
+      "seq": 3,
+      "action": "stop",
+      "outcome": "applied",
+      "who": "ops@acme.example",
+      "at": "2026-11-18T12:02:00Z",
+      "before": "none",
+      "reason": "Refund tool misbehaving"
+    },
+    {
+      "seq": 2,
+      "action": "unpause",
+      "outcome": "applied",
+      "who": "ops@acme.example",
+      "at": "2026-11-18T12:01:00Z",
+      "before": "pause"
+    },
+    {
+      "seq": 1,
+      "action": "pause",
+      "outcome": "applied",
+      "who": "ops@acme.example",
+      "at": "2026-11-18T12:00:00Z",
+      "before": "none"
+    }
+  ],
+  "queued": 0,
+  "heldRuns": [
+    {
+      "id": "run_held1",
+      "agent": "refund",
+      "status": "held",
+      "created": "2026-11-18T11:58:00Z"
+    }
+  ]
+}

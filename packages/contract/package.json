@@ -20,7 +20,11 @@
       "import": "./dist/explain.js"
     },
     "./schema/*": "./schema/*",
-    "./examples/*": "./examples/*"
+    "./examples/*": "./examples/*",
+    "./controls": {
+      "types": "./dist/controls/table.d.ts",
+      "import": "./dist/controls/table.js"
+    }
   },
   "files": [
     "dist",
