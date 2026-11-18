@@ -30,7 +30,7 @@ export const signInAsked = (error: unknown): string | undefined =>
 export const isRefusal = (error: unknown): boolean =>
   error instanceof GuardRefusal && error.status < 500
 
-type Transport = (url: string, init?: RequestInit) => Promise<Response>
+export type Transport = (url: string, init?: RequestInit) => Promise<Response>
 
 interface AgentsAnswer {
   readonly agents: readonly AgentRow[]
@@ -105,7 +105,8 @@ const refusalOf = async (response: Response): Promise<Refused> => {
   return typeof body.signIn === 'string' ? { sentence, signIn: body.signIn } : { sentence }
 }
 
-function caller(transport: Transport, hold: KeyHold) {
+/** Calls the guard with the held key, and turns a refusal into a GuardRefusal with its sentence. */
+export function caller(transport: Transport, hold: KeyHold) {
   return async <T>(url: string, init: RequestInit = {}): Promise<T> => {
     const headers = {
       ...(init.headers as Record<string, string> | undefined),
