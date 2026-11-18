@@ -25,7 +25,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
-	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker"
 )
@@ -204,13 +203,6 @@ func reloaded(plans *server.Plans) error {
 		return fmt.Errorf("guard serve: %w", err)
 	}
 	return nil
-}
-
-func storeOf(s serving) store.Store {
-	if s.kept == nil {
-		return memory.New()
-	}
-	return s.kept.Store
 }
 
 func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {

@@ -324,3 +324,11 @@ type controlledHost struct {
 	tickets.Host
 	tickets.Controlled
 }
+
+// storeOf gives the store serve opened, or one in memory when none was, as tests that wire the guard do.
+func storeOf(s serving) store.Store {
+	if s.kept == nil {
+		return memory.New()
+	}
+	return s.kept.Store
+}
