@@ -7,9 +7,11 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -134,4 +136,50 @@ func errorsOf(found ...error) error {
 		}
 	}
 	return nil
+}
+
+const remindedNoDeadline = `{"id":"approval","kind":"approval","approvers":["` + leadSlot + `"],"via":{"email":true},` +
+	`"remindAfter":"4h","escalateAfter":"1d","escalateTo":["support-manager"]}`
+
+// AC-8: Stop closes an approval with no deadline, so it leaves the pending list and no reminder or escalation of it
+// is told after.
+func TestAC8StopClosesAnApprovalWithNoDeadlineAndItsRemindersStop(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		e, s := controlled(b)
+		runID, err := e.Start(engine.StartRequest{Plan: planOf(b.t, remindedNoDeadline)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.Wait()
+		expect(t, "status before", b.status(runID), store.RunWaiting)
+		applied(b, s, store.ControlStop)
+		expect(t, "status after stop", b.status(runID), store.RunStopped)
+		pending, err := b.store.PendingApprovals()
+		if err != nil || len(pending) != 0 {
+			t.Fatalf("pending approvals after stop: %v (%v)", pending, err)
+		}
+		pass(2 * oneDay)
+		if err := e.ExpireDue(); err != nil {
+			t.Fatal(err)
+		}
+		e.Wait()
+		expectNudges(b, runID, 0, 0)
+	})
+}
+
+// AC-8: the sweep tells no reminder of an approval whose run ended while it stayed pending, and still acts on the
+// approvals of a run it cannot read.
+func TestAC8TheSweepTellsNoReminderOfAnEndedRun(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		ended := store.Run{ID: "run_ended", Status: store.RunStopped}
+		if err := b.store.CreateRun(ended); err != nil {
+			t.Fatal(err)
+		}
+		pending := []store.Approval{{ID: "ap_ended", RunID: ended.ID}, {ID: "ap_unknown", RunID: "run_unknown"}}
+		now := time.Now()
+		dues := control.Dues(b.store, pending, now)
+		if len(dues) != 2 || !dues[0].NudgeAt.IsZero() || !dues[1].NudgeAt.Equal(now) {
+			t.Errorf("the dues are %+v", dues)
+		}
+	})
 }

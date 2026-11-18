@@ -71,6 +71,9 @@ type Controls interface {
 	// ShiftApproval moves the deadline, reminders and escalation of a pending approval on by a duration, as a released
 	// run's deadlines continue from the time they had left.
 	ShiftApproval(id string, by time.Duration) (Approval, error)
+	// CloseApproval moves a pending approval to expired whatever its deadline, as when Stop ends its run, so it leaves
+	// the pending list and no reminder or escalation acts on it. It tells whether this call closed it.
+	CloseApproval(id string) (Approval, bool, error)
 }
 
 // Stale tells whether next is not the move after the state in force.

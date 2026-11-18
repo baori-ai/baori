@@ -190,23 +190,30 @@ func TestFR20AStoppedRunsApprovalsAreClosedAndAHeldRunIsKnown(t *testing.T) {
 	for _, id := range []string{"ap_1", secondApproval} {
 		err := s.CreateApproval(store.Approval{
 			ID: id, RunID: map[string]string{"ap_1": "run_1", secondApproval: "run_2"}[id], Status: store.ApprovalPending,
-			ExpiresAt: noon().Add(time.Hour),
+			ExpiresAt: map[string]time.Time{secondApproval: noon().Add(time.Hour)}[id], RemindAt: noon(),
 		})
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := control.Close(s, "run_1", noon()); err != nil {
+	expectHeldApart(t, s)
+	if err := control.Close(s, "run_1"); err != nil {
 		t.Fatal(err)
 	}
 	if pending, _ := s.PendingApprovals(); len(pending) != 1 || pending[0].ID != secondApproval {
-		t.Errorf("the pending approvals are %+v", pending)
+		t.Errorf("an approval with no deadline stayed pending: %+v", pending)
 	}
-	if !control.Held(s, "run_1") || control.Held(s, "run_9") {
-		t.Error("the held run is not told apart")
-	}
-	if err := control.Close(closedStore{s}, "run_1", noon()); !errors.Is(err, errBroken) {
+	if err := control.Close(closedStore{s}, "run_1"); !errors.Is(err, errBroken) {
 		t.Errorf("a broken list gave %v", err)
+	}
+}
+
+func expectHeldApart(t *testing.T, s *memory.Store) {
+	t.Helper()
+	pending, _ := s.PendingApprovals()
+	dues := control.Dues(s, pending, noon())
+	if len(dues) != 1 || dues[0].ID != secondApproval || !dues[0].NudgeAt.Equal(noon()) {
+		t.Errorf("the held run is not told apart: %+v", dues)
 	}
 }
 
