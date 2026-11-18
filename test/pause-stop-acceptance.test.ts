@@ -234,8 +234,9 @@ async function statusOf(guard: Guard, runId: string): Promise<string> {
 }
 
 async function settled(guard: Guard, runId: string, want: string): Promise<void> {
-  for (let tries = 0; tries < 200 && (await statusOf(guard, runId)) !== want; tries++) {
-    await new Promise((resolve) => setTimeout(resolve, 50))
+  const deadline = performance.now() + 10_000
+  while ((await statusOf(guard, runId)) !== want && performance.now() < deadline) {
+    // Each read is a round trip to the guard, which paces the wait without a timer.
   }
   assert.equal(await statusOf(guard, runId), want, `run ${runId}`)
 }
