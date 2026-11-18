@@ -249,8 +249,9 @@ func (e *Engine) checkStep(path string, s *plan.Step) error {
 		return fmt.Errorf("%w: step %s is a %s step, which is not supported by this guard yet", ErrRefused, path, s.Kind)
 	}
 	if e.options.Mode == ModeLive {
-		if err := e.checkLiveStep(path, s); err != nil {
-			return err
+		live := check.Live{Models: e.options.Models != nil, Memory: e.options.Memory, Tools: e.options.Tools}
+		if err := check.LiveStep(path, s, live); err != nil {
+			return fmt.Errorf("%w: %w", ErrRefused, err)
 		}
 	}
 	if s.Kind == plan.KindApproval && s.Count > len(s.Approvers) {
@@ -310,26 +311,6 @@ func (e *Engine) newRun(req StartRequest, data []byte) store.Run {
 		Created: e.options.Clock.Now(), Worker: e.options.Workers.Current(),
 		Actor: req.Actor.OrNone(), Entry: req.Entry,
 	}
-}
-
-// Workers lists every worker with its live runs. Running, waiting and parked runs all hold their worker.
-func (e *Engine) Workers() ([]WorkerStatus, error) {
-	runs, err := e.options.Store.Runs("")
-	if err != nil {
-		return nil, fmt.Errorf("listing the runs: %w", err)
-	}
-	live := map[int]int{}
-	for _, run := range runs {
-		if !stepplan.Final(run.Status) {
-			live[run.Worker]++
-		}
-	}
-	return e.options.Workers.Statuses(live), nil
-}
-
-// AddWorker makes a new worker current for every run started from now on.
-func (e *Engine) AddWorker(address string, worker Worker) int {
-	return e.options.Workers.Add(address, worker)
 }
 
 func (e *Engine) resume(runID string) {
