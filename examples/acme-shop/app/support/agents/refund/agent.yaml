@@ -72,6 +72,7 @@ approvals:
     slack: '#refund-approvals' # an answerable card in the slack connection's channel
     canChange: [amount]
     remindAfter: 4h
+    remindAgainAfter: 12h
     escalateAfter: 1d
     escalateTo: [support-manager]
   fourEyes:
