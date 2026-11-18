@@ -5,6 +5,7 @@ import { uniqueField } from '../../errors/wiring.js'
 import { kebabCase } from '../../names.js'
 import { connectorToolName } from '../../steps/connector-tool.js'
 import type { Tool } from '../../steps/Tool.js'
+import { deadlinesOf } from '../config/deadlines.js'
 import { convertSchema } from '../convert-schema.js'
 import { compact, type Fields } from '../scope.js'
 import type { Line } from '../unit.js'
@@ -59,17 +60,15 @@ function uniqueOf(line: Line, names: readonly string[], wiring: Wiring): string[
   })
 }
 
-/** The ticket deadline of a slow tool when its line says none. */
-const slowDeadline = '1h'
-
-/** A slow tool's mark and ticket deadline; a within on a quick tool's line is refused. */
-function slowOf(line: Line, tool: Tool, inherited: Wiring | undefined): Fields {
+/** A slow tool's mark and ticket deadline, deadlines.slowTool when its line says none; a within on a quick tool's line is refused. */
+function slowOf(request: Request, tool: Tool, inherited: Wiring | undefined): Fields {
+  const { line, unit } = request
   const within = inherited === undefined ? line.node.within : undefined
   if (!tool.slow) {
     if (within !== undefined) throw withinNotSlow(line.where)
     return {}
   }
-  return { slow: true, deadline: within?.code ?? slowDeadline }
+  return { slow: true, deadline: within?.code ?? deadlinesOf(unit.project.config).slowTool }
 }
 
 /** Resolves a tool line; a fallback passes the wiring of the line it stands in for. */
@@ -100,7 +99,7 @@ export function resolveTool(request: Request, tool: Tool, inherited?: Wiring): R
     idempotency: declaration.idempotency,
     reconcile: declaration.reconcile ?? (tool.reconcile === undefined ? undefined : true),
     approval: declaration.approval,
-    ...slowOf(line, tool, inherited),
+    ...slowOf(request, tool, inherited),
   })
   return { step, keys: [[line.where.key, output]], wiring }
 }

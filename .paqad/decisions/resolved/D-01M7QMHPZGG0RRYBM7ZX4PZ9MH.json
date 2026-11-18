@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7QMHPZGG0RRYBM7ZX4PZ9MH",
+  "category": "architecture-path",
+  "title": "B4: how a slow step declares what a passed deadline does",
+  "context": "remaining-build B4 says the run retries, asks a person or fails clearly as the step declares, but names no developer shape. Flow lines already have .tries(n), .orHandOver(team), .orStop(reason).",
+  "options": [
+    {
+      "option_key": "reuse",
+      "label": "A passed deadline fails the step with ticket_expired; the line's existing .tries/.orHandOver/.orStop/.orUse decide",
+      "one_line_preview": "A passed deadline fails the step with ticket_expired; the line's existing .tries/.orHandOver/.orStop/.orUse decide",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "verbs",
+      "label": "New verbs on the line, e.g. .onDeadline('retry'|'ask'|'fail')",
+      "one_line_preview": "New verbs on the line, e.g. .onDeadline('retry'|'ask'|'fail')",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "reuse",
+  "created_at": "2026-11-18T15:31:31.952Z",
+  "status": "resolved",
+  "change": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 125,
+    "none_reason": "No earlier question rules the deadline outcome shape or the B4 scope; O1 and B9a are related but answer other questions."
+  },
+  "chosen": "reuse",
+  "rationale": "Haider: reuse the line's existing failure verbs",
+  "resolved_at": "2026-11-18T15:32:40.492Z",
+  "decision_id": "D-01M7QMHPZGG0RRYBM7ZX4PZ9MH",
+  "fingerprint": "sha256:108322d2af0085e321622b99abe6e61347a39d5a5a8912c6f9f8e6e7b9f1a10f",
+  "question": "B4: how a slow step declares what a passed deadline does",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "ttl_until": "2027-02-16T15:31:31.952Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "reuse",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T15:32:40.492Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: reuse the line's existing failure verbs"
+  }
+}
