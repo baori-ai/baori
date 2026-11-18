@@ -82,6 +82,7 @@ Version 9 adds two tables on the embedded file and on Postgres: `leases`, which 
 Version 10 adds two tables on the embedded file and on Postgres: `control_state`, one row with the control in force (none, Pause, Stop or Emergency stop), who applied it, when, the reason and a revision, and `control_records`, the append-only record of every control, undo, release, cancel and refused attempt. A move writes the state and its record in one transaction, only from the revision the caller read, so of two operators exactly one applies and the other is refused. Runs gain the statuses `queued` and `held`, kept in the existing `runs` table.
 
 - Every guard process reads the state from the store when it decides, so a control applied by one is obeyed by all at once; there is no cache and no wait.
+- A lease of the scope `queue` lets one guard at a time start the runs queued for later. The one second sweep and every guard start take it and start the queued runs once no Pause is in force, so a queued run starts even when the guard that queued it has stopped.
 - Version 10 steps down only while no control is in force and no run is held or queued: `StepDown` refuses with a sentence otherwise, and with none it drops only the two control tables.
 
 ## Memory
