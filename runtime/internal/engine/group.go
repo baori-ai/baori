@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
@@ -41,7 +42,7 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 			child := at{step: s, path: plan.Join(a.path, s.ID), key: s.ID, frame: f}
 			outcomes[i] = r.untilSiblingsEnd(childContext, child, r.runStep(childContext, child), work)
 			if outcomes[i].kind == flowFail || outcomes[i].kind == flowStop {
-				f.fence.raise(s.ID)
+				f.fence.Raise(s.ID)
 				cancel()
 			}
 		})
@@ -126,46 +127,17 @@ func (r *runner) leftAGate(s *plan.Step, path string) bool {
 	return s.OrUse != nil && ran && hasFailed(res.Status) && r.leftAGate(s.OrUse, plan.Join(path, s.OrUse.ID))
 }
 
-// fence says a parallel group has ended for its writes: a sibling failed or stopped. It reaches every step under the
-// group, and the fences of the groups around it reach them too.
-type fence struct {
-	outer   *fence
-	mu      sync.Mutex
-	sibling string
-}
-
-func (f *fence) raise(sibling string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.sibling == "" {
-		f.sibling = sibling
-	}
-}
-
-// raisedBy names the sibling that ended a group around this step, or nothing.
-func (f *fence) raisedBy() string {
-	for at := f; at != nil; at = at.outer {
-		at.mu.Lock()
-		sibling := at.sibling
-		at.mu.Unlock()
-		if sibling != "" {
-			return sibling
-		}
-	}
-	return ""
-}
-
 // parallelFrame is where a group's children run. It reads their saved results, so a group entered again on a resume
 // knows at once that one ended it.
 func (r *runner) parallelFrame(a at) frame {
-	f := &fence{outer: a.frame.fence}
+	f := fence.New(a.frame.fence)
 	steps := a.step.Steps
 	for i := range steps {
 		s := &steps[i]
 		res, ran := r.result(plan.Join(a.path, s.ID))
 		carried := s.Optional || s.OrUse != nil || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue)
 		if ran && (res.Status == events.StatusStopped || (hasFailed(res.Status) && !carried)) {
-			f.raise(s.ID)
+			f.Raise(s.ID)
 		}
 	}
 	return frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: f}

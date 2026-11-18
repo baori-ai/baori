@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
@@ -21,7 +22,7 @@ type frame struct {
 	scope  *scope.Scope
 	prefix string
 	parent string
-	fence  *fence
+	fence  *fence.Fence
 }
 
 // at is one step being run.

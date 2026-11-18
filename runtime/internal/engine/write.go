@@ -93,7 +93,7 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 	if err := w.checkApprovals(); err != nil {
 		return w.refuse(events.NameApprovalRefused, err.Error(), attempt), true
 	}
-	if sibling := w.a.frame.fence.raisedBy(); sibling != "" && !w.unknown {
+	if sibling := w.a.frame.fence.RaisedBy(); sibling != "" && !w.unknown {
 		sentence := fmt.Errorf("step %s did not start, its sibling %s had ended the group", w.a.path, sibling)
 		res := failureOf(sentence, attempt)
 		res.CutOff = true
