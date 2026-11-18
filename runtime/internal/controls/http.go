@@ -62,6 +62,20 @@ func (s *Service) Handler(callerOf func(*http.Request) Caller) http.Handler {
 	})
 }
 
+// CrossSite is who a record names for a control posted from another site, which the guard refused before it knew the
+// caller.
+const CrossSite = "a request from another site"
+
+// RefuseCrossSite records a control the cross-origin protection refused, so the attempt is in the record of controls.
+// A request that is not a known control records nothing.
+func (s *Service) RefuseCrossSite(r *http.Request, why string) {
+	action := strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, Path+"/"), "held/")
+	if r.Method != http.MethodPost || !strings.HasPrefix(r.URL.Path, Path+"/") || !s.known(action) {
+		return
+	}
+	_ = s.Refuse(Request{Action: action, Who: CrossSite, Revision: -1}, why)
+}
+
 func (s *Service) known(action string) bool {
 	if action == store.ControlRelease || action == store.ControlCancel {
 		return true

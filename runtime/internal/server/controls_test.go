@@ -61,7 +61,7 @@ func TestAC1AC6ANewRunIsQueuedUnderPauseAndRefusedWith503UnderStop(t *testing.T)
 
 func TestAC4AC9AC34AScheduleTimeIsSkippedUnderPauseAndStartsNothingUnderStop(t *testing.T) {
 	s, service := controlledSite(t)
-	route := entries.Route{Kind: entries.KindSchedule, Agent: "refund", Address: "every hour"}
+	route := entries.Route{Kind: entries.KindSchedule, Agent: agentName, Address: "every hour"}
 	apply := func(action string) {
 		if _, err := service.Apply(controls.Request{Action: action, Who: "ops", Revision: -1}); err != nil {
 			t.Fatal(err)
@@ -84,5 +84,30 @@ func TestAC4AC9AC34AScheduleTimeIsSkippedUnderPauseAndStartsNothingUnderStop(t *
 	}
 	if runs, _ := s.store.Runs(""); len(runs) != 1 {
 		t.Errorf("under stop a schedule time left %d runs", len(runs))
+	}
+}
+
+func TestAC19AControlPostedFromAnotherSiteIsRefusedAndRecorded(t *testing.T) {
+	s, service := controlledSite(t)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, s.url+controls.Path+"/stop",
+		strings.NewReader(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", jsonType)
+	req.Header.Set("Authorization", devBearer)
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	closeBody(resp)
+	expect(t, "status", resp.StatusCode, http.StatusForbidden)
+	state, _ := service.State()
+	expect(t, "state after the attempt", state.Action, store.ControlNone)
+	records, _ := s.store.ControlRecords(10)
+	if len(records) != 1 || records[0].Outcome != store.ControlRefused || records[0].Who != controls.CrossSite ||
+		records[0].Action != store.ControlStop {
+		t.Errorf("the record of controls holds %+v", records)
 	}
 }
