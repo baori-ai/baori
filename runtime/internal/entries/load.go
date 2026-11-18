@@ -70,6 +70,7 @@ func signedWebhooks(table Table) error {
 type Source struct {
 	path    string
 	current atomic.Pointer[Table]
+	watch   atomic.Pointer[func(*Table)]
 }
 
 // NewSource returns a source over a file, routing nothing yet.
@@ -95,9 +96,17 @@ func (s *Source) Read() (*Table, error) {
 	return table, nil
 }
 
-// Set routes from a table.
+// Set routes from a table, then tells the watcher of the table it swapped in.
 func (s *Source) Set(table *Table) {
 	s.current.Store(table)
+	if watch := s.watch.Load(); watch != nil {
+		(*watch)(table)
+	}
+}
+
+// Watch sets the one function Set calls after each swap, as the guard re-arms its route wakes on every reload.
+func (s *Source) Watch(watch func(*Table)) {
+	s.watch.Store(&watch)
 }
 
 // Table is what is routed now.

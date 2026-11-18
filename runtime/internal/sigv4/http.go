@@ -12,8 +12,9 @@ import (
 const HeaderChecksumSHA256 = "x-amz-checksum-sha256"
 
 // SignHTTP signs a request in place with the Authorization header: it writes the query as it is signed, hashes the
-// body into x-amz-content-sha256, adds x-amz-checksum-sha256 for a body, and covers the host, content-type and every
-// x-amz header. It gives the signature, so a caller can take it out of anything it shows.
+// body into x-amz-content-sha256, adds x-amz-checksum-sha256 for a body unless the scope leaves it out, and covers
+// the host, content-type and every x-amz header. It gives the signature, so a caller can take it out of anything it
+// shows.
 func SignHTTP(request *http.Request, scope Scope) (string, error) {
 	body, err := bodyOf(request)
 	if err != nil {
@@ -21,7 +22,7 @@ func SignHTTP(request *http.Request, scope Scope) (string, error) {
 	}
 	hash := Hash(body)
 	request.Header.Set(HeaderContentSHA256, hash)
-	if len(body) > 0 {
+	if len(body) > 0 && !scope.NoChecksum {
 		sum := sha256.Sum256(body)
 		request.Header.Set(HeaderChecksumSHA256, base64.StdEncoding.EncodeToString(sum[:]))
 	}
