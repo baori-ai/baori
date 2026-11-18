@@ -148,6 +148,9 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		if r.e.runs.Lost(r.run.ID) {
 			return flow{kind: flowFail, message: runlock.ErrLost.Error(), cutOff: true}
 		}
+		if verdict, stop := r.e.control.Checkpoint(); stop {
+			return r.controlled(verdict)
+		}
 		s := &steps[i]
 		outcome := r.runStep(ctx, at{step: s, path: plan.Join(f.prefix, s.ID), key: s.ID, frame: f})
 		if outcome.kind != flowNext {

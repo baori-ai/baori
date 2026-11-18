@@ -79,6 +79,8 @@ type Run struct {
 	ParkedAt time.Time `json:"parkedAt,omitzero"`
 	// Raised holds the run and month envelopes a person raised while the run was parked, by envelope name.
 	Raised map[string]*plan.Envelope `json:"raised,omitempty"`
+	// HeldFrom is the status a held run had before Emergency stop held it, and goes back to on release.
+	HeldFrom string `json:"heldFrom,omitempty"`
 	// Deadline is the earliest deadline of the run's steps that wait on a slow tool's ticket, zero when none does.
 	Deadline time.Time `json:"deadline,omitzero"`
 }

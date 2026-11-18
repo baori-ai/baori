@@ -106,7 +106,7 @@ func (s *Service) settle() error {
 	if s.effects == nil {
 		return nil
 	}
-	if err := s.effects.Settle(); err != nil {
+	if err := s.effects.Enforce(); err != nil {
 		return fmt.Errorf("bringing the runs in line with the control: %w", err)
 	}
 	return nil

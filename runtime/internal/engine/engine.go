@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
+	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/engine/drivers"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
@@ -104,6 +105,8 @@ type Options struct {
 	// Leases makes each run's lock take its store lease too, so two guard processes never drive one run. Nil keeps
 	// the lock in this process.
 	Leases *runlock.Leases
+	// Controls is Pause, Stop and Emergency stop, read at every choke point. Nil runs as with no control.
+	Controls seams.Controls
 }
 
 // People finds an approver identity by its name.
@@ -148,6 +151,7 @@ type Engine struct {
 	kinds     map[string]kind
 	schemas   sync.Map
 	sweeps    slowtool.Sweeps
+	control   control.Gate
 }
 
 // New returns an engine with the narrower default for every option left empty.
@@ -155,7 +159,7 @@ func New(options Options) *Engine {
 	ctx, cancel := context.WithCancel(context.Background())
 	e := &Engine{
 		options: withDefaults(options), cancel: cancel, owner: drivers.New(),
-		listeners: map[*listener]struct{}{}, kinds: withHandOver(kindTable()),
+		listeners: map[*listener]struct{}{}, kinds: withHandOver(kindTable()), control: control.New(options.Controls),
 	}
 	e.spawn = func(work func(context.Context)) {
 		e.owner.Go(func() { work(ctx) })
@@ -272,17 +276,24 @@ type StartRequest struct {
 
 // Start checks the plan and the input, records the run and starts driving it. It returns the run id at once.
 func (e *Engine) Start(req StartRequest) (string, error) {
+	if err := e.control.AtOnce(); err != nil {
+		return "", err
+	}
 	if err := e.Check(req.Plan); err != nil {
 		return "", err
 	}
 	if err := e.checkCompiled(req.Plan.Input, req.Input); err != nil {
 		return "", err
 	}
+	queued, err := e.control.Start()
+	if err != nil {
+		return "", err
+	}
 	data, err := json.Marshal(req.Plan)
 	if err != nil {
 		return "", fmt.Errorf("encoding the plan of %s: %w", req.Plan.Agent, err)
 	}
-	run := e.newRun(req, data)
+	run := e.newRun(req, data, queued)
 	if err := e.options.Store.CreateRun(run); err != nil {
 		return "", fmt.Errorf("recording the run: %w", err)
 	}
@@ -295,18 +306,20 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 	if err := r.failed(); err != nil {
 		return "", err
 	}
-	e.resume(run.ID)
+	if !queued {
+		e.resume(run.ID)
+	}
 	return run.ID, nil
 }
 
-func (e *Engine) newRun(req StartRequest, data []byte) store.Run {
+func (e *Engine) newRun(req StartRequest, data []byte, queued bool) store.Run {
 	thread := req.ThreadID
 	if thread == "" {
 		thread = "thread_" + e.options.IDs.Hex(idSize)
 	}
 	return store.Run{
 		ID: "run_" + e.options.IDs.Hex(idSize), Agent: req.Plan.Agent, ThreadID: thread, Mode: e.options.Mode,
-		Status: store.RunRunning, Input: req.Input, Plan: data,
+		Status: map[bool]string{false: store.RunRunning, true: store.RunQueued}[queued], Input: req.Input, Plan: data,
 		TraceID: e.options.IDs.Hex(traceSize), RootSpan: e.options.IDs.Hex(spanSize),
 		Created: e.options.Clock.Now(), Worker: e.options.Workers.Current(),
 		Actor: req.Actor.OrNone(), Entry: req.Entry,
@@ -377,4 +390,75 @@ func (e *Engine) expireTickets(runID string, now time.Time) error {
 	}
 	e.resume(runID)
 	return nil
+}
+
+// controlled stops or holds a run at its checkpoint, between steps, as the control in force rules.
+func (r *runner) controlled(verdict seams.Verdict) flow {
+	r.append(events.Custom(events.NameControlApplied, control.Event(verdict, r.e.options.Clock.Now())), r.rootTrace())
+	if verdict.Outcome == seams.OutcomeHold {
+		r.run.HeldFrom = store.RunRunning
+		return flow{kind: flowPause, status: store.RunHeld}
+	}
+	r.run.Reason = control.Reason(verdict)
+	return flow{kind: flowStop, message: r.run.Reason}
+}
+
+// Act brings one waiting, parked, queued or held run in line with a control, under the run's lock.
+func (e *Engine) Act(runID string, verdict seams.Verdict) error {
+	unlock := e.lockRun(runID)
+	r, err := e.load(runID)
+	if err != nil {
+		unlock()
+		return err
+	}
+	step := control.Step(r.run.Status, verdict)
+	if step == control.StepEnd || step == control.StepHold {
+		r.append(events.Custom(events.NameControlApplied, control.Event(verdict, e.options.Clock.Now())), r.rootTrace())
+	}
+	switch step {
+	case control.StepEnd:
+		r.run.Reason = control.Reason(verdict)
+		r.endWithOutcome(flow{kind: flowStop, message: r.run.Reason}, nil)
+		err = control.Close(e.options.Store, runID, e.options.Clock.Now())
+	case control.StepHold:
+		r.run.HeldFrom = r.run.Status
+		r.setStatus(store.RunHeld)
+	case control.StepRelease, control.StepStart:
+		r.run.HeldFrom = ""
+		r.setStatus(control.Back(r.run.HeldFrom))
+	}
+	unlock()
+	return errors.Join(err, r.failed(), e.goOn(runID, step, r.run.Status))
+}
+
+// goOn drives a run a control started or released, or gives a waiting one its kept answers.
+func (e *Engine) goOn(runID, step, status string) error {
+	woken := step == control.StepRelease || step == control.StepStart
+	if woken && status == store.RunRunning {
+		e.resume(runID)
+		return nil
+	}
+	if step == control.StepRelease || step == control.StepGive {
+		return e.answering().Redeliver(runID)
+	}
+	return nil
+}
+
+// Enforce brings every waiting, parked, queued and held run in line with the control in force.
+func (e *Engine) Enforce() error {
+	return e.parked().Settle()
+}
+
+// Release resumes held runs with their held answers.
+func (e *Engine) Release(ids []string, who string) (int, error) {
+	return e.parked().Release(ids, who)
+}
+
+// Cancel ends held runs as Stop does.
+func (e *Engine) Cancel(ids []string, who string) (int, error) {
+	return e.parked().Cancel(ids, who)
+}
+
+func (e *Engine) parked() control.Parked {
+	return control.Parked{Gate: e.control, Store: e.options.Store, Runs: e, Now: e.options.Clock.Now}
 }

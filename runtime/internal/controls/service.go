@@ -30,8 +30,8 @@ func (e *RefusedError) Error() string {
 // Effects is what a control does to runs: the engine settles the parked runs column and the runs queued for later,
 // and releases or cancels held runs.
 type Effects interface {
-	// Settle brings every waiting, parked, queued and held run in line with the control in force.
-	Settle() error
+	// Enforce brings every waiting, parked, queued and held run in line with the control in force.
+	Enforce() error
 	// Release resumes held runs, the ones named or every one when none is named, and gives how many.
 	Release(ids []string, who string) (int, error)
 	// Cancel ends held runs as Stop does, the ones named or every one when none is named, and gives how many.
@@ -90,7 +90,7 @@ func (s *Service) Verdict(column string) (seams.Verdict, error) {
 		return seams.Verdict{}, err
 	}
 	return seams.Verdict{
-		Outcome: outcome, Action: held.Action, Who: held.Who, Reason: held.Reason,
+		Outcome: outcome, Action: held.Action, Name: s.table.Name(held.Action), Who: held.Who, Reason: held.Reason,
 		Sentence: s.sentence(held.Action, outcome),
 	}, nil
 }

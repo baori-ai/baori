@@ -25,7 +25,7 @@ type effects struct {
 	fail                         error
 }
 
-func (e *effects) Settle() error { e.settled++; return e.fail }
+func (e *effects) Enforce() error { e.settled++; return e.fail }
 
 func (e *effects) Release(ids []string, _ string) (int, error) { e.released++; return len(ids), nil }
 
