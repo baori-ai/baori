@@ -1,75 +1,15 @@
-import { useEffect, useId, useRef, useState, type ReactElement, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 
-import {
-  cleanReason,
-  moveName,
-  REASON_LIMIT,
-  rowWords,
-  type Move,
-} from '../../state/controls/controls.js'
+import { cleanReason, moveName, type Move } from '../../state/controls/controls.js'
+import { ConfirmButtons } from './ConfirmButtons.js'
+import { ReasonField } from './ReasonField.js'
+import { RowList } from './RowList.js'
 
 export interface ControlConfirmProps {
   readonly move: Move
   readonly onConfirm: (reason: string) => void
   readonly onCancel: () => void
 }
-
-interface ReasonProps {
-  readonly reason: string
-  readonly onReason: (reason: string) => void
-}
-
-/** The optional reason, at most 500 characters, kept as plain text. */
-const ReasonField = ({ reason, onReason }: ReasonProps): ReactElement => {
-  const id = useId()
-  return (
-    <>
-      <label htmlFor={id}>Reason (optional)</label>
-      <textarea
-        id={id}
-        maxLength={REASON_LIMIT}
-        value={reason}
-        data-control-reason="yes"
-        onChange={(event) => {
-          onReason(event.target.value)
-        }}
-      />
-    </>
-  )
-}
-
-/** The action's row of the B7 table, one column a line, so every outcome is read before the confirm. */
-const RowList = ({ move }: { readonly move: Move }): ReactElement => (
-  <ul className="control-row">
-    {rowWords(move).map((words) => (
-      <li key={words}>{words}</li>
-    ))}
-  </ul>
-)
-
-interface ConfirmButtonsProps {
-  readonly move: Move
-  readonly cancel: RefObject<HTMLButtonElement | null>
-  readonly onCancel: () => void
-  readonly onApply: () => void
-}
-
-/** Cancel first, so it takes the focus, then the action's own button. */
-const ConfirmButtons = ({ move, cancel, onCancel, onApply }: ConfirmButtonsProps): ReactElement => (
-  <div className="card-buttons">
-    <button type="button" className="fresh" ref={cancel} onClick={onCancel}>
-      Cancel
-    </button>
-    <button
-      type="button"
-      className="fresh control-danger"
-      data-control-apply={move}
-      onClick={onApply}
-    >
-      {moveName(move)}
-    </button>
-  </div>
-)
 
 /**
  * Stop or Emergency stop, asked first: the action's row of the B7 table in its exact words, an optional reason, and
