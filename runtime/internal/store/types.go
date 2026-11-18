@@ -18,6 +18,10 @@ const (
 	RunFailed    = "failed"
 	// RunSkipped is a scheduled time that started nothing; Reason says why.
 	RunSkipped = "skipped"
+	// RunQueued is a new run that came under Pause, kept with its input and started on Unpause.
+	RunQueued = "queued"
+	// RunHeld is a run Emergency stop holds, not cancelled, until it is released or cancelled.
+	RunHeld = "held"
 )
 
 // StepRefused is the outcome of a step the guard refused. It is not a failure: a fallback never runs after it.

@@ -8,6 +8,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/controltable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 )
 
@@ -140,4 +141,28 @@ func (s *Store) LapsedRuns(status string, now time.Time, after int64, limit int)
 // UndeliveredAnswers lists a page of the ticket answers not yet delivered to waiting runs.
 func (s *Store) UndeliveredAnswers(after store.TicketAnswer, limit int) ([]store.TicketAnswer, error) {
 	return s.claims().UndeliveredAnswers(s.ctx(), after, limit)
+}
+
+func (s *Store) controls() *controltable.Table {
+	return controltable.New(controltable.Dialect{DB: s.db, Tx: s.tx, Q: s.q})
+}
+
+// Control reads the control state in force by its one key.
+func (s *Store) Control() (store.ControlState, error) {
+	return s.controls().Control(s.ctx())
+}
+
+// SetControl writes the next control state and its record in one transaction, only from the revision before it.
+func (s *Store) SetControl(next store.ControlState, record store.ControlRecord) (store.ControlState, error) {
+	return s.controls().SetControl(s.ctx(), next, record)
+}
+
+// RecordControl appends a record of controls.
+func (s *Store) RecordControl(record store.ControlRecord) error {
+	return s.controls().RecordControl(s.ctx(), record)
+}
+
+// ControlRecords lists the newest records of controls, newest first.
+func (s *Store) ControlRecords(limit int) ([]store.ControlRecord, error) {
+	return s.controls().ControlRecords(s.ctx(), limit)
 }
