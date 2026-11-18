@@ -9,8 +9,10 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/tickets"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
@@ -25,6 +27,11 @@ func expireNow(t *testing.T, e *engine.Engine) {
 		t.Fatalf("sweeping: %v", err)
 	}
 	e.Wait()
+}
+
+// pastGrace moves the fake clock a second past a ticket deadline and the grace the sweep leaves after it.
+func pastGrace(deadline time.Time) {
+	pass(time.Until(deadline) + slowtool.Grace + time.Second)
 }
 
 // parkedSlow starts a run of one slow step whose body parks, and gives the run and the ticket its call carried.
@@ -73,7 +80,7 @@ func TestAC10ASlowStepParkedArmsAWakeAtItsTicketDeadlineThatExpiresIt(t *testing
 		})
 		runID, ticket := parkedSlow(w.bench, w.engine)
 		armed := w.armed("deadline-")
-		expect(t, "wake time", armed.At.Equal(ticket.Deadline), true)
+		expect(t, "wake time", armed.At.Equal(ticket.Deadline.Add(slowtool.Grace)), true)
 		expect(t, "wake kind", armed.Kind, wakes.KindSweep)
 		w.fire(armed)
 		expect(t, "expired", w.stepResult(runID, verifyStep).Expired, true)
@@ -85,7 +92,7 @@ func TestAC13AnAnswerKeptBeforeTheSweepWinsOverThePassedDeadline(t *testing.T) {
 		e := b.slowEngine()
 		defer e.Close()
 		runID, ticket := parkedSlow(b, e)
-		pass(time.Until(ticket.Deadline) + time.Second)
+		pastGrace(ticket.Deadline)
 		kept := store.TicketAnswer{
 			RunID: runID, Path: verifyStep, Attempt: 1, Payload: map[string]any{verifiedField: true},
 			At: ticket.Deadline.Add(-time.Second),
@@ -106,12 +113,39 @@ func TestAC13AnAnswerKeptBeforeTheSweepWinsOverThePassedDeadline(t *testing.T) {
 	})
 }
 
+func TestAC13AnAnswerAcceptedJustBeforeTheDeadlineIsDeliveredWhenTheSweepRunsInsideTheGrace(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		e := b.slowEngine()
+		defer e.Close()
+		runID, ticket := parkedSlow(b, e)
+		pass(time.Until(ticket.Deadline) - time.Second)
+		accepted := refOf(t, ticket, time.Now())
+		pass(2 * time.Second)
+		_, token, _ := strings.Cut(ticket.URL, "/tickets/")
+		if _, err := tickets.Open(ticketKey(), token, time.Now()); err == nil {
+			t.Fatal("the ticket opened after its deadline")
+		}
+		expireNow(t, e)
+		expect(t, "step inside the grace", b.stepResult(runID, verifyStep).Status, events.StatusWaiting)
+		if _, err := e.AnswerTicket(accepted, map[string]any{verifiedField: true}); err != nil {
+			t.Fatalf("the answer accepted before the deadline was lost: %v", err)
+		}
+		e.Wait()
+		pastGrace(ticket.Deadline)
+		expireNow(t, e)
+		step := b.stepResult(runID, verifyStep)
+		expect(t, "step", step.Status, events.StatusDone)
+		expect(t, "expired", step.Expired, false)
+		expect(t, "status", b.status(runID), store.RunCompleted)
+	})
+}
+
 func TestAC19TheFailureOfAnExpiredStepNamesTheCodeStepAttemptAndDeadlineButNoToken(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e := b.slowEngine()
 		defer e.Close()
 		runID, ticket := parkedSlow(b, e)
-		pass(time.Until(ticket.Deadline) + time.Second)
+		pastGrace(ticket.Deadline)
 		expireNow(t, e)
 		var failure *events.Event
 		for _, seen := range typed(b.events(runID), events.TypeStepFinished) {
@@ -156,7 +190,7 @@ func TestAC18ARunParkedBeforeB4IsExpiredAtTheFirstSweepWhenItsDeadlinePassed(t *
 		runID, ticket := parkedSlow(b, old)
 		old.Close()
 		forgetDeadline(b, runID)
-		pass(time.Until(ticket.Deadline) + time.Second)
+		pastGrace(ticket.Deadline)
 		fresh := b.slowEngine()
 		defer fresh.Close()
 		expireNow(t, fresh)
@@ -186,7 +220,7 @@ func TestAC20AGuardWakeWithServeStoppedExpiresTheStepFromAFreshEngine(t *testing
 		serve := b.slowEngine()
 		runID, ticket := parkedSlow(b, serve)
 		serve.Close()
-		pass(time.Until(ticket.Deadline) + time.Second)
+		pastGrace(ticket.Deadline)
 		wake := b.slowEngine()
 		defer wake.Close()
 		handler := wakes.Handler{Sweep: wake, Logger: slog.New(slog.DiscardHandler)}
