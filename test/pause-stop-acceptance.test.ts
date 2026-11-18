@@ -235,10 +235,9 @@ async function statusOf(guard: Guard, runId: string): Promise<string> {
 
 async function settled(guard: Guard, runId: string, want: string): Promise<void> {
   const deadline = performance.now() + 10_000
-  while ((await statusOf(guard, runId)) !== want && performance.now() < deadline) {
-    // Each read is a round trip to the guard, which paces the wait without a timer.
-  }
-  assert.equal(await statusOf(guard, runId), want, `run ${runId}`)
+  let status = await statusOf(guard, runId)
+  while (status !== want && performance.now() < deadline) status = await statusOf(guard, runId)
+  assert.equal(status, want, `run ${runId}`)
 }
 
 async function applied(guard: Guard, action: string): Promise<void> {
