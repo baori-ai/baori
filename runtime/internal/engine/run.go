@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -49,6 +50,8 @@ type flow struct {
 	stoppedBy  *events.StepRef
 	output     any
 }
+
+var finalStatus = stepplan.Final
 
 type runner struct {
 	e     *Engine
@@ -138,11 +141,6 @@ func (r *runner) newScope(input any, untrusted []string) *scope.Scope {
 	}
 	context.Set("actor", value, false)
 	return context
-}
-
-func finalStatus(status string) bool {
-	return status == store.RunCompleted || status == store.RunStopped || status == store.RunFailed ||
-		status == store.RunSkipped
 }
 
 func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow {

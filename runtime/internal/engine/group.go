@@ -12,10 +12,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
-	approvalrules "github.com/baori-ai/baori/runtime/internal/store/approval"
 )
 
 // runParallel runs its children at once. A child's optional failure is settled inside runStep, so any failure that
@@ -34,7 +34,7 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 		children.Go(func() {
 			s := &steps[i]
 			childContext := group
-			if holdsGateOrFallback(s) {
+			if stepplan.HoldsGateOrFallback(s) {
 				childContext = ctx
 			}
 			child := at{step: s, path: plan.Join(a.path, s.ID), key: s.ID, frame: f}
@@ -99,15 +99,6 @@ func isEnding(outcome flow) bool {
 
 func isPaused(outcome flow) bool {
 	return outcome.kind == flowPause
-}
-
-// holdsGateOrFallback tells whether a step is a gate or has one among what it may run, its fallbacks included.
-func holdsGateOrFallback(s *plan.Step) bool {
-	held := false
-	plan.Walk(&plan.Plan{Steps: []plan.Step{*s}}, func(_ string, inside *plan.Step) {
-		held = held || inside.Kind == plan.KindGate
-	})
-	return held
 }
 
 // gateNeverReached tells whether a group that failed left a gate behind. Nothing can say that gate would have passed,
@@ -195,7 +186,7 @@ func (r *runner) restoreStep(sc *scope.Scope, s *plan.Step, place stepPlace) {
 	if !ran {
 		return
 	}
-	if isContainer(s.Kind) {
+	if stepplan.IsContainer(s.Kind) {
 		r.restoreSteps(sc, place.path, s.Steps)
 	} else if res.Status == events.StatusDone || res.Status == events.StatusSkipped {
 		sc.Set(place.key, res.Output, res.Untrusted)
@@ -326,13 +317,6 @@ func (r *runner) changedWithoutOrder(a at) string {
 		}
 	}
 	return ""
-}
-
-func unorderedOf(answered *store.Approval) []string {
-	if answered == nil {
-		return nil
-	}
-	return approvalrules.Unordered(answered)
 }
 
 // handOver tells the team a gate handed its run to: an outbox message to the team, by the action's via when it names

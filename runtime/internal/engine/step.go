@@ -3,10 +3,10 @@ package engine
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -65,7 +65,7 @@ func (r *runner) runStep(ctx context.Context, a at) flow {
 // replayChildren puts a finished group's children back into the context. They all have saved results, so nothing is
 // asked of the worker again. A group that failed may hold children that never ran, so it only reads what was saved.
 func (r *runner) replayChildren(ctx context.Context, a at, saved store.StepResult) {
-	if !isContainer(a.step.Kind) {
+	if !stepplan.IsContainer(a.step.Kind) {
 		return
 	}
 	if saved.Status == events.StatusDone {
@@ -92,17 +92,10 @@ func (r *runner) runLeaf(ctx context.Context, a at, entry kind) flow {
 func (r *runner) begin(ctx context.Context, a *at, entry kind) (store.StepResult, bool) {
 	a.span = r.e.options.IDs.Hex(spanSize)
 	a.started = r.e.options.Clock.Now()
-	a.reads = declaredReads(a.step)
+	a.reads = stepplan.DeclaredReads(a.step)
 	early, proceed := r.prepare(ctx, a, entry)
 	r.emitStarted(*a, 1)
 	return early, proceed
-}
-
-func declaredReads(s *plan.Step) []string {
-	if s.Kind == plan.KindGate && s.Condition != nil {
-		return s.Condition.Reads
-	}
-	return nil
 }
 
 func (r *runner) prepare(ctx context.Context, a *at, entry kind) (store.StepResult, bool) {
@@ -110,7 +103,7 @@ func (r *runner) prepare(ctx context.Context, a *at, entry kind) (store.StepResu
 	if !entry.ownCondition && s.Condition != nil {
 		holds, failure := r.conditionHolds(ctx, *a)
 		if failure != nil {
-			failure.GateUnread = holdsGate(s)
+			failure.GateUnread = stepplan.HoldsGate(s)
 			return *failure, false
 		}
 		if !holds {
@@ -182,7 +175,7 @@ func (r *runner) conclude(ctx context.Context, a at, res store.StepResult) flow 
 func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
 	switch res.Status {
 	case events.StatusDone, events.StatusSkipped:
-		if !isContainer(a.step.Kind) {
+		if !stepplan.IsContainer(a.step.Kind) {
 			r.hidden.Learn(a.key, res.Output)
 			r.hidden.Kept(a.key, res.Output)
 			a.frame.scope.Set(a.key, res.Output, res.Untrusted, res.UntrustedFields...)
@@ -202,10 +195,6 @@ func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
 	default:
 		return markCutOff(r.afterFailure(ctx, a, res), res)
 	}
-}
-
-func isContainer(stepKind string) bool {
-	return stepKind == plan.KindParallel || stepKind == plan.KindSequence
 }
 
 func stopper(a at, res store.StepResult) *events.StepRef {
@@ -246,20 +235,6 @@ func gateFailure(res store.StepResult) flow {
 	return flow{kind: flowFail, message: res.Error, gateUnread: true}
 }
 
-// holdsGate tells whether a group has a gate among what it would run: its children and sub-agent plans at any depth,
-// with their fallbacks. When its condition cannot be evaluated nothing can say that gate does not apply, so the group
-// counts as a gate that could not be evaluated (D-01M6JXJ71FHQZGPMPTPGKEXP2W). Its own fallback is left out: that still
-// runs, gate and all, when the group fails.
-func holdsGate(s *plan.Step) bool {
-	held := false
-	visit := func(_ string, inside *plan.Step) { held = held || inside.Kind == plan.KindGate }
-	plan.Walk(&plan.Plan{Steps: s.Steps}, visit)
-	if s.Plan != nil {
-		plan.Walk(s.Plan, visit)
-	}
-	return held
-}
-
 func (r *runner) runFallback(ctx context.Context, a at, res store.StepResult) flow {
 	fallback := a.step.OrUse
 	path := plan.Join(a.path, fallback.ID)
@@ -279,7 +254,7 @@ func (r *runner) runFallback(ctx context.Context, a at, res store.StepResult) fl
 type attemptFunc func(ctx context.Context, attempt int) (store.StepResult, error)
 
 func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.StepResult {
-	tries := triesOf(a.step)
+	tries := stepplan.Tries(a.step)
 	for n := 1; ; n++ {
 		res, err := r.tryOnce(ctx, a, func(ctx context.Context) (store.StepResult, error) { return attempt(ctx, n) })
 		if err == nil {
@@ -298,31 +273,9 @@ func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.
 func (r *runner) tryOnce(
 	ctx context.Context, a at, attempt func(context.Context) (store.StepResult, error),
 ) (store.StepResult, error) {
-	bounded, cancel := withStepTimeout(ctx, a.step)
+	bounded, cancel := stepplan.WithTimeout(ctx, a.step)
 	defer cancel()
 	return attempt(bounded)
-}
-
-func withStepTimeout(ctx context.Context, s *plan.Step) (context.Context, context.CancelFunc) {
-	limit := timeoutOf(s)
-	if limit == 0 {
-		return context.WithCancel(ctx)
-	}
-	return context.WithTimeout(ctx, limit)
-}
-
-func triesOf(s *plan.Step) int {
-	if s.Retry != nil && s.Retry.Tries > 1 {
-		return s.Retry.Tries
-	}
-	return 1
-}
-
-func timeoutOf(s *plan.Step) time.Duration {
-	if s.Retry != nil && !s.Retry.Timeout.IsZero() {
-		return s.Retry.Timeout.Value
-	}
-	return s.Timeout.Value
 }
 
 func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
@@ -341,18 +294,10 @@ func failureOf(err error, attempt int) store.StepResult {
 	}
 }
 
-func unwrapOutput(s *plan.Step, output any) (any, error) {
-	if s.Unwrap == "" {
-		return output, nil
-	}
-	object, ok := output.(map[string]any)
-	if ok {
-		if value, found := object[s.Unwrap]; found {
-			return value, nil
-		}
-	}
-	return nil, fmt.Errorf("step %s has no field %s in its output", s.ID, s.Unwrap)
-}
+var (
+	unwrapOutput = stepplan.Unwrap
+	timeoutOf    = stepplan.Timeout
+)
 
 // shortenedWait is how long any wait lasts in fakes mode.
 const shortenedWait = 2 * time.Second

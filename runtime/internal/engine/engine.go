@@ -4,8 +4,6 @@ package engine
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -212,7 +211,7 @@ func withDefaults(options Options) Options {
 		filled.Clock = scheduler.SystemClock{}
 	}
 	if filled.IDs == nil {
-		filled.IDs = randomIDs{}
+		filled.IDs = stepplan.RandomIDs{}
 	}
 	if filled.Logger == nil {
 		filled.Logger = slog.Default()
@@ -355,7 +354,7 @@ func (e *Engine) Workers() ([]WorkerStatus, error) {
 	}
 	live := map[int]int{}
 	for _, run := range runs {
-		if !finalStatus(run.Status) {
+		if !stepplan.Final(run.Status) {
 			live[run.Worker]++
 		}
 	}
@@ -376,15 +375,6 @@ const (
 	traceSize = 16
 	spanSize  = 8
 )
-
-type randomIDs struct{}
-
-// Hex gives random bytes as hex.
-func (randomIDs) Hex(size int) string {
-	buffer := make([]byte, size)
-	_, _ = rand.Read(buffer)
-	return hex.EncodeToString(buffer)
-}
 
 // failureFlow is a failure that came from no step's result, such as asking for an agent's output. It carries the same
 // mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.

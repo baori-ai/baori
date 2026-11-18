@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
+
 	"github.com/baori-ai/baori/runtime/internal/bind"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -250,7 +252,7 @@ func (w *writer) send(ctx context.Context, attempt int) (wire.ExecuteResponse, e
 	w.r.custom(w.a, events.NameWriteSent, map[string]any{
 		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyOutcome: store.OpSent, keyAttempt: attempt,
 	})
-	bounded, cancel := withStepTimeout(ctx, w.a.step)
+	bounded, cancel := stepplan.WithTimeout(ctx, w.a.step)
 	defer cancel()
 	answer, err := w.r.execute(bounded, w.a, try{attempt: attempt, operation: w.operation})
 	if err == nil {
@@ -310,7 +312,7 @@ func (w *writer) afterError(ctx context.Context, attempt int, err error) (store.
 	}
 	w.update(store.OpFailed)
 	w.reconciled(store.OpFailed, attempt)
-	if attempt >= triesOf(w.a.step) || !wire.Retryable(err) {
+	if attempt >= stepplan.Tries(w.a.step) || !wire.Retryable(err) {
 		return failureOf(err, attempt), false
 	}
 	if waited := w.r.backoff(ctx, w.a.step, attempt); waited != nil {
@@ -325,7 +327,7 @@ func (w *writer) sameIDRetryAllowed(ctx context.Context, attempt int) bool {
 		return false
 	}
 	age := w.r.e.options.Clock.Now().Sub(w.firstSent)
-	return age <= declared.Retention.Value && attempt < max(triesOf(w.a.step), unknownRetries)
+	return age <= declared.Retention.Value && attempt < max(stepplan.Tries(w.a.step), unknownRetries)
 }
 
 func (w *writer) park(attempt int) store.StepResult {
