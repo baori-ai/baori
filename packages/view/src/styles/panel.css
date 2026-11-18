@@ -259,3 +259,48 @@
   font-size: inherit;
   margin: 0;
 }
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.control-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 var(--space-5);
+}
+
+.control-danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.control-confirm,
+.control-release {
+  margin: 0 var(--space-5);
+}
+
+.control-row,
+.control-held {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.control-held li {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.control-refusal {
+  color: var(--color-attention);
+  margin: 0;
+  padding: 0 var(--space-5);
+}
+
+.rail-reason {
+  color: var(--color-muted);
+}
