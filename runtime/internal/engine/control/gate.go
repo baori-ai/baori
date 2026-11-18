@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // ErrControlled marks work a control refused; match it with errors.Is.
@@ -91,6 +92,26 @@ func (g Gate) Checkpoint() (seams.Verdict, bool) {
 func (g Gate) Keeps() bool {
 	verdict, err := g.Verdict(seams.ColumnTickets)
 	return err != nil || verdict.Outcome == seams.OutcomeKeep || verdict.Outcome == seams.OutcomeHold
+}
+
+// Answer refuses an answer that arrives under a control that refuses tickets, as Stop does; under Pause and Emergency
+// stop it is taken and kept.
+func (g Gate) Answer() error {
+	verdict, err := g.Verdict(seams.ColumnTickets)
+	if err != nil || verdict.Outcome != seams.OutcomeRefuse {
+		return err
+	}
+	return &RefusedError{Action: verdict.Action, Sentence: verdict.Sentence}
+}
+
+// Answered tells whether a run waits on an approval that is answered, so it goes on once the control lets it.
+func Answered(saved []store.StepResult) bool {
+	for _, res := range saved {
+		if res.Answered != nil && res.Answered.Status != store.ApprovalPending {
+			return true
+		}
+	}
+	return false
 }
 
 // Reason gives the reason a control leaves on a run: the control, who applied it, and the reason given.
