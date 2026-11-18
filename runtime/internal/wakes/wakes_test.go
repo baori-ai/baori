@@ -160,3 +160,15 @@ func TestAC10AnApprovalWithASecondReminderGivesFourOneTimeWakes(t *testing.T) {
 		t.Errorf("an approval with no second reminder gave %+v", found)
 	}
 }
+
+func TestAC10ATicketWakeIsAOneTimeSweepAtItsDeadlineApartPerAttempt(t *testing.T) {
+	at := time.Date(2026, 11, 18, 9, 0, 0, 0, time.FixedZone("CET", 3600))
+	long := "run_" + strings.Repeat("7", 70)
+	found := []wakes.Wake{
+		wakes.ForTicket("run_1", "verify", 1, at), wakes.ForTicket("run_1", "verify", 2, at),
+		wakes.ForTicket(long, "group.verify", 1, at), wakes.ForPark("run_1", at),
+	}
+	if namesOf(t, found) != 4 || !found[0].At.Equal(at) || !strings.HasPrefix(found[2].Name, "deadline-") {
+		t.Errorf("got %+v, want ticket wakes apart from each other and the park wake", found)
+	}
+}

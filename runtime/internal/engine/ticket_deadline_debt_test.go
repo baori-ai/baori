@@ -14,7 +14,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 )
 
-func TestTD01M7QCASWN89DSES1BGXBVFCCGAPassedTicketDeadlineIsRefusedAndTheRunStaysWaiting(t *testing.T) {
+// AC-11: the pin of TD-01M7QCASWN89DSES1BGXBVFCCG, flipped by B4: a passed ticket deadline no longer leaves the run
+// waiting.
+func TestTD01M7QCASWN89DSES1BGXBVFCCGAC11APassedTicketDeadlineFailsTheStepAndTheTicketStaysRefused(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		e := b.slowEngine()
@@ -22,17 +24,25 @@ func TestTD01M7QCASWN89DSES1BGXBVFCCGAPassedTicketDeadlineIsRefusedAndTheRunStay
 		ticket := parks(b)
 		runID, _ := e.Start(engine.StartRequest{Plan: planOf(t, slowStep("read"))})
 		e.Wait()
-		late := func() time.Time { return ticket.Deadline.Add(time.Minute) }
-		answers := tickets.Handler(e, ticketKey(), late, slog.New(slog.DiscardHandler))
+		pass(time.Until(ticket.Deadline) + time.Second)
+		if err := e.ExpireDue(); err != nil {
+			t.Fatalf("sweeping: %v", err)
+		}
+		e.Wait()
+		answers := tickets.Handler(e, ticketKey(), time.Now, slog.New(slog.DiscardHandler))
 		_, token, _ := strings.Cut(ticket.URL, tickets.Path)
-		path := tickets.Path + token
-		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, path, strings.NewReader(`{"verified":true}`))
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, tickets.Path+token,
+			strings.NewReader(`{"verified":true}`))
 		r.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
 		answers.ServeHTTP(w, r)
 		e.Wait()
 		expect(t, "answer", w.Code, http.StatusGone)
-		expect(t, "status", b.status(runID), store.RunWaiting)
-		expect(t, "step", b.stepResult(runID, "verify").Status, events.StatusWaiting)
+		if status := b.status(runID); status == store.RunWaiting {
+			t.Errorf("the run still waits after its ticket deadline passed")
+		}
+		step := b.stepResult(runID, verifyStep)
+		expect(t, "step", step.Status, events.StatusFailed)
+		expect(t, "expired", step.Expired, true)
 	})
 }
