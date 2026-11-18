@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"os"
@@ -201,7 +202,8 @@ func liveParts(s serving, table *connections.Table) (*engine.Models, store.Spend
 	return live, record, err
 }
 
-// spendOf opens the month spend record a guard with live models keeps; without them there is nothing to spend.
+// spendOf opens the month spend a guard with live models keeps: the tables of its durable store, or the spend file on
+// --store memory; without live models there is nothing to spend.
 func spendOf(s serving, live *engine.Models) (store.Spend, error) {
 	if live == nil {
 		return nil, nil
@@ -209,6 +211,14 @@ func spendOf(s serving, live *engine.Models) (store.Spend, error) {
 	now := time.Now()
 	if s.clock != nil {
 		now = s.clock.Now()
+	}
+	if s.kept != nil && s.kept.months != nil {
+		months, err := s.kept.months.MonthSpend(context.Background(), now)
+		if err != nil {
+			return nil, fmt.Errorf("guard serve: %w, so check the store %s can be written and start again", err,
+				s.kept.name)
+		}
+		return months, nil
 	}
 	record, err := spend.Open(s.options.spend, now, s.logger)
 	if err != nil {

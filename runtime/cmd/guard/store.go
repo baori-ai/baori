@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -24,12 +25,13 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/telemetry"
 )
 
 // noDurableStore is the one warning of a guard on --store memory.
 const noDurableStore = "this guard has no durable store, so its repeat keys and rate limits are neither shared with " +
-	"another guard nor kept across a restart; the spend file stays locked"
+	"another guard nor kept across a restart; its month spend stays in the locked spend file"
 
 // storeMemory is the --store value that keeps everything in this process, for tests and fakes runs.
 const storeMemory = "memory"
@@ -43,6 +45,12 @@ type kept struct {
 	kind      string
 	name      string
 	signIns   *signin.Service
+	months    monthSpend
+}
+
+// monthSpend is a durable store that keeps the month spend in its own tables.
+type monthSpend interface {
+	MonthSpend(ctx context.Context, now time.Time) (*spendtable.Table, error)
 }
 
 // storeConfig is the compiled config/store.ts: the Postgres connection the store lives on.
@@ -84,7 +92,7 @@ func openStore(ctx context.Context, s serving, table *connections.Table) (kept, 
 	}
 	return kept{
 		Store: opened, records: opened.Memory(embedded.Name), knowledge: opened.Knowledge(embedded.Name),
-		kind: embedded.Name, name: opened.Path(),
+		kind: embedded.Name, name: opened.Path(), months: opened,
 	}, nil
 }
 
@@ -127,7 +135,7 @@ func openPostgres(ctx context.Context, s serving, table *connections.Table, name
 	}
 	return kept{
 		Store: opened, records: opened.Memory(postgres.Name), knowledge: opened.Knowledge(postgres.Name),
-		kind: postgres.Name, name: name,
+		kind: postgres.Name, name: name, months: opened,
 	}, nil
 }
 

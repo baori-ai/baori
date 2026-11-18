@@ -76,7 +76,7 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.StringVar(&options.samples, "samples", "", "folder of sample inputs, for development")
 	flags.StringVar(&options.models, "models", ".baori/models.json", "the compiled models")
 	flags.BoolVar(&options.modelsLive, "models-live", false, "call the models AI steps name, tools stay as the mode says")
-	flags.StringVar(&options.spend, "spend", ".baori/spend.jsonl", "the month spend record, kept with --models-live")
+	flags.StringVar(&options.spend, "spend", ".baori/spend.jsonl", "the month spend file of a guard on --store memory with --models-live; a durable store keeps it in its tables")
 	flags.StringVar(&options.approvers, "approvers", ".baori/approvers.json", "who may answer from a channel")
 	flags.StringVar(&options.console, "console", "", "the console address a card's run page link opens")
 	flags.StringVar(&options.store, "store", embedded.DefaultPath, "the store file, or memory to keep nothing")
