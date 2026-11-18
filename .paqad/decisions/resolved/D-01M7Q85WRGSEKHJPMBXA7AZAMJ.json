@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7Q85WRGSEKHJPMBXA7AZAMJ",
+  "category": "intake.requirement",
+  "title": "B1 scope: prove resume with its own test, or grow B1 to include slow tools (B3) and resume tickets (B8)",
+  "context": "B1's done-when is acceptance test 1 of section 11.4: a run parks on a slow tool, the process exits, and a ticket resumes it in a fresh process. Slow tools are B3 and resume tickets are B8; neither exists. Today a run found running at start is marked interrupted and not resumed. B1's build is resuming a run from its record in a fresh process, plus a cross-process run lease in the store that also closes TD-01M7Q6DE5G3JCN7B4R3S1HJD7Y and TD-01M7Q6DFAMWHV6TAGFDTZHC9VY.",
+  "options": [
+    {
+      "option_key": "narrow",
+      "label": "B1 proven by its own test: a run stopped mid-flow in one process resumes from its recorded steps in a fresh one; test 1 waits for B3 and B8",
+      "one_line_preview": "B1 proven by its own test: a run stopped mid-flow in one process resumes from its recorded steps in a fresh one; test 1 waits for B3 and B8",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "grow",
+      "label": "B1 grows to include B3 slow tools and B8 resume tickets so test 1 passes in this change",
+      "one_line_preview": "B1 grows to include B3 slow tools and B8 resume tickets so test 1 passes in this change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "narrow",
+  "created_at": "2026-11-18T11:55:21.745Z",
+  "status": "resolved",
+  "change": "01M7Q85NN9S2J65NVHKXS7M45C",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 121,
+    "none_reason": "D-01M79TFMB91M8FFTP3SJH0QPY6 chose not to resume runs, which B1 now deliberately reverses; no earlier answer settles the B1 test scope"
+  },
+  "chosen": "grow",
+  "rationale": "Owner chose to grow B1 to include B3 slow tools and B8 resume tickets so acceptance test 1 of section 11.4 passes in this change",
+  "resolved_at": "2026-11-18T11:56:14.147Z",
+  "decision_id": "D-01M7Q85WRGSEKHJPMBXA7AZAMJ",
+  "fingerprint": "sha256:779638bc9cd488cef77ea49bd079ee208ed41bd02f3d5333049b8bd5e1b7cff9",
+  "question": "B1 scope: prove resume with its own test, or grow B1 to include slow tools (B3) and resume tickets (B8)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7Q85NN9S2J65NVHKXS7M45C",
+  "ttl_until": "2026-12-02T11:55:21.745Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "grow",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T11:56:14.147Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to grow B1 to include B3 slow tools and B8 resume tickets so acceptance test 1 of section 11.4 passes in this change"
+  }
+}

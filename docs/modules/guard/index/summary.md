@@ -43,9 +43,11 @@ The program that runs an agent's compiled plan, which developers install and nev
 
 The store's schema steps are re-runnable, the embedded store sets a 5 second busy timeout and `_txlock=immediate`, and a Postgres store has a bounded pool overridable through `BAORI_STORE_*` settings and refuses a simple protocol url; see [the store](../../../instructions/store/README.md).
 
+Store version 9 adds the run and sync leases and the kept ticket answers; `internal/tickets` signs ticket addresses and serves `/tickets/` with no key, rate limited per caller address.
+
 ## Not built yet
 
-`each` steps (a plan with one is refused), DBOS and crash recovery, and the sandbox. Approval expiry, reminders and escalation are built. The list with reasons is in `docs/decisions-during-build.md`.
+`each` steps (a plan with one is refused), DBOS and the sandbox. A run found running at start is resumed from its record once its run lease lapses, and a slow tool parks its run until its job posts to `/tickets/`. Approval expiry, reminders and escalation are built. The list with reasons is in `docs/decisions-during-build.md`.
 
 ## Rules that govern it
 

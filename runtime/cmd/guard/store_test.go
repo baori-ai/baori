@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
@@ -75,34 +74,54 @@ func TestAC12AFirstStartCreatesTheStoreFileAtTheCurrentVersion(t *testing.T) {
 	}
 }
 
-func TestAC11ARunFoundRunningAtStartIsShownInterruptedAndNotResumed(t *testing.T) {
-	inProject(t, "storage/\n")
-	s := servingOn(embedded.DefaultPath)
+const lookPlan = `{"plan":1,"agent":"looker","version":"1.0.0","steps":[{"id":"look","kind":"tool","tool":"look",` +
+	`"access":"read"}]}`
+
+const lookRoute = `{"kind":"http","address":"/looker","agent":"looker","file":"entries/agents.ts",` +
+	`"auth":{"kind":"api-key"},"public":false}`
+
+func TestAC119ARunFoundRunningAtStartIsResumedFromItsRecordNotInterrupted(t *testing.T) {
+	g := newWakeGuard(t, map[string]string{"looker": lookPlan}, routesOf(lookRoute))
+	done := g.startRun("looker")
+	s := g.serving()
 	first, err := startStore(context.Background(), &s)
 	if err != nil {
 		t.Fatalf("start: %v", err)
 	}
-	for _, run := range []store.Run{{ID: "running", Status: store.RunRunning}, {ID: "waiting", Status: store.RunWaiting}} {
-		if err := first.CreateRun(run); err != nil {
+	record, _, _ := first.LoadRun(done)
+	for id, status := range map[string]string{"running": store.RunRunning, "waiting": store.RunWaiting} {
+		left := record
+		left.ID, left.Status, left.Reason = id, status, ""
+		if err := first.CreateRun(left); err != nil {
 			t.Fatalf("create: %v", err)
 		}
 	}
 	_ = first.Close()
-	again, err := startStore(context.Background(), &s)
+	s = g.serving()
+	again, e, api, err := start(context.Background(), &s)
 	if err != nil {
 		t.Fatalf("restart: %v", err)
 	}
 	defer func() { _ = again.Close() }()
-	checkInterrupted(t, again)
+	defer e.Close()
+	if err := startSlowTools(s, e, api); err != nil {
+		t.Fatal(err)
+	}
+	e.Wait()
+	checkResumed(t, again)
 }
 
-func checkInterrupted(t *testing.T, again kept) {
+func checkResumed(t *testing.T, again kept) {
 	t.Helper()
 	run, _, _ := again.LoadRun("running")
 	stream, _ := again.Events("running", 0)
-	if run.Status != store.RunStopped || run.Reason != store.ReasonInterrupted || len(stream) != 1 ||
-		stream[0].Type != events.TypeRunError || stream[0].Code != store.ReasonInterrupted {
-		t.Fatalf("the interrupted run is %+v with %+v", run, stream)
+	if run.Status != store.RunCompleted || run.Reason == store.ReasonInterrupted {
+		t.Fatalf("the run found running is %+v", run)
+	}
+	for _, event := range stream {
+		if event.Code == store.ReasonInterrupted {
+			t.Fatalf("the resumed run was shown interrupted: %+v", event)
+		}
 	}
 	if waiting, _, _ := again.LoadRun("waiting"); waiting.Status != store.RunWaiting {
 		t.Fatalf("a run waiting on a person became %s", waiting.Status)

@@ -3,13 +3,16 @@ package engine
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/tickets"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
@@ -65,7 +68,7 @@ func (r *runner) runStep(ctx context.Context, a at) flow {
 // replayChildren puts a finished group's children back into the context. They all have saved results, so nothing is
 // asked of the worker again. A group that failed may hold children that never ran, so it only reads what was saved.
 func (r *runner) replayChildren(ctx context.Context, a at, saved store.StepResult) {
-	if !isContainer(a.step.Kind) {
+	if !stepplan.IsContainer(a.step.Kind) {
 		return
 	}
 	if saved.Status == events.StatusDone {
@@ -92,17 +95,10 @@ func (r *runner) runLeaf(ctx context.Context, a at, entry kind) flow {
 func (r *runner) begin(ctx context.Context, a *at, entry kind) (store.StepResult, bool) {
 	a.span = r.e.options.IDs.Hex(spanSize)
 	a.started = r.e.options.Clock.Now()
-	a.reads = declaredReads(a.step)
+	a.reads = stepplan.DeclaredReads(a.step)
 	early, proceed := r.prepare(ctx, a, entry)
 	r.emitStarted(*a, 1)
 	return early, proceed
-}
-
-func declaredReads(s *plan.Step) []string {
-	if s.Kind == plan.KindGate && s.Condition != nil {
-		return s.Condition.Reads
-	}
-	return nil
 }
 
 func (r *runner) prepare(ctx context.Context, a *at, entry kind) (store.StepResult, bool) {
@@ -110,7 +106,7 @@ func (r *runner) prepare(ctx context.Context, a *at, entry kind) (store.StepResu
 	if !entry.ownCondition && s.Condition != nil {
 		holds, failure := r.conditionHolds(ctx, *a)
 		if failure != nil {
-			failure.GateUnread = holdsGate(s)
+			failure.GateUnread = stepplan.HoldsGate(s)
 			return *failure, false
 		}
 		if !holds {
@@ -182,7 +178,7 @@ func (r *runner) conclude(ctx context.Context, a at, res store.StepResult) flow 
 func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
 	switch res.Status {
 	case events.StatusDone, events.StatusSkipped:
-		if !isContainer(a.step.Kind) {
+		if !stepplan.IsContainer(a.step.Kind) {
 			r.hidden.Learn(a.key, res.Output)
 			r.hidden.Kept(a.key, res.Output)
 			a.frame.scope.Set(a.key, res.Output, res.Untrusted, res.UntrustedFields...)
@@ -202,10 +198,6 @@ func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
 	default:
 		return markCutOff(r.afterFailure(ctx, a, res), res)
 	}
-}
-
-func isContainer(stepKind string) bool {
-	return stepKind == plan.KindParallel || stepKind == plan.KindSequence
 }
 
 func stopper(a at, res store.StepResult) *events.StepRef {
@@ -246,20 +238,6 @@ func gateFailure(res store.StepResult) flow {
 	return flow{kind: flowFail, message: res.Error, gateUnread: true}
 }
 
-// holdsGate tells whether a group has a gate among what it would run: its children and sub-agent plans at any depth,
-// with their fallbacks. When its condition cannot be evaluated nothing can say that gate does not apply, so the group
-// counts as a gate that could not be evaluated (D-01M6JXJ71FHQZGPMPTPGKEXP2W). Its own fallback is left out: that still
-// runs, gate and all, when the group fails.
-func holdsGate(s *plan.Step) bool {
-	held := false
-	visit := func(_ string, inside *plan.Step) { held = held || inside.Kind == plan.KindGate }
-	plan.Walk(&plan.Plan{Steps: s.Steps}, visit)
-	if s.Plan != nil {
-		plan.Walk(s.Plan, visit)
-	}
-	return held
-}
-
 func (r *runner) runFallback(ctx context.Context, a at, res store.StepResult) flow {
 	fallback := a.step.OrUse
 	path := plan.Join(a.path, fallback.ID)
@@ -279,7 +257,7 @@ func (r *runner) runFallback(ctx context.Context, a at, res store.StepResult) fl
 type attemptFunc func(ctx context.Context, attempt int) (store.StepResult, error)
 
 func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.StepResult {
-	tries := triesOf(a.step)
+	tries := stepplan.Tries(a.step)
 	for n := 1; ; n++ {
 		res, err := r.tryOnce(ctx, a, func(ctx context.Context) (store.StepResult, error) { return attempt(ctx, n) })
 		if err == nil {
@@ -298,31 +276,9 @@ func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.
 func (r *runner) tryOnce(
 	ctx context.Context, a at, attempt func(context.Context) (store.StepResult, error),
 ) (store.StepResult, error) {
-	bounded, cancel := withStepTimeout(ctx, a.step)
+	bounded, cancel := stepplan.WithTimeout(ctx, a.step)
 	defer cancel()
 	return attempt(bounded)
-}
-
-func withStepTimeout(ctx context.Context, s *plan.Step) (context.Context, context.CancelFunc) {
-	limit := timeoutOf(s)
-	if limit == 0 {
-		return context.WithCancel(ctx)
-	}
-	return context.WithTimeout(ctx, limit)
-}
-
-func triesOf(s *plan.Step) int {
-	if s.Retry != nil && s.Retry.Tries > 1 {
-		return s.Retry.Tries
-	}
-	return 1
-}
-
-func timeoutOf(s *plan.Step) time.Duration {
-	if s.Retry != nil && !s.Retry.Timeout.IsZero() {
-		return s.Retry.Timeout.Value
-	}
-	return s.Timeout.Value
 }
 
 func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
@@ -341,18 +297,9 @@ func failureOf(err error, attempt int) store.StepResult {
 	}
 }
 
-func unwrapOutput(s *plan.Step, output any) (any, error) {
-	if s.Unwrap == "" {
-		return output, nil
-	}
-	object, ok := output.(map[string]any)
-	if ok {
-		if value, found := object[s.Unwrap]; found {
-			return value, nil
-		}
-	}
-	return nil, fmt.Errorf("step %s has no field %s in its output", s.ID, s.Unwrap)
-}
+func unwrapOutput(s *plan.Step, output any) (any, error) { return stepplan.Unwrap(s, output) }
+
+func timeoutOf(s *plan.Step) time.Duration { return stepplan.Timeout(s) }
 
 // shortenedWait is how long any wait lasts in fakes mode.
 const shortenedWait = 2 * time.Second
@@ -362,4 +309,53 @@ func (r *runner) waitLength(d time.Duration) time.Duration {
 		return min(d, shortenedWait)
 	}
 	return d
+}
+
+// slowWorker carries a slow step's ticket on its call and shows a parked answer as the parked marker.
+type slowWorker struct{ Worker }
+
+func (w slowWorker) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+	return slowtool.Execute(ctx, w.Worker, req)
+}
+
+// runSlowTool runs a slow tool as any tool, its call carrying a ticket open until the step's deadline; a body that
+// parked leaves the step waiting on that ticket (D-01M7Q8MN8KGC4SSQXW7TCZ3NQG). A write settles its operation when the
+// job started, so a resumed run never starts it again (D-01M7Q9FB73RMCTPKHSGCHXTHJ1).
+func (r *runner) runSlowTool(ctx context.Context, a at) store.StepResult {
+	now := r.e.options.Clock.Now()
+	ticketed, call := slowtool.WithTicket(ctx, r.e.options.Tickets, r.run.ID, a.path, now, a.step.Deadline.Value)
+	return call.Park(r.runTool(ticketed, a))
+}
+
+func (e *Engine) answering() slowtool.Answering {
+	return slowtool.Answering{
+		Store: e.options.Store, Now: e.options.Clock.Now, Free: e.runs.Free, Drive: e.resume,
+		Failed: func(runID string, err error) {
+			e.failedLater(runID, "a held ticket answer could not be given to its run", err)
+		},
+		Deliver: func(runID, event string, payload any) error {
+			_, err := e.Deliver(Delivery{Event: event, RunID: runID, Payload: payload})
+			return err
+		},
+	}
+}
+
+// AnswerTicket takes an answer posted to a slow tool's ticket: checked against the tool's output schema, the first is
+// kept and becomes the step's output, marked untrusted, and the run goes on from its record.
+func (e *Engine) AnswerTicket(ref tickets.Ref, payload any) (bool, error) {
+	return e.answering().Answer(ref, payload)
+}
+
+// ResumeLapsed resumes every running run no guard process drives, from its record, and gives every waiting run its
+// kept ticket answers again. Guard start, serve and wake all call it.
+func (e *Engine) ResumeLapsed() error {
+	return e.answering().Resume()
+}
+
+// UseSlowTools gives slow tool calls their ticket addresses and makes each run's lock take its store lease too. The
+// guard calls it once, before any run is driven.
+func (e *Engine) UseSlowTools(mint slowtool.Minter, leases *runlock.Leases) {
+	e.options.Tickets = mint
+	e.runs.Leased(leases)
+	e.options.Store = e.runs.Guard(e.options.Store)
 }

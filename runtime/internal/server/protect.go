@@ -6,16 +6,19 @@ import (
 	"net/http"
 	"net/netip"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
+	"github.com/baori-ai/baori/runtime/internal/tickets"
 )
 
 // protect refuses what a web page could send to a guard on this machine, because an approver's name is only as good as
@@ -52,11 +55,35 @@ func (s *Server) mounts(mux *http.ServeMux) {
 	if s.options.Console != nil {
 		mux.Handle(console.Prefix, s.options.Console.Handler())
 	}
+	if s.tickets != nil {
+		mux.Handle("POST "+tickets.Path, s.throttled(s.tickets))
+	}
 	if s.options.Door.Callers != nil {
 		mux.HandleFunc("GET "+callers.MetadataPath, func(w http.ResponseWriter, _ *http.Request) {
 			writeJSON(w, http.StatusOK, s.options.Door.Callers.Metadata())
 		})
 	}
+}
+
+// ticketRoute is the bucket shape of the ticket answers: the front door's public limit per caller address.
+func ticketRoute() entries.Route {
+	return entries.Route{
+		Kind: "ticket", Address: tickets.Path,
+		RateLimit: &entries.RateLimit{Count: door.HintPerMinute, Per: "min"},
+	}
+}
+
+// throttled spends a token of the caller's ticket bucket before the token is read, so guessing tokens is slow.
+func (s *Server) throttled(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		allowed, wait := s.options.Door.Limiter.Allow(addressOf(r), ticketRoute(), s.now())
+		if !allowed {
+			w.Header().Set("Retry-After", strconv.Itoa(max(1, int(wait.Seconds()+0.5))))
+			writeSentence(w, http.StatusTooManyRequests, "too many ticket answers from this address, try again later")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // CrossSite refuses a change a console session sends from another site.
@@ -159,7 +186,8 @@ const signInPrefix = "/sign-in/"
 
 func requireJSON(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost && !isJSON(r.Header.Get("Content-Type")) && !isAnswer(r) && !isSignInForm(r) {
+		if r.Method == http.MethodPost && !isJSON(r.Header.Get("Content-Type")) && !isAnswer(r) && !isSignInForm(r) &&
+			!strings.HasPrefix(r.URL.Path, tickets.Path) {
 			writeSentence(w, http.StatusUnsupportedMediaType, "a POST must have the content type application/json")
 			return
 		}

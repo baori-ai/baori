@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance/claims"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 )
@@ -144,5 +145,21 @@ func TestAC62SignInConformanceOnPostgres(t *testing.T) {
 			return another(t, s)
 		},
 		Second: another,
+	})
+}
+
+func TestAC121ClaimsConformanceOnPostgres(t *testing.T) {
+	address := server(t)
+	claims.Run(t, claims.Harness{
+		Fresh: func(t *testing.T) store.Store {
+			t.Helper()
+			in := schemaIn(t, address)
+			return opened{open(t, in), in}
+		},
+		Second: func(t *testing.T, s store.Store) store.Store {
+			t.Helper()
+			held, _ := s.(opened)
+			return opened{open(t, held.address), held.address}
+		},
 	})
 }

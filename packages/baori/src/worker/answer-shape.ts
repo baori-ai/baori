@@ -6,7 +6,7 @@ export const answerLimit: number = 16 * 1024 * 1024
 const keysOf: Readonly<Record<CallRoute, readonly string[]>> = {
   '/map': ['input', 'reads', 'readsPartial'],
   '/condition': ['result'],
-  '/execute': ['output', 'preview', 'source'],
+  '/execute': ['output', 'preview', 'source', 'parked'],
   '/fake': ['output', 'cost'],
   '/output': ['output'],
   '/reconcile': ['outcome', 'output'],

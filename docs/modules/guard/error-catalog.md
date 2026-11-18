@@ -57,6 +57,23 @@ A run that ends with an error carries one of these codes. `GET /api/runs/codes` 
 | `guard_stopped`      | The guard stopped while the run was still working.                                      |
 | `interrupted`        | The guard stopped while the run was running, and the run was not resumed.               |
 
+Since change 01M7Q85NN9S2J65NVHKXS7M45C no run is given `interrupted`: a run found running at start is resumed from its record once its lease lapsed. Older runs keep the code.
+
+## Ticket answers
+
+`POST /tickets/<token>` takes the answer of a slow tool's job. It needs no key, and no log line holds the token.
+
+| Status | Body                                                         | Cause                                                                       | Fix                                             |
+| ------ | ------------------------------------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------- |
+| 202    | `{"status": "accepted"}`                                     | The first answer the tool's output schema accepts                           | Nothing                                         |
+| 200    | `{"status": "already_received"}`                             | A later answer, also after the run finished; the first stands               | Nothing                                         |
+| 404    | none                                                         | A bad or altered token, or a step that ended or another attempt; not stored | Nothing                                         |
+| 410    | `{"error": "ticket_expired"}`                                | The ticket's deadline passed                                                | The run stays waiting until B4; stop it         |
+| 413    | none                                                         | A body over 1 MiB                                                           | Send a smaller answer                           |
+| 400    | none                                                         | A body that is not JSON                                                     | Send JSON with `Content-Type: application/json` |
+| 422    | `{"error": "answer_refused", "fields": [...]}`               | The tool's output schema refuses the answer, at the paths named             | Send an answer that fits the schema             |
+| 429    | `too many ticket answers from this address, try again later` | More than 60 answers a minute from one address                              | Wait for `Retry-After`                          |
+
 ## Connection refusals at execute
 
 A tool step that names a connection runs only when its own plan grants that connection at the step's access. Read and write are separate grants, so `payments:write` does not cover a read on `payments`. A sub-agent runs on its own grants, never its parent's. The refusal comes before any call to the worker, so no tool runs; the step fails with the sentence below, which the `STEP_FINISHED` event carries, and the run fails through the usual path.

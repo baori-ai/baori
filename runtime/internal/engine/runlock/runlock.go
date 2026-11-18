@@ -2,7 +2,11 @@
 // work that would wait behind a long drive can be done once the drive lets the run go instead.
 package runlock
 
-import "sync"
+import (
+	"context"
+	"maps"
+	"sync"
+)
 
 // Set is the locks of every run the engine touched, and the runs being driven now.
 type Set struct {
@@ -10,11 +14,24 @@ type Set struct {
 	locks   map[string]*sync.Mutex
 	driving map[string]bool
 	spawn   func(func())
+	leases  *Leases
+	held    map[string]*holding
+	ops     map[string]string
+	ctx     context.Context
 }
 
 // New returns a set that runs work it puts off on goroutines spawn starts.
 func New(spawn func(func())) *Set {
-	return &Set{locks: map[string]*sync.Mutex{}, driving: map[string]bool{}, spawn: spawn}
+	return &Set{
+		locks: map[string]*sync.Mutex{}, driving: map[string]bool{}, spawn: spawn, held: map[string]*holding{},
+		ops: map[string]string{}, ctx: context.Background(),
+	}
+}
+
+// Within ties every lease the set waits for or renews to a context, so shutting the engine down never waits on one.
+func (s *Set) Within(ctx context.Context) *Set {
+	s.ctx = ctx
+	return s
 }
 
 // Of gives the lock of a run.
@@ -29,11 +46,33 @@ func (s *Set) Of(runID string) *sync.Mutex {
 	return lock
 }
 
-// Lock takes a run's lock and gives what lets it go.
+// Lock takes a run's lock and, with leases, the run's store lease, waiting while another guard process holds it live.
+// It gives what lets both go.
 func (s *Set) Lock(runID string) func() {
+	_, unlock := s.Hold(s.ctx, runID)
+	return unlock
+}
+
+// Hold takes a run's lock and lease as Lock does, and gives a context of the given one that is cancelled once the
+// lease is lost, so a drive under it stops before it dispatches another step.
+func (s *Set) Hold(ctx context.Context, runID string) (context.Context, func()) {
 	lock := s.Of(runID)
 	lock.Lock()
-	return lock.Unlock
+	if s.leases == nil {
+		return ctx, lock.Unlock
+	}
+	h := s.leases.hold(ctx, runID)
+	s.mu.Lock()
+	s.held[runID] = h
+	s.mu.Unlock()
+	return h.ctx, func() {
+		s.mu.Lock()
+		delete(s.held, runID)
+		maps.DeleteFunc(s.ops, func(_, of string) bool { return of == runID })
+		s.mu.Unlock()
+		h.release()
+		lock.Unlock()
+	}
 }
 
 // Drive marks a run as being driven until the mark it gives is let go; the caller holds the run's lock.
@@ -56,9 +95,9 @@ func (s *Set) driven(runID string) bool {
 
 // After runs work under the run's lock now, and tells true, unless a drive holds the lock. Then work runs on a
 // spawned goroutine once the drive lets the lock go, told it runs later, and After tells false, so an answer or a
-// delivery never waits behind a run being driven.
+// delivery never waits behind a run being driven. A run another guard process holds the lease of counts as driven.
 func (s *Set) After(runID string, work func(later bool)) bool {
-	if !s.driven(runID) {
+	if !s.driven(runID) && !s.leasedElsewhere(runID) {
 		defer s.Lock(runID)()
 		work(false)
 		return true

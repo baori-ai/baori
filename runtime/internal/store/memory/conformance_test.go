@@ -5,9 +5,17 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance/claims"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
 func TestStoreConformanceOnTheMemoryStore(t *testing.T) {
 	conformance.Store(t, conformance.Harness{Fresh: func(*testing.T) store.Store { return memory.New() }})
+}
+
+func TestAC121ClaimsConformanceOnTheMemoryStore(t *testing.T) {
+	claims.Run(t, claims.Harness{
+		Fresh:  func(*testing.T) store.Store { return memory.New() },
+		Second: func(_ *testing.T, s store.Store) store.Store { return s },
+	})
 }

@@ -3,6 +3,7 @@ import { resolveConnection } from '../src/connections/resolve.js'
 import { runConfig } from '../src/compile/config/run-config.js'
 import { within } from './config-support.js'
 import { compileDesk } from './grant-support.js'
+import { compile } from './__fixtures__/compile.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
 
@@ -52,5 +53,10 @@ export const grantCases: readonly Case[] = [
     'config-not-data',
     'a config export that is not plain data',
     projectConfig('export const config = { namespace: new Date(0) }\n'),
+  ],
+  [
+    'within-not-slow',
+    'a within on a quick tool line',
+    (): Promise<unknown> => compile('flows/slow.ts', 'QuickWithin'),
   ],
 ]

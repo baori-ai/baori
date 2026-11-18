@@ -135,7 +135,7 @@ Customers never see "location" or "placement" unless they open Advanced.
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Framework            | Agents, flows, steps, tools, approvals, hand-overs, `within`, `tries`, `wait`, `onFailed`; entries for HTTP, MCP, schedules, signed webhooks, idempotency, rate limits; the living view; the CLI (`build`, `dev`, `doctor`, `explain`, `story`, `connect`, `key:*`, `entries:list`, `make:connector`, `make:memory`, `make:knowledge`, `knowledge:sync`, `subject:show`, `subject:erase`) |
 | Guard                | Keys, fences, budgets, the Transport fence, sign-in for tools per end user, Slack and Teams approvals, run search, tracing (OTLP)                                                                                                                                                                                                                                                         |
-| Store                | The guard's own tables on the embedded SQLite file (pure Go) or on Postgres (`pgx`), schema version 6, migrations forward on start. **No DBOS** (decision 39.3, reconciled during build)                                                                                                                                                                                                  |
+| Store                | The guard's own tables on the embedded SQLite file (pure Go) or on Postgres (`pgx`), schema version 9, migrations forward on start. **No DBOS** (decision 39.3, reconciled during build)                                                                                                                                                                                                  |
 | Memory and knowledge | All of L4 and L6 (section 8.1)                                                                                                                                                                                                                                                                                                                                                            |
 | Models               | Anthropic, OpenAI, OpenAI-format services (Mistral named), local                                                                                                                                                                                                                                                                                                                          |
 | Connectors           | Thirty packages, the conformance suite, community publishing                                                                                                                                                                                                                                                                                                                              |
@@ -145,7 +145,7 @@ Customers never see "location" or "placement" unless they open Advanced.
 
 | Fact                                                                                                                                                                                              | Where it matters                                                                                            |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| A run found running at start is shown as **interrupted and not resumed**                                                                                                                          | Parking and resuming (B1)                                                                                   |
+| Built on 18 November 2026 (B1): a run found running at start is resumed from its record, no longer shown as **interrupted and not resumed**                                                       | Parking and resuming (B1)                                                                                   |
 | The store speaks to Postgres only over a **direct connection**                                                                                                                                    | Lambda outside a VPC (B19)                                                                                  |
 | **Timers run inside the guard process:** the approval expiry sweep (`runtime/internal/engine/expiry.go`, every second), the scheduler (`runtime/internal/scheduler`), the knowledge sync schedule | Nothing runs between requests on Lambda (B9)                                                                |
 | The month spend is a **local file**, `.baori/spend.jsonl`                                                                                                                                         | Lambda has no lasting disk (B22)                                                                            |
@@ -199,7 +199,7 @@ A1 is Baori's; A2 is run by Egret with Baori. Both are short, timeboxed experime
 
 - **Decision:** every step is written to the run database with start, end, outcome, attempt and an event in the AG-UI stream, numbered with `seq`.
 - **Why:** a recorded run can stop anywhere and continue anywhere; this makes parking, slicing and replay possible.
-- **Today:** runs, steps and events are stored. **A run found running at start is shown as interrupted and not resumed.** Build: resuming a run from its record in a fresh process.
+- **Today:** runs, steps and events are stored, and a run resumes from its record in a fresh guard process (change 01M7Q85NN9S2J65NVHKXS7M45C, grown with B3 and B8 by D-01M7Q85WRGSEKHJPMBXA7AZAMJ). Each run's lock takes a store lease of 30 seconds, renewed every 10 seconds while it is driven, so two guard processes on one store never drive one run; every guard start, serve and `guard wake` resumes a running run whose lease lapsed, and a write whose operation settled is never sent again. Acceptance test 1 passes as `TestAC114ARunParkedOnASlowToolIsFinishedByAFreshGuardProcessFromItsTicket`.
 - **Done when:** acceptance test 1 (section 11.4) passes.
 
 ### B2. Where a run is split into separate invocations (Ruled 14:45)
@@ -214,6 +214,7 @@ A1 is Baori's; A2 is run by Egret with Baori. Both are short, timeboxed experime
 - **Decision:** a tool declares `quick` (default) or `slow`. A slow tool starts its job elsewhere, gets a resume ticket, and the run parks.
 - **No build check refuses long steps** (Ruled 13:01).
 - **Why:** only the developer knows whether a tool starts an outside job. Refusing builds on guesses breaks legitimate agents.
+- **Today (D-01M7Q8MN8KGC4SSQXW7TCZ3NQG):** a slow tool declares `readonly slow = true`; its step's ticket stays open 1 hour by default, and `.withinHours(n)` or `.withinMinutes(n)` on its flow line change that (a within verb on a quick tool or a code step is refused at build). Its `run(input, { ticket })` gets `ticket.url` and `ticket.deadline`, starts the outside job and returns nothing, and the run parks; a slow tool that returns a value ends without parking. A slow tool may be a write, whose operation settles when the job started (D-01M7Q9FB73RMCTPKHSGCHXTHJ1).
 
 ### B4. Deadlines on every parked step (Ruled 14:45, numbers 15:05)
 
@@ -253,16 +254,20 @@ A1 is Baori's; A2 is run by Egret with Baori. Both are short, timeboxed experime
 ### B8. Resume tickets (Ruled 12:11 to 14:23)
 
 - **Decision:** a one-time address on the **customer's own front door** (never Egret's), carrying run, step and attempt, signed, expiring at the step's deadline.
-- **Developer shape** (names confirmed at build, open item O1):
+- **Developer shape** (open item O1, ruled by D-01M7Q8MN8KGC4SSQXW7TCZ3NQG; `run.ticket()` and `await ticket` are dropped, as a half-run function cannot continue in a fresh process):
 
 ```ts
-const ticket = await run.ticket({ deadline: '1h' })
-await provider.startJob({ input, callbackUrl: ticket.url })
-const result = await ticket // the run parks here; resumes when the ticket is called
+export class VerifyIdentity extends Tool {
+  override readonly slow = true
+  override async run(input, { ticket }) {
+    await provider.startJob({ input, callbackUrl: ticket.url }) // returns nothing: the run parks
+  }
+}
 ```
 
 - Whatever arrives on a ticket is **untrusted input** (trust per field, ruling A of the L4 contracts). A known provider's own signature is checked too. The full ticket address is never logged.
 - **Why:** send the request with a webhook, shut down, wake on the callback. It works for models, tools, research, other agents and people.
+- **Today:** the ticket is `POST /tickets/<token>` on the front door (`--console`), signed with a key derived from the run input root, carrying run, step, attempt and deadline. It needs no key; its rate limit (60 a minute per caller address) is spent before the token is read. A bad token answers a bare 404, a passed deadline 410 `ticket_expired`, a body over 1 MiB 413, a body the tool's output schema refuses 422 with field paths only. The first accepted answer is kept and becomes the step output marked untrusted; a second answers 200 `already_received`, and an answer posted before the park is held and applied once after it, in any guard process. Logs carry run, step, attempt and outcome, never the token. What a passed deadline does to the run is B4 (TD-01M7QCASWN89DSES1BGXBVFCCG): today the run stays waiting.
 
 ### B9. Check-back reminders
 

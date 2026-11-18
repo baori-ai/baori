@@ -4,8 +4,6 @@ package engine
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +17,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -113,6 +113,11 @@ type Options struct {
 	// Wakes arms the one-time wakes of an approval and of a run parked at its budget outside the guard. Nil arms
 	// nothing, as a guard whose own loops keep the time.
 	Wakes wakes.Scheduler
+	// Tickets mints the ticket address of a slow tool's call on the front door. Nil gives its run no ticket.
+	Tickets slowtool.Minter
+	// Leases makes each run's lock take its store lease too, so two guard processes never drive one run. Nil keeps
+	// the lock in this process.
+	Leases *runlock.Leases
 }
 
 // People finds an approver identity by its name.
@@ -196,7 +201,8 @@ func New(options Options) *Engine {
 	e.spawn = func(work func(context.Context)) {
 		e.owner.Go(func() { work(ctx) })
 	}
-	e.runs = runlock.New(e.owner.Go)
+	e.runs = runlock.New(e.owner.Go).Within(ctx).Leased(options.Leases)
+	e.options.Store = e.runs.Guard(e.options.Store)
 	return e
 }
 
@@ -212,7 +218,7 @@ func withDefaults(options Options) Options {
 		filled.Clock = scheduler.SystemClock{}
 	}
 	if filled.IDs == nil {
-		filled.IDs = randomIDs{}
+		filled.IDs = stepplan.RandomIDs{}
 	}
 	if filled.Logger == nil {
 		filled.Logger = slog.Default()
@@ -355,7 +361,7 @@ func (e *Engine) Workers() ([]WorkerStatus, error) {
 	}
 	live := map[int]int{}
 	for _, run := range runs {
-		if !finalStatus(run.Status) {
+		if !stepplan.Final(run.Status) {
 			live[run.Worker]++
 		}
 	}
@@ -368,7 +374,10 @@ func (e *Engine) AddWorker(address string, worker Worker) int {
 }
 
 func (e *Engine) resume(runID string) {
-	e.spawn(func(ctx context.Context) { e.drive(ctx, runID) })
+	e.spawn(func(ctx context.Context) {
+		e.drive(ctx, runID)
+		e.failedLater(runID, "a held ticket answer could not be given to its run", e.answering().Redeliver(runID))
+	})
 }
 
 const (
@@ -376,15 +385,6 @@ const (
 	traceSize = 16
 	spanSize  = 8
 )
-
-type randomIDs struct{}
-
-// Hex gives random bytes as hex.
-func (randomIDs) Hex(size int) string {
-	buffer := make([]byte, size)
-	_, _ = rand.Read(buffer)
-	return hex.EncodeToString(buffer)
-}
 
 // failureFlow is a failure that came from no step's result, such as asking for an agent's output. It carries the same
 // mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.

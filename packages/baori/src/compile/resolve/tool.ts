@@ -1,5 +1,6 @@
 import { accessNarrowed, undeclared, writeWithoutAccess } from '../../errors/declarations.js'
 import { connectorGrantAccess, connectorNotGranted } from '../../errors/connectors/grants.js'
+import { withinNotSlow } from '../../errors/flow.js'
 import { uniqueField } from '../../errors/wiring.js'
 import { kebabCase } from '../../names.js'
 import { connectorToolName } from '../../steps/connector-tool.js'
@@ -58,6 +59,19 @@ function uniqueOf(line: Line, names: readonly string[], wiring: Wiring): string[
   })
 }
 
+/** The ticket deadline of a slow tool when its line says none. */
+const slowDeadline = '1h'
+
+/** A slow tool's mark and ticket deadline; a within on a quick tool's line is refused. */
+function slowOf(line: Line, tool: Tool, inherited: Wiring | undefined): Fields {
+  const within = inherited === undefined ? line.node.within : undefined
+  if (!tool.slow) {
+    if (within !== undefined) throw withinNotSlow(line.where)
+    return {}
+  }
+  return { slow: true, deadline: within?.code ?? slowDeadline }
+}
+
 /** Resolves a tool line; a fallback passes the wiring of the line it stands in for. */
 export function resolveTool(request: Request, tool: Tool, inherited?: Wiring): Resolved {
   const { unit, line } = request
@@ -86,6 +100,7 @@ export function resolveTool(request: Request, tool: Tool, inherited?: Wiring): R
     idempotency: declaration.idempotency,
     reconcile: declaration.reconcile ?? (tool.reconcile === undefined ? undefined : true),
     approval: declaration.approval,
+    ...slowOf(line, tool, inherited),
   })
   return { step, keys: [[line.where.key, output]], wiring }
 }

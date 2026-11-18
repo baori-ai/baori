@@ -2,5 +2,8 @@ name: inner
 version: 1.0.0
 job: A sub-agent.
 risk: low
+tools:
+  starts-check: read
+  checks-at-once: read
 steps:
   nested: cheap

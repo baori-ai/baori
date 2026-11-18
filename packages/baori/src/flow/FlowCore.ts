@@ -60,7 +60,7 @@ export class FlowCore<C> {
     return this.amend('orHandOver', { otherwise: { action: 'handover', to: team } })
   }
 
-  /** How long the approval on the line before waits. */
+  /** How long the approval, or the ticket of the slow tool, on the line before waits. */
   within(amount: number, unit: Unit): this {
     return this.amend('within', { within: duration(amount, unit) })
   }

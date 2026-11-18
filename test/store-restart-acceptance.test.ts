@@ -27,7 +27,7 @@ export const storeProofs: Readonly<Record<string, readonly string[]>> = {
     'internal/engine/TestAC7AC13AC14ARunPausedAtItsApprovalFinishesAfterARestartAndIsAnsweredOnce',
   ],
   'AC-8': ['internal/store/embedded/TestAC8AC9NoSecretOrPersonalFieldIsInTheStoreFilesInClear'],
-  'AC-11': ['cmd/guard/TestAC11ARunFoundRunningAtStartIsShownInterruptedAndNotResumed'],
+  'AC-11': ['cmd/guard/TestAC119ARunFoundRunningAtStartIsResumedFromItsRecordNotInterrupted'],
   'AC-12': ['cmd/guard/TestAC12AFirstStartCreatesTheStoreFileAtTheCurrentVersion'],
   'AC-13': [
     'internal/engine/TestAC7AC13AC14ARunPausedAtItsApprovalFinishesAfterARestartAndIsAnsweredOnce',
