@@ -430,7 +430,6 @@
       "shows": ["order.id", "order.total", "customer.name"],
       "canChange": ["amount"],
       "remindAfter": "4h",
-      "remindAgainAfter": "12h",
       "escalateAfter": "1d",
       "escalateTo": ["support-manager"],
       "within": "2d",
