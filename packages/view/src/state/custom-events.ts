@@ -13,6 +13,7 @@ import {
   stringOf,
   type Value,
 } from './reduce-approval.js'
+import { controlApplied } from './control-applied.js'
 import { answered as budgetAnswered, answerOf, parkOf } from './budget/park.js'
 import { memoryLine, searched, synced } from './notebook/reduce-memory.js'
 import { firstLine, type RunState } from './run-state.js'
@@ -162,4 +163,5 @@ export const customHandlers: Readonly<
   'knowledge.searched': searched,
   'knowledge.synced': synced,
   'eval.scored': same,
+  'control.applied': controlApplied,
 }

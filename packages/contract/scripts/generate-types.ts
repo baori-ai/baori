@@ -91,6 +91,7 @@ const signIn = await one('signin.json', 'SignInConfig')
 const memoryWire = await one('memory-driver.json', 'MemoryWire')
 const passage = await one('passage.json', 'Passage')
 const knowledgeWire = await one('knowledge-driver.json', 'KnowledgeWire')
+const controls = await one('controls.json', 'Controls')
 
 const seen = new Set<string>()
 function dedupe(src: string): string {
@@ -144,6 +145,8 @@ const text =
   dedupe(passage) +
   '\n' +
   dedupe(knowledgeWire) +
+  '\n' +
+  dedupe(controls) +
   '\n' +
   customEvents()
 writeFileSync(out, await format(text, { ...(await resolveConfig(out)), filepath: out }))

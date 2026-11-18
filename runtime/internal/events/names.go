@@ -57,6 +57,9 @@ const (
 	NameModelAttempt      = "model.attempt"
 	NameBudgetStopped     = "budget.stopped"
 	NameBudgetRaised      = "budget.raised"
+	// NameControlApplied is a control that reached a run: Stop stopped it, Emergency stop held it, or the operator
+	// released or cancelled it, with who, the action, the reason and when.
+	NameControlApplied = "control.applied"
 	// NameEvalScored is one eval's score of a run, with its name and threshold. The guard names it and the receipt
 	// shows it; no producer is built yet.
 	NameEvalScored = "eval.scored"

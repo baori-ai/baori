@@ -437,7 +437,8 @@
             "memory.forgotten",
             "knowledge.searched",
             "knowledge.synced",
-            "eval.scored"
+            "eval.scored",
+            "control.applied"
           ]
         },
         "value": {
@@ -766,6 +767,22 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/evalScored"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "control.applied"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/controlApplied"
               }
             }
           }
@@ -1570,6 +1587,43 @@
         },
         "threshold": {
           "type": "number"
+        },
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        }
+      }
+    },
+    "controlApplied": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "who", "at"],
+      "description": "A control reached this run: Stop stopped it, Emergency stop held it, or the operator released or cancelled it. It never carries a ticket token.",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "pause",
+            "unpause",
+            "stop",
+            "undoStop",
+            "emergencyStop",
+            "undoEmergencyStop",
+            "release",
+            "cancel"
+          ]
+        },
+        "who": {
+          "type": "string",
+          "description": "Who applied the control."
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "The reason given, plain text."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
         },
         "step": {
           "$ref": "#/$defs/stepRef"
