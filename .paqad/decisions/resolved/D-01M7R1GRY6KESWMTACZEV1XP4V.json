@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7R1GRY6KESWMTACZEV1XP4V",
+  "category": "spec.change",
+  "title": "B7: what a caller or outside service is told when a new run is refused",
+  "context": "When the guard is stopped and a caller or outside service sends something that would start a new run, what should it be told? Why it matters: Outside services decide from the reply whether to try again for hours or give up, and some switch the connection off after repeated refusals. Recommended: nothing sent while stopped is lost, since senders redeliver after the undo; one status (503 with a retry hint) and one sentence for every door (http, mcp, webhooks, event triggers, POST /api/runs); the repeat key of a refused call is forgotten so a retry is not a replay; every refusal is in the record.",
+  "options": [
+    {
+      "option_key": "retry-later",
+      "label": "Try again later, with one sentence naming Stop or Emergency stop",
+      "one_line_preview": "Try again later, with one sentence naming Stop or Emergency stop",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "refused",
+      "label": "Refused for good",
+      "one_line_preview": "Refused for good",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "refused-listed",
+      "label": "Refused for good, and listed in the console so someone can resend by hand",
+      "one_line_preview": "Refused for good, and listed in the console so someone can resend by hand",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "retry-later",
+  "created_at": "2026-11-18T19:18:12.678Z",
+  "status": "resolved",
+  "change": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 128,
+    "none_reason": "No earlier title asks about pause, stop or emergency stop; B7 is the first guard-wide control, so no earlier answer's reason applies here."
+  },
+  "chosen": "retry-later",
+  "rationale": "Haider: try again later",
+  "resolved_at": "2026-11-18T20:04:35.582Z",
+  "decision_id": "D-01M7R1GRY6KESWMTACZEV1XP4V",
+  "fingerprint": "sha256:5bb302f29b739b1281e60baf7001457c25c85b6192a4cce83e2459d1bf174e3c",
+  "question": "B7: what a caller or outside service is told when a new run is refused",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "ttl_until": "2026-12-18T19:18:12.678Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "retry-later",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T20:04:35.582Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: try again later"
+  }
+}

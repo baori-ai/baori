@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7R1GRFY0J381EZCHTPF3KQY",
+  "category": "architecture-path",
+  "title": "B7: how quickly every copy of the guard obeys a control",
+  "context": "When a control is pressed, how quickly must every copy of the guard on the same store obey it, including the one that wakes for schedules? Why it matters: A short delay means a few runs may start or a schedule time may fire after the press; no delay means every check reads the shared record. Recommended: Emergency stop means refused at once; every check is one small read of the run database, so no cache window is needed.",
+  "options": [
+    {
+      "option_key": "at-once",
+      "label": "At once for all three",
+      "one_line_preview": "At once for all three",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "seconds",
+      "label": "Within a few seconds for all three",
+      "one_line_preview": "Within a few seconds for all three",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "mixed",
+      "label": "Within a few seconds for Pause; at once for Stop and Emergency stop",
+      "one_line_preview": "Within a few seconds for Pause; at once for Stop and Emergency stop",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "at-once",
+  "created_at": "2026-11-18T19:18:12.223Z",
+  "status": "resolved",
+  "change": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 128,
+    "none_reason": "No earlier title asks about pause, stop or emergency stop; B7 is the first guard-wide control, so no earlier answer's reason applies here."
+  },
+  "chosen": "at-once",
+  "rationale": "Haider: at once",
+  "resolved_at": "2026-11-18T20:04:35.131Z",
+  "decision_id": "D-01M7R1GRFY0J381EZCHTPF3KQY",
+  "fingerprint": "sha256:e2cd9653baa1dec5d4b9addef14523c4ee8e1a59e8f4e959a88b2bd94cdde8b7",
+  "question": "B7: how quickly every copy of the guard obeys a control",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "ttl_until": "2027-02-16T19:18:12.223Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "at-once",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T20:04:35.131Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: at once"
+  }
+}

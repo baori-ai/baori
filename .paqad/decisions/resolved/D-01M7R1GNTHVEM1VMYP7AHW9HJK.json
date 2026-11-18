@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7R1GNTHVEM1VMYP7AHW9HJK",
+  "category": "ux-pattern",
+  "title": "B7: confirmation and reason for Stop and Emergency stop",
+  "context": "What must a person do to confirm Stop or Emergency stop, and must they write a reason? Why it matters: A reason makes the record explain an outage afterwards, but a required reason slows Emergency stop when seconds count. Recommended: who and when are always recorded (P5); Emergency stop stays one confirm away.",
+  "options": [
+    {
+      "option_key": "confirm-only",
+      "label": "Confirm only; a reason is always optional",
+      "one_line_preview": "Confirm only; a reason is always optional",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "stop-reason",
+      "label": "Confirm and a required reason for Stop; one confirm for Emergency stop with an optional reason",
+      "one_line_preview": "Confirm and a required reason for Stop; one confirm for Emergency stop with an optional reason",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "always-reason",
+      "label": "Confirm and a required reason for every control and every undo",
+      "one_line_preview": "Confirm and a required reason for every control and every undo",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "stop-reason",
+  "created_at": "2026-11-18T19:18:09.490Z",
+  "status": "resolved",
+  "change": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 128,
+    "none_reason": "No earlier title asks about pause, stop or emergency stop; B7 is the first guard-wide control, so no earlier answer's reason applies here."
+  },
+  "chosen": "confirm-only",
+  "rationale": "Haider: confirm only, reason always optional",
+  "resolved_at": "2026-11-18T19:54:48.890Z",
+  "decision_id": "D-01M7R1GNTHVEM1VMYP7AHW9HJK",
+  "fingerprint": "sha256:8f1e94f4242c1b673b7b0a2e7b366704a476a81bde9ae73b94d59c3ca5f7a1e5",
+  "question": "B7: confirmation and reason for Stop and Emergency stop",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "ttl_until": "2026-12-18T19:18:09.490Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "confirm-only",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T19:54:48.890Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: confirm only, reason always optional"
+  }
+}
