@@ -6,6 +6,7 @@ connections: [pay:read, pay:write, shop:read]
 
 tools:
   find-order: read
+  verify-identity: read
   tag-order: read
   find-person:
     access: read

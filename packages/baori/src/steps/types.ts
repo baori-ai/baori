@@ -23,6 +23,14 @@ export interface Operation {
 export interface Attempt {
   readonly operationId: string | undefined
   readonly attempt: number
+  /** The ticket of a slow tool: where the outside job posts its answer, and until when. */
+  readonly ticket?: Ticket
+}
+
+/** A slow tool's signed one-time address on the front door, open until its deadline. */
+export interface Ticket {
+  readonly url: string
+  readonly deadline: Date
 }
 
 /** Driver id to target, the way agent.yaml writes channels: { slack: '#support' }. */

@@ -19,7 +19,7 @@ export {
   type ConnectorToolName,
   type ConnectorToolTypes,
 } from './steps/connector-tool.js'
-export type { Access, Attempt, In, Infer, Operation, Schema, Via } from './steps/types.js'
+export type { Access, Attempt, In, Infer, Operation, Schema, Ticket, Via } from './steps/types.js'
 export { BuildError } from './errors/BuildError.js'
 export { catalogCodes, type CatalogCode } from './errors/codes.js'
 export { Flow } from './flow/Flow.js'

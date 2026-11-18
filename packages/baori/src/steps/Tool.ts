@@ -20,6 +20,8 @@ export class Tool {
   readonly tries: number | undefined = undefined
   readonly backoff: readonly number[] | undefined = undefined
   readonly timeout: string | undefined = undefined
+  /** The tool starts an outside job: run gets a ticket, and returning nothing parks the run until it is answered. */
+  readonly slow: boolean = false
 
   /**
    * The client of the tool's declared connection, in run() only: the export of app/fakes/<name>.ts

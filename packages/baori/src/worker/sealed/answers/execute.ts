@@ -4,7 +4,7 @@ import { CodeStep } from '../../../steps/CodeStep.js'
 import { connectorToolName } from '../../../steps/connector-tool.js'
 import { Notification } from '../../../steps/Notification.js'
 import { Tool } from '../../../steps/Tool.js'
-import type { Schema } from '../../../steps/types.js'
+import type { Schema, Ticket } from '../../../steps/types.js'
 import { answerOf, fakeOf } from '../../../testing/registry.js'
 import type { Fields } from '../../messages.js'
 import { deniedFailure, isDenied, messageOf, NoAnswer, Stated } from '../failures.js'
@@ -48,6 +48,14 @@ async function validOutput(body: Body, { output, source }: Ran): Promise<Fields>
   throw new Stated(`${body.name} returned an output its schema refuses: ${result.why}`, false)
 }
 
+/** The ticket the guard minted for a slow tool's call, as run sees it. */
+function ticketOf(sent: unknown): { ticket?: Ticket } {
+  const url: unknown = Reflect.get(Object(sent), 'url')
+  const deadline: unknown = Reflect.get(Object(sent), 'deadline')
+  if (typeof url !== 'string' || typeof deadline !== 'string') return {}
+  return { ticket: { url, deadline: new Date(deadline) } }
+}
+
 async function run(tool: Tool, input: unknown, attempt: Fields): Promise<Ran> {
   const fake = fakeOf('tool', tool.constructor.name)
   const connector = connectorToolName(tool.constructor)
@@ -61,6 +69,7 @@ async function run(tool: Tool, input: unknown, attempt: Fields): Promise<Ran> {
   const output = await tool.run(input as never, {
     operationId: typeof attempt.operationId === 'string' ? attempt.operationId : undefined,
     attempt: typeof attempt.attempt === 'number' ? attempt.attempt : 1,
+    ...ticketOf(attempt.ticket),
   })
   return { output }
 }
@@ -80,7 +89,8 @@ async function executeTool(tool: Tool, request: Fields): Promise<Fields> {
   const name = tool.constructor.name
   const input = await validInput(name, tool.input, request.input)
   const body = { name, isWrite: tool.access === 'write', output: tool.output }
-  return settled(body, () => run(tool, input, request))
+  const answer = await settled(body, () => run(tool, input, request))
+  return tool.slow && answer.output === undefined ? { parked: true } : answer
 }
 
 function executeCode(step: CodeStep, request: Fields): Promise<Fields> {

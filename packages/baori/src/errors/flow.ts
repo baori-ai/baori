@@ -59,6 +59,15 @@ export function subAgentFallback(where: Where, fallback: string, file: string): 
   )
 }
 
+/** A within on a step line whose step is no slow tool, so nothing waits on it. */
+export function withinNotSlow(where: Where): BuildError {
+  return new BuildError(
+    'within-not-slow',
+    `${where.cls} ${place(where)} has .within...(), but only an approval or a slow tool waits, and ` +
+      `${where.cls} is not a slow tool. Remove the within, or declare readonly slow = true on the tool.`,
+  )
+}
+
 /** A modifier on a line it does not apply to. */
 export interface Misplaced {
   readonly modifier: string
