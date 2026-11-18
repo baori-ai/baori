@@ -1,5 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
 import {
   checkControls,
   checkEvent,
@@ -72,4 +75,21 @@ void test('FR-41: a controls answer is checked against its schema', () => {
   assert.ok(checkControls(answer).ok)
   assert.equal(checkControls({ ...answer, state: { action: 'lift', revision: 1 } }).ok, false)
   assert.equal(checkControls({ ...answer, table: { columns: [], rows: [] } }).ok, false)
+})
+
+const examples = join(dirname(fileURLToPath(import.meta.url)), '..', 'examples', 'controls')
+const example = (name: string): string => readFileSync(join(examples, name), 'utf8')
+
+void test('RL-6288: the controls examples are valid answers and control events', () => {
+  for (const name of ['answer.json', 'paused.json']) {
+    const checked = checkControls(JSON.parse(example(name)))
+    assert.ok(checked.ok, `${name}: ${JSON.stringify(checked)}`)
+  }
+  const lines = example('events.jsonl').trim().split('\n')
+  const actions = lines.map((line) => {
+    const event = JSON.parse(line) as { value: { action: string } }
+    assert.ok(checkEvent(event).ok, line)
+    return event.value.action
+  })
+  assert.deepEqual(new Set(actions).size, 8)
 })
