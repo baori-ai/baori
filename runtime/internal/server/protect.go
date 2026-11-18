@@ -186,7 +186,8 @@ const signInPrefix = "/sign-in/"
 
 func requireJSON(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost && !isJSON(r.Header.Get("Content-Type")) && !isAnswer(r) && !isSignInForm(r) {
+		if r.Method == http.MethodPost && !isJSON(r.Header.Get("Content-Type")) && !isAnswer(r) && !isSignInForm(r) &&
+			!strings.HasPrefix(r.URL.Path, tickets.Path) {
 			writeSentence(w, http.StatusUnsupportedMediaType, "a POST must have the content type application/json")
 			return
 		}

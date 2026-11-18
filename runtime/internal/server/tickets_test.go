@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"bytes"
+	"context"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -43,7 +44,8 @@ func TestAC117ATicketAnswerReachesTheEngineWithNoKeyIsRateLimitedAndNeverLogsThe
 	if got := s.call(path, "", `{"verified":true}`); got.status != http.StatusAccepted || len(host.refs) != 1 {
 		t.Fatalf("a ticket answer with no key gave %d %s", got.status, got.body)
 	}
-	for range door.HintPerMinute - 1 {
+	plainText(t, web.URL+path)
+	for range door.HintPerMinute - 2 {
 		s.call(path, "", `{"verified":true}`)
 	}
 	got := s.call(path, "", `{"verified":true}`)
@@ -53,6 +55,20 @@ func TestAC117ATicketAnswerReachesTheEngineWithNoKeyIsRateLimitedAndNeverLogsThe
 	token := path[strings.LastIndex(path, "/")+1:]
 	if strings.Contains(log.String(), token) || !strings.Contains(log.String(), "run_1") {
 		t.Fatalf("the log holds the token or no run: %s", log.String())
+	}
+}
+
+func plainText(t *testing.T, address string) {
+	t.Helper()
+	r, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, address, strings.NewReader("{}"))
+	r.Header.Set("Content-Type", "text/plain")
+	plain, err := http.DefaultClient.Do(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = plain.Body.Close()
+	if plain.StatusCode != http.StatusBadRequest {
+		t.Fatalf("an answer that is not JSON gave %d, want 400 (FR-12)", plain.StatusCode)
 	}
 }
 
