@@ -12,14 +12,12 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
-// KeyEnv is the environment variable the operator key is read from; a key is never given as a flag.
-const KeyEnv = "BAORI_GUARD_KEY"
-
-// DefaultGuard is the address `guard serve` listens on by default.
-const DefaultGuard = "http://127.0.0.1:4317"
+// DefaultAddr is the address `guard serve` listens on by default.
+const DefaultAddr = "127.0.0.1:4317"
 
 // Streams is what the command reads and writes: the confirmation answer, what it prints, the environment and the
 // client it calls the guard with.
@@ -50,10 +48,29 @@ const usage = "guard controls: name one of status, pause, unpause, stop, emergen
 	"undo-emergency-stop, release or cancel"
 
 type options struct {
-	guard  string
+	url    string
+	addr   string
+	keyEnv string
 	reason string
 	runs   string
 	yes    bool
+}
+
+// key gives the operator key: from the environment key --key-env names, never a flag, or the dev key of a guard on
+// fakes when none is named, as `guard store sign-in` does.
+func (o options) key(env func(string) string) string {
+	if o.keyEnv == "" {
+		return keys.DevKey
+	}
+	return env(o.keyEnv)
+}
+
+// base gives the guard's address: --url, or --addr over http.
+func (o options) base() string {
+	if o.url == "" {
+		return "http://" + o.addr
+	}
+	return strings.TrimRight(o.url, "/")
 }
 
 // Run runs one `guard controls` subcommand against a guard and gives the guard's sentence as an error on a refusal.
@@ -69,14 +86,16 @@ func Run(ctx context.Context, args []string, streams Streams) error {
 	var given options
 	flags := flag.NewFlagSet("guard controls "+sub, flag.ContinueOnError)
 	flags.SetOutput(streams.Out)
-	flags.StringVar(&given.guard, "guard", DefaultGuard, "the address of the guard")
+	flags.StringVar(&given.url, "url", "", "the running guard's address")
+	flags.StringVar(&given.addr, "addr", DefaultAddr, "the guard's address, when no --url is given")
+	flags.StringVar(&given.keyEnv, "key-env", "", "the environment key holding an operator key for that guard")
 	flags.StringVar(&given.reason, "reason", "", "the reason, plain text, at most 500 characters")
 	flags.StringVar(&given.runs, "runs", "", "the held runs to release or cancel, comma separated; none is every one")
 	flags.BoolVar(&given.yes, "yes", false, "apply Stop or Emergency stop without asking to confirm")
 	if err := flags.Parse(args[1:]); err != nil {
 		return fmt.Errorf("guard controls %s: %w", sub, err)
 	}
-	c := caller{base: strings.TrimRight(given.guard, "/"), key: streams.Env(KeyEnv), client: streams.Client, ctx: ctx}
+	c := caller{base: given.base(), key: given.key(streams.Env), client: streams.Client, ctx: ctx}
 	read, err := c.read()
 	if err != nil {
 		return err

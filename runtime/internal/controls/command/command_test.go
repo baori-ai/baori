@@ -10,11 +10,15 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/controls/command"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
-const operatorKey = "op-key"
+const (
+	operatorKey = "op-key"
+	keyEnv      = "OPERATOR_KEY"
+)
 
 type fixedClock struct{}
 
@@ -49,10 +53,10 @@ type ran struct {
 func run(t *testing.T, url, key, input string, args ...string) ran {
 	t.Helper()
 	var out bytes.Buffer
-	err := command.Run(t.Context(), append(args, "--guard", url), command.Streams{
+	err := command.Run(t.Context(), append(args, "--url", url, "--key-env", keyEnv), command.Streams{
 		In: strings.NewReader(input), Out: &out, Client: http.DefaultClient,
 		Env: func(name string) string {
-			if name == command.KeyEnv {
+			if name == keyEnv {
 				return key
 			}
 			return ""
@@ -141,5 +145,28 @@ func TestAC37ARefusalExitsNonZeroWithTheGuardsSentence(t *testing.T) {
 	expectNone := state(t, s)
 	if expectNone != store.ControlNone {
 		t.Errorf("a refusal changed the state to %s", expectNone)
+	}
+}
+
+// AC-37: with no --key-env the command sends the dev key, as `guard store sign-in` does on a guard on fakes, and
+// --addr names the guard when no --url is given.
+func TestAC37TheDevKeyIsSentWhenNoKeyEnvIsNamed(t *testing.T) {
+	service, err := controls.New(memory.New(), fixedClock{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := service.Handler(func(r *http.Request) controls.Caller {
+		key := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		return controls.Caller{Who: "dev", Operator: key == keys.DevKey}
+	})
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	var out bytes.Buffer
+	args := []string{"pause", "--addr", strings.TrimPrefix(server.URL, "http://")}
+	err = command.Run(t.Context(), args, command.Streams{
+		In: strings.NewReader(""), Out: &out, Client: http.DefaultClient, Env: func(string) string { return "" },
+	})
+	if err != nil || state(t, service) != store.ControlPause {
+		t.Errorf("a pause with the dev key gave %v and state %s", err, state(t, service))
 	}
 }
