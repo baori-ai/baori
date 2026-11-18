@@ -108,6 +108,14 @@ func (s *Store) ExpireApproval(id string, at time.Time) (store.Approval, bool, e
 	return held, done, err
 }
 
+// ShiftApproval moves the times of a pending approval on by a duration.
+func (s *Store) ShiftApproval(id string, by time.Duration) (store.Approval, error) {
+	return s.change(id, func(held *store.Approval) error {
+		approval.Shift(held, by)
+		return nil
+	})
+}
+
 // NudgeApproval marks the reminder and the escalation that are due, each once, and lists the ones this call marked.
 func (s *Store) NudgeApproval(id string, at time.Time) (store.Approval, []string, error) {
 	var marked []string

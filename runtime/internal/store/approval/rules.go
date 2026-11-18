@@ -82,6 +82,21 @@ func Nudge(approval *store.Approval, at time.Time) []string {
 	return marked
 }
 
+// Shift moves the deadline, reminders and escalation of a pending approval on by a duration; a time not set stays not
+// set.
+func Shift(approval *store.Approval, by time.Duration) {
+	if approval.Status != store.ApprovalPending {
+		return
+	}
+	for _, when := range []*time.Time{
+		&approval.ExpiresAt, &approval.RemindAt, &approval.RemindAgainAt, &approval.EscalateAt,
+	} {
+		if !when.IsZero() {
+			*when = when.Add(by)
+		}
+	}
+}
+
 func due(when time.Time, sent bool, at time.Time) bool {
 	return !when.IsZero() && !sent && !at.Before(when)
 }
