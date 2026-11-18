@@ -3,7 +3,7 @@ id: "TD-01M7Q6DES2ZTJH8C3AWN435RVV"
 title: "Scheduled sync overlap and lock are per process, so guard wakes can sync one set twice at once"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/knowledge/syncs/scheduled.go"
   - "runtime/internal/server/schedule.go"
@@ -16,7 +16,7 @@ session: "54fd3b33-3a71-4d54-8c2f-a2d80a89245e"
 created_at: "2026-11-18T11:24:32.390Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Change 01M7Q85NN9S2J65NVHKXS7M45C: a scheduled sync holds its set's store lease and Running reads it; proven by TestAC120TwoGuardsOnOneStoreNeverSyncOneSetAtOnce."
 ---
 
 ## What

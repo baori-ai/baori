@@ -1,7 +1,5 @@
 <!-- paqad:tech-debt:start -->
-- [TD-01M7Q6DFAMWHV6TAGFDTZHC9VY](TD-01M7Q6DFAMWHV6TAGFDTZHC9VY.md) (gap, low): A guard wake killed mid-run leaves the run running, so its schedule records Overlap until serve starts
-- [TD-01M7Q6DES2ZTJH8C3AWN435RVV](TD-01M7Q6DES2ZTJH8C3AWN435RVV.md) (gap, medium): Scheduled sync overlap and lock are per process, so guard wakes can sync one set twice at once
-- [TD-01M7Q6DE5G3JCN7B4R3S1HJD7Y](TD-01M7Q6DE5G3JCN7B4R3S1HJD7Y.md) (gap, medium): Guard wake and serve can drive one run at once, as run locks are per process
+- [TD-01M7QCASWN89DSES1BGXBVFCCG](TD-01M7QCASWN89DSES1BGXBVFCCG.md) (follow-up, medium): RL-0671: a passed slow tool ticket deadline is only refused at the ticket and the run stays waiting
 - [TD-01M7Q563087HZDPZGJWHX7WNF8](TD-01M7Q563087HZDPZGJWHX7WNF8.md) (follow-up, low): RL-0671: the B9a wakes are not yet proven in the layer 2 emulator
 - [TD-01M7PQ5XQHW23FQ0NC1N639RA7](TD-01M7PQ5XQHW23FQ0NC1N639RA7.md) (bug, low): A settle in the month after its reservation leaves the spend file's reservation open
 - [TD-01M7NE8HSNAWHS1EDTA4XB2PG7](TD-01M7NE8HSNAWHS1EDTA4XB2PG7.md) (follow-up, low): Register webhooks through the vendor APIs the one-registration recipe does not fit
@@ -37,7 +35,6 @@
 - [TD-01M79Y6NJRDMKEDGJGMCTGR7JR](TD-01M79Y6NJRDMKEDGJGMCTGR7JR.md) (gap, low): A Postgres server that asks for a clear-text password gets one, inside TLS only by default
 - [TD-01M79Y6NJQ6W819X0VXB99MPER](TD-01M79Y6NJQ6W819X0VXB99MPER.md) (gap, low): Finished runs are kept with no time limit
 - [TD-01M79Y6NJPY72SC1T21GGKSCCB](TD-01M79Y6NJPY72SC1T21GGKSCCB.md) (gap, low): No copy of an embedded store into Postgres
-- [TD-01M79Y6NJNBF22KC2AZSNR3VX2](TD-01M79Y6NJNBF22KC2AZSNR3VX2.md) (gap, medium): Runs found running at start are shown interrupted and not resumed
 - [TD-01M79Y6NJM2VK2MH6A8MRVK5Q3](TD-01M79Y6NJM2VK2MH6A8MRVK5Q3.md) (gap, low): Schedule times missed while the guard was stopped are not reported
 - [TD-01M79Y6NJK5M523DE6V056XK9V](TD-01M79Y6NJK5M523DE6V056XK9V.md) (gap, medium): Runs carry no tenant
 - [TD-01M79Y6NJJK6F41PANM8KEMRV4](TD-01M79Y6NJJK6F41PANM8KEMRV4.md) (gap, low): Keys and approver links stay their own files instead of moving into the store
@@ -108,7 +105,7 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 102 open, 108 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 102 open, 112 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
