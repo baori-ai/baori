@@ -39,9 +39,11 @@ type body struct {
 
 // answer is what GET gives: the state in force, the B7 table, and for the operator the newest records.
 type answer struct {
-	State   store.ControlState    `json:"state"`
-	Table   Table                 `json:"table"`
-	Records []store.ControlRecord `json:"records,omitempty"`
+	State    store.ControlState    `json:"state"`
+	Table    Table                 `json:"table"`
+	Records  []store.ControlRecord `json:"records,omitempty"`
+	Queued   *int                  `json:"queued,omitempty"`
+	HeldRuns []HeldRun             `json:"heldRuns,omitempty"`
 }
 
 // Handler serves the controls API. callerOf names who calls; only the operator applies or reads the records, and
@@ -101,7 +103,9 @@ func (s *Service) read(w http.ResponseWriter, who Caller) {
 		return
 	}
 	found.Records, err = s.store.ControlRecords(recordLimit)
-	if err != nil {
+	heldRuns, queued, listed := s.heldRuns()
+	found.HeldRuns, found.Queued = heldRuns, &queued
+	if err = errors.Join(err, listed); err != nil {
 		reply(w, http.StatusServiceUnavailable, map[string]string{keyError: err.Error()})
 		return
 	}

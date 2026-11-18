@@ -53,8 +53,10 @@ func TestAC1AC6ANewRunIsQueuedUnderPauseAndRefusedWith503UnderStop(t *testing.T)
 		t.Errorf("a refused run was stored: %d runs", len(runs))
 	}
 	read := s.expectStatus(http.MethodGet, "/api/controls", "", http.StatusOK)
-	if !strings.Contains(read, `"who":"dev"`) || !strings.Contains(read, `"records"`) {
-		t.Errorf("the operator read %s", read)
+	for _, part := range []string{`"who":"dev"`, `"records"`, `"queued":0`} {
+		if !strings.Contains(read, part) {
+			t.Errorf("the operator read %s", read)
+		}
 	}
 	s.expectStatus(http.MethodPost, "/api/controls/pause", `{}`, http.StatusConflict)
 }
