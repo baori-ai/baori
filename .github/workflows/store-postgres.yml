@@ -34,3 +34,6 @@ jobs:
       - name: Postgres connector statements against the same server
         working-directory: runtime
         run: go test -race -count=1 -v ./internal/connector/statements/...
+      - name: Guard wake tests that race two guard wake processes on the same server
+        working-directory: runtime
+        run: go test -race -count=1 -v ./cmd/guard/...
