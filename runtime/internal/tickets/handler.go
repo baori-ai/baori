@@ -9,7 +9,12 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 )
+
+// keyError names what went wrong in a reply.
+const keyError = "error"
 
 // MaxBody is the most of a ticket answer the guard reads.
 const MaxBody = 1 << 20
@@ -33,8 +38,16 @@ type Host interface {
 	AnswerTicket(ref Ref, payload any) (bool, error)
 }
 
+// Controlled is what a host under Pause, Stop and Emergency stop also does: say what the control in force does to a
+// ticket answer that arrives.
+type Controlled interface {
+	TicketVerdict() (seams.Verdict, error)
+}
+
 // The outcomes a ticket answer is recorded with.
 const (
+	OutcomeStopped   = "stopped"
+	OutcomeHeld      = "held"
 	OutcomeAccepted  = "accepted"
 	OutcomeDuplicate = "already_received"
 	OutcomeRefused   = "schema_refused"
@@ -52,7 +65,7 @@ func Handler(host Host, key []byte, now func() time.Time, logger *slog.Logger) h
 		ref, err := Open(key, token, now())
 		if errors.Is(err, ErrExpired) {
 			record(logger, ref, OutcomeExpired)
-			reply(w, http.StatusGone, map[string]any{"error": ErrExpired.Error()})
+			reply(w, http.StatusGone, map[string]any{keyError: ErrExpired.Error()})
 			return
 		}
 		if err != nil {
@@ -64,28 +77,53 @@ func Handler(host Host, key []byte, now func() time.Time, logger *slog.Logger) h
 			w.WriteHeader(status)
 			return
 		}
-		answer(w, logger, ref, host, payload)
+		accepted, refusal := controlOf(host)
+		if refusal != "" {
+			record(logger, ref, OutcomeStopped)
+			reply(w, http.StatusGone, map[string]any{keyError: OutcomeStopped, "message": refusal})
+			return
+		}
+		answer(w, logger, ref, host, payload, accepted)
 	})
 }
 
-func answer(w http.ResponseWriter, logger *slog.Logger, ref Ref, host Host, payload any) {
+// controlOf gives the status an accepted answer is told with, held under Emergency stop, and the sentence that
+// refuses it under Stop. It is asked only after the token was opened, so a bad token never learns the control.
+func controlOf(host Host) (string, string) {
+	controlled, ok := host.(Controlled)
+	if !ok {
+		return OutcomeAccepted, ""
+	}
+	verdict, err := controlled.TicketVerdict()
+	switch {
+	case err != nil:
+		return OutcomeHeld, ""
+	case verdict.Outcome == seams.OutcomeRefuse:
+		return "", verdict.Sentence
+	case verdict.Outcome == seams.OutcomeHold:
+		return OutcomeHeld, ""
+	}
+	return OutcomeAccepted, ""
+}
+
+func answer(w http.ResponseWriter, logger *slog.Logger, ref Ref, host Host, payload any, accepted string) {
 	first, err := host.AnswerTicket(ref, payload)
 	var refused *Refused
 	switch {
 	case errors.As(err, &refused):
 		record(logger, ref, OutcomeRefused)
-		reply(w, http.StatusUnprocessableEntity, map[string]any{"error": "answer_refused", "fields": refused.Fields})
+		reply(w, http.StatusUnprocessableEntity, map[string]any{keyError: "answer_refused", "fields": refused.Fields})
 	case errors.Is(err, ErrGone):
 		w.WriteHeader(http.StatusNotFound)
 	case err != nil:
-		logger.Error("a ticket answer could not be taken", attrs(ref, slog.Any("error", err))...)
+		logger.Error("a ticket answer could not be taken", attrs(ref, slog.Any(keyError, err))...)
 		w.WriteHeader(http.StatusInternalServerError)
 	case !first:
 		record(logger, ref, OutcomeDuplicate)
 		reply(w, http.StatusOK, map[string]any{"status": OutcomeDuplicate})
 	default:
-		record(logger, ref, OutcomeAccepted)
-		reply(w, http.StatusAccepted, map[string]any{"status": OutcomeAccepted})
+		record(logger, ref, accepted)
+		reply(w, http.StatusAccepted, map[string]any{"status": accepted})
 	}
 }
 
