@@ -18,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
 // runParallel runs its children at once. A child's optional failure is settled inside runStep, so any failure that
@@ -245,6 +246,13 @@ func (r *runner) planAround(path string) *plan.Plan {
 		}
 	}
 	return r.top
+}
+
+// slowWorker carries a slow step's ticket on its call and shows a parked answer as the parked marker.
+type slowWorker struct{ Worker }
+
+func (w slowWorker) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+	return slowtool.Execute(ctx, w.Worker, req)
 }
 
 // runGrantedTool refuses a tool step whose connection its plan does not grant, before any call to the worker, so the

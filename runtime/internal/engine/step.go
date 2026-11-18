@@ -317,13 +317,6 @@ func (r *runner) waitLength(d time.Duration) time.Duration {
 	return d
 }
 
-// slowWorker carries a slow step's ticket on its call and shows a parked answer as the parked marker.
-type slowWorker struct{ Worker }
-
-func (w slowWorker) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
-	return slowtool.Execute(ctx, w.Worker, req)
-}
-
 // runSlowTool runs a slow tool as any tool, its call carrying a ticket open until the step's deadline; a body that
 // parked leaves the step waiting on that ticket (D-01M7Q8MN8KGC4SSQXW7TCZ3NQG). A write settles its operation when the
 // job started, so a resumed run never starts it again (D-01M7Q9FB73RMCTPKHSGCHXTHJ1).
