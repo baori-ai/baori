@@ -67,7 +67,15 @@ Version 8 moves the month spend out of `.baori/spend.jsonl` into two tables of t
 
 An approval answer, a write step, a spent claim, an idempotency key, a memory write and an erase are on disk before they are acknowledged. Other run progress is committed in batches and reaches the disk with the next of those. If the store cannot write while an answer is saved, the answer is refused with a sentence and the approval stays pending. If the store does not answer when a call needs its repeat key or rate limit checked, the guard answers `503` with a plain reason, starts nothing and sends nothing, and the caller may retry.
 
-A run the guard finds running when it starts is shown as interrupted and is not resumed. A pending approval stays pending across a restart, and answering it finishes its run.
+A run the guard finds running when it starts is resumed from its record once its run lease has lapsed; it is not marked interrupted. Every step is kept, so a resumed run never repeats a settled step. A pending approval stays pending across a restart, and answering it finishes its run.
+
+## Leases and ticket answers (version 9)
+
+Version 9 adds two tables on the embedded file and on Postgres: `leases`, which says which guard drives a run or a knowledge sync, and `ticket_answers`, which keeps each slow tool answer until its run takes it.
+
+- A run lease lasts 30 seconds and is renewed every 10 while the run is driven. A sync lease lasts at most an hour.
+- Every guard start, serve and `guard wake` resumes each running run whose lease lapsed, at most 100 runs of each status a pass, and gives each waiting run its kept ticket answers again.
+- Version 9 steps down only while no ticket answer is kept, since a run waiting on it would never get it.
 
 ## Memory
 
@@ -77,7 +85,7 @@ Erase removes the record, and the embedded file vacuums so the erased bytes are 
 
 ## Run inputs
 
-The input a run was started with is sealed before its row is written, on the embedded file and on Postgres, and opened when the guard reads the run. In live mode the key comes from `BAORI_MEMORY_KEY` when it is set, under a label of its own; fakes mode never loads that key. Otherwise the guard makes `input.key` beside the store file on first start, 32 random bytes, owner-only, and reads it on every later start. Keep that file with the store: without it the stored inputs do not open, and reading such a run fails with a sentence. A live guard on Postgres refuses to start while `BAORI_MEMORY_KEY` is unset, with a sentence naming it, since every host that shares the database must seal under the same key; set it to the same value on every host. A run stored before sealing is read as it was written and sealed at its next write. Erase removes the sealed input.
+The input a run was started with is sealed before its row is written, on the embedded file and on Postgres, and opened when the guard reads the run. In live mode the key comes from `BAORI_MEMORY_KEY` when it is set, under a label of its own; fakes mode never loads that key. Otherwise the guard makes `input.key` beside the store file on first start, 32 random bytes, owner-only, and reads it on every later start. Keep that file with the store: without it the stored inputs do not open, and reading such a run fails with a sentence. A live guard on Postgres refuses to start while `BAORI_MEMORY_KEY` is unset, with a sentence naming it, since every host that shares the database must seal under the same key; set it to the same value on every host. A run stored before sealing is read as it was written and sealed at its next write. Erase removes the sealed input. The key that signs slow tool tickets is derived from the same root, so changing `BAORI_MEMORY_KEY` or `input.key` breaks every open ticket: an answer to one is refused, and its run stays waiting.
 
 ## Knowledge
 
