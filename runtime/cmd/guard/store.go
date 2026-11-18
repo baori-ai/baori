@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,10 +17,11 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
-	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	knowledgewire "github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
+	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -27,6 +29,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/telemetry"
+	"github.com/baori-ai/baori/runtime/internal/tickets"
 )
 
 // noDurableStore is the one warning of a guard on --store memory.
@@ -186,36 +189,51 @@ func isFile(path string) bool {
 	return err == nil
 }
 
-// markInterrupted marks every run found running at start as interrupted: the guard stopped under it, and it is not
-// resumed. Pending approvals stay pending, read from their saved records. Guard wake marks none, as a guard serving
-// beside it may be driving them.
-func markInterrupted(s serving, st store.Store) error {
-	if s.waking {
-		return nil
+// ticketMinter mints slow tool tickets on the customer's front door, never the guard's own listen address.
+type ticketMinter struct {
+	key  []byte
+	base string
+}
+
+func (m ticketMinter) Mint(ref tickets.Ref) string {
+	return tickets.Mint(m.key, m.base, ref)
+}
+
+// ticketKey is the ticket key derived from the run input root, which a durable store keeps beside it, so every guard
+// process on the store opens the tickets another minted. A guard keeping its runs in memory mints for itself alone.
+func ticketKey(s serving) ([]byte, error) {
+	if s.kept == nil || s.kept.kind == storeMemory {
+		return hex.DecodeString(freshSecret())
 	}
-	running, err := st.Runs(store.RunRunning)
+	root, err := inputRoot(s)
 	if err != nil {
-		return fmt.Errorf("guard serve: reading the runs found running: %w", err)
+		return nil, fmt.Errorf("guard serve: the ticket key: %w", err)
 	}
-	for _, run := range running {
-		run.Status, run.Reason = store.RunStopped, store.ReasonInterrupted
-		if err := st.UpdateRun(run); err != nil {
-			return fmt.Errorf("guard serve: marking run %s interrupted: %w", run.ID, err)
-		}
-		_, err := st.AppendEvent(run.ID, events.Event{
-			Type: events.TypeRunError, Timestamp: events.Stamp{Time: s.clock.Now()}, RunID: run.ID, ThreadID: run.ThreadID,
-			Code: store.ReasonInterrupted, Message: "the guard stopped while this run was running, and it was not resumed",
-		})
-		if err != nil {
-			return fmt.Errorf("guard serve: marking run %s interrupted: %w", run.ID, err)
-		}
-		s.logger.Warn("a run was found running at start and is shown as interrupted", slog.String("runId", run.ID))
+	return memoryrules.Derive(root).Ticket, nil
+}
+
+// startSlowTools gives the engine its ticket minter and this process's run leases, serves the ticket answers, then
+// resumes every run left running whose lease lapsed and gives every waiting run its kept ticket answers again. Guard
+// start, serve and wake all reach it, so a run whose guard process died is resumed from its record, not interrupted.
+func startSlowTools(s serving, e *engine.Engine, api *server.Server) error {
+	key, err := ticketKey(s)
+	if err != nil {
+		return err
+	}
+	var leases *runlock.Leases
+	if s.kept != nil && s.kept.kind != storeMemory {
+		leases = &runlock.Leases{Store: s.kept.Store, Holder: "guard_" + freshSecret()[:16], Clock: s.clock}
+	}
+	e.UseSlowTools(ticketMinter{key: key, base: consoleOf(s.options)}, leases)
+	api.MountTickets(tickets.Handler(e, key, s.clock.Now, s.logger))
+	if err := e.ResumeLapsed(); err != nil {
+		return fmt.Errorf("guard serve: resuming the runs found running: %w", err)
 	}
 	return nil
 }
 
-// startStore opens the store before the guard accepts any request, migrating it first, marks the runs found running
-// as interrupted, and says in the log which store it runs on.
+// startStore opens the store before the guard accepts any request, migrating it first, and says in the log which store
+// it runs on. A run found running is resumed once the engine is wired, by startSlowTools.
 func startStore(ctx context.Context, s *serving) (kept, error) {
 	if s.env == nil {
 		s.env = osEnv
@@ -226,10 +244,6 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 	table := loadConnections(*s)
 	opened, err := openStore(ctx, *s, table)
 	if err != nil {
-		return kept{}, err
-	}
-	if err := markInterrupted(*s, opened); err != nil {
-		_ = opened.Close()
 		return kept{}, err
 	}
 	fillRuns(ctx, s.logger, opened.Store)

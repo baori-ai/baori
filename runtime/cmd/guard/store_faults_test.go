@@ -157,21 +157,23 @@ func (f failing) AppendEvent(runID string, e events.Event) (int, error) {
 	return f.Store.AppendEvent(runID, e)
 }
 
-func TestARunThatCannotBeMarkedInterruptedStopsTheStart(t *testing.T) {
-	s := servingOn(embedded.DefaultPath)
-	s.logger = slog.New(slog.DiscardHandler)
-	for name, broken := range map[string]failing{
-		"runs": {runs: true}, "update": {update: true}, "append": {append: true},
-	} {
-		t.Run(name, func(t *testing.T) {
-			broken.Store = memory.New()
-			if err := broken.CreateRun(store.Run{ID: "r", Status: store.RunRunning}); err != nil {
-				t.Fatalf("create: %v", err)
-			}
-			if err := markInterrupted(s, broken); !errors.Is(err, errBroken) {
-				t.Fatalf("got %v", err)
-			}
-		})
+func TestAC119ARunsListThatCannotBeReadOrATicketKeyThatCannotStopsTheStart(t *testing.T) {
+	g := newWakeGuard(t, map[string]string{"looker": lookPlan}, routesOf())
+	s := g.serving()
+	opened, e, api, err := start(context.Background(), &s)
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer func() { _ = opened.Close() }()
+	defer e.Close()
+	broken := engine.New(engine.Options{Store: failing{Store: memory.New(), runs: true}, Logger: slog.New(slog.DiscardHandler)})
+	defer broken.Close()
+	if err := startSlowTools(serving{logger: s.logger, clock: s.clock}, broken, api); !errors.Is(err, errBroken) {
+		t.Fatalf("a runs list that cannot be read gave %v", err)
+	}
+	writeFile(t, filepath.Join(filepath.Dir(embedded.DefaultPath), inputKeyFile), "not hex")
+	if err := startSlowTools(s, e, api); err == nil || !strings.Contains(err.Error(), "the ticket key") {
+		t.Fatalf("a ticket key that cannot be read gave %v", err)
 	}
 }
 

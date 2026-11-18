@@ -102,6 +102,9 @@ func checkWakesStore(s serving) error {
 // --wakes eventbridge it runs no loop and arms a wake for every schedule and sync route and the daily sweep, and stops
 // the guard when one is not armed, then re-arms them after each reload in a goroutine serve owns.
 func startTimers(ctx context.Context, owner *sync.WaitGroup, s serving, e *engine.Engine, api *server.Server) error {
+	if err := startSlowTools(s, e, api); err != nil {
+		return err
+	}
 	if s.wakes == nil {
 		owner.Go(func() { e.WatchExpiry(ctx) })
 		owner.Go(func() { scheduler.New(s.clock, api.Scheduled()).Run(ctx) })
@@ -186,6 +189,9 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 	}
 	defer func() { _ = opened.Close() }()
 	defer e.Close()
+	if err := startSlowTools(s, e, api); err != nil {
+		return wakes.OutcomeFailed, err
+	}
 	handler := wakes.Handler{
 		Sweep: e, Starter: api.Scheduled(), Claims: opened.Store, Scheduler: s.wakes, Now: s.clock.Now, Logger: s.logger,
 		Table: entries.NewSource(s.options.entries).Read,
