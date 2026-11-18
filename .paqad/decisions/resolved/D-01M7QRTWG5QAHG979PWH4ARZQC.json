@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7QRTWG5QAHG979PWH4ARZQC",
+  "category": "workflow-or-tool",
+  "title": "Development stage end blocked after slice 4 by slice 5 criteria",
+  "context": "Slice 4 of B4 is committed (0200a401) and green. The orchestrator scoped this agent to slice 4 only, but stage end development refuses until AC-14,15,16,17,22,23,27,28,29 have tests (slice 5 plus AC-22, a slice 3 gap), and the handback hook refuses a report without the stage end row.",
+  "options": [
+    {
+      "option_key": "resume-same-agent",
+      "label": "Resume this development agent for slice 5 and AC-22, then end the stage",
+      "one_line_preview": "Resume this development agent for slice 5 and AC-22, then end the stage",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "new-agent",
+      "label": "Dispatch a fresh development agent for slice 5 and AC-22, which ends the stage",
+      "one_line_preview": "Dispatch a fresh development agent for slice 5 and AC-22, which ends the stage",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "new-agent",
+  "created_at": "2026-11-18T16:46:26.821Z",
+  "status": "resolved",
+  "change": "01M7QMPE7T95E5BDSNV88HZCXK",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 129,
+    "none_reason": "No earlier question is about a stage end refused while work is split across agents by slice; the B4 decisions are about product behaviour."
+  },
+  "chosen": "new-agent",
+  "rationale": "Orchestrator: who writes the next slice is a process choice inside the user's standing instruction (small commits, one PR); a fresh agent keeps context small",
+  "resolved_at": "2026-11-18T16:46:52.704Z",
+  "decision_id": "D-01M7QRTWG5QAHG979PWH4ARZQC",
+  "fingerprint": "sha256:11d768634aa67490403b4ed596cd0cb391820bb9b3349974ec71513ea21076c1",
+  "question": "Development stage end blocked after slice 4 by slice 5 criteria",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7QMPE7T95E5BDSNV88HZCXK",
+  "ttl_until": "2026-11-25T16:46:26.821Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "new-agent",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T16:46:52.704Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Orchestrator: who writes the next slice is a process choice inside the user's standing instruction (small commits, one PR); a fresh agent keeps context small"
+  }
+}
