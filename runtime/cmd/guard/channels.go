@@ -5,9 +5,11 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strings"
 	"time"
@@ -258,6 +260,36 @@ func (s serving) keptSignIns() *signin.Service {
 func signInRoutes(s serving, table *connections.Table) server.SignIns {
 	if service := signInsOf(s, table); service != nil {
 		return service
+	}
+	return nil
+}
+
+func checkAddr(options serveOptions) error {
+	if options.allowRemote || isLoopback(options.addr) {
+		return nil
+	}
+	return fmt.Errorf(
+		"guard serve: %s is not a loopback address, use 127.0.0.1 or pass --allow-remote to listen beyond this machine",
+		options.addr)
+}
+
+func isLoopback(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+	if host == "localhost" {
+		return true
+	}
+	ip, err := netip.ParseAddr(host)
+	return err == nil && ip.Unmap().IsLoopback()
+}
+
+// refuseOpenRemote refuses --allow-remote while an open route is held, since a proxy makes outside callers look local.
+func refuseOpenRemote(s serving, routes *entries.Source) error {
+	if s.options.allowRemote && routes.Table().Open() {
+		return errors.New("guard serve: --allow-remote is refused while entries.json holds an open route, " +
+			"since a proxy on this machine makes outside callers look local; remove .public() and build again")
 	}
 	return nil
 }

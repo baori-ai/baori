@@ -1,0 +1,155 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"strings"
+	"sync"
+
+	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/scheduler"
+	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/wakes"
+	"github.com/baori-ai/baori/runtime/internal/wakes/eventbridge"
+)
+
+// The commands that read serve's flags, and where a guard keeps its time.
+const (
+	serveCommandName = "serve"
+	wakeCommandName  = "wake"
+	wakesInside      = "inside"
+	wakesEventBridge = "eventbridge"
+)
+
+// The settings --wakes eventbridge reads from the guard's environment, here alone, until driver config replaces them.
+const (
+	keyRegion   = "AWS_REGION"
+	keyEndpoint = "BAORI_DRIVERS_AWS_ENDPOINT"
+	keyGroup    = "BAORI_WAKES_GROUP"
+	keyTarget   = "BAORI_WAKES_TARGET_ARN"
+	keyRole     = "BAORI_WAKES_ROLE_ARN"
+)
+
+const wakeInputLimit = 1 << 16
+
+var errWakeRefused = errors.New("guard wake: the wake was not handled")
+
+// wakesOf is where the guard arms its wakes: nowhere under --wakes inside, a test's recorder, or EventBridge Scheduler
+// over the settings in the guard's environment, refused in one sentence naming each one missing.
+func wakesOf(s serving) (wakes.Scheduler, error) {
+	if s.options.wakes != wakesEventBridge {
+		return nil, nil
+	}
+	if s.wakes != nil {
+		return s.wakes, nil
+	}
+	env := s.env
+	if env == nil {
+		env = osEnv
+	}
+	missing := []string{}
+	for _, key := range []string{keyRegion, eventbridge.KeyAccess, eventbridge.KeySecret, keyGroup, keyTarget, keyRole} {
+		if env(key) == "" {
+			missing = append(missing, key)
+		}
+	}
+	if len(missing) > 0 {
+		return nil, fmt.Errorf("guard: --wakes eventbridge needs %s set in the guard's environment, and it arms nothing "+
+			"until then", strings.Join(missing, ", "))
+	}
+	settings := eventbridge.Settings{
+		Region: env(keyRegion), Endpoint: env(keyEndpoint), Group: env(keyGroup), TargetARN: env(keyTarget),
+		RoleARN: env(keyRole), Env: env, Clock: s.clock,
+	}
+	driver, err := eventbridge.New(settings)
+	if err != nil {
+		return nil, fmt.Errorf("guard: %w", err)
+	}
+	logger := s.logger
+	if logger == nil {
+		logger = slog.New(slog.DiscardHandler)
+	}
+	logger.Info("the guard arms its wakes in EventBridge Scheduler", slog.String("endpoint", settings.EndpointOf()),
+		slog.String("group", settings.Group))
+	return driver, nil
+}
+
+// startTimers runs the guard's own expiry sweep and schedule loop under --wakes inside and arms nothing; under
+// --wakes eventbridge it runs no loop and arms a wake for every schedule and sync route and the daily sweep, and stops
+// the guard when one is not armed.
+func startTimers(ctx context.Context, owner *sync.WaitGroup, s serving, e *engine.Engine, api *server.Server) error {
+	if s.wakes == nil {
+		owner.Go(func() { e.WatchExpiry(ctx) })
+		owner.Go(func() { scheduler.New(s.clock, api.Scheduled()).Run(ctx) })
+		s.logger.Info("the guard keeps its own time, so no wakes are armed")
+		return nil
+	}
+	if err := wakes.ArmRoutes(ctx, s.wakes, api.Scheduled().Routes(), s.logger); err != nil {
+		return fmt.Errorf("guard serve: --wakes eventbridge stopped the guard, as a wake was not armed: %w", err)
+	}
+	return nil
+}
+
+// watchRoutes re-arms every route's wake after each reload of the entries, under --wakes eventbridge. A wake not armed
+// is logged with its route and name, and the guard goes on.
+func watchRoutes(s serving, routes *entries.Source, api *server.Server) {
+	if s.wakes == nil || s.waking {
+		return
+	}
+	routes.Watch(func(*entries.Table) {
+		_ = wakes.ArmRoutes(context.Background(), s.wakes, api.Scheduled().Routes(), s.logger)
+	})
+}
+
+// runWake is guard wake, the target an outside scheduler runs: it reads one wake, wires the guard as serve does without
+// listening, handles the wake, waits for the runs it moved and exits; non-zero when the wake was refused or failed.
+func runWake(ctx context.Context, args []string, in io.Reader, logger *slog.Logger) error {
+	options, err := parseCommand(wakeCommandName, append([]string{"--wakes=" + wakesEventBridge}, args...))
+	if err != nil {
+		return err
+	}
+	payload := []byte(options.wake)
+	if options.wake == "" {
+		payload, err = io.ReadAll(io.LimitReader(in, wakeInputLimit))
+		if err != nil {
+			return fmt.Errorf("guard wake: reading the wake: %w", err)
+		}
+	}
+	if options.wakes != wakesEventBridge {
+		return errors.New("guard wake runs under --wakes eventbridge only, as its wakes come from outside the guard")
+	}
+	wake, err := wakes.Parse(payload)
+	if err != nil {
+		logger.Error("wake handled", slog.String("outcome", wakes.OutcomeRefused), slog.String("error", err.Error()))
+		return fmt.Errorf("guard wake: %w", err)
+	}
+	_, err = handleWake(ctx, serving{options: options, logger: logger, clock: guardClock()}, wake)
+	return err
+}
+
+// handleWake wires the guard and handles one wake, as guard wake does.
+func handleWake(ctx context.Context, s serving, wake wakes.Wake) (string, error) {
+	s.waking = true
+	if s.clock == nil {
+		s.clock = guardClock()
+	}
+	opened, e, api, err := start(ctx, &s)
+	if err != nil {
+		return wakes.OutcomeFailed, err
+	}
+	defer func() { _ = opened.Close() }()
+	defer e.Close()
+	handler := wakes.Handler{
+		Sweep: e, Starter: api.Scheduled(), Claims: opened.Store, Scheduler: s.wakes, Now: s.clock.Now, Logger: s.logger,
+	}
+	outcome, err := handler.Handle(ctx, wake)
+	e.Wait()
+	if err != nil {
+		return outcome, fmt.Errorf("%w: %s: %w", errWakeRefused, outcome, err)
+	}
+	return outcome, nil
+}
