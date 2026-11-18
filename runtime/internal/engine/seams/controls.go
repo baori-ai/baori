@@ -28,8 +28,10 @@ const (
 // Verdict is what the control in force does to one column now: the outcome, the control and who applied it, the
 // reason given, and the fixed sentence a refusal carries.
 type Verdict struct {
-	Outcome  string
-	Action   string
+	Outcome string
+	Action  string
+	// Name is the section 3 word of the action, such as Emergency stop.
+	Name     string
 	Who      string
 	Reason   string
 	Sentence string

@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -66,9 +67,11 @@ func (e *Engine) ExpireDue() error {
 	now := e.options.Clock.Now()
 	found := []error{}
 	for _, approval := range pending {
-		found = append(found, e.nudge(approval.ID, now), e.expire(approval.ID, now))
+		if !control.Held(e.options.Store, approval.RunID) {
+			found = append(found, e.nudge(approval.ID, now), e.expire(approval.ID, now))
+		}
 	}
-	found = append(found, e.stopUnanswered(now), e.options.Memory.Sweep(context.Background(), now))
+	found = append(found, e.stopUnanswered(now), e.options.Memory.Sweep(context.Background(), now), e.parked().Sweep())
 	return errors.Join(found...)
 }
 

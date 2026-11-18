@@ -333,6 +333,9 @@ func (e *Engine) answering() slowtool.Answering {
 			e.failedLater(runID, "a held ticket answer could not be given to its run", err)
 		},
 		Deliver: func(runID, event string, payload any) error {
+			if e.control.Keeps() {
+				return nil
+			}
 			_, err := e.Deliver(Delivery{Event: event, RunID: runID, Payload: payload})
 			return err
 		},
