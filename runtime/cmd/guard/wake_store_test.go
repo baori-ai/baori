@@ -116,3 +116,24 @@ func TestAC105EventBridgeWakesAreRefusedOnTheMemoryAndEmbeddedStores(t *testing.
 		}
 	}
 }
+
+func TestAC105EventBridgeWakesPassThePostgresStoreChoiceAndNameABrokenOne(t *testing.T) {
+	inProject(t, "storage/\n")
+	writeFile(t, connectionsFile, postgresConnections)
+	options := serveOptions{
+		store: embedded.DefaultPath, storeConfig: storeChoice, connections: connectionsFile,
+		wakes: wakesEventBridge,
+	}
+	s := serving{options: options, logger: discard(), wakes: &wakestest.Recorder{}, env: func(string) string { return "" }}
+	cases := map[string]string{postgresChoice: "reads its url from the environment", `{"store":9}`: "not a store config"}
+	for choice, want := range cases {
+		writeFile(t, storeChoice, choice)
+		err := serve(context.Background(), listen(t), s)
+		_, wakeErr := handleWake(context.Background(), s, wakes.Wake{Kind: wakes.KindSweep, Name: wakes.DailyName})
+		for _, got := range []error{err, wakeErr} {
+			if got == nil || !strings.Contains(got.Error(), want) || strings.Contains(got.Error(), "needs the Postgres") {
+				t.Errorf("the store choice %s gave %v, want %s", choice, got, want)
+			}
+		}
+	}
+}

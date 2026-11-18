@@ -35,7 +35,7 @@ func (g *wakeGuard) served() error {
 	url := "http://" + listener.Addr().String()
 	var owner sync.WaitGroup
 	done := make(chan error, 1)
-	owner.Go(func() { done <- serve(ctx, listener, g.serving()) })
+	owner.Go(func() { done <- serveChecked(ctx, listener, g.serving()) })
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url+"/api/agents", http.NoBody)
 	if err != nil {
 		g.t.Fatal(err)
@@ -169,7 +169,7 @@ func TestAC86TheInsideDefaultArmsNothingAndItsLoopExpiresTheApproval(t *testing.
 	listener := listen(t)
 	url := "http://" + listener.Addr().String()
 	var owner sync.WaitGroup
-	owner.Go(func() { _ = serve(ctx, listener, g.serving()) })
+	owner.Go(func() { _ = serveChecked(ctx, listener, g.serving()) })
 	defer owner.Wait()
 	defer cancel()
 	started := post(ctx, t, url+"/api/runs", `{"agent":"timed"}`)
