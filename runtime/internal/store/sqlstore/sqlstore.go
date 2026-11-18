@@ -15,6 +15,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/schema"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
 
@@ -29,6 +30,8 @@ type Dialect struct {
 	AddsColumnIfMissing bool
 	// ForUpdate locks the rows a read inside a transaction will change; empty where a writer already holds the file.
 	ForUpdate string
+	// LockWait bounds how long a month spend write waits for its row; empty where the engine has a busy timeout.
+	LockWait string
 	// Sync and Unsync run on the connection before and after a write that must be on disk before it is acknowledged.
 	Sync, Unsync string
 	// Compact runs after content is erased, so its bytes leave the file.
@@ -66,6 +69,15 @@ func New(ctx context.Context, db *sql.DB, name string, d Dialect) (*Store, error
 	}
 	s.enableMeaning(ctx)
 	return s, nil
+}
+
+// MonthSpend gives the month spend kept in this store's tables, after pruning the months older than the last twelve.
+func (s *Store) MonthSpend(ctx context.Context, now time.Time) (*spendtable.Table, error) {
+	table := spendtable.New(spendtable.Dialect{
+		DB: s.db, Tx: s.tx, Q: s.q, ForUpdate: s.d.ForUpdate,
+		LockWait: s.d.LockWait,
+	})
+	return table, table.Prune(ctx, now)
 }
 
 // Version reads the schema version the database records.

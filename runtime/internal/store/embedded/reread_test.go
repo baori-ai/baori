@@ -9,6 +9,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 )
 
+// beforeReRead is the schema version before the knowledge re-read plans.
+const beforeReRead = 6
+
 func TestAC47TheEmbeddedReReadVersionStepsDownSoThePreviousReleaseOpensTheStoreAndForgetsThePlan(t *testing.T) {
 	ctx := context.Background()
 	path := pathIn(t)
@@ -27,11 +30,13 @@ func TestAC47TheEmbeddedReReadVersionStepsDownSoThePreviousReleaseOpensTheStoreA
 		t.Fatal(err)
 	}
 	current := s.Current()
-	if err := s.StepDown(ctx); err != nil {
-		t.Fatalf("stepping down: %v", err)
+	for range current - beforeReRead {
+		if err := s.StepDown(ctx); err != nil {
+			t.Fatalf("stepping down: %v", err)
+		}
 	}
 	_ = s.Close()
-	older, err := embedded.OpenAt(ctx, path, current-1)
+	older, err := embedded.OpenAt(ctx, path, beforeReRead)
 	if err != nil {
 		t.Fatalf("the previous release could not open the stepped down store: %v", err)
 	}
