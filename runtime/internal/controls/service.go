@@ -17,6 +17,10 @@ const ReasonLimit = 500
 // ErrNotInForce marks a control the store did not take: it is not in force and nothing changed.
 var ErrNotInForce = errors.New("the control did not take effect")
 
+// ErrUnsettled marks a control in force and recorded whose runs were not all brought in line yet; the sweep finishes
+// them, so the caller is told the control took effect, with a warning.
+var ErrUnsettled = errors.New("the control is in force, and the sweep will finish bringing the runs in line")
+
 // RefusedError is a control, undo, release or cancel the guard refused, with the sentence the caller reads.
 type RefusedError struct {
 	Sentence string

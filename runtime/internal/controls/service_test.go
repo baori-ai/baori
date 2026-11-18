@@ -248,7 +248,7 @@ func TestFR36AReleaseWaitsForTheUndoAndACancelComesAtAnyTime(t *testing.T) {
 func TestAC28ASettleThatFailsAndAServiceWithNoEngineAreTold(t *testing.T) {
 	made, e := service(t, memory.New())
 	e.fail = errBroken
-	if err := apply(t, made, store.ControlPause); !errors.Is(err, errBroken) {
+	if err := apply(t, made, store.ControlPause); !errors.Is(err, errBroken) || !errors.Is(err, controls.ErrUnsettled) {
 		t.Errorf("a settle that failed gave %v", err)
 	}
 	bare, err := controls.New(memory.New(), fixed{})
