@@ -117,3 +117,12 @@ void test('AC-38: an answer that is not the control state leaves it unknown', as
   )
   await assert.rejects(api.read(), new RegExp(NOT_CONTROLS))
 })
+
+void test('AC-38: the guard controls of the page read through the page fetch', async (t) => {
+  const answer = { state: { action: 'none', revision: 0 }, table: { columns: [], rows: [] } }
+  t.mock.method(globalThis, 'fetch', () =>
+    Promise.resolve(new Response(JSON.stringify(answer), { status: 200 })),
+  )
+  const read = await guardControls().read()
+  assert.equal(read.state.action, 'none')
+})
