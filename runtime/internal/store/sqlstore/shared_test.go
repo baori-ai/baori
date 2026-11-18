@@ -10,6 +10,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance/claims"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 )
@@ -34,7 +35,7 @@ func hexScoped(t *testing.T) *sqlstore.Store {
 	}
 	_ = made.Close()
 	s, err := sqlstore.New(context.Background(), rawOver(t, path), "hex", sqlstore.Dialect{
-		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}}, HexScopes: true,
+		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}}, HexScopes: true,
 	})
 	if err != nil {
 		t.Fatalf("new: %v", err)
@@ -85,4 +86,11 @@ func TestTD01M75WA8Y1Ac31AStoreStepsDownFromVersionFourOnlyAndDropsTheBuckets(t 
 	if err := s.StepDown(ctx); err == nil || !strings.Contains(err.Error(), "has no way down") {
 		t.Errorf("a step down from version 3 gave %v", err)
 	}
+}
+
+func TestAC121ClaimsConformanceOnTheSharedSQLStore(t *testing.T) {
+	claims.Run(t, claims.Harness{Fresh: func(t *testing.T) store.Store {
+		t.Helper()
+		return hexScoped(t)
+	}})
 }

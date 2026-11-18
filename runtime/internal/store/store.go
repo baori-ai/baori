@@ -15,6 +15,7 @@ type Event = events.Event
 
 // Store keeps everything a run needs to survive a pause. Every run status change goes through it.
 type Store interface {
+	Claims
 	CreateRun(Run) error
 	UpdateRun(Run) error
 	Runs(status string) ([]Run, error)

@@ -5,6 +5,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance/claims"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 )
 
@@ -48,4 +49,13 @@ func TestAC62SignInConformanceOnTheEmbeddedStore(t *testing.T) {
 			return open(t, held.Path())
 		},
 	})
+}
+
+func TestAC121ClaimsConformanceOnTheEmbeddedStore(t *testing.T) {
+	claims.Run(t, claims.Harness{Fresh: func(t *testing.T) store.Store {
+		t.Helper()
+		made := open(t, pathIn(t))
+		t.Cleanup(func() { _ = made.Close() })
+		return made
+	}})
 }

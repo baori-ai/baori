@@ -50,7 +50,7 @@ func meaningDB(t *testing.T, meaning *sqlstore.Meaning) (*sqlstore.Store, *sql.D
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { _ = db.Close() })
 	s, err := sqlstore.New(context.Background(), db, "meaning", sqlstore.Dialect{
-		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}}, Meaning: meaning,
+		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}}, Meaning: meaning,
 	})
 	if err != nil {
 		t.Fatalf("new: %v", err)
