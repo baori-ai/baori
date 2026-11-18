@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7Q3TAW2P3HS01WGYW7G4JX8",
+  "category": "intake.requirement",
+  "title": "B9a: how long late scheduled wakes are retried and whether a late one still runs",
+  "context": "When a scheduled agent or knowledge sync is woken late (the guard was unreachable, an outage, or a move to the outside timer), how long should the outside service keep trying, and should a late wake still run? Without a rule a failing wake is retried silently for a full day, and late wakes could start runs nobody expects.",
+  "options": [
+    {
+      "option_key": "hour-one-cadence",
+      "label": "Recommended: keep trying for about an hour; run it only if it is at most one cadence late, otherwise skip it and record it as missed; no holding queue",
+      "one_line_preview": "Recommended: keep trying for about an hour; run it only if it is at most one cadence late, otherwise skip it and record it as missed; no holding queue",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "hour-holding-queue",
+      "label": "Keep trying for about an hour, keep given-up wakes in a holding queue someone can review, and run late wakes whenever they arrive",
+      "one_line_preview": "Keep trying for about an hour, keep given-up wakes in a holding queue someone can review, and run late wakes whenever they arrive",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "full-day",
+      "label": "Keep the outside service's default of trying for a full day and run every wake whenever it arrives",
+      "one_line_preview": "Keep the outside service's default of trying for a full day and run every wake whenever it arrives",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "hour-one-cadence",
+  "created_at": "2026-11-18T10:39:08.675Z",
+  "status": "resolved",
+  "change": "01M7Q30BH1NRF4DB1YE7SKVAWK",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 119,
+    "none_reason": "No earlier answer covers retrying or cutting off late scheduled wakes; schedules have only ever fired from the in-process loop."
+  },
+  "chosen": "hour-one-cadence",
+  "rationale": "Owner chose one hour of retries, run only if at most one interval late",
+  "resolved_at": "2026-11-18T10:42:08.831Z",
+  "decision_id": "D-01M7Q3TAW2P3HS01WGYW7G4JX8",
+  "fingerprint": "sha256:7bb8f2fb2b7183a9b9ffc04ba06e302246f26171f1cca30395a499ac78341922",
+  "question": "B9a: how long late scheduled wakes are retried and whether a late one still runs",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7Q30BH1NRF4DB1YE7SKVAWK",
+  "ttl_until": "2026-12-02T10:39:08.675Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "hour-one-cadence",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T10:42:08.831Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose one hour of retries, run only if at most one interval late"
+  }
+}
