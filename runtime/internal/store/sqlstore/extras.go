@@ -11,6 +11,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
 
@@ -189,6 +190,9 @@ func BucketSteps(nanos string) []string {
 	}
 }
 
+// spendVersion is the schema version that adds the month spend tables.
+const spendVersion = 8
+
 // downOf undoes a schema version, by the version it takes the store back from.
 func downOf(version int) ([]string, bool) {
 	switch version {
@@ -200,6 +204,8 @@ func downOf(version int) ([]string, bool) {
 		return runsearch.Down(), true
 	case 7:
 		return ReReadDown(), true
+	case 8:
+		return spendtable.Down(), true
 	}
 	return nil, false
 }
@@ -216,6 +222,11 @@ func (s *Store) StepDown(ctx context.Context) error {
 		return fmt.Errorf("the store %s is at schema version %d, which has no way down", s.name, found)
 	}
 	return s.tx(ctx, true, func(tx *sql.Tx) error {
+		if found == spendVersion {
+			if err := spendtable.RefuseDown(ctx, tx, s.name); err != nil {
+				return err
+			}
+		}
 		for _, statement := range append(statements, `DELETE FROM baori_schema`) {
 			if _, err := tx.ExecContext(ctx, statement); err != nil {
 				return fmt.Errorf("taking %s back to schema version %d: %w", s.name, found-1, err)

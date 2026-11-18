@@ -103,18 +103,23 @@ func TestAC46OnPostgresSyncPlansReReadOnModelChangeAndARestartResumesTheOnePlan(
 	holds(t, !found, "the plan row outlived the switch")
 }
 
+// beforeReRead is the schema version before the knowledge re-read plans.
+const beforeReRead = 6
+
 func TestAC47OnPostgresTheReReadVersionStepsDownAndThePreviousReleaseOpensTheStore(t *testing.T) {
 	ctx := context.Background()
 	in := schemaIn(t, server(t))
 	s := open(t, in)
 	reRead := store.ReRead{Set: policies, From: smallModel, To: largeModel, Copy: store.ReReadCopy(policies, largeModel)}
 	holds(t, s.Knowledge(postgres.Name).PlanReRead(ctx, "t", reRead) == nil, "planning failed")
-	current := s.Current()
-	holds(t, s.StepDown(ctx) == nil, "the step down failed")
+	for range s.Current() - beforeReRead {
+		holds(t, s.StepDown(ctx) == nil, "the step down failed")
+	}
 	_ = s.Close()
 	db, err := sql.Open("pgx", in)
 	holds(t, err == nil, "open: %v", err)
-	older, err := sqlstore.New(ctx, db, connection, sqlstore.Dialect{Steps: postgres.Steps()[:current-1], Numbered: true})
+	older, err := sqlstore.New(ctx, db, connection,
+		sqlstore.Dialect{Steps: postgres.Steps()[:beforeReRead], Numbered: true})
 	holds(t, err == nil, "the previous release could not open the stepped down store: %v", err)
 	_ = older.Close()
 	again := open(t, in)

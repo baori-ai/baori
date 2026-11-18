@@ -277,6 +277,7 @@ const result = await ticket // the run parks here; resumes when the ticket is ca
 - On a server the default implementation keeps today's in-process loop. On AWS it is EventBridge Scheduler: one-time schedules for reminders, deadlines and check-backs (deleting themselves after firing), repeating schedules for agent schedules and syncs.
 - **Why:** P9. A Lambda that is not running cannot sweep. Without this, approvals never expire and schedules never fire on AWS.
 - **Done when:** with the server process stopped, each of the three fires correctly from the scheduler in the layer 2 emulator.
+- **Status (18 November 2026):** built as `guard serve --wakes eventbridge` and `guard wake` (`internal/wakes`, `internal/wakes/eventbridge`), proven with serve stopped in `test/wake-acceptance.test.ts`. The proof in the layer 2 emulator is deferred to TD-01M7Q563087HZDPZGJWHX7WNF8. See the guard command, section Wakes from outside.
 
 ### B10. Model calls are steps with a waiting mode
 
@@ -311,6 +312,7 @@ interface FrontDesk {
 - **Decision:** the month spend (today `.baori/spend.jsonl`, a locked local file) becomes a table in the run database on every store, with the same rules.
 - **Why:** Lambda has no lasting disk, and many Lambdas spend at once. A file cannot hold a budget across them.
 - **Done when:** 200 parallel runs against one month budget never overspend, on Postgres and on the embedded file.
+- **Status (18 November 2026):** built as schema version 8 (`internal/store/sqlstore/spendtable`), proven by AC-65 to AC-70 in `test/month-spend-acceptance.test.ts`. See the store instructions, section Month spend.
 
 ### B23. Secrets
 

@@ -10,7 +10,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"net/netip"
 	"os"
 	"sync"
 	"time"
@@ -28,6 +27,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
+	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker"
 )
 
@@ -58,12 +58,38 @@ type serveOptions struct {
 	store       string
 	storeConfig string
 	waitCap     time.Duration
+	wakes       string
+	wake        string
 }
 
 func parseServe(args []string) (serveOptions, error) {
+	return parseCommand(serveCommandName, args)
+}
+
+// parseCommand reads the flags of guard serve, or of guard wake, which takes the same flags and the wake.
+func parseCommand(name string, args []string) (serveOptions, error) {
 	var options serveOptions
-	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
+	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
+	serveFlags(flags, &options)
+	takes := "--wakes and --allow-remote"
+	if name == wakeCommandName {
+		flags.StringVar(&options.wake, "wake", "", "the wake as JSON, read from standard input when empty")
+		takes = "--wakes, --allow-remote and --wake"
+	}
+	if err := flags.Parse(args); err != nil {
+		return options, fmt.Errorf(
+			"guard %s: %w, it takes --addr, --plans, --entries, --keys, --connections, --tools, --worker, --mode, --view, "+
+				"--samples, --models, --models-live, --spend, --approvers, --console, --store, --store-config, --wait-cap, %s",
+			name, err, takes)
+	}
+	if flags.NArg() > 0 {
+		return options, fmt.Errorf("guard %s takes no arguments, found %q", name, flags.Arg(0))
+	}
+	return options, checkServe(options)
+}
+
+func serveFlags(flags *flag.FlagSet, options *serveOptions) {
 	flags.StringVar(&options.addr, "addr", "127.0.0.1:4317", "address to listen on")
 	flags.StringVar(&options.plans, "plans", ".baori/plans", "directory of compiled plans")
 	flags.StringVar(&options.entries, "entries", ".baori/entries.json", "the compiled ways in")
@@ -76,24 +102,15 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.StringVar(&options.samples, "samples", "", "folder of sample inputs, for development")
 	flags.StringVar(&options.models, "models", ".baori/models.json", "the compiled models")
 	flags.BoolVar(&options.modelsLive, "models-live", false, "call the models AI steps name, tools stay as the mode says")
-	flags.StringVar(&options.spend, "spend", ".baori/spend.jsonl", "the month spend record, kept with --models-live")
+	flags.StringVar(&options.spend, "spend", ".baori/spend.jsonl",
+		"the month spend file of a guard on --store memory with --models-live; a durable store keeps it in its tables")
 	flags.StringVar(&options.approvers, "approvers", ".baori/approvers.json", "who may answer from a channel")
 	flags.StringVar(&options.console, "console", "", "the console address a card's run page link opens")
 	flags.StringVar(&options.store, "store", embedded.DefaultPath, "the store file, or memory to keep nothing")
 	flags.StringVar(&options.storeConfig, "store-config", ".baori/store.json", "the compiled store choice")
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	flags.DurationVar(&options.waitCap, "wait-cap", entrywait.DefaultCap, "the longest a caller asking to wait waits")
-	if err := flags.Parse(args); err != nil {
-		return options, fmt.Errorf(
-			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --connections, --tools, --worker, --mode, --view, "+
-				"--samples, --models, --models-live, --spend, --approvers, --console, --store, --store-config, --wait-cap and "+
-				"--allow-remote",
-			err)
-	}
-	if flags.NArg() > 0 {
-		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
-	}
-	return options, checkServe(options)
+	flags.StringVar(&options.wakes, "wakes", wakesInside, "inside keeps time in the guard, eventbridge arms wakes outside")
 }
 
 func checkServe(options serveOptions) error {
@@ -104,28 +121,10 @@ func checkServe(options serveOptions) error {
 		return fmt.Errorf("guard serve: --wait-cap is more than 0s and at most %s, found %s", entrywait.Ceiling,
 			options.waitCap)
 	}
+	if options.wakes != wakesInside && options.wakes != wakesEventBridge {
+		return fmt.Errorf("guard serve: --wakes is inside or eventbridge, found %q", options.wakes)
+	}
 	return checkAddr(options)
-}
-
-func checkAddr(options serveOptions) error {
-	if options.allowRemote || isLoopback(options.addr) {
-		return nil
-	}
-	return fmt.Errorf(
-		"guard serve: %s is not a loopback address, use 127.0.0.1 or pass --allow-remote to listen beyond this machine",
-		options.addr)
-}
-
-func isLoopback(addr string) bool {
-	host, _, err := net.SplitHostPort(addr)
-	if err != nil {
-		return false
-	}
-	if host == "localhost" {
-		return true
-	}
-	ip, err := netip.ParseAddr(host)
-	return err == nil && ip.Unmap().IsLoopback()
 }
 
 func runServe(ctx context.Context, args []string) error {
@@ -151,6 +150,12 @@ type serving struct {
 	env func(string) string
 	// kept is the store serve opened. Nil keeps everything in memory, as tests that wire the guard do.
 	kept *kept
+	// wakes arms wakes outside the guard under --wakes eventbridge. A test sets its recorder; nil builds the driver.
+	wakes wakes.Scheduler
+	// waking is set for guard wake, which handles one wake beside a guard that may be serving.
+	waking bool
+	// rearm tells serve's arming goroutine that the routes were reloaded, under --wakes eventbridge.
+	rearm chan struct{}
 }
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
@@ -170,7 +175,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
-		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live,
+		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
@@ -178,8 +183,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		e.Close()
 		return nil, nil, fmt.Errorf("guard serve: %w", err)
 	}
-	routes := entries.NewSource(s.options.entries)
-	loadEntries(routes, s)
+	routes := loadEntries(s)
 	if err := refuseOpenRemote(s, routes); err != nil {
 		e.Close()
 		return nil, nil, err
@@ -190,10 +194,11 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
-		Answers:   cards.Desk(e, people), WaitCap: s.options.waitCap,
-		Subjects: subjectsOf(s, memoryStore, p), SignIns: signInRoutes(s, table),
-		Syncs: syncsOf(s, plans, p, sourcesOf(s, table, tools)), Reach: reachOf(s, table, tools),
+		Answers:   cards.Desk(e, people), WaitCap: s.options.waitCap, Subjects: subjectsOf(s, memoryStore, p),
+		SignIns: signInRoutes(s, table),
+		Syncs:   syncsOf(s, plans, p, sourcesOf(s, table, tools)), Reach: reachOf(s, table, tools),
 	})
+	watchRoutes(s, routes)
 	return e, api, nil
 }
 
@@ -207,15 +212,6 @@ func storeOf(s serving) store.Store {
 func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {
 	live, public, limiter := s.options.mode == engine.ModeLive, consoleOf(s.options), door.NewStoredLimiter(held)
 	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: limiter, Live: live, Public: public, Fetch: fetch}
-}
-
-// refuseOpenRemote refuses --allow-remote while an open route is held, since a proxy makes outside callers look local.
-func refuseOpenRemote(s serving, routes *entries.Source) error {
-	if s.options.allowRemote && routes.Table().Open() {
-		return errors.New("guard serve: --allow-remote is refused while entries.json holds an open route, " +
-			"since a proxy on this machine makes outside callers look local; remove .public() and build again")
-	}
-	return nil
 }
 
 // loadConnections reads the compiled connections, or holds none and says so: a live tool step then reaches nothing.
@@ -241,13 +237,15 @@ func loadTools(s serving) *connections.Tools {
 }
 
 // loadEntries routes from the entries file, or routes nothing and says so in one sentence.
-func loadEntries(routes *entries.Source, s serving) {
+func loadEntries(s serving) *entries.Source {
+	routes := entries.NewSource(s.options.entries)
 	table, err := routes.Read()
 	if err != nil {
 		s.logger.Warn("nothing is routed, as the entries file cannot be read: run baori build", slog.Any("error", err))
-		return
+		return routes
 	}
 	setEntries(routes, table, s)
+	return routes
 }
 
 // viewOf gives the bundle folder, or no view at all with no flag: GET / then says how to build it.
@@ -274,8 +272,20 @@ func checkWorker(ctx context.Context, client *worker.Client, s serving) {
 	}
 }
 
-// start opens the store, then wires the guard over it.
+// start checks where wakes are armed, opens the store, then wires the guard over it. serve and guard wake refuse
+// --wakes eventbridge off the Postgres store before it.
 func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Server, error) {
+	if s.env == nil {
+		s.env = osEnv
+	}
+	armer, err := wakesOf(*s)
+	if err != nil {
+		return kept{}, nil, nil, err
+	}
+	s.wakes = armer
+	if armer != nil && !s.waking {
+		s.rearm = make(chan struct{}, 1)
+	}
 	opened, err := startStore(ctx, s)
 	if err != nil {
 		return kept{}, nil, nil, err
@@ -288,8 +298,17 @@ func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Serve
 	return opened, e, api, nil
 }
 
-// serve answers until the context ends, then shuts down gracefully: requests finish, streams end, runs stop.
+// serve refuses --wakes eventbridge off the Postgres store, then serves.
 func serve(ctx context.Context, listener net.Listener, s serving) error {
+	if err := checkWakesStore(s); err != nil {
+		_ = listener.Close()
+		return err
+	}
+	return serveChecked(ctx, listener, s)
+}
+
+// serveChecked answers until the context ends, then shuts down gracefully: requests finish, streams end, runs stop.
+func serveChecked(ctx context.Context, listener net.Listener, s serving) error {
 	if s.clock == nil {
 		s.clock = guardClock()
 	}
@@ -300,19 +319,21 @@ func serve(ctx context.Context, listener net.Listener, s serving) error {
 	}
 	defer func() { _ = opened.Close() }()
 	defer e.Close()
+	var owner sync.WaitGroup
+	defer owner.Wait()
+	watching, stopWatching := context.WithCancel(ctx)
+	defer stopWatching()
+	if err := startTimers(watching, &owner, s, e, api); err != nil {
+		_ = listener.Close()
+		return err
+	}
 	web := &http.Server{
 		Handler:           withTestRoutes(s.clock, api.Handler()),
 		ReadHeaderTimeout: headerTimeout,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
-	var owner sync.WaitGroup
 	serveErr := make(chan error, 1)
 	owner.Go(func() { serveErr <- web.Serve(listener) })
-	defer owner.Wait()
-	watching, stopWatching := context.WithCancel(ctx)
-	defer stopWatching()
-	owner.Go(func() { e.WatchExpiry(watching) })
-	owner.Go(func() { scheduler.New(s.clock, api.Scheduled()).Run(watching) })
 	s.logger.Info("the guard is serving",
 		slog.String("addr", listener.Addr().String()), slog.String("mode", s.options.mode))
 	select {

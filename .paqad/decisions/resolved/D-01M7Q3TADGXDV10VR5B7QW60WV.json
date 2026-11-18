@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7Q3TADGXDV10VR5B7QW60WV",
+  "category": "intake.requirement",
+  "title": "B9a: how late approval timers may be, and what happens when one cannot be set",
+  "context": "When the guard is stopped, approval reminders, escalations and deadlines come from the outside timer service. How late may they be, and what should happen if that timer cannot be set when an approval is created or a run is paused for budget? Approvers and requesters see the delay, and a timer outage either blocks approvals or delays their reminders and deadlines.",
+  "options": [
+    {
+      "option_key": "keep-and-retry",
+      "label": "Recommended: up to one minute late is fine; keep the approval or pause, try setting the timer a few more times, log a clear error, and let the daily check catch anything still missed",
+      "one_line_preview": "Recommended: up to one minute late is fine; keep the approval or pause, try setting the timer a few more times, log a clear error, and let the daily check catch anything still missed",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "refuse",
+      "label": "Up to one minute late is fine; refuse the approval or pause and report the failure until the timer can be set",
+      "one_line_preview": "Up to one minute late is fine; refuse the approval or pause and report the failure until the timer can be set",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep-guard-running",
+      "label": "It must happen within seconds, so keep the guard running for approvals",
+      "one_line_preview": "It must happen within seconds, so keep the guard running for approvals",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "keep-and-retry",
+  "created_at": "2026-11-18T10:39:08.209Z",
+  "status": "resolved",
+  "change": "01M7Q30BH1NRF4DB1YE7SKVAWK",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 119,
+    "none_reason": "No earlier answer covers approval timer lateness or a failure to set an outside timer; this is the first change where timers live outside the process."
+  },
+  "chosen": "keep-and-retry",
+  "rationale": "Owner chose keep and retry",
+  "resolved_at": "2026-11-18T10:42:08.365Z",
+  "decision_id": "D-01M7Q3TADGXDV10VR5B7QW60WV",
+  "fingerprint": "sha256:6253581c97a4d5029457da52bde24c2e589c016f7b4da4f6ec75f78237aa830c",
+  "question": "B9a: how late approval timers may be, and what happens when one cannot be set",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7Q30BH1NRF4DB1YE7SKVAWK",
+  "ttl_until": "2026-12-02T10:39:08.209Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "keep-and-retry",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T10:42:08.365Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose keep and retry"
+  }
+}

@@ -34,7 +34,7 @@ func hexScoped(t *testing.T) *sqlstore.Store {
 	}
 	_ = made.Close()
 	s, err := sqlstore.New(context.Background(), rawOver(t, path), "hex", sqlstore.Dialect{
-		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}}, HexScopes: true,
+		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}}, HexScopes: true,
 	})
 	if err != nil {
 		t.Fatalf("new: %v", err)
@@ -71,7 +71,7 @@ func TestTD01M75WA8Y1Ac31AStoreStepsDownFromVersionFourOnlyAndDropsTheBuckets(t 
 	if _, err := s.TakeToken(take); err != nil {
 		t.Fatal(err)
 	}
-	for range 4 {
+	for range s.Current() - 3 {
 		if err := s.StepDown(ctx); err != nil {
 			t.Fatalf("stepping down: %v", err)
 		}
