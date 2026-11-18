@@ -44,7 +44,8 @@ func TestAC115AStepWithNoDeadlineGetsTheOneHourDefault(t *testing.T) {
 		t.Errorf("the answer shows %v", answer.Output)
 	}
 	res := call.Park(store.StepResult{Status: events.StatusDone, Output: answer.Output})
-	if res.Status != events.StatusWaiting || res.Awaiting != "ticket:verify#2" || !res.Untrusted || res.Output != nil {
+	if res.Status != events.StatusWaiting || res.Awaiting != "ticket:verify#2" || !res.Untrusted ||
+		res.Output.(map[string]any)["deadline"] != "2026-11-18T13:00:00Z" {
 		t.Errorf("a parked call left %+v", res)
 	}
 	failed := store.StepResult{Status: events.StatusFailed}

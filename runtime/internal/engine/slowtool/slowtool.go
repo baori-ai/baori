@@ -60,14 +60,15 @@ func Execute(ctx context.Context, worker Executor, req wire.ExecuteRequest) (wir
 	answer, err := worker.Execute(ctx, req)
 	if err == nil && slow && answer.Parked {
 		call.parked, call.attempt = true, req.Attempt
-		answer.Output = Marker(call.runID, call.path)
+		answer.Output = Marker(call.runID, call.path, call.deadline)
 	}
 	return answer, err
 }
 
-// Marker is what a parked call shows as its tool result: the run and step, never the ticket address.
-func Marker(runID, path string) map[string]any {
-	return map[string]any{"parked": true, "runId": runID, "step": path}
+// Marker is what a parked call shows as its tool result, and its waiting step keeps: the run, the step and the
+// ticket's deadline, so run history shows when it passed, never the ticket address or token.
+func Marker(runID, path string, deadline time.Time) map[string]any {
+	return map[string]any{"parked": true, "runId": runID, "step": path, "deadline": deadline.UTC().Format(time.RFC3339)}
 }
 
 // Event names the wait of one attempt of one step; a delivery names its run, so it is unique per run.
@@ -76,7 +77,8 @@ func Event(path string, attempt int) string {
 }
 
 // Park turns the result of a call whose body parked into a wait on its ticket, marked untrusted, since what comes is
-// an outside service's word. Any other result stays as it was.
+// an outside service's word, keeping the parked marker with the ticket's deadline (FR-19). Any other result stays as
+// it was.
 func (c *Call) Park(res store.StepResult) store.StepResult {
 	if !c.parked || res.Status != events.StatusDone {
 		return res
@@ -84,7 +86,7 @@ func (c *Call) Park(res store.StepResult) store.StepResult {
 	waiting := res
 	waiting.Status = events.StatusWaiting
 	waiting.Awaiting = Event(c.path, c.attempt)
-	waiting.Output = nil
+	waiting.Output = Marker(c.runID, c.path, c.deadline)
 	waiting.Untrusted = true
 	return waiting
 }
