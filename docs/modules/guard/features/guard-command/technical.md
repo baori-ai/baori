@@ -176,9 +176,9 @@ In live mode `connector.Live` calls MCP tools through `connector.Pinned` and API
 
 ## Slow tools and resume at start
 
-- A slow tool's call carries a ticket minted on the front door (`--console`, else the listening address), signed with a key derived from the run input root, so every guard process on the store opens it. A call that returns nothing leaves its step `waiting` on `ticket:<path>#<attempt>`, its tool result the parked marker (`parked`, `runId`, `step`), never the address.
-- Each run's lock takes the store lease `run`/`<run id>` for 30 seconds, renewed every 10 seconds while the run is driven; another guard process waits while the lease is live, and a holder that lost its lease writes nothing more. A scheduled knowledge sync holds `sync`/`<set>` for at most an hour, and `StillGoing` reads it. On `--store memory` the locks stay in the process.
-- Every guard start, `serve` and `guard wake`, resumes each running run whose lease lapsed from its record, at most 100 a pass, and gives each waiting run its kept ticket answers again; delivering one twice changes nothing. No run is marked `interrupted`.
+- A slow tool's call carries a ticket minted on the front door (`--console`, else the listening address), signed with a key derived from the run input root, so every guard process on the store opens it. A call that returns nothing leaves its step `waiting` on `ticket:<path>#<attempt>`, its tool result and the waiting step's output the parked marker (`parked`, `runId`, `step`, `deadline`), never the address or token. Only an answer of the attempt the step waits on, or of a step still running before it parks, is kept.
+- Each run's lock takes the store lease `run`/`<run id>` for 30 seconds, renewed every 10 seconds while the run is driven; another guard process waits while the lease is live, and a holder that lost its lease, or could not renew it, dispatches no further step and writes nothing more. A scheduled knowledge sync holds `sync`/`<set>` on the same term, renewed while it runs and stopped once lost, and `StillGoing` reads it. On `--store memory` the locks stay in the process.
+- Every guard start, `serve` and `guard wake`, resumes each running run whose lease lapsed from its record, and gives each waiting run its kept ticket answers not yet delivered, reading both 100 at a time until none is left; an answer that cannot be given is logged with its run and the pass goes on. No run is marked `interrupted`.
 
 ## Tests
 

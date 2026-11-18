@@ -73,8 +73,8 @@ A run the guard finds running when it starts is resumed from its record once its
 
 Version 9 adds two tables on the embedded file and on Postgres: `leases`, which says which guard drives a run or a knowledge sync, and `ticket_answers`, which keeps each slow tool answer until its run takes it.
 
-- A run lease lasts 30 seconds and is renewed every 10 while the run is driven. A sync lease lasts at most an hour.
-- Every guard start, serve and `guard wake` resumes each running run whose lease lapsed, at most 100 runs of each status a pass, and gives each waiting run its kept ticket answers again.
+- A run lease lasts 30 seconds and is renewed every 10 while the run is driven. A sync lease has the same term and is renewed the same way while the sync runs; a sync that loses it stops.
+- Every guard start, serve and `guard wake` resumes each running run whose lease lapsed, and gives each waiting run its kept ticket answers not yet delivered. Both are read 100 at a time until none is left. An answer is marked delivered in the same write that saves its step result.
 - Version 9 steps down only while no ticket answer is kept, since a run waiting on it would never get it.
 
 ## Memory
