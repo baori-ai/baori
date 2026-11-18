@@ -13,16 +13,7 @@ export type {
   RunStatus,
 } from '../types.js'
 
-interface TableDef {
-  $defs: { controlTable: { const: T.ControlTable } }
-}
-
-/**
- * The B7 table, word for word, as data: each control and what it does to new runs, running work, parked runs,
- * schedules and tickets that arrive. The guard reads a byte copy of the same schema, so both show the same words.
- */
-export const controlTable: T.ControlTable = (schemas.controls as unknown as TableDef).$defs
-  .controlTable.const
+export { controlTable } from './table.js'
 
 /** The run statuses the guard keeps, from the runStatus enum of controls.json. */
 export const runStatuses: readonly T.RunStatus[] = [

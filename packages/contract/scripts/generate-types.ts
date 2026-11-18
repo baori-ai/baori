@@ -71,6 +71,15 @@ function customEvents(): string {
   ].join('\n')
 }
 
+function controlTableConst(): string {
+  const table = (read('controls.json') as { $defs: { controlTable: { const: unknown } } }).$defs
+    .controlTable.const
+  return [
+    '/** The B7 table, word for word, from the controlTable const in controls.json. */',
+    `export const controlTableData: ControlTable = ${JSON.stringify(table)}\n`,
+  ].join('\n')
+}
+
 const header = `/* Generated from schema/*.json by scripts/generate-types.ts. Do not edit. */\n\n`
 
 const plan = await one('plan.json', 'Plan')
@@ -148,6 +157,8 @@ const text =
   '\n' +
   dedupe(controls) +
   '\n' +
-  customEvents()
+  customEvents() +
+  '\n' +
+  controlTableConst()
 writeFileSync(out, await format(text, { ...(await resolveConfig(out)), filepath: out }))
 console.log(`wrote ${out}`)
