@@ -8,7 +8,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
-	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -308,6 +307,9 @@ func unwrapOutput(s *plan.Step, output any) (any, error) { return stepplan.Unwra
 
 func timeoutOf(s *plan.Step) time.Duration { return stepplan.Timeout(s) }
 
+// spanSize is the size in bytes of a span id, as of a message id.
+const spanSize = stepplan.SpanSize
+
 // shortenedWait is how long any wait lasts in fakes mode.
 const shortenedWait = 2 * time.Second
 
@@ -333,10 +335,8 @@ func (e *Engine) answering() slowtool.Answering {
 		Failed: func(runID string, err error) {
 			e.failedLater(runID, "a held ticket answer could not be given to its run", err)
 		},
+		Keeps: e.control.Keeps,
 		Deliver: func(runID, event string, payload any) error {
-			if e.control.Keeps() {
-				return nil
-			}
 			_, err := e.Deliver(Delivery{Event: event, RunID: runID, Payload: payload})
 			return err
 		},
@@ -347,17 +347,6 @@ func (e *Engine) answering() slowtool.Answering {
 // kept and becomes the step's output, marked untrusted, and the run goes on from its record.
 func (e *Engine) AnswerTicket(ref tickets.Ref, payload any) (bool, error) {
 	return e.answering().Answer(ref, payload)
-}
-
-// TicketVerdict says what the control in force does to a ticket answer that arrives.
-func (e *Engine) TicketVerdict() (seams.Verdict, error) {
-	return e.control.Verdict(seams.ColumnTickets)
-}
-
-// ResumeLapsed resumes every running run no guard process drives, from its record, and gives every waiting run its
-// kept ticket answers again. Guard start, serve and wake all call it.
-func (e *Engine) ResumeLapsed() error {
-	return e.answering().Resume()
 }
 
 // UseSlowTools gives slow tool calls their ticket addresses and makes each run's lock take its store lease too. The

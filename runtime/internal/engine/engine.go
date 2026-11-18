@@ -370,6 +370,12 @@ func (e *Engine) Act(runID string, verdict seams.Verdict) error {
 	return errors.Join(moved.Err, r.failed(), moved.GoOn(e.resume, e.answering().Redeliver))
 }
 
+// ResumeLapsed resumes every running run no guard process drives, from its record, and gives every waiting run its
+// kept ticket answers again. Guard start, serve and wake all call it.
+func (e *Engine) ResumeLapsed() error {
+	return e.answering().Resume()
+}
+
 // Effects brings waiting, parked, queued and held runs in line with the control in force, and releases or cancels held
 // runs.
 func (e *Engine) Effects() control.Parked {
