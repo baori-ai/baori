@@ -5,7 +5,7 @@ import type * as T from './types.js'
 export type { Checked, Problem } from './validate.js'
 export * from './connectors.js'
 export * from './stores.js'
-export * from './controls.js'
+export * from './controls/controls.js'
 export { schemas, schemaIds } from './schemas.js'
 export { checkValue } from './check-value.js'
 export {
