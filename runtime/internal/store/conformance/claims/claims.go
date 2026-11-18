@@ -1,0 +1,125 @@
+// Package claims is the shared conformance suite of the store's claims: leases and ticket answers. The memory,
+// embedded and Postgres stores each run it, so the engine sees one rule whatever keeps its runs (AC-121).
+package claims
+
+import (
+	"testing"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/suite"
+)
+
+// Harness makes the store under test. Second opens another handle on the same store, as a second guard would; nil
+// uses the store itself.
+type Harness struct {
+	Fresh  func(t *testing.T) store.Store
+	Second func(t *testing.T, s store.Store) store.Store
+}
+
+var start = time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+
+// Run runs every check of the claims.
+func Run(t *testing.T, h Harness) {
+	t.Helper()
+	On(suite.Of(t), h)
+}
+
+// On runs every check of the claims on a real test or a recorder.
+func On(t suite.T, h Harness) {
+	t.Helper()
+	t.Run("AC-121 two holders never both take a live lease", func(t suite.T) { liveLease(t, h) })
+	t.Run("AC-121 a lapsed lease is taken over and a renewal by a non-holder is refused", func(t suite.T) {
+		lapsedLease(t, h)
+	})
+	t.Run("AC-121 a second ticket answer keeps the first", func(t suite.T) { firstAnswer(t, h) })
+}
+
+func pair(t suite.T, h Harness) (store.Store, store.Store) {
+	t.Helper()
+	one := h.Fresh(t.Testing())
+	if h.Second == nil {
+		return one, one
+	}
+	return one, h.Second(t.Testing(), one)
+}
+
+func take(t suite.T, s store.Store, holder string, until, now time.Time) (store.Lease, bool) {
+	t.Helper()
+	held, taken, err := s.TakeLease(store.Lease{Scope: store.LeaseRun, Key: "run_1", Holder: holder, Until: until}, now)
+	if err != nil {
+		t.Fatalf("taking a lease: %v", err)
+	}
+	return held, taken
+}
+
+func liveLease(t suite.T, h Harness) {
+	one, two := pair(t, h)
+	if _, taken := take(t, one, "a", start.Add(30*time.Second), start); !taken {
+		t.Fatal("a free lease was not taken")
+	}
+	held, taken := take(t, two, "b", start.Add(40*time.Second), start.Add(10*time.Second))
+	if taken || held.Holder != "a" || !held.Until.Equal(start.Add(30*time.Second)) {
+		t.Fatalf("a live lease was taken by another holder: %+v %v", held, taken)
+	}
+	if _, renewed := take(t, one, "a", start.Add(50*time.Second), start.Add(20*time.Second)); !renewed {
+		t.Error("the holder could not renew its own lease")
+	}
+	live, found, err := two.HeldLease(store.LeaseRun, "run_1", start.Add(45*time.Second))
+	if err != nil || !found || live.Holder != "a" {
+		t.Errorf("the renewed lease is not held: %+v %v %v", live, found, err)
+	}
+	if _, found, _ := two.HeldLease(store.LeaseRun, "other", start); found {
+		t.Error("a lease nobody took is held")
+	}
+}
+
+func lapsedLease(t suite.T, h Harness) {
+	one, two := pair(t, h)
+	take(t, one, "a", start.Add(30*time.Second), start)
+	if _, found, _ := two.HeldLease(store.LeaseRun, "run_1", start.Add(30*time.Second)); found {
+		t.Error("a lapsed lease is still held")
+	}
+	if _, taken := take(t, two, "b", start.Add(60*time.Second), start.Add(31*time.Second)); !taken {
+		t.Fatal("a lapsed lease was not taken over")
+	}
+	if held, renewed := take(t, one, "a", start.Add(70*time.Second), start.Add(32*time.Second)); renewed || held.Holder != "b" {
+		t.Errorf("the old holder renewed a lease another took over: %+v", held)
+	}
+	if freed, err := one.FreeLease(store.LeaseRun, "run_1", "a"); err != nil || freed {
+		t.Errorf("a non-holder freed the lease: %v %v", freed, err)
+	}
+	if freed, err := two.FreeLease(store.LeaseRun, "run_1", "b"); err != nil || !freed {
+		t.Errorf("the holder could not free its lease: %v %v", freed, err)
+	}
+	if _, taken := take(t, one, "a", start.Add(90*time.Second), start.Add(33*time.Second)); !taken {
+		t.Error("a freed lease was not free")
+	}
+}
+
+func firstAnswer(t suite.T, h Harness) {
+	one, two := pair(t, h)
+	first := store.TicketAnswer{RunID: "run_1", Path: "verify", Attempt: 1, Payload: map[string]any{"ok": true}, At: start}
+	if kept, saved, err := one.SaveTicketAnswer(first); err != nil || !saved || kept.Path != "verify" {
+		t.Fatalf("the first answer was not saved: %+v %v %v", kept, saved, err)
+	}
+	second := first
+	second.Payload = map[string]any{"ok": false}
+	second.At = start.Add(time.Second)
+	kept, saved, err := two.SaveTicketAnswer(second)
+	if first, _ := kept.Payload.(map[string]any); err != nil || saved || first["ok"] != true || !kept.At.Equal(start) {
+		t.Errorf("a second answer replaced the first: %+v %v %v", kept, saved, err)
+	}
+	other := first
+	other.Attempt = 2
+	if _, saved, _ := two.SaveTicketAnswer(other); !saved {
+		t.Error("an answer to another attempt was not saved")
+	}
+	listed, err := one.TicketAnswers("run_1")
+	if err != nil || len(listed) != 2 || listed[0].Attempt != 1 {
+		t.Errorf("the answers of the run: %+v %v", listed, err)
+	}
+	if none, _ := one.TicketAnswers("run_2"); len(none) != 0 {
+		t.Errorf("another run has answers: %+v", none)
+	}
+}
