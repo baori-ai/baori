@@ -172,3 +172,29 @@ func TestAC9AnApprovalDecidedOnDayTwoGetsNoLaterReminderEscalationOrExpiry(t *te
 		expect(b.t, "status", b.status(runID), store.RunCompleted)
 	})
 }
+
+// TestAC22APlanCompiledBeforeB4SendsNoSecondReminder runs the refund example plan as compiled before B4, unedited:
+// its approval names no remindAgainAfter, so it is reminded once, escalated once and stops at its deadline.
+func TestAC22APlanCompiledBeforeB4SendsNoSecondReminder(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		refund := refundPlan(b.t)
+		for _, step := range refund.Steps {
+			if step.Kind == "approval" && !step.RemindAgainAfter.IsZero() {
+				t.Fatalf("the fixture's approval %s names a second reminder", step.ID)
+			}
+		}
+		scriptRefund(b, 140)
+		runID := b.runToRest(refund, refundTicket())
+		expect(t, "status", b.status(runID), store.RunWaiting)
+		for range 8 {
+			pass(remindLength)
+			b.sweep()
+		}
+		pass(oneDay)
+		b.sweep()
+		reminded, escalated := nudgesOf(b, runID)
+		expect(t, "approval.reminded", reminded, 1)
+		expect(t, "approval.escalated", escalated, 1)
+		expect(t, "status", b.status(runID), store.RunStopped)
+	})
+}
