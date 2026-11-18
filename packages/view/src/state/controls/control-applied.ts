@@ -1,4 +1,4 @@
-import { controlTable } from '@baori/contract'
+import { controlTable } from '@baori/contract/controls'
 
 import { stringOf, type Value } from '../reduce-approval.js'
 import { firstLine, type RunState } from '../run-state.js'

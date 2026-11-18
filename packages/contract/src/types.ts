@@ -3988,3 +3988,55 @@ export const customEventNames = [
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]
+
+/** The B7 table, word for word, from the controlTable const in controls.json. */
+export const controlTableData: ControlTable = {
+  columns: [
+    { id: 'newRuns', name: 'New runs' },
+    { id: 'runningWork', name: 'Running work' },
+    { id: 'parkedRuns', name: 'Parked runs' },
+    { id: 'schedules', name: 'Schedules' },
+    { id: 'ticketsThatArrive', name: 'Tickets that arrive' },
+  ],
+  rows: [
+    {
+      action: 'pause',
+      name: 'Pause',
+      undo: 'unpause',
+      undoName: 'Unpause',
+      cells: {
+        newRuns: 'Queued for later',
+        runningWork: 'Finishes',
+        parkedRuns: 'Keep waiting',
+        schedules: 'Skipped, shown as skipped',
+        ticketsThatArrive: 'Accepted; resumes after unpause',
+      },
+    },
+    {
+      action: 'stop',
+      name: 'Stop',
+      undo: 'undoStop',
+      undoName: 'Undo stop',
+      cells: {
+        newRuns: 'Refused',
+        runningWork: 'Stops at the next checkpoint',
+        parkedRuns: 'Cancelled, with a reason',
+        schedules: 'Off',
+        ticketsThatArrive: 'Refused',
+      },
+    },
+    {
+      action: 'emergencyStop',
+      name: 'Emergency stop',
+      undo: 'undoEmergencyStop',
+      undoName: 'Undo emergency stop',
+      cells: {
+        newRuns: 'Refused at once',
+        runningWork: 'Stops at the next checkpoint',
+        parkedRuns: 'Held, not cancelled',
+        schedules: 'Off',
+        ticketsThatArrive: 'Held',
+      },
+    },
+  ],
+}
