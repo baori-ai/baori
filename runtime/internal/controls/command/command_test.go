@@ -74,7 +74,7 @@ func state(t *testing.T, s *controls.Service) string {
 	return held.Action
 }
 
-// AC-37.
+// AC-37: each guard controls subcommand applies the same move as the Console.
 func TestAC37EachSubcommandAppliesTheSameMoveAsTheConsole(t *testing.T) {
 	server, s := guard(t)
 	steps := []struct {
@@ -108,7 +108,7 @@ func TestAC37EachSubcommandAppliesTheSameMoveAsTheConsole(t *testing.T) {
 	}
 }
 
-// AC-37.
+// AC-37: Stop asks to confirm and prints its row of the B7 table.
 func TestAC37StopAsksToConfirmAndPrintsItsRowOfTheTable(t *testing.T) {
 	server, s := guard(t)
 	declined := run(t, server.URL, operatorKey, "no\n", "stop")
@@ -131,7 +131,7 @@ func TestAC37StopAsksToConfirmAndPrintsItsRowOfTheTable(t *testing.T) {
 	}
 }
 
-// AC-37.
+// AC-37: a refused control exits non-zero with the guard's sentence.
 func TestAC37ARefusalExitsNonZeroWithTheGuardsSentence(t *testing.T) {
 	server, s := guard(t)
 	if got := run(t, server.URL, "start-key", "", "pause"); got.err == nil ||

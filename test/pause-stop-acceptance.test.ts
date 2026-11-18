@@ -110,6 +110,10 @@ void test(
   'AC-17 AC-18 AC-36: only the operator applies a control or reads the records, and every attempt is recorded',
   goProof(`${controls}TestAC18AC36AKeyWithoutOperatorIsRefusedRecordedAndSeesOnlyTheState`),
 )
+void test(
+  'AC-19: a control posted from another site is refused 403, changes nothing and is recorded',
+  goProof(`${server}TestAC19AControlPostedFromAnotherSiteIsRefusedAndRecorded`),
+)
 void test('AC-20 AC-21: only the allowed moves apply', goProof(moves))
 void test(
   'AC-22: of two operators from one read only one applies',
@@ -118,6 +122,12 @@ void test(
 void test(
   'AC-23: runs queued for later follow the stronger control',
   goProof(`${engine}TestAC23RunsQueuedForLaterFollowTheParkedRunsOfTheStrongerControl`),
+)
+void test(
+  'AC-25: a repeat key under Pause queues one run and a call refused under Stop starts fresh after Undo stop',
+  goProof(
+    `${server}TestAC25ARepeatKeyQueuesOneRunUnderPauseAndARefusedCallStartsFreshAfterUndoStop`,
+  ),
 )
 void test(
   'AC-26 AC-27: every store obeys one control state and refuses a stale write',
@@ -136,12 +146,20 @@ void test(
 )
 void test('AC-30: a released run goes on and a cancelled one ends stopped', goProof(held, parked))
 void test(
+  'AC-31: after Undo stop new runs start and runs cancelled by the Stop stay stopped',
+  goProof(`${engine}TestAC31AfterUndoStopNewRunsStartAndStoppedRunsStayStopped`),
+)
+void test(
   'AC-35: a reason is plain text of at most 500 characters',
   goProof(`${controls}TestAC35AReasonIsPlainTextOfAtMost500CharactersAndMayBeLeftOut`),
 )
 void test(
   'AC-43: the step down of version 10 is refused while a control is in force',
   goProof(`${table}TestAC43TheStepDownIsRefusedUnderAControlOrWithHeldOrQueuedRuns`),
+)
+void test(
+  'AC-45: a schedule time in the second a control is applied has exactly one outcome',
+  goProof(`${server}TestAC45AScheduleTimeInTheSecondOfAControlHasExactlyOneOutcome`),
 )
 
 const asked = {

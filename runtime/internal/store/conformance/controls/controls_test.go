@@ -11,7 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
-// AC-27.
+// AC-27: the controls conformance suite runs on one store handle.
 func TestAC27ControlsConformanceRunsOnOneHandle(t *testing.T) {
 	controls.Run(t, controls.Harness{
 		Fresh:    func(*testing.T) store.Store { return memory.New() },
@@ -20,7 +20,7 @@ func TestAC27ControlsConformanceRunsOnOneHandle(t *testing.T) {
 	})
 }
 
-// AC-43.
+// AC-43: the controls suite fails a store whose step down is not refused.
 func TestAC43TheControlsSuiteFailsAStepDownThatIsNotRefused(t *testing.T) {
 	found := suite.Record(t, func(r suite.T) {
 		controls.On(r, controls.Harness{
@@ -53,7 +53,7 @@ func (broken) SetControl(store.ControlState, store.ControlRecord) (store.Control
 
 func (broken) RecordControl(store.ControlRecord) error { return errBroken }
 
-// AC-27.
+// AC-27: the controls suite fails a store that breaks its rules.
 func TestAC27TheControlsSuiteFailsAStoreThatBreaksItsRules(t *testing.T) {
 	for _, c := range []struct {
 		name string

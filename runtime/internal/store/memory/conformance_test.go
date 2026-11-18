@@ -21,7 +21,7 @@ func TestAC121ClaimsConformanceOnTheMemoryStore(t *testing.T) {
 	})
 }
 
-// AC-26.
+// AC-26: the controls conformance suite passes on the memory store.
 func TestAC26ControlsConformanceOnTheMemoryStore(t *testing.T) {
 	controls.Run(t, controls.Harness{Fresh: func(*testing.T) store.Store { return memory.New() }})
 }

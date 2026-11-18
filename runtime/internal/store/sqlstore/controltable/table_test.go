@@ -52,7 +52,7 @@ func tableOver(db *sql.DB) *controltable.Table {
 
 func start() time.Time { return time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC) }
 
-// AC-27.
+// AC-27: a control is written once from its revision and recorded.
 func TestAC27AControlIsWrittenOnceFromItsRevisionAndRecorded(t *testing.T) {
 	ctx := context.Background()
 	table := tableOver(rawDB(t))
@@ -74,7 +74,7 @@ func TestAC27AControlIsWrittenOnceFromItsRevisionAndRecorded(t *testing.T) {
 	}
 }
 
-// AC-43.
+// AC-43: the step down is refused under a control or with held or queued runs.
 func TestAC43TheStepDownIsRefusedUnderAControlOrWithHeldOrQueuedRuns(t *testing.T) {
 	ctx := context.Background()
 	db := rawDB(t)
@@ -115,7 +115,7 @@ func TestAC43TheStepDownIsRefusedUnderAControlOrWithHeldOrQueuedRuns(t *testing.
 	}
 }
 
-// AC-28.
+// AC-28: a control on a broken database is not in force.
 func TestAC28AControlOnABrokenDatabaseIsNotInForce(t *testing.T) {
 	ctx := context.Background()
 	db := rawDB(t)

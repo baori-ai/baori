@@ -167,7 +167,7 @@ func TestAC121ClaimsConformanceOnPostgres(t *testing.T) {
 	})
 }
 
-// AC-26.
+// AC-26: the controls conformance suite passes on Postgres.
 func TestAC26ControlsConformanceOnPostgres(t *testing.T) {
 	address := server(t)
 	controls.Run(t, controls.Harness{
