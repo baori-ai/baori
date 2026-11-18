@@ -96,7 +96,7 @@ func TestAC121ClaimsConformanceOnTheSharedSQLStore(t *testing.T) {
 	}})
 }
 
-// AC-26 AC-27: the shared SQL store keeps the control state, its records and a held run's approvals as every store does.
+// AC-26 AC-27: the shared SQL store keeps the control state, its records and a held run's approvals as every store.
 func TestAC26ControlsConformanceOnTheSharedSQLStore(t *testing.T) {
 	controls.Run(t, controls.Harness{Fresh: func(t *testing.T) store.Store {
 		t.Helper()
