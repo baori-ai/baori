@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -141,6 +142,13 @@ func (f failing) Runs(status string) ([]store.Run, error) {
 		return nil, errBroken
 	}
 	return f.Store.Runs(status)
+}
+
+func (f failing) LapsedRuns(status string, now time.Time, after int64, limit int) ([]string, int64, error) {
+	if f.runs {
+		return nil, 0, errBroken
+	}
+	return f.Store.LapsedRuns(status, now, after, limit)
 }
 
 func (f failing) UpdateRun(run store.Run) error {

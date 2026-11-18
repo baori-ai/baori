@@ -98,13 +98,13 @@ func TestClaimTableFailuresAreErrors(t *testing.T) {
 	ctx := context.Background()
 	db := rawDB(t)
 	table := tableOver(db)
-	if _, err := db.ExecContext(ctx, `INSERT INTO ticket_answers VALUES ('bad', 'p', 1, 'not json', 0)`); err != nil {
+	if _, err := db.ExecContext(ctx, `INSERT INTO ticket_answers VALUES ('bad', 'p', 1, 'not json', 0, 0)`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := table.TicketAnswers(ctx, "bad"); err == nil {
 		t.Error("an answer that does not decode was read")
 	}
-	if _, err := db.ExecContext(ctx, `INSERT INTO ticket_answers VALUES ('odd', 'p', 'x', '1', 0)`); err != nil {
+	if _, err := db.ExecContext(ctx, `INSERT INTO ticket_answers VALUES ('odd', 'p', 'x', '1', 0, 0)`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := table.TicketAnswers(ctx, "odd"); err == nil {
@@ -137,6 +137,9 @@ func closedFails(t *testing.T, table *claimtable.Table) {
 	if _, err := table.TicketAnswers(ctx, "r"); err == nil {
 		t.Error("a list on a closed database did not fail")
 	}
+	if _, _, err := table.LapsedRuns(ctx, store.RunRunning, start(), 0, 1); err == nil {
+		t.Error("a lapsed list on a closed database did not fail")
+	}
 	if len(claimtable.Down()) != 2 {
 		t.Error("the way down drops both tables")
 	}
@@ -156,7 +159,7 @@ func TestClaimTableRefusesADownWhileAnswersAreKept(t *testing.T) {
 	if err := refuse(); err != nil {
 		t.Fatalf("an empty store refused: %v", err)
 	}
-	if _, err := db.ExecContext(ctx, `INSERT INTO ticket_answers VALUES ('r', 'p', 1, '1', 0)`); err != nil {
+	if _, err := db.ExecContext(ctx, `INSERT INTO ticket_answers VALUES ('r', 'p', 1, '1', 0, 0)`); err != nil {
 		t.Fatal(err)
 	}
 	if err := refuse(); !errors.Is(err, claimtable.ErrHoldsAnswers) {

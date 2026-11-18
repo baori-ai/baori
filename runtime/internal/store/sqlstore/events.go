@@ -3,9 +3,11 @@ package sqlstore
 import (
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 )
 
@@ -99,4 +101,43 @@ func (s *Store) unlessCounted(tx *sql.Tx, runID string, e store.Event, changes [
 		changes = nil
 	}
 	return changes, rows.Err()
+}
+
+func (s *Store) claims() *claimtable.Table {
+	return claimtable.New(claimtable.Dialect{DB: s.db, Tx: s.tx, Q: s.q})
+}
+
+// TakeLease takes a lease that is free, lapsed or the holder's own, in one conditional upsert.
+func (s *Store) TakeLease(lease store.Lease, now time.Time) (store.Lease, bool, error) {
+	return s.claims().TakeLease(s.ctx(), lease, now)
+}
+
+// FreeLease drops a lease while the holder given holds it.
+func (s *Store) FreeLease(scope, key, holder string) (bool, error) {
+	return s.claims().FreeLease(s.ctx(), scope, key, holder)
+}
+
+// HeldLease reads a live lease.
+func (s *Store) HeldLease(scope, key string, now time.Time) (store.Lease, bool, error) {
+	return s.claims().HeldLease(s.ctx(), scope, key, now)
+}
+
+// SaveTicketAnswer keeps the first answer of a run, path and attempt.
+func (s *Store) SaveTicketAnswer(answer store.TicketAnswer) (store.TicketAnswer, bool, error) {
+	return s.claims().SaveTicketAnswer(s.ctx(), answer)
+}
+
+// TicketAnswers lists a run's ticket answers, oldest first.
+func (s *Store) TicketAnswers(runID string) ([]store.TicketAnswer, error) {
+	return s.claims().TicketAnswers(s.ctx(), runID)
+}
+
+// LapsedRuns lists a page of the runs of a status whose run lease lapsed or that hold none.
+func (s *Store) LapsedRuns(status string, now time.Time, after int64, limit int) ([]string, int64, error) {
+	return s.claims().LapsedRuns(s.ctx(), status, now, after, limit)
+}
+
+// UndeliveredAnswers lists a page of the ticket answers not yet delivered to waiting runs.
+func (s *Store) UndeliveredAnswers(after store.TicketAnswer, limit int) ([]store.TicketAnswer, error) {
+	return s.claims().UndeliveredAnswers(s.ctx(), after, limit)
 }

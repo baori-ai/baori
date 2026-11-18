@@ -62,6 +62,10 @@ type forgetful struct{ *memory.Store }
 
 func (forgetful) FreeLease(string, string, string) (bool, error) { return false, nil }
 
+func (forgetful) LapsedRuns(string, time.Time, int64, int) ([]string, int64, error) {
+	return nil, 0, nil
+}
+
 func (f forgetful) SaveTicketAnswer(answer store.TicketAnswer) (store.TicketAnswer, bool, error) {
 	if answer.Attempt > 1 {
 		return answer, false, nil
