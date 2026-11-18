@@ -51,6 +51,10 @@ connections: [shop:read, payments:write]
 
 Read and write are separate grants: `payments:write` does not cover a tool that reads `payments`. A tool whose connection is not granted at its access stops the build naming the agent, the tool, the connection, the access and the file; a grant no tool uses is a warning. The guard applies the same rule again at execute, and in live mode lets a tool reach only its own connection's hosts.
 
+## A slow tool
+
+A tool whose job finishes later declares `readonly slow = true`. Its `run(input, { ticket })` gets `ticket.url` and `ticket.deadline`, starts the job, hands the url to it and returns nothing. The run waits until the job posts its answer to `ticket.url`, then goes on from its record, in this guard process or another. The deadline is 1 hour unless `.withinHours(n)` or `.withinMinutes(n)` on the flow line changes it. A slow tool may be a write: its operation settles when the job started, so a resumed run never sends it again.
+
 ## What the build writes
 
 | File                      | Holds                                                                                                                                                                 | In git |

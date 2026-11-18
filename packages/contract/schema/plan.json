@@ -494,7 +494,22 @@
     "step": {
       "oneOf": [
         {
-          "$ref": "#/$defs/toolStep"
+          "$ref": "#/$defs/toolStep",
+          "if": {
+            "type": "object",
+            "anyOf": [
+              {
+                "required": ["slow"]
+              },
+              {
+                "required": ["deadline"]
+              }
+            ]
+          },
+          "then": {
+            "type": "object",
+            "required": ["slow", "deadline"]
+          }
         },
         {
           "$ref": "#/$defs/aiStep"
@@ -614,6 +629,14 @@
         "reconcile": {
           "type": "boolean",
           "description": "The tool class defines reconcile(op): it can ask the provider what happened to an operation whose outcome is unknown."
+        },
+        "slow": {
+          "const": true,
+          "description": "The tool starts an outside job and returns nothing: the run parks and its answer arrives at a signed ticket address on the front door. Only true is written; a quick tool leaves it out."
+        },
+        "deadline": {
+          "$ref": "#/$defs/duration",
+          "description": "How long the ticket of a slow tool stays open: 1h unless the flow line says withinHours or withinMinutes. Allowed only with slow."
         },
         "approval": {
           "$ref": "#/$defs/stepId",

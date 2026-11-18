@@ -125,7 +125,7 @@ const applies: Readonly<Record<Modifier, readonly NodeKind[]>> = {
   for: ['knowledge'],
   orStop: ending,
   orHandOver: ending,
-  within: ['approval'],
+  within: ['approval', 'step'],
   after: ['step', 'approval', 'notify'],
   remindAfter: ['approval'],
   escalateAfter: ['approval'],

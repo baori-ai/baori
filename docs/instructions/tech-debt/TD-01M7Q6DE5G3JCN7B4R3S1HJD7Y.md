@@ -3,7 +3,7 @@ id: "TD-01M7Q6DE5G3JCN7B4R3S1HJD7Y"
 title: "Guard wake and serve can drive one run at once, as run locks are per process"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/cmd/guard/wake.go"
   - "runtime/internal/engine/expiry.go"
@@ -16,7 +16,7 @@ session: "54fd3b33-3a71-4d54-8c2f-a2d80a89245e"
 created_at: "2026-11-18T11:24:31.763Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Change 01M7Q85NN9S2J65NVHKXS7M45C: each run's lock takes its store lease (runlock Leases), so a wake and serve on one store never drive one run at once; proven by TestAC119TwoGuardsNeverDriveOneRunWhileItsLeaseIsLive and TestAC119ALapsedLeaseOfADeadGuardIsTakenOverAndTheOldHolderStopsWriting."
 ---
 
 ## What

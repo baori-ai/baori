@@ -13,7 +13,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
+	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -50,6 +52,8 @@ type flow struct {
 	output     any
 }
 
+func finalStatus(status string) bool { return stepplan.Final(status) }
+
 type runner struct {
 	e     *Engine
 	run   store.Run
@@ -74,7 +78,7 @@ type runner struct {
 
 // worker gives the worker this run started on, including after a resume, an answer or a settlement.
 func (r *runner) worker() Worker {
-	return r.e.options.Workers.At(r.run.Worker)
+	return slowWorker{r.e.options.Workers.At(r.run.Worker)}
 }
 
 func (e *Engine) load(runID string) (*runner, error) {
@@ -104,7 +108,8 @@ func (e *Engine) load(runID string) (*runner, error) {
 }
 
 func (e *Engine) drive(ctx context.Context, runID string) {
-	defer e.lockRun(runID)()
+	ctx, unlock := e.runs.Hold(ctx, runID)
+	defer unlock()
 	defer e.runs.Drive(runID)()
 	r, err := e.load(runID)
 	if err != nil {
@@ -140,13 +145,11 @@ func (r *runner) newScope(input any, untrusted []string) *scope.Scope {
 	return context
 }
 
-func finalStatus(status string) bool {
-	return status == store.RunCompleted || status == store.RunStopped || status == store.RunFailed ||
-		status == store.RunSkipped
-}
-
 func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow {
 	for i := range steps {
+		if r.e.runs.Lost(r.run.ID) {
+			return flow{kind: flowFail, message: runlock.ErrLost.Error(), cutOff: true}
+		}
 		s := &steps[i]
 		outcome := r.runStep(ctx, at{step: s, path: plan.Join(f.prefix, s.ID), key: s.ID, frame: f})
 		if outcome.kind != flowNext {

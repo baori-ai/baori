@@ -18,6 +18,10 @@ Key creation has no network path: it writes the local file, which a running guar
 
 `baori key:revoke support-desk` removes the key; the guard refuses it from its next call. A run it started before finishes, with its actor kept.
 
+## Routes that need no key
+
+`/webhooks/` and `/tickets/` sit outside the `/api/` key check. A ticket address is itself the secret: the guard signs it, never logs it, and answers a bare `404` to a token that does not open. Ticket answers are limited to 60 a minute per caller address, counted before the token is read, and read up to 1 MiB.
+
 ## The dev key
 
 `DEV_KEY` is built in and public on purpose. A guard in fakes mode accepts it from any machine that can reach it; a guard in live mode refuses it. `baori dev` says it is in use and its printed commands carry it, and Play in the view sends it, so runs it starts show the actor dev key. A call with no key at all is still refused.

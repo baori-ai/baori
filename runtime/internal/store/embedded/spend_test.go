@@ -12,6 +12,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/storetest"
 )
 
+const refundSpender = "refund"
+
 const spendMonth = "2026-11"
 
 func spendNow() time.Time {
@@ -20,7 +22,7 @@ func spendNow() time.Time {
 
 func stepIn(t *testing.T, table *spendtable.Table) {
 	t.Helper()
-	if err := table.Append(store.SpendEntry{Kind: store.SpendStep, Agent: "refund", Month: spendMonth}); err != nil {
+	if err := table.Append(store.SpendEntry{Kind: store.SpendStep, Agent: refundSpender, Month: spendMonth}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -49,7 +51,7 @@ func TestAC66ARepeatedSettleOrReleaseCountsOnceInTheMonthOfItsReservationOnTheEm
 func TestAC65TheMonthSpendIsKeptAcrossAGuardRestart(t *testing.T) {
 	path := pathIn(t)
 	s := open(t, path)
-	e := store.SpendEntry{Agent: "refund", Month: spendMonth, Call: "c1", At: spendNow()}
+	e := store.SpendEntry{Agent: refundSpender, Month: spendMonth, Call: "c1", At: spendNow()}
 	if _, ok, err := monthSpendOf(t, s).Reserve(e, func(store.MonthTotal) bool { return true }); !ok || err != nil {
 		t.Fatalf("reserving: %v", err)
 	}
@@ -57,7 +59,7 @@ func TestAC65TheMonthSpendIsKeptAcrossAGuardRestart(t *testing.T) {
 	_ = s.Close()
 	again := open(t, path)
 	defer func() { _ = again.Close() }()
-	total, err := monthSpendOf(t, again).Month("refund", spendMonth)
+	total, err := monthSpendOf(t, again).Month(refundSpender, spendMonth)
 	if err != nil || total.Steps != 1 {
 		t.Fatalf("after the restart the month holds %+v (%v)", total, err)
 	}
@@ -68,11 +70,14 @@ func TestAC70AStepDownFromTheMonthSpendVersionIsRefusedWhileSpendIsKept(t *testi
 	s := open(t, pathIn(t))
 	defer func() { _ = s.Close() }()
 	stepIn(t, monthSpendOf(t, s))
+	if err := s.StepDown(ctx); err != nil {
+		t.Fatalf("the step down past the empty claims gave %v", err)
+	}
 	err := s.StepDown(ctx)
 	if !errors.Is(err, spendtable.ErrHoldsSpend) {
 		t.Fatalf("the step down gave %v", err)
 	}
-	if found, _ := s.Version(ctx); found != s.Current() {
+	if found, _ := s.Version(ctx); found != s.Current()-1 {
 		t.Fatalf("the refused step down left version %d", found)
 	}
 }

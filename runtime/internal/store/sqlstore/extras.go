@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
@@ -193,6 +194,9 @@ func BucketSteps(nanos string) []string {
 // spendVersion is the schema version that adds the month spend tables.
 const spendVersion = 8
 
+// claimVersion is the schema version that adds the leases and the ticket answers.
+const claimVersion = 9
+
 // downOf undoes a schema version, by the version it takes the store back from.
 func downOf(version int) ([]string, bool) {
 	switch version {
@@ -206,6 +210,8 @@ func downOf(version int) ([]string, bool) {
 		return ReReadDown(), true
 	case 8:
 		return spendtable.Down(), true
+	case claimVersion:
+		return claimtable.Down(), true
 	}
 	return nil, false
 }
@@ -222,10 +228,8 @@ func (s *Store) StepDown(ctx context.Context) error {
 		return fmt.Errorf("the store %s is at schema version %d, which has no way down", s.name, found)
 	}
 	return s.tx(ctx, true, func(tx *sql.Tx) error {
-		if found == spendVersion {
-			if err := spendtable.RefuseDown(ctx, tx, s.name); err != nil {
-				return err
-			}
+		if err := refuseDown(ctx, tx, found, s.name); err != nil {
+			return err
 		}
 		for _, statement := range append(statements, `DELETE FROM baori_schema`) {
 			if _, err := tx.ExecContext(ctx, statement); err != nil {
@@ -235,6 +239,16 @@ func (s *Store) StepDown(ctx context.Context) error {
 		_, err := tx.ExecContext(ctx, s.q(`INSERT INTO baori_schema (version) VALUES (?)`), found-1)
 		return err
 	})
+}
+
+func refuseDown(ctx context.Context, tx *sql.Tx, version int, name string) error {
+	switch version {
+	case spendVersion:
+		return spendtable.RefuseDown(ctx, tx, name)
+	case claimVersion:
+		return claimtable.RefuseDown(ctx, tx, name)
+	}
+	return nil
 }
 
 // TakeToken reads a bucket, and for a take that spends, sweeps a bounded batch of full buckets, then reads the bucket

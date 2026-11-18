@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 )
 
@@ -105,7 +106,10 @@ func (s *Store) SaveStep(runID, path string, r store.StepResult) error {
 		}
 		_, err := tx.ExecContext(s.ctx(), s.q(`INSERT INTO steps (run_id, path, doc) VALUES (?, ?, ?)
 			ON CONFLICT (run_id, path) DO UPDATE SET doc = excluded.doc`), runID, path, doc)
-		return writeErr(err)
+		if err != nil {
+			return writeErr(err)
+		}
+		return claimtable.Delivered(s.ctx(), tx, s.q, runID, saved)
 	})
 }
 

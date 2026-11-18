@@ -73,6 +73,8 @@ type Step struct {
 	Unique      []string     `json:"unique,omitempty"`
 	Idempotency *Idempotency `json:"idempotency,omitempty"`
 	Reconcile   bool         `json:"reconcile,omitempty"`
+	Slow        bool         `json:"slow,omitempty"`
+	Deadline    Duration     `json:"deadline,omitzero"`
 
 	Step   string          `json:"step,omitempty"`
 	Model  string          `json:"model,omitempty"`

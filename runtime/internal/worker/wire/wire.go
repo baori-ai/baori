@@ -3,6 +3,7 @@ package wire
 
 import (
 	"errors"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 )
@@ -65,6 +66,13 @@ type ExecuteRequest struct {
 	Attempt     int            `json:"attempt"`
 	OperationID string         `json:"operationId,omitempty"`
 	Person      string         `json:"person,omitempty"`
+	Ticket      *Ticket        `json:"ticket,omitempty"`
+}
+
+// Ticket is where the outside job of a slow tool posts its answer, and until when the address is open.
+type Ticket struct {
+	URL      string    `json:"url"`
+	Deadline time.Time `json:"deadline"`
 }
 
 // ExecuteResponse is what the body returned. Source is where the answer of a connector tool on fakes came from.
@@ -74,6 +82,8 @@ type ExecuteResponse struct {
 	Preview   string       `json:"preview,omitempty"`
 	Cost      *events.Cost `json:"cost,omitempty"`
 	Source    string       `json:"source,omitempty"`
+	// Parked says a slow tool started its outside job and returned nothing: the run waits for its ticket.
+	Parked bool `json:"parked,omitempty"`
 }
 
 // ConditionRequest evaluates a gate, approval or step condition.
