@@ -272,13 +272,11 @@ func checkWorker(ctx context.Context, client *worker.Client, s serving) {
 	}
 }
 
-// start checks where wakes are armed, opens the store, then wires the guard over it.
+// start checks where wakes are armed, opens the store, then wires the guard over it. serve and guard wake refuse
+// --wakes eventbridge off the Postgres store before it.
 func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Server, error) {
 	if s.env == nil {
 		s.env = osEnv
-	}
-	if err := checkWakesStore(*s); err != nil {
-		return kept{}, nil, nil, err
 	}
 	armer, err := wakesOf(*s)
 	if err != nil {
@@ -300,8 +298,17 @@ func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Serve
 	return opened, e, api, nil
 }
 
-// serve answers until the context ends, then shuts down gracefully: requests finish, streams end, runs stop.
+// serve refuses --wakes eventbridge off the Postgres store, then serves.
 func serve(ctx context.Context, listener net.Listener, s serving) error {
+	if err := checkWakesStore(s); err != nil {
+		_ = listener.Close()
+		return err
+	}
+	return serveChecked(ctx, listener, s)
+}
+
+// serveChecked answers until the context ends, then shuts down gracefully: requests finish, streams end, runs stop.
+func serveChecked(ctx context.Context, listener net.Listener, s serving) error {
 	if s.clock == nil {
 		s.clock = guardClock()
 	}

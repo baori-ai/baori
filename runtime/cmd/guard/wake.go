@@ -168,8 +168,17 @@ func runWake(ctx context.Context, args []string, in io.Reader, logger *slog.Logg
 	return err
 }
 
-// handleWake wires the guard and handles one wake, as guard wake does.
+// handleWake refuses --wakes eventbridge off the Postgres store, then handles one wake.
 func handleWake(ctx context.Context, s serving, wake wakes.Wake) (string, error) {
+	s.waking = true
+	if err := checkWakesStore(s); err != nil {
+		return wakes.OutcomeFailed, err
+	}
+	return handleChecked(ctx, s, wake)
+}
+
+// handleChecked wires the guard and handles one wake, as guard wake does.
+func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, error) {
 	s.waking = true
 	opened, e, api, err := start(ctx, &s)
 	if err != nil {
