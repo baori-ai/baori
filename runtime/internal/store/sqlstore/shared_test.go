@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/claims"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance/controls"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 )
@@ -90,6 +91,14 @@ func TestTD01M75WA8Y1Ac31AStoreStepsDownFromVersionFourOnlyAndDropsTheBuckets(t 
 
 func TestAC121ClaimsConformanceOnTheSharedSQLStore(t *testing.T) {
 	claims.Run(t, claims.Harness{Fresh: func(t *testing.T) store.Store {
+		t.Helper()
+		return hexScoped(t)
+	}})
+}
+
+// AC-26 AC-27: the shared SQL store keeps the control state, its records and a held run's approvals as every store does.
+func TestAC26ControlsConformanceOnTheSharedSQLStore(t *testing.T) {
+	controls.Run(t, controls.Harness{Fresh: func(t *testing.T) store.Store {
 		t.Helper()
 		return hexScoped(t)
 	}})
