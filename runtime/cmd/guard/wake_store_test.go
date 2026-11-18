@@ -11,6 +11,23 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/wakes/wakestest"
 )
 
+func TestAC84AnUnreadableEntriesFileFailsGuardWakeAndCancelsNothing(t *testing.T) {
+	g := newWakeGuard(t, map[string]string{nudgedAgent: nudgedPlan}, routesOf(scheduleRoute(nudgedAgent)))
+	if err := g.served(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(".baori/entries.json"); err != nil {
+		t.Fatal(err)
+	}
+	outcome, err := g.wake(g.routeWake(nudgedAgent, slotAt(10)), slotAt(10))
+	if outcome != wakes.OutcomeFailed || err == nil || !strings.Contains(err.Error(), "not cancelled") {
+		t.Fatalf("a wake with no entries file gave %s and %v", outcome, err)
+	}
+	if cancels := g.recorder.Of(wakestest.VerbCancel); len(cancels) != 0 || len(g.runsOf(nudgedAgent)) != 0 {
+		t.Errorf("a wake with no entries file cancelled %+v and started %v", cancels, g.runsOf(nudgedAgent))
+	}
+}
+
 func TestAC105EventBridgeWakesAreRefusedOnTheMemoryAndEmbeddedStores(t *testing.T) {
 	inProject(t, "storage/\n")
 	cases := map[string]serveOptions{

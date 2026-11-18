@@ -91,6 +91,8 @@ type rig struct {
 	claims   *memory.Store
 	logs     *bytes.Buffer
 	now      time.Time
+	held     []entries.Route
+	unread   error
 }
 
 func newRig(routes ...entries.Route) *rig {
@@ -104,6 +106,12 @@ func (r *rig) handler() wakes.Handler {
 	return wakes.Handler{
 		Sweep: r.sweeper, Starter: r.starter, Claims: r.claims, Scheduler: r.recorder,
 		Now: func() time.Time { return r.now }, Logger: slog.New(slog.NewJSONHandler(r.logs, nil)),
+		Table: func() (*entries.Table, error) {
+			if r.unread != nil {
+				return nil, r.unread
+			}
+			return &entries.Table{Routes: append(append([]entries.Route{}, r.starter.routes...), r.held...)}, nil
+		},
 	}
 }
 

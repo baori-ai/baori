@@ -162,6 +162,7 @@ func handleWake(ctx context.Context, s serving, wake wakes.Wake) (string, error)
 	defer e.Close()
 	handler := wakes.Handler{
 		Sweep: e, Starter: api.Scheduled(), Claims: opened.Store, Scheduler: s.wakes, Now: s.clock.Now, Logger: s.logger,
+		Table: entries.NewSource(s.options.entries).Read,
 	}
 	outcome, err := handler.Handle(ctx, wake)
 	e.Wait()

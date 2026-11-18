@@ -53,6 +53,9 @@ type Handler struct {
 	Scheduler Scheduler
 	Now       func() time.Time
 	Logger    *slog.Logger
+	// Table reads the entries file the routes come from, so a wake cancels its schedule only when a table that was
+	// read lacks its route.
+	Table func() (*entries.Table, error)
 }
 
 // Handle does one wake and gives its outcome. An error comes only with refused or failed.
@@ -83,7 +86,10 @@ func (h Handler) handle(ctx context.Context, wake Wake) (string, string, error) 
 	if wake.Kind != KindRoute || !strings.HasPrefix(wake.Name, RoutePrefix) {
 		return "", OutcomeRefused, fmt.Errorf("%w: a %s wake named %s is not a route wake", errWake, wake.Kind, wake.Name)
 	}
-	route, found := h.find(wake.Name)
+	route, found, err := h.find(wake.Name)
+	if err != nil {
+		return strings.TrimSpace(route.Kind + " " + route.Address), OutcomeFailed, err
+	}
 	if !found {
 		if err := h.Scheduler.Cancel(ctx, wake); err != nil {
 			return "", OutcomeFailed, fmt.Errorf("the wake of a removed route was not cancelled: %w", err)
@@ -94,8 +100,26 @@ func (h Handler) handle(ctx context.Context, wake Wake) (string, string, error) 
 	return route.Kind + " " + route.Address, outcome, err
 }
 
-func (h Handler) find(name string) (entries.Route, bool) {
-	for _, route := range h.Starter.Routes() {
+// find gives the route a wake names. The wake fails, and nothing is cancelled, when the entries cannot be read or
+// name a route this guard cannot fire, as a sync route is when it keeps no knowledge store to sync into.
+func (h Handler) find(name string) (entries.Route, bool, error) {
+	table, err := h.Table()
+	if err != nil {
+		return entries.Route{}, false, fmt.Errorf("the entries cannot be read, so the wake %s is not cancelled: %w",
+			name, err)
+	}
+	if route, ok := named(h.Starter.Routes(), name); ok {
+		return route, true, nil
+	}
+	if route, ok := named(append(table.OfKind(entries.KindSchedule), table.OfKind(entries.KindSync)...), name); ok {
+		return route, false, fmt.Errorf("%s %s is routed, but this guard cannot fire it, as it keeps no knowledge "+
+			"store to sync into, so the wake %s is not cancelled", route.Kind, route.Address, name)
+	}
+	return entries.Route{}, false, nil
+}
+
+func named(routes []entries.Route, name string) (entries.Route, bool) {
+	for _, route := range routes {
 		if route.Schedule != nil && RouteName(route) == name {
 			return route, true
 		}
