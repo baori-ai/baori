@@ -154,6 +154,8 @@ type serving struct {
 	wakes wakes.Scheduler
 	// waking is set for guard wake, which handles one wake beside a guard that may be serving.
 	waking bool
+	// rearm tells serve's arming goroutine that the routes were reloaded, under --wakes eventbridge.
+	rearm chan struct{}
 }
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
@@ -196,7 +198,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		SignIns: signInRoutes(s, table),
 		Syncs:   syncsOf(s, plans, p, sourcesOf(s, table, tools)), Reach: reachOf(s, table, tools),
 	})
-	watchRoutes(s, routes, api)
+	watchRoutes(s, routes)
 	return e, api, nil
 }
 
@@ -283,6 +285,9 @@ func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Serve
 		return kept{}, nil, nil, err
 	}
 	s.wakes = armer
+	if armer != nil && !s.waking {
+		s.rearm = make(chan struct{}, 1)
+	}
 	opened, err := startStore(ctx, s)
 	if err != nil {
 		return kept{}, nil, nil, err
