@@ -5,11 +5,14 @@ import (
 	"errors"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/tickets"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
@@ -307,4 +310,50 @@ func (r *runner) waitLength(d time.Duration) time.Duration {
 		return min(d, shortenedWait)
 	}
 	return d
+}
+
+// slowWorker carries a slow step's ticket on its call and shows a parked answer as the parked marker.
+type slowWorker struct{ Worker }
+
+func (w slowWorker) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+	return slowtool.Execute(ctx, w.Worker, req)
+}
+
+// runSlowTool runs a slow tool as any tool, its call carrying a ticket open until the step's deadline; a body that
+// parked leaves the step waiting on that ticket (D-01M7Q8MN8KGC4SSQXW7TCZ3NQG). A write settles its operation when the
+// job started, so a resumed run never starts it again (D-01M7Q9FB73RMCTPKHSGCHXTHJ1).
+func (r *runner) runSlowTool(ctx context.Context, a at) store.StepResult {
+	now := r.e.options.Clock.Now()
+	ticketed, call := slowtool.WithTicket(ctx, r.e.options.Tickets, r.run.ID, a.path, now, a.step.Deadline.Value)
+	return call.Park(r.runTool(ticketed, a))
+}
+
+func (e *Engine) answering() slowtool.Answering {
+	return slowtool.Answering{
+		Store: e.options.Store, Now: e.options.Clock.Now, Free: e.runs.Free, Drive: e.resume,
+		Deliver: func(runID, event string, payload any) error {
+			_, err := e.Deliver(Delivery{Event: event, RunID: runID, Payload: payload})
+			return err
+		},
+	}
+}
+
+// AnswerTicket takes an answer posted to a slow tool's ticket: checked against the tool's output schema, the first is
+// kept and becomes the step's output, marked untrusted, and the run goes on from its record.
+func (e *Engine) AnswerTicket(ref tickets.Ref, payload any) (bool, error) {
+	return e.answering().Answer(ref, payload)
+}
+
+// ResumeLapsed resumes every running run no guard process drives, from its record, and gives every waiting run its
+// kept ticket answers again. Guard start, serve and wake all call it.
+func (e *Engine) ResumeLapsed() error {
+	return e.answering().Resume()
+}
+
+// UseSlowTools gives slow tool calls their ticket addresses and makes each run's lock take its store lease too. The
+// guard calls it once, before any run is driven.
+func (e *Engine) UseSlowTools(mint slowtool.Minter, leases *runlock.Leases) {
+	e.options.Tickets = mint
+	e.runs.Leased(leases)
+	e.options.Store = e.runs.Guard(e.options.Store)
 }

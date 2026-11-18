@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
@@ -112,6 +113,11 @@ type Options struct {
 	// Wakes arms the one-time wakes of an approval and of a run parked at its budget outside the guard. Nil arms
 	// nothing, as a guard whose own loops keep the time.
 	Wakes wakes.Scheduler
+	// Tickets mints the ticket address of a slow tool's call on the front door. Nil gives its run no ticket.
+	Tickets slowtool.Minter
+	// Leases makes each run's lock take its store lease too, so two guard processes never drive one run. Nil keeps
+	// the lock in this process.
+	Leases *runlock.Leases
 }
 
 // People finds an approver identity by its name.
@@ -195,7 +201,8 @@ func New(options Options) *Engine {
 	e.spawn = func(work func(context.Context)) {
 		e.owner.Go(func() { work(ctx) })
 	}
-	e.runs = runlock.New(e.owner.Go)
+	e.runs = runlock.New(e.owner.Go).Leased(options.Leases)
+	e.options.Store = e.runs.Guard(e.options.Store)
 	return e
 }
 
@@ -367,7 +374,10 @@ func (e *Engine) AddWorker(address string, worker Worker) int {
 }
 
 func (e *Engine) resume(runID string) {
-	e.spawn(func(ctx context.Context) { e.drive(ctx, runID) })
+	e.spawn(func(ctx context.Context) {
+		e.drive(ctx, runID)
+		e.failedLater(runID, "a held ticket answer could not be given to its run", e.answering().Redeliver(runID))
+	})
 }
 
 const (

@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7Q9FB73RMCTPKHSGCHXTHJ1",
+  "category": "intake.requirement",
+  "title": "May a slow tool be a write (access = 'write'), or are slow tools reads only in this change?",
+  "context": "B1 (grown with B3 slow tools and B8 tickets) lets a tool declare readonly slow = true and park the run until an outside service posts to its ticket. A slow tool starts an outside job, which is often a side effect (a payment, a render, a filing). If a write may be slow, its operation id is minted and settled when the outside job starts, so a resume after a crash never starts the job twice (the existing operation records and T02 reconcile rules apply), and the ticket answer records the outcome as the step output. If slow tools are reads only, the build is smaller, but a tool that starts a job must declare read access, so a resume after a crash before the park was recorded may start the outside job again with no operation record to stop it. Recommended: allow writes, for safety (no double start), scalability (one rule for all tools) and maintenance (no special case to lift later).",
+  "options": [
+    {
+      "option_key": "write-allowed",
+      "label": "A slow tool may be a write: its operation id is minted and settled when the outside job starts, and the ticket answer records the outcome as the step output",
+      "one_line_preview": "A slow tool may be a write: its operation id is minted and settled when the outside job starts, and the ticket answer records the outcome as the step output",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "reads-only",
+      "label": "Slow tools are reads only in this change; a slow tool declaring access = 'write' is refused at build with a sentence, and slow writes wait for a later change",
+      "one_line_preview": "Slow tools are reads only in this change; a slow tool declaring access = 'write' is refused at build with a sentence, and slow writes wait for a later change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "write-allowed",
+  "created_at": "2026-11-18T12:18:00.035Z",
+  "status": "resolved",
+  "change": "01M7Q85NN9S2J65NVHKXS7M45C",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 124,
+    "none_reason": "D-01M7Q8MN8KGC4SSQXW7TCZ3NQG settled the slow tool shape and ticket but not whether a slow tool may declare write access; D-01M7Q85WRGSEKHJPMBXA7AZAMJ only settled scope; no earlier answer settles slow writes"
+  },
+  "chosen": "write-allowed",
+  "rationale": "Owner chose to allow slow writes, guarded by the operation record minted and settled when the outside job starts",
+  "resolved_at": "2026-11-18T12:30:04.283Z",
+  "decision_id": "D-01M7Q9FB73RMCTPKHSGCHXTHJ1",
+  "fingerprint": "sha256:02969588d57d253bb0e4642e7d5c4d6bfecaad3695fab9be34a1afe007a7dc4f",
+  "question": "May a slow tool be a write (access = 'write'), or are slow tools reads only in this change?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7Q85NN9S2J65NVHKXS7M45C",
+  "ttl_until": "2026-12-02T12:18:00.035Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "write-allowed",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T12:30:04.283Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to allow slow writes, guarded by the operation record minted and settled when the outside job starts"
+  }
+}
