@@ -1,0 +1,76 @@
+import type { Control, ControlAction, Controls, ControlTable } from '@baori/contract'
+import { controlTable } from '@baori/contract/controls'
+
+/** A move a person can press: a control or its undo. */
+export type Move = Exclude<ControlAction, 'release' | 'cancel'>
+
+/** The moves allowed from each state in force, in the order the buttons stand. */
+const MOVES: Readonly<Record<Control, readonly Move[]>> = {
+  none: ['pause', 'stop', 'emergencyStop'],
+  pause: ['unpause', 'stop', 'emergencyStop'],
+  stop: ['undoStop', 'emergencyStop'],
+  emergencyStop: ['undoEmergencyStop'],
+}
+
+/** The moves a person may press now; a state the view does not know offers none. */
+export const movesFrom = (action: Control | undefined): readonly Move[] =>
+  action === undefined ? [] : MOVES[action]
+
+/** Stop and Emergency stop ask to confirm; Pause and every undo apply at once. */
+export const asksConfirm = (move: Move): boolean => move === 'stop' || move === 'emergencyStop'
+
+/** The section 3 word of a control or an undo, read from the B7 table. */
+export const moveName = (move: Move, table: ControlTable = controlTable): string => {
+  for (const row of table.rows) {
+    if (row.action === move) return row.name
+    if (row.undo === move) return row.undoName
+  }
+  return move
+}
+
+/** An action's row of the B7 table, column by column, in its exact words. */
+export const rowWords = (action: string, table: ControlTable = controlTable): readonly string[] => {
+  const row = table.rows.find((found) => found.action === action)
+  if (row === undefined) return []
+  return table.columns.map((column) => `${column.name}: ${row.cells[column.id]}`)
+}
+
+/** The most characters a reason keeps. */
+export const REASON_LIMIT = 500
+
+/** A reason as plain text: control characters dropped, trimmed, and at most REASON_LIMIT characters. */
+export const cleanReason = (reason: string): string =>
+  Array.from(reason.replace(/\p{Cc}/gu, '').trim())
+    .slice(0, REASON_LIMIT)
+    .join('')
+
+/** What the banner says. */
+export interface Banner {
+  readonly tone: 'attention' | 'info' | 'danger'
+  readonly lines: readonly string[]
+}
+
+export const UNKNOWN =
+  'The control state is unknown: the guard did not answer, so no control can be shown as in force or not.'
+
+const toneOf = (action: Control): Banner['tone'] =>
+  action === 'emergencyStop' ? 'danger' : 'attention'
+
+/** The banner: the state in force, who applied it, when, the reason, and the action's row of the B7 table. */
+export const bannerOf = (read: Controls | undefined): Banner => {
+  if (read === undefined) return { tone: 'attention', lines: [UNKNOWN] }
+  const { state, table } = read
+  if (state.action === 'none') return { tone: 'info', lines: ['No control is in force.'] }
+  const name = table.rows.find((row) => row.action === state.action)?.name ?? state.action
+  const by = state.who === undefined ? '' : `, applied by ${state.who}`
+  const at = state.at === undefined ? '' : ` at ${state.at}`
+  const reason = state.reason === undefined ? [] : [`Reason: ${cleanReason(state.reason)}`]
+  return {
+    tone: toneOf(state.action),
+    lines: [`${name} is in force${by}${at}.`, ...reason, ...rowWords(state.action, table)],
+  }
+}
+
+/** Release opens once Emergency stop is undone and runs are still held. */
+export const offersRelease = (read: Controls | undefined): boolean =>
+  read !== undefined && read.state.action !== 'emergencyStop' && (read.heldRuns?.length ?? 0) > 0

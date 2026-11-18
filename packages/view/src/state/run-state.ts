@@ -75,7 +75,7 @@ export interface ApprovalState {
 }
 
 export type RunStatus =
-  'idle' | 'running' | 'waiting' | 'parked' | 'completed' | 'stopped' | 'failed'
+  'idle' | 'running' | 'waiting' | 'parked' | 'queued' | 'held' | 'completed' | 'stopped' | 'failed'
 
 export interface RunState {
   readonly lastSeq: number

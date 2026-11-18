@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7R1GPPXJ17EP6Q54DTXY7QE",
+  "category": "architecture-path",
+  "title": "B7: what the runtime's own console is",
+  "context": "Is the runtime's own console the Console the guard already shows in the browser, a command typed at the guard command line, or both? Why it matters: It decides where the three controls are built and how acceptance test 14 presses them with Egret unreachable. Recommended: section 3 defines Console as the runtime console in the customer's cloud; test 14 drives the same API the Console calls. A command line can follow later on the same API.",
+  "options": [
+    {
+      "option_key": "console",
+      "label": "The Console only (the browser view and the guard API it calls)",
+      "one_line_preview": "The Console only (the browser view and the guard API it calls)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "cli",
+      "label": "The guard command line only",
+      "one_line_preview": "The guard command line only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "both",
+      "label": "Both the Console and the guard command line",
+      "one_line_preview": "Both the Console and the guard command line",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "console",
+  "created_at": "2026-11-18T19:18:10.397Z",
+  "status": "resolved",
+  "change": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 128,
+    "none_reason": "No earlier title asks about pause, stop or emergency stop; B7 is the first guard-wide control, so no earlier answer's reason applies here."
+  },
+  "chosen": "both",
+  "rationale": "Haider: the Console and a guard command line, in this PR",
+  "resolved_at": "2026-11-18T20:02:55.020Z",
+  "decision_id": "D-01M7R1GPPXJ17EP6Q54DTXY7QE",
+  "fingerprint": "sha256:9580fc264862350d990c525a3c10181c2ef966b1ef4411ec471f4eea8bb22479",
+  "question": "B7: what the runtime's own console is",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "ttl_until": "2027-02-16T19:18:10.397Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "both",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T20:02:55.020Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: the Console and a guard command line, in this PR"
+  }
+}

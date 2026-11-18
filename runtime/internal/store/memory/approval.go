@@ -74,6 +74,30 @@ func (m *Store) ExpireApproval(id string, at time.Time) (store.Approval, bool, e
 	return store.CloneApproval(*held), done, nil
 }
 
+// ShiftApproval moves the times of a pending approval on by a duration.
+func (m *Store) ShiftApproval(id string, by time.Duration) (store.Approval, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	held, ok := m.approvals[id]
+	if !ok {
+		return store.Approval{}, fmt.Errorf("approval %s: %w", id, store.ErrNotFound)
+	}
+	approval.Shift(held, by)
+	return store.CloneApproval(*held), nil
+}
+
+// CloseApproval moves a pending approval to expired whatever its deadline.
+func (m *Store) CloseApproval(id string) (store.Approval, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	held, ok := m.approvals[id]
+	if !ok {
+		return store.Approval{}, false, fmt.Errorf("approval %s: %w", id, store.ErrNotFound)
+	}
+	done := approval.Close(held)
+	return store.CloneApproval(*held), done, nil
+}
+
 // NudgeApproval marks the reminder and the escalation of a pending approval that are due by the given time, each once,
 // and lists the ones this call marked, so exactly one caller goes on to tell people.
 func (m *Store) NudgeApproval(id string, at time.Time) (store.Approval, []string, error) {

@@ -18,6 +18,10 @@ const (
 	RunFailed    = "failed"
 	// RunSkipped is a scheduled time that started nothing; Reason says why.
 	RunSkipped = "skipped"
+	// RunQueued is a new run that came under Pause, kept with its input and started on Unpause.
+	RunQueued = "queued"
+	// RunHeld is a run Emergency stop holds, not cancelled, until it is released or cancelled.
+	RunHeld = "held"
 )
 
 // StepRefused is the outcome of a step the guard refused. It is not a failure: a fallback never runs after it.
@@ -75,6 +79,10 @@ type Run struct {
 	ParkedAt time.Time `json:"parkedAt,omitzero"`
 	// Raised holds the run and month envelopes a person raised while the run was parked, by envelope name.
 	Raised map[string]*plan.Envelope `json:"raised,omitempty"`
+	// HeldFrom is the status a held run had before Emergency stop held it, and goes back to on release.
+	HeldFrom string `json:"heldFrom,omitempty"`
+	// HeldAt is when Emergency stop held the run, so its deadlines continue on release from the time they had left.
+	HeldAt time.Time `json:"heldAt,omitzero"`
 	// Deadline is the earliest deadline of the run's steps that wait on a slow tool's ticket, zero when none does.
 	Deadline time.Time `json:"deadline,omitzero"`
 }

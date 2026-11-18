@@ -1,6 +1,7 @@
 package slowtool
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -39,6 +40,19 @@ func DeadlineOf(res store.StepResult) (time.Time, bool) {
 	}
 	deadline, err := time.Parse(time.RFC3339, text)
 	return deadline, err == nil
+}
+
+// Shifted gives a step that waits on a ticket with its deadline moved on by a duration, and false for any other step.
+func Shifted(res store.StepResult, by time.Duration) (store.StepResult, bool) {
+	deadline, ok := DeadlineOf(res)
+	if !ok {
+		return res, false
+	}
+	marker := maps.Clone(res.Output.(map[string]any))
+	marker["deadline"] = deadline.Add(by).UTC().Format(time.RFC3339)
+	moved := res
+	moved.Output = marker
+	return moved, true
 }
 
 // Earliest gives the earliest deadline of the steps that wait on a ticket, zero when none does.

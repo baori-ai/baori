@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7RFM0T6WGD74KVFCPTW6GGD](TD-01M7RFM0T6WGD74KVFCPTW6GGD.md) (bug, medium): The rules-map test and the rule scripts can time out under full-suite load
+- [TD-01M7R7Z19K49V4G6119VCF4BRY](TD-01M7R7Z19K49V4G6119VCF4BRY.md) (gap, medium): B7: a signed-in Console session can never hold operator rights for the controls
 - [TD-01M7QSW29NJ441938S781CWMV4](TD-01M7QSW29NJ441938S781CWMV4.md) (debt, low): Ticket sweep re-scans every waiting run without a deadline after any busy run
 - [TD-01M7QEH1BG6AWG8PDCENTHSM49](TD-01M7QEH1BG6AWG8PDCENTHSM49.md) (gap, low): Run and sync leases use each guard's own clock, so cross-host clock skew over the lease term breaks exclusivity
 - [TD-01M7Q563087HZDPZGJWHX7WNF8](TD-01M7Q563087HZDPZGJWHX7WNF8.md) (follow-up, low): RL-0671: the B9a wakes are not yet proven in the layer 2 emulator
@@ -106,12 +108,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 103 open, 113 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 105 open, 113 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 6    |
+| medium   | 8    |
 | low      | 97   |
 
 ## Re-rated as features

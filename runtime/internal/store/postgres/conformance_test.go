@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/claims"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance/controls"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 )
@@ -74,6 +75,7 @@ type opened struct {
 	address string
 }
 
+// AC-1 AC-22.
 func TestAC1AC22StoreConformanceOnPostgres(t *testing.T) {
 	address := server(t)
 	reopen := func(t *testing.T, s store.Store) store.Store {
@@ -102,6 +104,7 @@ func TestAC1AC22StoreConformanceOnPostgres(t *testing.T) {
 	})
 }
 
+// AC-10 AC-19.
 func TestAC10AC19MemoryConformanceDriverChecksOnPostgres(t *testing.T) {
 	address := server(t)
 	held := map[*sqlstore.Memory]opened{}
@@ -160,6 +163,27 @@ func TestAC121ClaimsConformanceOnPostgres(t *testing.T) {
 			t.Helper()
 			held, _ := s.(opened)
 			return opened{open(t, held.address), held.address}
+		},
+	})
+}
+
+// AC-26: the controls conformance suite passes on Postgres.
+func TestAC26ControlsConformanceOnPostgres(t *testing.T) {
+	address := server(t)
+	controls.Run(t, controls.Harness{
+		Fresh: func(t *testing.T) store.Store {
+			t.Helper()
+			in := schemaIn(t, address)
+			return opened{open(t, in), in}
+		},
+		Second: func(t *testing.T, s store.Store) store.Store {
+			t.Helper()
+			held, _ := s.(opened)
+			return opened{open(t, held.address), held.address}
+		},
+		StepDown: func(ctx context.Context, s store.Store) error {
+			held, _ := s.(opened)
+			return held.StepDown(ctx)
 		},
 	})
 }

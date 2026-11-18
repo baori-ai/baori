@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, type Dispatch } from 'react'
 
 import type { Plan } from '@baori/contract'
 
+import { guardControls } from '../data/controls-api.js'
 import { guardApi } from '../data/api.js'
 import { realClock } from '../data/clock.js'
 import { sentencesOf, type Sentences } from '../diagram/explain.js'
@@ -25,6 +26,9 @@ import type { Reel, StoryModel } from './use-story.js'
 
 /** The one guard API of the page. */
 export const api = guardApi()
+
+/** The controls API of the same guard. */
+export const controlsApi = guardControls()
 
 export interface AppModel {
   readonly state: ViewState

@@ -146,3 +146,19 @@ func TestAC15OnlyAnExpiredSlowStepWithTriesLeftIsRetriedAndOnlyItGivesTheRunCode
 		t.Fatal("a group failed by an expired step gives the run code ticket_expired")
 	}
 }
+
+// AC-30: a released run's ticket deadline continues from the time it had left; a step that waits on no ticket is left.
+func TestAC30FR23AReleasedTicketDeadlineMovesOnByTheTimeHeld(t *testing.T) {
+	waiting := waitingOn(verifyPath, 1, parkedAt())
+	moved, waits := slowtool.Shifted(waiting, time.Hour)
+	if got, ok := slowtool.DeadlineOf(moved); !waits || !ok || !got.Equal(parkedAt().Add(time.Hour)) {
+		t.Errorf("the ticket deadline moved to %v (%v)", got, waits)
+	}
+	if kept, _ := slowtool.DeadlineOf(waiting); !kept.Equal(parkedAt()) {
+		t.Errorf("the saved step was changed in place to %v", kept)
+	}
+	approval := store.StepResult{Path: "ask", Status: events.StatusWaiting, Awaiting: "approval:apr_1"}
+	if same, waits := slowtool.Shifted(approval, time.Hour); waits || same.Awaiting != approval.Awaiting {
+		t.Errorf("a step waiting on no ticket was moved: %+v", same)
+	}
+}

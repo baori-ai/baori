@@ -25,3 +25,6 @@ examples/tmp-*/
 
 # Playwright traces a failed page test keeps; fixture data only, never committed.
 packages/view/test-results/
+
+# A plain `go build ./cmd/guard` in runtime/ leaves this binary; never committed.
+/runtime/guard

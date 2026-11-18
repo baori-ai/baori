@@ -2,11 +2,12 @@ import type { Dispatch, ReactElement, ReactNode } from 'react'
 
 import { realClock } from '../data/clock.js'
 import { nextPath } from '../diagram/journey/next-step.js'
-import type { AppModel } from '../hooks/use-app.js'
+import { controlsApi, type AppModel } from '../hooks/use-app.js'
 import { canPlay, isEmptyState, type ViewAction } from '../state/reduce-view.js'
 import { EmptyState } from './EmptyState.js'
 import { Header } from './Header.js'
 import { Notices } from './Notices.js'
+import { Controls } from './controls/Controls.js'
 import { PlayerBar } from './player/PlayerBar.js'
 import { Shelves } from './diagram/shelves/Shelves.js'
 import { Stage } from './Stage.js'
@@ -112,6 +113,7 @@ export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
       {model.presenter.on ? <h1 className="sr-only">{plan?.title ?? 'Baori'}</h1> : null}
       {empty ? <EmptyState onPlay={play} /> : null}
       <Notices state={state} />
+      {state.replay || state.mode === 'story' ? null : <Controls api={controlsApi} />}
       {stageOf(model)}
       <p className="caption" aria-live="polite" data-caption="yes">
         {caption}

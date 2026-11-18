@@ -11,6 +11,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/controltable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
@@ -197,6 +198,9 @@ const spendVersion = 8
 // claimVersion is the schema version that adds the leases and the ticket answers.
 const claimVersion = 9
 
+// controlVersion is the schema version that adds the control state and the record of controls.
+const controlVersion = 10
+
 // downOf undoes a schema version, by the version it takes the store back from.
 func downOf(version int) ([]string, bool) {
 	switch version {
@@ -212,6 +216,8 @@ func downOf(version int) ([]string, bool) {
 		return spendtable.Down(), true
 	case claimVersion:
 		return claimtable.Down(), true
+	case controlVersion:
+		return controltable.Down(), true
 	}
 	return nil, false
 }
@@ -247,6 +253,8 @@ func refuseDown(ctx context.Context, tx *sql.Tx, version int, name string) error
 		return spendtable.RefuseDown(ctx, tx, name)
 	case claimVersion:
 		return claimtable.RefuseDown(ctx, tx, name)
+	case controlVersion:
+		return controltable.RefuseDown(ctx, tx, name)
 	}
 	return nil
 }

@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7REWS815NDHWSDW50KN4DQV",
+  "category": "test.flaky_judgement",
+  "title": "B7: the rules-map test that failed once under full-suite load",
+  "context": "test/discovered-rules.test.ts 'AC-32: the six sharpened rules keep their scripts in the generated map, and npm run rules passes' failed in the second full checks run. Run alone it passes (80 s). It passed in the fix pass's full run (5496 tests) too. paqad's isolation rerun never ran (no selector), so the 'real' verdict is unconfirmed. Its rule scripts have a 30 s per-script timeout and one already timed out once under parallel load on this branch.",
+  "options": [
+    {
+      "option_key": "rerun",
+      "label": "Run the checks stage once more and open the PR if green",
+      "one_line_preview": "Run the checks stage once more and open the PR if green",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "flaky",
+      "label": "Judge it flaky under load, record a tech debt for the rule-script timeout, and open the PR now",
+      "one_line_preview": "Judge it flaky under load, record a tech debt for the rule-script timeout, and open the PR now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fix",
+      "label": "Raise or remove the per-script timeout pressure first, then run checks again",
+      "one_line_preview": "Raise or remove the per-script timeout pressure first, then run checks again",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "rerun",
+  "created_at": "2026-11-18T23:11:57.697Z",
+  "status": "resolved",
+  "change": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 140,
+    "none_reason": "No earlier answer judges a flaky test; the B7 and earlier titles are about behaviour, not test timing."
+  },
+  "chosen": "flaky",
+  "rationale": "Haider: flaky under load; record a tech debt and open the PR",
+  "resolved_at": "2026-11-18T23:24:30.425Z",
+  "decision_id": "D-01M7REWS815NDHWSDW50KN4DQV",
+  "fingerprint": "sha256:71fff2374fdf99e7cb6d9618b00c2c53aa8223b3b232377bba86a4fff8e6421e",
+  "question": "B7: the rules-map test that failed once under full-suite load",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7R0TJ9CGP5QA38110CP75Q6",
+  "ttl_until": "2026-12-18T23:11:57.697Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "flaky",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:24:30.425Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Haider: flaky under load; record a tech debt and open the PR"
+  }
+}

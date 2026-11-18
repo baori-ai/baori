@@ -176,3 +176,49 @@ func TestAC119AnEndedContextGivesAHoldingAlreadyLost(t *testing.T) {
 		}
 	})
 }
+
+// AC-24: one guard process at a time holds a claim; a second is told it is taken, and once let go it is free again.
+func TestAC24AClaimIsHeldByOneProcessAtATime(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		held := memory.New()
+		var spawned sync.WaitGroup
+		first, second := guard(held, "a", &spawned), guard(held, "b", &spawned)
+		release, took := first.Claim(store.LeaseQueue, "start")
+		if !took {
+			t.Fatal("the first claim was refused")
+		}
+		if _, again := first.Claim(store.LeaseQueue, "start"); again {
+			t.Error("the same process claimed twice")
+		}
+		if _, other := second.Claim(store.LeaseQueue, "start"); other {
+			t.Error("a second process took a claim held by the first")
+		}
+		release()
+		freed, took := second.Claim(store.LeaseQueue, "start")
+		if !took {
+			t.Fatal("a claim let go stayed taken")
+		}
+		freed()
+		local, took := runlock.New(nil).Claim(store.LeaseQueue, "start")
+		if !took {
+			t.Fatal("a local claim was refused")
+		}
+		local()
+	})
+}
+
+// AC-24: a run whose lock this process holds is busy, and is free again once the lock is let go.
+func TestAC24ARunIsBusyOnlyWhileThisProcessHoldsItsLock(t *testing.T) {
+	set := runlock.New(nil)
+	if set.Busy(leasedRun) {
+		t.Fatal("a run no one locked is busy")
+	}
+	unlock := set.Lock(leasedRun)
+	if !set.Busy(leasedRun) {
+		t.Error("a locked run is not busy")
+	}
+	unlock()
+	if set.Busy(leasedRun) {
+		t.Error("a run let go is still busy")
+	}
+}

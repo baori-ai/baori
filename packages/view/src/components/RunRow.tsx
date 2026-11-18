@@ -10,13 +10,17 @@ export interface RunRowProps {
   readonly onSelect: (row: RailRow) => void
 }
 
-const attentionWords = new Set(['failed', 'stopped', 'parked', 'waiting'])
+const attentionWords = new Set(['failed', 'stopped', 'parked', 'waiting', 'held', 'queued'])
 
 const stateClass = (state: string): string =>
   attentionWords.has(state) ? 'is-attention' : `is-${state}`
 
+const WORDS: Readonly<Record<string, string>> = { queued: 'queued for later' }
+
 const stateWord = (row: RailRow): string =>
-  row.rank === 'pending' ? 'approval waiting' : row.state
+  row.rank === 'pending' ? 'approval waiting' : (WORDS[row.state] ?? row.state)
+
+const SAYS_WHY = new Set(['stopped', 'skipped', 'held'])
 
 export const RunRow = ({ row, selected, onSelect }: RunRowProps): ReactElement => (
   <li>
@@ -41,6 +45,11 @@ export const RunRow = ({ row, selected, onSelect }: RunRowProps): ReactElement =
       <span className="rail-line rail-actor" title={row.reason}>
         {actorWords(row.actor)}
       </span>
+      {row.reason !== undefined && SAYS_WHY.has(row.state) ? (
+        <span className="rail-line rail-reason" data-run-reason="yes">
+          {row.reason}
+        </span>
+      ) : null}
     </button>
   </li>
 )

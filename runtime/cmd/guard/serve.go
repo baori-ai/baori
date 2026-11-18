@@ -25,7 +25,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
-	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker"
 )
@@ -176,14 +175,12 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
+		Controls: p.controls,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
-	if err := plans.Reload(); err != nil {
-		e.Close()
-		return nil, nil, fmt.Errorf("guard serve: %w", err)
-	}
+	p.controls.Effect(e.Effects())
 	routes := loadEntries(s)
-	if err := refuseOpenRemote(s, routes); err != nil {
+	if err := errors.Join(reloaded(plans), refuseOpenRemote(s, routes)); err != nil {
 		e.Close()
 		return nil, nil, err
 	}
@@ -194,18 +191,18 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 		Answers:   cards.Desk(e, people), WaitCap: s.options.waitCap, Subjects: subjectsOf(s, memoryStore, p),
-		SignIns: signInRoutes(s, table),
-		Syncs:   syncsOf(s, plans, p, sourcesOf(s, table, tools)), Reach: reachOf(s, table, tools),
+		SignIns: signInRoutes(s, table), Controls: p.controls,
+		Syncs: syncsOf(s, plans, p, sourcesOf(s, table, tools)), Reach: reachOf(s, table, tools),
 	})
 	watchRoutes(s, routes)
 	return e, api, nil
 }
 
-func storeOf(s serving) store.Store {
-	if s.kept == nil {
-		return memory.New()
+func reloaded(plans *server.Plans) error {
+	if err := plans.Reload(); err != nil {
+		return fmt.Errorf("guard serve: %w", err)
 	}
-	return s.kept.Store
+	return nil
 }
 
 func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {

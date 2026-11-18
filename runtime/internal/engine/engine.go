@@ -3,6 +3,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
+	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/engine/drivers"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
@@ -104,6 +106,8 @@ type Options struct {
 	// Leases makes each run's lock take its store lease too, so two guard processes never drive one run. Nil keeps
 	// the lock in this process.
 	Leases *runlock.Leases
+	// Controls is Pause, Stop and Emergency stop, read at every choke point. Nil runs as with no control.
+	Controls seams.Controls
 }
 
 // People finds an approver identity by its name.
@@ -148,6 +152,7 @@ type Engine struct {
 	kinds     map[string]kind
 	schemas   sync.Map
 	sweeps    slowtool.Sweeps
+	control   control.Gate
 }
 
 // New returns an engine with the narrower default for every option left empty.
@@ -155,7 +160,7 @@ func New(options Options) *Engine {
 	ctx, cancel := context.WithCancel(context.Background())
 	e := &Engine{
 		options: withDefaults(options), cancel: cancel, owner: drivers.New(),
-		listeners: map[*listener]struct{}{}, kinds: withHandOver(kindTable()),
+		listeners: map[*listener]struct{}{}, kinds: withHandOver(kindTable()), control: control.New(options.Controls),
 	}
 	e.spawn = func(work func(context.Context)) {
 		e.owner.Go(func() { work(ctx) })
@@ -170,25 +175,15 @@ func withDefaults(options Options) Options {
 	if filled.Workers == nil {
 		filled.Workers = NewWorkers("", filled.Worker)
 	}
-	if filled.Mode == "" {
-		filled.Mode = ModeFakes
-	}
-	if filled.Clock == nil {
-		filled.Clock = scheduler.SystemClock{}
-	}
-	if filled.IDs == nil {
-		filled.IDs = stepplan.RandomIDs{}
-	}
-	if filled.Logger == nil {
-		filled.Logger = slog.Default()
-	}
+	filled.Mode = cmp.Or(filled.Mode, ModeFakes)
+	filled.Clock = cmp.Or[Clock](filled.Clock, scheduler.SystemClock{})
+	filled.IDs = cmp.Or[IDs](filled.IDs, stepplan.RandomIDs{})
+	filled.Logger = cmp.Or(filled.Logger, slog.Default())
 	return filled
 }
 
 // Wait blocks until no run is being driven: each one has finished or is paused in the store.
-func (e *Engine) Wait() {
-	e.owner.Wait()
-}
+func (e *Engine) Wait() { e.owner.Wait() }
 
 // Close cancels every run being driven and waits for them to stop.
 func (e *Engine) Close() {
@@ -197,10 +192,6 @@ func (e *Engine) Close() {
 	if e.options.Channels != nil {
 		e.options.Channels.Close()
 	}
-}
-
-func (e *Engine) lockRun(runID string) func() {
-	return e.runs.Lock(runID)
 }
 
 // arm arms wakes of what is already in the store, apart from the run's drive, and never fails the run.
@@ -227,37 +218,14 @@ func (e *Engine) failedLater(runID, what string, err error) {
 
 // Check refuses a plan this guard cannot run, before any step runs, with a sentence that names the step.
 func (e *Engine) Check(p *plan.Plan) error {
-	var found error
-	plan.Walk(p, func(path string, s *plan.Step) {
-		if found == nil {
-			found = e.checkStep(path, s)
-		}
-	})
-	if found != nil {
-		return found
+	guard := check.Guard{Known: func(kind string) bool { _, known := e.kinds[kind]; return known }}
+	if e.options.Mode == ModeLive {
+		guard.Live = &check.Live{Models: e.options.Models != nil, Memory: e.options.Memory, Tools: e.options.Tools}
 	}
-	for _, sentence := range []string{plan.SiblingRead(p), check.FallbackOfBoundWrite(p)} {
-		if sentence != "" {
-			return fmt.Errorf("%w: %s", ErrRefused, sentence)
-		}
+	if err := guard.Plan(p); err != nil {
+		return fmt.Errorf("%w: %w", ErrRefused, err)
 	}
 	return conditionalGroupBinding(p)
-}
-
-func (e *Engine) checkStep(path string, s *plan.Step) error {
-	if _, known := e.kinds[s.Kind]; !known {
-		return fmt.Errorf("%w: step %s is a %s step, which is not supported by this guard yet", ErrRefused, path, s.Kind)
-	}
-	if e.options.Mode == ModeLive {
-		if err := e.checkLiveStep(path, s); err != nil {
-			return err
-		}
-	}
-	if s.Kind == plan.KindApproval && s.Count > len(s.Approvers) {
-		return fmt.Errorf("%w: step %s asks for %d approvals from %d approvers, list as many approvers as it needs",
-			ErrRefused, path, s.Count, len(s.Approvers))
-	}
-	return nil
 }
 
 // StartRequest says what to run.
@@ -271,17 +239,27 @@ type StartRequest struct {
 
 // Start checks the plan and the input, records the run and starts driving it. It returns the run id at once.
 func (e *Engine) Start(req StartRequest) (string, error) {
+	if err := e.control.AtOnce(); err != nil {
+		return "", err
+	}
 	if err := e.Check(req.Plan); err != nil {
 		return "", err
 	}
 	if err := e.checkCompiled(req.Plan.Input, req.Input); err != nil {
 		return "", err
 	}
+	queued, err := e.control.Start()
+	if err != nil {
+		return "", err
+	}
 	data, err := json.Marshal(req.Plan)
 	if err != nil {
 		return "", fmt.Errorf("encoding the plan of %s: %w", req.Plan.Agent, err)
 	}
-	run := e.newRun(req, data)
+	run := e.newRun(req, data, queued)
+	if queued {
+		defer e.runs.Lock(run.ID)()
+	}
 	if err := e.options.Store.CreateRun(run); err != nil {
 		return "", fmt.Errorf("recording the run: %w", err)
 	}
@@ -294,42 +272,24 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 	if err := r.failed(); err != nil {
 		return "", err
 	}
-	e.resume(run.ID)
+	if !queued {
+		e.resume(run.ID)
+	}
 	return run.ID, nil
 }
 
-func (e *Engine) newRun(req StartRequest, data []byte) store.Run {
+func (e *Engine) newRun(req StartRequest, data []byte, queued bool) store.Run {
 	thread := req.ThreadID
 	if thread == "" {
-		thread = "thread_" + e.options.IDs.Hex(idSize)
+		thread = "thread_" + e.options.IDs.Hex(stepplan.IDSize)
 	}
 	return store.Run{
-		ID: "run_" + e.options.IDs.Hex(idSize), Agent: req.Plan.Agent, ThreadID: thread, Mode: e.options.Mode,
-		Status: store.RunRunning, Input: req.Input, Plan: data,
-		TraceID: e.options.IDs.Hex(traceSize), RootSpan: e.options.IDs.Hex(spanSize),
+		ID: "run_" + e.options.IDs.Hex(stepplan.IDSize), Agent: req.Plan.Agent, ThreadID: thread, Mode: e.options.Mode,
+		Status: map[bool]string{false: store.RunRunning, true: store.RunQueued}[queued], Input: req.Input, Plan: data,
+		TraceID: e.options.IDs.Hex(stepplan.TraceSize), RootSpan: e.options.IDs.Hex(stepplan.SpanSize),
 		Created: e.options.Clock.Now(), Worker: e.options.Workers.Current(),
 		Actor: req.Actor.OrNone(), Entry: req.Entry,
 	}
-}
-
-// Workers lists every worker with its live runs. Running, waiting and parked runs all hold their worker.
-func (e *Engine) Workers() ([]WorkerStatus, error) {
-	runs, err := e.options.Store.Runs("")
-	if err != nil {
-		return nil, fmt.Errorf("listing the runs: %w", err)
-	}
-	live := map[int]int{}
-	for _, run := range runs {
-		if !stepplan.Final(run.Status) {
-			live[run.Worker]++
-		}
-	}
-	return e.options.Workers.Statuses(live), nil
-}
-
-// AddWorker makes a new worker current for every run started from now on.
-func (e *Engine) AddWorker(address string, worker Worker) int {
-	return e.options.Workers.Add(address, worker)
 }
 
 func (e *Engine) resume(runID string) {
@@ -338,12 +298,6 @@ func (e *Engine) resume(runID string) {
 		e.failedLater(runID, "a held ticket answer could not be given to its run", e.answering().Redeliver(runID))
 	})
 }
-
-const (
-	idSize    = 13
-	traceSize = 16
-	spanSize  = 8
-)
 
 // failureFlow is a failure that came from no step's result, such as asking for an agent's output. It carries the same
 // mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.
@@ -364,13 +318,11 @@ const keyEvent = "event"
 // has its deadline written. A run this process is busy with is left to a later sweep, which then takes the runs with
 // no deadline written again.
 func (e *Engine) expireTickets(runID string, now time.Time) error {
-	if busy := e.runs.Of(runID); busy.TryLock() {
-		busy.Unlock()
-	} else {
+	if e.runs.Busy(runID) {
 		e.sweeps.Again()
 		return nil
 	}
-	defer e.lockRun(runID)()
+	defer e.runs.Lock(runID)()
 	r, err := e.load(runID)
 	if err != nil || r.run.Status != store.RunWaiting {
 		return err
@@ -396,4 +348,62 @@ func (e *Engine) expireTickets(runID string, now time.Time) error {
 	}
 	e.resume(runID)
 	return nil
+}
+
+// controlled stops or holds a run at its checkpoint, between steps, as the control in force rules.
+func (r *runner) controlled(verdict seams.Verdict) flow {
+	if r.e.acting().Checkpoint(acting{r}, verdict) {
+		return flow{kind: flowPause, status: store.RunHeld}
+	}
+	return flow{kind: flowStop, message: r.run.Reason}
+}
+
+// Act brings one waiting, parked, queued or held run in line with a control, under the run's lock.
+func (e *Engine) Act(runID string, verdict seams.Verdict) error {
+	unlock := e.runs.Lock(runID)
+	r, err := e.load(runID)
+	if err != nil {
+		unlock()
+		return err
+	}
+	moved := e.acting().Move(acting{r}, verdict)
+	unlock()
+	return errors.Join(moved.Err, r.failed(), moved.GoOn(e.resume, e.answering().Redeliver))
+}
+
+// ResumeLapsed resumes every running run no guard process drives, from its record, gives every waiting run its kept
+// ticket answers again, and finishes what a control left, such as runs queued for later with no control in force.
+// Guard start, serve and wake all call it.
+func (e *Engine) ResumeLapsed() error {
+	return errors.Join(e.Effects().Sweep(), e.answering().Resume())
+}
+
+// Effects brings waiting, parked, queued and held runs in line with the control in force, and releases or cancels held
+// runs.
+func (e *Engine) Effects() control.Parked {
+	return control.Parked{Gate: e.control, Store: e.options.Store, Runs: e, Now: e.options.Clock.Now, Claim: e.runs.Claim}
+}
+
+func (e *Engine) acting() control.Acting {
+	return control.Acting{Store: e.options.Store, Now: e.options.Clock.Now, Arm: e.arm}
+}
+
+// acting is a run as a control moves it under its lock.
+type acting struct{ r *runner }
+
+func (a acting) Record() *store.Run        { return &a.r.run }
+func (a acting) Saved() []store.StepResult { return a.r.savedSteps() }
+func (a acting) SetStatus(status string)   { a.r.setStatus(status) }
+func (a acting) End(reason string)         { a.r.endWithOutcome(flow{kind: flowStop, message: reason}, nil) }
+
+func (a acting) Applied(v map[string]any) {
+	a.r.append(events.Custom(events.NameControlApplied, v), a.r.rootTrace())
+}
+
+func (a acting) Thawed(thawed control.Thawed) {
+	a.r.mu.Lock()
+	for _, res := range thawed.Steps {
+		a.r.saved[res.Path] = res
+	}
+	a.r.mu.Unlock()
 }

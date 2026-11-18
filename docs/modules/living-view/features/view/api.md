@@ -2,7 +2,7 @@
 
 The view has no API of its own: no server, no exported function for a program to call. It is a client of the guard. This page says which routes it uses and how. What each route accepts and answers stays on [the guard's API page](../../../guard/features/guard-command/api.md), and that page wins if the two ever differ.
 
-All of it goes through `packages/view/src/data/api.ts`, `sse.ts` and `fetch-source.ts`, the only files with `fetch` and `EventSource`. The page is served by the guard, so every address is on the same origin. Every call sends the page's one key as `Authorization: Bearer`, and the event stream is read with `fetch` so it can send it too. The key starts as `DEV_KEY`, which a fakes guard accepts. When the guard refuses it, the page forgets it and asks once for another in the key form, holding it in `sessionStorage` for the tab only, never `localStorage`, a cookie or the URL.
+All of it goes through `packages/view/src/data/api.ts`, `controls-api.ts`, `sse.ts` and `fetch-source.ts`, the only files with `fetch` and `EventSource`. The page is served by the guard, so every address is on the same origin. Every call sends the page's one key as `Authorization: Bearer`, and the event stream is read with `fetch` so it can send it too. The key starts as `DEV_KEY`, which a fakes guard accepts. When the guard refuses it, the page forgets it and asks once for another in the key form, holding it in `sessionStorage` for the tab only, never `localStorage`, a cookie or the URL.
 
 ## What it reads
 
@@ -15,6 +15,7 @@ All of it goes through `packages/view/src/data/api.ts`, `sse.ts` and `fetch-sour
 | `GET /api/runs/{id}/events` | The one live stream, for the selected run. It closes on `RUN_FINISHED` and `RUN_ERROR`, and when the guard goes it retries from the last seq |
 | `GET /api/approvals`        | The pending approvals, with the `revision` an answer has to name                                                                             |
 | `GET /api/parked`           | The writes a person can settle                                                                                                               |
+| `GET /api/controls`         | The control in force, the B7 table, the records and the held runs, every 5 seconds                                                           |
 
 ## What it writes
 
@@ -23,6 +24,7 @@ All of it goes through `packages/view/src/data/api.ts`, `sse.ts` and `fetch-sour
 | `POST /api/runs`           | `agent`, and the next sample as `input`                                                                                                                                            |
 | `POST /api/approvals/{id}` | `decision`, `revision`, `change` when a value changed, `comment` when one was typed, trimmed, `by`, the name the person typed as `.baori/approvers.json` has it, and `via: "view"` |
 | `POST /api/parked/{id}`    | `operationId`, `happened` and the fixed `by: "local developer"`                                                                                                                    |
+| `POST /api/controls/...`   | A move, or `held/release` and `held/cancel`, with the `revision` read, the optional `reason` and the chosen `runs`                                                                 |
 
 `by` is wording, not a verified person: the guard looks an approval answer's name up in `.baori/approvers.json`, and the view keeps the name in `sessionStorage` for the tab.
 

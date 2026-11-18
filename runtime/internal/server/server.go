@@ -19,9 +19,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/channels"
+	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
+	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -80,6 +82,8 @@ type Options struct {
 	// most. WaitLimit is how many callers may wait at once; zero takes the default.
 	WaitCap   time.Duration
 	WaitLimit int
+	// Controls is Pause, Stop and Emergency stop and their API. Nil serves no controls.
+	Controls *controls.Service
 }
 
 // Server holds what the handlers need.
@@ -284,6 +288,9 @@ func writeSentence(w http.ResponseWriter, status int, sentence string, more ...s
 	writeJSON(w, status, body)
 }
 
+// retryAfter is the seconds a caller refused by a control waits before it tries again.
+const retryAfter = "60"
+
 func statusOf(err error) int {
 	statuses := []struct {
 		target error
@@ -307,6 +314,7 @@ func statusOf(err error) int {
 		{engine.ErrInput, http.StatusBadRequest},
 		{answering.ErrSettleOutput, http.StatusBadRequest},
 		{engine.ErrRefused, http.StatusUnprocessableEntity},
+		{control.ErrControlled, http.StatusServiceUnavailable},
 		{plan.ErrVersion, http.StatusUnprocessableEntity},
 		{plan.ErrInvalid, http.StatusUnprocessableEntity},
 		{ErrDuplicateAgent, http.StatusUnprocessableEntity},
@@ -324,6 +332,9 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	status := statusOf(err)
 	if status == http.StatusInternalServerError {
 		s.options.Logger.Error("a request failed", slog.String("path", r.URL.Path), slog.Any("error", err))
+	}
+	if errors.Is(err, control.ErrControlled) {
+		w.Header().Set("Retry-After", retryAfter)
 	}
 	if errors.Is(err, engine.ErrReconfirm) && s.options.Console != nil {
 		writeSentence(w, status, err.Error(), "signIn", console.StartPath+"?fresh=1")

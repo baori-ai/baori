@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import type { ServerResponse } from 'node:http'
 import { join } from 'node:path'
 
+import { controlTable } from '@baori/contract'
+
 import { packageRoot } from './bundle-support.js'
 import type { FakeOptions } from './fake-guard.js'
 
@@ -56,6 +58,7 @@ export const answerOf = (
     '/api/approvals': { approvals: lists.approvals },
     '/api/parked': { parked: lists.parked },
     '/api/runs/codes': { codes: options.codes ?? [] },
+    '/api/controls': { state: { action: 'none', revision: 0 }, table: controlTable },
   }
   return (
     answers[pathname] ?? { run: { id: 'run_fake', status: 'running', agent: plan.agent }, plan }

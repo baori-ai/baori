@@ -6,6 +6,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/claims"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance/controls"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
@@ -18,4 +19,9 @@ func TestAC121ClaimsConformanceOnTheMemoryStore(t *testing.T) {
 		Fresh:  func(*testing.T) store.Store { return memory.New() },
 		Second: func(_ *testing.T, s store.Store) store.Store { return s },
 	})
+}
+
+// AC-26: the controls conformance suite passes on the memory store.
+func TestAC26ControlsConformanceOnTheMemoryStore(t *testing.T) {
+	controls.Run(t, controls.Harness{Fresh: func(*testing.T) store.Store { return memory.New() }})
 }

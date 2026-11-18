@@ -161,8 +161,8 @@ func runQueryOf(r *http.Request) (store.RunQuery, error) {
 
 func runStatuses() []string {
 	return []string{
-		store.RunRunning, store.RunWaiting, store.RunParked, store.RunCompleted, store.RunStopped, store.RunFailed,
-		store.RunSkipped,
+		store.RunRunning, store.RunWaiting, store.RunParked, store.RunQueued, store.RunHeld, store.RunCompleted,
+		store.RunStopped, store.RunFailed, store.RunSkipped,
 	}
 }
 
