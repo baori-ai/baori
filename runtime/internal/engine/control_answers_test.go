@@ -41,7 +41,7 @@ func waitingOnApproval(b *bench, e *engine.Engine) (string, store.Approval) {
 	return "", store.Approval{}
 }
 
-// AC-32.
+// AC-32: an approval answer under Pause is kept and applied once on Unpause.
 func TestAC32AnApprovalAnswerIsKeptUnderPauseAndAppliedOnUnpause(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -62,7 +62,7 @@ func TestAC32AnApprovalAnswerIsKeptUnderPauseAndAppliedOnUnpause(t *testing.T) {
 	})
 }
 
-// AC-32.
+// AC-32: an approval answer under Stop is refused.
 func TestAC32AnApprovalAnswerIsRefusedUnderStop(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -111,7 +111,7 @@ func TestAC32AC30AnApprovalAnswerIsHeldUntilReleaseAndItsDeadlineContinues(t *te
 	})
 }
 
-// AC-29.
+// AC-29: a Stop cut short is finished when the guard starts again and recorded once.
 func TestAC29AStopCutShortIsFinishedWhenTheGuardStartsAgainAndRecordedOnce(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, _ := controlled(b)
@@ -136,7 +136,7 @@ func TestAC29AStopCutShortIsFinishedWhenTheGuardStartsAgainAndRecordedOnce(t *te
 	})
 }
 
-// AC-31.
+// AC-31: after Undo stop new runs start and runs cancelled by the Stop stay stopped.
 func TestAC31AfterUndoStopNewRunsStartAndStoppedRunsStayStopped(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)

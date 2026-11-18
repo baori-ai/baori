@@ -147,7 +147,7 @@ func TestAC20AC21OnlyTheAllowedMovesApplyAndEveryOtherIsRefusedAndRecorded(t *te
 	}
 }
 
-// AC-22.
+// AC-22: of two operators who read the same state only one applies.
 func TestAC22OfTwoOperatorsFromOneReadOnlyOneApplies(t *testing.T) {
 	s := memory.New()
 	made, _ := service(t, s)
@@ -183,7 +183,7 @@ func (brokenRead) Control() (store.ControlState, error) { return store.ControlSt
 
 func (brokenRead) RecordControl(store.ControlRecord) error { return errBroken }
 
-// AC-28.
+// AC-28: a control the store did not take is not in force and affects no run.
 func TestAC28AControlTheStoreDidNotTakeIsNotInForceAndAffectsNoRun(t *testing.T) {
 	made, e := service(t, brokenWrite{memory.New()})
 	if err := apply(t, made, store.ControlStop); !errors.Is(err, controls.ErrNotInForce) {
@@ -210,7 +210,7 @@ func TestAC28AControlTheStoreDidNotTakeIsNotInForceAndAffectsNoRun(t *testing.T)
 	}
 }
 
-// AC-35.
+// AC-35: a reason is plain text of at most 500 characters and may be left out.
 func TestAC35AReasonIsPlainTextOfAtMost500CharactersAndMayBeLeftOut(t *testing.T) {
 	long := "<b>bad</b>\x00\n\t" + strings.Repeat("é", 600)
 	cleaned := controls.Clean(long)
@@ -249,7 +249,7 @@ func TestFR36AReleaseWaitsForTheUndoAndACancelComesAtAnyTime(t *testing.T) {
 	}
 }
 
-// AC-28.
+// AC-28: a settle that fails and a service with no engine are told the control did not take.
 func TestAC28ASettleThatFailsAndAServiceWithNoEngineAreTold(t *testing.T) {
 	made, e := service(t, memory.New())
 	e.fail = errBroken
@@ -288,7 +288,7 @@ type unrecorded struct{ *memory.Store }
 
 func (unrecorded) RecordControl(store.ControlRecord) error { return errBroken }
 
-// AC-18.
+// AC-18: a refused attempt is recorded, or the failure to record it is told.
 func TestAC18ARefusedAttemptIsRecordedOrItsFailureIsTold(t *testing.T) {
 	s := memory.New()
 	made, _ := service(t, s)

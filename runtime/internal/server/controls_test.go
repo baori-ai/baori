@@ -91,7 +91,7 @@ func TestAC4AC9AC34AScheduleTimeIsSkippedUnderPauseAndStartsNothingUnderStop(t *
 	}
 }
 
-// AC-19.
+// AC-19: a control posted from another site is refused 403, changes nothing and is recorded.
 func TestAC19AControlPostedFromAnotherSiteIsRefusedAndRecorded(t *testing.T) {
 	s, service := controlledSite(t)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, s.url+controls.Path+"/stop",

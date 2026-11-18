@@ -49,7 +49,7 @@ func TestAC18AC36AKeyWithoutOperatorIsRefusedRecordedAndSeesOnlyTheState(t *test
 	}
 }
 
-// AC-20.
+// AC-20: a stale, unknown or broken control is refused and nothing changes.
 func TestAC20AC59AStaleOrUnknownOrBrokenControlIsRefused(t *testing.T) {
 	made, _ := service(t, memory.New())
 	operator := made.Handler(func(*http.Request) controls.Caller { return controls.Caller{Who: dev, Operator: true} })

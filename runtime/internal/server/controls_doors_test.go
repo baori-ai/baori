@@ -11,7 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
-// AC-25.
+// AC-25: a repeat key under Pause queues one run, and a call refused under Stop starts fresh after Undo stop.
 func TestAC25ARepeatKeyQueuesOneRunUnderPauseAndARefusedCallStartsFreshAfterUndoStop(t *testing.T) {
 	s, _ := controlledSite(t)
 	s.expectStatus(http.MethodPost, controls.Path+"/pause", `{}`, http.StatusOK)
@@ -32,7 +32,7 @@ func TestAC25ARepeatKeyQueuesOneRunUnderPauseAndARefusedCallStartsFreshAfterUndo
 	}
 }
 
-// AC-45.
+// AC-45: a schedule time in the second a control is applied has exactly one outcome.
 func TestAC45AScheduleTimeInTheSecondOfAControlHasExactlyOneOutcome(t *testing.T) {
 	route := entries.Route{Kind: entries.KindSchedule, Agent: agentName, Address: "every hour"}
 	for _, moves := range [][2]string{

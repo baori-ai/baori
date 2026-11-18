@@ -59,7 +59,7 @@ func counted(b *bench, name string, calls *atomic.Int32, then func()) {
 	}))
 }
 
-// AC-1.
+// AC-1: a new run under Pause is queued for later and starts once on Unpause.
 func TestAC1ANewRunUnderPauseIsQueuedForLaterAndStartsOnceOnUnpause(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -104,7 +104,7 @@ func TestAC6AC11ANewRunUnderStopIsRefusedAndUnderEmergencyStopBeforeItsChecks(t 
 	})
 }
 
-// AC-7.
+// AC-7: under Stop a running step finishes once and the run ends stopped at its next checkpoint.
 func TestAC7UnderStopAStepRunningFinishesOnceAndTheRunEndsStoppedAtItsNextCheckpoint(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
@@ -182,7 +182,7 @@ func TestAC8AC13ARunParkedOnAnApprovalIsCancelledByStopAndHeldByEmergencyStop(t 
 	})
 }
 
-// AC-23.
+// AC-23: runs queued for later follow the parked runs of the stronger control.
 func TestAC23RunsQueuedForLaterFollowTheParkedRunsOfTheStrongerControl(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		e, s := controlled(b)
