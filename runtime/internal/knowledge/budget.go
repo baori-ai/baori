@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/baori-ai/baori/runtime/internal/knowledge/rank"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 )
 
@@ -58,7 +59,7 @@ func Size(passage wire.Passage) int {
 
 func repeats(taken []wire.Passage, passage wire.Passage) bool {
 	for _, each := range taken {
-		if Alike(each, passage) {
+		if rank.Alike(each, passage) {
 			return true
 		}
 	}
@@ -76,7 +77,7 @@ func Search(ctx context.Context, driver wire.Driver, query Query) ([]wire.Passag
 	if err != nil {
 		return nil, fmt.Errorf("the knowledge store could not search %s: %w", query.Set, err)
 	}
-	ranked := Rank(query.Question, found)
+	ranked := rank.Rank(query.Question, found)
 	if len(query.Vector) > 0 {
 		nearest, err := driver.SearchMeaning(ctx, wire.Search{
 			Tenant: Tenant, Set: query.Set, Vector: query.Vector, Model: query.Model, Limit: candidates,
@@ -85,7 +86,7 @@ func Search(ctx context.Context, driver wire.Driver, query Query) ([]wire.Passag
 		if err != nil {
 			return nil, fmt.Errorf("the knowledge store could not search %s by meaning: %w", query.Set, err)
 		}
-		ranked = Combine(ranked, nearest)
+		ranked = rank.Combine(ranked, nearest)
 	}
 	passages := Fill(ranked, query.MaxKb)
 	for i := range passages {

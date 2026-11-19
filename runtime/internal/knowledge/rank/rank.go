@@ -1,4 +1,6 @@
-package knowledge
+// Package rank orders the passages a knowledge search finds: by how well each fits the question, and by fusing a
+// words list with a meaning list.
+package rank
 
 import (
 	"slices"

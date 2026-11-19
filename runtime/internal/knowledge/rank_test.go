@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/rank"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 )
 
@@ -77,7 +78,7 @@ func TestKnowledgeGuard2NoPassageIsCutAndTheWeakestIsDroppedWhole(t *testing.T) 
 	strong := passage("Refunds > Digital", "Digital goods refund after 14 days: store credit. "+strings.Repeat("y", 700))
 	middle := passage("Refunds > Late", "A refund after 14 days is store credit. "+strings.Repeat("z", 700))
 	weak := passage("Refunds > Other", "Refund for goods is possible. "+strings.Repeat("w", 700))
-	ranked := knowledge.Rank(refundQuestion, []wire.Passage{weak, middle, strong})
+	ranked := rank.Rank(refundQuestion, []wire.Passage{weak, middle, strong})
 	got := knowledge.Fill(ranked, 2)
 	if len(got) != 2 || got[0].Address != strong.Address || got[1].Address != middle.Address {
 		t.Fatalf("got %v", got)
@@ -121,11 +122,11 @@ func TestKnowledgeGuard7TwoNearIdenticalPassagesCountOnce(t *testing.T) {
 	first := passage("Refunds > Digital", "Digital goods can be refunded within 14 days of the order.")
 	again := passage("FAQ > Digital", "Digital goods can be refunded within 14 days of an order.")
 	other := passage("Refunds > Late", "After 14 days digital goods get store credit, not a refund.")
-	got := knowledge.Fill(knowledge.Rank(refundQuestion, []wire.Passage{first, again, other}), 2)
-	if len(got) != 2 || knowledge.Alike(got[0], got[1]) {
+	got := knowledge.Fill(rank.Rank(refundQuestion, []wire.Passage{first, again, other}), 2)
+	if len(got) != 2 || rank.Alike(got[0], got[1]) {
 		t.Fatalf("got %v", got)
 	}
-	if knowledge.Alike(passage("a", "..."), first) {
+	if rank.Alike(passage("a", "..."), first) {
 		t.Fatal("a passage with no words is alike")
 	}
 }
