@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGRVSD4V124AF5KZA9S3ED",
+  "category": "spec.change",
+  "title": "Q-B9-c: may a slow tool with checkBack also receive its ticket",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Yes, first answer wins between the two",
+      "one_line_preview": "Yes, first answer wins between the two",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "No, check-back only",
+      "one_line_preview": "No, check-back only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:46.382Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 146,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Whichever arrives first resumes the run at the lowest latency, and B5 already makes a second answer harmless (usefulness).",
+  "resolved_at": "2026-11-18T23:44:47.026Z",
+  "decision_id": "D-01M7RGRVSD4V124AF5KZA9S3ED",
+  "fingerprint": "sha256:3df16cc5a7c17ff842edaf74f298d722463ede58d30483d813f848ed50f1bdca",
+  "question": "Q-B9-c: may a slow tool with checkBack also receive its ticket",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2026-12-18T23:44:46.382Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:47.026Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Whichever arrives first resumes the run at the lowest latency, and B5 already makes a second answer harmless (usefulness)."
+  }
+}
