@@ -68,7 +68,7 @@ const longRead = `{"id":"long","kind":"tool","tool":"slow","access":"read"}`
 func (b *bench) invocation(end time.Time, armed *wakestest.Recorder, calls *atomic.Int32) *engine.Engine {
 	slow := script(func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 		calls.Add(1)
-		time.Sleep(40 * time.Second)
+		pass(40 * time.Second)
 		return wire.ExecuteResponse{Output: map[string]any{}}, nil
 	})
 	b.stub.On("long", slow)
