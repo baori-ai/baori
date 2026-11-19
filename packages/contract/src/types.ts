@@ -1078,6 +1078,7 @@ export type Custom = {
     | 'model.mode'
     | 'loop.checkpoint'
     | 'work.near_ceiling'
+    | 'loop.restarted'
   value: {
     [k: string]: unknown
   }
@@ -4119,6 +4120,7 @@ export const customEventNames = [
   'model.mode',
   'loop.checkpoint',
   'work.near_ceiling',
+  'loop.restarted',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

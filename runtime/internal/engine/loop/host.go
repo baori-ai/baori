@@ -28,6 +28,9 @@ type Host struct {
 	// RunItem runs the loop's inner steps for one item under the prefix, on the item's own context; false when the
 	// item failed, stopped or parked, which the engine keeps.
 	RunItem func(ctx context.Context, prefix string, item *scope.Scope) bool
+	// Source gives the loop's items when they come from a connector read tool, page by page; nil reads the list the
+	// step names from the context.
+	Source Items
 	// Resume is where the loop's checkpoint left it; nil starts from the beginning of the list.
 	Resume *Resume
 	// Page is told after every page, as Loop.Page is, so a checkpoint can be written. It may be nil.
@@ -46,11 +49,7 @@ type Resume struct {
 // Drive goes through the loop's list and gives the loop's output: every item's inner results in source order for a
 // for each, or the value the last item left for a reduce. Finished is false when an item stopped the loop.
 func Drive(ctx context.Context, h Host) (output any, finished bool, err error) {
-	var value any
-	if len(h.Step.Reads) > 0 {
-		value, _ = h.Scope.Lookup(h.Step.Reads[0])
-	}
-	items, err := NewList(value, h.Step.ItemKey, pageSize)
+	items, err := h.items()
 	if err != nil {
 		return nil, false, fmt.Errorf("step %s: %w", h.Path, err)
 	}
@@ -79,6 +78,18 @@ func Drive(ctx context.Context, h Host) (output any, finished bool, err error) {
 }
 
 // start is a reduce's carried value before the first item, from the plan.
+// items gives the loop's source: the connector read tool's pages, else the list the step names from the context.
+func (h Host) items() (Items, error) {
+	if h.Source != nil {
+		return h.Source, nil
+	}
+	var value any
+	if len(h.Step.Reads) > 0 {
+		value, _ = h.Scope.Lookup(h.Step.Reads[0])
+	}
+	return NewList(value, h.Step.ItemKey, pageSize)
+}
+
 func (h Host) start() any {
 	var start any
 	if len(h.Step.Start) > 0 {

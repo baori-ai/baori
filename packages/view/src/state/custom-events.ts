@@ -163,4 +163,5 @@ export const customHandlers: Readonly<
   'model.mode': modelMode,
   'loop.checkpoint': same,
   'work.near_ceiling': same,
+  'loop.restarted': same,
 }
