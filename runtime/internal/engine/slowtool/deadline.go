@@ -106,6 +106,9 @@ func attemptOf(res store.StepResult) int {
 // Expire gives the result of a step whose ticket deadline passed with no answer: failed, marked expired, with an error
 // that names the code, how long the ticket stayed open and when it closed, never the ticket address or token.
 func Expire(step *plan.Step, res store.StepResult) store.StepResult {
+	if step != nil && step.Kind == plan.KindWait {
+		return waited(res)
+	}
 	deadline, _ := DeadlineOf(res)
 	within := defaultWithin
 	if step != nil && step.Deadline.Text != "" {
