@@ -27,31 +27,43 @@ func givesOutput(output map[string]any) workertest.Script {
 	}}
 }
 
+// The fields the research step's own steps give and read.
+const (
+	keyQuestion  = "question"
+	keyQuestions = "questions"
+	keyAnswer    = "answer"
+	keySummary   = "summary"
+	slowBranch   = "slow"
+)
+
 // researching wires the ask, split, branch and join of the research step: a branch named slow passes its deadline.
 func (b *bench) researching(joins *[]map[string]any) {
-	b.stub.On("ask", givesOutput(map[string]any{"question": "who makes the part?"}))
-	b.stub.On("looked.parts", workertest.Script{Execute: func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+	b.stub.On("ask", givesOutput(map[string]any{keyQuestion: "who makes the part?"}))
+	split := func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 		if req.Context["round"] == 1.0 || req.Context["round"] == 1 {
-			return wire.ExecuteResponse{Output: map[string]any{"questions": []any{"maker", "slow"}}}, nil
+			return wire.ExecuteResponse{Output: map[string]any{keyQuestions: []any{"maker", slowBranch}}}, nil
 		}
-		return wire.ExecuteResponse{Output: map[string]any{"questions": []any{"maker again"}}}, nil
-	}})
-	b.stub.On("looked.part", workertest.Script{Execute: func(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
-		if req.Context["item"] == "slow" {
+		return wire.ExecuteResponse{Output: map[string]any{keyQuestions: []any{"maker again"}}}, nil
+	}
+	branch := func(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+		if req.Context["item"] == slowBranch {
 			select {
 			case <-time.After(time.Hour):
 			case <-ctx.Done():
 			}
 		}
-		return wire.ExecuteResponse{Output: map[string]any{"answer": fmt.Sprint(req.Context["item"], " found")}}, nil
-	}})
-	b.stub.On("looked.joined", workertest.Script{Execute: func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+		return wire.ExecuteResponse{Output: map[string]any{keyAnswer: fmt.Sprint(req.Context["item"], " found")}}, nil
+	}
+	join := func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 		*joins = append(*joins, req.Context)
 		if len(*joins) == 1 {
 			return wire.ExecuteResponse{Output: map[string]any{"again": true}}, nil
 		}
-		return wire.ExecuteResponse{Output: map[string]any{"answer": "Acme makes it"}}, nil
-	}})
+		return wire.ExecuteResponse{Output: map[string]any{keyAnswer: "Acme makes it"}}, nil
+	}
+	b.stub.On("looked.parts", workertest.Script{Execute: split})
+	b.stub.On("looked.part", workertest.Script{Execute: branch})
+	b.stub.On("looked.joined", workertest.Script{Execute: join})
 }
 
 func TestAC23AResearchStepRunsASecondRoundWhenTheJoinAsksAndRecordsEachRound(t *testing.T) {
@@ -62,52 +74,65 @@ func TestAC23AResearchStepRunsASecondRoundWhenTheJoinAsksAndRecordsEachRound(t *
 		if got := b.status(runID); got != store.RunCompleted {
 			b.t.Fatalf("status: got %s", got)
 		}
-		if len(joins) != 2 {
-			b.t.Fatalf("the join ran %d times, want 2", len(joins))
-		}
-		gaps, _ := joins[0]["gaps"].([]any)
-		answers, _ := joins[0]["answers"].([]any)
-		if len(answers) != 1 || len(gaps) != 1 || !reflect.DeepEqual(gaps[0], map[string]any{
-			"question": "slow", "reason": "late: past its deadline of 30s",
-		}) {
-			b.t.Fatalf("the first join saw answers %v and gaps %v", answers, gaps)
-		}
-		var rounds []string
-		for _, event := range b.events(runID) {
-			if event.Name == events.NameResearchRound {
-				rounds = append(rounds, fmt.Sprint(event.Value["round"], " ", event.Value["outcome"]))
-			}
-		}
-		if !reflect.DeepEqual(rounds, []string{"1 again", "2 answered"}) {
+		firstJoinSawTheGap(b, joins)
+		if rounds := researchRounds(b, runID); !reflect.DeepEqual(rounds, []string{"1 again", "2 answered"}) {
 			b.t.Fatalf("research.round events: %v", rounds)
 		}
 		looked, _ := b.stepResult(runID, "looked").Output.(map[string]any)
-		if looked["answer"] != "Acme makes it" || looked["rounds"] != 2.0 {
+		if looked[keyAnswer] != "Acme makes it" || looked["rounds"] != 2.0 {
 			b.t.Fatalf("the research output is %v", looked)
 		}
 		b.expectValidStream(runID)
 	})
 }
 
+// firstJoinSawTheGap checks the join ran twice, and the first saw the one answer and the slow branch's named gap.
+func firstJoinSawTheGap(b *bench, joins []map[string]any) {
+	b.t.Helper()
+	if len(joins) != 2 {
+		b.t.Fatalf("the join ran %d times, want 2", len(joins))
+	}
+	gaps, _ := joins[0]["gaps"].([]any)
+	answers, _ := joins[0]["answers"].([]any)
+	if len(answers) != 1 || len(gaps) != 1 || !reflect.DeepEqual(gaps[0], map[string]any{
+		keyQuestion: slowBranch, "reason": "late: past its deadline of 30s",
+	}) {
+		b.t.Fatalf("the first join saw answers %v and gaps %v", answers, gaps)
+	}
+}
+
+// researchRounds lists each research.round event of a run as its number and outcome.
+func researchRounds(b *bench, runID string) []string {
+	var rounds []string
+	for _, event := range b.events(runID) {
+		if event.Name == events.NameResearchRound {
+			rounds = append(rounds, fmt.Sprint(event.Value["round"], " ", event.Value["outcome"]))
+		}
+	}
+	return rounds
+}
+
 func TestAC23AFailedSplitFailsTheResearchStepAndAJoinWithNoAnswerFieldIsTheAnswer(t *testing.T) {
 	inBubble(t, func(b *bench) {
-		b.stub.On("ask", givesOutput(map[string]any{"question": "q"}))
-		b.stub.On("looked.parts", workertest.Script{Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+		b.stub.On("ask", givesOutput(map[string]any{keyQuestion: "q"}))
+		broken := func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 			return wire.ExecuteResponse{}, fmt.Errorf("the split broke")
-		}})
+		}
+		b.stub.On("looked.parts", workertest.Script{Execute: broken})
 		runID := b.runToRest(planOf(b.t, questionStep, researchStep(1)), nil)
 		if got := b.status(runID); got != store.RunFailed {
 			b.t.Fatalf("status: got %s", got)
 		}
 	})
 	inBubble(t, func(b *bench) {
-		b.stub.On("ask", givesOutput(map[string]any{"question": "q"}))
-		b.stub.On("looked.parts", givesOutput(map[string]any{"questions": []any{"a"}}))
-		b.stub.On("looked.part", givesOutput(map[string]any{"answer": "A"}))
-		b.stub.On("looked.joined", givesOutput(map[string]any{"summary": "all of it"}))
+		b.stub.On("ask", givesOutput(map[string]any{keyQuestion: "q"}))
+		b.stub.On("looked.parts", givesOutput(map[string]any{keyQuestions: []any{"a"}}))
+		b.stub.On("looked.part", givesOutput(map[string]any{keyAnswer: "A"}))
+		b.stub.On("looked.joined", givesOutput(map[string]any{keySummary: "all of it"}))
 		runID := b.runToRest(planOf(b.t, questionStep, researchStep(1)), nil)
 		looked, _ := b.stepResult(runID, "looked").Output.(map[string]any)
-		if b.status(runID) != store.RunCompleted || !reflect.DeepEqual(looked["answer"], map[string]any{"summary": "all of it"}) {
+		whole := map[string]any{keySummary: "all of it"}
+		if b.status(runID) != store.RunCompleted || !reflect.DeepEqual(looked[keyAnswer], whole) {
 			b.t.Fatalf("the research output is %v", looked)
 		}
 	})
