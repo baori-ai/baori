@@ -23,6 +23,7 @@ export type { Access, Attempt, In, Infer, Operation, Schema, Ticket, Via } from 
 export { BuildError } from './errors/BuildError.js'
 export { catalogCodes, type CatalogCode } from './errors/codes.js'
 export { Flow } from './flow/Flow.js'
+export type { LoopCtx } from './flow/context.js'
 export type { Unit } from './flow/durations.js'
 export { compileAgent, type CompileOptions } from './compile/compile-agent.js'
 export { defineConfig, type BaoriConfig } from './project/define-config.js'

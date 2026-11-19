@@ -2,7 +2,16 @@ import { missingCondition, misplacedModifier } from '../errors/flow.js'
 
 /** The kinds of line a flow records. */
 export type NodeKind =
-  'step' | 'parallel' | 'gate' | 'approval' | 'notify' | 'wait' | 'memory' | 'knowledge'
+  | 'step'
+  | 'parallel'
+  | 'each'
+  | 'reduce'
+  | 'gate'
+  | 'approval'
+  | 'notify'
+  | 'wait'
+  | 'memory'
+  | 'knowledge'
 
 /** What a memory or knowledge line does. */
 type Verb = 'recall' | 'remember' | 'forget' | 'search'
@@ -64,6 +73,12 @@ export interface FlowNode {
   readonly increment?: readonly string[]
   readonly appendTo?: readonly string[]
   readonly question?: Fn
+  /** A loop's list: a mapping that names a list in the context. */
+  readonly list?: Fn
+  /** A reduce's carried value before the first item. */
+  readonly start?: unknown
+  /** The item field that keys an each loop's items (.keyedBy). */
+  readonly itemKey?: string
 }
 
 /** What a modifier changes on its line. */
@@ -79,6 +94,8 @@ export interface FlowRecord {
 const anyLine: readonly NodeKind[] = [
   'step',
   'parallel',
+  'each',
+  'reduce',
   'gate',
   'approval',
   'notify',
@@ -109,6 +126,7 @@ export type Modifier =
   | 'after'
   | 'remindAfter'
   | 'escalateAfter'
+  | 'keyedBy'
 
 const applies: Readonly<Record<Modifier, readonly NodeKind[]>> = {
   title: anyLine,
@@ -129,6 +147,7 @@ const applies: Readonly<Record<Modifier, readonly NodeKind[]>> = {
   after: ['step', 'approval', 'notify'],
   remindAfter: ['approval'],
   escalateAfter: ['approval'],
+  keyedBy: ['each'],
 }
 
 /** The line with the modifier applied, or the sentence that says where it belongs. */
