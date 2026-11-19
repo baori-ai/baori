@@ -80,8 +80,10 @@ func (r *runner) runLoop(ctx context.Context, a at) flow {
 	}
 	release := r.checkpointed(ctx, a, &host)
 	output, _, err := loop.Drive(ctx, host)
-	release()
+	handedOver := release()
 	switch {
+	case handedOver && err == nil && ended == nil:
+		return r.continueNext()
 	case err != nil:
 		return flow{kind: flowFail, message: err.Error()}
 	case ended != nil:

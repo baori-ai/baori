@@ -27,6 +27,9 @@ type Batches struct {
 	Write func(Saved) error
 	// Count is how many items the loop had done before this drive, as its checkpoint said.
 	Count int
+	// HandOver says, at the end of a page, given how long ago the last checkpoint was written, whether the run goes on
+	// in the next invocation: the batch is written at once and the loop stops there. Nil never hands over.
+	HandOver func(sinceCheckpoint time.Duration) bool
 
 	last     time.Time
 	held     []Result
@@ -40,13 +43,20 @@ func (b *Batches) Begin() *Batches {
 	return b
 }
 
-// Page is the loop's Page callback: it holds the page's results and writes them when the batch is due.
-func (b *Batches) Page(bookmark string, results []Result, carried any) {
+// Page is the loop's Page callback: it holds the page's results and writes them when the batch is due. When the run
+// hands over it writes them at once and gives false, so the loop stops at this bookmark; a write that fails there
+// keeps the loop going, as handing over with nothing kept would run the batch again.
+func (b *Batches) Page(bookmark string, results []Result, carried any) bool {
 	b.held = append(b.held, results...)
 	b.bookmark, b.carried = bookmark, carried
-	if len(b.held) >= max(b.Cap, 1) || b.Now().Sub(b.last) >= b.Every {
+	since := b.Now().Sub(b.last)
+	if b.HandOver != nil && b.HandOver(since) {
+		return b.write(false) != nil
+	}
+	if len(b.held) >= max(b.Cap, 1) || since >= b.Every {
 		_ = b.write(false)
 	}
+	return true
 }
 
 // End writes what the loop still holds, with its status: finished only when the loop went through its whole list.

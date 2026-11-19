@@ -28,8 +28,9 @@ type Loop struct {
 	// Bookmark is where reading starts: empty for the start of the source, or the one a checkpoint kept.
 	Bookmark string
 	// Page is told after every page has run, with the bookmark after it and the item results of the page in order,
-	// so a checkpoint can be written then. It may be nil.
-	Page func(bookmark string, results []Result, carried any)
+	// so a checkpoint can be written then. False hands the loop over: it stops there, to go on from that bookmark in
+	// the next invocation. It may be nil.
+	Page func(bookmark string, results []Result, carried any) bool
 }
 
 // Result is one item's result under its key.
@@ -45,7 +46,9 @@ type Outcome struct {
 	Carried  any
 	Bookmark string
 	Finished bool
-	Err      error
+	// HandedOver is a loop stopped after a page because its run goes on in the next invocation.
+	HandedOver bool
+	Err        error
 }
 
 // Run drives the loop to the end of its list, or to the first item that stops it. A for each loop runs up to its lanes
@@ -86,8 +89,9 @@ func step(ctx context.Context, l Loop, page Page, out *Outcome) bool {
 	}
 	out.Bookmark = page.Bookmark
 	out.Finished = page.Done
-	if l.Page != nil {
-		l.Page(out.Bookmark, results, carried)
+	if l.Page != nil && !l.Page(out.Bookmark, results, carried) && !page.Done {
+		out.HandedOver = true
+		return false
 	}
 	return true
 }

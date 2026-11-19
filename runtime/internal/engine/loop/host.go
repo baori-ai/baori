@@ -31,7 +31,7 @@ type Host struct {
 	// Resume is where the loop's checkpoint left it; nil starts from the beginning of the list.
 	Resume *Resume
 	// Page is told after every page, as Loop.Page is, so a checkpoint can be written. It may be nil.
-	Page func(bookmark string, results []Result, carried any)
+	Page func(bookmark string, results []Result, carried any) bool
 	// Ended is told where the loop got to before its output is made. It may be nil.
 	Ended func(Outcome)
 }
