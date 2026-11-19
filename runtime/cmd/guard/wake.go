@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/runfolder/retention"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -200,7 +201,8 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 	}
 	handler := wakes.Handler{
 		Sweep: e, Starter: api.Scheduled(), Claims: storeOf(s), Scheduler: s.wakes, Now: s.clock.Now, Logger: s.logger,
-		Table: entries.NewSource(s.options.entries).Read,
+		Table:   entries.NewSource(s.options.entries).Read,
+		Folders: retention.Sweep{Folder: runFoldersOf(s), Runs: storeOf(s), Now: s.clock.Now},
 	}
 	outcome, err := handler.Handle(ctx, wake)
 	e.Wait()
