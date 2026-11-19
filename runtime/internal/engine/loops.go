@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop/paged"
+	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/research"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
@@ -311,3 +312,17 @@ func (e *stepEnded) Error() string {
 	}
 	return "the step did not finish"
 }
+
+func (r *runner) stepAt(path string) *plan.Step { return planpath.StepAt(r.top, path) }
+
+func (r *runner) levelsOf(path string) []string { return planpath.Levels(r.top, path) }
+
+func (r *runner) boundCandidates(approvalPath, binds string) []string {
+	return planpath.Candidates(r.top, approvalPath, binds)
+}
+
+func (r *runner) approvalsBinding(writePath string) []string {
+	return planpath.Approvals(r.top, writePath)
+}
+
+func parentPath(path string) string { return planpath.Parent(path) }

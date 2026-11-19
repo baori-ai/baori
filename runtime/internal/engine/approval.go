@@ -11,7 +11,6 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/engine/listening"
-	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 
@@ -98,7 +97,7 @@ func (r *runner) mapBound(ctx context.Context, a at, mapContext map[string]any) 
 
 // boundPath is the one write an approval binds, or nothing when it has none or cannot tell which it is.
 func (r *runner) boundPath(a at) string {
-	candidates := planpath.Candidates(r.top, a.path, a.step.Binds)
+	candidates := r.boundCandidates(a.path, a.step.Binds)
 	if len(candidates) == 1 {
 		return candidates[0]
 	}
@@ -114,7 +113,7 @@ func (r *runner) proposedInput(
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		object, ok := r.e.options.Tools.Filled(planpath.StepAt(r.top, req.Path), answer.Input).(map[string]any)
+		object, ok := r.e.options.Tools.Filled(r.stepAt(req.Path), answer.Input).(map[string]any)
 		if !ok {
 			return store.StepResult{}, fmt.Errorf("step %s binds a write whose input is not an object", a.path)
 		}
@@ -140,7 +139,7 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 		approval.Digest = binding.Digest
 		approval.Proposed = binding.Input
 		senders := connections.Senders{Table: r.e.options.Connections, Person: r.run.Actor.Person()}
-		approval.Shows = r.e.options.Tools.Addressed(planpath.StepAt(r.top, binding.Path), shown, binding.Input, senders)
+		approval.Shows = r.e.options.Tools.Addressed(r.stepAt(binding.Path), shown, binding.Input, senders)
 	}
 	return approval
 }
@@ -150,7 +149,7 @@ func (r *runner) requestedValue(a at, approval store.Approval, failed []store.Fa
 		keyApproval: approval.ID, keyStep: ref(a), "approvers": approval.Approvers, "count": approval.Count,
 		"via": a.step.Via, "policyVersion": r.top.Agent + "@" + r.top.Version,
 	}
-	bound := planpath.StepAt(r.top, approval.Binds)
+	bound := r.stepAt(approval.Binds)
 	labelled := r.e.options.Tools.Labelled(bound, showsWithReasons(approval, failed), approval.Proposed)
 	if approval.Shows != nil || len(labelled) > 0 {
 		value["shows"] = labelled

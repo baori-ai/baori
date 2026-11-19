@@ -12,7 +12,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
-	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/split"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
@@ -189,7 +188,7 @@ func (r *runner) awaiting(d Delivery) (at, store.StepResult, bool) {
 // atPath rebuilds a paused step from the plan and its saved result, so an answer can finish it after a pause.
 func (r *runner) atPath(path string, res store.StepResult) at {
 	frame := frame{parent: r.run.RootSpan}
-	return at{step: planpath.StepAt(r.top, path), path: path, span: res.SpanID, started: res.Started, frame: frame}
+	return at{step: r.stepAt(path), path: path, span: res.SpanID, started: res.Started, frame: frame}
 }
 
 func (r *runner) complete(a at, res store.StepResult) {

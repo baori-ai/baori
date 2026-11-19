@@ -12,7 +12,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
-	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/schema"
@@ -433,9 +432,9 @@ func (r *runner) tellCards(a at, kind string, given store.Approval) {
 // write it falls back from. Nobody answered that skip, so a field of the fallback's own has only the line to answer
 // to. A fallback under an approval a person answered is left to what the person approved.
 func (w *writer) heldToTheLineOfASkip(origin string) error {
-	for _, path := range planpath.Approvals(w.r.top, origin) {
+	for _, path := range w.r.approvalsBinding(origin) {
 		approval, _ := w.r.result(path)
-		judged := check.SkippedCheck(planpath.StepAt(w.r.top, path))
+		judged := check.SkippedCheck(w.r.stepAt(path))
 		if approval.Binding == nil || !approval.Binding.Skipped || judged == nil {
 			continue
 		}
@@ -451,7 +450,7 @@ func (w *writer) heldToTheLineOfASkip(origin string) error {
 // held. A fallback under an approval a person answered is left to what the person approved.
 func (r *runner) readHeldToASkip(a at) (store.StepResult, bool) {
 	w := &writer{r: r, a: a}
-	for origin := planpath.Parent(a.path); origin != ""; origin = planpath.Parent(origin) {
+	for origin := parentPath(a.path); origin != ""; origin = parentPath(origin) {
 		if err := w.heldToTheLineOfASkip(origin); err != nil {
 			return w.refuse(events.NameApprovalRefused, err.Error(), 1), true
 		}
