@@ -4,6 +4,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/controltable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/desktable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
@@ -13,30 +14,17 @@ import (
 // at an older schema whatever version this guard is at. Version 1 is the base and has none. A version this guard
 // does not know has none either, so a test that winds back from a newer one fails until its case is added here.
 func WindBack(version int) ([]string, bool) {
-	switch version {
-	case 2:
-		return []string{`DROP TABLE memory_records`}, true
-	case 3:
-		return []string{
+	ways := map[int][]string{
+		2: {`DROP TABLE memory_records`},
+		3: {
 			`DROP TABLE IF EXISTS knowledge_vectors`, `DROP TABLE knowledge_passages`, `DROP TABLE knowledge_documents`,
 			`DROP TABLE knowledge_sync`, `DROP TABLE knowledge_sets`,
-		}, true
-	case 4:
-		return []string{`DROP TABLE buckets`}, true
-	case 5:
-		return tokens.Down(), true
-	case 6:
-		return runsearch.Down(), true
-	case 7:
-		return sqlstore.ReReadDown(), true
-	case 8:
-		return spendtable.Down(), true
-	case 9:
-		return claimtable.Down(), true
-	case 10:
-		return controltable.Down(), true
+		},
+		4: {`DROP TABLE buckets`}, 5: tokens.Down(), 6: runsearch.Down(), 7: sqlstore.ReReadDown(),
+		8: spendtable.Down(), 9: claimtable.Down(), 10: controltable.Down(), 11: desktable.Down(),
 	}
-	return nil, false
+	way, known := ways[version]
+	return way, known
 }
 
 // Steps is the Postgres schema, one list of statements per version.

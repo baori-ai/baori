@@ -15,6 +15,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/schema"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/desktable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
@@ -78,6 +79,11 @@ func (s *Store) MonthSpend(ctx context.Context, now time.Time) (*spendtable.Tabl
 		LockWait: s.d.LockWait,
 	})
 	return table, table.Prune(ctx, now)
+}
+
+// FrontDesk gives the front desk kept in this store's front_desk table, reading the time from now.
+func (s *Store) FrontDesk(now func() time.Time) *desktable.Table {
+	return desktable.New(desktable.Dialect{DB: s.db, Q: s.q, Hex: s.d.HexScopes, Now: now})
 }
 
 // Version reads the schema version the database records.

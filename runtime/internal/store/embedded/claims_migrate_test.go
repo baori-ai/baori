@@ -20,7 +20,7 @@ func TestAC121AVersion8StoreWithRunsMigratesTo10IntactAndADownWithAnswersIsRefus
 	if err := s.CreateRun(store.Run{ID: "run_1", Agent: refundAgent, Status: store.RunWaiting}); err != nil {
 		t.Fatal(err)
 	}
-	for _, to := range []int{9, 8} {
+	for _, to := range []int{10, 9, 8} {
 		if err := s.StepDown(ctx); err != nil {
 			t.Fatalf("stepping down to %d: %v", to, err)
 		}
@@ -31,8 +31,8 @@ func TestAC121AVersion8StoreWithRunsMigratesTo10IntactAndADownWithAnswersIsRefus
 	_ = s.Close()
 	again := open(t, path)
 	defer func() { _ = again.Close() }()
-	if found, _ := again.Version(ctx); found != 10 || again.Current() != 10 {
-		t.Fatalf("the store migrated to %d, want 10", found)
+	if found, _ := again.Version(ctx); found != again.Current() {
+		t.Fatalf("the store migrated to %d, want %d", found, again.Current())
 	}
 	keptAnswers(t, again)
 }
@@ -48,8 +48,10 @@ func keptAnswers(t *testing.T, again *embedded.Store) {
 	if _, saved, err := again.SaveTicketAnswer(answer); !saved || err != nil {
 		t.Fatalf("saving an answer: %v %v", saved, err)
 	}
-	if err := again.StepDown(ctx); err != nil {
-		t.Fatalf("stepping down past the empty controls: %v", err)
+	for range 2 {
+		if err := again.StepDown(ctx); err != nil {
+			t.Fatalf("stepping down past the empty front desk and controls: %v", err)
+		}
 	}
 	if err := again.StepDown(ctx); !errors.Is(err, claimtable.ErrHoldsAnswers) {
 		t.Fatalf("a step down over kept answers gave %v", err)

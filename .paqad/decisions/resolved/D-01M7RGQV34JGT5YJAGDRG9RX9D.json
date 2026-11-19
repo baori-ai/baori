@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGQV34JGT5YJAGDRG9RX9D",
+  "category": "architecture-path",
+  "title": "Q-B21-b: front desk item value and size cap",
+  "context": "Phase B rest. Item value shape and per-item cap.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "json.RawMessage, 64 KiB cap",
+      "one_line_preview": "json.RawMessage, 64 KiB cap",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "opaque bytes, 400 KB cap",
+      "one_line_preview": "opaque bytes, 400 KB cap",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:12.900Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 141,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Raw JSON matches how the store keeps documents (maintenance); 64 KiB fits well under DynamoDB's 400 KB item limit so the cloud backend needs no change (scalability, cost).",
+  "resolved_at": "2026-11-18T23:44:39.379Z",
+  "decision_id": "D-01M7RGQV34JGT5YJAGDRG9RX9D",
+  "fingerprint": "sha256:0afc5629d03a90298ac4fc4d1b3df5e158bfad418d91c0445b7476b3c56c68d1",
+  "question": "Q-B21-b: front desk item value and size cap",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2027-02-16T23:44:12.900Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:39.379Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Raw JSON matches how the store keeps documents (maintenance); 64 KiB fits well under DynamoDB's 400 KB item limit so the cloud backend needs no change (scalability, cost)."
+  }
+}
