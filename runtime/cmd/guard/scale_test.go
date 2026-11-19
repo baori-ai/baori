@@ -15,6 +15,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 	workerwire "github.com/baori-ai/baori/runtime/internal/worker/wire"
@@ -124,7 +125,13 @@ func TestAC17AC18AnHonestAgentPassesEveryScaleCheckItCanRunOnOneServerAndSaysWhy
 			t.Errorf("acceptance %s should be skipped with a reason: %+v", n, check)
 		}
 	}
-	if len(report.Warnings) != 0 {
+	want := []string{
+		"loop made takes its items from code step gather (gather.lines), not from a connector read tool, " +
+			"which cannot be sliced",
+		"loop total takes its items from code step gather (gather.lines), not from a connector read tool, " +
+			"which cannot be sliced",
+	}
+	if strings.Join(report.Warnings, "\n") != strings.Join(want, "\n") {
 		t.Errorf("warnings %v", report.Warnings)
 	}
 }
@@ -247,15 +254,44 @@ func TestAC27ATicketAnswerGivenEarlyAndTwiceIsAppliedOnceAndALostOneFails(t *tes
 	}
 }
 
-func TestAC28AStepNearItsCeilingWarnsNamingItAndStillPasses(t *testing.T) {
+func TestAC28AStepNearItsCeilingWarnsNamingItWithoutClaimingARead(t *testing.T) {
 	near := store.Event{Name: events.NameWorkNearCeiling, Value: map[string]any{
 		"step": map[string]any{"id": "fetch", "path": "made/s1/fetch"},
 	}}
 	life := scaleLife{events: []store.Event{near, near}}
 	warnings := nearCeiling(life, life)
-	if len(warnings) != 1 || !strings.Contains(warnings[0], "made/s1/fetch") ||
-		!strings.Contains(warnings[0], "outside the connectors") {
+	if len(warnings) != 1 || warnings[0] != "step made/s1/fetch ran near its ceiling, which cannot be sliced" {
 		t.Errorf("warnings %v", warnings)
+	}
+}
+
+func TestAC28ALoopWhoseItemsDoNotComeFromAConnectorReadToolWarnsNamingItAndWhatItReads(t *testing.T) {
+	steps := []plan.Step{
+		{ID: "gather", Kind: plan.KindCode},
+		{ID: "listed", Kind: plan.KindTool, Tool: "shop/list-orders"},
+		{ID: "wrap", Kind: plan.KindSequence, Steps: []plan.Step{{ID: "asked", Kind: plan.KindAI}}},
+		{ID: "byCode", Kind: plan.KindEach, Reads: []string{"gather.lines"}},
+		{ID: "byInput", Kind: plan.KindReduce, Reads: []string{"input.orders"}},
+		{ID: "byTool", Kind: plan.KindEach, Tool: "shop/list-orders"},
+		{ID: "byReadStep", Kind: plan.KindEach, Reads: []string{"listed.items"}},
+		{ID: "byAI", Kind: plan.KindEach, Reads: []string{"asked.list"}},
+		{ID: "byNothing", Kind: plan.KindEach},
+		{ID: "byElse", Kind: plan.KindEach, Reads: []string{"somewhere.list"}},
+	}
+	got := outsideReads(steps, scaleLoopsOf(steps, ""))
+	tail := ", not from a connector read tool, which cannot be sliced"
+	want := []string{
+		"loop byCode takes its items from code step gather (gather.lines)" + tail,
+		"loop byInput takes its items from the run input input.orders" + tail,
+		"loop byAI takes its items from ai step asked (asked.list)" + tail,
+		"loop byNothing takes its items from no list it names" + tail,
+		"loop byElse takes its items from the context value somewhere.list" + tail,
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("warnings\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	if got := outsideReads(steps, []scaleLoop{{path: "bare"}}); len(got) != 0 {
+		t.Errorf("a loop with no step warns %v", got)
 	}
 }
 

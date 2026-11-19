@@ -2146,3 +2146,9 @@ Status: accepted. Ruled under the owner's standing instruction: the recommended 
 Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
 
 - **Q-B11-c, the name of the field (D-01M7SZYCB3BEBH3G621Y6JEV0J).** `bookmark`, the word section 3 uses, in place of `cursor`. A read tool's `pages` block names the input field that takes the bookmark of the next page as `bookmark`, beside `next`, `items`, `id`, `done` and `size`. The block is new in this change, so it is renamed with no deprecation: the contract schemas and generated types, the guard's `connections.Tool`, the build check in `package-tools.ts`, the five connector packages that declare pages, the guard's test data and `docs/instructions/connectors/authoring.md`. The paging of Notion's block reads in a source, older than this change, keeps its `cursor`.
+
+## 2026-11-19: What the scale test counts as a read outside the connectors (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B17-b, the read the warning names (D-01M7SZPEGN9WYMFJS0EA4SM2QQ).** The loops. The guard cannot see what a code step fetches, so `guard scale` reads the plan: each loop whose items do not come from a connector read tool, as its list is made by a code step, given in the run input or held anywhere else in the context, gets a warning naming the loop and what it reads. A loop with a `tool`, or one whose list is the output of a tool step that reads, gets none. A step that ran near its ceiling (`work.near_ceiling`) keeps its own warning, now worded `ran near its ceiling, which cannot be sliced`, with no claim that it reads outside the connectors. Neither warning fails the scale test. The other option, a warning for every code step the run ran, was not taken: it would warn for code that reads nothing.
