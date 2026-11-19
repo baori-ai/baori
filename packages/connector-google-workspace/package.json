@@ -99,6 +99,12 @@
           "resultSizeEstimate": "internal",
           "subject": "personal",
           "threadId": "internal"
+        },
+        "pages": {
+          "cursor": "pageToken",
+          "next": "nextPageToken",
+          "items": "messages",
+          "id": "id"
         }
       },
       "read-message": {
@@ -188,6 +194,12 @@
           "timeMax": "internal",
           "timeMin": "internal",
           "timeZone": "internal"
+        },
+        "pages": {
+          "cursor": "pageToken",
+          "next": "nextPageToken",
+          "items": "items",
+          "id": "id"
         }
       },
       "create-event": {

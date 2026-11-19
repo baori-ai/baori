@@ -133,6 +133,13 @@
           "pageToken": "public",
           "trashed": "internal",
           "version": "internal"
+        },
+        "pages": {
+          "cursor": "pageToken",
+          "next": "nextPageToken",
+          "items": "files",
+          "id": "id",
+          "size": "pageSize"
         }
       }
     }
