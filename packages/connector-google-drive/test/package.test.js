@@ -6,12 +6,11 @@ import { test } from 'node:test'
 import fake from '../fake.js'
 import { connector, signInAddress } from '../index.js'
 import {
-  assertFakeOffline,
   assertFieldsClassed,
-  assertInstallsNothing,
   assertSuitePasses,
   connectorPackage,
   parametersAndAnswer,
+  testOfflineAndInert,
 } from '../../../test/connectors/package-support.js'
 
 const { folder, spec, operationOf } = connectorPackage(import.meta.dirname)
@@ -116,13 +115,7 @@ void test('AC-10, AC-39: the fake lists two pages with a trashed file, downloads
   assert.deepEqual(fake['export-file'](), { content: '', mediaType: 'text/plain' })
 })
 
-void test('RL-bf60: on fakes the package reaches no network', async () => {
-  await assertFakeOffline(folder, connector, fake)
-})
-
-void test('the package runs nothing on install and is private', () => {
-  assertInstallsNothing(folder)
-})
+testOfflineAndInert(folder, connector, fake)
 
 void test("AC-34: the source search puts the question in Drive's query language and the fake finds by text", () => {
   assert.deepEqual(connector.source.search, {
