@@ -39,6 +39,8 @@ export interface StepState {
   readonly notify?: { readonly channel?: string; readonly to?: string; readonly preview?: string }
   readonly wait?: { readonly for?: string; readonly ended: boolean }
   readonly agentOutcome?: string
+  /** The waiting mode the guard picked for an AI step, from model.mode, and why it runs live when it could not wait. */
+  readonly modelMode?: { readonly mode: string; readonly reason?: string }
   readonly dataClasses: readonly string[]
   readonly moving: boolean
   readonly stream?: StreamText

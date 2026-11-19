@@ -5,6 +5,7 @@ import { conditionOf, peopleOf, titleOf, type StatusWord } from '../../../diagra
 import type { StepState } from '../../../state/run-state.js'
 import { GateFace } from './GateFace.js'
 import { LiveLine } from './LiveLine.js'
+import { ModeLine } from './ModeLine.js'
 import { PlainFace } from './PlainFace.js'
 import { StatusLine } from './StatusLine.js'
 import { StepMarks } from './StepMarks.js'
@@ -33,6 +34,7 @@ export const StepFace = ({ step, status, state, sentence }: StepFaceProps): Reac
         </>
       )}
       <StatusLine status={status} />
+      <ModeLine state={state} />
       <LiveLine step={step} state={state} />
     </>
   )
