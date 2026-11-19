@@ -176,14 +176,15 @@ func (r scaler) report(ctx context.Context) scaleReport {
 		return report
 	}
 	report.Checks = judge(loops, ordered, shuffled, restarted)
-	report.Warnings = nearCeiling(ordered, shuffled, restarted)
+	report.Warnings = append(outsideReads(r.plan.Steps, loops), nearCeiling(ordered, shuffled, restarted)...)
 	return report
 }
 
-// scaleLoop is a loop step of the plan, at its path, and whether it is a reduce.
+// scaleLoop is a loop step of the plan, at its path, whether it is a reduce, and the step itself.
 type scaleLoop struct {
 	path   string
 	reduce bool
+	step   *plan.Step
 }
 
 // scaleLoopsOf finds the loops of steps that run once per run: inside a loop, paths are per item, so they are not read.
@@ -194,7 +195,7 @@ func scaleLoopsOf(steps []plan.Step, parent string) []scaleLoop {
 		path := plan.Join(parent, s.ID)
 		switch s.Kind {
 		case plan.KindEach, plan.KindReduce:
-			found = append(found, scaleLoop{path: path, reduce: s.Kind == plan.KindReduce})
+			found = append(found, scaleLoop{path: path, reduce: s.Kind == plan.KindReduce, step: s})
 		default:
 			found = append(found, scaleLoopsOf(s.Steps, path)...)
 		}
@@ -581,8 +582,59 @@ func lostAnswers(lives ...scaleLife) []string {
 	return found
 }
 
-// nearCeiling is the warning of each step that ran near its ceiling: work outside the connectors, which cannot be
-// sliced. It never fails the scale test.
+// outsideReads is the warning of each loop whose items do not come from a connector read tool: a list made by a code
+// step, given in the run input or held anywhere else in the context is read outside the connectors, so the guard
+// cannot slice its reading. It never fails the scale test.
+func outsideReads(steps []plan.Step, loops []scaleLoop) []string {
+	warnings := []string{}
+	for _, l := range loops {
+		if l.step == nil || l.step.Tool != "" {
+			continue
+		}
+		if from, ok := listSource(steps, l.step.Reads); ok {
+			warnings = append(warnings, "loop "+l.path+" takes its items from "+from+
+				", not from a connector read tool, which cannot be sliced")
+		}
+	}
+	return warnings
+}
+
+// listSource says where a loop's list comes from, and false when it is the output of a connector read tool.
+func listSource(steps []plan.Step, reads []string) (string, bool) {
+	if len(reads) == 0 {
+		return "no list it names", true
+	}
+	read := reads[0]
+	first, _, _ := strings.Cut(read, ".")
+	if first == "input" {
+		return "the run input " + read, true
+	}
+	from := stepNamed(steps, first)
+	switch {
+	case from == nil:
+		return "the context value " + read, true
+	case from.Kind == plan.KindTool && from.Access != plan.AccessWrite:
+		return "", false
+	default:
+		return from.Kind + " step " + first + " (" + read + ")", true
+	}
+}
+
+// stepNamed finds the step of an id anywhere in the steps, or nil.
+func stepNamed(steps []plan.Step, id string) *plan.Step {
+	for i := range steps {
+		if steps[i].ID == id {
+			return &steps[i]
+		}
+		if found := stepNamed(steps[i].Steps, id); found != nil {
+			return found
+		}
+	}
+	return nil
+}
+
+// nearCeiling is the warning of each step that ran near its ceiling, as work that cannot be sliced does. It never
+// fails the scale test.
 func nearCeiling(lives ...scaleLife) []string {
 	seen := map[string]bool{}
 	warnings := []string{}
@@ -594,8 +646,7 @@ func nearCeiling(lives ...scaleLife) []string {
 			path := stepPathOf(event.Value["step"])
 			if !seen[path] {
 				seen[path] = true
-				warnings = append(warnings, "step "+path+" ran near its ceiling: it reads outside the connectors, "+
-					"which cannot be sliced")
+				warnings = append(warnings, "step "+path+" ran near its ceiling, which cannot be sliced")
 			}
 		}
 	}

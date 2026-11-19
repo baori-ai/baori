@@ -23,7 +23,7 @@ const passed = (agent: string): ScaleReport => ({
     { acceptance: '4', status: 'pass', reason: 'lanes shuffled match the in-order result in 2s' },
     { acceptance: '8', status: 'skipped', reason: 'proved elsewhere' },
   ],
-  warnings: ['step made/s1/fetch ran near its ceiling: it reads outside the connectors'],
+  warnings: ['step made/s1/fetch ran near its ceiling, which cannot be sliced'],
 })
 
 async function inShop(body: (root: string) => Promise<void>): Promise<void> {

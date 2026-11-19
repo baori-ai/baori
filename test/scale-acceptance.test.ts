@@ -25,7 +25,11 @@ const proved = goProofsBy({
     `${slice}TestAC26LanesNamedReadsPolicyInOrderAndShuffledAndRefusesAnythingElse`,
   ],
   'AC-27': `${guard}TestAC27ATicketAnswerGivenEarlyAndTwiceIsAppliedOnceAndALostOneFails`,
-  'AC-28': `${guard}TestAC28AStepNearItsCeilingWarnsNamingItAndStillPasses`,
+  'AC-28': [
+    `${guard}TestAC28ALoopWhoseItemsDoNotComeFromAConnectorReadToolWarnsNamingItAndWhatItReads`,
+    `${guard}TestAC28AStepNearItsCeilingWarnsNamingItWithoutClaimingARead`,
+    `${guard}TestAC17AC18AnHonestAgentPassesEveryScaleCheckItCanRunOnOneServerAndSaysWhyTheRestAreSkipped`,
+  ],
   'AC-29': `${guard}TestAC29ALoopThatSendsAnOutsideActionTwiceAfterARestartFailsNamingTheAction`,
 })
 
@@ -46,7 +50,7 @@ void test(
   proved('AC-27'),
 )
 void test(
-  'AC-28: a step that reads outside the connectors warns naming it and still passes',
+  'AC-28: a loop whose items do not come from a connector read tool warns naming it and what it reads, and still passes',
   proved('AC-28'),
 )
 void test(
