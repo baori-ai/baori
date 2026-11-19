@@ -405,7 +405,7 @@ func (r *runner) outboxOnly(via map[string]any) map[string]any {
 }
 
 // tellCards tells the approval channels of a note, with the approval as the store holds it now. They show it away
-// from the run's lock, and recordCards writes notify.sent for each card they report.
+// from the run's lock, and recordCards writes notify.sent for each card they report while the approval is pending.
 func (r *runner) tellCards(a at, kind string, given store.Approval) {
 	if r.e.options.Channels == nil {
 		return
@@ -417,7 +417,10 @@ func (r *runner) tellCards(a at, kind string, given store.Approval) {
 	note := ChannelNote{
 		Kind: kind, Approval: approval, Agent: r.top.Agent, Title: approvalText(a), Risk: r.top.Risk, Via: a.step.Via,
 	}
-	shown := cardsShown{runID: r.run.ID, step: ref(a), trace: r.stepTrace(a), approvalID: approval.ID}
+	shown := cardsShown{
+		runID: r.run.ID, step: ref(a), trace: r.stepTrace(a), approvalID: approval.ID,
+		settled: approval.Status != store.ApprovalPending,
+	}
 	r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.recordCards(shown, sent) })
 }
 
