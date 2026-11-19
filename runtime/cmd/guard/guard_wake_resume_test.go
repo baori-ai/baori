@@ -1,3 +1,5 @@
+//go:build dockerproofs
+
 package main
 
 import (
@@ -35,9 +37,9 @@ func ebAnyOK() *httptest.Server {
 	}))
 }
 
-func ebEnv(dbURL, eb string) []string {
+func ebEnv(dbURL, memKey, eb string) []string {
 	return append(os.Environ(),
-		"DB_URL="+dbURL, "BAORI_MEMORY_KEY="+memoryKeyHex,
+		"DB_URL="+dbURL, "BAORI_MEMORY_KEY="+memKey,
 		"AWS_REGION=us-east-1", "AWS_ACCESS_KEY_ID=local", "AWS_SECRET_ACCESS_KEY=local",
 		"BAORI_WAKES_GROUP=baori", "BAORI_WAKES_TARGET_ARN=arn:aws:scheduler:us-east-1:0:target/baori",
 		"BAORI_WAKES_ROLE_ARN=arn:aws:iam::0:role/baori", "BAORI_DRIVERS_AWS_ENDPOINT="+eb)
@@ -46,7 +48,7 @@ func ebEnv(dbURL, eb string) []string {
 func (g pgGuard) runWake(eb, payload string) (*exec.Cmd, string) {
 	g.t.Helper()
 	cmd := exec.CommandContext(context.Background(), g.binary, "wake", "--wake", payload, "--worker", g.worker) //nolint:gosec // the guard this test built
-	cmd.Env = ebEnv(g.dbURL, eb)
+	cmd.Env = ebEnv(g.dbURL, g.memKey, eb)
 	out, _ := cmd.CombinedOutput()
 	return cmd, string(out)
 }
@@ -80,7 +82,10 @@ func blockingGuard(t *testing.T, admin string, released <-chan struct{}) pgGuard
 	})
 	worker := httptest.NewServer(stub.Handler())
 	t.Cleanup(worker.Close)
-	return pgGuard{t: t, binary: binary, worker: worker.URL, addr: freeAddress(t), dbURL: freshPostgres(t, admin)}
+	return pgGuard{
+		t: t, binary: binary, worker: worker.URL, addr: freeAddress(t),
+		dbURL: freshPostgres(t, admin), memKey: freshSecret(),
+	}
 }
 
 func statusInStore(t *testing.T, dbURL, runID string) string {
@@ -98,13 +103,34 @@ func wakeAt() string {
 	return time.Now().UTC().Format(time.RFC3339)
 }
 
+// awaitLeaseLapsed polls until the dead process's run lease has lapsed, so a fresh guard wake can take it. It polls on
+// a ticker rather than sleeping, within a bound a little past the lease Term.
+func awaitLeaseLapsed(t *testing.T, dbURL, runID string) {
+	t.Helper()
+	s, err := postgres.Open(context.Background(), "lease", dbURL, postgres.DefaultPool())
+	if err != nil {
+		t.Fatalf("opening the store to watch the lease: %v", err)
+	}
+	defer func() { _ = s.Close() }()
+	tick := time.NewTicker(500 * time.Millisecond)
+	defer tick.Stop()
+	deadline := time.Now().Add(runlock.Term + 20*time.Second)
+	for time.Now().Before(deadline) {
+		if _, held, err := s.HeldLease(store.LeaseRun, runID, time.Now()); err == nil && !held {
+			return
+		}
+		<-tick.C
+	}
+	t.Fatal("the run lease never lapsed")
+}
+
 // TestAC1AQueueMessageAndASchedulerWakeEachResumeAParkedRunInAFreshProcess proves the other two AC-1 wake sources: a
 // fresh pid-distinct guard wake process, woken by the wake a queue message and an EventBridge Scheduler deliver,
 // resumes a run from its record in Postgres and completes it. Each source drives its own run so one cannot mask another.
 func TestAC1AQueueMessageAndASchedulerWakeEachResumeAParkedRunInAFreshProcess(t *testing.T) {
 	admin := os.Getenv("BAORI_STORE_POSTGRES_URL")
 	if os.Getenv(twoProcessEnv) == "" || admin == "" {
-		t.Skip("skipped: set " + twoProcessEnv + " and BAORI_STORE_POSTGRES_URL (the docker compose layer) for this proof")
+		t.Fatalf("the dockerproofs build needs %s and BAORI_STORE_POSTGRES_URL set (the docker compose layer)", twoProcessEnv)
 	}
 	payloads := map[string]string{
 		"queue message":  `{"kind":"sweep","name":"sweep-daily","at":"` + wakeAt() + `"}`,
@@ -131,7 +157,7 @@ func TestAC1AQueueMessageAndASchedulerWakeEachResumeAParkedRunInAFreshProcess(t 
 			_ = first.Process.Kill()
 			_ = first.Wait()
 			close(released)
-			time.Sleep(runlock.Term + 3*time.Second)
+			awaitLeaseLapsed(t, guard.dbURL, runID)
 			woken, out := guard.runWake(eb.URL, payloads[source])
 			if woken.ProcessState.ExitCode() != 0 {
 				t.Fatalf("the %s guard wake exited %d:\n%s", source, woken.ProcessState.ExitCode(), out)

@@ -1,3 +1,5 @@
+//go:build dockerproofs
+
 package main
 
 import (
