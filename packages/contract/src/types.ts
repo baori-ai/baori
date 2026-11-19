@@ -506,12 +506,12 @@ export type ReduceStep = Common & {
   steps: Steps1
 }
 /**
- * Research in rounds of fan-out and join (B16). Its three steps are, in order, the split, which turns the question into small questions; the branch, which answers one small question and runs once per small question in lanes; and the join, which takes every answer and every gap and gives the answer, or asks another round with { again: true }. The question is the context path in 'reads'. A branch that fails or passes its deadline leaves a named gap: its question and the reason. The rounds cap, the branches cap or a spent budget ends it with the answer so far and its gaps. Its output is { answer, gaps, rounds }.
+ * Research in rounds of fan-out and join (B16). Its three steps are, in order, the breakdown, which turns the question into small questions; the branch, which answers one small question and runs once per small question in lanes; and the join, which takes every answer and every gap and gives the answer, or asks another round with { again: true }. The question is the context path in 'reads'. A branch that fails or passes its deadline leaves a named gap: its question and the reason. The rounds cap, the branches cap or a spent budget ends it with the answer so far and its gaps. Its output is { answer, gaps, rounds }.
  */
 export type ResearchStep = Common & {
   kind: 'research'
   /**
-   * The most rounds of split, branches and join.
+   * The most rounds of breakdown, branches and join.
    */
   rounds: number
   /**
