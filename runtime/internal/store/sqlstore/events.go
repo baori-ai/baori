@@ -143,6 +143,16 @@ func (s *Store) UndeliveredAnswers(after store.TicketAnswer, limit int) ([]store
 	return s.claims().UndeliveredAnswers(s.ctx(), after, limit)
 }
 
+// HoldAnswer keeps an early answer at the next attempt under its run and path, unless it repeats one held there.
+func (s *Store) HoldAnswer(answer store.TicketAnswer, most int) (bool, error) {
+	return s.claims().HoldAnswer(s.ctx(), answer, most)
+}
+
+// ForgetHeld deletes a batch of the held answers under a path prefix whose run ended or is gone.
+func (s *Store) ForgetHeld(prefix string, limit int) (int, error) {
+	return s.claims().ForgetHeld(s.ctx(), prefix, limit)
+}
+
 func (s *Store) controls() *controltable.Table {
 	return controltable.New(controltable.Dialect{DB: s.db, Tx: s.tx, Q: s.q})
 }

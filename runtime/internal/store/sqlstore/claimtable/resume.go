@@ -43,12 +43,21 @@ func (t *Table) UndeliveredAnswers(ctx context.Context, after store.TicketAnswer
 }
 
 // Delivered marks the kept answer of a step attempt delivered, inside the transaction that saves the step's result,
-// once that result no longer waits.
+// once that result no longer waits, and the held early answer the step took.
 func Delivered(ctx context.Context, tx *sql.Tx, q func(string) string, runID string, res store.StepResult) error {
 	if res.Status == events.StatusWaiting {
 		return nil
 	}
-	_, err := tx.ExecContext(ctx, q(`UPDATE ticket_answers SET delivered = 1 WHERE run_id = ? AND path = ?
-		AND attempt = ? AND delivered = 0`), runID, res.Path, res.Attempt)
-	return failed("marking a ticket answer delivered", err)
+	marks := []store.Took{{Path: res.Path, Attempt: res.Attempt}}
+	if res.Took != nil {
+		marks = append(marks, *res.Took)
+	}
+	for _, mark := range marks {
+		_, err := tx.ExecContext(ctx, q(`UPDATE ticket_answers SET delivered = 1 WHERE run_id = ? AND path = ?
+			AND attempt = ? AND delivered = 0`), runID, mark.Path, mark.Attempt)
+		if err != nil {
+			return failed("marking a ticket answer delivered", err)
+		}
+	}
+	return nil
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
+	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
@@ -37,9 +38,22 @@ func (r *runner) runWait(ctx context.Context, a at) store.StepResult {
 }
 
 // runWaitFor pauses the run. Nothing blocks: the run resumes through the store when Deliver finds it waiting.
+// An event addressed to this run that came before the step parked is held, and the step takes it once as it parks.
 func (r *runner) runWaitFor(_ context.Context, a at) store.StepResult {
 	r.custom(a, events.NameWaitStarted, map[string]any{keyStep: ref(a), "event": a.step.Event})
-	return store.StepResult{Status: events.StatusWaiting, Attempt: 1, Awaiting: a.step.Event}
+	answers, err := r.e.options.Store.TicketAnswers(r.run.ID)
+	if err != nil {
+		return failureOf(err, 1)
+	}
+	fits := func(payload any) error { return checkAgainst(a.step.Payload, payload) }
+	held, found := earlyevent.Take(answers, a.step.Event, a.step.Source, fits)
+	if !found {
+		return store.StepResult{Status: events.StatusWaiting, Attempt: 1, Awaiting: a.step.Event}
+	}
+	r.custom(a, events.NameWaitEnded, map[string]any{keyStep: ref(a), keyEvent: a.step.Event})
+	_, payload := earlyevent.Parts(held)
+	took := &store.Took{Path: held.Path, Attempt: held.Attempt}
+	return store.StepResult{Status: events.StatusDone, Attempt: 1, Output: payload, Took: took}
 }
 
 // Delivery is an outside event. An empty RunID offers it to every run waiting for that event.
@@ -48,6 +62,8 @@ type Delivery struct {
 	Source  string
 	RunID   string
 	Payload any
+	// Took names the held early event this delivery gives again; it is never held a second time.
+	Took *store.Took
 }
 
 // Delivered is what one delivery did: how many runs took the event, and how many have it queued behind the run's
@@ -96,7 +112,10 @@ func (e *Engine) deliverTo(runID string, d Delivery, got *Delivered) error {
 	}
 	a, _, found := seen.awaiting(d)
 	if !found {
-		return nil
+		return earlyevent.Hold(e.options.Store, earlyevent.Early{
+			RunID: d.RunID, Event: d.Event, Source: d.Source, Payload: d.Payload, At: e.options.Clock.Now(),
+			Again: d.Took != nil,
+		})
 	}
 	if err := checkAgainst(a.step.Payload, d.Payload); err != nil {
 		return err
@@ -134,7 +153,7 @@ func (e *Engine) deliverLocked(runID string, d Delivery) (bool, error) {
 	done := res
 	done.Status = events.StatusDone
 	done.Output = d.Payload
-	done.Awaiting = ""
+	done.Awaiting, done.Took = "", d.Took
 	r.complete(a, done)
 	return true, r.failed()
 }

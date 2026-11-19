@@ -319,6 +319,7 @@ func statusOf(err error) int {
 		{plan.ErrInvalid, http.StatusUnprocessableEntity},
 		{ErrDuplicateAgent, http.StatusUnprocessableEntity},
 		{entries.ErrInvalid, http.StatusUnprocessableEntity},
+		{store.ErrHeldFull, http.StatusServiceUnavailable},
 	}
 	for _, candidate := range statuses {
 		if errors.Is(err, candidate.target) {
@@ -333,7 +334,7 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	if status == http.StatusInternalServerError {
 		s.options.Logger.Error("a request failed", slog.String("path", r.URL.Path), slog.Any("error", err))
 	}
-	if errors.Is(err, control.ErrControlled) {
+	if errors.Is(err, control.ErrControlled) || errors.Is(err, store.ErrHeldFull) {
 		w.Header().Set("Retry-After", retryAfter)
 	}
 	if errors.Is(err, engine.ErrReconfirm) && s.options.Console != nil {
