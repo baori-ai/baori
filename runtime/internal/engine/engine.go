@@ -18,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/drivers"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
+	"github.com/baori-ai/baori/runtime/internal/engine/listening"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelmode"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
@@ -165,17 +166,16 @@ type Models = modelcall.Models
 
 // Engine runs plans. Each run is driven by a goroutine the engine owns; Close stops them and waits.
 type Engine struct {
-	options   Options
-	spawn     func(func(context.Context))
-	cancel    context.CancelFunc
-	owner     *drivers.Set
-	mu        sync.Mutex
-	runs      *runlock.Set
-	listeners map[*listener]struct{}
-	kinds     map[string]kind
-	schemas   sync.Map
-	sweeps    slowtool.Sweeps
-	control   control.Gate
+	options Options
+	spawn   func(func(context.Context))
+	cancel  context.CancelFunc
+	owner   *drivers.Set
+	runs    *runlock.Set
+	board   listening.Board
+	kinds   map[string]kind
+	schemas sync.Map
+	sweeps  slowtool.Sweeps
+	control control.Gate
 	// callers holds the runs a caller waits for in their first drive, which run AI steps live (modelmode.ReasonCaller).
 	callers modelmode.Callers
 	// started is when this engine, and so this invocation, started.
@@ -208,7 +208,7 @@ func New(options Options) *Engine {
 	ctx, cancel := context.WithCancel(context.Background())
 	e := &Engine{
 		options: withDefaults(options), cancel: cancel, owner: drivers.New(),
-		listeners: map[*listener]struct{}{}, kinds: withHandOver(kindTable()), control: control.New(options.Controls),
+		kinds: withHandOver(kindTable()), control: control.New(options.Controls),
 	}
 	e.started = e.options.Clock.Now()
 	e.spawn = func(work func(context.Context)) {
