@@ -132,6 +132,7 @@ func (r *runner) levelsOf(path string) []string {
 
 func (r *runner) stepAt(path string) *plan.Step {
 	var step *plan.Step
+	path = plan.StepPathOf(path)
 	plan.Walk(r.top, func(found string, s *plan.Step) {
 		if found == path {
 			step = s

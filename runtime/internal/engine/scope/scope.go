@@ -34,6 +34,14 @@ func (s *Scope) Set(key string, value any, untrusted bool, fields ...string) {
 	}
 }
 
+// Child is a copy of the scope for one item of a loop: it sees everything the scope holds, and what is set on it
+// stays on it.
+func (s *Scope) Child() *Scope {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return &Scope{values: maps.Clone(s.values), untrusted: maps.Clone(s.untrusted), paths: slices.Clone(s.paths)}
+}
+
 // Snapshot copies the values.
 func (s *Scope) Snapshot() map[string]any {
 	s.mu.Lock()

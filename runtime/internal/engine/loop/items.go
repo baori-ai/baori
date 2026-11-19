@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 // Item is one item of a list and the key that names it in its results, its checkpoint and its action id.
@@ -97,8 +98,8 @@ func KeyOf(value any, keyField string, position int) (string, error) {
 	return "", fmt.Errorf("%w: item %d has no %s that is a string or a number", ErrItemKey, position, keyField)
 }
 
-// Segment is an item key as one segment of a step path: <loop>/<segment>/<step>. A slash in the key is escaped, so a
-// key never reaches another item's path or outside the loop.
+// Segment is an item key as one segment of a step path: <loop>/<segment>.<step>. A slash or a dot in the key is
+// escaped, so a key never reaches another item's path or outside the loop.
 func Segment(key string) string {
-	return url.PathEscape(key)
+	return strings.ReplaceAll(url.PathEscape(key), ".", "%2E")
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
+	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
@@ -50,6 +51,37 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 	}
 	children.Wait()
 	return merged(outcomes)
+}
+
+// runLoop goes through an each or a reduce step's list. The loop package drives the items in their lanes; each item
+// runs the inner steps here, as any group runs its children, under <loop>/<item key> with the item as c.item. The
+// first item that fails, stops or parks ends the loop with what it ended with.
+func (r *runner) runLoop(ctx context.Context, a at) flow {
+	var mu sync.Mutex
+	var ended *flow
+	output, _, err := loop.Drive(ctx, loop.Host{
+		Step: a.step, Scope: a.frame.scope, Path: a.path, Lanes: loop.DefaultLanes,
+		RunItem: func(ctx context.Context, prefix string, own *scope.Scope) bool {
+			inner := frame{scope: own, prefix: prefix, parent: a.span, fence: a.frame.fence}
+			outcome := r.runSteps(ctx, inner, a.step.Steps)
+			if outcome.kind == flowNext {
+				return true
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if ended == nil {
+				ended = &outcome
+			}
+			return false
+		},
+	})
+	switch {
+	case err != nil:
+		return flow{kind: flowFail, message: err.Error()}
+	case ended != nil:
+		return *ended
+	}
+	return flow{output: output}
 }
 
 // merged picks what a group's children mean together, reading them in plan order and never by which finished first: an

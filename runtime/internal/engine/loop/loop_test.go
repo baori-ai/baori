@@ -184,7 +184,7 @@ func TestAnItemKeyIsAStringANumberOrAPositionAndEscapesASlash(t *testing.T) {
 	if got, _ := loop.KeyOf("x", "", 4); got != "4" {
 		t.Errorf("by position: got %q", got)
 	}
-	if got := loop.Segment("a/b"); got != "a%2Fb" {
+	if got := loop.Segment("a/b.c"); got != "a%2Fb%2Ec" {
 		t.Errorf("a slash must be escaped: got %q", got)
 	}
 }

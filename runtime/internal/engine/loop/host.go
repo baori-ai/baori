@@ -1,0 +1,93 @@
+package loop
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+)
+
+// The names an item's inner steps read beside the context before the loop.
+const (
+	NameItem    = "item"
+	NameCarried = "carried"
+)
+
+// pageSize is how many items of a list in hand make one page.
+const pageSize = 100
+
+// Host is what a loop needs of the run it runs in: the step, the context before it, its path, its lanes and the
+// running of one item's inner steps, which the engine does as it runs any group.
+type Host struct {
+	Step  *plan.Step
+	Scope *scope.Scope
+	Path  string
+	Lanes int
+	// RunItem runs the loop's inner steps for one item under the prefix, on the item's own context; false when the
+	// item failed, stopped or parked, which the engine keeps.
+	RunItem func(ctx context.Context, prefix string, item *scope.Scope) bool
+}
+
+// Drive goes through the loop's list and gives the loop's output: every item's inner results in source order for a
+// for each, or the value the last item left for a reduce. Finished is false when an item stopped the loop.
+func Drive(ctx context.Context, h Host) (output any, finished bool, err error) {
+	var value any
+	if len(h.Step.Reads) > 0 {
+		value, _ = h.Scope.Lookup(h.Step.Reads[0])
+	}
+	items, err := NewList(value, h.Step.ItemKey, pageSize)
+	if err != nil {
+		return nil, false, fmt.Errorf("step %s: %w", h.Path, err)
+	}
+	inOrder := h.Step.Kind != plan.KindEach
+	out := Run(ctx, Loop{
+		Items: items, Body: h.body(inOrder), InOrder: inOrder, Lanes: h.Lanes, Start: h.start(),
+	})
+	if out.Err != nil {
+		return nil, false, fmt.Errorf("step %s: %w", h.Path, out.Err)
+	}
+	if inOrder {
+		return out.Carried, out.Finished, nil
+	}
+	results := make([]any, len(out.Results))
+	for i, result := range out.Results {
+		results[i] = result.Value
+	}
+	return results, out.Finished, nil
+}
+
+// start is a reduce's carried value before the first item, from the plan.
+func (h Host) start() any {
+	var start any
+	if len(h.Step.Start) > 0 {
+		_ = json.Unmarshal(h.Step.Start, &start)
+	}
+	return start
+}
+
+// body runs one item on a copy of the context holding the item, and a reduce's carried value, and gives what its
+// inner steps left: all of them by key for a for each, the last one's for a reduce.
+func (h Host) body(inOrder bool) Body {
+	untrusted := h.Scope.ReadsUntrusted(h.Step.Reads)
+	return func(ctx context.Context, item Item, carried any) (any, bool) {
+		own := h.Scope.Child()
+		own.Set(NameItem, item.Value, untrusted)
+		if inOrder {
+			own.Set(NameCarried, carried, false)
+		}
+		if !h.RunItem(ctx, h.Path+"/"+Segment(item.Key), own) {
+			return nil, false
+		}
+		if inOrder {
+			last, _ := own.Lookup(h.Step.Steps[len(h.Step.Steps)-1].ID)
+			return last, true
+		}
+		left := map[string]any{}
+		for i := range h.Step.Steps {
+			left[h.Step.Steps[i].ID], _ = own.Lookup(h.Step.Steps[i].ID)
+		}
+		return left, true
+	}
+}

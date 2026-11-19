@@ -31,6 +31,8 @@ func kindTable() map[string]kind {
 		plan.KindWaitFor:   {leaf: (*runner).runWaitFor},
 		plan.KindSequence:  {group: (*runner).runSequence},
 		plan.KindParallel:  {group: (*runner).runParallel},
+		plan.KindEach:      {group: (*runner).runLoop},
+		plan.KindReduce:    {group: (*runner).runLoop},
 		plan.KindAgent:     {mapped: true, group: (*runner).runAgent, announce: (*runner).announceAgent},
 		plan.KindMemory:    {leaf: (*runner).runMemory},
 		plan.KindKnowledge: {leaf: (*runner).runKnowledge},
@@ -157,7 +159,7 @@ func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse
 		return r.callConnector(connector.WithActor(connector.WithOperation(ctx, t.operation), r.run.Actor), a)
 	}
 	return r.worker().Execute(ctx, wire.ExecuteRequest{
-		Agent: r.top.Agent, Path: a.path, Input: a.input, Context: a.frame.scope.Snapshot(),
+		Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Input: a.input, Context: a.frame.scope.Snapshot(),
 		Attempt: t.attempt, OperationID: t.operation, Person: r.run.Actor.Person(),
 	})
 }
@@ -214,7 +216,7 @@ func (r *runner) runAI(ctx context.Context, a at) store.StepResult {
 	}
 	return r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
 		answer, err := r.worker().Fake(ctx, wire.FakeRequest{
-			Agent: r.top.Agent, Path: a.path, Step: a.step.Step, Input: a.input,
+			Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Step: a.step.Step, Input: a.input,
 		})
 		if err != nil {
 			return store.StepResult{}, err

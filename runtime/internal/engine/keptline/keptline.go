@@ -58,11 +58,13 @@ func (h Host) writer() memory.Writer {
 }
 
 func (h Host) mapPart(ctx context.Context, part string) (wire.MapResponse, error) {
-	return h.Map(ctx, wire.MapRequest{Agent: h.Agent, Path: h.Path, Part: part, Context: h.Scope.Snapshot()})
+	return h.Map(ctx, wire.MapRequest{
+		Agent: h.Agent, Path: plan.StepPathOf(h.Path), Part: part, Context: h.Scope.Snapshot(),
+	})
 }
 
 func (h Host) fake(ctx context.Context, step string) (wire.FakeResponse, error) {
-	return h.Fake(ctx, wire.FakeRequest{Agent: h.Agent, Path: h.Path, Step: step})
+	return h.Fake(ctx, wire.FakeRequest{Agent: h.Agent, Path: plan.StepPathOf(h.Path), Step: step})
 }
 
 // tagSubject tags the run with the subject a line touched, by kind and digest, so show and erase find the run.

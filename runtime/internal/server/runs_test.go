@@ -116,7 +116,7 @@ func TestARunThatCannotStartIsRefusedAndCreatesNothing(t *testing.T) {
 		text string
 	}{
 		{"unknown agent", `{"agent":"nobody","input":{}}`, http.StatusNotFound, "no plan is loaded"},
-		{"refused plan", `{"agent":"looping","input":{}}`, http.StatusUnprocessableEntity, "step loop is a each step"},
+		{"refused plan", `{"agent":"looping","input":{}}`, http.StatusUnprocessableEntity, "asks for 2 approvals"},
 		{"plan that does not decode", `{"agent":"broken","input":{}}`, http.StatusUnprocessableEntity, "plan version"},
 		{"input outside the schema", `{"agent":"refund","input":{}}`, http.StatusBadRequest, "required field"},
 	}
@@ -124,7 +124,7 @@ func TestARunThatCannotStartIsRefusedAndCreatesNothing(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newSite(t)
 			s.files["looping.json"] = &fstest.MapFile{Data: []byte(`{"plan":1,"agent":"looping","version":"1.0.0",` +
-				`"steps":[{"id":"loop","kind":"each","steps":[{"id":"a","kind":"code"}]}]}`)}
+				`"steps":[{"id":"ask","kind":"approval","approvers":["a"],"count":2,"via":{"email":true}}]}`)}
 			s.files["broken.json"] = &fstest.MapFile{Data: []byte(`{"plan":9}`)}
 			s.expectStatus(http.MethodPost, "/api/reload", "", http.StatusOK)
 			answer := s.expectStatus(http.MethodPost, "/api/runs", tc.body, tc.want)
