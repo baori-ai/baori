@@ -148,6 +148,13 @@
           "records": "personal",
           "tableIdOrName": "internal",
           "view": "internal"
+        },
+        "pages": {
+          "cursor": "offset",
+          "next": "offset",
+          "items": "records",
+          "id": "id",
+          "size": "pageSize"
         }
       },
       "get-record": {
@@ -215,6 +222,12 @@
           "name": "internal",
           "offset": "internal",
           "permissionLevel": "internal"
+        },
+        "pages": {
+          "cursor": "offset",
+          "next": "offset",
+          "items": "bases",
+          "id": "id"
         }
       },
       "get-base-schema": {
