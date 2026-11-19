@@ -24,6 +24,8 @@ type Indexer struct {
 	Sealer Sealer
 	// Secrets gives every value the secrets reader read; each is withheld from every file written. Nil withholds none.
 	Secrets func() []string
+	// EraseRun erases a run's record, for an erasure that waited for the run to end (Pending). Nil finishes none.
+	EraseRun func(runID string) error
 }
 
 func (x Indexer) folder() Folder {
@@ -36,6 +38,9 @@ func (x Indexer) Moved(ctx context.Context, runID string) error {
 	run, steps, err := x.Runs.LoadRun(runID)
 	if err != nil {
 		return fmt.Errorf("reading run %s for its index: %w", runID, err)
+	}
+	if finished, err := x.finishPending(ctx, run); finished || err != nil {
+		return err
 	}
 	files, at, err := x.working(runID, steps)
 	if err != nil {
@@ -61,7 +66,7 @@ func (x Indexer) Moved(ctx context.Context, runID string) error {
 		return err
 	}
 	for _, name := range held {
-		if _, kept := files[name]; !kept && name != Notes {
+		if _, kept := files[name]; !kept && name != Notes && name != Pending {
 			if err := folder.Remove(ctx, runID, name); err != nil {
 				return err
 			}
