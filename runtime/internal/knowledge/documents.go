@@ -88,26 +88,6 @@ func newDocuments(driver wire.Driver, set *plan.Step, sources []Reader, embeds b
 	}
 }
 
-// bookmarkOf joins a source's place in the set and its own bookmark into the loop's bookmark.
-func bookmarkOf(at int, within string) string {
-	if at == 0 && within == "" {
-		return ""
-	}
-	return strconv.Itoa(at) + "|" + within
-}
-
-func splitBookmark(bookmark string) (int, string, error) {
-	if bookmark == "" {
-		return 0, "", nil
-	}
-	head, within, _ := strings.Cut(bookmark, "|")
-	at, err := strconv.Atoi(head)
-	if err != nil || at < 0 {
-		return 0, "", fmt.Errorf("the bookmark %q is not a place in the set's sources", bookmark)
-	}
-	return at, within, nil
-}
-
 // Next gives the page of documents after the bookmark.
 func (d *Documents) Next(ctx context.Context, bookmark string) (loop.Page, error) {
 	if page, ok := d.read[bookmark]; ok {
@@ -126,14 +106,6 @@ func (d *Documents) Next(ctx context.Context, bookmark string) (loop.Page, error
 	}
 	d.read[bookmark] = page
 	return page, nil
-}
-
-func readPage(ctx context.Context, source Reader, set *plan.Step, within string) (Listing, string, bool, error) {
-	if paged, ok := source.(PageReader); ok {
-		return paged.ReadPage(ctx, set, within)
-	}
-	listing, err := source.Read(ctx, set)
-	return listing, "", true, err
 }
 
 // page reads one page of one source and makes each document, refusal and deletion an item; a source's last page ends
