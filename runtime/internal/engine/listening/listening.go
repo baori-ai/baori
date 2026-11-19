@@ -3,6 +3,7 @@
 package listening
 
 import (
+	"context"
 	"slices"
 	"strings"
 	"sync"
@@ -108,4 +109,44 @@ func WaitingFor(approval store.Approval) []any {
 		}
 	}
 	return waiting
+}
+
+// Await keeps a paused child listening on b while its siblings work. A nudge handed to it is noted and it listens on;
+// an expiry gives what expired makes of it. Once the siblings ended or ctx did, it notes what was still handed and
+// gives paused, or what expired makes of an expiry among it.
+func Await[T any](
+	ctx context.Context, b *Board, runID, path string, work *Siblings, note func(Handed), expired func(Handed) T, paused T,
+) T {
+	l := b.Listen(runID, path)
+	work.Done()
+	for {
+		select {
+		case h := <-l.Handed:
+			if h.Nudge == "" {
+				b.Unlisten(l)
+				return expired(h)
+			}
+			note(h)
+			continue
+		case <-work.Ended:
+		case <-ctx.Done():
+		}
+		b.Unlisten(l)
+		return drained(l, note, expired, paused)
+	}
+}
+
+// drained notes what was handed to a child as it stopped listening.
+func drained[T any](l *Listener, note func(Handed), expired func(Handed) T, paused T) T {
+	for {
+		select {
+		case h := <-l.Handed:
+			if h.Nudge == "" {
+				return expired(h)
+			}
+			note(h)
+		default:
+			return paused
+		}
+	}
 }

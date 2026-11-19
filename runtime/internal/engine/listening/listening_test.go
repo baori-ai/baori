@@ -1,6 +1,8 @@
 package listening_test
 
 import (
+	"context"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -53,5 +55,66 @@ func TestWaitingForNamesTheSlotsThatHaveNotAnswered(t *testing.T) {
 	approval := store.Approval{Approvers: []string{"lead", "finance"}, Answers: []store.Answer{{Slot: "lead"}}}
 	if got := listening.WaitingFor(approval); !slices.Equal(got, []any{"finance"}) {
 		t.Fatalf("waiting for %v", got)
+	}
+}
+
+const (
+	runR   = "r"
+	pathA  = "a"
+	paused = "paused"
+	gone   = "expired"
+	remind = "remind"
+)
+
+func expiredOf(listening.Handed) string { return gone }
+
+func handOff(b *listening.Board, h listening.Handed) {
+	for !b.HandOff(h) {
+		runtime.Gosched()
+	}
+}
+
+func TestAC44APausedChildNotesNudgesAndStopsOnAnExpiryWhileItsSiblingsWork(t *testing.T) {
+	var b listening.Board
+	noted := 0
+	go func() {
+		handOff(&b, listening.Handed{Approval: store.Approval{RunID: runR, Path: pathA}, Nudge: remind})
+		handOff(&b, listening.Handed{Approval: store.Approval{RunID: runR, Path: pathA}})
+	}()
+	note := func(listening.Handed) { noted++ }
+	got := listening.Await(t.Context(), &b, runR, pathA, listening.NewSiblings(2), note, expiredOf, paused)
+	if got != gone || noted != 1 {
+		t.Fatalf("got %q noted %d", got, noted)
+	}
+}
+
+func TestAC44OnceItsSiblingsEndAChildDrainsWhatWasHandedAndStaysPausedOrStops(t *testing.T) {
+	for range 50 {
+		for want, nudge := range map[string]string{paused: remind, gone: ""} {
+			var b listening.Board
+			work := listening.NewSiblings(2)
+			first := true
+			note := func(listening.Handed) {
+				if first {
+					first = false
+					handOff(&b, listening.Handed{Approval: store.Approval{RunID: runR, Path: pathA}, Nudge: nudge})
+					work.Done()
+				}
+			}
+			go handOff(&b, listening.Handed{Approval: store.Approval{RunID: runR, Path: pathA}, Nudge: remind})
+			if got := listening.Await(t.Context(), &b, runR, pathA, work, note, expiredOf, paused); got != want {
+				t.Fatalf("got %q, want %q", got, want)
+			}
+		}
+	}
+}
+
+func TestAC44AChildWhoseDriveEndsStopsListeningAndStaysPaused(t *testing.T) {
+	var b listening.Board
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	got := listening.Await(ctx, &b, runR, pathA, listening.NewSiblings(2), func(listening.Handed) {}, expiredOf, paused)
+	if got != paused || b.HandOff(listening.Handed{Approval: store.Approval{RunID: runR, Path: pathA}}) {
+		t.Fatalf("got %q, or the child still listens", got)
 	}
 }
