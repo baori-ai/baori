@@ -481,7 +481,15 @@ export type ReduceStep = Common & {
   /**
    * The carried value before the first item.
    */
-  start?: {} | unknown[] | string | number | boolean | null
+  start?:
+    | {
+        [k: string]: unknown
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null
   steps: Steps1
 }
 
