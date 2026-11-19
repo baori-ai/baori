@@ -33,6 +33,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/looptable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/telemetry"
@@ -101,15 +102,7 @@ func openStore(ctx context.Context, s serving, table *connections.Table) (kept, 
 	if err != nil {
 		return kept{}, fmt.Errorf("guard serve: %w", err)
 	}
-	sealer, err := sealInputs(s, opened)
-	if err != nil {
-		_ = opened.Close()
-		return kept{}, err
-	}
-	return kept{
-		Store: opened, records: opened.Memory(embedded.Name), knowledge: opened.Knowledge(embedded.Name),
-		kind: embedded.Name, name: opened.Path(), months: opened, sealer: sealer,
-	}, nil
+	return keptOf(s, opened, embedded.Name, opened.Path())
 }
 
 func readStoreConfig(path string) (storeConfig, bool, error) {
@@ -145,14 +138,28 @@ func openPostgres(ctx context.Context, s serving, table *connections.Table, name
 	if err != nil {
 		return kept{}, fmt.Errorf("guard serve: %w", err)
 	}
+	return keptOf(s, opened, postgres.Name, name)
+}
+
+// durable is a store the guard keeps on disk or on Postgres: its runs, memory, knowledge and month spend.
+type durable interface {
+	store.Store
+	sealable
+	monthSpend
+	Memory(name string) *sqlstore.Memory
+	Knowledge(name string) *sqlstore.Knowledge
+}
+
+// keptOf seals the run inputs a durable store keeps and gives it as the guard keeps it, closing it when it cannot.
+func keptOf(s serving, opened durable, kind, name string) (kept, error) {
 	sealer, err := sealInputs(s, opened)
 	if err != nil {
 		_ = opened.Close()
 		return kept{}, err
 	}
 	return kept{
-		Store: opened, records: opened.Memory(postgres.Name), knowledge: opened.Knowledge(postgres.Name),
-		kind: postgres.Name, name: name, months: opened, sealer: sealer,
+		Store: opened, records: opened.Memory(kind), knowledge: opened.Knowledge(kind),
+		kind: kind, name: name, months: opened, sealer: sealer,
 	}, nil
 }
 
