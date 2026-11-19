@@ -114,13 +114,13 @@ func TestAC22AnEventHeldJustAsItsStepParksIsTakenAtOnce(t *testing.T) {
 		defer b.engine.Close()
 		runID := b.runToRest(planOf(t, waitFor, afterStep), nil)
 		reads.miss.Store(true)
-		payload := map[string]any{textKey: "just in time"}
+		payload := map[string]any{textKey: "on time"}
 		if _, err := b.engine.Deliver(engine.Delivery{Event: eventNam, RunID: runID, Payload: payload}); err != nil {
 			t.Fatalf("the event: %v", err)
 		}
 		b.engine.Wait()
 		output, _ := b.stepResult(runID, "reply").Output.(map[string]any)
-		if b.status(runID) != store.RunCompleted || output[textKey] != "just in time" {
+		if b.status(runID) != store.RunCompleted || output[textKey] != "on time" {
 			t.Fatalf("the parked step waits on for an event held as it parked: %s %v", b.status(runID), output)
 		}
 		held, _ := b.store.TicketAnswers(runID)
