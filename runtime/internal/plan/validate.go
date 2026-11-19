@@ -92,8 +92,8 @@ func checkLoops(p *Plan) error {
 	var found error
 	Walk(p, func(path string, s *Step) {
 		if s.Kind == KindReduce && s.Concurrency != 0 && found == nil {
-			found = fmt.Errorf("%w: step %s goes through its list in order and runs one item at a time, so it takes no lane count",
-				ErrLoop, path)
+			found = fmt.Errorf("%w: step %s goes through its list in order and runs one item at a time, "+
+				"so it takes no lane count", ErrLoop, path)
 		}
 	})
 	return found
