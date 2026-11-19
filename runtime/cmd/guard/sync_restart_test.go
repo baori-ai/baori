@@ -104,6 +104,8 @@ func syncDyingGuard(t *testing.T, g *wakeGuard) string {
 	service := &syncs.Service{
 		Driver: &diesAt{Driver: opened.knowledge, dead: dead}, Folders: os.DirFS("."),
 		Runs: deadRuns{Store: opened.Store, dead: dead}, Book: deadBook{Book: opened.loops, dead: dead},
+		// The guard's fake clock, so the sync checkpoints at the batch cap and never on the machine's wall time.
+		Now:   g.clock.Now,
 		Sets:  func(name string) (*plan.Step, bool) { return set, name == syncSet },
 		Audit: slog.New(slog.DiscardHandler),
 	}
