@@ -15,6 +15,13 @@ import (
 )
 
 // startOf is when the fake runs started.
+
+const (
+	runDone   = "run_done"
+	runFailed = "run_failed"
+	runGoing  = "run_going"
+)
+
 func startOf() time.Time { return time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC) }
 
 // book is a fake run database: each run's status and the time of its last event.
@@ -75,15 +82,15 @@ func withFiles(t *testing.T, ids ...string) *runfolder.Inside {
 func TestAC10AFinishedRunsFolderStaysUntilFourteenDaysAndGoesJustAfter(t *testing.T) {
 	start := startOf()
 	b := &book{runs: map[string]store.Run{}, lastAt: map[string]time.Time{}}
-	b.set("run_done", store.RunCompleted, start)
-	folder := withFiles(t, "run_done")
+	b.set(runDone, store.RunCompleted, start)
+	folder := withFiles(t, runDone)
 	if got := sweepAt(t, b, folder, start.Add(14*day-time.Second)); len(got) != 0 {
 		t.Errorf("14 days less a second removed %v", got)
 	}
-	if got := sweepAt(t, b, folder, start.Add(14*day+time.Second)); !slices.Equal(got, []string{"run_done"}) {
+	if got := sweepAt(t, b, folder, start.Add(14*day+time.Second)); !slices.Equal(got, []string{runDone}) {
 		t.Errorf("14 days and a second removed %v", got)
 	}
-	names, _ := folder.List(context.Background(), "run_done")
+	names, _ := folder.List(context.Background(), runDone)
 	slices.Sort(names)
 	if !slices.Equal(names, []string{"INDEX.md", "NOTES.md", runfolder.Swept, "checked/INDEX.md"}) {
 		t.Errorf("the folder holds %v, want only its indexes and notes", names)
@@ -96,21 +103,21 @@ func TestAC10AFinishedRunsFolderStaysUntilFourteenDaysAndGoesJustAfter(t *testin
 func TestAC31AFailedOrParkedRunKeepsItsFilesUntilResolvedPlusThePeriod(t *testing.T) {
 	start := startOf()
 	b := &book{runs: map[string]store.Run{}, lastAt: map[string]time.Time{}}
-	b.set("run_failed", store.RunFailed, start)
+	b.set(runFailed, store.RunFailed, start)
 	b.set("run_parked", store.RunParked, start)
-	folder := withFiles(t, "run_failed", "run_parked")
+	folder := withFiles(t, runFailed, "run_parked")
 	if got := sweepAt(t, b, folder, start.Add(30*day)); len(got) != 0 {
 		t.Errorf("an unresolved failed or parked run lost its files: %v", got)
 	}
 	resolved := start.Add(30 * day)
-	b.set("run_failed", store.RunStopped, resolved)
+	b.set(runFailed, store.RunStopped, resolved)
 	b.set("run_parked", store.RunCompleted, resolved)
 	if got := sweepAt(t, b, folder, resolved.Add(14*day-time.Second)); len(got) != 0 {
 		t.Errorf("a run resolved under 14 days ago lost its files: %v", got)
 	}
 	got := sweepAt(t, b, folder, resolved.Add(14*day+time.Second))
 	slices.Sort(got)
-	if !slices.Equal(got, []string{"run_failed", "run_parked"}) {
+	if !slices.Equal(got, []string{runFailed, "run_parked"}) {
 		t.Errorf("14 days after they were resolved the sweep removed %v", got)
 	}
 }
@@ -158,12 +165,12 @@ func (f refusing) Remove(ctx context.Context, run, name string) error {
 
 func TestAC10AFolderThatCannotBeListedOrEmptiedIsNamed(t *testing.T) {
 	b := &book{runs: map[string]store.Run{}, lastAt: map[string]time.Time{}}
-	b.set("run_done", store.RunCompleted, startOf())
-	folders := []refusing{{Inside: withFiles(t, "run_done"), list: true}, {Inside: withFiles(t, "run_done"), remove: true}}
+	b.set(runDone, store.RunCompleted, startOf())
+	folders := []refusing{{Inside: withFiles(t, runDone), list: true}, {Inside: withFiles(t, runDone), remove: true}}
 	for _, folder := range folders {
 		now := func() time.Time { return startOf().Add(15 * day) }
 		_, err := Sweep{Folder: folder, Runs: b, Now: now}.Run(context.Background())
-		if err == nil || !strings.Contains(err.Error(), "run_done") {
+		if err == nil || !strings.Contains(err.Error(), runDone) {
 			t.Errorf("got %v, want the run named", err)
 		}
 	}
@@ -172,11 +179,11 @@ func TestAC10AFolderThatCannotBeListedOrEmptiedIsNamed(t *testing.T) {
 func TestAC30TheSweepFinishesAWaitingErasureBeforeRetentionAndNeverRemovesOneStillWaiting(t *testing.T) {
 	ctx := context.Background()
 	b := &book{runs: map[string]store.Run{}, lastAt: map[string]time.Time{}}
-	b.set("run_done", store.RunCompleted, startOf())
-	b.set("run_failed", store.RunFailed, startOf())
-	b.set("run_going", store.RunRunning, startOf())
-	folder := withFiles(t, "run_done", "run_failed", "run_going")
-	for _, id := range []string{"run_done", "run_failed", "run_going"} {
+	b.set(runDone, store.RunCompleted, startOf())
+	b.set(runFailed, store.RunFailed, startOf())
+	b.set(runGoing, store.RunRunning, startOf())
+	folder := withFiles(t, runDone, runFailed, runGoing)
+	for _, id := range []string{runDone, runFailed, runGoing} {
 		_ = folder.Put(ctx, id, runfolder.Pending, []byte(`{"who":"owner"}`))
 	}
 	var asked []string
@@ -191,19 +198,25 @@ func TestAC30TheSweepFinishesAWaitingErasureBeforeRetentionAndNeverRemovesOneSti
 			return true, folder.Remove(ctx, id, runfolder.Pending)
 		},
 	}
-	if _, err := sweep.Run(ctx); err == nil || !strings.Contains(err.Error(), "run_done") {
+	if _, err := sweep.Run(ctx); err == nil || !strings.Contains(err.Error(), runDone) {
 		t.Fatalf("an erasure that could not be finished was not named: %v", err)
 	}
-	if _, err := folder.Get(ctx, "run_done", runfolder.Pending); err != nil {
+	if _, err := folder.Get(ctx, runDone, runfolder.Pending); err != nil {
 		t.Fatalf("retention removed an erasure still waiting: %v", err)
 	}
 	broken, asked = false, nil
 	finished, err := sweep.FinishPending(ctx)
 	slices.Sort(finished)
 	slices.Sort(asked)
-	if err != nil || !slices.Equal(finished, []string{"run_done", "run_failed"}) || slices.Contains(asked, "run_going") {
+	if err != nil || !slices.Equal(finished, []string{runDone, runFailed}) || slices.Contains(asked, runGoing) {
 		t.Fatalf("the sweep finished %v and asked %v: %v", finished, asked, err)
 	}
+	finishesNothingItCannot(t, sweep, b)
+}
+
+func finishesNothingItCannot(t *testing.T, sweep Sweep, b *book) {
+	t.Helper()
+	ctx := context.Background()
 	b.failRun = store.RunFailed
 	if _, err := sweep.FinishPending(ctx); err == nil {
 		t.Fatal("a store that cannot be read gave no error")

@@ -19,11 +19,25 @@ Open: nothing
 - [order list](gather/output.json): step gather, done, 1.5 MiB. 2 orders.
 `
 
+const (
+	done    = "done"
+	checked = "checked"
+)
+
 func TestAC11TheIndexIsBuiltFromTheRunDatabaseSortedByStep(t *testing.T) {
 	items := []Item{
-		{What: "order list", Step: "gather", Status: "done", Size: 1 << 20 * 3 / 2, Summary: "2 orders.", Path: "gather/output.json"},
-		{What: "order o-2", Step: "checked", Status: "done", Size: 12, Summary: "Late,\nthe carrier  lost it.", Path: "checked/o-2.json"},
-		{What: "order o-1", Step: "checked", Status: "done", Size: 2048, Summary: "Shipped on Monday.", Path: "checked/o-1.json"},
+		{
+			What: "order list", Step: "gather", Status: done, Size: 1 << 20 * 3 / 2, Summary: "2 orders.",
+			Path: "gather/output.json",
+		},
+		{
+			What: "order o-2", Step: checked, Status: done, Size: 12, Summary: "Late,\nthe carrier  lost it.",
+			Path: "checked/o-2.json",
+		},
+		{
+			What: "order o-1", Step: checked, Status: done, Size: 2048, Summary: "Shipped on Monday.",
+			Path: "checked/o-1.json",
+		},
 	}
 	files := Build(Header{Goal: "Check every order shipped this week", Stands: "running, 2 of 3 steps done"}, items)
 	if len(files) != 1 || string(files[Name]) != golden {
@@ -32,12 +46,16 @@ func TestAC11TheIndexIsBuiltFromTheRunDatabaseSortedByStep(t *testing.T) {
 }
 
 func TestAC12ABigStepGetsItsOwnIndexAndTheTopIndexStaysWithinTheCap(t *testing.T) {
-	items := []Item{{What: "summary", Step: "report", Status: "done", Summary: strings.Repeat("long ", 60), Path: "report/out.md"}}
+	long := strings.Repeat("long ", 60)
+	report := Item{What: "summary", Step: "report", Status: done, Summary: long, Path: "report/out.md"}
+	items := []Item{report}
 	for i := range 450 {
-		items = append(items, Item{What: fmt.Sprintf("item %d", i), Step: "checked", Status: "done", Path: fmt.Sprintf("checked/%04d.json", i)})
+		item := Item{What: fmt.Sprintf("item %d", i), Step: checked, Status: done, Path: fmt.Sprintf("checked/%04d.json", i)}
+		items = append(items, item)
 	}
 	for i := range 150 {
-		items = append(items, Item{What: fmt.Sprintf("line %d", i), Step: "lines", Status: "done", Path: fmt.Sprintf("lines/%04d.json", i)})
+		item := Item{What: fmt.Sprintf("line %d", i), Step: "lines", Status: done, Path: fmt.Sprintf("lines/%04d.json", i)}
+		items = append(items, item)
 	}
 	files := Build(Header{Goal: "Big", Stands: "running", Open: []string{"approval refund", "ticket o-9"}}, items)
 	top := strings.Split(strings.TrimSuffix(string(files[Name]), "\n"), "\n")
@@ -51,7 +69,8 @@ func TestAC12ABigStepGetsItsOwnIndexAndTheTopIndexStaysWithinTheCap(t *testing.T
 	if !strings.Contains(string(files[Name]), "- checked: 450 items, listed in [checked/INDEX.md](checked/INDEX.md)") {
 		t.Errorf("the top index does not point at the step index:\n%.600s", files[Name])
 	}
-	if !strings.Contains(string(files[Name]), "- [line 0](lines/0000.json)") || !strings.Contains(string(files[Name]), "...") {
+	text := string(files[Name])
+	if !strings.Contains(text, "- [line 0](lines/0000.json)") || !strings.Contains(text, "...") {
 		t.Errorf("a step within the cap is not listed in the top index")
 	}
 }
@@ -59,11 +78,13 @@ func TestAC12ABigStepGetsItsOwnIndexAndTheTopIndexStaysWithinTheCap(t *testing.T
 func TestAC12ATopIndexOfManyStepsIsCutAtTheCapWithALineSayingSo(t *testing.T) {
 	var items []Item
 	for i := range 300 {
-		items = append(items, Item{What: "x", Step: fmt.Sprintf("s%03d", i), Status: "done", Size: 1 << 21, Path: fmt.Sprintf("s%03d/x.json", i)})
+		step := fmt.Sprintf("s%03d", i)
+		items = append(items, Item{What: "x", Step: step, Status: done, Size: 1 << 21, Path: step + "/x.json"})
 	}
 	files := Build(Header{Goal: "Many"}, items)
 	top := strings.Split(strings.TrimSuffix(string(files[Name]), "\n"), "\n")
-	if len(top) != Cap || !strings.HasSuffix(top[Cap-1], "more lines are left out; each step's folder holds its own files") {
+	const left = "more lines are left out; each step's folder holds its own files"
+	if len(top) != Cap || !strings.HasSuffix(top[Cap-1], left) {
 		t.Errorf("the top index ends %q after %d lines", top[len(top)-1], len(top))
 	}
 }
