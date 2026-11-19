@@ -1,0 +1,75 @@
+package knowledge
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"strings"
+
+	"github.com/baori-ai/baori/runtime/internal/plan"
+)
+
+// PageReader is a source read page by page from a bookmark (section 7, B11): each page gives its listing, the bookmark
+// after it and whether it was the last, so a sync stopped part way reads on from its bookmark. An empty bookmark is the
+// start. A Reader that is no PageReader is read whole, as one page.
+type PageReader interface {
+	Reader
+	ReadPage(ctx context.Context, set *plan.Step, bookmark string) (Listing, string, bool, error)
+}
+
+// MarkerKeeper keeps a source's resume marker once the whole sync is applied, so a sync stopped before then reads the
+// same changes again and nothing is missed.
+type MarkerKeeper interface {
+	KeepMarker(ctx context.Context, set *plan.Step, marker string) error
+}
+
+// FolderPage is how many files of a folder make one page.
+const FolderPage = 100
+
+// errPageFull ends a folder walk once a page holds FolderPage files.
+var errPageFull = errors.New("the page is full")
+
+// ReadPage lists up to FolderPage files after the bookmark, the path of the last file a page took, in the order the
+// folder is walked. A refused folder is one page.
+func (f Folder) ReadPage(_ context.Context, set *plan.Step, bookmark string) (Listing, string, bool, error) {
+	var listing Listing
+	if refused := f.refusal(set); refused != nil {
+		listing.Refused = append(listing.Refused, *refused)
+		return listing, "", true, nil
+	}
+	after, taken := bookmark, 0
+	err := fs.WalkDir(f.FS, f.Source.Location, func(name string, entry fs.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return fmt.Errorf("the knowledge folder %s cannot be read: %w", f.Source.Location, err)
+		case entry.IsDir():
+			if bookmark != "" && walkOrder(name, bookmark) < 0 && !strings.HasPrefix(bookmark, name+"/") {
+				return fs.SkipDir
+			}
+			return nil
+		case bookmark != "" && walkOrder(name, bookmark) <= 0:
+			return nil
+		case taken == FolderPage:
+			return errPageFull
+		}
+		f.take(set, name, entry, &listing)
+		taken, after = taken+1, name
+		return nil
+	})
+	if errors.Is(err, errPageFull) {
+		return listing, after, false, nil
+	}
+	return listing, after, true, err
+}
+
+// walkOrder compares two paths in the order a folder is walked: name by name, a folder before what it holds.
+func walkOrder(a, b string) int {
+	left, right := strings.Split(a, "/"), strings.Split(b, "/")
+	for i := range min(len(left), len(right)) {
+		if c := strings.Compare(left[i], right[i]); c != 0 {
+			return c
+		}
+	}
+	return len(left) - len(right)
+}

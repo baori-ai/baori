@@ -71,48 +71,42 @@ func (c Connection) grant(tool string) string {
 	return c.Source.Connection + "/" + tool
 }
 
-// Read lists what changed since the kept marker: documents read, documents not read with their reason, and
-// deletions. A source that lists everything each time gives a whole listing, so a document no longer listed is deleted.
+// Read lists what changed since the kept marker, every page of it: documents read, documents not read with their
+// reason, and deletions. A source that lists everything each time gives a whole listing, so a document no longer
+// listed is deleted.
 func (c Connection) Read(ctx context.Context, set *plan.Step) (Listing, error) {
-	listing := Listing{Incremental: !c.Ability.Changes.Full}
-	if refused := classRefusal(set, c.Source, c.Name()); refused != nil {
-		listing.Refused = append(listing.Refused, *refused)
-		return listing, nil
-	}
-	scope := wire.Scope{Tenant: Tenant, Set: set.Set, Source: c.Name()}
-	marker := ""
-	if !c.Ability.Changes.Full {
-		kept, err := c.Markers.Marker(ctx, scope)
-		if err != nil {
-			return listing, fmt.Errorf("the knowledge store could not give the resume marker of %s: %w", c.Name(), err)
+	var whole Listing
+	bookmark := ""
+	for page := range pages.MaxPages {
+		listing, after, last, err := c.ReadPage(ctx, set, bookmark)
+		if page == 0 {
+			whole.Incremental = listing.Incremental
 		}
-		marker = kept
+		whole.Docs = append(whole.Docs, listing.Docs...)
+		whole.NotRead = append(whole.NotRead, listing.NotRead...)
+		whole.Refused = append(whole.Refused, listing.Refused...)
+		whole.Deleted = append(whole.Deleted, listing.Deleted...)
+		if err != nil || last {
+			if err == nil && !c.Ability.Changes.Full && after != "" {
+				whole.Marker = &MarkerToKeep{
+					Markers: c.Markers, Scope: wire.Scope{Tenant: Tenant, Set: set.Set, Source: c.Name()}, Marker: after,
+				}
+			}
+			return whole, err
+		}
+		bookmark = after
 	}
-	listing, marker, err := c.pages(ctx, set, marker, listing)
-	if errors.Is(err, connector.ErrGone) && marker != "" {
-		listing, marker, err = c.pages(ctx, set, "", Listing{})
-	}
-	if err != nil {
-		return listing, err
-	}
-	if !c.Ability.Changes.Full {
-		listing.Marker = &MarkerToKeep{Markers: c.Markers, Scope: scope, Marker: marker}
-	}
-	return listing, nil
+	return whole, nil
 }
 
-// pages reads every page from a marker through the shared bookmarked reader. A marker the far side no longer knows
-// gives ErrGone with the marker it was given, so the source reads again from the start as a whole listing, in which a
-// document not listed is deleted.
-func (c Connection) pages(
-	ctx context.Context, set *plan.Step, marker string, listing Listing,
-) (Listing, string, error) {
+// reader is the source's changes tool read through the shared bookmarked reader of connector/pages.
+func (c Connection) reader() pages.Reader {
 	changes := c.Ability.Changes
 	input := map[string]any{}
 	if changes.Location != "" {
 		input[changes.Location] = c.Source.Location
 	}
-	reader := pages.Reader{
+	return pages.Reader{
 		Fields: pages.Fields{Cursor: changes.Marker, Next: changes.Next, Items: changes.Items, Done: changes.Done},
 		Input:  input,
 		Call: func(ctx context.Context, input map[string]any) (map[string]any, error) {
@@ -124,15 +118,52 @@ func (c Connection) pages(
 			return fields, nil
 		},
 	}
-	after, err := reader.All(ctx, marker, func(items []any) error {
-		for _, item := range items {
-			if err := c.take(ctx, set, item, &listing); err != nil {
-				return err
-			}
+}
+
+// ReadPage reads one page of what changed: from the kept resume marker at the start, else from the bookmark the page
+// before gave. A kept marker the far side no longer knows reads again from the start as a whole listing. The marker is
+// not kept here: the sync keeps it through KeepMarker once it is applied.
+func (c Connection) ReadPage(ctx context.Context, set *plan.Step, bookmark string) (Listing, string, bool, error) {
+	listing := Listing{Incremental: !c.Ability.Changes.Full}
+	if refused := classRefusal(set, c.Source, c.Name()); refused != nil {
+		listing.Refused = append(listing.Refused, *refused)
+		return listing, "", true, nil
+	}
+	from := bookmark
+	if from == "" && !c.Ability.Changes.Full {
+		kept, err := c.Markers.Marker(ctx, wire.Scope{Tenant: Tenant, Set: set.Set, Source: c.Name()})
+		if err != nil {
+			return listing, "", true, fmt.Errorf("the knowledge store could not give the resume marker of %s: %w",
+				c.Name(), err)
 		}
+		from = kept
+	}
+	page, err := c.reader().Next(ctx, from)
+	if errors.Is(err, connector.ErrGone) && bookmark == "" && from != "" {
+		listing.Incremental = false
+		page, err = c.reader().Next(ctx, "")
+	}
+	if err != nil {
+		return listing, bookmark, true, err
+	}
+	for _, item := range page.Items {
+		if err := c.take(ctx, set, item, &listing); err != nil {
+			return listing, bookmark, true, err
+		}
+	}
+	return listing, page.Bookmark, page.Last, nil
+}
+
+// KeepMarker keeps the marker after the source's last page for the next sync; a source that lists everything each
+// time keeps none.
+func (c Connection) KeepMarker(ctx context.Context, set *plan.Step, marker string) error {
+	if c.Ability.Changes.Full {
 		return nil
-	})
-	return listing, after, err
+	}
+	keep := &MarkerToKeep{
+		Markers: c.Markers, Scope: wire.Scope{Tenant: Tenant, Set: set.Set, Source: c.Name()}, Marker: marker,
+	}
+	return keep.Keep(ctx)
 }
 
 func firstOf(values ...string) string {
