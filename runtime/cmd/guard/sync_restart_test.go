@@ -86,7 +86,8 @@ func (d deadBook) Save(ctx context.Context, cp checkpoints.Checkpoint, items []c
 }
 
 // syncDyingGuard starts the guard and syncs the large folder on its own store and checkpoint book until the guard
-// dies part way, then closes the guard under the sync, and gives the sync's run id.
+// dies part way, then closes the guard under the sync, and gives the sync's run id. The sync reads the guard's fake
+// clock, so it checkpoints at the batch cap and never on the machine's wall time.
 func syncDyingGuard(t *testing.T, g *wakeGuard) string {
 	t.Helper()
 	s := g.serving()
@@ -104,7 +105,6 @@ func syncDyingGuard(t *testing.T, g *wakeGuard) string {
 	service := &syncs.Service{
 		Driver: &diesAt{Driver: opened.knowledge, dead: dead}, Folders: os.DirFS("."),
 		Runs: deadRuns{Store: opened.Store, dead: dead}, Book: deadBook{Book: opened.loops, dead: dead},
-		// The guard's fake clock, so the sync checkpoints at the batch cap and never on the machine's wall time.
 		Now:   g.clock.Now,
 		Sets:  func(name string) (*plan.Step, bool) { return set, name == syncSet },
 		Audit: slog.New(slog.DiscardHandler),
