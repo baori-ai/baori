@@ -16,9 +16,9 @@ services:
       POSTGRES_PASSWORD: baori
       POSTGRES_DB: baori
     ports:
-      - "5432:5432"
+      - '5432:5432'
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U baori"]
+      test: ['CMD-SHELL', 'pg_isready -U baori']
       interval: 2s
       timeout: 3s
       retries: 20
@@ -32,23 +32,23 @@ services:
     environment:
       ENGINE: PostgreSQLJDBC
       POSTGRES_HOST: postgres
-      POSTGRES_PORT: "5432"
+      POSTGRES_PORT: '5432'
       POSTGRES_USER: baori
       POSTGRES_PASSWORD: baori
-      RESOURCE_ARN: "arn:aws:rds:us-east-1:000000000000:cluster:baori"
-      SECRET_ARN: "arn:aws:secretsmanager:us-east-1:000000000000:secret:baori"
+      RESOURCE_ARN: 'arn:aws:rds:us-east-1:000000000000:cluster:baori'
+      SECRET_ARN: 'arn:aws:secretsmanager:us-east-1:000000000000:secret:baori'
     ports:
-      - "8080:80"
+      - '8080:80'
 
   # Brought up only to verify its RDS Data API coverage; its docs describe MySQL/MariaDB, so the tests use
   # local-data-api for Postgres. Kept here so the verification is reproducible.
   floci:
     image: floci/floci:latest
-    profiles: ["verify"]
+    profiles: ['verify']
     environment:
       FLOCI_SERVICES_RDS_ENDPOINT_HOST: 127.0.0.1
     ports:
-      - "4566:4566"
-      - "7001-7099:7001-7099"
+      - '4566:4566'
+      - '7001-7099:7001-7099'
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
