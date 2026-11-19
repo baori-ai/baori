@@ -503,6 +503,9 @@
               },
               {
                 "required": ["deadline"]
+              },
+              {
+                "required": ["checkBack"]
               }
             ]
           },
@@ -645,6 +648,10 @@
         "deadline": {
           "$ref": "#/$defs/duration",
           "description": "How long the ticket of a slow tool stays open: 1h unless the flow line says withinHours or withinMinutes. Allowed only with slow."
+        },
+        "checkBack": {
+          "$ref": "#/$defs/duration",
+          "description": "How often the guard asks a slow tool's check whether its outside job finished, at least 1m, until the ticket's deadline. Allowed only with slow."
         },
         "approval": {
           "$ref": "#/$defs/stepId",

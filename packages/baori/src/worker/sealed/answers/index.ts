@@ -1,6 +1,7 @@
 import type { CallMessage, CallRoute, Fields, ReplyMessage } from '../../messages.js'
 import { NoAnswer, Stated } from '../failures.js'
 import type { PathIndex } from '../path-index.js'
+import { answerCheck } from './check.js'
 import { answerCondition } from './condition.js'
 import { answerExecute } from './execute.js'
 import { answerFake } from './fake.js'
@@ -17,6 +18,7 @@ const answerers: Readonly<Record<CallRoute, Answerer>> = {
   '/fake': answerFake,
   '/output': answerOutput,
   '/reconcile': answerReconcile,
+  '/check': answerCheck,
 }
 
 function failureReply(id: number, error: unknown): ReplyMessage {

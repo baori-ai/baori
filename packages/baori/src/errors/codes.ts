@@ -46,6 +46,8 @@ export const declarationCodes = [
   'sub-agent-wider',
   'sub-agent-fallback',
   'within-not-slow',
+  'check-back-not-slow',
+  'check-back-too-short',
   'missing-manifest',
   'invalid-manifest',
   'no-app-folder',
