@@ -7,12 +7,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
+	"github.com/baori-ai/baori/runtime/internal/engine/options"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -94,11 +94,8 @@ type try struct {
 	operation string
 }
 
-// Connector makes the call of a tool on an mcp connection for the guard. An error that is a *connector.Failure is a
-// stated failure; any other error leaves it unknown whether the server acted.
-type Connector interface {
-	Call(ctx context.Context, tool connections.Tool, input any) (any, error)
-}
+// Connector calls connector tools in live mode.
+type Connector = options.Connector
 
 // guardStated is a failure the guard itself saw: the call did not leave, or the server answered that it did not act.
 // It is not the worker's word, so live mode takes it as stated and a write that got it is known to have sent nothing.
