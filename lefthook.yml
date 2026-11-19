@@ -35,3 +35,10 @@ pre-push:
       run: npm run test:go
     - name: listing-check
       run: npm run listing:check
+    - name: knip
+      run: npm run knip
+    - name: duplicates
+      run: npm run duplicates
+    - name: golangci-lint-new-code
+      root: runtime/
+      run: golangci-lint run --new-from-rev=main ./...
