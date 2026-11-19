@@ -75,6 +75,8 @@ type Step struct {
 	Reconcile   bool         `json:"reconcile,omitempty"`
 	Slow        bool         `json:"slow,omitempty"`
 	Deadline    Duration     `json:"deadline,omitzero"`
+	// CheckBack is how often a slow tool's check asks the outside job whether it finished, while its ticket is open.
+	CheckBack Duration `json:"checkBack,omitzero"`
 
 	Step   string          `json:"step,omitempty"`
 	Model  string          `json:"model,omitempty"`

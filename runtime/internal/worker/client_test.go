@@ -51,6 +51,9 @@ func TestEachEndpointRoundTrips(t *testing.T) {
 		Reconcile: func(wire.ReconcileRequest) (wire.ReconcileResponse, error) {
 			return wire.ReconcileResponse{Outcome: "done"}, nil
 		},
+		Check: func(wire.CheckRequest) (wire.CheckResponse, error) {
+			return wire.CheckResponse{Ready: true, Output: "c"}, nil
+		},
 	})
 	checkMapAndExecute(ctx, t, client)
 	checkRest(ctx, t, client, cost)
@@ -89,6 +92,15 @@ func checkRest(ctx context.Context, t *testing.T, client *worker.Client, cost *e
 	rec, err := client.Reconcile(ctx, wire.ReconcileRequest{Path: stepPath})
 	if err != nil || rec.Outcome != "done" {
 		t.Errorf("reconcile: got %+v, %v", rec, err)
+	}
+	checkCheck(ctx, t, client)
+}
+
+func checkCheck(ctx context.Context, t *testing.T, client *worker.Client) {
+	t.Helper()
+	checked, err := client.Check(ctx, wire.CheckRequest{Path: stepPath})
+	if err != nil || !checked.Ready || checked.Output != "c" {
+		t.Errorf("check: got %+v, %v", checked, err)
 	}
 }
 

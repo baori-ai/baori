@@ -64,4 +64,14 @@ export const grantCases: readonly Case[] = [
     'a within on a quick tool line',
     (): Promise<unknown> => compile('flows/slow.ts', 'QuickWithin'),
   ],
+  [
+    'check-back-not-slow',
+    'a check-back on a quick tool',
+    (): Promise<unknown> => compile('flows/slow.ts', 'QuickChecked'),
+  ],
+  [
+    'check-back-too-short',
+    'a check-back under one minute',
+    (): Promise<unknown> => compile('flows/slow.ts', 'CheckedTooOften'),
+  ],
 ]

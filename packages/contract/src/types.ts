@@ -105,6 +105,10 @@ export type ToolStep = Common & {
    */
   deadline?: string
   /**
+   * A duration such as 5s, 10m, 2d, 1w.
+   */
+  checkBack?: string
+  /**
    * The step's key: how its output is reached in later steps, c.<key>.
    */
   approval?: string
