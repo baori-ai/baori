@@ -135,7 +135,8 @@ func serveFlags(flags *flag.FlagSet, options *serveOptions) {
 	flags.StringVar(&options.console, "console", "", "the console address a card's run page link opens")
 	flags.StringVar(&options.store, "store", embedded.DefaultPath, "the store file, or memory to keep nothing")
 	flags.StringVar(&options.storeConfig, "store-config", ".baori/store.json", "the compiled store choice")
-	flags.StringVar(&options.runFolders, "run-folders", "", "the directory of the run folders, runs/ beside the store file when empty")
+	flags.StringVar(&options.runFolders, "run-folders", "",
+		"the directory of the run folders, runs/ beside the store file when empty")
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	flags.DurationVar(&options.waitCap, "wait-cap", entrywait.DefaultCap, "the longest a caller asking to wait waits")
 	flags.StringVar(&options.wakes, "wakes", wakesInside, "inside keeps time in the guard, eventbridge arms wakes outside")

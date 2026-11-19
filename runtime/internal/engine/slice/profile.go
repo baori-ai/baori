@@ -13,16 +13,18 @@ type Profile struct {
 	ParkThreshold   time.Duration
 }
 
-var profiles = map[string]Profile{
-	ProfileTestFast: {
-		Ceiling: 60 * time.Second, Slice: 45 * time.Second,
-		CheckpointEvery: 5 * time.Second, ParkThreshold: 2 * time.Second,
-	},
+func profiles() map[string]Profile {
+	return map[string]Profile{
+		ProfileTestFast: {
+			Ceiling: 60 * time.Second, Slice: 45 * time.Second,
+			CheckpointEvery: 5 * time.Second, ParkThreshold: 2 * time.Second,
+		},
+	}
 }
 
 // ProfileNamed gives the profile a plan names; false for a name that is no profile, which the build already refuses.
 func ProfileNamed(name string) (Profile, bool) {
-	p, ok := profiles[name]
+	p, ok := profiles()[name]
 	return p, ok
 }
 
