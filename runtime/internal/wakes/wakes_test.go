@@ -114,6 +114,10 @@ func TestAC92AWakePayloadIsReadOnlyWhenItIsAWellFormedWake(t *testing.T) {
 		{"an empty name", `{"kind":"route","name":"","at":"2026-11-18T09:00:00Z"}`, false},
 		{"a name too long", `{"kind":"route","name":"` + strings.Repeat("r", 65) + `","at":"2026-11-18T09:00:00Z"}`, false},
 		{"a name with a slash", `{"kind":"route","name":"route/abc","at":"2026-11-18T09:00:00Z"}`, false},
+		{"a check-back wake", `{"kind":"sweep","name":"checkback-r","at":"2026-11-18T09:00:00Z",` +
+			`"step":{"run":"r","path":"verify","attempt":1}}`, true},
+		{"a step with no attempt", `{"kind":"sweep","name":"checkback-r","at":"2026-11-18T09:00:00Z",` +
+			`"step":{"run":"r","path":"verify"}}`, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

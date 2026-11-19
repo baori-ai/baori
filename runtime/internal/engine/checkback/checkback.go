@@ -27,7 +27,16 @@ const Least = time.Minute
 const (
 	keyCheckAt  = "checkAt"
 	keyDeadline = "deadline"
+	keyEvery    = "checkEvery"
+	keyAgent    = "agent"
+	keyWorker   = "worker"
 )
+
+// Owner is the run a reminder asks for: its agent and the generation of the worker it started on.
+type Owner struct {
+	Agent  string
+	Worker int
+}
 
 // Checker is the worker's check call; a worker without one runs no check-back.
 type Checker interface {
@@ -43,9 +52,10 @@ func Next(now time.Time, every time.Duration, deadline time.Time) (time.Time, bo
 	return next, next.Before(deadline)
 }
 
-// Mark writes the time of the first reminder into a slow step's parked marker, when the step declares a check-back
-// and a reminder falls before its deadline. Any other result stays as it was.
-func Mark(res store.StepResult, every time.Duration, now time.Time) store.StepResult {
+// Mark writes the time of the first reminder into a slow step's parked marker, with the agent and the interval a
+// reminder read by its key alone needs, when the step declares a check-back and a reminder falls before its deadline.
+// Any other result stays as it was.
+func Mark(res store.StepResult, owner Owner, every time.Duration, now time.Time) store.StepResult {
 	deadline, waits := deadlineOf(res)
 	next, fits := Next(now, every, deadline)
 	if !waits || !fits {
@@ -53,6 +63,7 @@ func Mark(res store.StepResult, every time.Duration, now time.Time) store.StepRe
 	}
 	marker := maps.Clone(res.Output.(map[string]any))
 	marker[keyCheckAt] = next.Format(time.RFC3339)
+	marker[keyEvery], marker[keyAgent], marker[keyWorker] = every.String(), owner.Agent, owner.Worker
 	marked := res
 	marked.Output = marker
 	return marked
@@ -164,7 +175,31 @@ func Rearm(res store.StepResult, every time.Duration, now time.Time) store.StepR
 	delete(marker, keyCheckAt)
 	cleared := res
 	cleared.Output = marker
-	return Mark(cleared, every, now)
+	return Mark(cleared, ownerOf(res), every, now)
+}
+
+func ownerOf(res store.StepResult) Owner {
+	marker, _ := res.Output.(map[string]any)
+	agent, _ := marker[keyAgent].(string)
+	return Owner{Agent: agent, Worker: generationOf(marker[keyWorker])}
+}
+
+// generationOf reads a worker generation kept in a marker, an int as written and a float64 once read back.
+func generationOf(value any) int {
+	switch number := value.(type) {
+	case int:
+		return number
+	case float64:
+		return int(number)
+	}
+	return 0
+}
+
+func everyOf(res store.StepResult) time.Duration {
+	marker, _ := res.Output.(map[string]any)
+	text, _ := marker[keyEvery].(string)
+	every, _ := time.ParseDuration(text)
+	return every
 }
 
 func runOf(res store.StepResult) string {

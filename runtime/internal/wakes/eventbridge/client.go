@@ -99,7 +99,7 @@ func (c *Client) Cancel(ctx context.Context, wake wakes.Wake) error {
 }
 
 func (c *Client) arm(ctx context.Context, wake wakes.Wake, expression, zone, after string) error {
-	input, _ := json.Marshal(wakes.Payload{Kind: wake.Kind, Name: wake.Name, At: ScheduledTime})
+	input, _ := json.Marshal(wakes.Payload{Kind: wake.Kind, Name: wake.Name, At: ScheduledTime, Step: wake.Step})
 	body, _ := json.Marshal(schedule{
 		GroupName: c.settings.Group, ScheduleExpression: expression, ScheduleExpressionTimezone: zone,
 		FlexibleTimeWindow: window{Mode: windowOff}, ActionAfterCompletion: after, State: stateEnabled,

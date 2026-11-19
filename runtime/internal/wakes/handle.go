@@ -39,6 +39,11 @@ type Sweeper interface {
 	ExpireDue() error
 }
 
+// Reminder runs the check-back reminder of one step attempt from a keyed read of that step alone.
+type Reminder interface {
+	Remind(key StepKey) error
+}
+
 // Claims is the store's once-only claim of a key.
 type Claims interface {
 	ClaimRepeat(claim store.Repeat, now time.Time) (store.Repeat, bool, error)
@@ -78,10 +83,7 @@ func (h Handler) Handle(ctx context.Context, wake Wake) (string, error) {
 
 func (h Handler) handle(ctx context.Context, wake Wake) (string, string, error) {
 	if wake.Kind == KindSweep {
-		if err := h.Sweep.ExpireDue(); err != nil {
-			return "", OutcomeFailed, fmt.Errorf("the sweep failed: %w", err)
-		}
-		return "", OutcomeSwept, nil
+		return h.sweep(wake)
 	}
 	if wake.Kind != KindRoute || !strings.HasPrefix(wake.Name, RoutePrefix) {
 		return "", OutcomeRefused, fmt.Errorf("%w: a %s wake named %s is not a route wake", errWake, wake.Kind, wake.Name)
@@ -98,6 +100,20 @@ func (h Handler) handle(ctx context.Context, wake Wake) (string, string, error) 
 	}
 	outcome, err := h.fire(route, wake.At)
 	return route.Kind + " " + route.Address, outcome, err
+}
+
+// sweep settles the store, or runs the one reminder a check-back wake names by its step key alone.
+func (h Handler) sweep(wake Wake) (string, string, error) {
+	if reminder, ok := h.Sweep.(Reminder); ok && wake.Step != nil {
+		if err := reminder.Remind(*wake.Step); err != nil {
+			return "", OutcomeFailed, fmt.Errorf("the reminder failed: %w", err)
+		}
+		return "", OutcomeSwept, nil
+	}
+	if err := h.Sweep.ExpireDue(); err != nil {
+		return "", OutcomeFailed, fmt.Errorf("the sweep failed: %w", err)
+	}
+	return "", OutcomeSwept, nil
 }
 
 // find gives the route a wake names. The wake fails, and nothing is cancelled, when the entries cannot be read or

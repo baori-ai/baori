@@ -21,6 +21,16 @@ void test(
   goProof(`${engine}TestAC31ATicketAndACheckBackThatBothAnswerResumeTheStepOnce`),
 )
 void test(
+  'AC-32: a reminder wake makes one keyed read of its step and never loads the whole run',
+  goProof(
+    `${engine}TestAC32AReminderWakeMakesOneKeyedReadOfItsStepAndNeverLoadsTheRun`,
+    `${check}TestAC32AKeyedReminderArmsOneNextOrAnswersAndToldWhenItsStoreFails`,
+    'internal/wakes/TestAC32ACheckBackWakeRunsItsReminderByKeyAndSweepsNothing',
+    'internal/store/memory/TestStoreConformanceOnTheMemoryStore/43_B9_AC-32_one_step_is_read_by_its_run_and_path_alone',
+    'internal/store/embedded/TestAC1StoreConformanceOnTheEmbeddedStore/43_B9_AC-32_one_step_is_read_by_its_run_and_path_alone',
+  ),
+)
+void test(
   'AC-33: a reminder that finds the job not done leaves the run waiting with its next reminder',
   goProof(`${engine}TestAC28AC33AReminderThatFindsNothingArmsExactlyOneNextAndTheRunShowsWaiting`),
 )

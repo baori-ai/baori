@@ -328,7 +328,7 @@ func (r *runner) waitLength(d time.Duration) time.Duration {
 func (r *runner) runSlowTool(ctx context.Context, a at) store.StepResult {
 	now := r.e.options.Clock.Now()
 	ticketed, call := slowtool.WithTicket(ctx, r.e.options.Tickets, r.run.ID, a.path, now, a.step.Deadline.Value)
-	return checkback.Mark(call.Park(r.runTool(ticketed, a)), a.step.CheckBack.Value, now)
+	return checkback.Mark(call.Park(r.runTool(ticketed, a)), r.owner(), a.step.CheckBack.Value, now)
 }
 
 func (e *Engine) answering() slowtool.Answering {
