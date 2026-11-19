@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
@@ -338,6 +339,13 @@ func (e *Engine) answering() slowtool.Answering {
 		Keeps: e.control.Keeps,
 		Deliver: func(runID, event string, payload any) error {
 			_, err := e.Deliver(Delivery{Event: event, RunID: runID, Payload: payload})
+			return err
+		},
+		Early: func(held store.TicketAnswer) error {
+			event, _ := earlyevent.Event(held.Path)
+			source, payload := earlyevent.Parts(held)
+			took := &store.Took{Path: held.Path, Attempt: held.Attempt}
+			_, err := e.Deliver(Delivery{Event: event, Source: source, RunID: held.RunID, Payload: payload, Took: took})
 			return err
 		},
 	}

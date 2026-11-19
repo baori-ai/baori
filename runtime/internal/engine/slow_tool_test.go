@@ -156,7 +156,8 @@ func TestAC118ASecondAnswerToAWaitingRunIsAlreadyReceived(t *testing.T) {
 			t.Fatal("the first answer was not first")
 		}
 		e.Wait()
-		if first, err := e.AnswerTicket(ref, map[string]any{verifiedField: false}); first || !errors.Is(err, tickets.ErrAnswered) {
+		first, err := e.AnswerTicket(ref, map[string]any{verifiedField: false})
+		if first || !errors.Is(err, tickets.ErrAnswered) {
 			t.Errorf("a second, different answer gave %v %v", first, err)
 		}
 		e.Wait()

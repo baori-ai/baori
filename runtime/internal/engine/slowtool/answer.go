@@ -8,6 +8,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -29,6 +30,8 @@ type Answering struct {
 	Drive   func(runID string)
 	// Keeps tells whether an answer is kept and not delivered now, as under Pause and Emergency stop. Nil keeps none.
 	Keeps func() bool
+	// Early gives a held early event to its run again, as the resume pass does with held ticket answers.
+	Early func(held store.TicketAnswer) error
 	// Failed hears of a held answer a pass could not give to its run; the pass goes on with the next.
 	Failed func(runID string, err error)
 }
@@ -158,6 +161,9 @@ func (a Answering) deliver(answer store.TicketAnswer) error {
 	if a.Keeps != nil && a.Keeps() {
 		return nil
 	}
+	if _, early := earlyevent.Event(answer.Path); early {
+		return a.Early(answer)
+	}
 	return a.Deliver(answer.RunID, Event(answer.Path, answer.Attempt), answer.Payload)
 }
 
@@ -197,7 +203,7 @@ func (a Answering) Resume() error {
 		}
 		after = last
 	}
-	return a.redeliverHeld()
+	return errors.Join(a.redeliverHeld(), earlyevent.Forget(a.Store))
 }
 
 func (a Answering) redeliverHeld() error {

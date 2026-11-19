@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -23,7 +24,7 @@ const CodeExpired = "ticket_expired"
 const Grace = 10 * time.Second
 
 const (
-	eventPrefix   = "ticket:"
+	eventPrefix   = earlyevent.TicketPrefix
 	defaultWithin = "1h"
 )
 

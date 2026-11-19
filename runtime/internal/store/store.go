@@ -82,6 +82,7 @@ var (
 	ErrDigestChanged   = errors.New("the input changed under the same operation id")
 	ErrSettled         = errors.New("the operation already has its answer")
 	ErrAlreadyAnswered = errors.New("already answered")
+	ErrHeldFull        = errors.New("too many early answers are held for this step; retry later")
 	ErrNoSuchSlot      = errors.New("no such approver slot")
 	ErrNotChangeable   = errors.New("this field may not be changed")
 	ErrRaised          = errors.New("a change must keep a number between zero and what was proposed")

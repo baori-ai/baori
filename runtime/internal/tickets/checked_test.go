@@ -112,3 +112,23 @@ func TestAC12ATicketAnswerOnAnUnreachableDeskIsToldToRetryLater(t *testing.T) {
 		t.Fatalf("an unreachable desk gave %v with the run reached %d times", err, host.reached.Load())
 	}
 }
+
+// AC-13: a replay of the same answer after its de-duplication entry expired is applied at most once: first answer
+// wins on the parked step id in the run database.
+func TestAC13AReplayAfterTheDeDuplicationEntryExpiredIsAppliedAtMostOnce(t *testing.T) {
+	now := time.Now()
+	clock := func() time.Time { return now }
+	host := &keeper{first: map[tickets.Ref]any{}}
+	checked := tickets.Checked{Host: host, Desk: frontdesk.NewInside(clock), Tenant: "t1", Now: clock}
+	if first, err := checked.AnswerTicket(ref(), "yes"); !first || err != nil {
+		t.Fatalf("the first delivery gave %v %v", first, err)
+	}
+	now = now.Add(tickets.CheckKept + time.Minute)
+	if first, err := checked.AnswerTicket(ref(), "yes"); first || err != nil || host.applied.Load() != 1 {
+		t.Fatalf("the replay gave %v %v with %d applied, want already received and one apply", first, err,
+			host.applied.Load())
+	}
+	if host.reached.Load() != 2 {
+		t.Errorf("the replay reached the run database %d times in all, want it read once more", host.reached.Load())
+	}
+}
