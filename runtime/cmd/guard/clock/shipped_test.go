@@ -18,7 +18,8 @@ func TestAShippedGuardReadsTheSystemClockAndAddsNoRoute(t *testing.T) {
 	}
 	rest := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
 	w := httptest.NewRecorder()
-	clock.WithTestRoutes(clock.Guard(), rest).ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/clock", nil))
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/clock", nil)
+	clock.WithTestRoutes(clock.Guard(), rest).ServeHTTP(w, r)
 	if w.Code != http.StatusTeapot {
 		t.Errorf("got %d, want the API's own answer", w.Code)
 	}

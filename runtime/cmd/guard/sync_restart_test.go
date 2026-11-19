@@ -137,12 +137,20 @@ func TestAC6Acceptance20ALargeSyncIsAForEachRunWithCheckpointsThatSurvivesAForce
 	if err := json.Unmarshal(run.Plan, &drawn); err != nil || drawn.Steps[0].Kind != plan.KindEach {
 		t.Fatalf("the living view draws the sync run's plan %s", run.Plan)
 	}
-	cp, ok, err := again.loops.Checkpoint(t.Context(), runID, syncs.DocumentsStep)
+	keptEveryDocument(t, again, run)
+}
+
+// keptEveryDocument checks the restarted sync finished its last checkpoint and the store keeps every document.
+func keptEveryDocument(t *testing.T, again kept, run store.Run) {
+	t.Helper()
+	cp, ok, err := again.loops.Checkpoint(t.Context(), run.ID, syncs.DocumentsStep)
 	if err != nil || !ok || cp.Status != checkpoints.Finished || cp.Count != syncDocs+1 {
 		t.Fatalf("the last checkpoint is %+v (%v), want finished with every document and the end counted once", cp, err)
 	}
-	refs, err := again.knowledge.ListDocuments(t.Context(), knowledgewire.Scope{Tenant: knowledge.Tenant, Set: syncSet})
+	scope := knowledgewire.Scope{Tenant: knowledge.Tenant, Set: syncSet}
+	refs, err := again.knowledge.ListDocuments(t.Context(), scope)
 	if err != nil || len(refs) != syncDocs {
-		t.Fatalf("after the restart the store keeps %d documents (%v), want %d; run %+v", len(refs), err, syncDocs, run.Result)
+		t.Fatalf("after the restart the store keeps %d documents (%v), want %d; run %+v",
+			len(refs), err, syncDocs, run.Result)
 	}
 }

@@ -17,6 +17,24 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
+// indexAsTheRecordSays checks the run's INDEX.md on disk is the one its record builds, naming the loop's step index.
+func indexAsTheRecordSays(t *testing.T, runs runfolder.Runs, runID string) {
+	t.Helper()
+	written, err := os.ReadFile(filepath.Clean(filepath.Join("storage", "runs", runID, "INDEX.md")))
+	if err != nil {
+		t.Fatalf("the run's index is missing: %v", err)
+	}
+	again := runfolder.NewInside()
+	if err := (runfolder.Indexer{Folder: again, Runs: runs}).Moved(context.Background(), runID); err != nil {
+		t.Fatal(err)
+	}
+	want, _ := again.Get(context.Background(), runID, "INDEX.md")
+	if string(written) != string(want) || !strings.Contains(string(written), "# Run "+runID+" of tally") ||
+		!strings.Contains(string(written), "- running: 701 items, listed in [running/INDEX.md]") {
+		t.Errorf("the index is\n%s\nwant\n%s", written, want)
+	}
+}
+
 func TestAC11AC12TheGuardKeepsEachRunsIndexBesideTheStoreAsItsRecordSays(t *testing.T) {
 	g := newWakeGuard(t, map[string]string{longAgent: longPlan}, routesOf(longRoute))
 	w := &longWorker{runs: map[string]int{}, stopped: true}
@@ -38,19 +56,7 @@ func TestAC11AC12TheGuardKeepsEachRunsIndexBesideTheStoreAsItsRecordSays(t *test
 	}
 	e.Wait()
 	e.Close()
-	written, err := os.ReadFile(filepath.Join("storage", "runs", run.RunID, "INDEX.md"))
-	if err != nil {
-		t.Fatalf("the run's index is missing: %v", err)
-	}
-	again := runfolder.NewInside()
-	if err := (runfolder.Indexer{Folder: again, Runs: opened}).Moved(context.Background(), run.RunID); err != nil {
-		t.Fatal(err)
-	}
-	want, _ := again.Get(context.Background(), run.RunID, "INDEX.md")
-	if string(written) != string(want) || !strings.Contains(string(written), "# Run "+run.RunID+" of tally") ||
-		!strings.Contains(string(written), "- running: 701 items, listed in [running/INDEX.md]") {
-		t.Errorf("the index is\n%s\nwant\n%s", written, want)
-	}
+	indexAsTheRecordSays(t, opened, run.RunID)
 	if step, err := os.ReadFile(filepath.Join("storage", "runs", run.RunID, "running", "INDEX.md")); err != nil ||
 		strings.Count(string(step), "\n- ") != longItems+1 {
 		t.Errorf("the step index of the loop is %.200s (%v)", step, err)

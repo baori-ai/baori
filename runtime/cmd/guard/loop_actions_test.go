@@ -40,13 +40,14 @@ type connectorFake struct {
 
 func (f *connectorFake) stub() *workertest.Stub {
 	stub := workertest.New()
-	stub.On("gather", workertest.Script{Execute: func(context.Context, workerwire.ExecuteRequest) (workerwire.ExecuteResponse, error) {
+	gather := func(context.Context, workerwire.ExecuteRequest) (workerwire.ExecuteResponse, error) {
 		found := make([]any, makerItems)
 		for i := range found {
 			found[i] = map[string]any{"sku": fmt.Sprintf("s%04d", i)}
 		}
 		return workerwire.ExecuteResponse{Output: map[string]any{"lines": found}}, nil
-	}})
+	}
+	stub.On("gather", workertest.Script{Execute: gather})
 	stub.On("made.create", workertest.Script{Execute: f.create})
 	return stub
 }
