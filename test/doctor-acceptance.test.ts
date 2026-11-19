@@ -30,7 +30,7 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
     assert.equal(grey.status, 1, grey.stderr)
     const store = [
       'Store:',
-      `● green  ${join(realpathSync(root), 'storage/baori.db')} (embedded, schema 0 of 11): not created yet; the guard creates it on first start`,
+      `● green  ${join(realpathSync(root), 'storage/baori.db')} (embedded, schema 0 of 12): not created yet; the guard creates it on first start`,
       'Memory:',
       '● embedded: kept across a restart',
       'Knowledge:',
