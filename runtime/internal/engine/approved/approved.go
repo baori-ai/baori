@@ -3,7 +3,10 @@
 package approved
 
 import (
+	"fmt"
 	"maps"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
@@ -89,4 +92,47 @@ func Due(now time.Time, d plan.Duration) time.Time {
 		return time.Time{}
 	}
 	return now.Add(d.Value).UTC()
+}
+
+// Unordered gives the reason an approval is asked whatever its condition says: an earlier answer among those given
+// changed a field of the same write that has no order, so a condition that read the value before cannot be trusted
+// (D-01M7B22RP1XPJSEPN2X3TPRGJT). Empty when no earlier answer did.
+func Unordered(earlier []store.StepResult) string {
+	for _, answer := range earlier {
+		if fields := answer.Binding.Unordered; len(fields) > 0 {
+			return fmt.Sprintf("an earlier approval changed %s, which has no order, so this approval is asked "+
+				"whatever its condition says", strings.Join(fields, " and "))
+		}
+	}
+	return ""
+}
+
+// Binding gives, in path order, the saved approvals with an operation id for a write path. A skip's record has none:
+// the id is minted at the send, so a skip disturbs no id of the stream.
+func Binding(saved map[string]store.StepResult, path string) []store.StepResult {
+	found := []store.StepResult{}
+	for _, name := range slices.Sorted(maps.Keys(saved)) {
+		res := saved[name]
+		if res.Binding != nil && !res.Binding.Skipped && res.Binding.Path == path {
+			found = append(found, res)
+		}
+	}
+	return found
+}
+
+// HeldTo holds an input to each approval at the paths given: each must have a finished answer or a recorded skip, and
+// the input must be what that holds. The paths come from the plan, so an approval that failed or never ran counts.
+func HeldTo(paths []string, result func(string) (store.StepResult, bool), input any,
+	check func(map[string]any, any) error,
+) error {
+	for _, path := range paths {
+		approval, _ := result(path)
+		if approval.Binding == nil || (approval.Status != events.StatusDone && !approval.Binding.Skipped) {
+			return fmt.Errorf("the approval at %s has not finished with an answer", path)
+		}
+		if err := check(approval.Binding.Input, input); err != nil {
+			return fmt.Errorf("the approval at %s: %w", path, err)
+		}
+	}
+	return nil
 }

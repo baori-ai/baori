@@ -5,12 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
-	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/approved"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
+	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
@@ -19,9 +18,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
-
-// unknownRetries is how many attempts a write gets at least when the provider supports a same-id retry.
-const unknownRetries = 2
 
 // writer carries one write step through its attempts. The operation id is minted once, or taken from the approval that
 // bound it, so every attempt of this intent reuses it.
@@ -116,14 +112,7 @@ func (w *writer) again(ctx context.Context, attempt int) (store.StepResult, bool
 func (r *runner) approvalsOf(path string) []store.StepResult {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	found := []store.StepResult{}
-	for _, name := range slices.Sorted(maps.Keys(r.saved)) {
-		res := r.saved[name]
-		if res.Binding != nil && !res.Binding.Skipped && res.Binding.Path == path {
-			found = append(found, res)
-		}
-	}
-	return found
+	return approved.Binding(r.saved, path)
 }
 
 // authorise does everything that must hold before a request may leave: the input is the approved one, no sibling has
@@ -187,14 +176,8 @@ func (w *writer) checkApprovals() error {
 // falls back from. Whether that approval has been answered is for heldTo to say.
 func (w *writer) boundByTheNamedApproval() error {
 	named := w.a.step.Approval
-	if named == "" {
+	if named == "" || planpath.NamesItsApproval(w.r.top, w.a.path, named) {
 		return nil
-	}
-	isNamed := func(path string) bool { return w.r.stepAt(path).ID == named }
-	for origin := w.a.path; origin != ""; origin = parentPath(origin) {
-		if slices.ContainsFunc(w.r.approvalsBinding(origin), isNamed) {
-			return nil
-		}
 	}
 	return fmt.Errorf("step %s names the approval %s, and no approval by that id binds it", w.a.path, named)
 }
@@ -202,16 +185,7 @@ func (w *writer) boundByTheNamedApproval() error {
 // heldTo walks the plan rather than the saved results, so an approval that failed or never ran still counts: each one
 // that binds the write path must have a finished answer or a recorded skip, and the input must be what that holds.
 func (w *writer) heldTo(writePath string, check func(map[string]any, any) error) error {
-	for _, path := range w.r.approvalsBinding(writePath) {
-		approval, _ := w.r.result(path)
-		if approval.Binding == nil || (approval.Status != events.StatusDone && !approval.Binding.Skipped) {
-			return fmt.Errorf("the approval at %s has not finished with an answer", path)
-		}
-		if err := check(approval.Binding.Input, w.a.input); err != nil {
-			return fmt.Errorf("the approval at %s: %w", path, err)
-		}
-	}
-	return nil
+	return approved.HeldTo(w.r.approvalsBinding(writePath), w.r.result, w.a.input, check)
 }
 
 func (w *writer) remap(ctx context.Context, attempt int) (store.StepResult, bool) {
@@ -258,33 +232,7 @@ func (w *writer) record(attempt int) string {
 }
 
 func (w *writer) uniqueKey() (key []string, sentence string, err error) {
-	s := w.a.step
-	names := make([]string, 0, len(s.Unique))
-	fields := make([]string, 0, len(s.Unique))
-	for _, path := range s.Unique {
-		value, found := w.a.frame.scope.Lookup(path)
-		if !found {
-			return nil, "", fmt.Errorf("step %s needs %s for its unique rule, and the context has none", w.a.path, path)
-		}
-		key = append(key, path+"="+fmt.Sprint(value))
-		names = append(names, uniqueName(path)+" "+fmt.Sprint(value))
-		fields = append(fields, uniqueName(path))
-	}
-	said := "already done once for " + strings.Join(names, " and ")
-	if w.r.e.options.Mode != ModeFakes {
-		return key, said, nil
-	}
-	teach := "the unique rule on %s allows one for each %s, and the store keeps it across a restart, " +
-		"so removing storage/baori.db resets it on fakes"
-	return key, said + ": " + fmt.Sprintf(teach, s.Tool, strings.Join(fields, " and ")), nil
-}
-
-func uniqueName(path string) string {
-	parts := strings.Split(path, ".")
-	if parts[0] == "input" {
-		return parts[len(parts)-1]
-	}
-	return parts[0]
+	return stepplan.UniqueKey(w.a.step, w.a.path, w.a.frame.scope.Lookup, w.r.e.options.Mode == ModeFakes)
 }
 
 // refuse says why an attempt may not leave. After an attempt with no answer the refusal settles nothing, so the run
@@ -361,22 +309,10 @@ func (w *writer) reconciled(outcome string, attempt int) {
 	})
 }
 
-// statedInLive reads a write's stated failure as no usable answer in live mode. On fakes a denial proves only that the
-// denied call sent nothing (FR-25); where real money moves the worker's word that a write failed is not trusted to mean
-// nothing happened, so it opens no fallback (D-01M6ZG8MD50Q3PWAVC1TGY0092).
-func (w *writer) statedInLive(err error) error {
-	var stated *wire.CallError
-	if w.r.e.options.Mode != ModeLive || !errors.As(err, &stated) {
-		return err
-	}
-	return fmt.Errorf("%w: in live mode a write's stated failure is not trusted to mean nothing was sent: %s",
-		wire.ErrNoAnswer, stated.Message)
-}
-
 // afterError sorts a failed attempt. No answer means the write may have reached the provider, so it is never a failure
 // and only a same-id retry or a person can resolve it. An answer that says it failed may be retried under the same id.
 func (w *writer) afterError(ctx context.Context, attempt int, err error) (store.StepResult, bool) {
-	err = w.statedInLive(err)
+	err = stepplan.StatedInLive(w.r.e.options.Mode == ModeLive, err)
 	if errors.Is(err, wire.ErrNoAnswer) {
 		w.unknown = true
 		w.update(store.OpUnknown)
@@ -397,12 +333,8 @@ func (w *writer) afterError(ctx context.Context, attempt int, err error) (store.
 }
 
 func (w *writer) sameIDRetryAllowed(ctx context.Context, attempt int) bool {
-	declared := w.a.step.Idempotency
-	if declared == nil || !declared.Supported || declared.Retention.IsZero() || ctx.Err() != nil {
-		return false
-	}
 	age := w.r.e.options.Clock.Now().Sub(w.firstSent)
-	return age <= declared.Retention.Value && attempt < max(stepplan.Tries(w.a.step), unknownRetries)
+	return ctx.Err() == nil && stepplan.SameIDRetry(w.a.step, age, attempt)
 }
 
 func (w *writer) park(attempt int) store.StepResult {
