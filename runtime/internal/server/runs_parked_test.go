@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
+// @obligation AC-17
 func TestAParkedRunIsListedAndSettledOnceOverTheAPI(t *testing.T) {
 	cases := []struct {
 		name     string
