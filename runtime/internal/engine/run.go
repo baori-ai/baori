@@ -13,10 +13,12 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/split"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
@@ -151,6 +153,9 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		if verdict, stop := r.e.control.Checkpoint(); stop {
 			return r.controlled(verdict)
 		}
+		if i > 0 && f.prefix == "" && split.Between(r.e.options.InvocationEnd, r.e.options.Clock.Now()).Split {
+			return r.continueNext()
+		}
 		s := &steps[i]
 		outcome := r.runStep(ctx, at{step: s, path: plan.Join(f.prefix, s.ID), key: s.ID, frame: f})
 		if outcome.kind != flowNext {
@@ -161,6 +166,14 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		}
 	}
 	return flow{}
+}
+
+// continueNext ends this invocation's drive between two top-level steps, as its time runs low (split rule 3): the run
+// stays running, its lease is let go as the drive ends, and a one-time wake starts the next invocation, which resumes
+// it from its record.
+func (r *runner) continueNext() flow {
+	r.e.arm(slog.String("runId", r.run.ID), wakes.ForContinue(r.run.ID, r.e.options.Clock.Now()))
+	return flow{kind: flowPause, status: store.RunRunning}
 }
 
 func (r *runner) finish(ctx context.Context, sc *scope.Scope, outcome flow) {

@@ -288,3 +288,21 @@ func TestAC92AMalformedWakeExitsNonZeroAndOpensNothing(t *testing.T) {
 		t.Errorf("guard wake under --wakes inside gave %v", err)
 	}
 }
+
+func TestAC67GuardWakeTakesTheTimeItsInvocationHasLeftAndAServerHasNoEnd(t *testing.T) {
+	options, err := parseCommand(wakeCommandName, []string{"--time-left=14m"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock := scheduler.NewManualClock(slotAt(9))
+	got := invocationEnd(serving{options: options, clock: clock})
+	if got.Sub(slotAt(9).Add(14*time.Minute)).Abs() > time.Second {
+		t.Errorf("the invocation ends at %v", got)
+	}
+	if _, err := parseServe([]string{"--time-left=14m"}); err == nil {
+		t.Error("guard serve took --time-left")
+	}
+	if got = invocationEnd(serving{}); !got.IsZero() {
+		t.Errorf("a server's invocation ends at %v", got)
+	}
+}

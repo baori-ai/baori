@@ -45,6 +45,7 @@ const (
 	parkPart    = "park"
 	ticketPart  = "deadline"
 	checkPart   = "checkback"
+	goOnPart    = "continue"
 	routeKeySep = "\x00"
 )
 
@@ -153,6 +154,12 @@ func ForPark(runID string, at time.Time) Wake {
 // ForTicket is the one-time sweep wake at the deadline of one attempt of a slow step's ticket.
 func ForTicket(runID, path string, attempt int, at time.Time) Wake {
 	return Wake{Kind: KindSweep, Name: nameOf(ticketPart, runID, path, strconv.Itoa(attempt)), At: at.UTC()}
+}
+
+// ForContinue is the one-time sweep wake that starts the next invocation of a run whose invocation ran low: the run
+// is saved running with its lease free, and the next invocation resumes it from its record (split rule 3).
+func ForContinue(runID string, at time.Time) Wake {
+	return Wake{Kind: KindSweep, Name: nameOf(goOnPart, runID, strconv.FormatInt(at.Unix(), 10)), At: at.UTC()}
 }
 
 // ForCheckBack is the one-time sweep wake of the next check-back reminder of one attempt of a slow step. It is deleted
