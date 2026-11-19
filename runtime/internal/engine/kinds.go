@@ -33,6 +33,7 @@ func kindTable() map[string]kind {
 		plan.KindParallel:  {group: (*runner).runParallel},
 		plan.KindEach:      {group: (*runner).runLoop},
 		plan.KindReduce:    {group: (*runner).runLoop},
+		plan.KindResearch:  {group: (*runner).runResearch},
 		plan.KindAgent:     {mapped: true, group: (*runner).runAgent, announce: (*runner).announceAgent},
 		plan.KindMemory:    {leaf: (*runner).runMemory},
 		plan.KindKnowledge: {leaf: (*runner).runKnowledge},
