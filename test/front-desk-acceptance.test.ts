@@ -8,6 +8,7 @@ const table = 'internal/store/sqlstore/desktable/'
 const embedded = 'internal/store/embedded/'
 const postgres = 'internal/store/postgres/'
 const waiting = 'internal/entrywait/'
+const door = 'internal/door/'
 
 const inside = `${desk}TestAC1FrontDeskConformanceOnTheInProcessDesk`
 const onFile = `${embedded}TestAC1FrontDeskConformanceOnTheEmbeddedStore`
@@ -62,6 +63,21 @@ void test(
 void test(
   'AC-10: polls while the card is fresh read no run and the end is confirmed once',
   goProof(`${waiting}TestAC10PollsWhileTheCardIsFreshReadNoRunAndTheEndIsConfirmedOnce`),
+)
+void test(
+  'AC-11: wake claims, repeats and a rate limit on the desk are handled once, and a window restarts',
+  goProof(
+    `${desk}TestAC11ARepeatInsideItsWindowIsClaimedOnce`,
+    `${desk}TestAC11ARateLimitWindowRestartsWithTheSameAllowance`,
+  ),
+)
+void test(
+  'AC-12: an unreachable desk answers retry later, lets nothing through and never wakes the run database',
+  goProof(
+    `${door}TestAC12AnUnreachableDeskAnswersRetryLaterAndNeverWakesTheRunDatabase`,
+    `${desk}TestAC12RepeatsAndLimitsOnAnUnreachableDeskAreRefused`,
+    `${table}TestAC12AnUnreachableTableAnswersUnreachableOnEveryCall`,
+  ),
 )
 void test(
   'AC-14: erasure removes the status card and the approval copy (acceptance test 10, front desk part)',
