@@ -9,7 +9,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
-func TestAC67AParkedWaitWaitsOnItsEndAndEndsDoneWhenItPasses(t *testing.T) {
+func TestFR64AParkedWaitWaitsOnItsEndAndEndsDoneWhenItPasses(t *testing.T) {
 	end := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
 	parked := slowtool.ParkWait("run_1", "coolOff", end, "10m")
 	deadline, waits := slowtool.DeadlineOf(parked)
