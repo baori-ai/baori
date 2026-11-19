@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -270,7 +271,7 @@ func (s serving) clockNow() func() time.Time {
 	if s.clock != nil {
 		return s.clock.Now
 	}
-	return guardClock().Now
+	return guardclock.Guard().Now
 }
 
 // frontOf is the front door with the issuers it trusts, and the console sign-in beside it.

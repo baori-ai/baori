@@ -1,6 +1,6 @@
 //go:build testclock
 
-package main
+package clock
 
 import (
 	"net/http"
@@ -16,7 +16,7 @@ import (
 func TestAGuardBuiltForTestsMovesItsClockFromThisMachineWithTheDevKey(t *testing.T) {
 	clock := scheduler.NewManualClock(time.Date(2026, 11, 7, 5, 59, 0, 0, time.UTC))
 	rest := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) })
-	handler := withTestRoutes(clock, rest)
+	handler := WithTestRoutes(clock, rest)
 	send := func(remote, key, body string) int {
 		return sendTo(t, handler, "127.0.0.1:4317", remote, key, body)
 	}

@@ -1,6 +1,7 @@
 //go:build testclock
 
-package main
+// Package clock gives the guard its clock: the system clock when shipped, one tests move when built for them.
+package clock
 
 import (
 	"encoding/json"
@@ -14,8 +15,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 )
 
-// guardClock is a clock POST /api/clock moves, in a guard built for tests.
-func guardClock() scheduler.Clock {
+// Guard is a clock POST /api/clock moves, in a guard built for tests.
+func Guard() scheduler.Clock {
 	return scheduler.NewManualClock(time.Now())
 }
 
@@ -38,9 +39,9 @@ func localHost(host string) bool {
 	return name == "localhost" || (err == nil && address.Unmap().IsLoopback())
 }
 
-// withTestRoutes adds POST /api/clock in front of the API, from this machine, to a loopback Host and with the dev
+// WithTestRoutes adds POST /api/clock in front of the API, from this machine, to a loopback Host and with the dev
 // key only; anything else goes on to the API and its own checks.
-func withTestRoutes(clock scheduler.Clock, api http.Handler) http.Handler {
+func WithTestRoutes(clock scheduler.Clock, api http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		moving, ok := clock.(settable)
 		keyed := r.Header.Get("Authorization") == "Bearer "+keys.DevKey

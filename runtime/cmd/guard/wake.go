@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -174,7 +175,7 @@ func runWake(ctx context.Context, args []string, in io.Reader, logger *slog.Logg
 		logger.Error("wake handled", slog.String("outcome", wakes.OutcomeRefused), slog.String("error", err.Error()))
 		return fmt.Errorf("guard wake: %w", err)
 	}
-	_, err = handleWake(ctx, serving{options: options, logger: logger, clock: guardClock()}, wake)
+	_, err = handleWake(ctx, serving{options: options, logger: logger, clock: guardclock.Guard()}, wake)
 	return err
 }
 
