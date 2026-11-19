@@ -94,7 +94,7 @@ func liveTicket(b *bench, wait func()) string {
 // sweptAfter lets time pass and runs the sweep, so a wait parked past the park threshold resumes from its wake.
 func sweptAfter(t *testing.T, b *bench, d time.Duration) {
 	t.Helper()
-	time.Sleep(d)
+	pass(d)
 	expireNow(t, b.engine)
 	b.engine.Wait()
 }

@@ -67,12 +67,12 @@ export const grantCases: readonly Case[] = [
   [
     'model-mode-breaks-live',
     'AC-50: a callback mode on an AI step whose output is public',
-    (): Promise<unknown> => compile('flows/modes.ts', 'OpenCallback'),
+    (): Promise<unknown> => compile('flows/modes/modes.ts', 'OpenCallback'),
   ],
   [
     'model-mode-batch-not-built',
     'AC-52: a batch mode before batch jobs are built',
-    (): Promise<unknown> => compile('flows/modes.ts', 'Batched'),
+    (): Promise<unknown> => compile('flows/modes/modes.ts', 'Batched'),
   ],
   [
     'within-not-slow',

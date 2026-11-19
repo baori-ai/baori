@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { Agent, type AgentFlow, AiStep, type ModelMode } from '../../../../src/index.js'
+import { Agent, type AgentFlow, AiStep, type ModelMode } from '../../../../../src/index.js'
 
 const quiet = z.object({ note: z.string().meta({ dataClass: 'internal' }) })
 const open = z.object({ note: z.string() })
