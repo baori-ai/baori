@@ -226,3 +226,11 @@ func nowOf(s serving) func() time.Time {
 	}
 	return s.clock.Now
 }
+
+// deskIn gives the front desk serve opened, or one in this process when none was, as tests that wire the guard do.
+func deskIn(s serving) frontdesk.Desk {
+	if s.kept == nil || s.kept.desk == nil {
+		return frontdesk.NewInside(nowOf(s))
+	}
+	return s.kept.desk
+}

@@ -127,9 +127,12 @@ func TestAC118TheFirstAnswerTheSchemaAcceptsBecomesTheUntrustedOutputAndASecondC
 func secondChangesNothing(t *testing.T, b *bench, e *engine.Engine, ref tickets.Ref, runID string) {
 	t.Helper()
 	for _, repeat := range []any{map[string]any{verifiedField: false}, map[string]any{verifiedField: "yes"}} {
-		if first, err := e.AnswerTicket(ref, repeat); first || err != nil {
-			t.Errorf("a second answer %v to a finished run gave %v %v, not already received", repeat, first, err)
+		if first, err := e.AnswerTicket(ref, repeat); first || !errors.Is(err, tickets.ErrAnswered) {
+			t.Errorf("a different answer %v to a finished run gave %v %v, not already answered", repeat, first, err)
 		}
+	}
+	if first, err := e.AnswerTicket(ref, map[string]any{verifiedField: true}); first || err != nil {
+		t.Errorf("the same answer again gave %v %v, not already received", first, err)
 	}
 	if asText(t, b.stepResult(runID, "verify").Output) != verifiedTrue {
 		t.Error("a second answer changed the output")
@@ -153,8 +156,8 @@ func TestAC118ASecondAnswerToAWaitingRunIsAlreadyReceived(t *testing.T) {
 			t.Fatal("the first answer was not first")
 		}
 		e.Wait()
-		if first, err := e.AnswerTicket(ref, map[string]any{verifiedField: false}); first || err != nil {
-			t.Errorf("a second answer gave %v %v", first, err)
+		if first, err := e.AnswerTicket(ref, map[string]any{verifiedField: false}); first || !errors.Is(err, tickets.ErrAnswered) {
+			t.Errorf("a second, different answer gave %v %v", first, err)
 		}
 		e.Wait()
 		if asText(t, b.stepResult(runID, "verify").Output) != verifiedTrue {

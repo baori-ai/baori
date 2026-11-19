@@ -77,6 +77,7 @@ void test(
     `${door}TestAC12AnUnreachableDeskAnswersRetryLaterAndNeverWakesTheRunDatabase`,
     `${desk}TestAC12RepeatsAndLimitsOnAnUnreachableDeskAreRefused`,
     `${table}TestAC12AnUnreachableTableAnswersUnreachableOnEveryCall`,
+    `internal/tickets/TestAC12ATicketAnswerOnAnUnreachableDeskIsToldToRetryLater`,
   ),
 )
 void test(
@@ -86,4 +87,25 @@ void test(
 void test(
   'AC-15: exactly one caller of a burst takes the last slot, by one insert-or-increment statement',
   optInProof(inside, onFile, onPostgres),
+)
+
+const tickets = 'internal/tickets/'
+
+void test(
+  'AC-16: many senders of one answer at once apply it exactly once (acceptance test 2)',
+  goProof(`${tickets}TestAC16ManySendersOfOneAnswerApplyItOnce`),
+)
+void test(
+  'AC-19: the same answer again gets the outcome of the first, from the ticket check',
+  goProof(
+    `${tickets}TestAC19AC20ARepeatIsAnsweredFromTheTicketCheckAndADifferentAnswerLoses`,
+    `${tickets}TestFR19ALostTicketCheckCostsOneReadAndNeverASecondApply`,
+  ),
+)
+void test(
+  'AC-20: a different answer is refused as already answered, the first answer won, and logged',
+  goProof(
+    `${tickets}TestAC20ADifferentAnswerIsRefusedAsAlreadyAnsweredAndLogged`,
+    `${tickets}TestAC19AC20ARepeatIsAnsweredFromTheTicketCheckAndADifferentAnswerLoses`,
+  ),
 )
