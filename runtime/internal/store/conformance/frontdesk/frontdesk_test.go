@@ -28,6 +28,10 @@ func (careless) Get(context.Context, frontdesk.Key) (frontdesk.Item, bool, error
 	return frontdesk.Item{}, false, nil
 }
 func (careless) Delete(context.Context, frontdesk.Key) error { return nil }
+func (careless) Swap(context.Context, frontdesk.Key, frontdesk.Match, *frontdesk.Item) (bool, error) {
+	return true, nil
+}
+
 func (careless) Increment(context.Context, frontdesk.Key, int64, time.Time) (int64, error) {
 	return 0, nil
 }
@@ -39,7 +43,7 @@ func TestAC2ABackendThatKeepsNothingFailsEveryCheck(t *testing.T) {
 			return careless{}
 		}})
 	})
-	if len(found) != 9 {
+	if len(found) != 10 {
 		t.Fatalf("the suite found %d failures, want one per check: %v", len(found), found)
 	}
 }

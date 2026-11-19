@@ -61,6 +61,12 @@ type Put struct {
 	OnlyIfAbsent bool
 }
 
+// Match is what a compare-and-set expects to find under its key: a live item with exactly this value and expiry.
+type Match struct {
+	Value     json.RawMessage
+	ExpiresAt time.Time
+}
+
 // Desk is the front desk. Get answers nothing for an item at or past its expiry; an expired item counts as absent for
 // an only-if-absent put and restarts an increment. Every backend gives the same answers for the same calls.
 type Desk interface {
@@ -68,6 +74,17 @@ type Desk interface {
 	Get(ctx context.Context, key Key) (Item, bool, error)
 	Delete(ctx context.Context, key Key) error
 	Increment(ctx context.Context, key Key, by int64, expiresAt time.Time) (int64, error)
+	// Swap is the compare-and-set: only while a live item under the key holds exactly the value and expiry of was, it
+	// replaces that item with next, or deletes it when next is nil, in one atomic step. It says whether it changed it.
+	Swap(ctx context.Context, key Key, was Match, next *Item) (bool, error)
+}
+
+// CheckSwap refuses a swap the desk will not keep, before anything is written.
+func CheckSwap(key Key, next *Item) error {
+	if next == nil {
+		return Check(key)
+	}
+	return CheckPut(Put{Item: Item{Key: key, Value: next.Value, ExpiresAt: next.ExpiresAt}})
 }
 
 // Check refuses a key whose kind is off the list.
