@@ -25,15 +25,18 @@ type heldStep struct {
 // checkpointed wires a loop to the checkpoint book: it reads where a checkpoint left the loop, holds the done results
 // of the loop's inner steps, and writes them with the bookmark in batches. With no book the loop runs as before, every
 // inner result saved as it comes. The returned release writes whatever is still held once the loop has ended, and
-// says whether the loop handed its run over to the next invocation at a checkpoint.
-func (r *runner) checkpointed(ctx context.Context, a at, host *loop.Host) (release func() (handedOver bool)) {
+// says whether the loop handed its run over to the next invocation at a checkpoint. A checkpoint that cannot be read
+// is an error, so the loop drives no item it may already have done.
+func (r *runner) checkpointed(
+	ctx context.Context, a at, host *loop.Host,
+) (release func() (handedOver bool), err error) {
 	book := r.e.options.Checkpoints
 	if book == nil {
-		return func() bool { return false }
+		return func() bool { return false }, nil
 	}
 	resume, count, err := r.resumeLoop(ctx, book, a.path)
 	if err != nil {
-		r.fail(err)
+		return nil, fmt.Errorf("reading the checkpoint of loop %s: %w", a.path, err)
 	}
 	r.mu.Lock()
 	if r.holds == nil {
@@ -59,7 +62,7 @@ func (r *runner) checkpointed(ctx context.Context, a at, host *loop.Host) (relea
 			r.saveNow(held.path, held.res)
 		}
 		return handedOver
-	}
+	}, nil
 }
 
 // handsOverSince asks the slice policy at a loop's page end, given how long ago its last checkpoint was written,
