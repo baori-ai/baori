@@ -107,7 +107,8 @@ func (s *Server) waitFor(r *http.Request, runID string) (store.Run, bool) {
 	return s.waiter.Wait(r.Context(), runID, most)
 }
 
-// waiterOf holds callers that ask to wait for their run, on the hub's signals; with no hub nobody waits.
+// waiterOf holds callers that ask to wait for their run, on the hub's signals, reading the run status cards when the
+// store keeps them; with no hub nobody waits.
 func waiterOf(options Options) *entrywait.Waiter {
 	if options.Hub == nil {
 		return nil
@@ -120,7 +121,13 @@ func waiterOf(options Options) *entrywait.Waiter {
 		run, _, err := options.Store.LoadRun(runID)
 		return run, err
 	}
-	return entrywait.New(entrywait.Options{
+	waiting := entrywait.Options{
 		Cap: options.WaitCap, Limit: options.WaitLimit, Clock: clock, Hub: options.Hub, Load: load,
-	})
+	}
+	if cards, ok := options.Store.(interface {
+		RunStatus(runID string) (string, bool)
+	}); ok {
+		waiting.Status = cards.RunStatus
+	}
+	return entrywait.New(waiting)
 }
