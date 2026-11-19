@@ -49,7 +49,7 @@ func priced(s *syncs.Service, model string, calls *int) {
 
 func monthOf(t *testing.T, book store.Spend) store.MonthTotal {
 	t.Helper()
-	total, err := book.Month(triageAgent, store.MonthOf(time.Now()))
+	total, err := book.Month(syncs.AgentOf(policiesName), store.MonthOf(time.Now()))
 	if err != nil {
 		t.Fatal(err)
 	}

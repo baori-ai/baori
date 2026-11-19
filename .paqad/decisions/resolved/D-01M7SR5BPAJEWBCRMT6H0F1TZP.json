@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SR5BPAJEWBCRMT6H0F1TZP",
+  "category": "architecture-path",
+  "title": "Q-85-a: the identity of a sync run",
+  "context": "Section 8.5: a sync is a run, recorded and budgeted with its own budget line.",
+  "options": [
+    {
+      "option_key": "agent",
+      "label": "agent knowledge:<set> with a built-in plan of one for each step over the documents and no worker",
+      "one_line_preview": "agent knowledge:<set> with a built-in plan of one for each step over the documents and no worker",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "own",
+      "label": "a run kind of its own outside agents",
+      "one_line_preview": "a run kind of its own outside agents",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "agent",
+  "created_at": "2026-11-19T11:13:10.347Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "No earlier ruling covers sync runs."
+  },
+  "chosen": "agent",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T11:13:11.081Z",
+  "decision_id": "D-01M7SR5BPAJEWBCRMT6H0F1TZP",
+  "fingerprint": "sha256:f72e0401115ffd991e054fd2e78edd9e61d5b7c362406d8803e432e2a0f2b0a8",
+  "question": "Q-85-a: the identity of a sync run",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T11:13:10.347Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "agent",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T11:13:11.081Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

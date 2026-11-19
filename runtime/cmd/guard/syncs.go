@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // syncsOf is the knowledge sync service over the store searches run on: the sets the loaded plans search, their
@@ -136,4 +137,12 @@ func setIn(plans *server.Plans, name string) (*plan.Step, bool) {
 		})
 	}
 	return found, found != nil
+}
+
+// withRuns records each sync as a run of agent knowledge:<set> in the guard's store (section 8.5).
+func withRuns(service *syncs.Service, runs store.Store) *syncs.Service {
+	if service != nil {
+		service.Runs = runs
+	}
+	return service
 }
