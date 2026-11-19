@@ -52,7 +52,6 @@ void test('the inlined fraud check equals the one compiled alone', async () => {
   assert.equal(inline.plan.module, undefined)
   assert.ok(!('module' in inline.plan))
   assert.ok(!('manifest' in inline.plan))
-  // The park threshold and the model callback deadline belong to the top plan only.
   assert.ok(!('parkThreshold' in inline.plan))
   assert.ok(!('modelCallback' in inline.plan))
   assert.equal(JSON.stringify(inline.plan), JSON.stringify(rest))
