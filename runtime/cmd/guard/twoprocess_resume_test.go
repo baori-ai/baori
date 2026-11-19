@@ -12,7 +12,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -122,11 +121,7 @@ func freshPostgres(t *testing.T, admin string) string {
 
 func pgSlowGuard(t *testing.T, dbURL string, tickets chan<- workerwire.Ticket) pgGuard {
 	t.Helper()
-	binary := filepath.Join(t.TempDir(), "guard")
-	build := exec.CommandContext(context.Background(), "go", "build", "-o", binary, ".") //nolint:gosec // a temp path
-	if said, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, said)
-	}
+	binary := buildGuard(t)
 	inProject(t, "storage/\n")
 	writeFile(t, ".baori/plans/slow.json", slowPlan)
 	writeFile(t, ".baori/entries.json", routesOf(slowRoute))
