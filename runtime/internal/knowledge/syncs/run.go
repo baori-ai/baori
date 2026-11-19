@@ -15,6 +15,9 @@ import (
 // AgentPrefix names a sync's run and its own line in the month spend table: knowledge:<set> (section 8.5).
 const AgentPrefix = "knowledge:"
 
+// modeSync is the mode a sync run is recorded with.
+const modeSync = "sync"
+
 // DocumentsStep is the one step of a sync run: a for each loop over the set's documents.
 const DocumentsStep = "documents"
 
@@ -46,19 +49,24 @@ func (s *Service) begin(name, trigger string) (store.Run, error) {
 		return store.Run{}, err
 	}
 	run := store.Run{
-		ID: "run_" + hex.EncodeToString(random), Agent: AgentOf(name), Mode: "sync", Status: store.RunRunning,
+		ID: "run_" + hex.EncodeToString(random), Agent: AgentOf(name), Mode: modeSync, Status: store.RunRunning,
 		Plan: encoded, Created: s.now(), Actor: events.Actor{Kind: "system", Name: trigger}, Entry: trigger,
 	}
 	if err := s.Runs.CreateRun(run); err != nil {
 		return store.Run{}, fmt.Errorf("recording the sync run of %s: %w", name, err)
 	}
+	s.track(name, run.ID)
+	return run, nil
+}
+
+// track names the run a sync of the set runs as, so a second start says which one.
+func (s *Service) track(name, runID string) {
 	s.mu.Lock()
 	if s.runIDs == nil {
 		s.runIDs = map[string]string{}
 	}
-	s.runIDs[name] = run.ID
+	s.runIDs[name] = runID
 	s.mu.Unlock()
-	return run, nil
 }
 
 // end records where the sync run got to: the documents step with its counts and cost, and the run completed, or

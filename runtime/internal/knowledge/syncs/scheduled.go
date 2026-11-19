@@ -47,7 +47,7 @@ func (s *Service) scheduled(ctx context.Context, set *plan.Step, payer Payer) (A
 	if err != nil {
 		return Applied{}, err
 	}
-	applied, err := planned.Apply(ctx, s.Driver, s.metered(set, payer))
+	applied, err := s.applyRun(ctx, run, planned, s.metered(set, payer), nil, 0)
 	event := planned.Event(applied)
 	event["trigger"] = "schedule"
 	s.audit(ctx, event)

@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 )
 
 // AuditMessage is the log message of every sync the guard applies.
@@ -45,6 +46,9 @@ type Service struct {
 	Leases *Leases
 	// Runs records each sync as a run of agent knowledge:<set>. Nil records none.
 	Runs store.Store
+	// Book keeps the checkpoints of each sync run's documents loop. Nil keeps none, so a sync stopped part way starts
+	// again from the beginning.
+	Book checkpoints.Book
 
 	mu      sync.Mutex
 	running map[string]bool
@@ -133,7 +137,7 @@ func (s *Service) Apply(ctx context.Context, name, token string, goAhead bool) (
 	if goAhead && s.Embed != nil {
 		embed = s.Embed(set)
 	}
-	applied, err := found.planned.Apply(ctx, s.Driver, embed)
+	applied, err := s.applyRun(ctx, run, found.planned, embed, nil, 0)
 	switched := false
 	if err == nil {
 		switched, err = s.switchTo(ctx, found, applied)
