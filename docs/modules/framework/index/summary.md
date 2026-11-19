@@ -59,3 +59,7 @@ Has a `tsconfig.json` in the root project references, so `npm run typecheck` cov
 Features are added to the module map as the code arrives.
 
 The `Knowledge` class, `entry.schedule(Policies)` and `baori knowledge:sync` are described with their module: see [knowledge](../../knowledge/index/summary.md).
+
+## The scale test
+
+`baori test --scale` builds the project and the guard, starts the worker, and for each `scale/<agent>.json` of the project (`input`, the run input, and `tickets`, the answer each slow step's ticket is given early, by step id) runs `guard scale` on the agent's fakes with pages of 2 items. It prints a line per acceptance test, `<agent>: acceptance <n> pass|fail|skipped: <reason>`, then each warning, then the acceptance tests that need more than one server as skipped with their reason (13, the deploy to an Egret-created setup; 19, the Data API over Aurora). It exits 1 when any test fails, never for a warning. A plain `baori test` is refused with a sentence naming `--scale` (D-01M7SRYD0EPEVCTNK33ZSWFKMG).
