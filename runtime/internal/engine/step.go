@@ -352,6 +352,12 @@ func (e *Engine) answering() slowtool.Answering {
 	}
 }
 
+// AnswerCallback takes a model callback's answer, fetched by the response id its AI step saved, through first answer
+// wins; the ticket route never reaches it.
+func (e *Engine) AnswerCallback(ref tickets.Ref, payload any) (bool, error) {
+	return e.answering().Callback(ref, payload)
+}
+
 // AnswerTicket takes an answer posted to a slow tool's ticket: checked against the tool's output schema, the first is
 // kept and becomes the step's output, marked untrusted, and the run goes on from its record.
 func (e *Engine) AnswerTicket(ref tickets.Ref, payload any) (bool, error) {

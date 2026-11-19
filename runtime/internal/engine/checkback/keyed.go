@@ -34,6 +34,7 @@ type Keyed struct {
 type found struct {
 	ref     tickets.Ref
 	payload any
+	owned   bool
 }
 
 // Remind runs the reminder of one step attempt. A step gone, ended, of another attempt or not yet due is left as it is.
@@ -48,7 +49,11 @@ func (k Keyed) Remind(ctx context.Context, key wakes.StepKey) error {
 		k.Arm(Wakes(key.Run, []store.StepResult{*next}, k.Lag)...)
 		return fired
 	}
-	_, answered := k.Answer(ready.ref, ready.payload)
+	answer := k.Answer
+	if ready.owned {
+		answer = k.Callback
+	}
+	_, answered := answer(ready.ref, ready.payload)
 	if errors.Is(answered, tickets.ErrAnswered) || errors.Is(answered, tickets.ErrGone) {
 		answered = nil
 	}
@@ -66,18 +71,20 @@ func (k Keyed) fire(ctx context.Context, key wakes.StepKey) (*store.StepResult, 
 		return nil, nil, nil, err
 	}
 	owner := ownerOf(res)
-	worker, checks := k.WorkerAt(owner.Worker)
-	if !checks {
+	held := k.Checking
+	held.Worker, _ = k.WorkerAt(owner.Worker)
+	var ready *found
+	keep := func(owned bool) func(tickets.Ref, any) (bool, error) {
+		return func(ref tickets.Ref, payload any) (bool, error) {
+			ready = &found{ref: ref, payload: payload, owned: owned}
+			return true, nil
+		}
+	}
+	held.Answer, held.Callback = keep(false), keep(true)
+	next, fired := held.Fire(ctx, Reminder{Agent: owner.Agent, Result: res, Input: res.Input, Every: EveryOf(res)})
+	if errors.Is(fired, ErrNoCheck) {
 		return nil, nil, nil, nil
 	}
-	var ready *found
-	held := k.Checking
-	held.Worker = worker
-	held.Answer = func(ref tickets.Ref, payload any) (bool, error) {
-		ready = &found{ref: ref, payload: payload}
-		return true, nil
-	}
-	next, fired := held.Fire(ctx, Reminder{Agent: owner.Agent, Result: res, Input: res.Input, Every: everyOf(res)})
 	if saved := k.Steps.SaveStep(key.Run, key.Path, next); saved != nil {
 		return nil, nil, nil, fmt.Errorf("keeping the next reminder of %s in run %s: %w", key.Path, key.Run, saved)
 	}

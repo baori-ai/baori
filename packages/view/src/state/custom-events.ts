@@ -164,4 +164,5 @@ export const customHandlers: Readonly<
   'knowledge.synced': synced,
   'eval.scored': same,
   'control.applied': controlApplied,
+  'model.mode': same,
 }

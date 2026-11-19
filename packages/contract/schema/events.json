@@ -438,7 +438,8 @@
             "knowledge.searched",
             "knowledge.synced",
             "eval.scored",
-            "control.applied"
+            "control.applied",
+            "model.mode"
           ]
         },
         "value": {
@@ -751,6 +752,22 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/knowledgeSynced"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "model.mode"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/modelMode"
               }
             }
           }
@@ -1569,6 +1586,25 @@
         "cost": {
           "$ref": "#/$defs/cost",
           "description": "What the embeddings of this sync cost, metered once."
+        }
+      }
+    },
+    "modelMode": {
+      "type": "object",
+      "description": "The waiting mode of an AI step that could park: callback as it parks on its provider's background call, or live with why it runs live.",
+      "required": ["step", "mode"],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["live", "callback"]
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why a step that asked for callback, or could have taken it, runs live."
         }
       }
     },

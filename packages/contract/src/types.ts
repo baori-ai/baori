@@ -1030,6 +1030,7 @@ export type Custom = {
     | 'knowledge.synced'
     | 'eval.scored'
     | 'control.applied'
+    | 'model.mode'
   value: {
     [k: string]: unknown
   }
@@ -4009,6 +4010,7 @@ export const customEventNames = [
   'knowledge.synced',
   'eval.scored',
   'control.applied',
+  'model.mode',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

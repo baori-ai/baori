@@ -180,10 +180,12 @@ func DueRun(run store.Run, now time.Time, first bool) bool {
 	return run.Reason != store.ReasonBudget && (Passed(run, now) || first && run.Deadline.IsZero())
 }
 
-// Retries tells whether a slow step that failed as its ticket deadline passed has tries left for a new attempt, which
-// mints a new ticket with a fresh deadline (D-01M7QMHPZGG0RRYBM7ZX4PZ9MH).
+// Retries tells whether a slow step, or an AI step parked on a model callback, that failed as its ticket deadline
+// passed has tries left for a new attempt, which mints a new ticket or starts a new call with a fresh deadline
+// (D-01M7QMHPZGG0RRYBM7ZX4PZ9MH).
 func Retries(step *plan.Step, saved store.StepResult, tries int) bool {
-	return step.Slow && saved.Expired && saved.Status == events.StatusFailed && saved.Attempt < tries
+	return (step.Slow || step.Kind == plan.KindAI) && saved.Expired && saved.Status == events.StatusFailed &&
+		saved.Attempt < tries
 }
 
 // RunCode is the run error code of a run that fails on a step whose ticket deadline passed, empty for any other. A

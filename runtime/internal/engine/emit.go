@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
@@ -141,6 +142,11 @@ func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
 	step := modelcall.Step{
 		Path: a.path, Name: a.step.Step, Model: a.step.Model, Input: a.input, Schema: a.step.Output,
 		Limit: r.callLimit(a), Agent: around.Agent, Connections: around.Connections, Stream: modelcall.Public(a.step.Output),
+		Mode: a.step.Mode, Waiting: r.e.callerWaits(r.run.ID),
+	}
+	parking := callback.Parking{RunID: r.run.ID, Attempt: a.firstTry(), Open: r.top.ModelCallback.Value, Owner: r.owner()}
+	if res, parked := callback.Park(ctx, r.e.options.Models, step, modelHost{r: r, a: a}, parking); parked {
+		return res
 	}
 	res := modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
 	r.e.options.Hub.Live().Clear(r.run.ID, a.path)
