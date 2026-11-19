@@ -1,4 +1,4 @@
-package main
+package storewire_test
 
 import (
 	"log/slog"
@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -15,6 +16,7 @@ import (
 )
 
 const (
+	refundAgent   = "refund"
 	collectorHost = "collector.test"
 	collectorAuth = "LANGFUSE_AUTH"
 	collectorKey  = "Basic CANARY-collector-key"
@@ -23,17 +25,14 @@ const (
 func tracesTable(address string) *connections.Table {
 	return &connections.Table{Format: 1, Connections: map[string]connections.Connection{
 		"traces": {
-			Driver: driverOTLP, Settings: map[string]any{urlSetting: address}, Hosts: []string{collectorHost},
+			Driver: storewire.DriverOTLP, Settings: map[string]any{"url": address}, Hosts: []string{collectorHost},
 			Env: []connections.EnvKey{{Setting: "headers.authorization", Key: collectorAuth}},
 		},
 	}}
 }
 
-func tracesServing(t *testing.T) serving {
-	t.Helper()
-	return serving{logger: slog.New(slog.DiscardHandler), env: func(key string) string {
-		return map[string]string{collectorAuth: collectorKey}[key]
-	}}
+func tracesEnv(key string) string {
+	return map[string]string{collectorAuth: collectorKey}[key]
 }
 
 func endRun(t *testing.T, held store.Store) {
@@ -58,13 +57,16 @@ func collectorAt(t *testing.T, address string) (*vendortest.Server, store.Store)
 	fence := connections.Fence{
 		Resolver: vendortest.NewResolver().Answer(collectorHost, "127.0.0.1"), Dial: s.Dial, Roots: s.Roots(),
 	}
-	return s, exporting(tracesServing(t), tracesTable(address), memory.New(), fence)
+	return s, storewire.Exporting(tracesEnv, slog.New(slog.DiscardHandler), tracesTable(address), memory.New(), fence)
 }
 
 func TestAC14WithNoOTLPConnectionTheStoreIsNotWrappedAndNothingIsSent(t *testing.T) {
 	held := memory.New()
-	for _, table := range []*connections.Table{nil, compatibleTable("https://api.mistral.ai/v1", mistralHost)} {
-		if got := exporting(tracesServing(t), table, held, connections.Fence{}); got != held {
+	for _, table := range []*connections.Table{nil, {Format: 1, Connections: map[string]connections.Connection{
+		"mistral": {Driver: "compatible", Settings: map[string]any{"url": "https://api.mistral.ai/v1"}},
+	}}} {
+		got := storewire.Exporting(tracesEnv, slog.New(slog.DiscardHandler), table, held, connections.Fence{})
+		if got != held {
 			t.Fatalf("a guard with no trace connection must keep its store as it is, got %T", got)
 		}
 	}
