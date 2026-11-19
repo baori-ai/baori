@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 
-import type { GraphNode } from '../../diagram/plan-graph.js'
+import { isLoop, itemCount, type GraphNode } from '../../diagram/plan-graph.js'
+import { loopWords } from '../../diagram/words.js'
 import type { DiagramProps } from './Diagram.js'
 import { EndPoint } from './node/EndPoint.js'
 import { LaneBlock } from './node/LaneBlock.js'
@@ -20,6 +21,9 @@ const groupOf = (node: GraphNode, drawing: DiagramProps): ReactElement => {
   const plain = journey !== undefined
   const next = journey?.next === node.path
   const state = run.steps[node.path]
+  const counted = isLoop(node.step)
+    ? loopWords(node.step?.kind ?? '', itemCount(node.path, Object.keys(run.steps)))
+    : undefined
   const sentence = sentences?.get(node.path)
   if (node.kind === 'lanes') {
     return (
@@ -28,6 +32,7 @@ const groupOf = (node: GraphNode, drawing: DiagramProps): ReactElement => {
         onOpen={onOpen}
         state={state}
         sentence={sentence}
+        word={counted}
         plain={plain}
         next={next}
       />
