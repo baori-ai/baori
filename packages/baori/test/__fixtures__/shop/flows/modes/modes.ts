@@ -20,7 +20,7 @@ const OpenLiveStep = guessing('live', open)
 
 /** The agent shape every mode case shares. */
 class Asking extends Agent {
-  override readonly input = z.object({ orderId: z.string() })
+  override readonly input = z.strictObject({ orderId: z.string() })
   override readonly output = z.object({ guess: z.string() })
 }
 
