@@ -14,6 +14,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
@@ -121,6 +122,35 @@ func TestFR42AllowRemoteRefusesToStartWithAnOpenRoute(t *testing.T) {
 		t.Fatalf("a local guard with an open route: %v", err)
 	}
 	e.Close()
+}
+
+func liveFlags(t *testing.T, flag string) serveOptions {
+	t.Helper()
+	parsed, err := parseServe([]string{flag, liveFlag})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	return parsed
+}
+
+func TestAc9TheGuardLoadsTheConnectionsFileAndHoldsNoneWhenItIsMissing(t *testing.T) {
+	parsed := liveFlags(t, "--connections="+filepath.Join(t.TempDir(), "missing.json"))
+	if table := compiled.Connections(parsed.connections, parsed.mode == engine.ModeLive, discard()); table != nil {
+		t.Fatalf("a missing connections file given to the guard must hold no connections, got %+v", table)
+	}
+}
+
+func TestTheGuardLoadsTheToolsFileAndHoldsNoneWhenItCannotBeRead(t *testing.T) {
+	folder := t.TempDir()
+	parsed := liveFlags(t, "--tools="+folder)
+	if table := compiled.Tools(parsed.tools, parsed.mode == engine.ModeLive, discard()); table != nil {
+		t.Fatalf("a tools file the guard cannot read must hold no tools, got %+v", table)
+	}
+	parsed = liveFlags(t, "--tools="+filepath.Join(folder, "missing.json"))
+	table := compiled.Tools(parsed.tools, parsed.mode == engine.ModeLive, discard())
+	if table == nil || len(table.Tools) != 0 {
+		t.Fatalf("a missing tools file given to the guard must be the empty table, got %+v", table)
+	}
 }
 
 func TestOnlyALiveGuardBuildsWhatCallsTheMcpConnections(t *testing.T) {
