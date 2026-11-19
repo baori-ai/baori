@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
+	"github.com/baori-ai/baori/runtime/internal/engine/split"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -33,6 +34,9 @@ func (r *runner) runWait(ctx context.Context, a at) store.StepResult {
 		waited.Value["shortened"] = true
 	}
 	r.custom(a, events.NameWaitStarted, waited.Value)
+	if r.e.options.Mode != ModeFakes && split.Wait(split.Threshold(r.top.ParkThreshold), waited.Length).Split {
+		return slowtool.ParkWait(r.run.ID, a.path, r.e.options.Clock.Now().Add(waited.Length), waited.Text)
+	}
 	if err := r.e.options.Clock.Sleep(ctx, r.waitLength(waited.Length)); err != nil {
 		return failureOf(err, 1)
 	}
