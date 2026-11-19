@@ -25,7 +25,7 @@ func migratedAPI(current int) http.Handler {
 		default:
 			var req executeRequest
 			_ = json.NewDecoder(r.Body).Decode(&req)
-			writeMigration(w, req.Sql, current)
+			writeMigration(w, req.SQL, current)
 		}
 	})
 }
@@ -49,8 +49,8 @@ func TestAC2OpenMigratesOverTheReusedPostgresDialectAndNamesTheConnection(t *tes
 	server := httptest.NewServer(migratedAPI(current))
 	t.Cleanup(server.Close)
 	store, err := Open(context.Background(), "aurora-runs", Config{
-		Endpoint: server.URL, Region: "eu-west-1", ResourceARN: "arn:cluster", SecretARN: "arn:secret",
-		Database: "runs", Clock: &fakeClock{now: time.Unix(1, 0)}, Client: server.Client(),
+		Endpoint: server.URL, Region: testRegion, ResourceARN: testCluster, SecretARN: testSecret,
+		Database: testDB, Clock: &fakeClock{now: time.Unix(1, 0)}, Client: server.Client(),
 		Env: func(string) string { return "" },
 	})
 	if err != nil {
@@ -67,13 +67,13 @@ func TestAC2OpenMigratesOverTheReusedPostgresDialectAndNamesTheConnection(t *tes
 
 func TestAC2OpenOnAnUnreachableClusterIsNamedByConnectionAlone(t *testing.T) {
 	_, err := Open(context.Background(), "aurora-runs", Config{
-		Endpoint: "http://127.0.0.1:1", Region: "eu-west-1", ResourceARN: "arn:cluster", SecretARN: "arn:secret",
-		Database: "runs", Client: &http.Client{Timeout: time.Second}, Env: func(string) string { return "" },
+		Endpoint: "http://127.0.0.1:1", Region: testRegion, ResourceARN: testCluster, SecretARN: testSecret,
+		Database: testDB, Client: &http.Client{Timeout: time.Second}, Env: func(string) string { return "" },
 	})
 	if !errors.Is(err, ErrUnreachable) || !strings.Contains(err.Error(), "aurora-runs") {
 		t.Fatalf("an unreachable cluster gave %v", err)
 	}
-	if strings.Contains(err.Error(), "127.0.0.1") || strings.Contains(err.Error(), "arn:secret") {
+	if strings.Contains(err.Error(), "127.0.0.1") || strings.Contains(err.Error(), testSecret) {
 		t.Fatalf("the error leaked the endpoint or the secret: %v", err)
 	}
 }

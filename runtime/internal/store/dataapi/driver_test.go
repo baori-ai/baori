@@ -82,11 +82,11 @@ func (f *fakeAPI) respond(w http.ResponseWriter, path string, body []byte) {
 		var req executeRequest
 		_ = json.Unmarshal(body, &req)
 		f.applied++
-		if strings.HasPrefix(req.Sql, "SELECT 1") {
+		if strings.HasPrefix(req.SQL, "SELECT 1") {
 			_, _ = w.Write([]byte(`{"numberOfRecordsUpdated":0}`))
 			return
 		}
-		if strings.HasPrefix(req.Sql, "SELECT") {
+		if strings.HasPrefix(req.SQL, "SELECT") {
 			f.writeRow(w)
 			return
 		}
@@ -128,8 +128,8 @@ func openFake(t *testing.T, api *fakeAPI) (*sql.DB, *fakeClock) {
 	t.Cleanup(server.Close)
 	clock := &fakeClock{now: time.Unix(1700000000, 0)}
 	db := sql.OpenDB(NewConnector(Config{
-		Endpoint: server.URL, Region: "eu-west-1", ResourceARN: "arn:cluster", SecretARN: "arn:secret",
-		Database: "runs", Clock: clock,
+		Endpoint: server.URL, Region: testRegion, ResourceARN: testCluster, SecretARN: testSecret,
+		Database: testDB, Clock: clock,
 		Env: func(key string) string {
 			return map[string]string{keyAccess: "AKID", keySecret: "shhh", keyToken: "token"}[key]
 		},
@@ -154,6 +154,12 @@ func TestAC2OfflineWritesAndReadsRoundTripEveryTypedFieldIncludingAVectorText(t 
 	if got := strings.Join(api.paths, ","); !strings.Contains(got, pathExecute) {
 		t.Fatalf("the write did not reach Execute: %s", got)
 	}
+	assertRoundTrip(t, db)
+}
+
+func assertRoundTrip(t *testing.T, db *sql.DB) {
+	t.Helper()
+	ctx := context.Background()
 	var (
 		n      int64
 		text   string
@@ -255,7 +261,7 @@ func TestAC2OfflineAnAnswerThatIsNotReadableIsRefusedByConnection(t *testing.T) 
 func TestAC2OfflineAnUnreachableClusterIsNamedByConnectionAlone(t *testing.T) {
 	clock := &fakeClock{now: time.Unix(1700000000, 0)}
 	db := sql.OpenDB(NewConnector(Config{
-		Endpoint: "http://127.0.0.1:1", Region: "eu-west-1", Database: "runs", Clock: clock,
+		Endpoint: "http://127.0.0.1:1", Region: testRegion, Database: testDB, Clock: clock,
 		Client: &http.Client{Timeout: time.Second},
 	}))
 	t.Cleanup(func() { _ = db.Close() })
@@ -270,7 +276,7 @@ func TestAC2OfflineBatchRunsOneStatementOverManyParameterSets(t *testing.T) {
 	server := httptest.NewServer(api.handler())
 	t.Cleanup(server.Close)
 	tr := &transport{cfg: Config{
-		Endpoint: server.URL, Region: "eu-west-1", Database: "runs", Clock: &fakeClock{now: time.Unix(1, 0)},
+		Endpoint: server.URL, Region: testRegion, Database: testDB, Clock: &fakeClock{now: time.Unix(1, 0)},
 		Client: server.Client(), Env: func(string) string { return "" },
 	}}
 	sets := [][]driver.NamedValue{

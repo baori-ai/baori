@@ -6,6 +6,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
 )
 
+const sampleEndpoint = "http://localhost:7001"
+
 func TestAC6AnEmptyEndpointTargetsRealAWSAndASetEndpointIsVerbatim(t *testing.T) {
 	production := aws.From(func(string) string { return "" }, "eu-west-1")
 	if got := production.EndpointFor("rds-data"); got != "https://rds-data.eu-west-1.amazonaws.com" {
@@ -16,14 +18,14 @@ func TestAC6AnEmptyEndpointTargetsRealAWSAndASetEndpointIsVerbatim(t *testing.T)
 	}
 	overridden := aws.From(func(key string) string {
 		if key == aws.EndpointKey {
-			return "http://localhost:7001"
+			return sampleEndpoint
 		}
 		return ""
 	}, "eu-west-1")
-	if got := overridden.EndpointFor("rds-data"); got != "http://localhost:7001" {
+	if got := overridden.EndpointFor("rds-data"); got != sampleEndpoint {
 		t.Fatalf("a set endpoint reached %q, not the endpoint verbatim", got)
 	}
-	if got := overridden.EndpointFor("scheduler"); got != "http://localhost:7001" {
+	if got := overridden.EndpointFor("scheduler"); got != sampleEndpoint {
 		t.Fatalf("a set endpoint is not threaded verbatim to every client; reached %q", got)
 	}
 }

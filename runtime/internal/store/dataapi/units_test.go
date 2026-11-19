@@ -3,10 +3,18 @@ package dataapi
 import (
 	"context"
 	"database/sql/driver"
+	"errors"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+)
+
+const (
+	testRegion  = "eu-west-1"
+	testCluster = "arn:cluster"
+	testSecret  = "arn:secret"
+	testDB      = "runs"
 )
 
 func fakeTransport(t *testing.T, api *fakeAPI) *transport {
@@ -14,25 +22,25 @@ func fakeTransport(t *testing.T, api *fakeAPI) *transport {
 	server := httptest.NewServer(api.handler())
 	t.Cleanup(server.Close)
 	return &transport{cfg: Config{
-		Endpoint: server.URL, Region: "eu-west-1", ResourceARN: "arn:cluster", SecretARN: "arn:secret",
-		Database: "runs", Clock: &fakeClock{now: time.Unix(1, 0)}, Client: server.Client(),
+		Endpoint: server.URL, Region: testRegion, ResourceARN: testCluster, SecretARN: testSecret,
+		Database: testDB, Clock: &fakeClock{now: time.Unix(1, 0)}, Client: server.Client(),
 		Env: func(string) string { return "" },
 	}}
 }
 
 func TestAC6TheConnectorDriverOpensNothingFromAURL(t *testing.T) {
 	connector := NewConnector(Config{})
-	if _, err := connector.Driver().Open("ignored"); err != errNoDSN {
+	if _, err := connector.Driver().Open("ignored"); !errors.Is(err, errNoDSN) {
 		t.Fatalf("Open from a url gave %v", err)
 	}
 }
 
 func TestAC2PrepareAndLastInsertIdAreNotSupportedByName(t *testing.T) {
 	c := &conn{}
-	if _, err := c.Prepare("SELECT 1"); err != errNoPrepare {
+	if _, err := c.Prepare("SELECT 1"); !errors.Is(err, errNoPrepare) {
 		t.Fatalf("Prepare gave %v", err)
 	}
-	if _, err := (result{}).LastInsertId(); err != errNoLastID {
+	if _, err := (result{}).LastInsertId(); !errors.Is(err, errNoLastID) {
 		t.Fatalf("LastInsertId gave %v", err)
 	}
 }
