@@ -38,6 +38,7 @@ export const kindRows: Plan['steps'] = [
   { id: 'j', kind: 'parallel', title: 'A parallel', steps: [code] },
   { id: 'k', kind: 'sequence', title: 'A sequence', steps: [code] },
   { id: 'l', kind: 'each', title: 'An each', steps: [code] },
+  { id: 'r', kind: 'reduce', title: 'A reduce', steps: [code] },
   { id: 'm', kind: 'memory', title: 'A memory', memory: 'notes', verb: 'recall' },
   { id: 'n', kind: 'knowledge', title: 'A search', set: 'faq', verb: 'search', forReads: [] },
 ] as unknown as Plan['steps']

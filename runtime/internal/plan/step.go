@@ -16,6 +16,8 @@ const (
 	KindParallel = "parallel"
 	KindSequence = "sequence"
 	KindEach     = "each"
+	// KindReduce is a loop that goes through a list in order, carrying something along, in one lane.
+	KindReduce = "reduce"
 	// KindMemory is a flow line that recalls, remembers or forgets; the guard applies every memory rule.
 	KindMemory = "memory"
 	// KindKnowledge is a flow line that searches a knowledge set; the guard shapes and marks what comes back.
@@ -34,7 +36,7 @@ const (
 func Known(kind string) bool {
 	switch kind {
 	case KindTool, KindAI, KindCode, KindGate, KindApproval, KindNotify, KindWait, KindWaitFor, KindAgent,
-		KindParallel, KindSequence, KindEach, KindMemory, KindKnowledge:
+		KindParallel, KindSequence, KindEach, KindReduce, KindMemory, KindKnowledge:
 		return true
 	}
 	return false
@@ -118,6 +120,10 @@ type Step struct {
 
 	Steps       []Step `json:"steps,omitempty"`
 	Concurrency int    `json:"concurrency,omitempty"`
+	// ItemKey names the item field that keys a loop's items; empty keys an item by its position in its source.
+	ItemKey string `json:"itemKey,omitempty"`
+	// Start is a reduce's carried value before the first item.
+	Start json.RawMessage `json:"start,omitempty"`
 
 	Memory      string          `json:"memory,omitempty"`
 	Verb        string          `json:"verb,omitempty"`

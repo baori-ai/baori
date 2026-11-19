@@ -224,6 +224,23 @@
             "action": "undo"
           }
         }
+      ],
+      "itemKey": "sku"
+    },
+    {
+      "id": "tally",
+      "kind": "reduce",
+      "title": "Go through the lines, carrying the total along",
+      "reads": ["input.lines"],
+      "start": {
+        "total": 0
+      },
+      "steps": [
+        {
+          "id": "addLine",
+          "kind": "code",
+          "reads": ["item", "carried"]
+        }
       ]
     },
     {
