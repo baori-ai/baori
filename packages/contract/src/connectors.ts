@@ -10,6 +10,7 @@ export type {
   RecordedCall,
   ConnectorMetadata,
   PackageTool,
+  Pages,
   Addresses,
   Sender,
   VerifiedPackages,

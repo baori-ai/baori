@@ -2085,6 +2085,35 @@ export interface ConnectorTool {
   sender?: Sender
   request?: Request
   statement?: Statement
+  /**
+   * How a read tool gives a long list page by page (section 7, B11): the guard reads it through one bookmarked reader, so the developer never sees a page or a bookmark. A read tool with no pages block is one page.
+   */
+  pages?: {
+    /**
+     * The input field that takes the bookmark of the next page; left out on the first call.
+     */
+    cursor: string
+    /**
+     * The output field that holds the bookmark of the next page. A link is read for its token parameter.
+     */
+    next: string
+    /**
+     * The output field that holds the page's list of items.
+     */
+    items: string
+    /**
+     * The field of each item that holds the far side's own record id, the item key of a loop over the tool.
+     */
+    id?: string
+    /**
+     * The output field that holds a bookmark given only on the last page.
+     */
+    done?: string
+    /**
+     * The input field that takes the page size.
+     */
+    size?: string
+  }
 }
 /**
  * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
@@ -2875,6 +2904,7 @@ export interface PackageTool {
   sender?: Sender
   compose?: Compose
   message?: Message
+  pages?: Pages
 }
 /**
  * Whether the far side accepts an idempotency key for this write, and under which header or body field. Every write states it.
@@ -2930,6 +2960,35 @@ export interface Message {
     operation: string
     field: FieldName
   }
+}
+/**
+ * How a read tool gives a long list page by page (section 7, B11): the guard reads it through one bookmarked reader, so the developer never sees a page or a bookmark. A read tool with no pages block is one page.
+ */
+export interface Pages {
+  /**
+   * The name of one field of an output.
+   */
+  cursor: string
+  /**
+   * The output field that holds the bookmark of the next page. A link is read for its token parameter.
+   */
+  next: string
+  /**
+   * The name of one field of an output.
+   */
+  items: string
+  /**
+   * The name of one field of an output.
+   */
+  id?: string
+  /**
+   * The output field that holds a bookmark given only on the last page.
+   */
+  done?: string
+  /**
+   * The name of one field of an output.
+   */
+  size?: string
 }
 /**
  * A setting that narrows the values one input field of one tool accepts: the values the far side knows, and those a connection that gives no setting gets. The build refuses an empty list or a value outside values.
