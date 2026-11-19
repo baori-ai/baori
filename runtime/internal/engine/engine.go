@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -17,6 +16,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/engine/drivers"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
+	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/listening"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
@@ -49,7 +49,7 @@ const (
 var ErrRefused = errors.New("the plan is refused")
 
 // ErrInput marks a run input or event payload that does not match its schema.
-var ErrInput = errors.New("the input does not match the schema")
+var ErrInput = inputcheck.ErrInput
 
 // Worker is everything the engine asks of the agent's own code; see seams.Worker.
 type Worker = seams.Worker
@@ -173,7 +173,7 @@ type Engine struct {
 	runs    *runlock.Set
 	board   listening.Board
 	kinds   map[string]kind
-	schemas sync.Map
+	schemas inputcheck.Compiled
 	sweeps  slowtool.Sweeps
 	control control.Gate
 	// callers holds the runs a caller waits for in their first drive, which run AI steps live (modelmode.ReasonCaller).
