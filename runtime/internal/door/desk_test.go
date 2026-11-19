@@ -25,6 +25,10 @@ func (downDesk) Get(context.Context, frontdesk.Key) (frontdesk.Item, bool, error
 	return frontdesk.Item{}, false, frontdesk.ErrUnreachable
 }
 func (downDesk) Delete(context.Context, frontdesk.Key) error { return frontdesk.ErrUnreachable }
+func (downDesk) Swap(context.Context, frontdesk.Key, frontdesk.Match, *frontdesk.Item) (bool, error) {
+	return false, frontdesk.ErrUnreachable
+}
+
 func (downDesk) Increment(context.Context, frontdesk.Key, int64, time.Time) (int64, error) {
 	return 0, frontdesk.ErrUnreachable
 }

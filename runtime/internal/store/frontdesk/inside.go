@@ -1,6 +1,7 @@
 package frontdesk
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"slices"
@@ -88,6 +89,26 @@ func (d *Inside) Delete(_ context.Context, key Key) error {
 	defer d.mu.Unlock()
 	delete(d.items, key)
 	return nil
+}
+
+// Swap replaces or deletes the live item under the key only while it holds exactly was, under the one lock.
+func (d *Inside) Swap(_ context.Context, key Key, was Match, next *Item) (bool, error) {
+	if err := CheckSwap(key, next); err != nil {
+		return false, err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	held, found := d.items[key]
+	if !found || !Live(held.ExpiresAt, d.now()) || !held.ExpiresAt.Equal(was.ExpiresAt) ||
+		!bytes.Equal(held.Value, was.Value) {
+		return false, nil
+	}
+	if next == nil {
+		delete(d.items, key)
+		return true, nil
+	}
+	d.items[key] = Item{Key: key, Value: slices.Clone(next.Value), ExpiresAt: next.ExpiresAt}
+	return true, nil
 }
 
 // Increment adds by to the count of a live item and keeps its expiry, or starts a missing or expired one at by with

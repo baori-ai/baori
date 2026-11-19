@@ -102,6 +102,10 @@ func (broken) Get(context.Context, frontdesk.Key) (frontdesk.Item, bool, error) 
 	return frontdesk.Item{}, false, frontdesk.ErrUnreachable
 }
 func (broken) Delete(context.Context, frontdesk.Key) error { return frontdesk.ErrUnreachable }
+func (broken) Swap(context.Context, frontdesk.Key, frontdesk.Match, *frontdesk.Item) (bool, error) {
+	return false, frontdesk.ErrUnreachable
+}
+
 func (broken) Increment(context.Context, frontdesk.Key, int64, time.Time) (int64, error) {
 	return 0, frontdesk.ErrUnreachable
 }

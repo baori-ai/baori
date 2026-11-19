@@ -136,6 +136,32 @@ func (t *Table) Delete(ctx context.Context, key frontdesk.Key) error {
 	return nil
 }
 
+// Swap is one conditional statement: an update, or a delete when next is nil, of the row only while it is live and
+// holds exactly the value and expiry expected.
+func (t *Table) Swap(ctx context.Context, key frontdesk.Key, was frontdesk.Match, next *frontdesk.Item) (bool, error) {
+	if err := frontdesk.CheckSwap(key, next); err != nil {
+		return false, err
+	}
+	scope, name := t.where(key)
+	match := []any{scope, name, string(was.Value), was.ExpiresAt.UnixNano(), t.d.Now().UnixNano()}
+	query := `DELETE FROM front_desk`
+	args := match
+	if next != nil {
+		query = `UPDATE front_desk SET doc = ?, tally = 0, expires_at = ?`
+		args = append([]any{string(next.Value), next.ExpiresAt.UnixNano()}, match...)
+	}
+	done, err := t.d.DB.ExecContext(ctx, t.d.Q(query+
+		` WHERE scope = ? AND dkey = ? AND doc = ? AND expires_at = ? AND expires_at > ?`), args...)
+	if err != nil {
+		return false, unreachable("swapping an item", err)
+	}
+	changed, err := done.RowsAffected()
+	if err != nil {
+		return false, unreachable("swapping an item", err)
+	}
+	return changed == 1, nil
+}
+
 // Increment is one insert-or-increment statement: a live row counts on and keeps its expiry, a missing or expired
 // one starts at by with the expiry given.
 func (t *Table) Increment(ctx context.Context, key frontdesk.Key, by int64, expiresAt time.Time) (int64, error) {

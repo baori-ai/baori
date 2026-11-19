@@ -44,6 +44,7 @@ func On(t suite.T, h Harness) {
 	t.Run("AC-15 exactly one caller takes the last slot of a window", func(t suite.T) { lastSlot(t, h) })
 	t.Run("AC-7 a kind off the list or an item with no expiry is refused", func(t suite.T) { refused(t, h) })
 	t.Run("AC-7 a put replaces and a delete removes", func(t suite.T) { replacedAndDeleted(t, h) })
+	t.Run("AC-8 a compare-and-set changes only the item it expects", func(t suite.T) { swapped(t, h) })
 }
 
 // clock is the suite's injected time.

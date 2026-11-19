@@ -78,29 +78,40 @@ func (m moved) ClaimRepeat(claim store.Repeat, now time.Time) (store.Repeat, boo
 	return held, false, err
 }
 
-// pending says whether the key still holds the pending claim whose lease is given.
-func (m moved) pending(scope, key string, lease time.Time) (bool, error) {
-	held, found, err := m.Repeat(scope, key, lease)
-	return found && held.RunID == "" && held.Expires.Equal(lease), err
+// pending reads the pending claim whose lease is given, as a compare-and-set expects it; false when the key holds a
+// run or another claim.
+func (m moved) pending(scope, key string, lease time.Time) (Match, bool, error) {
+	held, found, err := m.desk.Get(context.Background(), m.key(scope, key))
+	if err != nil || !found || !held.ExpiresAt.Equal(lease) {
+		return Match{}, false, err
+	}
+	var doc repeatDoc
+	if json.Unmarshal(held.Value, &doc) != nil || doc.RunID != "" {
+		return Match{}, false, nil
+	}
+	return Match{Value: held.Value, ExpiresAt: held.ExpiresAt}, true, nil
 }
 
-// SettleRepeat keeps the run of a claim only while the key still holds that pending claim, by its lease.
+// SettleRepeat keeps the run of a claim only while the key still holds that pending claim, by its lease, in one
+// compare-and-set, so a claim another guard took over after the lease ran out is never overwritten.
 func (m moved) SettleRepeat(record store.Repeat, lease time.Time) (bool, error) {
-	held, err := m.pending(record.Scope, record.Key, lease)
+	was, held, err := m.pending(record.Scope, record.Key, lease)
 	if err != nil || !held {
 		return false, err
 	}
-	_, err = m.put(record, false)
-	return err == nil, err
+	value, _ := json.Marshal(repeatDoc{Digest: record.Digest, RunID: record.RunID})
+	return m.desk.Swap(context.Background(), m.key(record.Scope, record.Key), was,
+		&Item{Value: value, ExpiresAt: record.Expires})
 }
 
-// ForgetRepeat drops a pending claim only while it is the claim with the lease given.
+// ForgetRepeat drops a pending claim only while it is the claim with the lease given, in one compare-and-set.
 func (m moved) ForgetRepeat(scope, key string, lease time.Time) error {
-	held, err := m.pending(scope, key, lease)
+	was, held, err := m.pending(scope, key, lease)
 	if err != nil || !held {
 		return err
 	}
-	return m.desk.Delete(context.Background(), m.key(scope, key))
+	_, err = m.desk.Swap(context.Background(), m.key(scope, key), was, nil)
+	return err
 }
 
 // TakeToken counts a call in its caller's fixed window: the window is burst intervals long and lets burst calls
