@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
+	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
@@ -17,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/tickets"
 )
 
 // runWait sleeps through the clock seam. In fakes mode the wait lasts at most shortenedWait, and the events say so.
@@ -358,7 +360,41 @@ func (r *runner) ticketDeadline(status string) time.Time {
 	if status != store.RunWaiting {
 		return time.Time{}
 	}
-	return slowtool.Earliest(r.savedSteps())
+	deadline, check := slowtool.Earliest(r.savedSteps()), checkback.Earliest(r.savedSteps())
+	if deadline.IsZero() || (!check.IsZero() && check.Before(deadline)) {
+		return check
+	}
+	return deadline
+}
+
+// checkBacks fires the due check-back reminders of a waiting run, under its lock: a finished job is answered through
+// first answer wins once the lock is free, and a job not ready keeps exactly one next reminder.
+// A check that fails is logged, and the next reminder is armed all the same.
+func (e *Engine) checkBacks(r *runner, now time.Time) {
+	checker, ok := e.options.Worker.(checkback.Checker)
+	if !ok {
+		return
+	}
+	answer := func(ref tickets.Ref, payload any) (bool, error) {
+		e.spawn(func(context.Context) {
+			_, err := e.AnswerTicket(ref, payload)
+			e.failedLater(ref.RunID, "a check-back answer could not be given to its run", err)
+		})
+		return true, nil
+	}
+	c := checkback.Checking{Worker: checker, Answer: answer, Now: e.options.Clock.Now}
+	if e.options.Tickets != nil {
+		c.Mint = e.options.Tickets.Mint
+	}
+	for _, res := range checkback.Due(r.savedSteps(), now) {
+		a := r.atPath(res.Path, res)
+		next, err := c.Fire(context.Background(), checkback.Reminder{
+			Agent: r.run.Agent, Result: res, Input: res.Input, Every: a.step.CheckBack.Value,
+		})
+		r.save(res.Path, next)
+		e.arm(slog.String("runId", r.run.ID), checkback.Wakes(r.run.ID, []store.StepResult{next}, slowtool.Grace)...)
+		e.failedLater(r.run.ID, "a check-back reminder could not ask its check", err)
+	}
 }
 
 func (r *runner) savedSteps() []store.StepResult {
@@ -371,5 +407,6 @@ func (r *runner) savedSteps() []store.StepResult {
 // wake that stops it when it parked at its budget.
 func (r *runner) armWaits() {
 	r.e.arm(slog.String("runId", r.run.ID), slowtool.TicketWakes(r.run.ID, r.savedSteps())...)
+	r.e.arm(slog.String("runId", r.run.ID), checkback.Wakes(r.run.ID, r.savedSteps(), slowtool.Grace)...)
 	r.armParked()
 }

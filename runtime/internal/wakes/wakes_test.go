@@ -167,8 +167,9 @@ func TestAC10ATicketWakeIsAOneTimeSweepAtItsDeadlineApartPerAttempt(t *testing.T
 	found := []wakes.Wake{
 		wakes.ForTicket("run_1", "verify", 1, at), wakes.ForTicket("run_1", "verify", 2, at),
 		wakes.ForTicket(long, "group.verify", 1, at), wakes.ForPark("run_1", at),
+		wakes.ForCheckBack("run_1", "verify", 1, at),
 	}
-	if namesOf(t, found) != 4 || !found[0].At.Equal(at) || !strings.HasPrefix(found[2].Name, "deadline-") {
+	if namesOf(t, found) != 5 || !found[0].At.Equal(at) || !strings.HasPrefix(found[2].Name, "deadline-") {
 		t.Errorf("got %+v, want ticket wakes apart from each other and the park wake", found)
 	}
 }

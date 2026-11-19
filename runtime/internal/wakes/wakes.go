@@ -44,6 +44,7 @@ const (
 	expirePart  = "expire"
 	parkPart    = "park"
 	ticketPart  = "deadline"
+	checkPart   = "checkback"
 	routeKeySep = "\x00"
 )
 
@@ -143,6 +144,12 @@ func ForPark(runID string, at time.Time) Wake {
 // ForTicket is the one-time sweep wake at the deadline of one attempt of a slow step's ticket.
 func ForTicket(runID, path string, attempt int, at time.Time) Wake {
 	return Wake{Kind: KindSweep, Name: nameOf(ticketPart, runID, path, strconv.Itoa(attempt)), At: at.UTC()}
+}
+
+// ForCheckBack is the one-time sweep wake of the next check-back reminder of one attempt of a slow step. It is deleted
+// once it fired, and the reminder that finds nothing arms the next.
+func ForCheckBack(runID, path string, attempt int, at time.Time) Wake {
+	return Wake{Kind: KindSweep, Name: nameOf(checkPart, runID, path, strconv.Itoa(attempt)), At: at.UTC()}
 }
 
 // Daily is the daily sweep wake, the backstop of every one-time wake that was not armed, and its cadence.

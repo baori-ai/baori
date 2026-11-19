@@ -327,6 +327,7 @@ func (e *Engine) expireTickets(runID string, now time.Time) error {
 	if err != nil || r.run.Status != store.RunWaiting {
 		return err
 	}
+	e.checkBacks(r, now)
 	answers, err := e.options.Store.TicketAnswers(runID)
 	if err != nil {
 		return fmt.Errorf("reading the ticket answers of run %s: %w", runID, err)
