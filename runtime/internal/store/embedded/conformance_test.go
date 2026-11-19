@@ -147,17 +147,18 @@ func TestAC1Version12StepsDownOnlyWhenNoRunningRunHoldsACheckpoint(t *testing.T)
 	ctx := context.Background()
 	s := open(t, pathIn(t))
 	defer func() { _ = s.Close() }()
-	if err := s.CreateRun(store.Run{ID: "run_long", Agent: "refund", Status: store.RunRunning}); err != nil {
+	const longRun = "run_long"
+	if err := s.CreateRun(store.Run{ID: longRun, Agent: "refund", Status: store.RunRunning}); err != nil {
 		t.Fatal(err)
 	}
-	cp := checkpoints.Checkpoint{Run: "run_long", Loop: "orders", Count: 500, Status: checkpoints.Running}
+	cp := checkpoints.Checkpoint{Run: longRun, Loop: "orders", Count: 500, Status: checkpoints.Running}
 	if err := s.Checkpoints().Save(ctx, cp, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.StepDown(ctx); !errors.Is(err, looptable.ErrHoldsProgress) {
 		t.Fatalf("the step down over a running run's checkpoint gave %v", err)
 	}
-	if err := s.UpdateRun(store.Run{ID: "run_long", Agent: "refund", Status: store.RunCompleted}); err != nil {
+	if err := s.UpdateRun(store.Run{ID: longRun, Agent: "refund", Status: store.RunCompleted}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.StepDown(ctx); err != nil {

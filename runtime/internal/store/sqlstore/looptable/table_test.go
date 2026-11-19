@@ -133,7 +133,8 @@ func TestABatchThatCannotBeWrittenLeavesNoCheckpoint(t *testing.T) {
 	exec(t, db, `CREATE TRIGGER no_items BEFORE INSERT ON loop_items BEGIN SELECT RAISE(ABORT, 'no'); END`)
 	book := tableOver(db)
 	cp := checkpoints.Checkpoint{Run: "r", Loop: "l", Count: 1, Status: checkpoints.Running}
-	if err := book.Save(ctx, cp, []checkpoints.Item{{Key: "a", Doc: []byte(`{}`)}}); !errors.Is(err, checkpoints.ErrUnreachable) {
+	item := checkpoints.Item{Key: "a", Doc: []byte(`{}`)}
+	if err := book.Save(ctx, cp, []checkpoints.Item{item}); !errors.Is(err, checkpoints.ErrUnreachable) {
 		t.Fatalf("a refused item gave %v", err)
 	}
 	if _, ok, err := book.Checkpoint(ctx, "r", "l"); ok || err != nil {
@@ -167,7 +168,8 @@ func TestAnUnreadableItemOrCheckpointIsUnreachableAndDownDropsBothTables(t *test
 		exec(t, db, statement)
 	}
 	var left int
-	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'loop_%'`).Scan(&left); err != nil || left != 0 {
+	const tables = `SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'loop_%'`
+	if err := db.QueryRowContext(ctx, tables).Scan(&left); err != nil || left != 0 {
 		t.Fatalf("down left %d loop tables (%v)", left, err)
 	}
 }
