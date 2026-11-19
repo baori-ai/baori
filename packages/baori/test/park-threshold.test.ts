@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { parkThresholdOf, profileOf } from '../src/compile/config/park-threshold.js'
+import {
+  parkThresholdOf,
+  profileOf,
+  runFolderDaysOf,
+} from '../src/compile/config/park-threshold.js'
 import { runConfig } from '../src/compile/config/run-config.js'
 import { within } from './config-support.js'
 import { compile, refuses } from './__fixtures__/compile.js'
@@ -56,4 +60,23 @@ void test('the test-fast profile parks after 2 seconds unless parkThresholdSecon
 
 void test('a project with the test-fast profile reads without complaint', async () => {
   await profileConfig("profile: 'test-fast'")()
+})
+
+for (const value of ['0', '1.5', "'14'"]) {
+  void test(`B22: run folder days of ${value} stop the build with config-bad-run-folder-days`, async () => {
+    const sentence = await refuses(
+      profileConfig(`runFolderDays: ${value}`)(),
+      'config-bad-run-folder-days',
+    )
+    assert.match(
+      sentence,
+      /^baori\.config\.ts sets runFolderDays = .*positive whole number of days/,
+    )
+  })
+}
+
+void test('B22: run folder days are kept as set, absent when baori.config.ts sets none', async () => {
+  assert.equal(runFolderDaysOf({ runFolderDays: 30 }), 30)
+  assert.equal(runFolderDaysOf({}), undefined)
+  await profileConfig('runFolderDays: 30')()
 })

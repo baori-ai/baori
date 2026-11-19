@@ -40,3 +40,11 @@ export function badProfile(value: unknown): BuildError {
       "'test-fast'. Write that, or leave it out for normal time.",
   )
 }
+
+export function badRunFolderDays(value: unknown): BuildError {
+  return new BuildError(
+    'config-bad-run-folder-days',
+    `baori.config.ts sets runFolderDays = ${JSON.stringify(value)}, but it is a positive whole ` +
+      'number of days, such as 14. Write it that way, or leave it out for 14.',
+  )
+}

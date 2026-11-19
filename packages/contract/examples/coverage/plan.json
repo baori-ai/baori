@@ -28,6 +28,7 @@
   "memory": ["customer-notes:read", "customer-notes:write"],
   "knowledge": ["policies:read"],
   "profile": "test-fast",
+  "runFolderDays": 30,
   "steps": [
     {
       "id": "notes",
