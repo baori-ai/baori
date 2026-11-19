@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/control"
+	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 
@@ -98,101 +99,11 @@ func (r *runner) mapBound(ctx context.Context, a at, mapContext map[string]any) 
 
 // boundPath is the one write an approval binds, or nothing when it has none or cannot tell which it is.
 func (r *runner) boundPath(a at) string {
-	candidates := r.boundCandidates(a.path, a.step.Binds)
+	candidates := planpath.Candidates(r.top, a.path, a.step.Binds)
 	if len(candidates) == 1 {
 		return candidates[0]
 	}
 	return ""
-}
-
-// boundCandidates finds the writes an approval binds; a step that is no write is passed over in both searches, so it
-// never takes the binding from a write of the same name. The exact path wins, at each level from the approval's group
-// outwards, so a same-named nested step never takes the binding from the real write. Only when no level has one does it
-// look deeper, and with two there it cannot tell which one the people would be approving: the approval fails, and both
-// count as bound by it, so neither may run on the strength of a failure that named neither.
-func (r *runner) boundCandidates(approvalPath, binds string) []string {
-	levels := r.levelsOf(approvalPath)
-	for _, prefix := range levels {
-		if exact := plan.Join(prefix, binds); isWrite(r.stepAt(exact)) {
-			return []string{exact}
-		}
-	}
-	for _, prefix := range levels {
-		if nested := r.nestedUnder(prefix, binds); len(nested) > 0 {
-			return nested
-		}
-	}
-	return nil
-}
-
-// levelsOf lists the groups around a step, innermost first. An agent step ends them: a sub-agent has a plan of its own.
-func (r *runner) levelsOf(path string) []string {
-	levels := []string{}
-	for prefix := parentPath(path); ; prefix = parentPath(prefix) {
-		levels = append(levels, prefix)
-		if r.isAgent(prefix) || prefix == "" {
-			return levels
-		}
-	}
-}
-
-func (r *runner) stepAt(path string) *plan.Step {
-	var step *plan.Step
-	path = plan.StepPathOf(path)
-	plan.Walk(r.top, func(found string, s *plan.Step) {
-		if found == path {
-			step = s
-		}
-	})
-	return step
-}
-
-func isWrite(s *plan.Step) bool {
-	return s != nil && s.Kind == plan.KindTool && s.Access == plan.AccessWrite
-}
-
-func (r *runner) isAgent(path string) bool {
-	s := r.stepAt(path)
-	return s != nil && s.Kind == plan.KindAgent
-}
-
-// nestedUnder finds the writes by this id below a level, leaving out what lies inside a sub-agent.
-func (r *runner) nestedUnder(prefix, id string) []string {
-	found := []string{}
-	plan.Walk(r.top, func(path string, s *plan.Step) {
-		if s.ID == id && isWrite(s) && (prefix == "" || strings.HasPrefix(path, prefix+".")) && !r.insideAgent(prefix, path) {
-			found = append(found, path)
-		}
-	})
-	return found
-}
-
-func (r *runner) insideAgent(prefix, path string) bool {
-	for at := parentPath(path); at != prefix && at != ""; at = parentPath(at) {
-		if r.isAgent(at) {
-			return true
-		}
-	}
-	return false
-}
-
-func parentPath(path string) string {
-	at := strings.LastIndex(path, ".")
-	if at < 0 {
-		return ""
-	}
-	return path[:at]
-}
-
-// approvalsBinding lists every approval step in the plan that binds a write path.
-func (r *runner) approvalsBinding(writePath string) []string {
-	found := []string{}
-	plan.Walk(r.top, func(path string, s *plan.Step) {
-		if s.Kind == plan.KindApproval && s.Binds != "" && slices.Contains(r.boundCandidates(path, s.Binds), writePath) {
-			found = append(found, path)
-		}
-	})
-	return found
 }
 
 func (r *runner) proposedInput(
@@ -204,7 +115,7 @@ func (r *runner) proposedInput(
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		object, ok := r.e.options.Tools.Filled(r.stepAt(req.Path), answer.Input).(map[string]any)
+		object, ok := r.e.options.Tools.Filled(planpath.StepAt(r.top, req.Path), answer.Input).(map[string]any)
 		if !ok {
 			return store.StepResult{}, fmt.Errorf("step %s binds a write whose input is not an object", a.path)
 		}
@@ -230,7 +141,7 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 		approval.Digest = binding.Digest
 		approval.Proposed = binding.Input
 		senders := connections.Senders{Table: r.e.options.Connections, Person: r.run.Actor.Person()}
-		approval.Shows = r.e.options.Tools.Addressed(r.stepAt(binding.Path), shown, binding.Input, senders)
+		approval.Shows = r.e.options.Tools.Addressed(planpath.StepAt(r.top, binding.Path), shown, binding.Input, senders)
 	}
 	return approval
 }
@@ -240,7 +151,8 @@ func (r *runner) requestedValue(a at, approval store.Approval, failed []store.Fa
 		keyApproval: approval.ID, keyStep: ref(a), "approvers": approval.Approvers, "count": approval.Count,
 		"via": a.step.Via, "policyVersion": r.top.Agent + "@" + r.top.Version,
 	}
-	labelled := r.e.options.Tools.Labelled(r.stepAt(approval.Binds), showsWithReasons(approval, failed), approval.Proposed)
+	bound := planpath.StepAt(r.top, approval.Binds)
+	labelled := r.e.options.Tools.Labelled(bound, showsWithReasons(approval, failed), approval.Proposed)
 	if approval.Shows != nil || len(labelled) > 0 {
 		value["shows"] = labelled
 	}

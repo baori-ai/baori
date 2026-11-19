@@ -10,6 +10,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
+	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -176,13 +177,13 @@ func conditionalGroupBinding(p *plan.Plan) error {
 }
 
 func (r *runner) groupCanSkip(path string, s *plan.Step) error {
-	for _, level := range r.levelsOf(path) {
-		group := r.stepAt(level)
+	for _, level := range planpath.Levels(r.top, path) {
+		group := planpath.StepAt(r.top, level)
 		if group == nil || group.Condition == nil {
 			continue
 		}
 		outside := func(write string) bool { return !strings.HasPrefix(write, level+".") }
-		if slices.ContainsFunc(r.boundCandidates(path, s.Binds), outside) {
+		if slices.ContainsFunc(planpath.Candidates(r.top, path, s.Binds), outside) {
 			return fmt.Errorf("%w: %s binds %s outside the %s group, whose condition can skip it; "+
 				"move the approval or the write", ErrRefused, plan.SentenceName(s.ID), s.Binds, group.ID)
 		}
@@ -283,8 +284,8 @@ func (r *runner) holdToTheLine(ctx context.Context, a at, read approvalRead) (ap
 // when a number in it crosses the line. It reads the plan, since a sibling's saved result may not exist yet when this
 // write starts.
 func (w *writer) heldToTheLinesAround() error {
-	for origin := w.a.path; origin != ""; origin = parentPath(origin) {
-		if len(w.r.approvalsBinding(origin)) > 0 {
+	for origin := w.a.path; origin != ""; origin = planpath.Parent(origin) {
+		if len(planpath.Approvals(w.r.top, origin)) > 0 {
 			return nil
 		}
 	}
@@ -350,7 +351,7 @@ func (r *runner) leftBySkip(path string, approval store.StepResult, earlier, bes
 
 // skippedByAGroup tells whether a false on a group around an approval skipped it, so it never ran and holds nothing.
 func (r *runner) skippedByAGroup(path string) bool {
-	for group := parentPath(path); group != ""; group = parentPath(group) {
+	for group := planpath.Parent(path); group != ""; group = planpath.Parent(group) {
 		if res, ran := r.result(group); ran && res.Status == events.StatusSkipped {
 			return true
 		}
@@ -363,7 +364,7 @@ func (r *runner) skippedByAGroup(path string) bool {
 // approval a person answered is left to what the person approved.
 func (w *writer) refusedAfterASkip(origin string) error {
 	skipped := ""
-	for _, path := range w.r.approvalsBinding(origin) {
+	for _, path := range planpath.Approvals(w.r.top, origin) {
 		approval, _ := w.r.result(path)
 		if approval.Binding == nil || !approval.Binding.Skipped {
 			return nil

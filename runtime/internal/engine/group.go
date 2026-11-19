@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
+	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
@@ -277,9 +278,9 @@ func (r *runner) besideInParallel(one, other string) bool {
 	if strings.HasPrefix(other, one+".") {
 		return false
 	}
-	for group := parentPath(one); group != ""; group = parentPath(group) {
+	for group := planpath.Parent(one); group != ""; group = planpath.Parent(group) {
 		if strings.HasPrefix(other, group+".") {
-			return r.stepAt(group).Kind == plan.KindParallel
+			return planpath.StepAt(r.top, group).Kind == plan.KindParallel
 		}
 	}
 	return false
@@ -288,8 +289,8 @@ func (r *runner) besideInParallel(one, other string) bool {
 // planAround is the plan a step belongs to: the nearest sub-agent above it, or the top plan. A sub-agent's tools run
 // on that sub-agent's own grants.
 func (r *runner) planAround(path string) *plan.Plan {
-	for at := parentPath(path); at != ""; at = parentPath(at) {
-		if s := r.stepAt(at); s != nil && s.Kind == plan.KindAgent && s.Plan != nil {
+	for at := planpath.Parent(path); at != ""; at = planpath.Parent(at) {
+		if s := planpath.StepAt(r.top, at); s != nil && s.Kind == plan.KindAgent && s.Plan != nil {
 			return s.Plan
 		}
 	}
