@@ -144,6 +144,21 @@ func (s *Store) LoadRun(runID string) (store.Run, []store.StepResult, error) {
 	return run, steps, err
 }
 
+// Step returns one step result of a run by its path, read by its key alone.
+func (s *Store) Step(runID, path string) (store.StepResult, error) {
+	var doc string
+	err := s.db.QueryRowContext(s.ctx(), s.q(`SELECT doc FROM steps WHERE run_id = ? AND path = ?`), runID, path).
+		Scan(&doc)
+	if err != nil {
+		return store.StepResult{}, notFound("step "+path+" of run", runID, err)
+	}
+	var step store.StepResult
+	if err := decode(doc, &step); err != nil {
+		return store.StepResult{}, err
+	}
+	return store.CloneStep(step), nil
+}
+
 func (s *Store) stepsOf(runID string) ([]store.StepResult, error) {
 	rows, err := s.db.QueryContext(s.ctx(), s.q(`SELECT doc FROM steps WHERE run_id = ? ORDER BY ord`), runID)
 	if err != nil {

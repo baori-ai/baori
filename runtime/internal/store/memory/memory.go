@@ -123,6 +123,21 @@ func (m *Store) LoadRun(runID string) (store.Run, []store.StepResult, error) {
 	return store.CloneRun(record.run), steps, nil
 }
 
+// Step returns one step result of a run by its path.
+func (m *Store) Step(runID, path string) (store.StepResult, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	record, err := m.record(runID)
+	if err != nil {
+		return store.StepResult{}, err
+	}
+	at := slices.IndexFunc(record.steps, func(s store.StepResult) bool { return s.Path == path })
+	if at < 0 {
+		return store.StepResult{}, fmt.Errorf("step %s of run %s: %w", path, runID, store.ErrNotFound)
+	}
+	return store.CloneStep(record.steps[at]), nil
+}
+
 // AppendEvent gives an event the next seq of its run and records it.
 func (m *Store) AppendEvent(runID string, e store.Event) (int, error) {
 	m.mu.Lock()
