@@ -340,7 +340,7 @@ interface FrontDesk {
 
 - Every source is read through connectors, page by page, with a bookmark (a position inside a large file). **The developer never sees pages.** On one server the loop goes through all pages in one process.
 - **Why:** the same code handles kilobytes and terabytes (Laravel's `chunkById`, for every source).
-- **Today:** the knowledge connection source already reads pages with a marker (`runtime/internal/knowledge/connection_source.go`). Generalise that for every connector.
+- **Today:** partly built on 19 November 2026 (change 01M7SDBKYCKCMDCRE2N459BAF0): one bookmarked reader in `runtime/internal/connector/pages` gives the next page and the bookmark after it, and the knowledge connection source reads through it. A package's read tool may declare a `pages` block (`cursor`, `next`, `items`, optional `id`, `done`, `size`), checked at build and kept in the tool table. Not yet: a loop over a connector read tool, and `pages` declared on the packages.
 
 ### B12. Search, or read everything (Ruled 13:15)
 
