@@ -51,6 +51,7 @@ const flows = {
       (c) => c.batch.count as never,
       () => [step(FindOrder)],
     ),
+  projectTool: (base: Base) => base.step(Gather).each('checked', FindOrder, () => [step(Tally)]),
   computed: (base: Base) =>
     base.step(Gather).each(
       'checked',
@@ -101,3 +102,4 @@ export const computed = looped('computed')
 export const twoLoops = looped('twoLoops')
 export const itemKey = looped('itemKey')
 export const readsItem = looped('readsItem')
+export const projectTool = looped('projectTool')

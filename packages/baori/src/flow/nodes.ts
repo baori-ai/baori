@@ -75,6 +75,8 @@ export interface FlowNode {
   readonly question?: Fn
   /** A loop's list: a mapping that names a list in the context. */
   readonly list?: Fn
+  /** A loop's list read from a connector read tool page by page, instead of a mapping. */
+  readonly source?: new () => object
   /** A reduce's carried value before the first item. */
   readonly start?: unknown
   /** The item field that keys an each loop's items (.keyedBy). */

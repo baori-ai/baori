@@ -1,4 +1,7 @@
+import { connectorNotGranted } from '../../../errors/connectors/grants.js'
 import { loopKeyClash, loopListNotList } from '../../../errors/loops/loops.js'
+import { connectorToolName } from '../../../steps/connector-tool.js'
+import type { Tool } from '../../../steps/Tool.js'
 import { checkReads } from '../../reads.js'
 import {
   compact,
@@ -9,7 +12,7 @@ import {
   type Scope,
 } from '../../scope.js'
 import { slotOf } from '../../unit.js'
-import type { KeyEntry, Request, Resolved } from '../request.js'
+import { declared, type KeyEntry, type Request, type Resolved } from '../request.js'
 import { resolveStep } from '../step.js'
 
 /** The names a loop's inner lines read beside the context before it. */
@@ -45,6 +48,35 @@ function listOf(request: Request): {
   return { path, schema }
 }
 
+/**
+ * The connector read tool a loop reads its items from, page by page: refused when it is not a connector tool, when
+ * it writes, or when agent.yaml does not grant it.
+ */
+function toolOf(request: Request, source: new () => object): string {
+  const { where, node } = request.line
+  const name = connectorToolName(source)
+  if (name === undefined) {
+    throw loopListNotList(
+      where,
+      node.kind,
+      `${source.name} is not a connector tool, and a loop reads only those`,
+    )
+  }
+  const { access } = new source() as Tool
+  if (access !== 'read') {
+    throw loopListNotList(
+      where,
+      node.kind,
+      `${name} writes, and a loop reads its items only from a read tool`,
+    )
+  }
+  if (request.unit.manifest.tools?.[name] === undefined) {
+    const used = { name, connection: name.split('/')[0] ?? '', access }
+    throw connectorNotGranted(declared(request, name), used)
+  }
+  return name
+}
+
 /** The item's schema, from the list's. */
 function itemOf(list: JsonSchema | undefined): JsonSchema | undefined {
   const items = list?.items
@@ -72,7 +104,8 @@ export function resolveLoop(request: Request): Resolved {
   const { line, scope } = request
   const { node, where } = line
   if (loopNames.includes(where.key)) throw loopKeyClash(where, kept(where.key))
-  const list = listOf(request)
+  const tool = node.source === undefined ? undefined : toolOf(request, node.source)
+  const list = tool === undefined ? listOf(request) : { path: undefined, schema: undefined }
   let itemScope = withKey(scope, 'item', itemOf(list.schema))
   if (node.kind === 'reduce') itemScope = withKey(itemScope, 'carried', undefined)
   const body = inner(request, itemScope)
@@ -85,7 +118,8 @@ export function resolveLoop(request: Request): Resolved {
     id: where.key,
     kind: node.kind,
     title: where.title,
-    reads: [list.path],
+    reads: list.path === undefined ? undefined : [list.path],
+    tool,
     itemKey: node.itemKey,
     start: node.kind === 'reduce' ? (node.start ?? null) : undefined,
     steps: body.steps,

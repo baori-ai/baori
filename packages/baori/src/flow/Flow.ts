@@ -15,7 +15,7 @@ import type {
   Searched,
   StepClass,
 } from './context.js'
-import { loopBody } from './loop-body.js'
+import { listOf, loopBody, type ToolSource } from './loop-body.js'
 import { toCondition, type Fn } from './nodes.js'
 import { OnFailed } from './OnFailed.js'
 import { TimeVerbs } from './TimeVerbs.js'
@@ -59,15 +59,16 @@ export class Flow<C, L extends string> extends TimeVerbs<C, Flow<C, never>> {
   /**
    * For each item of the list: the same steps over every item, each item its own result and no item looking at
    * another, so items may run in lanes. The inner steps read the item as c.item; the key holds every item's
-   * entries in the order of the list.
+   * entries in the order of the list. The list may be a connector read tool, tool('shop/list-orders'): the guard
+   * reads it page by page and keeps the bookmark, so the flow never sees a page.
    */
   each<const K extends string, I, const E extends Entries>(
     id: K,
-    list: (c: C) => readonly I[],
+    list: ((c: C) => readonly I[]) | ToolSource,
     body: (item: I) => E,
   ): Flow<EachCtx<C, K, E>, K> {
     const entries = loopBody(id, 'each', body)
-    return this.addLine({ kind: 'each', id, list, entries }).retype()
+    return this.addLine({ kind: 'each', id, ...listOf(list), entries }).retype()
   }
 
   /**
@@ -78,12 +79,12 @@ export class Flow<C, L extends string> extends TimeVerbs<C, Flow<C, never>> {
   // eslint-disable-next-line max-params -- the design's shape: the id, the list, the start and the body
   reduce<const K extends string, I, A>(
     id: K,
-    list: (c: C) => readonly I[],
+    list: ((c: C) => readonly I[]) | ToolSource,
     start: A,
     body: (item: I, carried: A) => Entries,
   ): Flow<ReduceCtx<C, K, A>, K> {
     const entries = loopBody(id, 'reduce', body)
-    return this.addLine({ kind: 'reduce', id, list, start, entries }).retype()
+    return this.addLine({ kind: 'reduce', id, ...listOf(list), start, entries }).retype()
   }
 
   /** The item field that names each item of the each line before, in its results, checkpoint and action id. */
