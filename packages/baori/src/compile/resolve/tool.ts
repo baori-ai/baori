@@ -1,6 +1,6 @@
 import { accessNarrowed, undeclared, writeWithoutAccess } from '../../errors/declarations.js'
 import { connectorGrantAccess, connectorNotGranted } from '../../errors/connectors/grants.js'
-import { checkBackNotSlow, checkBackTooShort } from '../../errors/check-back.js'
+import { checkBackNotSlow, checkBackTooShort } from '../../errors/connectors/check-back.js'
 import { withinNotSlow } from '../../errors/flow.js'
 import { uniqueField } from '../../errors/wiring.js'
 import { kebabCase } from '../../names.js'
