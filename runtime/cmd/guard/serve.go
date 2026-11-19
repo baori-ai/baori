@@ -14,11 +14,11 @@ import (
 	"time"
 
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
+	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
-	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -38,7 +38,6 @@ import (
 const (
 	headerTimeout   = 5 * time.Second
 	shutdownTimeout = 5 * time.Second
-	healthTimeout   = 2 * time.Second
 )
 
 // serveOptions is what `guard serve` was told.
@@ -78,9 +77,6 @@ type serveOptions struct {
 	agent      string
 	scaleInput string
 }
-
-// lanesSeed draws the order shuffled lanes start in. It is fixed, so a scale run that fails fails again.
-const lanesSeed = 17
 
 func parseServe(args []string) (serveOptions, error) {
 	return parseCommand(serveCommandName, args)
@@ -157,7 +153,7 @@ func checkServe(options serveOptions) error {
 	if options.pageSize < 0 {
 		return fmt.Errorf("guard serve: --page-size is 0 or more, found %d", options.pageSize)
 	}
-	if _, err := slice.LanesNamed(options.lanes, lanesSeed); err != nil {
+	if _, err := compiled.Lanes(options.lanes); err != nil {
 		return fmt.Errorf("guard serve: %w", err)
 	}
 	if options.wakes != wakesInside && options.wakes != wakesEventBridge {
@@ -209,14 +205,14 @@ type serving struct {
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
 func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error) {
 	withSecrets(&s)
-	table := loadConnections(s)
+	table := compiled.Connections(s.options.connections, s.options.mode == engine.ModeLive, s.logger)
 	p, err := enginePartsOf(s, table)
 	if err != nil {
 		return nil, nil, err
 	}
 	client := worker.New(s.options.worker)
-	checkWorker(ctx, client, s)
-	hub, tools := events.NewHub(), loadTools(s)
+	compiled.CheckWorker(ctx, client, s.options.worker, s.logger)
+	hub, tools := events.NewHub(), compiled.Tools(s.options.tools, s.options.mode == engine.ModeLive, s.logger)
 	memoryStore, live, book := storeOf(s), connectorOf(ctx, s, table, tools), bookOf(s)
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
 	folders := finishedErasures(ctx, s, runFolderOf(s, memoryStore, book), memoryStore)
@@ -231,7 +227,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())
 	routes := loadEntries(s)
-	if err := errors.Join(reloaded(plans), refuseOpenRemote(s, routes)); err != nil {
+	if err := errors.Join(compiled.Reloaded(plans), refuseOpenRemote(s, routes)); err != nil {
 		e.Close()
 		return nil, nil, err
 	}
@@ -250,38 +246,9 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	return e, api, nil
 }
 
-func reloaded(plans *server.Plans) error {
-	if err := plans.Reload(); err != nil {
-		return fmt.Errorf("guard serve: %w", err)
-	}
-	return nil
-}
-
 func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {
 	live, public, limiter := s.options.mode == engine.ModeLive, consoleOf(s.options), door.NewStoredLimiter(held)
 	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: limiter, Live: live, Public: public, Fetch: fetch}
-}
-
-// loadConnections reads the compiled connections, or holds none and says so: a live tool step then reaches nothing.
-func loadConnections(s serving) *connections.Table {
-	table, err := connections.Load(s.options.connections)
-	if err != nil && s.options.mode == engine.ModeLive {
-		s.logger.Warn("no connection reaches any host, as the connections file cannot be read: run baori build",
-			slog.Any("error", err))
-		return nil
-	}
-	return table
-}
-
-// loadTools reads the compiled connector tools, or holds none and says so: a live connector tool then never runs.
-func loadTools(s serving) *connections.Tools {
-	table, err := connections.LoadTools(s.options.tools)
-	if err != nil && s.options.mode == engine.ModeLive {
-		s.logger.Warn("no connector tool runs, as the tools file cannot be read: run baori build",
-			slog.Any("error", err))
-		return nil
-	}
-	return table
 }
 
 // loadEntries routes from the entries file, or routes nothing and says so in one sentence.
@@ -294,15 +261,6 @@ func loadEntries(s serving) *entries.Source {
 	}
 	setEntries(routes, table, s)
 	return routes
-}
-
-func checkWorker(ctx context.Context, client *worker.Client, s serving) {
-	bounded, cancel := context.WithTimeout(ctx, healthTimeout)
-	defer cancel()
-	if err := client.Health(bounded); err != nil {
-		s.logger.Warn("the worker does not answer, steps will fail until it does",
-			slog.String("worker", s.options.worker), slog.Any("error", err))
-	}
 }
 
 // start checks where wakes are armed, opens the store, then wires the guard over it. serve and guard wake refuse
@@ -382,6 +340,6 @@ func serveChecked(ctx context.Context, listener net.Listener, s serving) error {
 
 // lanesOf is the lanes setting guard serve was given, checked by checkServe.
 func lanesOf(options serveOptions) slice.Lanes {
-	lanes, _ := slice.LanesNamed(options.lanes, lanesSeed)
+	lanes, _ := compiled.Lanes(options.lanes)
 	return lanes
 }
