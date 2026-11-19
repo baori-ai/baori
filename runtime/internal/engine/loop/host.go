@@ -25,6 +25,10 @@ type Host struct {
 	Scope *scope.Scope
 	Path  string
 	Lanes int
+	// Order gives the order a page's items start in their lanes, as Loop.Order does; nil is item order.
+	Order func(n int) []int
+	// PageSize caps how many items of a list in hand make one page; zero or less is 100.
+	PageSize int
 	// RunItem runs the loop's inner steps for one item under the prefix, on the item's own context; false when the
 	// item failed, stopped or parked, which the engine keeps.
 	RunItem func(ctx context.Context, prefix string, item *scope.Scope) bool
@@ -54,7 +58,10 @@ func Drive(ctx context.Context, h Host) (output any, finished bool, err error) {
 		return nil, false, fmt.Errorf("step %s: %w", h.Path, err)
 	}
 	inOrder := h.Step.Kind != plan.KindEach
-	l := Loop{Items: items, Body: h.body(inOrder), InOrder: inOrder, Lanes: h.Lanes, Start: h.start(), Page: h.Page}
+	l := Loop{
+		Items: items, Body: h.body(inOrder), InOrder: inOrder, Lanes: h.Lanes, Order: h.Order, Start: h.start(),
+		Page: h.Page,
+	}
 	var before []Result
 	if h.Resume != nil {
 		l.Start, l.Bookmark, before = h.Resume.Carried, h.Resume.Bookmark, h.Resume.Results
@@ -87,7 +94,11 @@ func (h Host) items() (Items, error) {
 	if len(h.Step.Reads) > 0 {
 		value, _ = h.Scope.Lookup(h.Step.Reads[0])
 	}
-	return NewList(value, h.Step.ItemKey, pageSize)
+	size := pageSize
+	if h.PageSize > 0 {
+		size = min(size, h.PageSize)
+	}
+	return NewList(value, h.Step.ItemKey, size)
 }
 
 func (h Host) start() any {

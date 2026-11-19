@@ -50,6 +50,12 @@ func TestBadCommandsAndFlagsAnswerASentence(t *testing.T) {
 		{"AC-31 no clock flag", []string{serveCommand, "--clock=2026-11-07T06:00:00Z"}, "it takes --addr"},
 		{"stray argument", []string{serveCommand, "extra"}, "takes no arguments"},
 		{"bad mode", []string{serveCommand, "--mode=replay"}, "--mode is fakes or live"},
+		{"AC-17 a page size below zero", []string{serveCommand, "--page-size=-1"}, "--page-size is 0 or more"},
+		{
+			"AC-26 lanes that are no setting",
+			[]string{serveCommand, "--lanes=sideways"},
+			"--lanes is policy, in-order or shuffled",
+		},
 		{"remote address", []string{serveCommand, "--addr=0.0.0.0:4317"}, notLoopback},
 		{"all interfaces", []string{serveCommand, "--addr=:4317"}, notLoopback},
 		{"no port", []string{serveCommand, "--addr=localhost"}, notLoopback},

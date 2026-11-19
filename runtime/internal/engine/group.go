@@ -62,8 +62,9 @@ func (r *runner) runLoop(ctx context.Context, a at) flow {
 	var ended *flow
 	host := loop.Host{
 		Step: a.step, Scope: a.frame.scope, Path: a.path,
-		Lanes: r.slices().LanesAllowed(slice.LoopRef{Path: a.path, InOrder: a.step.Kind != plan.KindEach},
-			slice.LaneSignals{ItemsLeft: -1}),
+		Lanes: r.e.options.Lanes.Cap(r.slices().LanesAllowed(
+			slice.LoopRef{Path: a.path, InOrder: a.step.Kind != plan.KindEach}, slice.LaneSignals{ItemsLeft: -1})),
+		Order: r.e.options.Lanes.Order(), PageSize: r.e.options.PageSize,
 		RunItem: func(ctx context.Context, prefix string, own *scope.Scope) bool {
 			inner := frame{scope: own, prefix: prefix, parent: a.span, fence: a.frame.fence}
 			outcome := r.runSteps(ctx, inner, a.step.Steps)

@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
+
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/door"
@@ -65,7 +67,14 @@ type serveOptions struct {
 	timeLeft time.Duration
 	// secrets is the folder of one file per secret read before the environment; BAORI_SECRETS_DIR when empty.
 	secrets string
+	// pageSize caps every page a loop reads, a list in hand and a read tool with a page size field; zero caps none.
+	pageSize int
+	// lanes is how a for each loop's lanes run: policy, in-order or shuffled (section 7, B17).
+	lanes string
 }
+
+// lanesSeed draws the order shuffled lanes start in. It is fixed, so a scale run that fails fails again.
+const lanesSeed = 17
 
 func parseServe(args []string) (serveOptions, error) {
 	return parseCommand(serveCommandName, args)
@@ -87,7 +96,7 @@ func parseCommand(name string, args []string) (serveOptions, error) {
 		return options, fmt.Errorf(
 			"guard %s: %w, it takes --addr, --plans, --entries, --keys, --connections, --tools, --worker, --mode, --view, "+
 				"--samples, --models, --models-live, --spend, --approvers, --console, --store, --store-config, --wait-cap, "+
-				"--secrets, %s",
+				"--secrets, --page-size, --lanes, %s",
 			name, err, takes)
 	}
 	if flags.NArg() > 0 {
@@ -120,6 +129,9 @@ func serveFlags(flags *flag.FlagSet, options *serveOptions) {
 	flags.DurationVar(&options.waitCap, "wait-cap", entrywait.DefaultCap, "the longest a caller asking to wait waits")
 	flags.StringVar(&options.wakes, "wakes", wakesInside, "inside keeps time in the guard, eventbridge arms wakes outside")
 	flags.StringVar(&options.secrets, "secrets", "", "the folder of one file per secret, read before the environment")
+	flags.IntVar(&options.pageSize, "page-size", 0, "the most items in one page a loop reads, none when zero")
+	flags.StringVar(&options.lanes, "lanes", slice.LanesPolicy,
+		"policy, in-order or shuffled: how each loops run their lanes")
 }
 
 func checkServe(options serveOptions) error {
@@ -129,6 +141,12 @@ func checkServe(options serveOptions) error {
 	if options.waitCap <= 0 || options.waitCap > entrywait.Ceiling {
 		return fmt.Errorf("guard serve: --wait-cap is more than 0s and at most %s, found %s", entrywait.Ceiling,
 			options.waitCap)
+	}
+	if options.pageSize < 0 {
+		return fmt.Errorf("guard serve: --page-size is 0 or more, found %d", options.pageSize)
+	}
+	if _, err := slice.LanesNamed(options.lanes, lanesSeed); err != nil {
+		return fmt.Errorf("guard serve: %w", err)
 	}
 	if options.wakes != wakesInside && options.wakes != wakesEventBridge {
 		return fmt.Errorf("guard serve: --wakes is inside or eventbridge, found %q", options.wakes)
@@ -188,7 +206,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: bookOf(s),
-		RunFolders: folders,
+		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())
@@ -339,4 +357,10 @@ func serveChecked(ctx context.Context, listener net.Listener, s serving) error {
 		return fmt.Errorf("guard serve: shutting down: %w", err)
 	}
 	return nil
+}
+
+// lanesOf is the lanes setting guard serve was given, checked by checkServe.
+func lanesOf(options serveOptions) slice.Lanes {
+	lanes, _ := slice.LanesNamed(options.lanes, lanesSeed)
+	return lanes
 }
