@@ -1,4 +1,4 @@
-import { loopKeyClash, loopListNotList } from '../../../errors/loops.js'
+import { loopKeyClash, loopListNotList } from '../../../errors/loops/loops.js'
 import { checkReads } from '../../reads.js'
 import {
   compact,

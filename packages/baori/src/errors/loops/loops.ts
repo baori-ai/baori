@@ -1,5 +1,5 @@
-import { BuildError } from './BuildError.js'
-import { place, type Where } from './where.js'
+import { BuildError } from '../BuildError.js'
+import { place, type Where } from '../where.js'
 
 export function loopValueAtBuild(
   id: string,
