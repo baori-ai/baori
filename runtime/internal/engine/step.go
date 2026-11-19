@@ -140,7 +140,7 @@ func (r *runner) conditionOn(ctx context.Context, a at, read func() map[string]a
 	holds := false
 	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
 		answer, err := r.worker().Condition(ctx, wire.ConditionRequest{
-			Agent: r.top.Agent, Path: a.path, Context: read(),
+			Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Context: read(),
 		})
 		holds = answer.Result
 		return store.StepResult{Status: events.StatusDone}, err
@@ -154,7 +154,7 @@ func (r *runner) conditionOn(ctx context.Context, a at, read func() map[string]a
 func (r *runner) mapInput(ctx context.Context, a *at) (store.StepResult, bool) {
 	res := r.retrying(ctx, *a, func(ctx context.Context, _ int) (store.StepResult, error) {
 		answer, err := r.worker().Map(ctx, wire.MapRequest{
-			Agent: r.top.Agent, Path: a.path, Context: a.frame.scope.Snapshot(),
+			Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Context: a.frame.scope.Snapshot(),
 		})
 		a.input = r.e.options.Tools.Filled(a.step, answer.Input)
 		a.reads, a.readsPartial = answer.Reads, answer.ReadsPartial
