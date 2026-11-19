@@ -311,18 +311,22 @@ func (r *runner) finishSettled(op store.Operation, outcome string, settlement Se
 	r.setStatus(store.RunRunning)
 }
 
-// cardsShown is where the cards of one note belong: the run, the approval step and its trace.
+// cardsShown is where the cards of one note belong: the run, the approval step and its trace. settled says the note
+// shows an approval that was no longer pending when it was sent.
 type cardsShown struct {
 	runID      string
 	step       *events.StepRef
 	trace      *events.Trace
 	approvalID string
+	settled    bool
 }
 
 // recordCards writes notify.sent for each card a channel reports, under the run's lock. A report that comes after the
-// run ended is left to the card's own record, so RUN_FINISHED stays the last event of the stream.
+// run ended is left to the card's own record, so RUN_FINISHED stays the last event of the stream. So is every report of
+// an approval answered, declined or expired: the run resumes at once and holds its lock, so whether such a report beat
+// it to the lock would only say how fast the machine was (D-01M7S2AV1P0B6H9JFAKF7EAKTB).
 func (e *Engine) recordCards(shown cardsShown, sent []CardSent) {
-	if len(sent) == 0 {
+	if len(sent) == 0 || shown.settled {
 		return
 	}
 	defer e.runs.Lock(shown.runID)()
