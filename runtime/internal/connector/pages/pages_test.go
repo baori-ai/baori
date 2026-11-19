@@ -141,3 +141,16 @@ func TestAReadNeverPassesTheBoundOfPages(t *testing.T) {
 		t.Errorf("an endless source was read %d times (%v)", calls, err)
 	}
 }
+
+func TestAC17AGuardPageSizeIsSentOnlyWhenTheToolDeclaresAPageSizeFieldAndACapIsSet(t *testing.T) {
+	sized := Fields{Size: "limit"}
+	for _, tc := range []struct {
+		fields Fields
+		capped int
+		want   int
+	}{{sized, 3, 3}, {sized, 0, 0}, {Fields{}, 3, 0}} {
+		if got := SizeFor(tc.fields, tc.capped); got != tc.want {
+			t.Fatalf("SizeFor(%+v, %d) = %d, want %d", tc.fields, tc.capped, got, tc.want)
+		}
+	}
+}
