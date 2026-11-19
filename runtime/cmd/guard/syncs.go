@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/atsource"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/notion/blocks"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/models"
@@ -52,6 +53,7 @@ func syncsOf(s serving, plans *server.Plans, p engineParts, sources *liveSources
 	if sources != nil {
 		sources.driver = p.knowledge.Driver
 		service.Sources = sources.readers
+		p.knowledge.AtSource = atsource.Searcher{Table: sources.table, Caller: sources.executor}
 	}
 	return service
 }

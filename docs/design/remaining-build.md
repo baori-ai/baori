@@ -346,6 +346,7 @@ interface FrontDesk {
 
 - Connectors offer both. A question searches (the knowledge index, or the source's own search) and reads only what matched. Reading everything happens at indexing time and for changes.
 - **Why:** a chatbot must never read a whole codebase per question.
+- **Today:** built on 19 November 2026 (change 01M7SDBKYCKCMDCRE2N459BAF0): a package's source ability may declare a `search` block (`tool`, `query`, `items`, `id`, optional `location` and a `template` for a query language), checked at build to name a read tool and an input field of it. Google Drive searches through `list-files` with `fullText contains '{query}' and trashed = false`; Notion through `search-pages`, Notion's search, which matches page titles only. A `Knowledge` class sets `search = 'source'` to be asked there; the knowledge index stays the default. A question then calls each connection source's search on a live guard (`runtime/internal/knowledge/atsource`), reads only the documents it matched, at most 10 a source, and cuts, ranks and fills them into the 2 KB budget as the index does; `knowledge.searched` says `search: source` and how many documents were read. Reading everything stays the sync. SharePoint's search is left out (TD-01M7SPH5Z51RBBJM3D516VZR2N).
 
 ### B13. Two loop shapes (Ruled 13:15)
 

@@ -164,3 +164,8 @@ const (
 	SourceFolder     = "folder"
 	SourceConnection = "connection"
 )
+
+// SearchSource is the search of a set asked at its sources, not the knowledge index.
+const (
+	SearchSource = "source"
+)
