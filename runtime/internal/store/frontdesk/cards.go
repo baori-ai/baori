@@ -56,7 +56,8 @@ func (c *Cards) Status(runID string) (string, bool) {
 }
 
 // write copies the run's status onto its card after the run database kept it, only when the status changed. A card
-// is a replaceable copy, so a desk that cannot take it is logged and the run goes on.
+// is a replaceable copy, so a desk that cannot take it is logged and the run goes on; the old card is removed, so
+// readers fall back to the run database rather than read a stale status until it expires.
 func (c *Cards) write(run store.Run) {
 	if status, found := c.Status(run.ID); found && status == run.Status {
 		return
@@ -65,7 +66,11 @@ func (c *Cards) write(run store.Run) {
 	_, err := c.Desk.Put(context.Background(), Put{Item: Item{
 		Key: c.CardKey(run.ID), Value: value, ExpiresAt: c.Now().Add(CardTTL),
 	}})
-	c.logged("writing the run status card", run.ID, err)
+	if err != nil {
+		c.logged("writing the run status card", run.ID, err)
+		c.logged("removing a run status card that could not be written", run.ID,
+			c.Desk.Delete(context.Background(), c.CardKey(run.ID)))
+	}
 }
 
 // erase removes the run's front desk items that could hold a person: its status card and its approval copy.
