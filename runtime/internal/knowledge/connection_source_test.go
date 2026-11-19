@@ -278,3 +278,24 @@ func connectionOf(
 ) knowledge.Connection {
 	return knowledge.Connection{Source: source, Ability: ability, Caller: caller, Markers: &knowledge.HeldMarkers{}}
 }
+
+// placeCaller lists nothing and keeps each input it was given.
+type placeCaller struct{ inputs []map[string]any }
+
+func (p *placeCaller) Call(_ context.Context, _ string, input map[string]any) (any, error) {
+	p.inputs = append(p.inputs, input)
+	return map[string]any{changesField: []any{}}, nil
+}
+
+func TestAC5AChangesToolThatTakesTheSourcesPlaceIsAskedWithItOnEveryPage(t *testing.T) {
+	set, source := pickedSet()
+	ability := driveAbility()
+	ability.Changes.Location = "folder"
+	caller := &placeCaller{}
+	if _, err := connectionOf(source, ability, caller).Read(context.Background(), set); err != nil {
+		t.Fatal(err)
+	}
+	if len(caller.inputs) != 1 || caller.inputs[0]["folder"] != source.Location {
+		t.Errorf("the changes tool was asked with %v", caller.inputs)
+	}
+}

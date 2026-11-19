@@ -5,19 +5,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
+	"github.com/baori-ai/baori/runtime/internal/connector/pages"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
-
-// maxPages bounds the pages one sync reads from one source.
-const maxPages = 1000
 
 // SourceCaller calls one read tool of a connection's source by its grant name, <connection>/<tool>.
 type SourceCaller interface {
@@ -104,61 +101,38 @@ func (c Connection) Read(ctx context.Context, set *plan.Step) (Listing, error) {
 	return listing, nil
 }
 
-// pages reads every page from a marker. A marker the far side no longer knows gives ErrGone with the marker it was
-// given, so the source reads again from the start as a whole listing, in which a document not listed is deleted.
+// pages reads every page from a marker through the shared bookmarked reader. A marker the far side no longer knows
+// gives ErrGone with the marker it was given, so the source reads again from the start as a whole listing, in which a
+// document not listed is deleted.
 func (c Connection) pages(
 	ctx context.Context, set *plan.Step, marker string, listing Listing,
 ) (Listing, string, error) {
-	from := marker
-	for range maxPages {
-		next, done, err := c.page(ctx, set, marker, &listing)
-		if err != nil {
-			return listing, from, err
-		}
-		marker = next
-		if done {
-			break
-		}
-	}
-	return listing, marker, nil
-}
-
-// page reads one page of changes and every document it lists, and gives the marker after it and whether it was the
-// last page.
-func (c Connection) page(ctx context.Context, set *plan.Step, marker string, listing *Listing) (string, bool, error) {
 	changes := c.Ability.Changes
 	input := map[string]any{}
-	if marker != "" {
-		input[changes.Marker] = marker
-	}
 	if changes.Location != "" {
 		input[changes.Location] = c.Source.Location
 	}
-	answer, err := c.Caller.Call(ctx, c.grant(changes.Tool), input)
-	if err != nil {
-		return marker, true, fmt.Errorf("connection %s: %w", c.Source.Connection, err)
+	reader := pages.Reader{
+		Fields: pages.Fields{Cursor: changes.Marker, Next: changes.Next, Items: changes.Items, Done: changes.Done},
+		Input:  input,
+		Call: func(ctx context.Context, input map[string]any) (map[string]any, error) {
+			answer, err := c.Caller.Call(ctx, c.grant(changes.Tool), input)
+			if err != nil {
+				return nil, fmt.Errorf("connection %s: %w", c.Source.Connection, err)
+			}
+			fields, _ := answer.(map[string]any)
+			return fields, nil
+		},
 	}
-	fields, _ := answer.(map[string]any)
-	items, _ := fields[changes.Items].([]any)
-	for _, item := range items {
-		if err := c.take(ctx, set, item, listing); err != nil {
-			return marker, true, err
+	after, err := reader.All(ctx, marker, func(items []any) error {
+		for _, item := range items {
+			if err := c.take(ctx, set, item, &listing); err != nil {
+				return err
+			}
 		}
-	}
-	return turn(changes, fields, marker, len(items))
-}
-
-// turn gives the marker after a page and whether it was the last: the done marker when the answer gives one, else
-// the next one, the last page being one that lists nothing or gives no new marker.
-func turn(changes connections.SourceChanges, fields map[string]any, marker string, listed int) (string, bool, error) {
-	if done := markerIn(fields[changes.Done]); changes.Done != "" && done != "" {
-		return done, true, nil
-	}
-	next := markerIn(fields[changes.Next])
-	if next == "" || next == marker || listed == 0 {
-		return firstOf(next, marker), true, nil
-	}
-	return next, false, nil
+		return nil
+	})
+	return listing, after, err
 }
 
 func firstOf(values ...string) string {
@@ -168,22 +142,6 @@ func firstOf(values ...string) string {
 		}
 	}
 	return ""
-}
-
-// markerIn reads a marker, or the token of a link that carries one as a parameter or as delta(token=...).
-func markerIn(value any) string {
-	text, _ := value.(string)
-	if link, err := url.Parse(text); err == nil && link.Scheme == "https" {
-		for _, name := range []string{"token", "pageToken", "$skiptoken", "$deltatoken"} {
-			if token := link.Query().Get(name); token != "" {
-				return token
-			}
-		}
-		if _, call, found := strings.Cut(link.Path, "(token="); found {
-			return strings.Trim(strings.TrimSuffix(call, ")"), "'")
-		}
-	}
-	return text
 }
 
 func (c Connection) take(ctx context.Context, set *plan.Step, item any, listing *Listing) error {
