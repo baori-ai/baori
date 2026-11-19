@@ -33,12 +33,11 @@ func openWith(ctx context.Context, connection string, db *sql.DB) (*Store, error
 		_ = db.Close()
 		return nil, fmt.Errorf("the store connection %s could not be opened: %w", connection, err)
 	}
-	opened, err := sqlstore.New(ctx, db, connection, postgres.Dialect())
+	opened, sqlTokens, err := postgres.Opened(ctx, db, connection)
 	if err != nil {
-		_ = db.Close()
 		return nil, err
 	}
-	return &Store{Store: opened, SQL: tokens.New(db, true), connection: connection}, nil
+	return &Store{Store: opened, SQL: sqlTokens, connection: connection}, nil
 }
 
 // Connection is the connection name the store was opened under.

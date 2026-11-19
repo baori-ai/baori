@@ -51,7 +51,7 @@ type Connector struct {
 	transport *transport
 }
 
-// NewConnector fills the client, clock and credentials reader with their defaults and gives a connector over the config.
+// NewConnector fills the client, clock and credentials reader with their defaults and gives a connector over it.
 func NewConnector(cfg Config) *Connector {
 	if cfg.Env == nil {
 		cfg.Env = func(string) string { return "" }

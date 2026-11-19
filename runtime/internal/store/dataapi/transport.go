@@ -30,7 +30,7 @@ type executeRequest struct {
 	ResourceArn           string      `json:"resourceArn"`
 	SecretArn             string      `json:"secretArn"`
 	Database              string      `json:"database"`
-	Sql                   string      `json:"sql"`
+	SQL                   string      `json:"sql"`
 	Parameters            []parameter `json:"parameters,omitempty"`
 	IncludeResultMetadata bool        `json:"includeResultMetadata"`
 	TransactionID         string      `json:"transactionId,omitempty"`
@@ -40,7 +40,7 @@ type batchRequest struct {
 	ResourceArn   string        `json:"resourceArn"`
 	SecretArn     string        `json:"secretArn"`
 	Database      string        `json:"database"`
-	Sql           string        `json:"sql"`
+	SQL           string        `json:"sql"`
 	ParameterSets [][]parameter `json:"parameterSets,omitempty"`
 }
 
@@ -58,7 +58,7 @@ func (t *transport) execute(ctx context.Context, txID, sql string, args []driver
 		return executeResult{}, err
 	}
 	body, _ := json.Marshal(executeRequest{
-		ResourceArn: t.cfg.ResourceARN, SecretArn: t.cfg.SecretARN, Database: t.cfg.Database, Sql: sql,
+		ResourceArn: t.cfg.ResourceARN, SecretArn: t.cfg.SecretARN, Database: t.cfg.Database, SQL: sql,
 		Parameters: params, IncludeResultMetadata: true, TransactionID: txID,
 	})
 	var out executeResult
@@ -76,7 +76,7 @@ func (t *transport) batch(ctx context.Context, sql string, sets [][]driver.Named
 		built = append(built, params)
 	}
 	body, _ := json.Marshal(batchRequest{
-		ResourceArn: t.cfg.ResourceARN, SecretArn: t.cfg.SecretARN, Database: t.cfg.Database, Sql: named(sql),
+		ResourceArn: t.cfg.ResourceARN, SecretArn: t.cfg.SecretARN, Database: t.cfg.Database, SQL: named(sql),
 		ParameterSets: built,
 	})
 	var out struct {
@@ -86,7 +86,9 @@ func (t *transport) batch(ctx context.Context, sql string, sets [][]driver.Named
 }
 
 func (t *transport) begin(ctx context.Context) (string, error) {
-	body, _ := json.Marshal(txRequest{ResourceArn: t.cfg.ResourceARN, SecretArn: t.cfg.SecretARN, Database: t.cfg.Database})
+	body, _ := json.Marshal(txRequest{
+		ResourceArn: t.cfg.ResourceARN, SecretArn: t.cfg.SecretARN, Database: t.cfg.Database,
+	})
 	var out struct {
 		TransactionID string `json:"transactionId"`
 	}
