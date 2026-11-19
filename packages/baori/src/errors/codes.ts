@@ -28,6 +28,7 @@ export const declarationCodes = [
   'misplaced-modifier',
   'loop-value-at-build',
   'loop-list-not-list',
+  'research-bad-caps',
   'loop-key-clash',
   'missing-condition',
   'unreadable-condition',

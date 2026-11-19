@@ -1,4 +1,5 @@
 import { missingCondition, misplacedModifier } from '../errors/flow.js'
+import type { ResearchCaps } from './research.js'
 
 /** The kinds of line a flow records. */
 export type NodeKind =
@@ -6,6 +7,7 @@ export type NodeKind =
   | 'parallel'
   | 'each'
   | 'reduce'
+  | 'research'
   | 'gate'
   | 'approval'
   | 'notify'
@@ -81,6 +83,8 @@ export interface FlowNode {
   readonly start?: unknown
   /** The item field that keys an each loop's items (.keyedBy). */
   readonly itemKey?: string
+  /** A research line's caps: its most rounds, its most branches and each branch's deadline. */
+  readonly research?: ResearchCaps
 }
 
 /** What a modifier changes on its line. */
@@ -98,6 +102,7 @@ const anyLine: readonly NodeKind[] = [
   'parallel',
   'each',
   'reduce',
+  'research',
   'gate',
   'approval',
   'notify',

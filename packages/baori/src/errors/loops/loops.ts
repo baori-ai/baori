@@ -29,3 +29,12 @@ export function loopKeyClash(where: Where, taken: string): BuildError {
       `Give it another key: a new id on the loop line, or another key on the step class.`,
   )
 }
+
+/** A research line whose rounds, branches or branch deadline is not one it can keep. */
+export function researchBadCaps(where: Where): BuildError {
+  return new BuildError(
+    'research-bad-caps',
+    `The research line ${where.key} ${place(where)} has caps it cannot keep. ` +
+      `Give rounds and branches as whole numbers of at least 1 and branchWithin as a deadline such as 30s, 5m or 1h.`,
+  )
+}

@@ -18,6 +18,7 @@ import type {
 import { listOf, loopBody, type ToolSource } from './loop-body.js'
 import { toCondition, type Fn } from './nodes.js'
 import { OnFailed } from './OnFailed.js'
+import { researchLine, type Researched, type ResearchParts } from './research.js'
 import { TimeVerbs } from './TimeVerbs.js'
 
 /** A class that can be an approval line. */
@@ -85,6 +86,18 @@ export class Flow<C, L extends string> extends TimeVerbs<C, Flow<C, never>> {
   ): Flow<ReduceCtx<C, K, A>, K> {
     const entries = loopBody(id, 'reduce', body)
     return this.addLine({ kind: 'reduce', id, ...listOf(list), start, entries }).retype()
+  }
+
+  /**
+   * Research in rounds of fan-out and join: split turns the question into small questions, branch answers each in
+   * lanes under its deadline, and join answers or asks another round. A failed or late branch leaves a named gap;
+   * the caps end it. The key holds { answer, gaps, rounds }.
+   */
+  research<const K extends string>(
+    id: K,
+    parts: ResearchParts<C>,
+  ): Flow<C & Readonly<Record<K, Researched>>, K> {
+    return this.addLine(researchLine(id, parts)).retype()
   }
 
   /** The item field that names each item of the each line before, in its results, checkpoint and action id. */
