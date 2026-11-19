@@ -12,6 +12,8 @@ export interface BaoriConfig {
   readonly dev?: DevSettings
   /** How long each kind of parked step waits, as a duration such as 30m, 24h or 7d. Each key left out keeps its default. */
   readonly deadlines?: DeadlineSettings
+  /** How many seconds a wait may last inside one invocation before the run parks and a wake resumes it. Default 30. */
+  readonly parkThresholdSeconds?: number
 }
 
 /** The deadline of each kind of wait. Model and webhook kinds are checked only until the guard acts on them. */

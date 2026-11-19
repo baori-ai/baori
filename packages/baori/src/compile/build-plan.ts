@@ -5,6 +5,8 @@ import { insideSubAgent } from '../errors/flow.js'
 import { kebabCase, sentenceCase } from '../names.js'
 import type { Agent } from '../steps/Agent.js'
 import { bindApprovals } from './binds.js'
+import { deadlinesOf } from './config/deadlines.js'
+import { parkThresholdOf } from './config/park-threshold.js'
 import { convertSchema } from './convert-schema.js'
 import { flatLines, linesOf } from './lines.js'
 import { stampInputTrust } from './memory/input-trust.js'
@@ -44,6 +46,15 @@ function promiseOf(manifest: AgentManifest): Fields | undefined {
   })
 }
 
+/** The park threshold and the model callback deadline a top plan carries from baori.config.ts. */
+function waitsOf(unit: Unit): Fields {
+  const { config } = unit.project
+  return {
+    parkThreshold: parkThresholdOf(config),
+    modelCallback: deadlinesOf(config).modelCallback,
+  }
+}
+
 /** Builds the plan fields of one agent; the serializer puts the keys in order. */
 export function buildPlan(unit: Unit, agent: Agent): Fields {
   const record = agent.flow().record()
@@ -73,6 +84,7 @@ export function buildPlan(unit: Unit, agent: Agent): Fields {
     output,
     outputReads: outputReadsOf(unit, record, end),
     budget: top ? unit.manifest.budget : undefined,
+    ...(top ? waitsOf(unit) : {}),
     steps: bindApprovals(lines, steps),
     onFailed: top ? record.onFailed : undefined,
   })

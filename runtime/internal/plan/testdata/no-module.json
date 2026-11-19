@@ -30,6 +30,8 @@
     "additionalProperties": false
   },
   "outputReads": ["text"],
+  "parkThreshold": 30,
+  "modelCallback": "30m",
   "steps": [
     {
       "id": "text",

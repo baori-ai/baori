@@ -24,3 +24,11 @@ export function badDeadline(path: string, value: unknown): BuildError {
       "duration such as '30m', '24h' or '7d'. Write it that way, or leave it out for the default.",
   )
 }
+
+export function badParkThreshold(value: unknown): BuildError {
+  return new BuildError(
+    'config-bad-park-threshold',
+    `baori.config.ts sets parkThresholdSeconds = ${JSON.stringify(value)}, but it is a positive whole ` +
+      'number of seconds, such as 30. Write it that way, or leave it out for 30.',
+  )
+}
