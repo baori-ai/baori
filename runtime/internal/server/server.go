@@ -92,11 +92,19 @@ type Server struct {
 	pair    swapLock
 	waiter  *entrywait.Waiter
 	tickets http.Handler
+	// callbacks takes the model providers' webhooks, at callback.Path<connection>.
+	callbacks http.Handler
 }
 
 // MountTickets serves the answers of slow tool tickets at /tickets/, public and rate limited per caller address.
 func (s *Server) MountTickets(answers http.Handler) {
 	s.tickets = answers
+}
+
+// MountCallbacks serves the model webhooks of callback steps, public, signed by the provider and rate limited per
+// caller address.
+func (s *Server) MountCallbacks(webhooks http.Handler) {
+	s.callbacks = webhooks
 }
 
 // New returns a server.

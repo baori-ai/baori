@@ -245,6 +245,9 @@ func startSlowTools(s serving, e *engine.Engine, api *server.Server) error {
 	e.UseSlowTools(ticketMinter{keys: keys, base: consoleOf(s.options)}, leases)
 	checked := tickets.Checked{Host: controlledHost{e, e.Effects()}, Desk: deskIn(s), Now: s.clock.Now}
 	api.MountTickets(tickets.HandlerUnder(checked, keys, s.clock.Now, s.logger))
+	if e.Callbacks().Models != nil {
+		api.MountCallbacks(modelWebhooks(s, e))
+	}
 	if err := e.ResumeLapsed(); err != nil {
 		return fmt.Errorf("guard serve: resuming the runs found running: %w", err)
 	}

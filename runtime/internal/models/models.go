@@ -202,8 +202,17 @@ type Background interface {
 	Cancel(ctx context.Context, id string) error
 }
 
+// Backgrounder is a caller that wraps another, such as one whose key is read on each call, and gives the background
+// mode of the caller it wraps now.
+type Backgrounder interface {
+	Background() (Background, bool)
+}
+
 // BackgroundOf gives a caller's background mode, and false when its driver has none.
 func BackgroundOf(caller Caller) (Background, bool) {
+	if wrapped, ok := caller.(Backgrounder); ok {
+		return wrapped.Background()
+	}
 	background, ok := caller.(Background)
 	return background, ok
 }

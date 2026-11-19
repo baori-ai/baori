@@ -417,7 +417,7 @@ func (r *runner) owner() checkback.Owner {
 
 func (e *Engine) checking(checker checkback.Checker, answer func(tickets.Ref, any) (bool, error)) checkback.Checking {
 	c := checkback.Checking{
-		Worker: checker, Answer: answer, Now: e.options.Clock.Now, Own: e.callbacks().Own, Callback: e.AnswerCallback,
+		Worker: checker, Answer: answer, Now: e.options.Clock.Now, Own: e.Callbacks().Own, Callback: e.AnswerCallback,
 	}
 	if e.options.Tickets != nil {
 		c.Mint = e.options.Tickets.Mint
