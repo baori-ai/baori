@@ -1,6 +1,7 @@
 package approved_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -72,5 +73,40 @@ func TestAC22AnExpiredApprovalSaysWhoAnsweredAndWhenItWasDue(t *testing.T) {
 	}
 	if !approved.Due(at, plan.Duration{}).IsZero() || !approved.Due(at, step.Within).Equal(at.Add(time.Hour)) {
 		t.Fatal("a due time is set from now, or zero with no duration")
+	}
+}
+
+func TestTheApprovalsOfAWriteAreReadInPathOrderAndHeldToTheirAnswers(t *testing.T) {
+	binding := func(path string, skipped bool, unordered ...string) *store.Binding {
+		return &store.Binding{Path: path, Skipped: skipped, Input: map[string]any{amount: 40}, Unordered: unordered}
+	}
+	saved := map[string]store.StepResult{
+		"b": {Status: events.StatusDone, Binding: binding("pay", false, "note")},
+		"a": {Status: events.StatusDone, Binding: binding("pay", false)},
+		"c": {Status: events.StatusDone, Binding: binding("pay", true)},
+		"d": {Status: events.StatusDone, Binding: binding("other", false)},
+		"e": {Status: events.StatusFailed},
+	}
+	found := approved.Binding(saved, "pay")
+	if len(found) != 2 || found[0].Binding.Unordered != nil {
+		t.Fatalf("found %+v", found)
+	}
+	if got := approved.Unordered(found); !strings.Contains(got, "changed note, which has no order") {
+		t.Fatalf("got %q", got)
+	}
+	if approved.Unordered(found[:1]) != "" {
+		t.Fatal("no change without order gives no reason")
+	}
+	result := func(path string) (store.StepResult, bool) { res, ok := saved[path]; return res, ok }
+	same := func(map[string]any, any) error { return nil }
+	if err := approved.HeldTo([]string{"a", "c"}, result, nil, same); err != nil {
+		t.Fatalf("answered and skipped approvals hold: %v", err)
+	}
+	if err := approved.HeldTo([]string{"e"}, result, nil, same); err == nil {
+		t.Fatal("an approval with no answer must refuse")
+	}
+	refused := func(map[string]any, any) error { return errors.New("changed") }
+	if err := approved.HeldTo([]string{"a"}, result, nil, refused); err == nil || !strings.Contains(err.Error(), "at a") {
+		t.Fatalf("got %v", err)
 	}
 }
