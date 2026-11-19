@@ -356,15 +356,49 @@ func TestAC17Acceptance4AnEachWithTinyPagesInShuffledLanesMatchesTheInOrderRunWi
 	if check := statusOf(report, "4"); check.Status != scalePass {
 		t.Fatalf("acceptance 4 at %d items: %+v", n, check)
 	}
-	for _, a := range []string{"6", "7"} {
-		check := statusOf(report, a)
-		if n > loop.BatchCap && check.Status != scalePass {
-			t.Errorf("acceptance %s at %d items, past one checkpoint batch: %+v", a, n, check)
-		}
-		if n <= loop.BatchCap && (check.Status != scaleSkipped || !strings.Contains(check.Reason, "never killed")) {
-			t.Errorf("acceptance %s at %d items, within one checkpoint batch: %+v", a, n, check)
-		}
-	}
+	killed := checkKilledMidBatch(t, report, n)
+	t.Logf("acceptance 6 and 7 at %d items, killed mid-batch %t", n, killed)
 	t.Logf("acceptance 4 at %d items: %s; the three runs of the scale mode took %s", n,
 		statusOf(report, "4").Reason, took.Round(time.Millisecond))
+}
+
+// checkKilledMidBatch holds acceptance 6 and 7 to the honest outcome of a run of n items, whichever it was. Past one
+// checkpoint batch the guard is always killed mid-batch. Within one, under test-fast a loop also checkpoints on the
+// wall clock, so a busy machine may still kill it mid-batch: then both must pass with their proof, and otherwise both
+// must be skipped saying the guard was never killed. It says whether the guard was killed.
+func checkKilledMidBatch(t *testing.T, report scaleReport, n int) bool {
+	t.Helper()
+	actions, restart := statusOf(report, "6"), statusOf(report, "7")
+	killed := restart.Status != scaleSkipped
+	if !killed {
+		if n > loop.BatchCap {
+			t.Errorf("acceptance 7 at %d items, past one checkpoint batch, was not killed mid-batch: %+v", n, restart)
+		}
+		for _, check := range []scaleCheck{actions, restart} {
+			if check.Status != scaleSkipped || !strings.Contains(check.Reason, "never killed mid-batch") {
+				t.Errorf("acceptance %s at %d items with no kill mid-batch: %+v", check.Acceptance, n, check)
+			}
+		}
+		return false
+	}
+	if actions.Status != scalePass || !strings.Contains(actions.Reason, "killed mid-batch after") {
+		t.Errorf("acceptance 6 at %d items, killed mid-batch: %+v", n, actions)
+	}
+	if restart.Status != scalePass || !strings.Contains(restart.Reason, "killed mid-batch, the run continued") {
+		t.Errorf("acceptance 7 at %d items, killed mid-batch: %+v", n, restart)
+	}
+	return true
+}
+
+func TestAC17AcceptanceSixAndSevenAreHeldToTheHonestOutcomeWhetherOrNotTheTimerKilledTheGuardEarly(t *testing.T) {
+	loops := []scaleLoop{{path: madeLoop}}
+	done := scaleLife{run: store.Run{Status: store.RunCompleted}}
+	killed := done
+	killed.killed, killed.sentBefore = true, 3
+	for _, restarted := range []scaleLife{done, killed} {
+		report := scaleReport{Checks: judge(loops, done, done, restarted)}
+		if got := checkKilledMidBatch(t, report, loop.BatchCap-300); got != restarted.killed {
+			t.Errorf("killed mid-batch read as %t, want %t: %+v", got, restarted.killed, report.Checks)
+		}
+	}
 }
