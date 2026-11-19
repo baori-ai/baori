@@ -10,6 +10,7 @@ export const callRoutes = [
   '/fake',
   '/output',
   '/reconcile',
+  '/check',
 ] as const
 
 export type CallRoute = (typeof callRoutes)[number]

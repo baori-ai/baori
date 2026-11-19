@@ -143,17 +143,18 @@ Customers never see "location" or "placement" unless they open Advanced.
 
 ### 4.2 Not in Baori yet (the facts the build starts from)
 
-| Fact                                                                                                                                                                                              | Where it matters                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Built on 18 November 2026 (B1): a run found running at start is resumed from its record, no longer shown as **interrupted and not resumed**                                                       | Parking and resuming (B1)                                                                                   |
-| The store speaks to Postgres only over a **direct connection**                                                                                                                                    | Lambda outside a VPC (B19)                                                                                  |
-| **Timers run inside the guard process:** the approval expiry sweep (`runtime/internal/engine/expiry.go`, every second), the scheduler (`runtime/internal/scheduler`), the knowledge sync schedule | Nothing runs between requests on Lambda (B9)                                                                |
-| The month spend is a **local file**, `.baori/spend.jsonl`                                                                                                                                         | Lambda has no lasting disk (B22)                                                                            |
-| The memory key is an **environment variable**                                                                                                                                                     | Secrets read by name (B23)                                                                                  |
-| Live updates are **server-sent events** (`runtime/internal/server/sse.go`); no Pusher or WebSocket driver                                                                                         | B24                                                                                                         |
-| `each` is a reserved plan kind; **the engine does not run it**                                                                                                                                    | B13                                                                                                         |
-| Built on 18 November 2026 (B7): pause, stop and emergency stop in the runtime and its Console; still no front desk, no run folder, no slice policy                                                | Phases B and C                                                                                              |
-| No `baori test`, `baori create`, `baori ship`, `baori deploy`; no image build; no signing; no connector to Egret; packages still private                                                          | Phase E. **These four (runtime image, connector, sign-in from Egret, ship) are what blocks 17 Egret steps** |
+| Fact                                                                                                                                                                                                                                            | Where it matters                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Built on 18 November 2026 (B1): a run found running at start is resumed from its record, no longer shown as **interrupted and not resumed**                                                                                                     | Parking and resuming (B1)                                                                                   |
+| The store speaks to Postgres only over a **direct connection**                                                                                                                                                                                  | Lambda outside a VPC (B19)                                                                                  |
+| Built on 18 November 2026 (B9a) and 19 November 2026 (B9): every timer, and a check-back reminder for a wait with no webhook, can be a wake from outside; **inside** stays the server default                                                   | Nothing runs between requests on Lambda (B9)                                                                |
+| The month spend is a **local file**, `.baori/spend.jsonl`                                                                                                                                                                                       | Lambda has no lasting disk (B22)                                                                            |
+| Built on 19 November 2026 (B23): every secret, the memory key included, is read by name with a 5-minute cache; **no secret store driver** yet                                                                                                   | Secrets read by name (B23)                                                                                  |
+| Built on 19 November 2026 (B10 and B2, in part): an AI step's waiting mode and the park threshold are compiled, and a wait over the threshold parks; **no model step parks on a callback yet**, and no run splits on time left                  |                                                                                                             |
+| Live updates are **server-sent events** (`runtime/internal/server/sse.go`); no Pusher or WebSocket driver                                                                                                                                       | B24                                                                                                         |
+| `each` is a reserved plan kind; **the engine does not run it**                                                                                                                                                                                  | B13                                                                                                         |
+| Built on 18 November 2026 (B7): pause, stop and emergency stop in the runtime and its Console. Built on 19 November 2026 (B21, B5): the front desk on one server and first answer wins, early events held; still no run folder, no slice policy | Phases B and C                                                                                              |
+| No `baori test`, `baori create`, `baori ship`, `baori deploy`; no image build; no signing; no connector to Egret; packages still private                                                                                                        | Phase E. **These four (runtime image, connector, sign-in from Egret, ship) are what blocks 17 Egret steps** |
 
 ### 4.3 Corrections to today's designs
 
@@ -208,6 +209,7 @@ A1 is Baori's; A2 is run by Egret with Baori. Both are short, timeboxed experime
 - **Park threshold:** 30 seconds by default (config `baori.park_threshold_seconds`).
 - **The developer never chooses splits.**
 - **Why:** each new invocation costs time, more when cold. Splitting only where it pays keeps runs fast and invocations short.
+- **Today (change 01M7RG64VDNWGRMTKTKCM7GST9):** `baori.config.ts` takes `parkThresholdSeconds`, a positive whole number of seconds (a bad one stops the build with `config-bad-park-threshold`), and `plan.json` carries it as `parkThreshold`, 30 when it says nothing. The split decision is one function, `runtime/internal/engine/split`, with three reasons and no option a step, flow or config can set. Rule 1 is built: a wait longer than the threshold parks on its end, a one-time deadline wake resumes it in any guard process, and a wait up to the threshold still sleeps inline. Rule 2 stays one process on a server, pinned by a test, and each branch in its own invocation is debt TD-01M7RJKX75YT0FHAH0CJG0KV90 for the Lambda driver. Rule 3 is built: `guard wake --time-left <duration>` gives the invocation's end, and between two top-level steps a run with under 60 seconds left stays running, lets its lease go and arms a one-time `continue-` wake, so the next invocation resumes it from its record; a server has no end and never splits for time.
 
 ### B3. Quick and slow tools
 
@@ -228,17 +230,19 @@ A1 is Baori's; A2 is run by Egret with Baori. Both are short, timeboxed experime
 
 - When a deadline passes, the run retries, asks a person or fails clearly, as the step declares. All values are config, changeable per step.
 - **Why:** a lost webhook or failed provider must never leave a run hanging.
-- **Today (change 01M7QMPE7T95E5BDSNV88HZCXK):** built for slow tools and approvals. `baori.config.ts` takes a `deadlines` block (`modelCallback`, `modelBatch`, `slowTool`, `webhook`, `approval`) of durations such as `30m`, `24h` or `7d`; a bad one stops the build with `config-bad-deadline`. An approval that declares no timing takes 7 days, reminders on day 1 and day 3 and escalation on day 5 to `owner.person`, or no escalation without one, and the build prints a notice line on stderr saying so; its title ends "within 7 days". The second reminder is `remindAgainAfter` in `plan.json` and `agent.yaml`. A slow tool's ticket deadline arms a wake, `deadline-<run>-<path>-<attempt>`, that fires 10 seconds after it, and the daily sweep catches any it missed under the same 10 second grace, so an answer accepted in the last seconds before the deadline wins: the step fails as expired, and the line's own verbs retry it, hand it over or fail the run with `ticket_expired`. The model callback, model batch and webhook kinds are checked config only until B10.
+- **Today (change 01M7QMPE7T95E5BDSNV88HZCXK):** built for slow tools and approvals. `baori.config.ts` takes a `deadlines` block (`modelCallback`, `modelBatch`, `slowTool`, `webhook`, `approval`) of durations such as `30m`, `24h` or `7d`; a bad one stops the build with `config-bad-deadline`. An approval that declares no timing takes 7 days, reminders on day 1 and day 3 and escalation on day 5 to `owner.person`, or no escalation without one, and the build prints a notice line on stderr saying so; its title ends "within 7 days". The second reminder is `remindAgainAfter` in `plan.json` and `agent.yaml`. A slow tool's ticket deadline arms a wake, `deadline-<run>-<path>-<attempt>`, that fires 10 seconds after it, and the daily sweep catches any it missed under the same 10 second grace, so an answer accepted in the last seconds before the deadline wins: the step fails as expired, and the line's own verbs retry it, hand it over or fail the run with `ticket_expired`. The model callback deadline is compiled into `plan.json` as `modelCallback`; the model batch and webhook kinds are checked config only.
 
 ### B5. First answer wins
 
 - **Decision:** each parked step has a unique id. An answer arriving twice is handled once. An answer arriving before parking finishes is held and applied after (never lost, never applied twice).
 - **Why:** webhooks are delivered at least once, and networks race.
+- **Today:** built on 19 November 2026 (change 01M7RG64VDNWGRMTKTKCM7GST9). Each parked step attempt has one id of run, path and attempt. A repeat ticket answer is answered from its ticket check on the front desk, a different one is refused with 409 already answered, and an answer posted before the park is held and applied once after it. An event addressed to one run before its waitFor step parks is held in the run database's ticket answers, at most 8 distinct per step, and taken once when the step parks; a broadcast event is never held, and held events of an ended run are deleted in batches.
 
 ### B6. Actions inside loops are never done twice (Ruled 13:45)
 
 - **Decision:** every outside action inside a loop carries an **action id** of run, loop and item key, and goes through the guard's exactly-once rules (the existing T02 rule).
 - **Why:** after a crash up to a minute of items runs again. Reading twice is harmless; writing twice is not.
+- **Today:** not built. It needs loops, and the engine does not run `each` until B13; it was left out of change 01M7RG64VDNWGRMTKTKCM7GST9 for that reason.
 
 ### B7. Pause, stop and emergency stop (Ruled 14:42)
 
@@ -273,6 +277,7 @@ export class VerifyIdentity extends Tool {
 ### B9. Check-back reminders
 
 - **Decision:** a wait with no webhook sets a reminder. A small invocation wakes, checks, and resumes the run or sets the next reminder. Reminders delete themselves after firing.
+- **Today:** built on 19 November 2026 (change 01M7RG64VDNWGRMTKTKCM7GST9). A slow tool declares `checkBack` (at least 1 minute) and a `check(input, { ticket })`; the parked step keeps its next reminder time, and a one-time `checkback-` wake, which deletes itself after firing, reads that step alone by its key, asks the check, and gives a finished job as the ticket's answer through first answer wins or arms exactly one next reminder before the deadline. The run page and status card show the run waiting with its next reminder time.
 
 ### B9a. Every timer becomes a wake from outside (new)
 
@@ -290,6 +295,7 @@ export class VerifyIdentity extends Tool {
 - **Decision:** three modes: **live** (streams inside the invocation; when a person reads as it comes, or the provider has no callbacks), **callback** (the provider's background mode with a resume ticket as webhook; the run parks), **batch** (parked with cost decisions: build the mode switch, not batch itself).
 - The runtime picks; the developer can override; a mode that would break a live conversation is refused.
 - **Why:** no process pays to wait for a model.
+- **Today (change 01M7RG64VDNWGRMTKTKCM7GST9):** an AI step may declare `readonly mode = 'live' | 'callback' | 'batch'`, compiled onto the step in `plan.json`; `batch` stops the build with `model-mode-batch-not-built`, and `callback` on a step whose output is public stops it with `model-mode-breaks-live`. `plan.json` carries `modelCallback`, 30m by default. The waiting-mode switch is one pure function, `runtime/internal/engine/modelmode`, that never picks batch. Model drivers gain an optional `models.Background` (start, fetch and cancel a background call); the OpenAI driver has it on the Responses API, with Standard Webhooks signature checks, and Anthropic and compatible stay live only. A quiet AI step on a driver with a background mode parks on its call: it reserves its worst cost, keeps the response id on the parked step and waits under `modelCallback` with a check-back every 5 minutes. The guard takes each model connection's webhook at `POST /callbacks/models/<connection>`, signed with `<CONNECTION>_WEBHOOK_SECRET` read through the secrets reader and de-duplicated on the front desk for 72 hours; the webhook and the check-back both fetch the response by its id and answer the step through first answer wins, which settles the priced cost. A passed deadline retries, hands over or fails the step as its line declares, Stop cancels the response and clears the reminder, and a run with a caller waiting runs its AI steps live. The `model.mode` event records a callback park, or why a step that could park runs live.
 
 ### B21. The front desk (Ruled 15:04 to 15:06)
 
@@ -311,7 +317,7 @@ interface FrontDesk {
 }
 ```
 
-- **Today:** repeat keys and rate-limit buckets live in the store. **CHECK IN REPOSITORY** which of them move to the front desk on AWS.
+- **Today:** built on 19 November 2026 (change 01M7RG64VDNWGRMTKTKCM7GST9): the front desk interface in `runtime/internal/store/frontdesk` with a closed list of item kinds, raw JSON values up to 64 KiB and an expiry on every item; one backend per one-server store (the `front_desk` table of schema version 11 on the embedded file and Postgres, a desk in the process on `--store memory`) held by one conformance suite. Wake claims, idempotency repeats and webhook de-duplication live on it, rate limits are fixed-window counters on it, and callers who wait read run status cards from it. The DynamoDB desk is Phase E.
 
 ### B22a. The month spend moves into the run database (new)
 
@@ -324,6 +330,7 @@ interface FrontDesk {
 
 - **Decision:** secrets are read through Baori by name with a **5-minute cache**, never baked into images or the environment at build time. The **memory key** is one of them (section 8.3).
 - **Why:** a rotation takes effect without a redeploy.
+- **Today:** built on 19 November 2026 (change 01M7RG64VDNWGRMTKTKCM7GST9). `runtime/internal/secrets` reads every secret the guard uses by name, from the `--secrets` folder (or `BAORI_SECRETS_DIR`) before the environment, cached 5 minutes on the guard's clock; model clients and the memory, run input and ticket keys read it on use, so a rotation lands within 5 minutes with no restart. `BAORI_MEMORY_KEY_PREVIOUS` opens what was sealed or signed under the old memory key. A secret that stops being readable keeps its last value one more 5 minutes, then is refused naming it. No value reaches a log, an error, an event or the audit. Acceptance test 11 passes in `test/secrets-acceptance.test.ts`.
 
 ---
 
@@ -425,7 +432,7 @@ interface SlicePolicy {
 - **Protected from deletion:** the longest recovery window the secret store offers; the gate refuses to remove the key while the environment's database exists; the environment screen shows one line: "This key unlocks personal details in memory. Deleting it makes them unreadable."
 - Rotation is after launch (re-sealing every personal field is a planned job, like an embedding re-read).
 - **Why:** losing the key loses every personal field. A downloadable copy is one more place a key can leak, and the secret store already has a recovery window.
-- **Today:** `BAORI_MEMORY_KEY` from the guard's environment; a live guard on Postgres refuses to start without it. Keep that refusal; change only where the value comes from.
+- **Today:** `BAORI_MEMORY_KEY` from the guard's environment; a live guard on Postgres refuses to start without it. Keep that refusal; change only where the value comes from. Since 19 November 2026 (B23) it is read by name through the secrets reader, from the secrets folder or the environment, with the 5-minute cache; the refusal stays and names where it looked, and `BAORI_MEMORY_KEY_PREVIOUS` opens what the old key sealed.
 
 ### 8.4 Waking the database
 
@@ -702,15 +709,15 @@ Beside the things, **a log of every happening**: when, from which tool, agent or
 
 ### 12.1 Baori
 
-| #   | Item                                                                                   | Needed before                  |
-| --- | -------------------------------------------------------------------------------------- | ------------------------------ |
-| O1  | Final names for the loop shapes (`each`, `reduce`) and resume tickets (`run.ticket()`) | B8, B13                        |
-| O2  | Results of the store spike A1                                                          | Phase B storage work; Egret F4 |
-| O3  | VERIFY how fast DynamoDB removes expired items                                         | AWS driver                     |
-| O4  | VERIFY each later cloud's capability answers                                           | Each later driver              |
-| O5  | VERIFY which MIT emulator covers the needed services                                   | Layer 2                        |
-| O6  | Builder choice: the image signing tool                                                 | E2                             |
-| O7  | Which front desk uses move off the store on AWS (repeat keys, rate limits)             | B21 on AWS                     |
+| #   | Item                                                                                                                                                                                                  | Needed before                  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| O1  | Final names for the loop shapes (`each`, `reduce`) and resume tickets (`run.ticket()`)                                                                                                                | B8, B13                        |
+| O2  | Results of the store spike A1                                                                                                                                                                         | Phase B storage work; Egret F4 |
+| O3  | VERIFY how fast DynamoDB removes expired items                                                                                                                                                        | AWS driver                     |
+| O4  | VERIFY each later cloud's capability answers                                                                                                                                                          | Each later driver              |
+| O5  | VERIFY which MIT emulator covers the needed services                                                                                                                                                  | Layer 2                        |
+| O6  | Builder choice: the image signing tool                                                                                                                                                                | E2                             |
+| O7  | Answered on one server (B21): wake claims, repeats, webhook de-duplication and rate limits (as fixed-window counters) live on the front desk. Open for AWS: the DynamoDB desk and its expiry lag (O3) | B21 on AWS                     |
 
 ### 12.2 The Business Brain (rule before Phase H)
 

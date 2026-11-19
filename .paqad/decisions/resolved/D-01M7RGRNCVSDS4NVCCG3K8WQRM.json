@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGRNCVSDS4NVCCG3K8WQRM",
+  "category": "architecture-path",
+  "title": "Q-B21-a: which repeat keys and rate limits move to the front desk",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Wake claims, idempotency repeats and webhook de-duplication move; rate limits become fixed-window counters with expiry on the front desk",
+      "one_line_preview": "Wake claims, idempotency repeats and webhook de-duplication move; rate limits become fixed-window counters with expiry on the front desk",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Only wake claims and repeats move; rate limits stay in the run database",
+      "one_line_preview": "Only wake claims and repeats move; rate limits stay in the run database",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:39.835Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 142,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). All are short-lived, keyed and expiring, never the only copy of a run, so they belong on the front desk and stop waking the run database (cost, scalability). A fixed-window counter is one atomic increment on both SQL and DynamoDB, simpler to maintain than a token bucket; the allowance per window is unchanged and the edge burst is documented.",
+  "resolved_at": "2026-11-18T23:44:40.483Z",
+  "decision_id": "D-01M7RGRNCVSDS4NVCCG3K8WQRM",
+  "fingerprint": "sha256:a98448625f783cac4cdcb87e6d5e9deaebbb12b7c4ac5901b90007aef94e54b9",
+  "question": "Q-B21-a: which repeat keys and rate limits move to the front desk",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2027-02-16T23:44:39.835Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:40.483Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). All are short-lived, keyed and expiring, never the only copy of a run, so they belong on the front desk and stop waking the run database (cost, scalability). A fixed-window counter is one atomic increment on both SQL and DynamoDB, simpler to maintain than a token bucket; the allowance per window is unchanged and the edge burst is documented."
+  }
+}

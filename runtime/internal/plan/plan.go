@@ -19,7 +19,11 @@ type Plan struct {
 	Output      json.RawMessage `json:"output,omitempty"`
 	OutputReads []string        `json:"outputReads,omitempty"`
 	Budget      *Budget         `json:"budget,omitempty"`
-	Risk        string          `json:"risk,omitempty"`
+	// ParkThreshold is how many seconds a wait may last inside one invocation before it parks; 0 takes the default.
+	ParkThreshold int `json:"parkThreshold,omitempty"`
+	// ModelCallback is how long a model step parked on a callback waits; 0 takes the default.
+	ModelCallback Duration `json:"modelCallback,omitzero"`
+	Risk          string   `json:"risk,omitempty"`
 	// CaptureContent lets the run's content leave in trace spans and in run.started; off when absent.
 	CaptureContent bool            `json:"captureContent,omitempty"`
 	Manifest       json.RawMessage `json:"manifest,omitempty"`

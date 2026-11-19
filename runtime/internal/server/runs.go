@@ -1,7 +1,10 @@
 package server
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
 
 	"github.com/baori-ai/baori/runtime/internal/door"
@@ -22,6 +25,8 @@ type runRequest struct {
 	Agent    string `json:"agent"`
 	Input    any    `json:"input"`
 	ThreadID string `json:"threadId"`
+	// waiting says the caller asked to wait for the run's answer, so its AI steps run live.
+	waiting bool
 }
 
 func (s *Server) startRun(w http.ResponseWriter, r *http.Request) {
@@ -97,17 +102,24 @@ func (s *Server) guardRead(w http.ResponseWriter, r *http.Request, runID string)
 // waitFor holds a caller of a way in that sent Prefer: wait until its run finishes, within the cap, and gives the
 // finished run. A webhook never waits: its vendor wants an answer at once.
 func (s *Server) waitFor(r *http.Request, runID string) (store.Run, bool) {
-	if s.waiter == nil || door.IsWebhookPath(r.URL.Path) {
+	if !s.callerWaits(r) {
 		return store.Run{}, false
 	}
-	most, asked := s.waiter.Asked(r)
-	if !asked {
-		return store.Run{}, false
-	}
+	most, _ := s.waiter.Asked(r)
 	return s.waiter.Wait(r.Context(), runID, most)
 }
 
-// waiterOf holds callers that ask to wait for their run, on the hub's signals; with no hub nobody waits.
+// callerWaits says a caller of a way in sent Prefer: wait and will be held for its run; a webhook never is.
+func (s *Server) callerWaits(r *http.Request) bool {
+	if s.waiter == nil || door.IsWebhookPath(r.URL.Path) {
+		return false
+	}
+	_, asked := s.waiter.Asked(r)
+	return asked
+}
+
+// waiterOf holds callers that ask to wait for their run, on the hub's signals, reading the run status cards when the
+// store keeps them; with no hub nobody waits.
 func waiterOf(options Options) *entrywait.Waiter {
 	if options.Hub == nil {
 		return nil
@@ -120,7 +132,44 @@ func waiterOf(options Options) *entrywait.Waiter {
 		run, _, err := options.Store.LoadRun(runID)
 		return run, err
 	}
-	return entrywait.New(entrywait.Options{
+	waiting := entrywait.Options{
 		Cap: options.WaitCap, Limit: options.WaitLimit, Clock: clock, Hub: options.Hub, Load: load,
-	})
+	}
+	if cards, ok := options.Store.(interface {
+		RunStatus(runID string) (string, bool)
+	}); ok {
+		waiting.Status = cards.RunStatus
+	}
+	return entrywait.New(waiting)
+}
+
+// readBody reads a body once, refusing it before it is buffered whole when it is over the size cap.
+func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodySize))
+	if err != nil {
+		writeSentence(w, http.StatusBadRequest, fmt.Sprintf("the request body is over %d bytes", maxBodySize))
+		return nil, false
+	}
+	return data, true
+}
+
+// decodeBody reads a size-limited body strictly and answers 400 itself when it cannot.
+func decodeBody(w http.ResponseWriter, r *http.Request, into any) bool {
+	data, ok := readBody(w, r)
+	return ok && decodeData(w, data, into)
+}
+
+// decodeData decodes a body already read, strictly, and answers 400 itself when it cannot.
+func decodeData(w http.ResponseWriter, data []byte, into any) bool {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(into); err != nil {
+		writeSentence(w, http.StatusBadRequest, "the request body does not match this endpoint: "+err.Error())
+		return false
+	}
+	if dec.More() {
+		writeSentence(w, http.StatusBadRequest, "the request body has something after its JSON")
+		return false
+	}
+	return true
 }

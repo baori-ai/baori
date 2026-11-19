@@ -306,6 +306,57 @@
       "subjectKind": "customer",
       "aboutReads": ["input.card"],
       "reads": ["input.card"]
+    },
+    {
+      "id": "answerLive",
+      "kind": "ai",
+      "title": "Answer by live",
+      "step": "answer-live",
+      "model": "cheap",
+      "mode": "live",
+      "output": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "dataClass": "internal"
+          }
+        }
+      }
+    },
+    {
+      "id": "answerCallback",
+      "kind": "ai",
+      "title": "Answer by callback",
+      "step": "answer-callback",
+      "model": "cheap",
+      "mode": "callback",
+      "output": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "dataClass": "internal"
+          }
+        }
+      }
+    },
+    {
+      "id": "answerBatch",
+      "kind": "ai",
+      "title": "Answer by batch",
+      "step": "answer-batch",
+      "model": "cheap",
+      "mode": "batch",
+      "output": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "dataClass": "internal"
+          }
+        }
+      }
     }
   ]
 }

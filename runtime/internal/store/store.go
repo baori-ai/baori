@@ -22,6 +22,8 @@ type Store interface {
 	Runs(status string) ([]Run, error)
 	SaveStep(runID, path string, r StepResult) error
 	LoadRun(runID string) (Run, []StepResult, error)
+	// Step reads one step result of a run by its path, and only it; a missing run or step is not found.
+	Step(runID, path string) (StepResult, error)
 	AppendEvent(runID string, e Event) (seq int, err error)
 	Events(runID string, from int) ([]Event, error)
 	CreateOperation(Operation) error
@@ -82,6 +84,7 @@ var (
 	ErrDigestChanged   = errors.New("the input changed under the same operation id")
 	ErrSettled         = errors.New("the operation already has its answer")
 	ErrAlreadyAnswered = errors.New("already answered")
+	ErrHeldFull        = errors.New("too many early answers are held for this step; retry later")
 	ErrNoSuchSlot      = errors.New("no such approver slot")
 	ErrNotChangeable   = errors.New("this field may not be changed")
 	ErrRaised          = errors.New("a change must keep a number between zero and what was proposed")

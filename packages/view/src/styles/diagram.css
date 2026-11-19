@@ -521,6 +521,12 @@
   }
 }
 
+.node-mode {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}
+
 .node-stream {
   font-family: var(--font-data);
   overflow: hidden;

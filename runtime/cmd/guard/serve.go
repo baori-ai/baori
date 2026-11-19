@@ -22,6 +22,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
+	"github.com/baori-ai/baori/runtime/internal/secrets"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -58,6 +59,10 @@ type serveOptions struct {
 	waitCap     time.Duration
 	wakes       string
 	wake        string
+	// timeLeft is how long the invocation guard wake runs in has left, as its caller tells it; none on a server.
+	timeLeft time.Duration
+	// secrets is the folder of one file per secret read before the environment; BAORI_SECRETS_DIR when empty.
+	secrets string
 }
 
 func parseServe(args []string) (serveOptions, error) {
@@ -73,12 +78,14 @@ func parseCommand(name string, args []string) (serveOptions, error) {
 	takes := "--wakes and --allow-remote"
 	if name == wakeCommandName {
 		flags.StringVar(&options.wake, "wake", "", "the wake as JSON, read from standard input when empty")
-		takes = "--wakes, --allow-remote and --wake"
+		flags.DurationVar(&options.timeLeft, "time-left", 0, "how long this invocation has left, none when zero")
+		takes = "--wakes, --allow-remote, --wake and --time-left"
 	}
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
 			"guard %s: %w, it takes --addr, --plans, --entries, --keys, --connections, --tools, --worker, --mode, --view, "+
-				"--samples, --models, --models-live, --spend, --approvers, --console, --store, --store-config, --wait-cap, %s",
+				"--samples, --models, --models-live, --spend, --approvers, --console, --store, --store-config, --wait-cap, "+
+				"--secrets, %s",
 			name, err, takes)
 	}
 	if flags.NArg() > 0 {
@@ -109,6 +116,7 @@ func serveFlags(flags *flag.FlagSet, options *serveOptions) {
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	flags.DurationVar(&options.waitCap, "wait-cap", entrywait.DefaultCap, "the longest a caller asking to wait waits")
 	flags.StringVar(&options.wakes, "wakes", wakesInside, "inside keeps time in the guard, eventbridge arms wakes outside")
+	flags.StringVar(&options.secrets, "secrets", "", "the folder of one file per secret, read before the environment")
 }
 
 func checkServe(options serveOptions) error {
@@ -144,8 +152,10 @@ type serving struct {
 	logger  *slog.Logger
 	// clock is the time the engine, the door and the scheduler read. Nil is the system clock.
 	clock scheduler.Clock
-	// env reads the guard's environment for a model key. Nil is the process environment.
+	// env reads a secret by name through the secrets reader once withSecrets ran. Nil is the process environment.
 	env func(string) string
+	// secrets is the reader every secret goes through: the --secrets folder first, then env, cached for 5 minutes.
+	secrets *secrets.Reader
 	// kept is the store serve opened. Nil keeps everything in memory, as tests that wire the guard do.
 	kept *kept
 	// wakes arms wakes outside the guard under --wakes eventbridge. A test sets its recorder; nil builds the driver.
@@ -158,10 +168,8 @@ type serving struct {
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
 func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error) {
+	withSecrets(&s)
 	table := loadConnections(s)
-	if s.env == nil {
-		s.env = osEnv
-	}
 	p, err := enginePartsOf(s, table)
 	if err != nil {
 		return nil, nil, err
@@ -175,7 +183,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
-		Controls: p.controls,
+		Controls: p.controls, InvocationEnd: invocationEnd(s),
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())
@@ -256,9 +264,7 @@ func checkWorker(ctx context.Context, client *worker.Client, s serving) {
 // start checks where wakes are armed, opens the store, then wires the guard over it. serve and guard wake refuse
 // --wakes eventbridge off the Postgres store before it.
 func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Server, error) {
-	if s.env == nil {
-		s.env = osEnv
-	}
+	withSecrets(s)
 	armer, err := wakesOf(*s)
 	if err != nil {
 		return kept{}, nil, nil, err

@@ -17,7 +17,7 @@ import { controlApplied } from './controls/control-applied.js'
 import { answered as budgetAnswered, answerOf, parkOf } from './budget/park.js'
 import { memoryLine, searched, synced } from './notebook/reduce-memory.js'
 import { firstLine, type RunState } from './run-state.js'
-import { attemptEnded, textArrived } from './stream/text.js'
+import { attemptEnded, modelMode, textArrived } from './stream/text.js'
 
 export type CustomName = (Event & { readonly type: 'CUSTOM' })['name']
 
@@ -164,4 +164,5 @@ export const customHandlers: Readonly<
   'knowledge.synced': synced,
   'eval.scored': same,
   'control.applied': controlApplied,
+  'model.mode': modelMode,
 }

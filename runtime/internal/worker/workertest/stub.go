@@ -18,6 +18,7 @@ const (
 	EndpointOutput    = "/output"
 	EndpointFake      = "/fake"
 	EndpointReconcile = "/reconcile"
+	EndpointCheck     = "/check"
 	EndpointReport    = "/report"
 )
 
@@ -39,6 +40,7 @@ type Script struct {
 	Output    func(wire.OutputRequest) (wire.OutputResponse, error)
 	Fake      func(wire.FakeRequest) (wire.FakeResponse, error)
 	Reconcile func(wire.ReconcileRequest) (wire.ReconcileResponse, error)
+	Check     func(wire.CheckRequest) (wire.CheckResponse, error)
 }
 
 // Stub is the stub worker.
@@ -146,6 +148,15 @@ func (s *Stub) Reconcile(_ context.Context, req wire.ReconcileRequest) (wire.Rec
 		return wire.ReconcileResponse{Outcome: "unknown"}, nil
 	}
 	return script.Reconcile(req)
+}
+
+// Check answers /check; the default is that the job is not ready.
+func (s *Stub) Check(_ context.Context, req wire.CheckRequest) (wire.CheckResponse, error) {
+	script := s.record(Call{Endpoint: EndpointCheck, Path: req.Path}, req)
+	if script.Check == nil {
+		return wire.CheckResponse{}, nil
+	}
+	return script.Check(req)
 }
 
 // Report records /report and acknowledges it.

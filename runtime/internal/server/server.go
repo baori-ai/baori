@@ -2,11 +2,9 @@
 package server
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -92,11 +90,19 @@ type Server struct {
 	pair    swapLock
 	waiter  *entrywait.Waiter
 	tickets http.Handler
+	// callbacks takes the model providers' webhooks, at callback.Path<connection>.
+	callbacks http.Handler
 }
 
 // MountTickets serves the answers of slow tool tickets at /tickets/, public and rate limited per caller address.
 func (s *Server) MountTickets(answers http.Handler) {
 	s.tickets = answers
+}
+
+// MountCallbacks serves the model webhooks of callback steps, public, signed by the provider and rate limited per
+// caller address.
+func (s *Server) MountCallbacks(webhooks http.Handler) {
+	s.callbacks = webhooks
 }
 
 // New returns a server.
@@ -242,37 +248,6 @@ func fromLoopback(r *http.Request) bool {
 	return err == nil && address.Addr().Unmap().IsLoopback()
 }
 
-// readBody reads a body once, refusing it before it is buffered whole when it is over the size cap.
-func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
-	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodySize))
-	if err != nil {
-		writeSentence(w, http.StatusBadRequest, fmt.Sprintf("the request body is over %d bytes", maxBodySize))
-		return nil, false
-	}
-	return data, true
-}
-
-// decodeBody reads a size-limited body strictly and answers 400 itself when it cannot.
-func decodeBody(w http.ResponseWriter, r *http.Request, into any) bool {
-	data, ok := readBody(w, r)
-	return ok && decodeData(w, data, into)
-}
-
-// decodeData decodes a body already read, strictly, and answers 400 itself when it cannot.
-func decodeData(w http.ResponseWriter, data []byte, into any) bool {
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(into); err != nil {
-		writeSentence(w, http.StatusBadRequest, "the request body does not match this endpoint: "+err.Error())
-		return false
-	}
-	if dec.More() {
-		writeSentence(w, http.StatusBadRequest, "the request body has something after its JSON")
-		return false
-	}
-	return true
-}
-
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -319,6 +294,7 @@ func statusOf(err error) int {
 		{plan.ErrInvalid, http.StatusUnprocessableEntity},
 		{ErrDuplicateAgent, http.StatusUnprocessableEntity},
 		{entries.ErrInvalid, http.StatusUnprocessableEntity},
+		{store.ErrHeldFull, http.StatusServiceUnavailable},
 	}
 	for _, candidate := range statuses {
 		if errors.Is(err, candidate.target) {
@@ -333,7 +309,7 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	if status == http.StatusInternalServerError {
 		s.options.Logger.Error("a request failed", slog.String("path", r.URL.Path), slog.Any("error", err))
 	}
-	if errors.Is(err, control.ErrControlled) {
+	if errors.Is(err, control.ErrControlled) || errors.Is(err, store.ErrHeldFull) {
 		w.Header().Set("Retry-After", retryAfter)
 	}
 	if errors.Is(err, engine.ErrReconfirm) && s.options.Console != nil {

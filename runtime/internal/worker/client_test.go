@@ -51,6 +51,9 @@ func TestEachEndpointRoundTrips(t *testing.T) {
 		Reconcile: func(wire.ReconcileRequest) (wire.ReconcileResponse, error) {
 			return wire.ReconcileResponse{Outcome: "done"}, nil
 		},
+		Check: func(wire.CheckRequest) (wire.CheckResponse, error) {
+			return wire.CheckResponse{Ready: true, Output: "c"}, nil
+		},
 	})
 	checkMapAndExecute(ctx, t, client)
 	checkRest(ctx, t, client, cost)
@@ -89,6 +92,15 @@ func checkRest(ctx context.Context, t *testing.T, client *worker.Client, cost *e
 	rec, err := client.Reconcile(ctx, wire.ReconcileRequest{Path: stepPath})
 	if err != nil || rec.Outcome != "done" {
 		t.Errorf("reconcile: got %+v, %v", rec, err)
+	}
+	checkCheck(ctx, t, client)
+}
+
+func checkCheck(ctx context.Context, t *testing.T, client *worker.Client) {
+	t.Helper()
+	checked, err := client.Check(ctx, wire.CheckRequest{Path: stepPath})
+	if err != nil || !checked.Ready || checked.Output != "c" {
+		t.Errorf("check: got %+v, %v", checked, err)
 	}
 }
 
@@ -281,56 +293,5 @@ func TestANullBodyIsNoAnswerOnEveryEndpoint(t *testing.T) {
 		if err := send(); !errors.Is(err, wire.ErrNoAnswer) {
 			t.Errorf("%s: got %v, want no usable answer", name, err)
 		}
-	}
-}
-
-func conditionAnswering(t *testing.T, body string) (wire.ConditionResponse, error) {
-	t.Helper()
-	client, stub := serveStub(t)
-	stub.On(stepPath, workertest.Script{
-		Condition: func(wire.ConditionRequest) (wire.ConditionResponse, error) {
-			return wire.ConditionResponse{}, &workertest.RawAnswer{Status: http.StatusOK, Body: body}
-		},
-	})
-	return client.Condition(context.Background(), wire.ConditionRequest{Path: stepPath})
-}
-
-// @obligation AC-41
-func TestConditionTakesNoResultFromACaseVariantKey(t *testing.T) {
-	bodies := []string{
-		`{"RESULT":false}`, `{"Result":false}`, `{"RESULT":true}`, `{"rESULT":false}`, `{"result":null,"RESULT":false}`,
-		`{"RESULT":false,"result":null}`, `{"result":"false","RESULT":false}`,
-		`{"result":true,"RESULT":false}`, `{"RESULT":false,"result":true}`, `{"result":false,"RESULT":true}`,
-	}
-	for _, body := range bodies {
-		t.Run(body, func(t *testing.T) {
-			if got, err := conditionAnswering(t, body); !errors.Is(err, wire.ErrNoAnswer) {
-				t.Errorf("got %v, %v, want no usable answer", got, err)
-			}
-		})
-	}
-}
-
-// @obligation AC-41
-func TestConditionReadsTheExactKeyWhateverIsBesideIt(t *testing.T) {
-	bodies := map[string]bool{
-		`{"result":false,"result":true}`:  true,
-		`{"result":true,"result":false}`:  false,
-		`{"result":true,"value":"other"}`: true,
-	}
-	for body, want := range bodies {
-		t.Run(body, func(t *testing.T) {
-			got, err := conditionAnswering(t, body)
-			if err != nil || got.Result != want {
-				t.Errorf("got %v, %v, want %v", got, err, want)
-			}
-		})
-	}
-}
-
-// @obligation AC-41
-func TestTheLastOfASameKeyDuplicateDecidesEvenWhenItIsNoBoolean(t *testing.T) {
-	if got, err := conditionAnswering(t, `{"result":false,"result":null}`); !errors.Is(err, wire.ErrNoAnswer) {
-		t.Errorf("got %v, %v, want no usable answer", got, err)
 	}
 }

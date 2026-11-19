@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGS13A7BVEETN39QFG4SDM",
+  "category": "spec.change",
+  "title": "Q-B10-b: batch mode before batch is built",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "The switch accepts batch in the schema, but a step that asks for it is refused at build until batch is built, and the runtime never picks it",
+      "one_line_preview": "The switch accepts batch in the schema, but a step that asks for it is refused at build until batch is built, and the runtime never picks it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Leave batch out of the schema",
+      "one_line_preview": "Leave batch out of the schema",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:51.819Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 151,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). The decision says build the switch, not batch; refusing at build keeps the promise honest and the shape stable for later (maintenance).",
+  "resolved_at": "2026-11-18T23:44:52.461Z",
+  "decision_id": "D-01M7RGS13A7BVEETN39QFG4SDM",
+  "fingerprint": "sha256:4d093633a086877228c07d42bfbf02ee318c388db1626c7b7d9b7e9bc175397b",
+  "question": "Q-B10-b: batch mode before batch is built",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2026-12-18T23:44:51.819Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:52.461Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). The decision says build the switch, not batch; refusing at build keeps the promise honest and the shape stable for later (maintenance)."
+  }
+}

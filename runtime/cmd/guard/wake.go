@@ -6,13 +6,19 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/desktable"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/wakes/eventbridge"
 )
@@ -193,7 +199,7 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 		return wakes.OutcomeFailed, err
 	}
 	handler := wakes.Handler{
-		Sweep: e, Starter: api.Scheduled(), Claims: opened.Store, Scheduler: s.wakes, Now: s.clock.Now, Logger: s.logger,
+		Sweep: e, Starter: api.Scheduled(), Claims: storeOf(s), Scheduler: s.wakes, Now: s.clock.Now, Logger: s.logger,
 		Table: entries.NewSource(s.options.entries).Read,
 	}
 	outcome, err := handler.Handle(ctx, wake)
@@ -202,4 +208,59 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 		return outcome, fmt.Errorf("%w: %s: %w", errWakeRefused, outcome, err)
 	}
 	return outcome, nil
+}
+
+// deskOf opens the front desk with the store: its front_desk table on the embedded file and Postgres, and a desk in
+// this process on --store memory.
+func deskOf(s serving, held store.Store) frontdesk.Desk {
+	if table, ok := held.(interface {
+		FrontDesk(now func() time.Time) *desktable.Table
+	}); ok {
+		return table.FrontDesk(nowOf(s))
+	}
+	return frontdesk.NewInside(nowOf(s))
+}
+
+// nowOf is the clock the guard reads, the system clock when it is told none.
+func nowOf(s serving) func() time.Time {
+	if s.clock == nil {
+		return time.Now
+	}
+	return s.clock.Now
+}
+
+// invocationEnd is when the invocation guard wake runs in ends, as --time-left tells it; zero on a server, where no
+// run splits for time.
+func invocationEnd(s serving) time.Time {
+	if s.options.timeLeft <= 0 {
+		return time.Time{}
+	}
+	return nowOf(s)().Add(s.options.timeLeft)
+}
+
+// modelWebhooks takes each model connection's webhook at its own address, the connection's signing secret read by
+// name through the secrets reader on each delivery, de-duplicated on the front desk and refused as stopped under Stop.
+func modelWebhooks(s serving, e *engine.Engine) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		connection := r.PathValue("connection")
+		name := callback.SecretName(connection)
+		callback.Webhook{
+			Connection: connection, Desk: deskIn(s), Provider: e.Callbacks(), Answer: e.AnswerCallback,
+			Verdict: e.Effects().TicketVerdict, Now: nowOf(s), Logger: s.logger,
+			Secret: func() (string, error) {
+				if secret := s.env(name); secret != "" {
+					return secret, nil
+				}
+				return "", fmt.Errorf("the model webhook secret %s is not set", name)
+			},
+		}.ServeHTTP(w, r)
+	})
+}
+
+// deskIn gives the front desk serve opened, or one in this process when none was, as tests that wire the guard do.
+func deskIn(s serving) frontdesk.Desk {
+	if s.kept == nil || s.kept.desk == nil {
+		return frontdesk.NewInside(nowOf(s))
+	}
+	return s.kept.desk
 }

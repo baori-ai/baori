@@ -92,5 +92,6 @@ void test('AC-3: changing the model and webhook deadlines leaves the compiled pl
   const changed = await compile('flows/slow.ts', 'SlowDefault', {
     config: { deadlines: { modelCallback: '5m', modelBatch: '2d', webhook: '1w' } },
   })
-  assert.equal(JSON.stringify(changed), JSON.stringify(plain))
+  assert.equal(changed.modelCallback, '5m')
+  assert.equal(JSON.stringify({ ...changed, modelCallback: '30m' }), JSON.stringify(plain))
 })

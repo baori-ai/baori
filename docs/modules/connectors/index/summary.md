@@ -43,6 +43,8 @@ A connector package lets an agent use an outside tool without writing call code:
 
 A Postgres connection refuses a url that asks for the simple query protocol, and an OpenAPI description over 4 MiB is refused before it is parsed; see [Postgres](../features/postgres/technical.md) and [validation](../../contract/features/validation/technical.md).
 
+A model provider connection takes its webhooks at one route, `/callbacks/models/<connection>`.
+
 ## Webhook registration
 
 Each of the nineteen packages with a webhook declares how its vendor is told where to send it and which events, read on the vendor's own page on 17 November 2026: Stripe through its API, which `baori connect` uses with the connection's own key, and the others by hand, for which `baori doctor` prints the exact address and events to paste. The findings are on the [webhook registration](../features/webhook-registration/technical.md) page, with its [business](../features/webhook-registration/business.md) and [api](../features/webhook-registration/api.md) pages.

@@ -10,6 +10,7 @@ const keysOf: Readonly<Record<CallRoute, readonly string[]>> = {
   '/fake': ['output', 'cost'],
   '/output': ['output'],
   '/reconcile': ['outcome', 'output'],
+  '/check': ['ready', 'output'],
 }
 
 /** What goes back to the guard. No body means an empty one. */

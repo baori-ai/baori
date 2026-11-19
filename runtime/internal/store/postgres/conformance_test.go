@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"net/url"
 	"testing"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
@@ -16,6 +17,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/claims"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/controls"
+	deskconformance "github.com/baori-ai/baori/runtime/internal/store/conformance/frontdesk"
+	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 )
@@ -183,7 +186,19 @@ func TestAC26ControlsConformanceOnPostgres(t *testing.T) {
 		},
 		StepDown: func(ctx context.Context, s store.Store) error {
 			held, _ := s.(opened)
+			if err := held.StepDown(ctx); err != nil {
+				return err
+			}
 			return held.StepDown(ctx)
 		},
 	})
+}
+
+// AC-1: the front desk conformance suite passes on Postgres.
+func TestAC1FrontDeskConformanceOnPostgres(t *testing.T) {
+	address := server(t)
+	deskconformance.Run(t, deskconformance.Harness{Fresh: func(t *testing.T, now func() time.Time) frontdesk.Desk {
+		t.Helper()
+		return open(t, schemaIn(t, address)).FrontDesk(now)
+	}})
 }

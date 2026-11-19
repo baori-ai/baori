@@ -11,11 +11,13 @@ import (
 )
 
 const (
-	waitTen  = `{"id":"coolOff","kind":"wait","for":"10m"}`
-	waitOne  = `{"id":"coolOff","kind":"wait","for":"1s"}`
-	waitFor  = `{"id":"reply","kind":"waitFor","event":"customer-replied","within":"2d","otherwise":{"action":"stop"}}`
-	eventNam = "customer-replied"
-	textKey  = "text"
+	waitTen = `{"id":"coolOff","kind":"wait","for":"10m"}`
+	// waitThirty is a wait at the default park threshold, which sleeps inside the invocation.
+	waitThirty = `{"id":"coolOff","kind":"wait","for":"30s"}`
+	waitOne    = `{"id":"coolOff","kind":"wait","for":"1s"}`
+	waitFor    = `{"id":"reply","kind":"waitFor","event":"customer-replied","within":"2d","otherwise":{"action":"stop"}}`
+	eventNam   = "customer-replied"
+	textKey    = "text"
 )
 
 // @obligation AC-11
@@ -62,12 +64,12 @@ func TestAWaitInLiveModeTakesItsFullLength(t *testing.T) {
 		e := b.newEngine(engine.ModeLive)
 		defer e.Close()
 		begin := time.Now()
-		if _, err := e.Start(engine.StartRequest{Plan: planOf(t, waitTen)}); err != nil {
+		if _, err := e.Start(engine.StartRequest{Plan: planOf(t, waitThirty)}); err != nil {
 			t.Fatalf("start: %v", err)
 		}
 		e.Wait()
-		if got := time.Since(begin); got != 10*time.Minute {
-			t.Errorf("the wait took %v, want 10m", got)
+		if got := time.Since(begin); got != 30*time.Second {
+			t.Errorf("the wait took %v, want 30s", got)
 		}
 	})
 }
@@ -108,7 +110,7 @@ func TestAWaitEndsWhenTheGuardStops(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		e := b.newEngine(engine.ModeLive)
-		runID, err := e.Start(engine.StartRequest{Plan: planOf(t, waitTen)})
+		runID, err := e.Start(engine.StartRequest{Plan: planOf(t, waitThirty)})
 		if err != nil {
 			t.Fatalf("start: %v", err)
 		}

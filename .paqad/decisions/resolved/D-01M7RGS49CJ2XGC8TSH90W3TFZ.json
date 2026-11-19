@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGS49CJ2XGC8TSH90W3TFZ",
+  "category": "spec.change",
+  "title": "Q-B2-b: how low is low time left in an invocation",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "A margin of 60 seconds before the invocation's end, given by the caller of guard wake",
+      "one_line_preview": "A margin of 60 seconds before the invocation's end, given by the caller of guard wake",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "A percentage of the invocation's length",
+      "one_line_preview": "A percentage of the invocation's length",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:55.084Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 154,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). A fixed margin fits a step's save and park; on a server there is no end so nothing changes (usefulness).",
+  "resolved_at": "2026-11-18T23:44:55.732Z",
+  "decision_id": "D-01M7RGS49CJ2XGC8TSH90W3TFZ",
+  "fingerprint": "sha256:8a5c453179148387511aa5aae9c55a636545d78ce19f35d7ebf2ca22c3a2e09a",
+  "question": "Q-B2-b: how low is low time left in an invocation",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2026-12-18T23:44:55.084Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:55.732Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). A fixed margin fits a step's save and park; on a server there is no end so nothing changes (usefulness)."
+  }
+}

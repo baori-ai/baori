@@ -105,6 +105,10 @@ export type ToolStep = Common & {
    */
   deadline?: string
   /**
+   * A duration such as 5s, 10m, 2d, 1w.
+   */
+  checkBack?: string
+  /**
    * The step's key: how its output is reached in later steps, c.<key>.
    */
   approval?: string
@@ -139,6 +143,10 @@ export type AiStep = Common & {
    * Name and version of a released skill, for example writing-refund-replies@1.2.0.
    */
   skill?: string
+  /**
+   * How the step waits for its answer: live on the open call, by callback, or as a batch job. With none the guard picks live or callback; batch is refused at build until batch jobs are built.
+   */
+  mode?: 'live' | 'callback' | 'batch'
   input?: Schema2
   output: Schema3
   /**
@@ -289,6 +297,14 @@ export type AgentStep = Common & {
     output?: Schema1
     outputReads?: Reads
     budget?: Budget
+    /**
+     * How many seconds a wait may last inside one invocation before the run parks and a one-time wake resumes it (baori.park_threshold_seconds). The guard takes 30 when absent.
+     */
+    parkThreshold?: number
+    /**
+     * A duration such as 5s, 10m, 2d, 1w.
+     */
+    modelCallback?: string
     risk?: Risk
     /**
      * Whether the run's content (its input, prompts, answers and outputs) may leave in trace spans and in run.started. Compiled from the agent's data.captureContent; absent means off.
@@ -472,6 +488,14 @@ export interface Plan {
   output?: Schema1
   outputReads?: Reads
   budget?: Budget
+  /**
+   * How many seconds a wait may last inside one invocation before the run parks and a one-time wake resumes it (baori.park_threshold_seconds). The guard takes 30 when absent.
+   */
+  parkThreshold?: number
+  /**
+   * A duration such as 5s, 10m, 2d, 1w.
+   */
+  modelCallback?: string
   risk?: Risk
   /**
    * Whether the run's content (its input, prompts, answers and outputs) may leave in trace spans and in run.started. Compiled from the agent's data.captureContent; absent means off.
@@ -1006,6 +1030,7 @@ export type Custom = {
     | 'knowledge.synced'
     | 'eval.scored'
     | 'control.applied'
+    | 'model.mode'
   value: {
     [k: string]: unknown
   }
@@ -3985,6 +4010,7 @@ export const customEventNames = [
   'knowledge.synced',
   'eval.scored',
   'control.applied',
+  'model.mode',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

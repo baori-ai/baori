@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
@@ -156,8 +157,7 @@ func (r *runner) mapInput(ctx context.Context, a *at) (store.StepResult, bool) {
 			Agent: r.top.Agent, Path: a.path, Context: a.frame.scope.Snapshot(),
 		})
 		a.input = r.e.options.Tools.Filled(a.step, answer.Input)
-		a.reads = answer.Reads
-		a.readsPartial = answer.ReadsPartial
+		a.reads, a.readsPartial = answer.Reads, answer.ReadsPartial
 		return store.StepResult{Status: events.StatusDone}, err
 	})
 	return res, res.Status == events.StatusDone
@@ -166,9 +166,7 @@ func (r *runner) mapInput(ctx context.Context, a *at) (store.StepResult, bool) {
 // conclude records what a step ended with and works out what it means for the steps after it.
 func (r *runner) conclude(ctx context.Context, a at, res store.StepResult) flow {
 	final := res
-	final.SpanID = a.span
-	final.Started = a.started
-	final.Input = a.input
+	final.SpanID, final.Started, final.Input = a.span, a.started, a.input
 	final.Untrusted = res.Untrusted || a.step.Untrusted || a.frame.scope.ReadsUntrusted(a.reads)
 	r.hidden.Learn(a.key, final.Output)
 	r.hidden.Kept(a.key, final.Output)
@@ -305,8 +303,6 @@ func failureOf(err error, attempt int) store.StepResult {
 
 func unwrapOutput(s *plan.Step, output any) (any, error) { return stepplan.Unwrap(s, output) }
 
-func timeoutOf(s *plan.Step) time.Duration { return stepplan.Timeout(s) }
-
 // spanSize is the size in bytes of a span id, as of a message id.
 const spanSize = stepplan.SpanSize
 
@@ -326,7 +322,7 @@ func (r *runner) waitLength(d time.Duration) time.Duration {
 func (r *runner) runSlowTool(ctx context.Context, a at) store.StepResult {
 	now := r.e.options.Clock.Now()
 	ticketed, call := slowtool.WithTicket(ctx, r.e.options.Tickets, r.run.ID, a.path, now, a.step.Deadline.Value)
-	return call.Park(r.runTool(ticketed, a))
+	return checkback.Mark(call.Park(r.runTool(ticketed, a)), r.owner(), a.step.CheckBack.Value, now)
 }
 
 func (e *Engine) answering() slowtool.Answering {
@@ -340,7 +336,14 @@ func (e *Engine) answering() slowtool.Answering {
 			_, err := e.Deliver(Delivery{Event: event, RunID: runID, Payload: payload})
 			return err
 		},
+		Early: e.Deliver,
 	}
+}
+
+// AnswerCallback takes a model callback's answer, fetched by the response id its AI step saved, through first answer
+// wins; the ticket route never reaches it.
+func (e *Engine) AnswerCallback(ref tickets.Ref, payload any) (bool, error) {
+	return e.answering().Callback(ref, payload)
 }
 
 // AnswerTicket takes an answer posted to a slow tool's ticket: checked against the tool's output schema, the first is

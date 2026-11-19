@@ -73,3 +73,18 @@ func plainText(t *testing.T, address string) {
 }
 
 func ticketBytes() []byte { return []byte("server ticket key") }
+
+func TestAC57AModelWebhookReachesItsHandlerWithNoKeyByItsConnection(t *testing.T) {
+	s := newSite(t)
+	seen := make(chan string, 1)
+	s.server.MountCallbacks(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen <- r.PathValue("connection")
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	web := httptest.NewServer(s.server.Handler())
+	t.Cleanup(web.Close)
+	s.url = web.URL
+	if got := s.call("/callbacks/models/openai", "", `{}`); got.status != http.StatusUnauthorized || <-seen != "openai" {
+		t.Fatalf("a model webhook gave %d %s", got.status, got.body)
+	}
+}

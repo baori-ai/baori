@@ -6,14 +6,15 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -30,7 +31,20 @@ const (
 	keyReason    = "reason"
 	keyRunTotal  = "runTotal"
 	keyBudget    = "budget"
+	keyEvent     = "event"
 )
+
+// Callbacks is the engine's model connections as AI steps parked on a callback reach them.
+func (e *Engine) Callbacks() callback.Provider {
+	return callback.Provider{Models: e.options.Models, Steps: e.options.Store}
+}
+
+// failedLater logs what work that ran after a drive could not do, as nobody waits for its answer.
+func (e *Engine) failedLater(runID, what string, err error) {
+	if err != nil {
+		e.options.Logger.Error(what, slog.String("runId", runID), slog.Any("error", err))
+	}
+}
 
 func (r *runner) append(e events.Event, trace *events.Trace) {
 	stamped := e
@@ -115,24 +129,11 @@ func (r *runner) emitCost(a at, res store.StepResult) {
 	if res.Cost == nil {
 		return
 	}
-	value := map[string]any{keyStep: ref(a), "stepCost": res.Cost, keyRunTotal: r.totalSpend()}
+	value := map[string]any{keyStep: ref(a), "stepCost": res.Cost, keyRunTotal: r.ledger.Spent()}
 	if r.top.Budget != nil && r.top.Budget.Run != nil {
 		value[keyBudget] = r.top.Budget.Run
 	}
 	r.append(events.Custom(events.NameCostUpdated, value), r.rootTrace())
-}
-
-func (r *runner) totalSpend() *events.Cost {
-	return r.ledger.Spent()
-}
-
-func sortedKeys(values map[string]any) []string {
-	names := make([]string, 0, len(values))
-	for name := range values {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	return names
 }
 
 // runModel hands an AI step to its model attempts, with the plan around it and the run as their host.
@@ -141,6 +142,11 @@ func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
 	step := modelcall.Step{
 		Path: a.path, Name: a.step.Step, Model: a.step.Model, Input: a.input, Schema: a.step.Output,
 		Limit: r.callLimit(a), Agent: around.Agent, Connections: around.Connections, Stream: modelcall.Public(a.step.Output),
+		Mode: a.step.Mode, Waiting: r.e.callers.Waits(r.run.ID),
+	}
+	parking := callback.Parking{RunID: r.run.ID, Attempt: a.firstTry(), Open: r.top.ModelCallback.Value, Owner: r.owner()}
+	if res, parked := callback.Park(ctx, r.e.options.Models, step, modelHost{r: r, a: a}, parking); parked {
+		return res
 	}
 	res := modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
 	r.e.options.Hub.Live().Clear(r.run.ID, a.path)
@@ -184,7 +190,7 @@ func (h modelHost) Text(attemptID string, sequence int, text string) {
 // Reserve holds a call's worst case in the run's ledger under a call id the run makes unique, so a retry reserves
 // again under a fresh id.
 func (h modelHost) Reserve(id string, worst *events.Cost) *ledger.Refusal {
-	if refusal := h.r.timeLimit(); refusal != nil {
+	if refusal := ledger.TimeRefused(h.r.top.Budget, h.r.elapsed()); refusal != nil {
 		return refusal
 	}
 	return h.r.ledger.Reserve(h.r.callID(id), h.a.path, worst, h.a.step.Budget)
@@ -256,14 +262,6 @@ func (r *runner) callID(id string) string {
 	return r.run.ID + "/" + id
 }
 
-// limits are the run envelopes the ledger enforces on every model call.
-func (r *runner) limits() []ledger.Limit {
-	if r.top.Budget == nil {
-		return nil
-	}
-	return []ledger.Limit{{Name: ledger.EnvelopeRun, Envelope: r.top.Budget.Run}}
-}
-
 const runEnds = "the run ends as failed"
 
 // monthOf is the agent's month envelope in the spend store, nil when the guard keeps no store or the plan sets none.
@@ -287,20 +285,12 @@ func (r *runner) monthRefused() string {
 	if refusal == nil {
 		return ""
 	}
-	sentence := r.monthSentence(refusal)
+	sentence := ledger.MonthSentence(r.top.Agent, refusal)
 	r.stopOnce(sentence)
 	r.append(events.Custom(events.NameBudgetStopped, map[string]any{
 		keyReason: sentence, keyRunTotal: refusal.Total, keyBudget: refusal.Limit,
 	}), r.rootTrace())
 	return sentence
-}
-
-func (r *runner) monthSentence(refusal *ledger.Refusal) string {
-	what := refusal.Used
-	if what == "" {
-		what = ledger.Reached(refusal.Limit, refusal.Total)
-	}
-	return fmt.Sprintf("the month budget of %s refuses the run before any step: the agent has %s", r.top.Agent, what)
 }
 
 // elapsed is how long the run has run, not counting time it waited on a person.
@@ -324,25 +314,9 @@ func (r *runner) closeStretch() {
 	}
 }
 
-// timeLimit refuses a model call once the run's time budget has passed.
-func (r *runner) timeLimit() *ledger.Refusal {
-	if r.top.Budget == nil {
-		return nil
-	}
-	return ledger.Limited(ledger.EnvelopeRun, r.top.Budget.Run, 0, r.elapsed())
-}
-
 // callLimit cuts a model call off when the run's time budget passes during it.
 func (r *runner) callLimit(a at) time.Duration {
-	limit := timeoutOf(a.step)
-	if r.top.Budget == nil || r.top.Budget.Run == nil || r.top.Budget.Run.Time.Value <= 0 {
-		return limit
-	}
-	left := max(r.top.Budget.Run.Time.Value-r.elapsed(), time.Nanosecond)
-	if limit <= 0 || left < limit {
-		return left
-	}
-	return limit
+	return ledger.CallLimit(stepplan.Timeout(a.step), r.top.Budget, r.elapsed())
 }
 
 // limitReached counts a step started on the live path against the run and month steps envelopes, and refuses it once
@@ -362,7 +336,7 @@ func (r *runner) limitReached(a at) (store.StepResult, bool) {
 	sentence := refusal.Sentence(a.path, runEnds)
 	if r.stopOnce(sentence) {
 		r.custom(a, events.NameBudgetStopped, map[string]any{
-			keyStep: ref(a), keyReason: sentence, keyRunTotal: orNone(r.ledger.Spent()), keyBudget: refusal.Limit,
+			keyStep: ref(a), keyReason: sentence, keyRunTotal: ledger.OrNone(r.ledger.Spent()), keyBudget: refusal.Limit,
 		})
 	}
 	return store.StepResult{Status: events.StatusFailed, Attempt: 1, Error: sentence}, true
@@ -387,11 +361,4 @@ func (r *runner) countStep(a at) *ledger.Refusal {
 	}
 	r.steps++
 	return nil
-}
-
-func orNone(cost *events.Cost) *events.Cost {
-	if cost == nil {
-		return &events.Cost{}
-	}
-	return cost
 }

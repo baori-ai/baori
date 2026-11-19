@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -34,8 +35,9 @@ func answeredWithin(t *testing.T, s *site, path, body string) (int, string) {
 	return resp.StatusCode, string(data)
 }
 
-func TestTD01M6HPC6M2YEAC39EventsAreNotBlockedByADrivenRun(t *testing.T) {
-	s := newSite(t)
+// heldRefund starts a refund whose first tool call blocks until the test ends, and gives its run id once it is there.
+func heldRefund(t *testing.T, s *site) string {
+	t.Helper()
 	reached, release := make(chan struct{}, 1), make(chan struct{})
 	t.Cleanup(func() { close(release) })
 	s.stub.On(orderPath, workertest.Script{
@@ -53,6 +55,12 @@ func TestTD01M6HPC6M2YEAC39EventsAreNotBlockedByADrivenRun(t *testing.T) {
 	})
 	held := s.startRefund()
 	<-reached
+	return held
+}
+
+func TestTD01M6HPC6M2YEAC39EventsAreNotBlockedByADrivenRun(t *testing.T) {
+	s := newSite(t)
+	held := heldRefund(t, s)
 	status, body := answeredWithin(t, s, "/api/events", `{"name":"parcel.arrived","payload":{}}`)
 	if status != http.StatusOK || !strings.Contains(body, `"delivered":0`) {
 		t.Fatalf("POST /api/events gave %d %s, want 200 with nothing delivered", status, body)
@@ -62,4 +70,20 @@ func TestTD01M6HPC6M2YEAC39EventsAreNotBlockedByADrivenRun(t *testing.T) {
 		t.Fatalf("a start beside the held run gave %d %s, want 202 with its own run id", status, body)
 	}
 	expect(t, "held run", s.status(held), "running")
+}
+
+func TestAC24ANinthDistinctEarlyEventForARunIsAnsweredRetryLater(t *testing.T) {
+	s := newSite(t)
+	held := heldRefund(t, s)
+	for n := range 9 {
+		body := fmt.Sprintf(`{"name":"parcel.arrived","runId":%q,"payload":{"n":%d}}`, held, n)
+		status, answer := answeredWithin(t, s, "/api/events", body)
+		want := map[bool]int{true: http.StatusServiceUnavailable, false: http.StatusOK}[n == 8]
+		if status != want {
+			t.Fatalf("early event %d gave %d %s, want %d", n, status, answer, want)
+		}
+		if n == 8 && !strings.Contains(answer, "retry later") {
+			t.Errorf("the refusal does not say to retry later: %s", answer)
+		}
+	}
 }

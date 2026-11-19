@@ -122,12 +122,24 @@ type StepResult struct {
 	CutOff      bool            `json:"cutOff,omitempty"`
 	StoppedBy   *events.StepRef `json:"stoppedBy,omitempty"`
 	Awaiting    string          `json:"awaiting,omitempty"`
-	Binding     *Binding        `json:"binding,omitempty"`
-	Answered    *Approval       `json:"answered,omitempty"`
+	// Took names the held early answer this step took, marked delivered when this result is saved.
+	Took     *Took     `json:"took,omitempty"`
+	Binding  *Binding  `json:"binding,omitempty"`
+	Answered *Approval `json:"answered,omitempty"`
 	// Expired marks a slow step failed because its ticket deadline passed with no answer kept.
 	Expired bool `json:"expired,omitempty"`
 	// Operation is the operation id of a slow write, kept so a retry after its ticket deadline goes under it again.
 	Operation string `json:"operation,omitempty"`
+}
+
+// WithPaths gives the step results kept by path, each carrying its path, which a result saved in memory does not.
+func WithPaths(saved map[string]StepResult) []StepResult {
+	found := make([]StepResult, 0, len(saved))
+	for path, res := range saved {
+		res.Path = path
+		found = append(found, res)
+	}
+	return found
 }
 
 // Binding is what an answered approval authorises: one operation, with exactly this input.

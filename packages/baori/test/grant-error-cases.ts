@@ -60,8 +60,33 @@ export const grantCases: readonly Case[] = [
     projectConfig("export const config = { deadlines: { slowTool: 'two hours' } }\n"),
   ],
   [
+    'config-bad-park-threshold',
+    'AC-66: a park threshold in baori.config.ts that is no positive whole number',
+    projectConfig('export const config = { parkThresholdSeconds: 1.5 }\n'),
+  ],
+  [
+    'model-mode-breaks-live',
+    'AC-50: a callback mode on an AI step whose output is public',
+    (): Promise<unknown> => compile('flows/modes/modes.ts', 'OpenCallback'),
+  ],
+  [
+    'model-mode-batch-not-built',
+    'AC-52: a batch mode before batch jobs are built',
+    (): Promise<unknown> => compile('flows/modes/modes.ts', 'Batched'),
+  ],
+  [
     'within-not-slow',
     'a within on a quick tool line',
     (): Promise<unknown> => compile('flows/slow.ts', 'QuickWithin'),
+  ],
+  [
+    'check-back-not-slow',
+    'a check-back on a quick tool',
+    (): Promise<unknown> => compile('flows/slow.ts', 'QuickChecked'),
+  ],
+  [
+    'check-back-too-short',
+    'a check-back under one minute',
+    (): Promise<unknown> => compile('flows/slow.ts', 'CheckedTooOften'),
   ],
 ]

@@ -3,12 +3,15 @@ package embedded_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/claims"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/controls"
+	deskconformance "github.com/baori-ai/baori/runtime/internal/store/conformance/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
+	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 )
 
 // AC-1: the store conformance suite passes on the embedded store.
@@ -74,7 +77,49 @@ func TestAC26ControlsConformanceOnTheEmbeddedStore(t *testing.T) {
 		},
 		StepDown: func(ctx context.Context, s store.Store) error {
 			held, _ := s.(*embedded.Store)
+			if err := held.StepDown(ctx); err != nil {
+				return err
+			}
 			return held.StepDown(ctx)
 		},
 	})
+}
+
+// AC-1: the front desk conformance suite passes on the embedded store.
+func TestAC1FrontDeskConformanceOnTheEmbeddedStore(t *testing.T) {
+	deskconformance.Run(t, deskconformance.Harness{Fresh: func(t *testing.T, now func() time.Time) frontdesk.Desk {
+		t.Helper()
+		made := open(t, pathIn(t))
+		t.Cleanup(func() { _ = made.Close() })
+		return made.FrontDesk(now)
+	}})
+}
+
+// AC-6: version 11 steps down with no refusal guard, even with items on the desk, and version 10 data survives.
+func TestAC6Version11StepsDownFreelyAndVersion10DataSurvives(t *testing.T) {
+	ctx := context.Background()
+	s := open(t, pathIn(t))
+	defer func() { _ = s.Close() }()
+	if err := s.CreateRun(store.Run{ID: "run_kept", Agent: "refund", Status: store.RunWaiting}); err != nil {
+		t.Fatal(err)
+	}
+	now := func() time.Time { return time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC) }
+	k := frontdesk.Key{Tenant: "t1", Kind: frontdesk.StatusCard, Name: "run_kept"}
+	if _, err := s.FrontDesk(now).Put(ctx, frontdesk.Put{Item: frontdesk.Item{
+		Key: k, Value: []byte(`{"status":"waiting"}`), ExpiresAt: now().Add(time.Hour),
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.StepDown(ctx); err != nil {
+		t.Fatalf("the step down of version 11 gave %v", err)
+	}
+	if found, _ := s.Version(ctx); found != 10 {
+		t.Fatalf("the store is at %d, want 10", found)
+	}
+	if run, _, err := s.LoadRun("run_kept"); err != nil || run.Status != store.RunWaiting {
+		t.Fatalf("the version 10 run did not survive: %+v %v", run, err)
+	}
+	if _, _, err := s.FrontDesk(now).Get(ctx, k); err == nil {
+		t.Fatal("the front desk table is still there")
+	}
 }

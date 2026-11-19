@@ -36,6 +36,15 @@ func On(t suite.T, h Harness) {
 	t.Run("FR-27 FR-28 lapsed runs and undelivered answers are listed by lease and delivery", func(t suite.T) {
 		resumePages(t, h)
 	})
+	t.Run("AC-24 a step holds at most its cap of distinct early answers and a repeat is not counted", func(t suite.T) {
+		heldCap(t, h)
+	})
+	t.Run("AC-27 a held answer is marked delivered in the write that saves the step that took it", func(t suite.T) {
+		heldTaken(t, h)
+	})
+	t.Run("AC-23 the held answers of an ended run are deleted in fixed batches", func(t suite.T) {
+		heldForgotten(t, h)
+	})
 }
 
 func pair(t suite.T, h Harness) (store.Store, store.Store) {

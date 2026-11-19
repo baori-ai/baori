@@ -47,6 +47,15 @@
       "$ref": "#/$defs/budget",
       "description": "The top envelope: the total this agent may spend."
     },
+    "parkThreshold": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many seconds a wait may last inside one invocation before the run parks and a one-time wake resumes it (baori.park_threshold_seconds). The guard takes 30 when absent."
+    },
+    "modelCallback": {
+      "$ref": "#/$defs/duration",
+      "description": "How long a model step that answers by callback stays parked before its deadline passes. The guard takes 30m when absent."
+    },
     "risk": {
       "$ref": "#/$defs/risk"
     },
@@ -503,6 +512,9 @@
               },
               {
                 "required": ["deadline"]
+              },
+              {
+                "required": ["checkBack"]
               }
             ]
           },
@@ -646,6 +658,10 @@
           "$ref": "#/$defs/duration",
           "description": "How long the ticket of a slow tool stays open: 1h unless the flow line says withinHours or withinMinutes. Allowed only with slow."
         },
+        "checkBack": {
+          "$ref": "#/$defs/duration",
+          "description": "How often the guard asks a slow tool's check whether its outside job finished, at least 1m, until the ticket's deadline. Allowed only with slow."
+        },
         "approval": {
           "$ref": "#/$defs/stepId",
           "description": "The approval step that must authorise this write. The runtime maps this tool's full input at approval time, binds its digest to the approval, and refuses the write at execute time unless the digest matches (canChange fields excepted, to the approved values)."
@@ -681,6 +697,10 @@
         "skill": {
           "type": "string",
           "description": "Name and version of a released skill, for example writing-refund-replies@1.2.0."
+        },
+        "mode": {
+          "enum": ["live", "callback", "batch"],
+          "description": "How the step waits for its answer: live on the open call, by callback, or as a batch job. With none the guard picks live or callback; batch is refused at build until batch jobs are built."
         },
         "input": {
           "$ref": "#/$defs/schema"

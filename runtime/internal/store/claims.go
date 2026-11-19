@@ -32,6 +32,13 @@ type TicketAnswer struct {
 	Delivered bool
 }
 
+// Took names the held early answer a step took, by its path and attempt in the ticket answers, so saving the step's
+// result marks that answer delivered in the same write.
+type Took struct {
+	Path    string `json:"path"`
+	Attempt int    `json:"attempt"`
+}
+
 // Claims is what keeps two guard processes apart on one store: leases, and the first answer of a ticket.
 type Claims interface {
 	// TakeLease takes a lease when it is free, lapsed by now, or already this holder's, which renews it, in one
@@ -53,6 +60,13 @@ type Claims interface {
 	// UndeliveredAnswers lists a page of the ticket answers not yet delivered to waiting runs, ordered by run, path and
 	// attempt, after the answer given, at most limit.
 	UndeliveredAnswers(after TicketAnswer, limit int) ([]TicketAnswer, error)
+	// HoldAnswer keeps an early answer under its run and path, at the attempt after the last one held there. The same
+	// payload held there already is a repeat: nothing is written and it is not counted. When most answers not yet
+	// delivered are held there, it refuses with ErrHeldFull. It says whether this call held the answer.
+	HoldAnswer(answer TicketAnswer, most int) (bool, error)
+	// ForgetHeld deletes at most limit held answers whose path starts with the prefix, of runs that ended or are gone,
+	// oldest received first, and says how many it deleted.
+	ForgetHeld(prefix string, limit int) (int, error)
 }
 
 // LeaseFree tells whether a lease may be taken by a holder at a time: nobody holds it, it lapsed, or it is theirs.
