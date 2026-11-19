@@ -38,3 +38,24 @@ void test(
     `${folder}TestAC37ALinkPlantedInARunFolderLeadsNowhereOutsideIt`,
   ),
 )
+void test(
+  'AC-8: subject:erase reaches run folders and index lines beside records, memory and knowledge (acceptance 10)',
+  goProof(
+    'internal/subjects/TestAC8EraseReachesRunFoldersAndIndexLinesBesideRecordsMemoryAndKnowledge',
+    `${folder}TestAC8AFolderThatCannotBeErasedSaysSo`,
+  ),
+)
+void test(
+  'AC-30: an erasure during a live run lists its parts as pending and finishes them once the run ends',
+  goProof(
+    'internal/subjects/TestAC30EraseDuringALiveRunHoldsItsPartsAndFinishesThemWhenItEnds',
+    `${folder}TestAC30APendingErasureFinishesOnlyOnceTheRunEndsAndOnlyOnce`,
+    `${folder}TestAC30OnlyARunStillGoingIsLive`,
+  ),
+)
+void test(
+  'AC-31: a failed or parked run keeps its working files until 14 days after it is resolved',
+  goProof(
+    'internal/runfolder/retention/TestAC31AFailedOrParkedRunKeepsItsFilesUntilResolvedPlusThePeriod',
+  ),
+)
