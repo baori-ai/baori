@@ -2,11 +2,9 @@
 package server
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -248,37 +246,6 @@ func (s *Server) deliverEvent(w http.ResponseWriter, r *http.Request) {
 func fromLoopback(r *http.Request) bool {
 	address, err := netip.ParseAddrPort(r.RemoteAddr)
 	return err == nil && address.Addr().Unmap().IsLoopback()
-}
-
-// readBody reads a body once, refusing it before it is buffered whole when it is over the size cap.
-func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
-	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodySize))
-	if err != nil {
-		writeSentence(w, http.StatusBadRequest, fmt.Sprintf("the request body is over %d bytes", maxBodySize))
-		return nil, false
-	}
-	return data, true
-}
-
-// decodeBody reads a size-limited body strictly and answers 400 itself when it cannot.
-func decodeBody(w http.ResponseWriter, r *http.Request, into any) bool {
-	data, ok := readBody(w, r)
-	return ok && decodeData(w, data, into)
-}
-
-// decodeData decodes a body already read, strictly, and answers 400 itself when it cannot.
-func decodeData(w http.ResponseWriter, data []byte, into any) bool {
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(into); err != nil {
-		writeSentence(w, http.StatusBadRequest, "the request body does not match this endpoint: "+err.Error())
-		return false
-	}
-	if dec.More() {
-		writeSentence(w, http.StatusBadRequest, "the request body has something after its JSON")
-		return false
-	}
-	return true
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {

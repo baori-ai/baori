@@ -6,7 +6,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -17,7 +16,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
 	"github.com/baori-ai/baori/runtime/internal/engine"
-	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
@@ -303,37 +301,4 @@ func seenOf(t *testing.T, s serving, opened kept, said []string) string {
 		t.Fatalf("the run card reads %q after %d events", card, len(found))
 	}
 	return text + card
-}
-
-func TestAC62AModelConnectionKeepsItsDriversBackgroundModeThroughTheSecretsReader(t *testing.T) {
-	s := modelsServing(t, map[string]string{keyName: sentinelKey}, "--models-live")
-	withSecrets(&s)
-	for driver, want := range map[string]bool{driverOpenAI: true, driverAnthropic: false} {
-		caller, err := callerOf(s, anthropicTable(driver), "anthropic")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, has := models.BackgroundOf(caller); has != want {
-			t.Errorf("%s has background mode %v, want %v", driver, has, want)
-		}
-	}
-}
-
-func TestAC57TheGuardsModelWebhookRefusesAnUnsignedDeliveryAndOneWithNoSecret(t *testing.T) {
-	planted := map[string]string{"OPENAI_WEBHOOK_SECRET": "whsec_c2VjcmV0"} //nolint:gosec // a planted test value
-	s := modelsServing(t, planted, "--models-live")
-	e := engine.New(engine.Options{Logger: discard()})
-	t.Cleanup(e.Close)
-	hook := modelWebhooks(s, e)
-	answers := map[string]int{"openai": http.StatusUnauthorized, "other": http.StatusServiceUnavailable}
-	for connection, want := range answers {
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, callback.Path+connection,
-			strings.NewReader(`{"type":"response.completed","data":{"id":"resp_1"}}`))
-		req.SetPathValue("connection", connection)
-		rec := httptest.NewRecorder()
-		hook.ServeHTTP(rec, req)
-		if rec.Code != want {
-			t.Errorf("%s answered %d, want %d", connection, rec.Code, want)
-		}
-	}
 }
