@@ -15,7 +15,10 @@ void test(
 )
 void test(
   'AC-51: a callback-capable step with a caller waiting runs live and says why',
-  goProof(`${mode}TestAC51ACallbackCapableStepWithACallerWaitingRunsLiveAndSaysWhy`),
+  goProof(
+    `${mode}TestAC51ACallbackCapableStepWithACallerWaitingRunsLiveAndSaysWhy`,
+    `internal/engine/callback/TestAC51ACallbackCapableStepWithACallerWaitingRunsLiveAtRunTimeAndTheRunRecordsWhy`,
+  ),
 )
 void test('AC-52: the switch never picks batch', goProof(`${mode}TestAC52TheSwitchNeverPicksBatch`))
 void test(

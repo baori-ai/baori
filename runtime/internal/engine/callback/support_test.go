@@ -47,6 +47,7 @@ type fixture struct {
 	metadata  map[string]map[string]string
 	cancelled []string
 	fetched   int
+	live      int
 }
 
 func newFixture() *fixture {
@@ -60,6 +61,11 @@ func (f *fixture) Do(req *http.Request) (*http.Response, error) {
 	rec := httptest.NewRecorder()
 	id := strings.TrimSuffix(strings.TrimPrefix(req.URL.Path, "/v1/responses/"), "/cancel")
 	switch {
+	case req.URL.Path == "/v1/chat/completions":
+		f.live++
+		_, _ = rec.Body.WriteString(`{"choices":[{"finish_reason":"tool_calls","message":{"tool_calls":[` +
+			`{"function":{"name":"answer","arguments":"{\"type\":\"live\"}"}}]}}],` +
+			`"usage":{"prompt_tokens":10,"completion_tokens":2}}`)
 	case req.Method == http.MethodPost && req.URL.Path == "/v1/responses":
 		var sent struct {
 			Metadata map[string]string `json:"metadata"`

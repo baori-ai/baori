@@ -73,7 +73,7 @@ func (s *Server) front(w http.ResponseWriter, r *http.Request) {
 		_ = json.Unmarshal(input, &value)
 	}
 	start := func() (string, error) {
-		return s.startThrough(route, verdict.Actor, runRequest{Agent: route.Agent, Input: value})
+		return s.startThrough(route, verdict.Actor, runRequest{Agent: route.Agent, Input: value, waiting: s.callerWaits(r)})
 	}
 	key := r.Header.Get(door.IdempotencyKey)
 	if key == "" {
