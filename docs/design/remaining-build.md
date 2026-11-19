@@ -152,7 +152,7 @@ Customers never see "location" or "placement" unless they open Advanced.
 | Built on 19 November 2026 (B23): every secret, the memory key included, is read by name with a 5-minute cache; **no secret store driver** yet                                                                                                   | Secrets read by name (B23)                                                                                  |
 | Built on 19 November 2026 (B10 and B2, in part): an AI step's waiting mode and the park threshold are compiled, and a wait over the threshold parks; **no model step parks on a callback yet**, and no run splits on time left                  |                                                                                                             |
 | Live updates are **server-sent events** (`runtime/internal/server/sse.go`); no Pusher or WebSocket driver                                                                                                                                       | B24                                                                                                         |
-| `each` is a reserved plan kind; **the engine does not run it**                                                                                                                                                                                  | B13                                                                                                         |
+| Built on 19 November 2026 (B13): the engine runs `each` and `reduce`; no checkpoints or slice policy yet                                                                                                                                        | B13                                                                                                         |
 | Built on 18 November 2026 (B7): pause, stop and emergency stop in the runtime and its Console. Built on 19 November 2026 (B21, B5): the front desk on one server and first answer wins, early events held; still no run folder, no slice policy | Phases B and C                                                                                              |
 | No `baori test`, `baori create`, `baori ship`, `baori deploy`; no image build; no signing; no connector to Egret; packages still private                                                                                                        | Phase E. **These four (runtime image, connector, sign-in from Egret, ship) are what blocks 17 Egret steps** |
 
@@ -353,7 +353,7 @@ interface FrontDesk {
 - **Go through, carrying something along:** runs in order, one lane.
 - **Anything unclear or custom counts as in order.** Working names `each` and `reduce` (O1). Read-ahead of pages is allowed for in-order work.
 - **Why:** the developer always knows whether item two depends on item one, even when the scale is unknown.
-- **Today:** `each` is a reserved plan kind; the engine does not run it.
+- **Today:** built on 19 November 2026 (change 01M7SDBKYCKCMDCRE2N459BAF0): `.each(id, list, body)` and `.reduce(id, list, start, body)` on the flow, compiled into `each` and `reduce` plan steps, and run by the guard. A for each loop runs up to 4 items at once on one server and keeps its results in list order; a reduce runs one item at a time, carrying the value along. Items are keyed by `.keyedBy('<field>')`, else by their position.
 
 ### B14. Checkpoints and bookmarks are Baori's (Ruled 13:45)
 
@@ -711,7 +711,7 @@ Beside the things, **a log of every happening**: when, from which tool, agent or
 
 | #   | Item                                                                                                                                                                                                  | Needed before                  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| O1  | Final names for the loop shapes (`each`, `reduce`) and resume tickets (`run.ticket()`)                                                                                                                | B8, B13                        |
+| O1  | Final names for resume tickets (`run.ticket()`). The loop shapes were ruled on 19 November 2026: `each` and `reduce` stay (D-01M7SER1B63SBDM2CANXG9PSDH)                                              | B8, B13                        |
 | O2  | Results of the store spike A1                                                                                                                                                                         | Phase B storage work; Egret F4 |
 | O3  | VERIFY how fast DynamoDB removes expired items                                                                                                                                                        | AWS driver                     |
 | O4  | VERIFY each later cloud's capability answers                                                                                                                                                          | Each later driver              |
