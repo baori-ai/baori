@@ -2102,6 +2102,8 @@ Status: accepted. Ruled under the owner's standing instruction: the recommended 
 Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
 
 - **Q-B22-a, where the retention period is set (D-01M7SP3X7S8TETNMVBMNY0BX0N).** `runFolderDays` in `baori.config.ts`, a positive whole number of days checked at build (`config-bad-run-folder-days`) and kept in `plan.json`; the guard takes 14 when absent. A finished run keeps its working files for that period after it ended; a failed or parked run keeps them until it is resolved and then for the same period. `INDEX.md` and `NOTES.md` follow the run record. The daily sweep wake removes them on the guard's clock (`runtime/internal/runfolder/retention`).
+- **Erasure of run folders.** `subject:erase` removes each tagged run's `NOTES.md` and every working file its erased record no longer gives, and writes `INDEX.md` again from the erased record; the report counts the files.
+- **Q-B22-b, an erasure during a live run (D-01M7SPTQX2G8WSS418Q44PA9BM).** Memory and knowledge are erased at once; a run still going (running, waiting, parked, queued or held) is listed under `pending`, and its folder keeps `ERASE-PENDING.json` with who asked and when, never the subject. When its status ends, the guard's indexer erases its record, with its front desk items, and its folder, then removes the file. On one server the folder is durable, so a restart loses no pending erasure. Ticket checks and short answers are left out (TD-01M7SPTS2H19VBTB82ZB636FMC).
 
 ## 2026-11-19: Search, or read everything (change 01M7SDBKYCKCMDCRE2N459BAF0)
 

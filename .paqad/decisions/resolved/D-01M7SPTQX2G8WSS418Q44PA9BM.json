@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SPTQX2G8WSS418Q44PA9BM",
+  "category": "architecture-path",
+  "title": "Q-B22-b: how an erasure during a live run waits for the run to end",
+  "context": "Acceptance 10: erase what can be now, finish the rest at run end, report pending, audit who and when.",
+  "options": [
+    {
+      "option_key": "folder",
+      "label": "a pending file in the live run's folder with who and when; the guard's indexer erases the record and folder when the run's status ends",
+      "one_line_preview": "a pending file in the live run's folder with who and when; the guard's indexer erases the record and folder when the run's status ends",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "table",
+      "label": "a new pending erasure table in every store",
+      "one_line_preview": "a new pending erasure table in every store",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "folder",
+  "created_at": "2026-11-19T10:49:53.827Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "No earlier ruling covers erasure during a live run."
+  },
+  "chosen": "folder",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T10:49:54.513Z",
+  "decision_id": "D-01M7SPTQX2G8WSS418Q44PA9BM",
+  "fingerprint": "sha256:0aaf3207df256e1e5003e2b0a18cfc0259a8a89816c7ddf2b9779d207df3e837",
+  "question": "Q-B22-b: how an erasure during a live run waits for the run to end",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T10:49:53.827Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "folder",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T10:49:54.513Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}
