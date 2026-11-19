@@ -582,6 +582,9 @@
         },
         {
           "$ref": "#/$defs/reduceStep"
+        },
+        {
+          "$ref": "#/$defs/researchStep"
         }
       ]
     },
@@ -1055,6 +1058,42 @@
         },
         "steps": {
           "$ref": "#/$defs/steps"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "researchStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": ["kind", "steps", "rounds", "branches", "branchWithin"],
+      "description": "Research in rounds of fan-out and join (B16). Its three steps are, in order, the split, which turns the question into small questions; the branch, which answers one small question and runs once per small question in lanes; and the join, which takes every answer and every gap and gives the answer, or asks another round with { again: true }. The question is the context path in 'reads'. A branch that fails or passes its deadline leaves a named gap: its question and the reason. The rounds cap, the branches cap or a spent budget ends it with the answer so far and its gaps. Its output is { answer, gaps, rounds }.",
+      "properties": {
+        "kind": {
+          "const": "research"
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The most rounds of split, branches and join."
+        },
+        "branches": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The most branches over every round; a small question past it is a gap."
+        },
+        "branchWithin": {
+          "$ref": "#/$defs/duration",
+          "description": "The deadline of each branch; a branch still running at it is a gap."
+        },
+        "steps": {
+          "type": "array",
+          "$ref": "#/$defs/steps",
+          "minItems": 3,
+          "maxItems": 3
         }
       },
       "unevaluatedProperties": false

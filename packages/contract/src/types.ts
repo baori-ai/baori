@@ -55,6 +55,7 @@ export type Step =
   | SequenceStep
   | EachStep
   | ReduceStep
+  | ResearchStep
 /**
  * A lookup or an action against a system. A write is dispatched write-ahead under a runtime-minted operation id; its outcome is pending, sent, done, failed or unknown; an unknown write is never retried, replaced or passed until reconciled.
  */
@@ -504,6 +505,30 @@ export type ReduceStep = Common & {
     | null
   steps: Steps1
 }
+/**
+ * Research in rounds of fan-out and join (B16). Its three steps are, in order, the split, which turns the question into small questions; the branch, which answers one small question and runs once per small question in lanes; and the join, which takes every answer and every gap and gives the answer, or asks another round with { again: true }. The question is the context path in 'reads'. A branch that fails or passes its deadline leaves a named gap: its question and the reason. The rounds cap, the branches cap or a spent budget ends it with the answer so far and its gaps. Its output is { answer, gaps, rounds }.
+ */
+export type ResearchStep = Common & {
+  kind: 'research'
+  /**
+   * The most rounds of split, branches and join.
+   */
+  rounds: number
+  /**
+   * The most branches over every round; a small question past it is a gap.
+   */
+  branches: number
+  /**
+   * A duration such as 5s, 10m, 2d, 1w.
+   */
+  branchWithin: string
+  steps: Steps2
+}
+/**
+ * @minItems 1
+ * @maxItems 3
+ */
+export type Steps2 = [Step] | [Step, Step] | [Step, Step, Step]
 
 /**
  * The compiled plan of one agent: what the runtime runs, what the living view draws. Produced by the build from the agent's classes, its flow and agent.yaml; never written by hand in a project. Every field here is something the runtime enforces or the view shows.
@@ -1091,6 +1116,7 @@ export type Custom = {
     | 'loop.checkpoint'
     | 'work.near_ceiling'
     | 'loop.restarted'
+    | 'research.round'
   value: {
     [k: string]: unknown
   }
@@ -1844,6 +1870,7 @@ export interface ConnectionSource {
     items: string
     id: string
     location?: string
+    template?: string
   }
   read: {
     tool: string
@@ -2852,6 +2879,10 @@ export interface Source {
      * The field of each matching document that holds the id the read tool takes.
      */
     id: string
+    /**
+     * The query the search takes, with {query} where the question goes, for a far side whose search takes a query language, such as fullText contains '{query}'. A backslash and a single quote in the question are escaped with a backslash. Left out, the question is sent as it is.
+     */
+    template?: string
     /**
      * The input field that takes the source's place, such as a database or drive id, from the Knowledge class.
      */
@@ -4165,6 +4196,7 @@ export const customEventNames = [
   'loop.checkpoint',
   'work.near_ceiling',
   'loop.restarted',
+  'research.round',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

@@ -63,6 +63,9 @@ const (
 	// NameLoopRestarted is a loop over a paged read tool read again from the start because the far side refused its
 	// bookmark, with the step and the tool, never the bookmark.
 	NameLoopRestarted = "loop.restarted"
+	// NameResearchRound is one round of a research step: its branches, how many answered, its named gaps and how the
+	// round ended (B16).
+	NameResearchRound = "research.round"
 	// NameWorkNearCeiling is a step still running near the ceiling of its invocation or time profile, once per attempt,
 	// with the time left; it never fails the run (B18).
 	NameWorkNearCeiling = "work.near_ceiling"

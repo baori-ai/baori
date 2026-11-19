@@ -442,7 +442,8 @@
             "model.mode",
             "loop.checkpoint",
             "work.near_ceiling",
-            "loop.restarted"
+            "loop.restarted",
+            "research.round"
           ]
         },
         "value": {
@@ -787,6 +788,22 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/loopRestarted"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "research.round"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/researchRound"
               }
             }
           }
@@ -1637,6 +1654,48 @@
         "cost": {
           "$ref": "#/$defs/cost",
           "description": "What the embeddings of this sync cost, metered once."
+        }
+      }
+    },
+    "researchRound": {
+      "type": "object",
+      "description": "One round of a research step (B16): the step, the round, how many branches it ran, how many answered, the gaps it left (each small question and the reason) and whether the join gave the answer, asked another round, or a cap or the budget ended it.",
+      "required": ["step", "round", "branches", "answered", "gaps", "outcome"],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "branches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["question", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "outcome": {
+          "enum": ["answered", "again", "rounds_cap", "branches_cap", "budget"]
         }
       }
     },

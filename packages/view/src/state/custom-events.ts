@@ -123,9 +123,8 @@ const budgetStopped = (run: RunState, value: Value): RunState => ({
 
 const same = (run: RunState): RunState => run
 
-export const customHandlers: Readonly<
-  Record<CustomName, (run: RunState, value: Value) => RunState>
-> = {
+type Handlers = Readonly<Record<CustomName, (run: RunState, value: Value) => RunState>>
+export const customHandlers: Handlers = {
   'approval.requested': requested,
   'approval.reminded': noted('reminded'),
   'approval.escalated': noted('escalated'),
@@ -164,4 +163,5 @@ export const customHandlers: Readonly<
   'loop.checkpoint': same,
   'work.near_ceiling': same,
   'loop.restarted': same,
+  'research.round': same,
 }

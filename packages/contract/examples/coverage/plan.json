@@ -246,6 +246,32 @@
       ]
     },
     {
+      "id": "looked",
+      "kind": "research",
+      "title": "Research the question",
+      "reads": ["input.question"],
+      "rounds": 2,
+      "branches": 6,
+      "branchWithin": "30s",
+      "steps": [
+        {
+          "id": "parts",
+          "kind": "code",
+          "reads": ["question", "round", "previous"]
+        },
+        {
+          "id": "part",
+          "kind": "code",
+          "reads": ["item"]
+        },
+        {
+          "id": "joined",
+          "kind": "code",
+          "reads": ["answers", "gaps", "round"]
+        }
+      ]
+    },
+    {
       "id": "reply",
       "kind": "waitFor",
       "title": "Wait for the reply",
