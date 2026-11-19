@@ -14,12 +14,12 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
-	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/engine/drivers"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
+	"github.com/baori-ai/baori/runtime/internal/engine/modelmode"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
@@ -64,9 +64,7 @@ type Workers = workerset.Set[Worker]
 type WorkerStatus = workerset.Status
 
 // NewWorkers returns a set holding one worker, generation zero.
-func NewWorkers(address string, first Worker) *Workers {
-	return workerset.New(address, first)
-}
+var NewWorkers = workerset.New[Worker]
 
 // Options wires an engine.
 type Options struct {
@@ -159,7 +157,7 @@ type Engine struct {
 	sweeps    slowtool.Sweeps
 	control   control.Gate
 	// callers holds the runs a caller waits for in their first drive, which run AI steps live (modelmode.ReasonCaller).
-	callers sync.Map
+	callers modelmode.Callers
 }
 
 // New returns an engine with the narrower default for every option left empty.
@@ -177,8 +175,7 @@ func New(options Options) *Engine {
 	return e
 }
 
-func withDefaults(options Options) Options {
-	filled := options
+func withDefaults(filled Options) Options {
 	if filled.Workers == nil {
 		filled.Workers = NewWorkers("", filled.Worker)
 	}
@@ -265,14 +262,18 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("encoding the plan of %s: %w", req.Plan.Agent, err)
 	}
-	run := e.newRun(req, data, queued)
+	run := stepplan.NewRun(e.options.IDs.Hex, stepplan.Fresh{
+		Agent: req.Plan.Agent, Thread: req.ThreadID, Mode: e.options.Mode, Entry: req.Entry, Queued: queued,
+		Input: req.Input, Plan: data, Created: e.options.Clock.Now(), Worker: e.options.Workers.Current(),
+		Actor: req.Actor.OrNone(),
+	})
 	if queued {
 		defer e.runs.Lock(run.ID)()
 	}
 	if err := e.options.Store.CreateRun(run); err != nil {
 		return "", fmt.Errorf("recording the run: %w", err)
 	}
-	e.callers.Store(run.ID, req.Waiting)
+	e.callers.Hold(run.ID, req.Waiting)
 	r := &runner{e: e, run: run, top: req.Plan, saved: map[string]store.StepResult{}}
 	r.hidden = hidden.New(req.Plan, e.options.Memory.SubjectKey(), req.Input)
 	r.append(events.Event{
@@ -288,24 +289,10 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 	return run.ID, nil
 }
 
-func (e *Engine) newRun(req StartRequest, data []byte, queued bool) store.Run {
-	thread := req.ThreadID
-	if thread == "" {
-		thread = "thread_" + e.options.IDs.Hex(stepplan.IDSize)
-	}
-	return store.Run{
-		ID: "run_" + e.options.IDs.Hex(stepplan.IDSize), Agent: req.Plan.Agent, ThreadID: thread, Mode: e.options.Mode,
-		Status: map[bool]string{false: store.RunRunning, true: store.RunQueued}[queued], Input: req.Input, Plan: data,
-		TraceID: e.options.IDs.Hex(stepplan.TraceSize), RootSpan: e.options.IDs.Hex(stepplan.SpanSize),
-		Created: e.options.Clock.Now(), Worker: e.options.Workers.Current(),
-		Actor: req.Actor.OrNone(), Entry: req.Entry,
-	}
-}
-
 func (e *Engine) resume(runID string) {
 	e.spawn(func(ctx context.Context) {
 		e.drive(ctx, runID)
-		e.callers.Delete(runID)
+		e.callers.Drop(runID)
 		e.failedLater(runID, "a held ticket answer could not be given to its run", e.answering().Redeliver(runID))
 	})
 }
@@ -313,15 +300,12 @@ func (e *Engine) resume(runID string) {
 // failureFlow is a failure that came from no step's result, such as asking for an agent's output. It carries the same
 // mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.
 func failureFlow(err error) flow {
-	cutOff := errors.Is(err, context.Canceled)
+	failed := flow{kind: flowFail, message: err.Error(), cutOff: errors.Is(err, context.Canceled)}
 	if errors.Is(err, wire.ErrUnreachable) {
-		return flow{kind: flowFail, code: codeWorker, message: err.Error(), cutOff: cutOff}
+		failed.code = codeWorker
 	}
-	return flow{kind: flowFail, message: err.Error(), cutOff: cutOff}
+	return failed
 }
-
-// keyEvent names the event a wait ended on.
-const keyEvent = "event"
 
 // expireTickets is the sweep's turn at a waiting run whose ticket deadline passed, or whose deadline is not known yet
 // as it parked before runs kept one. Under the run's lock it reloads the run and fails each step whose deadline passed
@@ -338,7 +322,7 @@ func (e *Engine) expireTickets(runID string, now time.Time) error {
 	if err != nil || r.run.Status != store.RunWaiting {
 		return err
 	}
-	e.checkBacks(r, now)
+	e.reminders().FireDue(r.run, r.savedSteps(), now, r.save)
 	answers, err := e.options.Store.TicketAnswers(runID)
 	if err != nil {
 		return fmt.Errorf("reading the ticket answers of run %s: %w", runID, err)
@@ -355,11 +339,11 @@ func (e *Engine) expireTickets(runID string, now time.Time) error {
 		}
 		return r.failed()
 	}
-	if err := r.failed(); err != nil {
-		return err
+	err = r.failed()
+	if err == nil {
+		e.resume(runID)
 	}
-	e.resume(runID)
-	return nil
+	return err
 }
 
 // controlled stops or holds a run at its checkpoint, between steps, as the control in force rules.
@@ -407,24 +391,13 @@ func (a acting) Record() *store.Run        { return &a.r.run }
 func (a acting) Saved() []store.StepResult { return a.r.savedSteps() }
 func (a acting) SetStatus(status string)   { a.r.setStatus(status) }
 func (a acting) End(reason string) {
-	a.r.e.Callbacks().Cancel(context.Background(), a.r.savedSteps(), a.r.e.options.Logger)
-	for _, res := range checkback.Cleared(a.r.savedSteps()) {
-		a.r.save(res.Path, res)
-	}
+	a.r.e.Callbacks().Ended(context.Background(), a.r.savedSteps(), a.r.e.options.Logger, a.r.save)
 	a.r.endWithOutcome(flow{kind: flowStop, message: reason}, nil)
 }
 
 // Callbacks is the engine's model connections as AI steps parked on a callback reach them.
 func (e *Engine) Callbacks() callback.Provider {
-	return callback.Provider{Models: e.options.Models, Steps: func(runID, path string) (store.StepResult, error) {
-		return e.options.Store.Step(runID, path)
-	}}
-}
-
-// callerWaits tells whether a caller waits for the run in its first drive.
-func (e *Engine) callerWaits(runID string) bool {
-	waiting, _ := e.callers.Load(runID)
-	return waiting == true
+	return callback.Provider{Models: e.options.Models, Steps: e.options.Store}
 }
 
 func (a acting) Applied(v map[string]any) {

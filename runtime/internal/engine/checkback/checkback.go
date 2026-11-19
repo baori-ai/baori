@@ -98,6 +98,14 @@ func Earliest(saved []store.StepResult) time.Time {
 	return earliest
 }
 
+// Sooner gives the sooner of a ticket deadline and a reminder time, either zero when there is none.
+func Sooner(deadline, check time.Time) time.Time {
+	if deadline.IsZero() || (!check.IsZero() && check.Before(deadline)) {
+		return check
+	}
+	return deadline
+}
+
 // Wakes gives the one-time sweep wake of each step's next reminder, the lag after it the sweep waits.
 func Wakes(runID string, saved []store.StepResult, lag time.Duration) []wakes.Wake {
 	found := []wakes.Wake{}

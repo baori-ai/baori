@@ -1,6 +1,8 @@
 package slowtool
 
 import (
+	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strconv"
@@ -172,6 +174,29 @@ func (s *Sweeps) Again() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.swept = false
+}
+
+// SweepWaiting lists the waiting runs and gives each one parked at its budget to budget, and each one the sweep takes
+// for its tickets (DueRun) to expire, joining what either could not do.
+func SweepWaiting(s interface {
+	Runs(string) ([]store.Run, error)
+}, now time.Time, first bool,
+	budget, expire func(runID string) error,
+) error {
+	runs, err := s.Runs(store.RunWaiting)
+	if err != nil {
+		return fmt.Errorf("listing the waiting runs: %w", err)
+	}
+	found := []error{}
+	for _, run := range runs {
+		if run.Reason == store.ReasonBudget {
+			found = append(found, budget(run.ID))
+		}
+		if DueRun(run, now, first) {
+			found = append(found, expire(run.ID))
+		}
+	}
+	return errors.Join(found...)
 }
 
 // DueRun tells whether the sweep takes a waiting run for its tickets: its deadline passed, or, on the engine's first

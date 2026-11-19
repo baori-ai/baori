@@ -26,39 +26,41 @@ func apply(t *testing.T, s *controls.Service, action string) {
 // AC-60: Stop on a parked callback step with a pending reminder and an answer held under Pause deletes the
 // reminder, drops the held answer, refuses a later answer as stopped and cancels the response by its id.
 func TestAC60StopDropsTheReminderAndTheHeldAnswerRefusesALaterOneAndCancelsTheResponse(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		kept, f := storetest.Open(t), newFixture()
-		service, err := controls.New(kept, scheduler.SystemClock{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		g := newGuard(t, kept, f, frontdesk.NewInside(time.Now), engine.Options{Controls: service})
-		service.Effect(g.engine.Effects())
-		g.hook.Verdict = g.engine.Effects().TicketVerdict
-		runID := g.start(planOf(t, callbackHead, quietStep+`}`))
-		apply(t, service, store.ControlPause)
-		f.finish("resp_1", "parcel")
-		expect(t, "the answer under Pause", g.deliver("evt_1", "resp_1", time.Now(), hookSecret), http.StatusOK)
-		apply(t, service, store.ControlStop)
-		g.engine.Wait()
-		_, _, cancelled := f.counts()
-		if len(cancelled) != 1 || cancelled[0] != "resp_1" {
-			t.Errorf("cancelled %v, want resp_1", cancelled)
-		}
-		expect(t, "a later answer", g.deliver("evt_2", "resp_1", time.Now(), hookSecret), http.StatusGone)
-		_, fetchedBefore, _ := f.counts()
-		time.Sleep(checkbackEvery())
-		expect(t, "the reminder after Stop", g.engine.Remind(keyOf(runID)), error(nil))
-		if err := g.engine.ResumeLapsed(); err != nil {
-			t.Fatal(err)
-		}
-		g.engine.Wait()
-		_, fetchedAfter, _ := f.counts()
-		expect(t, "fetches by the deleted reminder", fetchedAfter, fetchedBefore)
-		run, res := loaded(t, kept, runID)
-		expect(t, "the run", run.Status, store.RunStopped)
-		if res.Status == events.StatusDone {
-			t.Errorf("the held answer was applied: %+v", res)
-		}
+	t.Run("AC-60: stop drops the reminder, refuses a later answer and cancels the response", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			kept, f := storetest.Open(t), newFixture()
+			service, err := controls.New(kept, scheduler.SystemClock{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			g := newGuard(t, kept, f, frontdesk.NewInside(time.Now), engine.Options{Controls: service})
+			service.Effect(g.engine.Effects())
+			g.hook.Verdict = g.engine.Effects().TicketVerdict
+			runID := g.start(planOf(t, callbackHead, quietStep+`}`))
+			apply(t, service, store.ControlPause)
+			f.finish("resp_1", "parcel")
+			expect(t, "the answer under Pause", g.deliver("evt_1", "resp_1", time.Now(), hookSecret), http.StatusOK)
+			apply(t, service, store.ControlStop)
+			g.engine.Wait()
+			_, _, cancelled := f.counts()
+			if len(cancelled) != 1 || cancelled[0] != "resp_1" {
+				t.Errorf("cancelled %v, want resp_1", cancelled)
+			}
+			expect(t, "a later answer", g.deliver("evt_2", "resp_1", time.Now(), hookSecret), http.StatusGone)
+			_, fetchedBefore, _ := f.counts()
+			time.Sleep(checkbackEvery())
+			expect(t, "the reminder after Stop", g.engine.Remind(keyOf(runID)), error(nil))
+			if err := g.engine.ResumeLapsed(); err != nil {
+				t.Fatal(err)
+			}
+			g.engine.Wait()
+			_, fetchedAfter, _ := f.counts()
+			expect(t, "fetches by the deleted reminder", fetchedAfter, fetchedBefore)
+			run, res := loaded(t, kept, runID)
+			expect(t, "the run", run.Status, store.RunStopped)
+			if res.Status == events.StatusDone {
+				t.Errorf("the held answer was applied: %+v", res)
+			}
+		})
 	})
 }

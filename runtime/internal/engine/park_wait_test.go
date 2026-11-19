@@ -92,46 +92,50 @@ func continues(armed *wakestest.Recorder) int {
 // AC-67 AC-63: a run whose invocation runs low saves, lets its lease go and continues in the next invocation from
 // its record; a step that starts with a minute or more left stays in the invocation.
 func TestAC67AC63ARunWhoseInvocationRunsLowContinuesInTheNextFromItsRecord(t *testing.T) {
-	inBubble(t, func(b *bench) {
-		t := b.t
-		armed, calls := &wakestest.Recorder{}, &atomic.Int32{}
-		first := b.invocation(time.Now().Add(90*time.Second), armed, calls)
-		runID, err := first.Start(engine.StartRequest{Plan: planOf(t, longRead, afterStep)})
-		if err != nil {
-			t.Fatal(err)
-		}
-		first.Wait()
-		first.Close()
-		expect(t, "status as the invocation ends", b.status(runID), store.RunRunning)
-		_, saved, _ := b.store.LoadRun(runID)
-		expect(t, "steps saved before the split", len(saved), 1)
-		expect(t, "continue wakes armed", continues(armed), 1)
-		next := b.invocation(time.Now().Add(15*time.Minute), armed, calls)
-		defer next.Close()
-		if err := next.ResumeLapsed(); err != nil {
-			t.Fatal(err)
-		}
-		next.Wait()
-		expect(t, "status in the next invocation", b.status(runID), store.RunCompleted)
-		expect(t, "the first step ran once", calls.Load(), int32(1))
-		expect(t, "continue wakes after a step with time left", continues(armed), 1)
+	t.Run("AC-67, AC-63: a run whose invocation runs low continues in the next from its record", func(t *testing.T) {
+		inBubble(t, func(b *bench) {
+			t := b.t
+			armed, calls := &wakestest.Recorder{}, &atomic.Int32{}
+			first := b.invocation(time.Now().Add(90*time.Second), armed, calls)
+			runID, err := first.Start(engine.StartRequest{Plan: planOf(t, longRead, afterStep)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			first.Wait()
+			first.Close()
+			expect(t, "status as the invocation ends", b.status(runID), store.RunRunning)
+			_, saved, _ := b.store.LoadRun(runID)
+			expect(t, "steps saved before the split", len(saved), 1)
+			expect(t, "continue wakes armed", continues(armed), 1)
+			next := b.invocation(time.Now().Add(15*time.Minute), armed, calls)
+			defer next.Close()
+			if err := next.ResumeLapsed(); err != nil {
+				t.Fatal(err)
+			}
+			next.Wait()
+			expect(t, "status in the next invocation", b.status(runID), store.RunCompleted)
+			expect(t, "the first step ran once", calls.Load(), int32(1))
+			expect(t, "continue wakes after a step with time left", continues(armed), 1)
+		})
 	})
 }
 
 // AC-63: on a server, with no invocation end, no step boundary adds an invocation.
 func TestAC63NoStepBoundaryAddsAnInvocationOnAServer(t *testing.T) {
-	inBubble(t, func(b *bench) {
-		t := b.t
-		armed, calls := &wakestest.Recorder{}, &atomic.Int32{}
-		e := b.invocation(time.Time{}, armed, calls)
-		defer e.Close()
-		runID, err := e.Start(engine.StartRequest{Plan: planOf(t, longRead, longAgain, afterStep)})
-		if err != nil {
-			t.Fatal(err)
-		}
-		e.Wait()
-		expect(t, "status", b.status(runID), store.RunCompleted)
-		expect(t, "continue wakes", continues(armed), 0)
+	t.Run("AC-63: no step boundary adds an invocation on a server", func(t *testing.T) {
+		inBubble(t, func(b *bench) {
+			t := b.t
+			armed, calls := &wakestest.Recorder{}, &atomic.Int32{}
+			e := b.invocation(time.Time{}, armed, calls)
+			defer e.Close()
+			runID, err := e.Start(engine.StartRequest{Plan: planOf(t, longRead, longAgain, afterStep)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			e.Wait()
+			expect(t, "status", b.status(runID), store.RunCompleted)
+			expect(t, "continue wakes", continues(armed), 0)
+		})
 	})
 }
 

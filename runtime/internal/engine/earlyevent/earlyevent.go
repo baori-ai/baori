@@ -55,24 +55,24 @@ type Early struct {
 
 // Hold keeps an early event addressed to a run. A broadcast, a held event given again and a ticket answer are not
 // held. A full step refuses it with store.ErrHeldFull, logged with the step, the sender and the reason, and the
-// sender is told to retry later.
-func Hold(s store.Claims, d Early) error {
+// sender is told to retry later. It says whether this call held the event.
+func Hold(s store.Claims, d Early) (bool, error) {
 	if d.RunID == "" || d.Again || strings.HasPrefix(d.Event, TicketPrefix) {
-		return nil
+		return false, nil
 	}
 	answer := store.TicketAnswer{
 		RunID: d.RunID, Path: Path(d.Event), At: d.At, Payload: map[string]any{keySource: d.Source, keyPayload: d.Payload},
 	}
-	_, err := s.HoldAnswer(answer, Most)
+	held, err := s.HoldAnswer(answer, Most)
 	if errors.Is(err, store.ErrHeldFull) {
 		slog.Warn("an early event was refused", "run", d.RunID, "step", answer.Path, "sender", d.Source,
 			"reason", err.Error())
-		return err
+		return false, err
 	}
 	if err != nil {
-		return fmt.Errorf("holding an early event of run %s: %w", d.RunID, err)
+		return false, fmt.Errorf("holding an early event of run %s: %w", d.RunID, err)
 	}
-	return nil
+	return held, nil
 }
 
 // Parts gives the sender and payload of a held row.
