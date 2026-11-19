@@ -100,6 +100,13 @@
           "results": "internal",
           "start_cursor": "public",
           "url": "internal"
+        },
+        "pages": {
+          "cursor": "start_cursor",
+          "next": "next_cursor",
+          "items": "results",
+          "id": "id",
+          "size": "page_size"
         }
       },
       "read-blocks": {
@@ -116,6 +123,13 @@
           "results": "internal",
           "start_cursor": "public",
           "type": "public"
+        },
+        "pages": {
+          "cursor": "start_cursor",
+          "next": "next_cursor",
+          "items": "results",
+          "id": "id",
+          "size": "page_size"
         }
       }
     }
