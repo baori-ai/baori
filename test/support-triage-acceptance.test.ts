@@ -46,6 +46,17 @@ const moved = [
 /** The Acme Shop files that named the triage agent, which only lost those lines. */
 const trimmed = ['README.md', 'app/fakes/ai.ts', 'entries/agents.ts']
 
+/**
+ * The Acme Shop tests a later change edited on purpose and logged in docs/decisions-during-build.md: B10 and B2 of
+ * change 01M7RG64VDNWGRMTKTKCM7GST9 give a top plan parkThreshold and modelCallback. Each keeps every title it had.
+ */
+const editedLater = ['tests/support/refund-plan.test.ts']
+
+const titlesOf = (source: string): string[] =>
+  [...source.matchAll(/(?<![\w.])test\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/gsu)].map(
+    (match) => match[2] ?? '',
+  )
+
 /** Whether every line of now stands in was, in order: only lines were taken out. */
 function onlyRemoved(was: string, now: string): boolean {
   const lines = was.split('\n')
@@ -82,6 +93,9 @@ void test(
         assert.notEqual(is, was, path)
         assert.ok(onlyRemoved(was, is), path)
         assert.doesNotMatch(is, /triage/iu, path)
+      } else if (editedLater.includes(path)) {
+        assert.notEqual(is, was, path)
+        assert.deepEqual(titlesOf(is), titlesOf(was), path)
       } else assert.equal(is, was, path)
     }
     for (const path of moved.filter((one) => !one.startsWith('tests/support/fixtures/')))

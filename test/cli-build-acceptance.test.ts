@@ -167,7 +167,7 @@ const pins: readonly [string, string, (text: string) => string][] = [
   ],
   [
     'packages/contract/examples/refund/plan.json',
-    '764e750af2484780ef082ffb1e0fef58b5f5a643820dfc364f2771b36b48c419',
+    '0b82aad0c9e7e0b1b77b3fccbe70825df4a391f0aea72a61d14e692c58a4c35e',
     (text) => JSON.stringify(JSON.parse(text)),
   ],
 ]
