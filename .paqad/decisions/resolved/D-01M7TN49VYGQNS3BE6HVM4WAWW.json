@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7TN49VYGQNS3BE6HVM4WAWW",
+  "category": "workflow-or-tool",
+  "title": "Layer-2 AWS emulator for the docker compose test layer",
+  "context": "Section 11.2 wants a free MIT emulator (Floci or MiniStack) backed by a real Postgres container for the Data API, covering Lambda images, SQS to Lambda, DynamoDB, S3, API Gateway HTTP/WS, EventBridge Scheduler, Secrets Manager/Parameter Store, CloudFormation and the Data API. The prompt forbids LocalStack free (non-commercial since 2026-03-23). Research: Floci is MIT, actively maintained, runs Lambda as real runtime containers, and has an RDS Data API with a DatabaseResumingException simulation; koxudaxi/local-data-api is MIT but stale and Data-API-only.",
+  "options": [
+    {
+      "option_key": "floci",
+      "label": "Floci (MIT) as the single layer-2 emulator over a real Postgres+pgvector container; koxudaxi/local-data-api (MIT) the documented Data API fallback",
+      "one_line_preview": "Floci (MIT) as the single layer-2 emulator over a real Postgres+pgvector container; koxudaxi/local-data-api (MIT) the documented Data API fallback",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "localdataapi",
+      "label": "koxudaxi/local-data-api (MIT) for the Data API plus a separate emulator for the rest",
+      "one_line_preview": "koxudaxi/local-data-api (MIT) for the Data API plus a separate emulator for the rest",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "localstack",
+      "label": "LocalStack",
+      "one_line_preview": "LocalStack",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "floci",
+  "created_at": "2026-11-19T19:39:24.414Z",
+  "status": "resolved",
+  "change": "01M7TMSWRX4RQ608Q4CWD0DF6Q",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 182,
+    "none_reason": "No prior decision picks an AWS emulator for a test layer; the earlier tool/library choices are about production deps, not the local test emulator."
+  },
+  "chosen": "floci",
+  "rationale": "Floci is MIT and actively maintained, runs Lambda as real containers and covers the 11.2 surface including an RDS Data API with a DatabaseResumingException simulation, so one emulator serves the whole layer (maintenance, cost: free and commercial-safe). Backed by a real Postgres+pgvector container so SQL and vector behaviour are genuine. koxudaxi/local-data-api (MIT) is the documented Data API fallback if Floci's Data API proves insufficient. LocalStack free is excluded (non-commercial). Coverage of Secrets Manager and EventBridge Scheduler is VERIFIED against the running container during the build.",
+  "resolved_at": "2026-11-19T19:39:32.077Z",
+  "decision_id": "D-01M7TN49VYGQNS3BE6HVM4WAWW",
+  "fingerprint": "sha256:e2ce477aaf01d875744a41e93a3515da7132ee52def26679f688bd0f3eba4670",
+  "question": "Layer-2 AWS emulator for the docker compose test layer",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7TMSWRX4RQ608Q4CWD0DF6Q",
+  "ttl_until": "2026-11-26T19:39:24.414Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "floci",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T19:39:32.077Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Floci is MIT and actively maintained, runs Lambda as real containers and covers the 11.2 surface including an RDS Data API with a DatabaseResumingException simulation, so one emulator serves the whole layer (maintenance, cost: free and commercial-safe). Backed by a real Postgres+pgvector container so SQL and vector behaviour are genuine. koxudaxi/local-data-api (MIT) is the documented Data API fallback if Floci's Data API proves insufficient. LocalStack free is excluded (non-commercial). Coverage of Secrets Manager and EventBridge Scheduler is VERIFIED against the running container during the build."
+  }
+}
