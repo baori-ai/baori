@@ -569,6 +569,9 @@
         },
         {
           "$ref": "#/$defs/eachStep"
+        },
+        {
+          "$ref": "#/$defs/reduceStep"
         }
       ]
     },
@@ -979,6 +982,11 @@
       },
       "unevaluatedProperties": false
     },
+    "itemKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "The item field that names an item in its results, its checkpoint and its action id (.keyedBy). Absent: the item's position in its source, stable because the source is read in order from a bookmark."
+    },
     "eachStep": {
       "allOf": [
         {
@@ -987,14 +995,52 @@
       ],
       "type": "object",
       "required": ["kind", "steps"],
-      "description": "The same steps over a list; the list comes from the context path in 'reads'.",
+      "description": "A for each loop: the same steps over every item of a list, each item its own result and no item looking at another, so items may run in lanes. The list comes from the line's list mapping, whose context paths are in 'reads', or from a connector read tool read page by page. Its output is the list of item results in source order.",
       "properties": {
         "kind": {
           "const": "each"
         },
+        "itemKey": {
+          "$ref": "#/$defs/itemKey"
+        },
+        "tool": {
+          "$ref": "#/$defs/toolName",
+          "description": "A connector read tool that gives the list page by page, instead of a list mapping. The guard keeps the bookmark; the developer never sees pages."
+        },
         "concurrency": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "description": "Reserved. The framework never writes it: the slice policy decides the lanes."
+        },
+        "steps": {
+          "$ref": "#/$defs/steps"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "reduceStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": ["kind", "steps"],
+      "description": "A loop that goes through a list in order, carrying something along: one lane, one item at a time, each item seeing the value the item before it left. The list comes from the line's list mapping, whose context paths are in 'reads', or from a connector read tool. Its output is the last carried value.",
+      "properties": {
+        "kind": {
+          "const": "reduce"
+        },
+        "itemKey": {
+          "$ref": "#/$defs/itemKey"
+        },
+        "tool": {
+          "$ref": "#/$defs/toolName",
+          "description": "A connector read tool that gives the list page by page, instead of a list mapping."
+        },
+        "start": {
+          "type": ["object", "array", "string", "number", "boolean", "null"],
+          "description": "The carried value before the first item."
         },
         "steps": {
           "$ref": "#/$defs/steps"

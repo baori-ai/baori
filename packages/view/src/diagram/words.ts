@@ -15,6 +15,7 @@ export const kindWords: Readonly<Record<Step['kind'], string>> = {
   parallel: 'parallel',
   sequence: 'sequence',
   each: 'each',
+  reduce: 'go through, carrying something along',
   memory: 'memory',
   knowledge: 'knowledge',
 }

@@ -54,6 +54,7 @@ export type Step =
   | ParallelStep
   | SequenceStep
   | EachStep
+  | ReduceStep
 /**
  * A lookup or an action against a system. A write is dispatched write-ahead under a runtime-minted operation id; its outcome is pending, sent, done, failed or unknown; an unknown write is never retried, replaced or passed until reconciled.
  */
@@ -448,11 +449,39 @@ export type SequenceStep = Common & {
   steps: Steps1
 }
 /**
- * The same steps over a list; the list comes from the context path in 'reads'.
+ * A for each loop: the same steps over every item of a list, each item its own result and no item looking at another, so items may run in lanes. The list comes from the line's list mapping, whose context paths are in 'reads', or from a connector read tool read page by page. Its output is the list of item results in source order.
  */
 export type EachStep = Common & {
   kind: 'each'
+  itemKey?: ItemKey
+  /**
+   * A connector read tool that gives the list page by page, instead of a list mapping. The guard keeps the bookmark; the developer never sees pages.
+   */
+  tool?: string
+  /**
+   * Reserved. The framework never writes it: the slice policy decides the lanes.
+   */
   concurrency?: number
+  steps: Steps1
+}
+/**
+ * The item field that names an item in its results, its checkpoint and its action id (.keyedBy). Absent: the item's position in its source, stable because the source is read in order from a bookmark.
+ */
+export type ItemKey = string
+/**
+ * A loop that goes through a list in order, carrying something along: one lane, one item at a time, each item seeing the value the item before it left. The list comes from the line's list mapping, whose context paths are in 'reads', or from a connector read tool. Its output is the last carried value.
+ */
+export type ReduceStep = Common & {
+  kind: 'reduce'
+  itemKey?: ItemKey
+  /**
+   * A connector read tool that gives the list page by page, instead of a list mapping.
+   */
+  tool?: string
+  /**
+   * The carried value before the first item.
+   */
+  start?: {} | unknown[] | string | number | boolean | null
   steps: Steps1
 }
 

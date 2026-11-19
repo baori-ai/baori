@@ -32,6 +32,9 @@ func Decode(r io.Reader) (*Plan, error) {
 	if err := checkKinds(&p); err != nil {
 		return nil, err
 	}
+	if err := checkLoops(&p); err != nil {
+		return nil, err
+	}
 	if err := checkBinds(p.Steps, ""); err != nil {
 		return nil, err
 	}
