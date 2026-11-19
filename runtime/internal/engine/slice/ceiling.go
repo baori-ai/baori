@@ -1,6 +1,9 @@
 package slice
 
-import "time"
+import (
+	"context"
+	"time"
+)
 
 // nearPercent is how far through its window a step still running is near the ceiling (Q-B18-a).
 const nearPercent = 80
@@ -32,4 +35,28 @@ func CeilingOf(invocationStart, invocationEnd, stretch time.Time, profile string
 // Near is when a step still running is near the ceiling: 80 percent of the way through the window.
 func (w Window) Near() time.Time {
 	return w.From.Add(w.Until.Sub(w.From) * nearPercent / 100)
+}
+
+// Clock is the time a watch reads and sleeps on.
+type Clock interface {
+	Now() time.Time
+	Sleep(ctx context.Context, d time.Duration) error
+}
+
+// Watch tells, once, the time left in the window when its near point passes while the watch runs. The function it
+// gives ends the watch and waits for it to end.
+func (w Window) Watch(clock Clock, told func(left time.Duration)) func() {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		if clock.Sleep(ctx, w.Near().Sub(clock.Now())) != nil {
+			return
+		}
+		told(max(0, w.Until.Sub(clock.Now())))
+	}()
+	return func() {
+		cancel()
+		<-done
+	}
 }

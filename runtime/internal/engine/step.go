@@ -264,7 +264,7 @@ type attemptFunc func(ctx context.Context, attempt int) (store.StepResult, error
 func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.StepResult {
 	tries := stepplan.Tries(a.step)
 	for n := a.firstTry(); ; n++ {
-		res, err := r.tryOnce(ctx, a, func(ctx context.Context) (store.StepResult, error) { return attempt(ctx, n) })
+		res, err := stepplan.TryOnce(ctx, a.step, func(c context.Context) (store.StepResult, error) { return attempt(c, n) })
 		if err == nil {
 			res.Attempt = n
 			return res
@@ -278,20 +278,8 @@ func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.
 	}
 }
 
-func (r *runner) tryOnce(
-	ctx context.Context, a at, attempt func(context.Context) (store.StepResult, error),
-) (store.StepResult, error) {
-	bounded, cancel := stepplan.WithTimeout(ctx, a.step)
-	defer cancel()
-	return attempt(bounded)
-}
-
 func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
-	if s.Retry == nil || len(s.Retry.Backoff) == 0 {
-		return ctx.Err()
-	}
-	seconds := s.Retry.Backoff[min(done-1, len(s.Retry.Backoff)-1)]
-	return r.e.options.Clock.Sleep(ctx, time.Duration(seconds*float64(time.Second)))
+	return stepplan.Backoff(ctx, r.e.options.Clock.Sleep, s, done)
 }
 
 func failureOf(err error, attempt int) store.StepResult {
@@ -302,19 +290,9 @@ func failureOf(err error, attempt int) store.StepResult {
 	}
 }
 
-func unwrapOutput(s *plan.Step, output any) (any, error) { return stepplan.Unwrap(s, output) }
-
-// spanSize is the size in bytes of a span id, as of a message id.
-const spanSize = stepplan.SpanSize
-
-// shortenedWait is how long any wait lasts in fakes mode.
-const shortenedWait = 2 * time.Second
-
+// waitLength is how long a wait lasts: at most a short while in fakes mode.
 func (r *runner) waitLength(d time.Duration) time.Duration {
-	if r.e.options.Mode == ModeFakes {
-		return min(d, shortenedWait)
-	}
-	return d
+	return stepplan.WaitLength(r.e.options.Mode == ModeFakes, d)
 }
 
 // runSlowTool runs a slow tool as any tool, its call carrying a ticket open until the step's deadline; a body that
@@ -373,21 +351,9 @@ func (r *runner) watchCeiling(a at, attempt int) func() {
 	if !ok {
 		return func() {}
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		clock := r.e.options.Clock
-		if clock.Sleep(ctx, w.Near().Sub(clock.Now())) != nil {
-			return
-		}
-		left := max(0, w.Until.Sub(clock.Now()))
+	return w.Watch(r.e.options.Clock, func(left time.Duration) {
 		r.custom(a, events.NameWorkNearCeiling, map[string]any{
 			keyStep: ref(a), keyAttempt: attempt, "timeLeftMs": left.Milliseconds(),
 		})
-	}()
-	return func() {
-		cancel()
-		<-done
-	}
+	})
 }
