@@ -46,7 +46,7 @@ func TestABroadcastAHeldEventGivenAgainAndATicketAnswerAreNotHeld(t *testing.T) 
 	for _, d := range []earlyevent.Early{
 		{Event: paidEvent}, {RunID: runOne, Event: paidEvent, Again: true}, {RunID: runOne, Event: "ticket:verify#1"},
 	} {
-		if err := earlyevent.Hold(s, d); err != nil {
+		if _, err := earlyevent.Hold(s, d); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -62,11 +62,11 @@ func TestAC24AFullStepRefusesTheEarlyEventAndLogsTheStepTheSenderAndTheReason(t 
 	t.Cleanup(func() { slog.SetDefault(before) })
 	s := memory.New()
 	for n := range earlyevent.Most {
-		if err := earlyevent.Hold(s, paid("stripe", n, 0)); err != nil {
+		if _, err := earlyevent.Hold(s, paid("stripe", n, 0)); err != nil {
 			t.Fatalf("holding event %d: %v", n, err)
 		}
 	}
-	err := earlyevent.Hold(s, paid("stripe", earlyevent.Most, 0))
+	_, err := earlyevent.Hold(s, paid("stripe", earlyevent.Most, 0))
 	line := logs.String()
 	if !errors.Is(err, store.ErrHeldFull) || !strings.Contains(line, "step=~event/paid") ||
 		!strings.Contains(line, "sender=stripe") || !strings.Contains(line, "reason=") {
@@ -76,8 +76,8 @@ func TestAC24AFullStepRefusesTheEarlyEventAndLogsTheStepTheSenderAndTheReason(t 
 
 func TestAHeldEventIsTakenOnlyFromItsSenderAndWhenItFits(t *testing.T) {
 	s := memory.New()
-	_ = earlyevent.Hold(s, paid("stripe", "bad", 0))
-	_ = earlyevent.Hold(s, paid("stripe", "good", time.Second))
+	_, _ = earlyevent.Hold(s, paid("stripe", "bad", 0))
+	_, _ = earlyevent.Hold(s, paid("stripe", "good", time.Second))
 	answers, _ := s.TicketAnswers(runOne)
 	fits := func(payload any) error {
 		return map[bool]error{true: nil, false: errBroken}[payload == "good"]
@@ -95,7 +95,7 @@ func TestAHeldEventIsTakenOnlyFromItsSenderAndWhenItFits(t *testing.T) {
 }
 
 func TestAStoreThatCannotHoldOrForgetIsReported(t *testing.T) {
-	if err := earlyevent.Hold(broken{memory.New()}, paid("", 1, 0)); !errors.Is(err, errBroken) {
+	if _, err := earlyevent.Hold(broken{memory.New()}, paid("", 1, 0)); !errors.Is(err, errBroken) {
 		t.Errorf("hold: %v", err)
 	}
 	if err := earlyevent.Forget(broken{memory.New()}); !errors.Is(err, errBroken) {

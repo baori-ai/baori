@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -95,11 +97,7 @@ func (e *Engine) load(runID string) (*runner, error) {
 	r.hidden = hidden.New(top, e.options.Memory.SubjectKey(), run.Input)
 	r.month = r.monthOf()
 	r.steps = run.Steps
-	if r.month != nil {
-		r.ledger = ledger.New(r.month, r.limits()...)
-	} else {
-		r.ledger = ledger.New(nil, r.limits()...)
-	}
+	r.ledger = ledger.ForRun(r.month, r.top.Budget)
 	for _, step := range steps {
 		r.saved[step.Path] = step
 		r.count(step.Path, step)
@@ -134,14 +132,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 func (r *runner) newScope(input any, untrusted []string) *scope.Scope {
 	context := scope.New(input, untrusted)
 	actor := r.run.Actor.OrNone()
-	value := map[string]any{"kind": actor.Kind}
-	if actor.Name != "" {
-		value["name"] = actor.Name
-	}
-	if actor.Client != "" {
-		value["client"] = actor.Client
-	}
-	context.Set("actor", value, false)
+	context.SetActor(actor.Kind, actor.Name, actor.Client)
 	return context
 }
 
@@ -321,7 +312,7 @@ func (r *runner) count(path string, res store.StepResult) {
 }
 
 func (r *runner) saveOutbox(via map[string]any, path, text string) []string {
-	channels := sortedKeys(via)
+	channels := slices.Sorted(maps.Keys(via))
 	for _, channel := range channels {
 		to, _ := via[channel].(string)
 		err := r.e.options.Store.SaveOutbox(store.Message{

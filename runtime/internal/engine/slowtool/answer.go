@@ -30,8 +30,9 @@ type Answering struct {
 	Drive   func(runID string)
 	// Keeps tells whether an answer is kept and not delivered now, as under Pause and Emergency stop. Nil keeps none.
 	Keeps func() bool
-	// Early gives a held early event to its run again, as the resume pass does with held ticket answers.
-	Early func(held store.TicketAnswer) error
+	// Early gives a held early event to its run again, as the resume pass does with held ticket answers, naming the
+	// held row so it is never held a second time.
+	Early func(d earlyevent.Delivery) (earlyevent.Delivered, error)
 	// Failed hears of a held answer a pass could not give to its run; the pass goes on with the next.
 	Failed func(runID string, err error)
 	// models lets an answer reach an AI step parked on a model callback; only Callback sets it, so the ticket route,
@@ -180,7 +181,8 @@ func (a Answering) deliver(answer store.TicketAnswer) error {
 		return nil
 	}
 	if _, early := earlyevent.Event(answer.Path); early {
-		return a.Early(answer)
+		_, err := a.Early(earlyevent.Again(answer))
+		return err
 	}
 	return a.Deliver(answer.RunID, Event(answer.Path, answer.Attempt), answer.Payload)
 }

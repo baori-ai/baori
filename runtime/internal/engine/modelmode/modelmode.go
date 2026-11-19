@@ -3,6 +3,8 @@
 // mode. It never picks batch, which the build refuses until batch jobs are built.
 package modelmode
 
+import "sync"
+
 // The modes an AI step can wait in.
 const (
 	Live     = "live"
@@ -50,3 +52,22 @@ func Pick(ask Ask) Choice {
 	}
 	return Choice{Mode: Callback}
 }
+
+// Callers holds the runs a caller waits for in their first drive, whose AI steps run live (ReasonCaller).
+type Callers struct{ waiting sync.Map }
+
+// Hold notes whether a caller waits for a run.
+func (c *Callers) Hold(runID string, waiting bool) {
+	if waiting {
+		c.waiting.Store(runID, true)
+	}
+}
+
+// Waits tells whether a caller waits for the run in its first drive.
+func (c *Callers) Waits(runID string) bool {
+	_, waiting := c.waiting.Load(runID)
+	return waiting
+}
+
+// Drop forgets the run once its first drive ends.
+func (c *Callers) Drop(runID string) { c.waiting.Delete(runID) }

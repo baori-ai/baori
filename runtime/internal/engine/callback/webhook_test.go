@@ -24,63 +24,67 @@ const otherSecret = "whsec_" + "b3RoZXItc2VjcmV0LWtleQ=="
 
 // AC-57: a callback that is unsigned or wrongly signed is refused, and nothing reads the run database.
 func TestAC57AnUnsignedOrWronglySignedCallbackIsRefusedAndTheRunDatabaseIsNotRead(t *testing.T) {
-	f := newFixture()
-	answered := 0
-	hook := callback.Webhook{
-		Connection: connection, Secret: func() (string, error) { return hookSecret, nil },
-		Desk: frontdesk.NewInside(time.Now), Provider: callback.Provider{Models: modelsOf(f)}, Now: time.Now,
-		Answer: func(tickets.Ref, any) (bool, error) {
-			answered++
-			return true, nil
-		},
-		Logger: slog.New(slog.DiscardHandler),
-	}
-	body := `{"id":"evt_1","type":"response.completed","data":{"id":"resp_1"}}`
-	for name, header := range map[string]http.Header{
-		"unsigned":       {},
-		"wrongly signed": signed("evt_1", body, time.Now(), otherSecret),
-		"another body":   signed("evt_1", `{"id":"evt_1"}`, time.Now(), hookSecret),
-		"signature blank": func() http.Header {
-			h := signed("evt_1", body, time.Now(), hookSecret)
-			h.Del("webhook-signature")
-			return h
-		}(),
-	} {
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, callback.Path+connection,
-			bytes.NewBufferString(body))
-		req.Header = header
-		rec := httptest.NewRecorder()
-		hook.ServeHTTP(rec, req)
-		expect(t, name, rec.Code, http.StatusUnauthorized)
-	}
-	_, fetched, _ := f.counts()
-	expect(t, "answers given", answered, 0)
-	expect(t, "responses fetched", fetched, 0)
+	t.Run("AC-57: an unsigned or wrongly signed callback is refused and the run database is not read", func(t *testing.T) {
+		f := newFixture()
+		answered := 0
+		hook := callback.Webhook{
+			Connection: connection, Secret: func() (string, error) { return hookSecret, nil },
+			Desk: frontdesk.NewInside(time.Now), Provider: callback.Provider{Models: modelsOf(f)}, Now: time.Now,
+			Answer: func(tickets.Ref, any) (bool, error) {
+				answered++
+				return true, nil
+			},
+			Logger: slog.New(slog.DiscardHandler),
+		}
+		body := `{"id":"evt_1","type":"response.completed","data":{"id":"resp_1"}}`
+		for name, header := range map[string]http.Header{
+			"unsigned":       {},
+			"wrongly signed": signed("evt_1", body, time.Now(), otherSecret),
+			"another body":   signed("evt_1", `{"id":"evt_1"}`, time.Now(), hookSecret),
+			"signature blank": func() http.Header {
+				h := signed("evt_1", body, time.Now(), hookSecret)
+				h.Del("webhook-signature")
+				return h
+			}(),
+		} {
+			req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, callback.Path+connection,
+				bytes.NewBufferString(body))
+			req.Header = header
+			rec := httptest.NewRecorder()
+			hook.ServeHTTP(rec, req)
+			expect(t, name, rec.Code, http.StatusUnauthorized)
+		}
+		_, fetched, _ := f.counts()
+		expect(t, "answers given", answered, 0)
+		expect(t, "responses fetched", fetched, 0)
+	})
 }
 
 // AC-58: a provider's delivery replayed after use, forged, or sent after its time passed neither resumes nor changes
 // the run.
 func TestAC58AReplayedForgedOrExpiredDeliveryNeitherResumesNorChangesTheRun(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		kept, f := storetest.Open(t), newFixture()
-		g := newGuard(t, kept, f, frontdesk.NewInside(time.Now), engine.Options{})
-		waiting := g.start(planOf(t, callbackHead, quietStep+`}`))
-		used := g.start(planOf(t, callbackHead, quietStep+`}`))
-		f.finish("resp_1", "parcel")
-		f.finish("resp_2", "letter")
-		expect(t, "forged", g.deliver("evt_1", "resp_1", time.Now(), otherSecret), http.StatusUnauthorized)
-		expect(t, "expired", g.deliver("evt_1", "resp_1", time.Now().Add(-6*time.Minute), hookSecret),
-			http.StatusUnauthorized)
-		run, _ := loaded(t, kept, waiting)
-		expect(t, "the run after a forged and an expired delivery", run.Status, store.RunWaiting)
-		expect(t, "the first use", g.deliver("evt_2", "resp_2", time.Now(), hookSecret), http.StatusOK)
-		before, _ := kept.Events(used, 0)
-		expect(t, "replayed", g.deliver("evt_2", "resp_2", time.Now(), hookSecret), http.StatusOK)
-		expect(t, "replayed under a new id", g.deliver("evt_3", "resp_2", time.Now(), hookSecret), http.StatusOK)
-		after, _ := kept.Events(used, 0)
-		expect(t, "events after the replays", len(after), len(before))
-		run, _ = loaded(t, kept, used)
-		expect(t, "the used run", run.Status, store.RunCompleted)
+	t.Run("AC-58: a replayed forged or expired delivery neither resumes nor changes the run", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			kept, f := storetest.Open(t), newFixture()
+			g := newGuard(t, kept, f, frontdesk.NewInside(time.Now), engine.Options{})
+			waiting := g.start(planOf(t, callbackHead, quietStep+`}`))
+			used := g.start(planOf(t, callbackHead, quietStep+`}`))
+			f.finish("resp_1", "parcel")
+			f.finish("resp_2", "letter")
+			expect(t, "forged", g.deliver("evt_1", "resp_1", time.Now(), otherSecret), http.StatusUnauthorized)
+			expect(t, "expired", g.deliver("evt_1", "resp_1", time.Now().Add(-6*time.Minute), hookSecret),
+				http.StatusUnauthorized)
+			run, _ := loaded(t, kept, waiting)
+			expect(t, "the run after a forged and an expired delivery", run.Status, store.RunWaiting)
+			expect(t, "the first use", g.deliver("evt_2", "resp_2", time.Now(), hookSecret), http.StatusOK)
+			before, _ := kept.Events(used, 0)
+			expect(t, "replayed", g.deliver("evt_2", "resp_2", time.Now(), hookSecret), http.StatusOK)
+			expect(t, "replayed under a new id", g.deliver("evt_3", "resp_2", time.Now(), hookSecret), http.StatusOK)
+			after, _ := kept.Events(used, 0)
+			expect(t, "events after the replays", len(after), len(before))
+			run, _ = loaded(t, kept, used)
+			expect(t, "the used run", run.Status, store.RunCompleted)
+		})
 	})
 }
 
@@ -91,11 +95,11 @@ func TestFR59ADeliveryThatCannotBeTakenIsRetriedAndOneOfAnotherKindIsAcknowledge
 	failing := errors.New("the run database is down")
 	hook := callback.Webhook{
 		Connection: connection, Secret: func() (string, error) { return hookSecret, nil }, Desk: desk,
-		Provider: callback.Provider{Models: modelsOf(f), Steps: func(string, string) (store.StepResult, error) {
+		Provider: callback.Provider{Models: modelsOf(f), Steps: stepsOf(func(string, string) (store.StepResult, error) {
 			return store.StepResult{Status: events.StatusWaiting, Output: map[string]any{
 				callback.KeyResponse: "resp_9", "connection": connection,
 			}}, nil
-		}},
+		})},
 		Now: time.Now, Logger: slog.New(slog.DiscardHandler),
 		Answer: func(tickets.Ref, any) (bool, error) { return false, failing },
 	}

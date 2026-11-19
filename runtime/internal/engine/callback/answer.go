@@ -36,7 +36,9 @@ var ErrNotSaved = errors.New("no step waiting on a callback saved this response 
 type Provider struct {
 	Models *modelcall.Models
 	// Steps reads one step of a run by its path; nil finds none, so every delivery is refused.
-	Steps func(runID, path string) (store.StepResult, error)
+	Steps interface {
+		Step(runID, path string) (store.StepResult, error)
+	}
 }
 
 // Found is one fetched response: the payload once finished, the step its metadata names, and whether it finished.
@@ -79,7 +81,7 @@ func (p Provider) Parked(found Found, connection, id string) (tickets.Ref, error
 	if p.Steps == nil {
 		return tickets.Ref{}, ErrNotSaved
 	}
-	res, err := p.Steps(found.Ref.RunID, found.Ref.Path)
+	res, err := p.Steps.Step(found.Ref.RunID, found.Ref.Path)
 	if errors.Is(err, store.ErrNotFound) {
 		return tickets.Ref{}, ErrNotSaved
 	}
@@ -174,6 +176,17 @@ func Done(waiting, delivered store.StepResult, run Taker) store.StepResult {
 	}
 	done.Output = output
 	return done
+}
+
+// Ended cancels the background response of each step parked on a callback as its run ends, and saves each step that
+// has a check-back reminder without it, so the ended run asks no check again.
+func (p Provider) Ended(ctx context.Context, saved []store.StepResult, logger *slog.Logger,
+	save func(path string, res store.StepResult),
+) {
+	p.Cancel(ctx, saved, logger)
+	for _, res := range checkback.Cleared(saved) {
+		save(res.Path, res)
+	}
 }
 
 // Cancel cancels the background response of each step parked on a callback, by its saved id, logging a cancel the
