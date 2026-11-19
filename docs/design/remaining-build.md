@@ -143,17 +143,17 @@ Customers never see "location" or "placement" unless they open Advanced.
 
 ### 4.2 Not in Baori yet (the facts the build starts from)
 
-| Fact                                                                                                                                                                                              | Where it matters                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Built on 18 November 2026 (B1): a run found running at start is resumed from its record, no longer shown as **interrupted and not resumed**                                                       | Parking and resuming (B1)                                                                                   |
-| The store speaks to Postgres only over a **direct connection**                                                                                                                                    | Lambda outside a VPC (B19)                                                                                  |
-| **Timers run inside the guard process:** the approval expiry sweep (`runtime/internal/engine/expiry.go`, every second), the scheduler (`runtime/internal/scheduler`), the knowledge sync schedule | Nothing runs between requests on Lambda (B9)                                                                |
-| The month spend is a **local file**, `.baori/spend.jsonl`                                                                                                                                         | Lambda has no lasting disk (B22)                                                                            |
-| The memory key is an **environment variable**                                                                                                                                                     | Secrets read by name (B23)                                                                                  |
-| Live updates are **server-sent events** (`runtime/internal/server/sse.go`); no Pusher or WebSocket driver                                                                                         | B24                                                                                                         |
-| `each` is a reserved plan kind; **the engine does not run it**                                                                                                                                    | B13                                                                                                         |
-| Built on 18 November 2026 (B7): pause, stop and emergency stop in the runtime and its Console; still no front desk, no run folder, no slice policy                                                | Phases B and C                                                                                              |
-| No `baori test`, `baori create`, `baori ship`, `baori deploy`; no image build; no signing; no connector to Egret; packages still private                                                          | Phase E. **These four (runtime image, connector, sign-in from Egret, ship) are what blocks 17 Egret steps** |
+| Fact                                                                                                                                                                                               | Where it matters                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Built on 18 November 2026 (B1): a run found running at start is resumed from its record, no longer shown as **interrupted and not resumed**                                                        | Parking and resuming (B1)                                                                                   |
+| The store speaks to Postgres only over a **direct connection**                                                                                                                                     | Lambda outside a VPC (B19)                                                                                  |
+| **Timers run inside the guard process:** the approval expiry sweep (`runtime/internal/engine/expiry.go`, every second), the scheduler (`runtime/internal/scheduler`), the knowledge sync schedule  | Nothing runs between requests on Lambda (B9)                                                                |
+| The month spend is a **local file**, `.baori/spend.jsonl`                                                                                                                                          | Lambda has no lasting disk (B22)                                                                            |
+| The memory key is an **environment variable**                                                                                                                                                      | Secrets read by name (B23)                                                                                  |
+| Live updates are **server-sent events** (`runtime/internal/server/sse.go`); no Pusher or WebSocket driver                                                                                          | B24                                                                                                         |
+| `each` is a reserved plan kind; **the engine does not run it**                                                                                                                                     | B13                                                                                                         |
+| Built on 18 November 2026 (B7): pause, stop and emergency stop in the runtime and its Console. Built on 19 November 2026 (B21): the front desk on one server; still no run folder, no slice policy | Phases B and C                                                                                              |
+| No `baori test`, `baori create`, `baori ship`, `baori deploy`; no image build; no signing; no connector to Egret; packages still private                                                           | Phase E. **These four (runtime image, connector, sign-in from Egret, ship) are what blocks 17 Egret steps** |
 
 ### 4.3 Corrections to today's designs
 
@@ -311,7 +311,7 @@ interface FrontDesk {
 }
 ```
 
-- **Today:** repeat keys and rate-limit buckets live in the store. **CHECK IN REPOSITORY** which of them move to the front desk on AWS.
+- **Today:** built on 19 November 2026 (change 01M7RG64VDNWGRMTKTKCM7GST9): the front desk interface in `runtime/internal/store/frontdesk` with a closed list of item kinds, raw JSON values up to 64 KiB and an expiry on every item; one backend per one-server store (the `front_desk` table of schema version 11 on the embedded file and Postgres, a desk in the process on `--store memory`) held by one conformance suite. Wake claims, idempotency repeats and webhook de-duplication live on it, rate limits are fixed-window counters on it, and callers who wait read run status cards from it. The DynamoDB desk is Phase E.
 
 ### B22a. The month spend moves into the run database (new)
 
@@ -702,15 +702,15 @@ Beside the things, **a log of every happening**: when, from which tool, agent or
 
 ### 12.1 Baori
 
-| #   | Item                                                                                   | Needed before                  |
-| --- | -------------------------------------------------------------------------------------- | ------------------------------ |
-| O1  | Final names for the loop shapes (`each`, `reduce`) and resume tickets (`run.ticket()`) | B8, B13                        |
-| O2  | Results of the store spike A1                                                          | Phase B storage work; Egret F4 |
-| O3  | VERIFY how fast DynamoDB removes expired items                                         | AWS driver                     |
-| O4  | VERIFY each later cloud's capability answers                                           | Each later driver              |
-| O5  | VERIFY which MIT emulator covers the needed services                                   | Layer 2                        |
-| O6  | Builder choice: the image signing tool                                                 | E2                             |
-| O7  | Which front desk uses move off the store on AWS (repeat keys, rate limits)             | B21 on AWS                     |
+| #   | Item                                                                                                                                                                                                  | Needed before                  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| O1  | Final names for the loop shapes (`each`, `reduce`) and resume tickets (`run.ticket()`)                                                                                                                | B8, B13                        |
+| O2  | Results of the store spike A1                                                                                                                                                                         | Phase B storage work; Egret F4 |
+| O3  | VERIFY how fast DynamoDB removes expired items                                                                                                                                                        | AWS driver                     |
+| O4  | VERIFY each later cloud's capability answers                                                                                                                                                          | Each later driver              |
+| O5  | VERIFY which MIT emulator covers the needed services                                                                                                                                                  | Layer 2                        |
+| O6  | Builder choice: the image signing tool                                                                                                                                                                | E2                             |
+| O7  | Answered on one server (B21): wake claims, repeats, webhook de-duplication and rate limits (as fixed-window counters) live on the front desk. Open for AWS: the DynamoDB desk and its expiry lag (O3) | B21 on AWS                     |
 
 ### 12.2 The Business Brain (rule before Phase H)
 
