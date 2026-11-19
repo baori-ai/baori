@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGS5BD4M2S547M62KT20K7",
+  "category": "spec.change",
+  "title": "Q-B2-c: parallel branches in their own invocations",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Record as tech debt to land with the Lambda driver, with a pin test; on a server branches stay in one process",
+      "one_line_preview": "Record as tech debt to land with the Lambda driver, with a pin test; on a server branches stay in one process",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Build it now for wakes-driven guards",
+      "one_line_preview": "Build it now for wakes-driven guards",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:56.173Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 155,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). No invocation driver exists before Phase E; building branch splitting now means guessing its shape and maintaining unused code. Rules 1 and 3 are built now (maintenance, cost).",
+  "resolved_at": "2026-11-18T23:44:56.818Z",
+  "decision_id": "D-01M7RGS5BD4M2S547M62KT20K7",
+  "fingerprint": "sha256:8b8bb52b45a4a0d423345adc6d777e930249faa63cfe8964caba13db8d027e8b",
+  "question": "Q-B2-c: parallel branches in their own invocations",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2026-12-18T23:44:56.173Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:56.818Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). No invocation driver exists before Phase E; building branch splitting now means guessing its shape and maintaining unused code. Rules 1 and 3 are built now (maintenance, cost)."
+  }
+}
