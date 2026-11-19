@@ -24,6 +24,7 @@ import (
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/runfolder"
+	"github.com/baori-ai/baori/runtime/internal/runfolder/retention"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -399,6 +400,19 @@ func runFolderOf(s serving, runs runfolder.Runs, book checkpoints.Book) runfolde
 		x.Secrets = s.secrets.Values
 	}
 	return x
+}
+
+// finishedErasures finishes, as the guard starts, every erasure that waited for a run that has since ended, so one
+// whose last status change was missed, by a crash or a failed write, is not lost. One that cannot be finished is
+// logged and stays waiting for the next start or daily sweep. It gives the folders back.
+func finishedErasures(
+	ctx context.Context, s serving, folders runfolder.Indexer, runs retention.Runs,
+) runfolder.Indexer {
+	_, err := retention.Sweep{Runs: runs, Pending: folders.FinishPending}.FinishPending(ctx)
+	if err != nil && s.logger != nil {
+		s.logger.Warn("an erasure waiting for an ended run could not be finished", slog.String("error", err.Error()))
+	}
+	return folders
 }
 
 // bookOf is the checkpoint book of the store the guard keeps, or one in this process before a store is kept.

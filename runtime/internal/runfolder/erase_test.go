@@ -3,6 +3,7 @@ package runfolder
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -95,5 +96,59 @@ func TestAC8AFolderThatCannotBeErasedSaysSo(t *testing.T) {
 	}
 	if _, err := (Indexer{Folder: NewInside(), Runs: records{err: store.ErrNotFound}}).Erase(ctx, "run_1"); err == nil {
 		t.Error("a record that could not be read gave no error")
+	}
+}
+
+func TestAC30FinishPendingFinishesAWaitingErasureOfAnEndedRunAfterAMissedStatusChange(t *testing.T) {
+	ctx := context.Background()
+	folder := NewInside()
+	erased := 0
+	x := Indexer{
+		Folder: folder, Runs: records{run: store.Run{ID: "run_1", Status: store.RunRunning}},
+		EraseRun: func(string) error { erased++; return nil },
+	}
+	if err := x.Hold(ctx, "run_1", "owner", time.Unix(0, 0)); err != nil {
+		t.Fatal(err)
+	}
+	if done, err := x.FinishPending(ctx, "run_1"); done || err != nil || erased != 0 {
+		t.Fatalf("a running run's erasure finished: %v, %v", done, err)
+	}
+	x.Runs = records{run: store.Run{ID: "run_1", Status: store.RunCompleted}}
+	if done, err := x.FinishPending(ctx, "run_1"); !done || err != nil || erased != 1 {
+		t.Fatalf("the ended run's waiting erasure was not finished: %v, %v, %d", done, err, erased)
+	}
+	if _, err := folder.Get(ctx, "run_1", Pending); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("the finished erasure is still waiting: %v", err)
+	}
+	x.Runs = records{err: store.ErrNotFound}
+	if _, err := x.FinishPending(ctx, "run_1"); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("a run that cannot be read gave %v", err)
+	}
+}
+
+func TestAC10AFolderTheSweepEmptiedGetsItsIndexesOnlyWhenTheRunMovesAgain(t *testing.T) {
+	ctx := context.Background()
+	folder := NewInside()
+	x := Indexer{Folder: folder, Runs: bigRun()}
+	if err := x.Moved(ctx, "run_1"); err != nil {
+		t.Fatal(err)
+	}
+	names, _ := folder.List(ctx, "run_1")
+	for _, name := range names {
+		_ = folder.Remove(ctx, "run_1", name)
+	}
+	_ = folder.Put(ctx, "run_1", Swept, []byte(`{}`))
+	if err := x.Moved(ctx, "run_1"); err != nil {
+		t.Fatal(err)
+	}
+	names, _ = folder.List(ctx, "run_1")
+	for _, name := range names {
+		if !strings.HasSuffix(name, "INDEX.md") && name != Swept {
+			t.Errorf("a working file the sweep removed was written again: %s", name)
+		}
+	}
+	x.Folder = broken{Inside: folder, failGet: true}
+	if err := x.Moved(ctx, "run_1"); !errors.Is(err, errBroken) {
+		t.Fatalf("a mark that could not be read gave %v", err)
 	}
 }

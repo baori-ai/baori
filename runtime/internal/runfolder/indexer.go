@@ -36,7 +36,8 @@ func (x Indexer) folder() Folder {
 }
 
 // Moved rewrites the run's working files and regenerates its indexes after one of its steps ended, a loop wrote its
-// checkpoint or the run's status changed, then removes every file the record no longer gives, NOTES.md kept.
+// checkpoint or the run's status changed, then removes every file the record no longer gives, NOTES.md kept. A
+// folder the retention sweep emptied (Swept) gets its indexes only, never its working files again.
 func (x Indexer) Moved(ctx context.Context, runID string) error {
 	run, steps, err := x.Runs.LoadRun(runID)
 	if err != nil {
@@ -45,7 +46,7 @@ func (x Indexer) Moved(ctx context.Context, runID string) error {
 	if finished, err := x.finishPending(ctx, run); finished || err != nil {
 		return err
 	}
-	files, at, err := x.working(runID, steps)
+	files, at, err := x.keptFiles(ctx, runID, steps)
 	if err != nil {
 		return err
 	}
@@ -64,12 +65,32 @@ func (x Indexer) Moved(ctx context.Context, runID string) error {
 			return err
 		}
 	}
+	return prune(ctx, folder, runID, files)
+}
+
+// keptFiles gives the working files Moved writes: the record's, or none once the retention sweep removed them.
+func (x Indexer) keptFiles(
+	ctx context.Context, runID string, steps []store.StepResult,
+) (map[string][]byte, map[string]string, error) {
+	_, err := x.Folder.Get(ctx, runID, Swept)
+	switch {
+	case err == nil:
+		return map[string][]byte{}, map[string]string{}, nil
+	case !errors.Is(err, ErrNotFound):
+		return nil, nil, err
+	}
+	return x.working(runID, steps)
+}
+
+// prune removes every file of the run's folder that is not among files, except the files the guard never writes over
+// from the record: NOTES.md, the pending erasure and the sweep's mark.
+func prune(ctx context.Context, folder Folder, runID string, files map[string][]byte) error {
 	held, err := folder.List(ctx, runID)
 	if err != nil {
 		return err
 	}
 	for _, name := range held {
-		if _, kept := files[name]; !kept && name != Notes && name != Pending {
+		if _, kept := files[name]; !kept && name != Notes && name != Pending && name != Swept {
 			if err := folder.Remove(ctx, runID, name); err != nil {
 				return err
 			}

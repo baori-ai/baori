@@ -85,7 +85,7 @@ func TestAC10AFinishedRunsFolderStaysUntilFourteenDaysAndGoesJustAfter(t *testin
 	}
 	names, _ := folder.List(context.Background(), "run_done")
 	slices.Sort(names)
-	if !slices.Equal(names, []string{"INDEX.md", "NOTES.md", "checked/INDEX.md"}) {
+	if !slices.Equal(names, []string{"INDEX.md", "NOTES.md", runfolder.Swept, "checked/INDEX.md"}) {
 		t.Errorf("the folder holds %v, want only its indexes and notes", names)
 	}
 	if got := sweepAt(t, b, folder, start.Add(20*day)); len(got) != 0 {
@@ -166,5 +166,49 @@ func TestAC10AFolderThatCannotBeListedOrEmptiedIsNamed(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "run_done") {
 			t.Errorf("got %v, want the run named", err)
 		}
+	}
+}
+
+func TestAC30TheSweepFinishesAWaitingErasureBeforeRetentionAndNeverRemovesOneStillWaiting(t *testing.T) {
+	ctx := context.Background()
+	b := &book{runs: map[string]store.Run{}, lastAt: map[string]time.Time{}}
+	b.set("run_done", store.RunCompleted, startOf())
+	b.set("run_failed", store.RunFailed, startOf())
+	b.set("run_going", store.RunRunning, startOf())
+	folder := withFiles(t, "run_done", "run_failed", "run_going")
+	for _, id := range []string{"run_done", "run_failed", "run_going"} {
+		_ = folder.Put(ctx, id, runfolder.Pending, []byte(`{"who":"owner"}`))
+	}
+	var asked []string
+	broken := true
+	sweep := Sweep{
+		Folder: folder, Runs: b, Now: func() time.Time { return startOf().Add(15 * day) },
+		Pending: func(_ context.Context, id string) (bool, error) {
+			asked = append(asked, id)
+			if broken {
+				return false, errors.New("the store is down")
+			}
+			return true, folder.Remove(ctx, id, runfolder.Pending)
+		},
+	}
+	if _, err := sweep.Run(ctx); err == nil || !strings.Contains(err.Error(), "run_done") {
+		t.Fatalf("an erasure that could not be finished was not named: %v", err)
+	}
+	if _, err := folder.Get(ctx, "run_done", runfolder.Pending); err != nil {
+		t.Fatalf("retention removed an erasure still waiting: %v", err)
+	}
+	broken, asked = false, nil
+	finished, err := sweep.FinishPending(ctx)
+	slices.Sort(finished)
+	slices.Sort(asked)
+	if err != nil || !slices.Equal(finished, []string{"run_done", "run_failed"}) || slices.Contains(asked, "run_going") {
+		t.Fatalf("the sweep finished %v and asked %v: %v", finished, asked, err)
+	}
+	b.failRun = store.RunFailed
+	if _, err := sweep.FinishPending(ctx); err == nil {
+		t.Fatal("a store that cannot be read gave no error")
+	}
+	if finished, err := (Sweep{Runs: b}).FinishPending(ctx); finished != nil || err != nil {
+		t.Fatalf("a sweep with nothing to finish them finished %v: %v", finished, err)
 	}
 }
