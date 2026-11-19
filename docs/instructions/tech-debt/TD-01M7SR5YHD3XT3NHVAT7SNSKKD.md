@@ -3,7 +3,7 @@ id: "TD-01M7SR5YHD3XT3NHVAT7SNSKKD"
 title: "A sync run reads its source whole: no per-document loop with checkpoints yet (section 8.5, acceptance 20)"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/knowledge/source.go"
   - "runtime/internal/knowledge/syncs/run.go"
@@ -16,7 +16,7 @@ session: "a3408c4e-29f6-489c-a98a-26cbfeb1a09e"
 created_at: "2026-11-19T11:13:29.594Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Built: a sync reads its sources page by page from a bookmark and applies one item per document through the loop driver with batched checkpoints, and a sync run found running after a restart resumes from its bookmark; acceptance 20 and AC-6 are proved."
 ---
 
 ## What

@@ -1,5 +1,4 @@
 <!-- paqad:tech-debt:start -->
-- [TD-01M7SR5YHD3XT3NHVAT7SNSKKD](TD-01M7SR5YHD3XT3NHVAT7SNSKKD.md) (gap, medium): A sync run reads its source whole: no per-document loop with checkpoints yet (section 8.5, acceptance 20)
 - [TD-01M7SPTS2H19VBTB82ZB636FMC](TD-01M7SPTS2H19VBTB82ZB636FMC.md) (gap, low): Erasure does not yet reach ticket checks and short answers on the front desk
 - [TD-01M7SPH5Z51RBBJM3D516VZR2N](TD-01M7SPH5Z51RBBJM3D516VZR2N.md) (gap, low): SharePoint has no source search yet: its search sits in an OData path
 - [TD-01M7RTMKES728NFX6W0BXQD37J](TD-01M7RTMKES728NFX6W0BXQD37J.md) (gap, medium): Only top-level steps split for time; groups must split before the Lambda driver relies on rule 3

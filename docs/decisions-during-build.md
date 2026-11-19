@@ -2132,3 +2132,11 @@ Status: accepted. Ruled under the owner's standing instruction: the recommended 
 Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
 
 - **Q-B17-a, the smallest honest form (D-01M7SRYD0EPEVCTNK33ZSWFKMG).** `baori test --scale` is the only mode; a plain `baori test` is refused with a sentence naming `--scale`. Each agent's input comes from `scale/<agent>.json` of the project (`input`, and `tickets`, the answer a slow step's ticket is given early). The checks run on one server in `guard scale`, through the same guard settings any guard has (`--page-size`, `--lanes`), with no test-only code path.
+
+## 2026-11-19: A sync goes through its documents with checkpoints (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Built (TD-01M7SR5YHD3XT3NHVAT7SNSKKD closed).** A source is read page by page from a bookmark: a connection source through the shared `connector/pages` reader from its kept marker, a folder 100 files a page in the order it is walked. Each document, refusal and deletion is one item of the sync's for each loop, run through the loop driver in one lane, and a source's last page ends with an item that says whether it was a whole listing and the marker to keep. The loop's checkpoints go to the loop checkpoint book (schema 12) in batches of up to 500 items. The marker is kept, and a whole listing's unlisted documents removed, only once the loop has gone through every source.
+- **A restart.** The engine hands a run of agent `knowledge:<set>` found running to the sync service, which goes on from the run's last checkpoint; a document written after it is found unchanged when its page is read again, so none is written twice. The sync entry point, its callers and its report are as before.
+- **Q-85-c, what a resumed sync embeds (D-01M7STS3DD0085B90XF8PP9GNR).** Nothing: the yes before money is spent was given to the process that died, and a schedule's payer is not kept with the run, so a resumed sync keeps its documents searchable by words and they wait for the next sync, as a declined go-ahead leaves them.
