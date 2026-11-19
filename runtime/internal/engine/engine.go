@@ -12,7 +12,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/engine/drivers"
@@ -215,13 +214,6 @@ func (r *runner) armParked() {
 	}
 }
 
-// failedLater logs what work that ran after a drive could not do, as nobody waits for its answer.
-func (e *Engine) failedLater(runID, what string, err error) {
-	if err != nil {
-		e.options.Logger.Error(what, slog.String("runId", runID), slog.Any("error", err))
-	}
-}
-
 // Check refuses a plan this guard cannot run, before any step runs, with a sentence that names the step.
 func (e *Engine) Check(p *plan.Plan) error {
 	guard := check.Guard{Known: func(kind string) bool { _, known := e.kinds[kind]; return known }}
@@ -350,8 +342,7 @@ func (e *Engine) expireTickets(runID string, now time.Time) error {
 		}
 		return r.failed()
 	}
-	err = r.failed()
-	if err == nil {
+	if err = r.failed(); err == nil {
 		e.resume(runID)
 	}
 	return err
@@ -404,11 +395,6 @@ func (a acting) SetStatus(status string)   { a.r.setStatus(status) }
 func (a acting) End(reason string) {
 	a.r.e.Callbacks().Ended(context.Background(), a.r.savedSteps(), a.r.e.options.Logger, a.r.save)
 	a.r.endWithOutcome(flow{kind: flowStop, message: reason}, nil)
-}
-
-// Callbacks is the engine's model connections as AI steps parked on a callback reach them.
-func (e *Engine) Callbacks() callback.Provider {
-	return callback.Provider{Models: e.options.Models, Steps: e.options.Store}
 }
 
 func (a acting) Applied(v map[string]any) {

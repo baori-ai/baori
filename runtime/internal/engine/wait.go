@@ -21,9 +21,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
-// keyEvent names the event a wait ended on.
-const keyEvent = "event"
-
 // runWait sleeps through the clock seam. In fakes mode the wait lasts at most shortenedWait, and the events say so.
 func (r *runner) runWait(ctx context.Context, a at) store.StepResult {
 	waited, err := stepplan.Wait(a.step, a.path, r.e.options.Clock.Now())
@@ -346,7 +343,7 @@ func (e *Engine) reminders() checkback.Reminders {
 	}
 }
 
-// owner is the run a check-back reminder asks for.
+// owner is the run a check-back reminder or a parked callback asks for.
 func (r *runner) owner() checkback.Owner {
 	return checkback.Owner{Agent: r.run.Agent, Worker: r.run.Worker}
 }
@@ -360,12 +357,7 @@ func (e *Engine) Remind(key wakes.StepKey) error {
 func (r *runner) savedSteps() []store.StepResult {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	found := make([]store.StepResult, 0, len(r.saved))
-	for path, res := range r.saved {
-		res.Path = path
-		found = append(found, res)
-	}
-	return found
+	return store.WithPaths(r.saved)
 }
 
 // armWaits arms a one-time sweep wake at the deadline of each step of the paused run that waits on a ticket, and the

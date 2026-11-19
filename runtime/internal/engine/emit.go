@@ -31,7 +31,20 @@ const (
 	keyReason    = "reason"
 	keyRunTotal  = "runTotal"
 	keyBudget    = "budget"
+	keyEvent     = "event"
 )
+
+// Callbacks is the engine's model connections as AI steps parked on a callback reach them.
+func (e *Engine) Callbacks() callback.Provider {
+	return callback.Provider{Models: e.options.Models, Steps: e.options.Store}
+}
+
+// failedLater logs what work that ran after a drive could not do, as nobody waits for its answer.
+func (e *Engine) failedLater(runID, what string, err error) {
+	if err != nil {
+		e.options.Logger.Error(what, slog.String("runId", runID), slog.Any("error", err))
+	}
+}
 
 func (r *runner) append(e events.Event, trace *events.Trace) {
 	stamped := e

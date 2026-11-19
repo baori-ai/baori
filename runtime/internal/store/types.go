@@ -132,6 +132,16 @@ type StepResult struct {
 	Operation string `json:"operation,omitempty"`
 }
 
+// WithPaths gives the step results kept by path, each carrying its path, which a result saved in memory does not.
+func WithPaths(saved map[string]StepResult) []StepResult {
+	found := make([]StepResult, 0, len(saved))
+	for path, res := range saved {
+		res.Path = path
+		found = append(found, res)
+	}
+	return found
+}
+
 // Binding is what an answered approval authorises: one operation, with exactly this input.
 type Binding struct {
 	Path        string         `json:"path"`
