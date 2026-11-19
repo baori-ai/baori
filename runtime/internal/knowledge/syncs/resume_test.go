@@ -102,6 +102,8 @@ func largeService(driver wire.Driver, runs store.Store, book checkpoints.Book) *
 	}
 	return &syncs.Service{
 		Driver: driver, Folders: files, Runs: runs, Book: book,
+		// The clock stands still, so a checkpoint falls at the batch cap, never on a slow machine's wall time.
+		Now:   func() time.Time { return at },
 		Sets:  func(name string) (*plan.Step, bool) { return set, name == policiesName },
 		Audit: slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil)),
 	}
