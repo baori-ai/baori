@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
 	"github.com/baori-ai/baori/runtime/internal/engine/options"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -182,7 +183,7 @@ func (r *runner) emitToolCall(a at, call string) {
 
 func (r *runner) emitToolResult(a at, call string, output any) {
 	r.emit(a, events.Event{
-		Type: events.TypeToolCallResult, ToolCallID: call, MessageID: "msg_" + r.e.options.IDs.Hex(spanSize),
+		Type: events.TypeToolCallResult, ToolCallID: call, MessageID: "msg_" + r.e.options.IDs.Hex(stepplan.SpanSize),
 		Role: "tool", Content: asJSON(output),
 	})
 }
@@ -201,7 +202,7 @@ func (r *runner) runCode(ctx context.Context, a at) store.StepResult {
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		output, err := unwrapOutput(a.step, answer.Output)
+		output, err := stepplan.Unwrap(a.step, answer.Output)
 		if err != nil {
 			return store.StepResult{}, err
 		}
@@ -223,7 +224,7 @@ func (r *runner) runAI(ctx context.Context, a at) store.StepResult {
 		if err := checkAgainst(a.step.Output, answer.Output); err != nil {
 			return store.StepResult{}, fmt.Errorf("step %s: %w", a.path, err)
 		}
-		output, err := unwrapOutput(a.step, answer.Output)
+		output, err := stepplan.Unwrap(a.step, answer.Output)
 		if err != nil {
 			return store.StepResult{}, err
 		}
