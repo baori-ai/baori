@@ -1,4 +1,7 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7RTMKES728NFX6W0BXQD37J](TD-01M7RTMKES728NFX6W0BXQD37J.md) (gap, medium): Only top-level steps split for time; groups must split before the Lambda driver relies on rule 3
+- [TD-01M7RTMJQXWC9DDBGK4YD9F5KS](TD-01M7RTMJQXWC9DDBGK4YD9F5KS.md) (gap, medium): Runs carry no tenant, so front desk scopes use an empty tenant in the guard wiring
+- [TD-01M7RS62V0HXST65C8S28V0B4V](TD-01M7RS62V0HXST65C8S28V0B4V.md) (gap, medium): Subject show and erase miss records digested under the previous memory key after a rotation and restart
 - [TD-01M7RJKX75YT0FHAH0CJG0KV90](TD-01M7RJKX75YT0FHAH0CJG0KV90.md) (debt, medium): Parallel branches run in one process until the Lambda driver splits them into their own invocations
 - [TD-01M7RFM0T6WGD74KVFCPTW6GGD](TD-01M7RFM0T6WGD74KVFCPTW6GGD.md) (bug, medium): The rules-map test and the rule scripts can time out under full-suite load
 - [TD-01M7R7Z19K49V4G6119VCF4BRY](TD-01M7R7Z19K49V4G6119VCF4BRY.md) (gap, medium): B7: a signed-in Console session can never hold operator rights for the controls
