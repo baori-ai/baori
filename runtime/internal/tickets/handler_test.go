@@ -119,3 +119,24 @@ func noTokenLogged(t *testing.T, logged, token string) {
 		t.Error("a log line holds the token or the address")
 	}
 }
+
+// AC-20 FR-29: a different answer to an answered step is refused with 409 already answered and logged with its step;
+// a check the desk cannot make is told to retry later.
+func TestAC20ADifferentAnswerIsRefusedAsAlreadyAnsweredAndLogged(t *testing.T) {
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&logs, nil))
+	clock := now()
+	path := tickets.Path + tickets.Token(keys().Ticket, ref())
+	for _, c := range []struct {
+		err    error
+		status int
+	}{{tickets.ErrAnswered, http.StatusConflict}, {tickets.ErrRetryLater, http.StatusServiceUnavailable}} {
+		handler := tickets.Handler(&host{err: c.err}, keys().Ticket, func() time.Time { return clock }, logger)
+		if rec := post(t, handler, http.MethodPost, path, "application/json", `{"verified":false}`); rec.Code != c.status {
+			t.Fatalf("%v gave %d %s", c.err, rec.Code, rec.Body)
+		}
+	}
+	if !strings.Contains(logs.String(), `"outcome":"already_answered"`) || !strings.Contains(logs.String(), `"step"`) {
+		t.Fatalf("the refusal was not logged with its step: %s", logs.String())
+	}
+}

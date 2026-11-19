@@ -37,8 +37,8 @@ type Answering struct {
 // output schema refuses it; otherwise the first answer of the step attempt is kept and delivered, now when the step
 // waits, or once it parks. It says whether this answer was the first.
 func (a Answering) Answer(ref tickets.Ref, payload any) (bool, error) {
-	if kept, err := a.kept(ref); err != nil || kept {
-		return false, err
+	if kept, found, err := a.kept(ref); err != nil || found {
+		return false, errors.Join(err, Differs(kept.Payload, payload))
 	}
 	step, err := a.slowStep(ref)
 	if err != nil {
@@ -52,7 +52,21 @@ func (a Answering) Answer(ref tickets.Ref, payload any) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("keeping a ticket answer of run %s: %w", ref.RunID, err)
 	}
-	return saved, a.deliver(first)
+	if !saved {
+		return false, Differs(first.Payload, payload)
+	}
+	return true, a.deliver(first)
+}
+
+// Differs refuses an answer that differs from the one its parked step kept first, naming that the first answer
+// won; the same answer again is no error, so its sender is told what the first sender was.
+func Differs(first, again any) error {
+	one, err := json.Marshal(first)
+	other, otherErr := json.Marshal(again)
+	if err != nil || otherErr != nil || !bytes.Equal(one, other) {
+		return tickets.ErrAnswered
+	}
+	return nil
 }
 
 func refusal(fields []string) error {
@@ -62,16 +76,20 @@ func refusal(fields []string) error {
 	return &tickets.Refused{Fields: fields}
 }
 
-// kept tells whether an answer of the ticket's step attempt is kept already, so a repeat is told it was received
-// whatever its body and whatever became of the run since.
-func (a Answering) kept(ref tickets.Ref) (bool, error) {
+// kept gives the answer of the ticket's step attempt kept already, whatever became of the run since, so a repeat is
+// told it was received and a different answer that the first one won.
+func (a Answering) kept(ref tickets.Ref) (store.TicketAnswer, bool, error) {
 	answers, err := a.Store.TicketAnswers(ref.RunID)
 	if err != nil {
-		return false, fmt.Errorf("reading the ticket answers of run %s: %w", ref.RunID, err)
+		return store.TicketAnswer{}, false, fmt.Errorf("reading the ticket answers of run %s: %w", ref.RunID, err)
 	}
-	return slices.ContainsFunc(answers, func(seen store.TicketAnswer) bool {
+	at := slices.IndexFunc(answers, func(seen store.TicketAnswer) bool {
 		return seen.Path == ref.Path && seen.Attempt == ref.Attempt
-	}), nil
+	})
+	if at < 0 {
+		return store.TicketAnswer{}, false, nil
+	}
+	return answers[at], true, nil
 }
 
 // slowStep finds the slow step a ticket answers, in a run that has not ended, whose attempt is the step's current one.

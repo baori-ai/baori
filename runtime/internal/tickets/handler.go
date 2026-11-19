@@ -23,6 +23,9 @@ const MaxBody = 1 << 20
 // is no slow tool. It answers a bare 404 like an unknown token.
 var ErrGone = errors.New("the ticket answers nothing")
 
+// ErrAnswered marks an answer that differs from the one its parked step already took: the first answer won.
+var ErrAnswered = errors.New("the step was already answered, and the first answer won")
+
 // Refused is an answer the tool's output schema refuses. It names the failing field paths and never a value.
 type Refused struct {
 	Fields []string
@@ -50,6 +53,7 @@ const (
 	OutcomeHeld      = "held"
 	OutcomeAccepted  = "accepted"
 	OutcomeDuplicate = "already_received"
+	OutcomeAnswered  = "already_answered"
 	OutcomeRefused   = "schema_refused"
 	OutcomeExpired   = "expired"
 )
@@ -115,6 +119,13 @@ func answer(w http.ResponseWriter, logger *slog.Logger, ref Ref, host Host, payl
 		reply(w, http.StatusUnprocessableEntity, map[string]any{keyError: "answer_refused", "fields": refused.Fields})
 	case errors.Is(err, ErrGone):
 		w.WriteHeader(http.StatusNotFound)
+	case errors.Is(err, ErrRetryLater):
+		logger.Warn("a ticket answer could not be checked now", attrs(ref, slog.Any(keyError, err))...)
+		w.Header().Set("Retry-After", "5")
+		w.WriteHeader(http.StatusServiceUnavailable)
+	case errors.Is(err, ErrAnswered):
+		record(logger, ref, OutcomeAnswered)
+		reply(w, http.StatusConflict, map[string]any{keyError: OutcomeAnswered, "message": ErrAnswered.Error()})
 	case err != nil:
 		logger.Error("a ticket answer could not be taken", attrs(ref, slog.Any(keyError, err))...)
 		w.WriteHeader(http.StatusInternalServerError)

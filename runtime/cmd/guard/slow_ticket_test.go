@@ -176,7 +176,8 @@ func TestAC114ARunParkedOnASlowToolIsFinishedByAFreshGuardProcessFromItsTicket(t
 	if !done.Untrusted || fmt.Sprint(done.Output) != "map[verified:true]" {
 		t.Fatalf("the slow step ended %+v", done)
 	}
-	stop(t, fresh)
+	_ = fresh.Process.Signal(os.Interrupt)
+	_ = fresh.Wait()
 	numberedOn(t, started.RunID)
 }
 

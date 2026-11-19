@@ -228,7 +228,8 @@ func startSlowTools(s serving, e *engine.Engine, api *server.Server) error {
 		leases = &runlock.Leases{Store: s.kept.Store, Holder: "guard_" + freshSecret()[:16], Clock: s.clock}
 	}
 	e.UseSlowTools(ticketMinter{key: key, base: consoleOf(s.options)}, leases)
-	api.MountTickets(tickets.Handler(controlledHost{e, e.Effects()}, key, s.clock.Now, s.logger))
+	checked := tickets.Checked{Host: controlledHost{e, e.Effects()}, Desk: deskIn(s), Now: s.clock.Now}
+	api.MountTickets(tickets.Handler(checked, key, s.clock.Now, s.logger))
 	if err := e.ResumeLapsed(); err != nil {
 		return fmt.Errorf("guard serve: resuming the runs found running: %w", err)
 	}
