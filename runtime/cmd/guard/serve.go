@@ -21,6 +21,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
+	"github.com/baori-ai/baori/runtime/internal/runfolder"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/secrets"
 	"github.com/baori-ai/baori/runtime/internal/server"
@@ -56,9 +57,11 @@ type serveOptions struct {
 	console     string
 	store       string
 	storeConfig string
-	waitCap     time.Duration
-	wakes       string
-	wake        string
+	// runFolders is the directory of the run folders; empty is runs/ beside the embedded store file.
+	runFolders string
+	waitCap    time.Duration
+	wakes      string
+	wake       string
 	// timeLeft is how long the invocation guard wake runs in has left, as its caller tells it; none on a server.
 	timeLeft time.Duration
 	// secrets is the folder of one file per secret read before the environment; BAORI_SECRETS_DIR when empty.
@@ -113,6 +116,7 @@ func serveFlags(flags *flag.FlagSet, options *serveOptions) {
 	flags.StringVar(&options.console, "console", "", "the console address a card's run page link opens")
 	flags.StringVar(&options.store, "store", embedded.DefaultPath, "the store file, or memory to keep nothing")
 	flags.StringVar(&options.storeConfig, "store-config", ".baori/store.json", "the compiled store choice")
+	flags.StringVar(&options.runFolders, "run-folders", "", "the directory of the run folders, runs/ beside the store file when empty")
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	flags.DurationVar(&options.waitCap, "wait-cap", entrywait.DefaultCap, "the longest a caller asking to wait waits")
 	flags.StringVar(&options.wakes, "wakes", wakesInside, "inside keeps time in the guard, eventbridge arms wakes outside")
@@ -184,6 +188,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: bookOf(s),
+		RunFolders: runfolder.Indexer{Folder: runFoldersOf(s), Runs: memoryStore},
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())

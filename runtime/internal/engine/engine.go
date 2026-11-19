@@ -120,6 +120,8 @@ type Options struct {
 	// Checkpoints keeps where each long loop got to, written in batches with its inner results. Nil writes no
 	// checkpoint: every inner result is saved as it comes, and a resumed loop goes on by those.
 	Checkpoints checkpoints.Book
+	// RunFolders regenerates a run's index in its run folder as the run moves on. Nil keeps no run folder.
+	RunFolders seams.RunFolders
 	// Controls is Pause, Stop and Emergency stop, read at every choke point. Nil runs as with no control.
 	Controls seams.Controls
 }

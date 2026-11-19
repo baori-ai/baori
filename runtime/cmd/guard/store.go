@@ -22,6 +22,7 @@ import (
 	knowledgewire "github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
+	"github.com/baori-ai/baori/runtime/internal/runfolder"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -360,6 +361,18 @@ func loopsOf(held store.Store) checkpoints.Book {
 		return tables.Checkpoints()
 	}
 	return checkpoints.NewInside()
+}
+
+// runFoldersOf is where the guard keeps run folders: the --run-folders directory, else runs/ beside the embedded store
+// file, and in this process on --store memory.
+func runFoldersOf(s serving) runfolder.Folder {
+	switch {
+	case s.options.runFolders != "":
+		return runfolder.Local{Root: s.options.runFolders}
+	case s.options.store == storeMemory || s.options.store == "":
+		return runfolder.NewInside()
+	}
+	return runfolder.Local{Root: filepath.Join(filepath.Dir(s.options.store), "runs")}
 }
 
 // bookOf is the checkpoint book of the store the guard keeps, or one in this process before a store is kept.

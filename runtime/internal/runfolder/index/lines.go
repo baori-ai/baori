@@ -25,9 +25,12 @@ func stepHeader(step stepItems) []string {
 func itemLines(items []Item, under string) []string {
 	lines := make([]string, len(items))
 	for i, item := range items {
-		link := strings.TrimPrefix(item.Path, under)
-		lines[i] = fmt.Sprintf("- [%s](%s): step %s, %s, %s. %s", oneLine(item.What), link, oneLine(item.Step),
-			oneLine(item.Status), size(item.Size), cut(oneLine(item.Summary)))
+		what := oneLine(item.What)
+		if item.Path != "" {
+			what = fmt.Sprintf("[%s](%s)", what, strings.TrimPrefix(item.Path, under))
+		}
+		lines[i] = strings.TrimSpace(fmt.Sprintf("- %s: step %s, %s, %s. %s", what, oneLine(item.Step),
+			oneLine(item.Status), size(item.Size), cut(oneLine(item.Summary))))
 	}
 	return lines
 }

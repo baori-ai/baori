@@ -113,6 +113,7 @@ func (r *runner) writeCheckpoint(ctx context.Context, a at, book checkpoints.Boo
 	r.custom(a, events.NameLoopCheckpoint, map[string]any{
 		"step": ref(a), "count": saved.Count, "items": len(saved.Results), "status": cp.Status,
 	})
+	r.indexMoved()
 	return nil
 }
 
