@@ -76,6 +76,8 @@ type runner struct {
 	parked bool
 	// hidden holds the subject ids no event or log of the run carries in clear.
 	hidden *hidden.Set
+	// holds keeps, by loop path, the done inner results each running loop writes with its next checkpoint.
+	holds map[string][]heldStep
 }
 
 // worker gives the worker this run started on, including after a resume, an answer or a settlement.
@@ -315,7 +317,15 @@ func (r *runner) save(path string, res store.StepResult) {
 	r.mu.Lock()
 	r.saved[path] = res
 	r.count(path, res)
+	held := r.holding(path, res)
 	r.mu.Unlock()
+	if !held {
+		r.saveNow(path, res)
+	}
+}
+
+// saveNow writes a step result to the store.
+func (r *runner) saveNow(path string, res store.StepResult) {
 	if err := r.e.options.Store.SaveStep(r.run.ID, path, res); err != nil {
 		r.fail(fmt.Errorf("saving step %s: %w", path, err))
 	}

@@ -48,3 +48,5 @@
 {"type":"CUSTOM","timestamp":1793714400306,"runId":"run_memory","seq":7,"name":"knowledge.synced","value":{"set":"policies","documents":5,"passages":17,"removed":0,"embedded":0,"waiting":3,"personalOverride":false,"outcome":"partial","failed":["drive"]}}
 {"type":"CUSTOM","timestamp":1793714400400,"runId":"run_modes","seq":1,"name":"model.mode","value":{"step":{"id":"type","path":"type","kind":"ai"},"mode":"callback"}}
 {"type":"CUSTOM","timestamp":1793714400401,"runId":"run_modes","seq":2,"name":"model.mode","value":{"step":{"id":"again","path":"again","kind":"ai"},"mode":"live","reason":"a caller waits for the run's answer"}}
+{"type":"CUSTOM","timestamp":1793714400500,"runId":"run_loops","seq":1,"name":"loop.checkpoint","value":{"step":{"id":"checked","path":"checked","kind":"each"},"count":500,"items":500,"status":"running"}}
+{"type":"CUSTOM","timestamp":1793714400501,"runId":"run_loops","seq":2,"name":"loop.checkpoint","value":{"step":{"id":"checked","path":"checked","kind":"each"},"count":620,"items":120,"status":"finished"}}

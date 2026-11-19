@@ -96,3 +96,38 @@ func TestAHostStopsAtAStoppedItemAndRefusesAListThatIsNotOne(t *testing.T) {
 		t.Errorf("a loop with no list goes through nothing: got %v, %v, %v", output, finished, err)
 	}
 }
+
+func TestAc1AReduceHostResumesFromItsCheckpointWithTheCarriedValue(t *testing.T) {
+	var ran []string
+	h := hostOf(plan.KindReduce, `0`, []any{1.0, 2.0, 3.0, 4.0}, func(prefix string, own *scope.Scope) bool {
+		ran = append(ran, prefix)
+		item, _ := own.Lookup(loop.NameItem)
+		carried, _ := own.Lookup(loop.NameCarried)
+		own.Set(last, carried.(float64)+item.(float64), false)
+		return true
+	})
+	h.Resume = &loop.Resume{Bookmark: "2", Carried: 3.0, Results: []loop.Result{{Key: "0", Value: 1.0}, {Key: "1", Value: 3.0}}}
+	var ended loop.Outcome
+	h.Ended = func(out loop.Outcome) { ended = out }
+	output, finished, err := loop.Drive(context.Background(), h)
+	if err != nil || !finished || output != 10.0 || !slices.Equal(ran, []string{"walk/2", "walk/3"}) {
+		t.Errorf("got %v, %v, %v, ran %v", output, finished, err, ran)
+	}
+	if !ended.Finished || len(ended.Results) != 2 {
+		t.Errorf("ended with %+v", ended)
+	}
+}
+
+func TestAc1AnEachHostResumedKeepsTheResultsBeforeItsBookmarkFirst(t *testing.T) {
+	h := hostOf(plan.KindEach, "", []any{"x", "y", "z"}, func(_ string, own *scope.Scope) bool {
+		item, _ := own.Lookup(loop.NameItem)
+		own.Set(first, item, false)
+		return true
+	})
+	h.Resume = &loop.Resume{Bookmark: "2", Results: []loop.Result{{Key: "0", Value: "kept x"}, {Key: "1", Value: "kept y"}}}
+	output, _, err := loop.Drive(context.Background(), h)
+	want := []any{"kept x", "kept y", map[string]any{first: "z", last: nil}}
+	if err != nil || !reflect.DeepEqual(output, want) {
+		t.Errorf("got %v, %v", output, err)
+	}
+}

@@ -56,9 +56,12 @@ const (
 	NameRunParked         = "run.parked"
 	NameModelAttempt      = "model.attempt"
 	// NameModelMode is the waiting mode of an AI step that could park: callback as it parks, or live with why.
-	NameModelMode     = "model.mode"
-	NameBudgetStopped = "budget.stopped"
-	NameBudgetRaised  = "budget.raised"
+	NameModelMode = "model.mode"
+	// NameLoopCheckpoint is a loop's checkpoint written: its step, how many items it has done, how many the batch
+	// held and its status, never an item's content.
+	NameLoopCheckpoint = "loop.checkpoint"
+	NameBudgetStopped  = "budget.stopped"
+	NameBudgetRaised   = "budget.raised"
 	// NameControlApplied is a control that reached a run: Stop stopped it, Emergency stop held it, or the operator
 	// released or cancelled it, with who, the action, the reason and when.
 	NameControlApplied = "control.applied"

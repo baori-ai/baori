@@ -1076,6 +1076,7 @@ export type Custom = {
     | 'eval.scored'
     | 'control.applied'
     | 'model.mode'
+    | 'loop.checkpoint'
   value: {
     [k: string]: unknown
   }
@@ -4056,6 +4057,7 @@ export const customEventNames = [
   'eval.scored',
   'control.applied',
   'model.mode',
+  'loop.checkpoint',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

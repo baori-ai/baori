@@ -439,7 +439,8 @@
             "knowledge.synced",
             "eval.scored",
             "control.applied",
-            "model.mode"
+            "model.mode",
+            "loop.checkpoint"
           ]
         },
         "value": {
@@ -752,6 +753,22 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/knowledgeSynced"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "loop.checkpoint"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/loopCheckpoint"
               }
             }
           }
@@ -1586,6 +1603,29 @@
         "cost": {
           "$ref": "#/$defs/cost",
           "description": "What the embeddings of this sync cost, metered once."
+        }
+      }
+    },
+    "loopCheckpoint": {
+      "type": "object",
+      "description": "A loop's checkpoint written in a batch: the loop step, how many items it has done, how many item results the batch held and whether the loop is still running or finished. Never an item's content.",
+      "required": ["step", "count", "items", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "type": "string",
+          "enum": ["running", "finished"]
         }
       }
     },

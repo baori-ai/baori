@@ -32,6 +32,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
@@ -116,6 +117,9 @@ type Options struct {
 	// process run to the end. A cloud package (Egret's serverless package is one, and is not part of Baori) plugs in
 	// here. An in-order loop gets one lane whatever the policy says.
 	Slices slice.Policy
+	// Checkpoints keeps where each long loop got to, written in batches with its inner results. Nil writes no
+	// checkpoint: every inner result is saved as it comes, and a resumed loop goes on by those.
+	Checkpoints checkpoints.Book
 	// Controls is Pause, Stop and Emergency stop, read at every choke point. Nil runs as with no control.
 	Controls seams.Controls
 }

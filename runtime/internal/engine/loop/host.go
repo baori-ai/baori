@@ -28,6 +28,19 @@ type Host struct {
 	// RunItem runs the loop's inner steps for one item under the prefix, on the item's own context; false when the
 	// item failed, stopped or parked, which the engine keeps.
 	RunItem func(ctx context.Context, prefix string, item *scope.Scope) bool
+	// Resume is where the loop's checkpoint left it; nil starts from the beginning of the list.
+	Resume *Resume
+	// Page is told after every page, as Loop.Page is, so a checkpoint can be written. It may be nil.
+	Page func(bookmark string, results []Result, carried any)
+	// Ended is told where the loop got to before its output is made. It may be nil.
+	Ended func(Outcome)
+}
+
+// Resume is a checkpoint read back: the bookmark to read on from, the carried value and the results so far.
+type Resume struct {
+	Bookmark string
+	Carried  any
+	Results  []Result
 }
 
 // Drive goes through the loop's list and gives the loop's output: every item's inner results in source order for a
@@ -42,12 +55,19 @@ func Drive(ctx context.Context, h Host) (output any, finished bool, err error) {
 		return nil, false, fmt.Errorf("step %s: %w", h.Path, err)
 	}
 	inOrder := h.Step.Kind != plan.KindEach
-	out := Run(ctx, Loop{
-		Items: items, Body: h.body(inOrder), InOrder: inOrder, Lanes: h.Lanes, Start: h.start(),
-	})
+	l := Loop{Items: items, Body: h.body(inOrder), InOrder: inOrder, Lanes: h.Lanes, Start: h.start(), Page: h.Page}
+	var before []Result
+	if h.Resume != nil {
+		l.Start, l.Bookmark, before = h.Resume.Carried, h.Resume.Bookmark, h.Resume.Results
+	}
+	out := Run(ctx, l)
+	if h.Ended != nil {
+		h.Ended(out)
+	}
 	if out.Err != nil {
 		return nil, false, fmt.Errorf("step %s: %w", h.Path, out.Err)
 	}
+	out.Results = append(before, out.Results...)
 	if inOrder {
 		return out.Carried, out.Finished, nil
 	}
