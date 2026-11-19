@@ -2077,3 +2077,12 @@ Status: accepted. Ruled under the owner's standing instruction: the recommended 
 - **What is watched.** Every attempt of a step that is not a connector call: code steps, the work Baori cannot slice. The watch ends with the attempt, so an attempt emits at most one `work.near_ceiling`.
 - **The event.** `work.near_ceiling` (contract schema `workNearCeiling`: step, attempt, `timeLeftMs`). It adds no build check and never fails a run.
 - **Edits to earlier suites (logged under NFR-8).** `packages/contract/test/check.test.ts` counts 37 custom event names; `packages/contract/examples/coverage/events.jsonl` gains one `work.near_ceiling` line; `packages/view/src/state/custom-events.ts` shows it as is. No earlier title is changed.
+
+## 2026-11-19: The run folder and its index (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **The seam.** `runtime/internal/runfolder`: `Put`, `Get`, `List` and `RemoveRun`, under `runs/<run-id>/` only. A run id that is empty or holds a slash, a backslash, a dot or a colon is refused, and so is a name with an empty part, a dot in a step folder, a file name starting with a dot, a backslash, a colon or a nul, before anything is touched. The local backend reaches each file through an `os.Root` of the run's folder, so a link planted in it leads nowhere outside; `--store memory` keeps the folder in the process.
+- **Q-B20-a, where the local folder lives (D-01M7SKGKYGH99EX92G0TJ05XR7).** A guard flag `--run-folders <dir>`, by default `runs/` beside the embedded store file.
+- **Q-B20-b, what the guard writes there (D-01M7SKGN4ZV601115HW15VVE5A).** Loop item results per checkpoint batch under the step's folder, step outputs over 64 KiB, and `NOTES.md` when the agent keeps one, personal fields sealed as run inputs are.
+- **Q-B20-c, the cap of the top index (D-01M7SKGPB3DF17PVN4Z2YXKAYG).** 200 lines in the top `INDEX.md`; a step folder over 200 items gets its own index.
