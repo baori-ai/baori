@@ -1,5 +1,5 @@
-import { BuildError } from './BuildError.js'
-import { place, type Where } from './where.js'
+import { BuildError } from '../BuildError.js'
+import { place, type Where } from '../where.js'
 
 /** A check-back on a tool that is not slow, so no ticket waits for it. */
 export function checkBackNotSlow(where: Where): BuildError {
