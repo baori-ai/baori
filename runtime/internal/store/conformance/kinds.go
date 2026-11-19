@@ -24,6 +24,26 @@ func kinds(t suite.T, h Harness) {
 	t.Run("5 AC-1 cards and the outbox round-trip", func(t suite.T) { cardsRoundTrip(t, fresh(t, h)) })
 	t.Run("6 AC-1 subject tags list the runs about a subject once", func(t suite.T) { tagsRoundTrip(t, fresh(t, h)) })
 	t.Run("7 AC-1 a missing run or approval is not found", func(t suite.T) { missing(t, fresh(t, h)) })
+	t.Run("43 B9 AC-32 one step is read by its run and path alone", func(t suite.T) { stepByKey(t, fresh(t, h)) })
+}
+
+func stepByKey(t suite.T, s store.Store) {
+	t.Helper()
+	withRun(t, s, "r1")
+	a := store.StepResult{Status: "waiting", Attempt: 2, Output: map[string]any{"checkAt": "x"}, Started: noon()}
+	must(t, s.SaveStep("r1", "b", store.StepResult{Status: stepDone, Attempt: 1, Started: noon()}))
+	must(t, s.SaveStep("r1", "a", a))
+	got, err := s.Step("r1", "a")
+	a.Path = "a"
+	if err != nil || !reflect.DeepEqual(got, a) {
+		t.Fatalf("the step came back as %+v (%v), want %+v", got, err, a)
+	}
+	if _, err := s.Step("r1", "c"); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("a missing step gave %v", err)
+	}
+	if _, err := s.Step("nope", "a"); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("a step of a missing run gave %v", err)
+	}
 }
 
 func runsRoundTrip(t suite.T, s store.Store) {

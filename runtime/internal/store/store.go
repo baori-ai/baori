@@ -22,6 +22,8 @@ type Store interface {
 	Runs(status string) ([]Run, error)
 	SaveStep(runID, path string, r StepResult) error
 	LoadRun(runID string) (Run, []StepResult, error)
+	// Step reads one step result of a run by its path, and only it; a missing run or step is not found.
+	Step(runID, path string) (StepResult, error)
 	AppendEvent(runID string, e Event) (seq int, err error)
 	Events(runID string, from int) ([]Event, error)
 	CreateOperation(Operation) error
