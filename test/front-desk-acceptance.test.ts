@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 
+import { goProofTests } from './go-proofs/proof-tests.js'
 import { goProof, optInProof } from './go-proofs/runner.js'
 
 const desk = 'internal/store/frontdesk/'
@@ -60,30 +61,22 @@ void test(
   'AC-9: one tenant never reads or claims the item of another',
   optInProof(inside, onFile, onPostgres),
 )
-void test(
-  'AC-10: polls while the card is fresh read no run and the end is confirmed once',
-  goProof(`${waiting}TestAC10PollsWhileTheCardIsFreshReadNoRunAndTheEndIsConfirmedOnce`),
-)
-void test(
-  'AC-11: wake claims, repeats and a rate limit on the desk are handled once, and a window restarts',
-  goProof(
-    `${desk}TestAC11ARepeatInsideItsWindowIsClaimedOnce`,
-    `${desk}TestAC11ARateLimitWindowRestartsWithTheSameAllowance`,
-  ),
-)
-void test(
-  'AC-12: an unreachable desk answers retry later, lets nothing through and never wakes the run database',
-  goProof(
-    `${door}TestAC12AnUnreachableDeskAnswersRetryLaterAndNeverWakesTheRunDatabase`,
-    `${desk}TestAC12RepeatsAndLimitsOnAnUnreachableDeskAreRefused`,
-    `${table}TestAC12AnUnreachableTableAnswersUnreachableOnEveryCall`,
-    `internal/tickets/TestAC12ATicketAnswerOnAnUnreachableDeskIsToldToRetryLater`,
-  ),
-)
-void test(
-  'AC-14: erasure removes the status card and the approval copy (acceptance test 10, front desk part)',
-  goProof(`${desk}TestAC14ErasureRemovesTheStatusCardAndTheApprovalCopy`),
-)
+goProofTests({
+  'AC-10: polls while the card is fresh read no run and the end is confirmed once': `${waiting}TestAC10PollsWhileTheCardIsFreshReadNoRunAndTheEndIsConfirmedOnce`,
+  'AC-11: wake claims, repeats and a rate limit on the desk are handled once, and a window restarts':
+    [
+      `${desk}TestAC11ARepeatInsideItsWindowIsClaimedOnce`,
+      `${desk}TestAC11ARateLimitWindowRestartsWithTheSameAllowance`,
+    ],
+  'AC-12: an unreachable desk answers retry later, lets nothing through and never wakes the run database':
+    [
+      `${door}TestAC12AnUnreachableDeskAnswersRetryLaterAndNeverWakesTheRunDatabase`,
+      `${desk}TestAC12RepeatsAndLimitsOnAnUnreachableDeskAreRefused`,
+      `${table}TestAC12AnUnreachableTableAnswersUnreachableOnEveryCall`,
+      `internal/tickets/TestAC12ATicketAnswerOnAnUnreachableDeskIsToldToRetryLater`,
+    ],
+  'AC-14: erasure removes the status card and the approval copy (acceptance test 10, front desk part)': `${desk}TestAC14ErasureRemovesTheStatusCardAndTheApprovalCopy`,
+})
 void test(
   'AC-15: exactly one caller of a burst takes the last slot, by one insert-or-increment statement',
   optInProof(inside, onFile, onPostgres),
@@ -91,21 +84,14 @@ void test(
 
 const tickets = 'internal/tickets/'
 
-void test(
-  'AC-16: many senders of one answer at once apply it exactly once (acceptance test 2)',
-  goProof(`${tickets}TestAC16ManySendersOfOneAnswerApplyItOnce`),
-)
-void test(
-  'AC-19: the same answer again gets the outcome of the first, from the ticket check',
-  goProof(
+goProofTests({
+  'AC-16: many senders of one answer at once apply it exactly once (acceptance test 2)': `${tickets}TestAC16ManySendersOfOneAnswerApplyItOnce`,
+  'AC-19: the same answer again gets the outcome of the first, from the ticket check': [
     `${tickets}TestAC19AC20ARepeatIsAnsweredFromTheTicketCheckAndADifferentAnswerLoses`,
     `${tickets}TestFR19ALostTicketCheckCostsOneReadAndNeverASecondApply`,
-  ),
-)
-void test(
-  'AC-20: a different answer is refused as already answered, the first answer won, and logged',
-  goProof(
+  ],
+  'AC-20: a different answer is refused as already answered, the first answer won, and logged': [
     `${tickets}TestAC20ADifferentAnswerIsRefusedAsAlreadyAnsweredAndLogged`,
     `${tickets}TestAC19AC20ARepeatIsAnsweredFromTheTicketCheckAndADifferentAnswerLoses`,
-  ),
-)
+  ],
+})
