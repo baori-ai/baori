@@ -40,8 +40,10 @@ void test('the inlined fraud check equals the one compiled alone', async () => {
   const alone = await compileShop('fraud-check')
   const inline = refund.steps.find((step) => step.kind === 'agent')
   assert.ok(inline?.kind === 'agent')
-  const { namespace, module, budget, onFailed, manifest, ...rest } = alone
+  const { namespace, module, budget, onFailed, manifest, parkThreshold, modelCallback, ...rest } =
+    alone
   assert.deepEqual([namespace, budget, onFailed], ['com.acme', undefined, undefined])
+  assert.deepEqual([parkThreshold, modelCallback], [30, '30m'])
   assert.equal(module, 'support')
   assert.deepEqual(manifest, {
     job: "Score how likely a refund is to be fraud, from the customer's recent refunds.",
@@ -50,6 +52,9 @@ void test('the inlined fraud check equals the one compiled alone', async () => {
   assert.equal(inline.plan.module, undefined)
   assert.ok(!('module' in inline.plan))
   assert.ok(!('manifest' in inline.plan))
+  // The park threshold and the model callback deadline belong to the top plan only.
+  assert.ok(!('parkThreshold' in inline.plan))
+  assert.ok(!('modelCallback' in inline.plan))
   assert.equal(JSON.stringify(inline.plan), JSON.stringify(rest))
 })
 
