@@ -1982,3 +1982,24 @@ Status: accepted. Checked against OpenAI's documentation on 19 November 2026, be
 - **Signing.** Standard Webhooks: headers `webhook-id`, `webhook-timestamp` and `webhook-signature` (`v1,<base64>`, perhaps several, space separated); HMAC-SHA256 over `{webhook-id}.{webhook-timestamp}.{raw body}` keyed with the base64-decoded secret after an optional `whsec_` prefix (the Standard Webhooks specification; OpenAI's guide does not restate the formula or the prefix). Compared in constant time; a timestamp more than 5 minutes off is refused (the Standard Webhooks default; OpenAI states no window). The secret is read by name through the secrets reader.
 - **Retries.** OpenAI retries a delivery that gets no 2xx within a few seconds for up to 72 hours with exponential backoff, and does not follow a 3xx. Duplicates happen and `webhook-id` is the key: the front desk entry that marks a delivery seen lives at least 72 hours, and a late duplicate still lands once through first answer wins.
 - **Anthropic and compatible stay live only** (D-01M7RGS258AGJ3V2V3MQ5CWDMJ).
+
+## 2026-11-19: Model waiting modes, in part (change 01M7RG64VDNWGRMTKTKCM7GST9, B10)
+
+Status: accepted, part built. Builds the first part of item B10 under the rulings D-01M7RGS01BP99BG24YN3T2WTP7, D-01M7RGS13A7BVEETN39QFG4SDM and D-01M7RGS258AGJ3V2V3MQ5CWDMJ.
+
+- **A live conversation (Q-B10-a).** A step whose output is public, so its answer streams to a person reading as it comes, or a run with a caller waiting. An explicit `callback` on a public step stops the build with `model-mode-breaks-live`; the switch runs a public step, a step with a caller waiting, or a step on a driver with no background mode live, and gives the reason the run records.
+- **Batch (Q-B10-b).** `batch` is in the contract schema and refused at build with `model-mode-batch-not-built`; the switch (`runtime/internal/engine/modelmode`) never picks it.
+- **Which drivers (Q-B10-c).** OpenAI only, through `models.Background` on the Responses API (`runtime/internal/models/openai/background.go`), with `Verify` for the Standard Webhooks signature (`webhook.go`). Anthropic and compatible have none and stay live.
+- **Not built yet.** The engine does not yet ask the switch or park an AI step on a callback; the webhook route, the check-back that fetches a response by its saved id, the settled cost and the cancel on Stop are the next steps. Their criteria (AC-54 to AC-60) have no proof yet; the driver tests are titled by FR-51, FR-58, FR-59 and FR-61 so they claim no criterion.
+- **Edits to earlier suites (logged under NFR-8).** `packages/baori/test/config-deadlines.test.ts` (AC-3): a changed `modelCallback` now changes the plan's `modelCallback` and nothing else; title kept. `runtime/internal/plan/testdata/no-module.json` and `packages/contract/examples/coverage/plan.json` gain the new fields.
+
+## 2026-11-19: Splits, in part (change 01M7RG64VDNWGRMTKTKCM7GST9, B2)
+
+Status: accepted, part built. Builds the first part of item B2 under the rulings D-01M7RGS37AWVSX8HNJG0SK2CN6, D-01M7RGS49CJ2XGC8TSH90W3TFZ and D-01M7RGS5BD4M2S547M62KT20K7.
+
+- **Where the threshold lives (Q-B2-a).** `parkThresholdSeconds` in `baori.config.ts`, the design's `baori.park_threshold_seconds`, checked at build (`config-bad-park-threshold`) and compiled into `plan.json` as `parkThreshold`, 30 by default.
+- **One function (FR-63).** `runtime/internal/engine/split` answers continue or split with one of three reasons; nothing in the schema, a flow or the config can ask for a split.
+- **Rule 1.** A wait longer than the threshold parks as a step waiting on its end through `slowtool.ParkWait`; the B4 deadline wake, 10 seconds after the end, resumes it in any guard process, and the sweep ends it done. A wait up to the threshold, and every wait in fakes mode, still sleeps inline.
+- **Low time (Q-B2-b).** Under 60 seconds left splits, in the split function; the invocation seam on `guard wake` and the save, free and continue wake between steps are not built yet, so AC-63's low-time part and AC-67's next-invocation part have no proof yet.
+- **Branches (Q-B2-c).** On a server branches stay in one process; each branch in its own invocation stays debt TD-01M7RJKX75YT0FHAH0CJG0KV90, pinned by `TestAC65ParallelBranchesStayInOneProcessOnAServer`.
+- **Edits to earlier suites (logged under NFR-8).** `runtime/internal/engine/wait_test.go`: `TestAWaitInLiveModeTakesItsFullLength` and `TestAWaitEndsWhenTheGuardStops` wait 30 seconds, the default threshold, since a 10 minute wait now parks; titles kept. `runtime/internal/engine/refund_live_test.go` (AC-58 of an earlier change) runs the sweep after the refund's 10 minute wait so the parked wait resumes.
