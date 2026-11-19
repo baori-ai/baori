@@ -307,6 +307,10 @@ export type AgentStep = Common & {
      */
     profile?: 'test-fast'
     /**
+     * How many days a run's working files are kept after it is resolved (baori.run_folder_days): finished, or a failed or parked run once it leaves that status. INDEX.md and NOTES.md follow the run record. The guard takes 14 when absent.
+     */
+    runFolderDays?: number
+    /**
      * A duration such as 5s, 10m, 2d, 1w.
      */
     modelCallback?: string
@@ -537,6 +541,10 @@ export interface Plan {
    * The time profile of baori.config.ts (baori.profile). test-fast: a ceiling of 60 s, slices of 45 s, a checkpoint every 5 s and a park threshold of 2 s. Absent for normal time.
    */
   profile?: 'test-fast'
+  /**
+   * How many days a run's working files are kept after it is resolved (baori.run_folder_days): finished, or a failed or parked run once it leaves that status. INDEX.md and NOTES.md follow the run record. The guard takes 14 when absent.
+   */
+  runFolderDays?: number
   /**
    * A duration such as 5s, 10m, 2d, 1w.
    */

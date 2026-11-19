@@ -19,6 +19,11 @@ export interface BaoriConfig {
    * and a park threshold of 2 s. Absent for normal time.
    */
   readonly profile?: TimeProfile
+  /**
+   * How many days a run's working files are kept after the run is resolved. Default 14. INDEX.md
+   * and NOTES.md follow the run record.
+   */
+  readonly runFolderDays?: number
 }
 
 /** The time profiles of section 11.1. */

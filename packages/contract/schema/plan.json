@@ -57,6 +57,11 @@
       "enum": ["test-fast"],
       "description": "The time profile of baori.config.ts (baori.profile). test-fast: a ceiling of 60 s, slices of 45 s, a checkpoint every 5 s and a park threshold of 2 s. Absent for normal time."
     },
+    "runFolderDays": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many days a run's working files are kept after it is resolved (baori.run_folder_days): finished, or a failed or parked run once it leaves that status. INDEX.md and NOTES.md follow the run record. The guard takes 14 when absent."
+    },
     "modelCallback": {
       "$ref": "#/$defs/duration",
       "description": "How long a model step that answers by callback stays parked before its deadline passes. The guard takes 30m when absent."
