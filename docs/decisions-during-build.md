@@ -2088,3 +2088,10 @@ Status: accepted. Ruled under the owner's standing instruction: the recommended 
 - **Q-B20-c, the cap of the top index (D-01M7SKGPB3DF17PVN4Z2YXKAYG).** 200 lines in the top `INDEX.md`; a step folder over 200 items gets its own index.
 - **Q-B20-d, how the agent keeps its NOTES.md (D-01M7SM8ASDBTERT6J92NQ6T4CT).** `PUT /api/runs/<id>/notes` on the guard, for a key that may reach the run, up to 1 MiB; the body is kept as `NOTES.md`, never written over by the guard, and the index links it.
 - **Q-B20-e, secrets and sealing in the run folder (D-01M7SM8RR24G72TK5VNEGC81VX).** Every value the secrets reader read, a rotated one included, is replaced by `[secret withheld]`, as it is and as JSON writes it, before any file reaches the folder; loop batch files and big outputs are sealed whole under the run input key when the store seals, named with `.sealed`, bound to the run and the file's name. A secret the guard never read through its reader cannot be known, so it is not covered.
+
+## 2026-11-19: Connectors read page by page (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **The reader.** `runtime/internal/connector/pages`: one bookmarked reader gives the next page and the bookmark after it, at most 1,000 pages a read; a failed page gives the bookmark the read started from. The knowledge connection source reads through it with no change in behaviour.
+- **Q-B11-a, how a read tool declares its pages (D-01M7SMSZ7TGGT0GJN7SP51AJPN).** One `pages` block per read tool in the package's tool table: `cursor` (the input field that takes the bookmark), `next`, `items`, and optional `id` (the far side's record id, a loop's item key), `done` and `size`. The build stops when `cursor` is no input field of the tool. The source ability's changes tool is read through the same reader with no change to its declaration.

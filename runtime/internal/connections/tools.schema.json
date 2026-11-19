@@ -146,6 +146,46 @@
         },
         "statement": {
           "$ref": "#/$defs/statement"
+        },
+        "pages": {
+          "type": "object",
+          "required": ["cursor", "next", "items"],
+          "additionalProperties": false,
+          "description": "How a read tool gives a long list page by page (section 7, B11): the guard reads it through one bookmarked reader, so the developer never sees a page or a bookmark. A read tool with no pages block is one page.",
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "description": "The input field that takes the bookmark of the next page; left out on the first call."
+            },
+            "next": {
+              "type": "string",
+              "pattern": "^[A-Za-z_@][A-Za-z0-9_.@]*$",
+              "maxLength": 64,
+              "description": "The output field that holds the bookmark of the next page. A link is read for its token parameter."
+            },
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "description": "The output field that holds the page's list of items."
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "description": "The field of each item that holds the far side's own record id, the item key of a loop over the tool."
+            },
+            "done": {
+              "type": "string",
+              "pattern": "^[A-Za-z_@][A-Za-z0-9_.@]*$",
+              "maxLength": 64,
+              "description": "The output field that holds a bookmark given only on the last page."
+            },
+            "size": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "description": "The input field that takes the page size."
+            }
+          }
         }
       }
     },

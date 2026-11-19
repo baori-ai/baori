@@ -76,6 +76,21 @@ function operationOf(
   throw packageOperationUnknown({ name: pack.name, tool, operation: declared.operation, known })
 }
 
+/** Stops the build when a tool requires, or pages by, an input field its operation does not take. */
+function checkInputFields(pack: string, tool: readonly [string, Declared], input: unknown): void {
+  const [name, { required, pages }] = tool
+  const checks = [
+    ['requires', required],
+    ['pages by', pages && [pages.cursor]],
+  ] as const
+  for (const [verb, fields] of checks) {
+    const unknown = unknownRequired(input, fields)
+    if (unknown === undefined) continue
+    const why = `tool ${name} ${verb} the input field ${unknown}, which its operation does not take`
+    throw connectorBlockBad(pack, why)
+  }
+}
+
 function packageTool(
   { pack, connection, settings, operations, refused }: Source,
   [name, declared]: readonly [string, Declared],
@@ -87,11 +102,7 @@ function packageTool(
   }
   const made = toolOf(connection, name, operation)
   const { description, method, path } = made
-  const unknown = unknownRequired(made.input, declared.required)
-  if (unknown !== undefined) {
-    const why = `tool ${name} requires the input field ${unknown}, which its operation does not take`
-    throw connectorBlockBad(pack.name, why)
-  }
+  checkInputFields(pack.name, [name, declared], made.input)
   const needed = narrowed(made.input, declared.required)
   const input = classed(needed, declared.fields) as ConnectorTool['input']
   const output = classed(made.output, declared.fields) as ConnectorTool['output']
@@ -104,6 +115,7 @@ function packageTool(
     input: settledInput({ block: pack.block, connection, tool: name }, settings, input),
     hash: digestOf({ name, ...described }),
     ...addresseesOf(declared),
+    ...(declared.pages === undefined ? {} : { pages: declared.pages }),
     request: withServer(
       { pack, operations },
       composed(
