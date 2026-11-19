@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SPCJN1MS36FBGH15AMEV6A",
+  "category": "architecture-path",
+  "title": "Q-B12-a: how a knowledge set is asked at the source",
+  "context": "B12: a question searches the knowledge index or the source's own search and reads only what matched.",
+  "options": [
+    {
+      "option_key": "source",
+      "label": "an optional search block on the source ability and search: 'source' on the Knowledge class; the index stays the default",
+      "one_line_preview": "an optional search block on the source ability and search: 'source' on the Knowledge class; the index stays the default",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "always",
+      "label": "ask every searchable source at the source",
+      "one_line_preview": "ask every searchable source at the source",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "source",
+  "created_at": "2026-11-19T10:42:09.698Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "No earlier ruling covers asking a knowledge source at the source."
+  },
+  "chosen": "source",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T10:42:10.608Z",
+  "decision_id": "D-01M7SPCJN1MS36FBGH15AMEV6A",
+  "fingerprint": "sha256:cabd2a181f031c61716e378757197d62c87856758773f5f3f4a090255cff7e35",
+  "question": "Q-B12-a: how a knowledge set is asked at the source",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T10:42:09.698Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "source",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T10:42:10.608Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

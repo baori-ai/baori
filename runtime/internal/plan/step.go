@@ -147,6 +147,8 @@ type Step struct {
 	ShapingModels string `json:"shapingModels,omitempty"`
 	// PersonalEmbedding lets a personal set use its embedding model after the sync report and the go-ahead.
 	PersonalEmbedding bool `json:"personalEmbedding,omitempty"`
+	// Search is source when a question asks each connection source's own search; empty, the knowledge index.
+	Search string `json:"search,omitempty"`
 }
 
 // KnowledgeSource is one source of a knowledge set: a folder in the app, or a place inside a connection.

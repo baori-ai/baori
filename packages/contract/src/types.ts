@@ -428,6 +428,10 @@ export type KnowledgeStep = Common & {
    */
   shapingModels?: string
   /**
+   * How a question is answered: source asks each connection source's own search and reads only what matched, cut and ranked into the budget; left out, the knowledge index the sync fills.
+   */
+  search?: 'source'
+  /**
    * A personal set may use the embedding model, after the sync report flags the possible personal data and the go-ahead is given. Off by default: a personal set searches by words only.
    */
   personalEmbedding?: boolean
@@ -1834,6 +1838,13 @@ export interface ConnectionSource {
     location?: string
     full?: boolean
   }
+  search?: {
+    tool: string
+    query: string
+    items: string
+    id: string
+    location?: string
+  }
   read: {
     tool: string
     id: string
@@ -2769,7 +2780,7 @@ export interface Approvals {
   scopes: [Scope, ...Scope[]]
 }
 /**
- * The source ability: the package can feed a knowledge set. It names the read tool that lists what changed since a resume marker, deletions included, and the read tool that reads one document. Names only; the guard calls the tools.
+ * The source ability: the package can feed a knowledge set. It names the read tool that lists what changed since a resume marker, deletions included, the read tool that reads one document, and optionally the read tool that searches at the source. Names only; the guard calls the tools.
  */
 export interface Source {
   /**
@@ -2820,6 +2831,31 @@ export interface Source {
      * True when each sync lists every document from the start, the marker only turning pages, so a document no longer listed counts as deleted.
      */
     full?: boolean
+  }
+  /**
+   * The source's own search, so a knowledge set may be asked at the source: the read tool that takes a question and answers the matching documents. Left out, the source is only read whole by a sync.
+   */
+  search?: {
+    /**
+     * A read tool of this package, by name.
+     */
+    tool: string
+    /**
+     * The input field that takes the question.
+     */
+    query: string
+    /**
+     * The output field that holds the list of matching documents.
+     */
+    items: string
+    /**
+     * The field of each matching document that holds the id the read tool takes.
+     */
+    id: string
+    /**
+     * The input field that takes the source's place, such as a database or drive id, from the Knowledge class.
+     */
+    location?: string
   }
   /**
    * The tool that reads one document by its id.

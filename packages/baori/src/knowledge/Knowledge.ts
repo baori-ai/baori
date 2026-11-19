@@ -30,4 +30,9 @@ export class Knowledge {
   readonly modelShaping: string | undefined = undefined
   /** A personal set may be embedded, after the sync report flags it and the go-ahead is given. */
   readonly personalEmbedding: boolean = false
+  /**
+   * Where a question is answered: 'index', the knowledge index a sync fills, or 'source', each
+   * connection source's own search, reading only what matched.
+   */
+  readonly search: 'index' | 'source' = 'index'
 }

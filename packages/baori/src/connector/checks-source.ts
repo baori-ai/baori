@@ -13,6 +13,7 @@ export function sourceFindings(pack: Checked): Finding[] {
     [source.changes.tool, source.changes.marker],
     [source.read.tool, source.read.id],
     ...(source.read.location === undefined ? [] : [[source.read.tool, source.read.location]]),
+    ...(source.search === undefined ? [] : [[source.search.tool, source.search.query]]),
   ] as const
   return inputs.flatMap(([tool, field]) => {
     const operation = pack.operations.find(({ shown }) => shown === tools[tool]?.operation)
