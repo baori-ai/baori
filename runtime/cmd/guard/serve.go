@@ -211,14 +211,14 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	client := worker.New(s.options.worker)
 	checkWorker(ctx, client, s)
 	hub, tools := events.NewHub(), loadTools(s)
-	memoryStore, live := storeOf(s), connectorOf(ctx, s, table, tools)
+	memoryStore, live, book := storeOf(s), connectorOf(ctx, s, table, tools), bookOf(s)
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
-	folders := runFolderOf(s, memoryStore)
+	folders := runFolderOf(s, memoryStore, book)
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
-		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: bookOf(s),
+		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book,
 		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize,
 		Slices: s.slices,
 	})
@@ -235,9 +235,9 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
-		Answers:   cards.Desk(e, people), WaitCap: s.options.waitCap, Subjects: subjectsOf(s, memoryStore, p, folders),
+		Answers:   cards.Desk(e, people), WaitCap: s.options.waitCap, Subjects: subjectsOf(s, memoryStore, p, folders, book),
 		SignIns: signInRoutes(s, table), Controls: p.controls, Notes: folders,
-		Syncs: withRuns(syncsOf(s, plans, p, sourcesOf(s, table, tools)), memoryStore, bookOf(s), e),
+		Syncs: withRuns(syncsOf(s, plans, p, sourcesOf(s, table, tools)), memoryStore, book, e),
 		Reach: reachOf(s, table, tools),
 	})
 	watchRoutes(s, routes)

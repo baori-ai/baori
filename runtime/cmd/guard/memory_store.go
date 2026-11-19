@@ -16,6 +16,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/runfolder"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
@@ -224,9 +225,11 @@ func secretsEnv() func(string) string {
 }
 
 // subjectsOf is the show and erase service over every place this guard keeps a subject.
-func subjectsOf(s serving, runs store.Store, p engineParts, folders runfolder.Indexer) *subjects.Service {
+func subjectsOf(
+	s serving, runs store.Store, p engineParts, folders runfolder.Indexer, book checkpoints.Book,
+) *subjects.Service {
 	service := &subjects.Service{
-		Store: runs, Memory: p.memory, Knowledge: p.knowledge, Folders: folders, Audit: s.logger,
+		Store: runs, Memory: p.memory, Knowledge: p.knowledge, Folders: folders, Loops: book, Audit: s.logger,
 	}
 	if s.clock != nil {
 		service.Now = s.clock.Now

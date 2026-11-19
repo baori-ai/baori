@@ -7,6 +7,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/runfolder/index"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 )
 
 // Runs reads a run's record and its step results from the run database.
@@ -26,6 +27,8 @@ type Indexer struct {
 	Secrets func() []string
 	// EraseRun erases a run's record, for an erasure that waited for the run to end (Pending). Nil finishes none.
 	EraseRun func(runID string) error
+	// Loops is the checkpoint book an erasure that waited forgets the run's loop checkpoints in. Nil keeps none.
+	Loops checkpoints.Book
 }
 
 func (x Indexer) folder() Folder {

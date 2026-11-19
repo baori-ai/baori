@@ -385,9 +385,10 @@ func runFoldersOf(s serving) runfolder.Folder {
 }
 
 // runFolderOf keeps each run's folder from the run database: its working files sealed under the run input key when the
-// store seals, and every secret the secrets reader read withheld from every file.
-func runFolderOf(s serving, runs runfolder.Runs) runfolder.Indexer {
-	x := runfolder.Indexer{Folder: runFoldersOf(s), Runs: runs}
+// store seals, every secret the secrets reader read withheld from every file, and an erasure that waited for a run to
+// end forgetting the run's loop checkpoints in book.
+func runFolderOf(s serving, runs runfolder.Runs, book checkpoints.Book) runfolder.Indexer {
+	x := runfolder.Indexer{Folder: runFoldersOf(s), Runs: runs, Loops: book}
 	if erasing, ok := runs.(interface{ EraseContent(runID string) error }); ok {
 		x.EraseRun = erasing.EraseContent
 	}

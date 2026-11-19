@@ -18,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/runfolder"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 )
 
 // ErrNoKey marks a guard with no memory key, which cannot name a subject by its digest.
@@ -33,7 +34,9 @@ type Service struct {
 	Knowledge *knowledgestep.Store
 	// Folders erases the run folders; nil on a guard that keeps none.
 	Folders Folders
-	Now     func() time.Time
+	// Loops is the checkpoint book: erase forgets each erased run's loop checkpoints and item results. Nil keeps none.
+	Loops checkpoints.Book
+	Now   func() time.Time
 	// Audit is the log every show and erase writes its audit record to. Nil writes to the default logger.
 	Audit *slog.Logger
 }
@@ -207,6 +210,11 @@ func (s *Service) eraseRun(ctx context.Context, run store.Run, who string, erase
 	}
 	if err := s.Store.EraseContent(run.ID); err != nil {
 		return err
+	}
+	if s.Loops != nil {
+		if err := s.Loops.Forget(ctx, run.ID); err != nil {
+			return fmt.Errorf("the loop checkpoints of %s could not be erased: %w", run.ID, err)
+		}
 	}
 	if s.Folders == nil {
 		return nil
