@@ -221,6 +221,27 @@ func (r Reader) Read(ctx context.Context, set *plan.Step) (knowledge.Listing, er
 	return listing, err
 }
 
+// ReadPage reads one page of the source and adds each document its pager cut at a bound to those not read whole. A
+// source with no page read is read whole as one page.
+func (r Reader) ReadPage(ctx context.Context, set *plan.Step, bookmark string) (knowledge.Listing, string, bool, error) {
+	paged, ok := r.Reader.(knowledge.PageReader)
+	if !ok {
+		listing, err := r.Read(ctx, set)
+		return listing, bookmark, true, err
+	}
+	listing, after, last, err := paged.ReadPage(ctx, set, bookmark)
+	listing.NotRead = append(listing.NotRead, r.Pager.Cut()...)
+	return listing, after, last, err
+}
+
+// KeepMarker keeps the marker of the source it reads, when that source keeps one.
+func (r Reader) KeepMarker(ctx context.Context, set *plan.Step, marker string) error {
+	if keeper, ok := r.Reader.(knowledge.MarkerKeeper); ok {
+		return keeper.KeepMarker(ctx, set, marker)
+	}
+	return nil
+}
+
 // Wrap gives the reader of a connection source: one whose read tool pages its blocks reads each document whole
 // within its bounds, and any other is read as it is.
 func Wrap(source knowledge.Connection) knowledge.Reader {
