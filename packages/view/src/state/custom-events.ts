@@ -20,7 +20,7 @@ import { memoryLine, searched, synced } from './notebook/reduce-memory.js'
 import { firstLine, type RunState } from './run-state.js'
 import { attemptEnded, modelMode, textArrived } from './stream/text.js'
 
-export type CustomName = (Event & { readonly type: 'CUSTOM' })['name']
+type CustomName = (Event & { readonly type: 'CUSTOM' })['name']
 
 const stated = (value: Value): string => firstLine(stringOf(value, 'reason') ?? '')
 
