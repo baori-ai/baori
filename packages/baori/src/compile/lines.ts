@@ -1,5 +1,5 @@
 import { duplicateId, duplicateKey, reservedKey, twoWaits } from '../errors/flow.js'
-import { loopKeyClash } from '../errors/loops.js'
+import { loopKeyClash } from '../errors/loops/loops.js'
 import type { Where } from '../errors/where.js'
 import type { FlowNode } from '../flow/nodes.js'
 import { storeKey } from '../memory/store-key.js'

@@ -1,4 +1,4 @@
-import { loopValueAtBuild } from '../errors/loops.js'
+import { loopValueAtBuild } from '../errors/loops/loops.js'
 import type { Entries } from './context.js'
 import type { FlowNode } from './nodes.js'
 
