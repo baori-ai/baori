@@ -86,6 +86,13 @@
           "type": "mimeType"
         }
       },
+      "search": {
+        "tool": "list-files",
+        "query": "q",
+        "items": "files",
+        "id": "id",
+        "template": "fullText contains '{query}' and trashed = false"
+      },
       "server": "https://www.googleapis.com"
     },
     "tools": {
@@ -131,6 +138,7 @@
           "nextPageToken": "public",
           "pageSize": "public",
           "pageToken": "public",
+          "q": "internal",
           "trashed": "internal",
           "version": "internal"
         },

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
@@ -82,7 +83,7 @@ func (s Searcher) abilityOf(set *plan.Step, source plan.KnowledgeSource) (string
 func (s Searcher) matched(
 	ctx context.Context, source plan.KnowledgeSource, search connections.SourceSearch, question string,
 ) ([]string, error) {
-	input := map[string]any{search.Query: question}
+	input := map[string]any{search.Query: queryOf(search.Template, question)}
 	if search.Location != "" {
 		input[search.Location] = source.Location
 	}
@@ -104,4 +105,14 @@ func (s Searcher) matched(
 		}
 	}
 	return ids, nil
+}
+
+// queryOf puts the question in the search's template, a backslash and a single quote escaped with a backslash, or
+// gives it as it is when the search names no template.
+func queryOf(template, question string) string {
+	if template == "" {
+		return question
+	}
+	escaped := strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(question)
+	return strings.ReplaceAll(template, "{query}", escaped)
 }

@@ -13,8 +13,9 @@ The Notion connector for Baori. It feeds a knowledge set from the pages of one N
 | ----------------------- | ----------- | --------------------------------------------------- |
 | `notion/query-database` | read, query | Lists the pages of a database, a hundred at a time. |
 | `notion/read-blocks`    | read        | Reads the blocks of one page, its text.             |
+| `notion/search-pages`   | read, query | Finds the shared pages whose title matches.         |
 
-`query-database` is a `POST`, as Notion's database query is, marked `query: true` because it only queries. The guard calls these two tools live only as the set's source; an agent grant does not reach them live.
+`query-database` is a `POST`, as Notion's database query is, marked `query: true` because it only queries. `search-pages` is Notion's search, which matches page titles only, so a set asked at the source (`search = 'source'`) finds a page by its title. The guard calls these tools live only as the set's source; an agent grant does not reach them live.
 
 ## How a sync reads Notion
 
