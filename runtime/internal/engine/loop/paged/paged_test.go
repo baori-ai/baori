@@ -149,23 +149,23 @@ func TestAC5AReadToolWithNoPagesBlockIsOnePageAndAWriteToolIsRefused(t *testing.
 	call := func(_ context.Context, _ connections.Tool, _ any) (any, error) {
 		return []any{map[string]any{"sku": "a"}, map[string]any{"sku": "b"}}, nil
 	}
-	s, err := FromTool(connections.Tool{Access: readAccess}, call, nil, "sku")
+	s, err := FromTool(connections.Tool{Access: readAccess}, call, nil, "sku", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if keys := keysFrom(t, s, ""); !slices.Equal(keys, []string{"a", "b"}) {
 		t.Errorf("one page gave %v", keys)
 	}
-	if _, err := FromTool(connections.Tool{Access: "write"}, call, nil, "sku"); !errors.Is(err, ErrNotARead) {
+	if _, err := FromTool(connections.Tool{Access: "write"}, call, nil, "sku", 0); !errors.Is(err, ErrNotARead) {
 		t.Errorf("a write tool gave %v", err)
 	}
 	notAList := func(context.Context, connections.Tool, any) (any, error) { return map[string]any{}, nil }
-	s, _ = FromTool(connections.Tool{Access: readAccess}, notAList, nil, "sku")
+	s, _ = FromTool(connections.Tool{Access: readAccess}, notAList, nil, "sku", 0)
 	if _, err := s.Next(context.Background(), ""); !errors.Is(err, ErrNotAListAnswer) {
 		t.Errorf("an answer that is no list gave %v", err)
 	}
 	failing := func(context.Context, connections.Tool, any) (any, error) { return nil, errors.New("down") }
-	s, _ = FromTool(connections.Tool{Access: readAccess}, failing, nil, "sku")
+	s, _ = FromTool(connections.Tool{Access: readAccess}, failing, nil, "sku", 0)
 	if _, err := s.Next(context.Background(), ""); err == nil {
 		t.Error("a failed call gave no error")
 	}
@@ -174,8 +174,32 @@ func TestAC5AReadToolWithNoPagesBlockIsOnePageAndAWriteToolIsRefused(t *testing.
 	s, err = FromTool(paged, func(ctx context.Context, _ connections.Tool, input any) (any, error) {
 		fields, _ := input.(map[string]any)
 		return orders(3, 2).Call(ctx, fields)
-	}, nil, "")
+	}, nil, "", 0)
 	if err != nil || len(keysFrom(t, s, "")) != 3 {
 		t.Errorf("a paged tool keyed by its pages id gave %v", err)
+	}
+}
+
+func TestAC17AGuardPageSizeIsSentOnlyToAToolThatDeclaresAPageSizeField(t *testing.T) {
+	var sent []any
+	call := func(ctx context.Context, _ connections.Tool, input any) (any, error) {
+		fields, _ := input.(map[string]any)
+		sent = append(sent, fields["limit"])
+		return orders(3, 2).Call(ctx, fields)
+	}
+	sized := connections.Tool{Access: readAccess, Pages: &connections.Pages{
+		Cursor: "after", Next: "next", Items: ordersField, ID: idField, Size: "limit",
+	}}
+	s, err := FromTool(sized, call, map[string]any{}, "", 2)
+	if err != nil || len(keysFrom(t, s, "")) != 3 || len(sent) == 0 || sent[0] != 2 {
+		t.Errorf("a sized tool under page size 2 was sent %v (%v)", sent, err)
+	}
+	sent = nil
+	unsized := connections.Tool{Access: readAccess, Pages: &connections.Pages{
+		Cursor: "after", Next: "next", Items: ordersField, ID: idField,
+	}}
+	s, _ = FromTool(unsized, call, map[string]any{}, "", 2)
+	if keysFrom(t, s, ""); len(sent) == 0 || sent[0] != nil {
+		t.Errorf("a tool with no page size field was sent %v", sent)
 	}
 }

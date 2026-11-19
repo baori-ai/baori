@@ -23,6 +23,9 @@ type Loop struct {
 	InOrder bool
 	// Lanes is how many items of a for each loop may run at once; below one counts as one. An in-order loop has one.
 	Lanes int
+	// Order gives the order the n items of one page start in their lanes; nil is item order. Results stay in item
+	// order whatever it gives.
+	Order func(n int) []int
 	// Start is the carried value before the first item, or the one a checkpoint kept.
 	Start any
 	// Bookmark is where reading starts: empty for the start of the source, or the one a checkpoint kept.
@@ -127,7 +130,7 @@ func runPage(ctx context.Context, l Loop, items []Item, carried any) ([]Result, 
 	if l.InOrder || l.Lanes <= 1 {
 		return inOrder(ctx, l.Body, items, carried, l.InOrder)
 	}
-	return inLanes(ctx, l.Body, items, l.Lanes)
+	return inLanes(ctx, l.Body, items, l.Lanes, l.Order)
 }
 
 func inOrder(ctx context.Context, body Body, items []Item, carried any, threads bool) ([]Result, any, bool) {
@@ -146,14 +149,14 @@ func inOrder(ctx context.Context, body Body, items []Item, carried any, threads 
 }
 
 // inLanes runs up to lanes items at once. Once an item stops the loop no new item starts; the ones running finish.
-func inLanes(ctx context.Context, body Body, items []Item, lanes int) ([]Result, any, bool) {
+func inLanes(ctx context.Context, body Body, items []Item, lanes int, order func(n int) []int) ([]Result, any, bool) {
 	values := make([]any, len(items))
 	done := make([]bool, len(items))
 	var mu sync.Mutex
 	stopped := false
 	slots := make(chan struct{}, lanes)
 	var wg sync.WaitGroup
-	for i := range items {
+	for _, i := range startOrder(len(items), order) {
 		slots <- struct{}{}
 		mu.Lock()
 		halt := stopped
@@ -180,4 +183,16 @@ func inLanes(ctx context.Context, body Body, items []Item, lanes int) ([]Result,
 		results = append(results, Result{Key: item.Key, Value: values[i]})
 	}
 	return results, nil, true
+}
+
+// startOrder is the order a page's items start in: the order given, or item order.
+func startOrder(n int, order func(n int) []int) []int {
+	if order != nil {
+		return order(n)
+	}
+	in := make([]int, n)
+	for i := range in {
+		in[i] = i
+	}
+	return in
 }

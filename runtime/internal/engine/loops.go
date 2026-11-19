@@ -178,7 +178,7 @@ func (r *runner) pagedSource(a at, host *loop.Host) error {
 		return err
 	}
 	input, _ := a.input.(map[string]any)
-	source, err := paged.FromTool(tool, r.e.options.Connector.Call, input, a.step.ItemKey)
+	source, err := paged.FromTool(tool, r.e.options.Connector.Call, input, a.step.ItemKey, r.e.options.PageSize)
 	if err != nil {
 		return fmt.Errorf("loop %s over tool %s: %w", a.path, a.step.Tool, err)
 	}

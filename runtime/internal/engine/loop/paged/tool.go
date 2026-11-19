@@ -22,8 +22,9 @@ type Call func(ctx context.Context, tool connections.Tool, input any) (any, erro
 const onePage = "items"
 
 // FromTool reads a loop's items from a connector read tool: page by page when the tool has a pages block, else its
-// whole answer, which must be a list, as one page. Items are keyed by keyField, else by the pages block's id.
-func FromTool(tool connections.Tool, call Call, input map[string]any, keyField string) (*Source, error) {
+// whole answer, which must be a list, as one page. Items are keyed by keyField, else by the pages block's id. A size
+// above zero is sent as the page size of a tool that declares a page size field, as guard serve --page-size says.
+func FromTool(tool connections.Tool, call Call, input map[string]any, keyField string, size int) (*Source, error) {
 	if tool.Access != "read" {
 		return nil, ErrNotARead
 	}
@@ -36,6 +37,7 @@ func FromTool(tool connections.Tool, call Call, input map[string]any, keyField s
 			Cursor: shaped.Cursor, Next: shaped.Next, Items: shaped.Items, Done: shaped.Done, Size: shaped.Size,
 		}
 		keyField = firstOf(keyField, shaped.ID)
+		reader.PageSize = pages.SizeFor(reader.Fields, size)
 	}
 	reader.Call = func(ctx context.Context, input map[string]any) (map[string]any, error) {
 		answer, err := call(ctx, tool, input)

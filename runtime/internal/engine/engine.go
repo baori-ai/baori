@@ -117,6 +117,12 @@ type Options struct {
 	// process run to the end. A cloud package (Egret's serverless package is one, and is not part of Baori) plugs in
 	// here. An in-order loop gets one lane whatever the policy says.
 	Slices slice.Policy
+	// Lanes is how a for each loop's lanes run: the policy's in item order (the zero value), one at a time, or
+	// shuffled, as guard serve --lanes says.
+	Lanes slice.Lanes
+	// PageSize caps every page a loop reads: a list in hand, and a read tool that declares a page size field. Zero
+	// caps nothing.
+	PageSize int
 	// Checkpoints keeps where each long loop got to, written in batches with its inner results. Nil writes no
 	// checkpoint: every inner result is saved as it comes, and a resumed loop goes on by those.
 	Checkpoints checkpoints.Book
