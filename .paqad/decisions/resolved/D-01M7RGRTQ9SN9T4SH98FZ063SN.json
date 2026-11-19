@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGRTQ9SN9T4SH98FZ063SN",
+  "category": "spec.change",
+  "title": "Q-B9-b: check-back interval rule",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "The declared interval, at least 1 minute, until the step's deadline, no backoff",
+      "one_line_preview": "The declared interval, at least 1 minute, until the step's deadline, no backoff",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Exponential backoff from the declared interval",
+      "one_line_preview": "Exponential backoff from the declared interval",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:45.289Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 146,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). A fixed interval gives a predictable, countable cost bounded by the deadline; the 1 minute floor caps wakes (cost).",
+  "resolved_at": "2026-11-18T23:44:45.932Z",
+  "decision_id": "D-01M7RGRTQ9SN9T4SH98FZ063SN",
+  "fingerprint": "sha256:58d0d51e13491e2c116ac45486c69086d31cf9f6b01f5184f6e9bd7cbb1ead02",
+  "question": "Q-B9-b: check-back interval rule",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2026-12-18T23:44:45.289Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:45.932Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). A fixed interval gives a predictable, countable cost bounded by the deadline; the 1 minute floor caps wakes (cost)."
+  }
+}

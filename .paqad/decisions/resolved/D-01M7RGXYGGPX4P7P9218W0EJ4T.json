@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGXYGGPX4P7P9218W0EJ4T",
+  "category": "spec.change",
+  "title": "Acceptance test 15 (waiting caller answered within 25 s) in this change",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9). Raised by the High Table.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Not closed here: B25 is Phase E; the front desk leaves room for short answers and test 15 stays open",
+      "one_line_preview": "Not closed here: B25 is Phase E; the front desk leaves room for short answers and test 15 stays open",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Close test 15 in this change",
+      "one_line_preview": "Close test 15 in this change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:47:33.008Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 156,
+    "none_reason": "New question; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Callers who wait are B25 in Phase E; building it now widens an already large change (maintenance). The front desk short-answer use is the seam it will use.",
+  "resolved_at": "2026-11-18T23:47:33.682Z",
+  "decision_id": "D-01M7RGXYGGPX4P7P9218W0EJ4T",
+  "fingerprint": "sha256:58183d18449e71de8b9341348243194bf9cef633601551dbc4911da178f79e91",
+  "question": "Acceptance test 15 (waiting caller answered within 25 s) in this change",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2026-12-18T23:47:33.008Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:47:33.682Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Callers who wait are B25 in Phase E; building it now widens an already large change (maintenance). The front desk short-answer use is the seam it will use."
+  }
+}

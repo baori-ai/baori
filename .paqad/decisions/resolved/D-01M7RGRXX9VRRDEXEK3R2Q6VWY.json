@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGRXX9VRRDEXEK3R2Q6VWY",
+  "category": "spec.change",
+  "title": "Q-B23-b: fields sealed under an old memory key after rotation",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Seal under the current key; open with the current key then BAORI_MEMORY_KEY_PREVIOUS",
+      "one_line_preview": "Seal under the current key; open with the current key then BAORI_MEMORY_KEY_PREVIOUS",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Re-seal every field at rotation",
+      "one_line_preview": "Re-seal every field at rotation",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:48.553Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 148,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). One previous name keeps old data readable with no bulk rewrite (cost); full re-sealing stays the after-launch job of section 8.3.",
+  "resolved_at": "2026-11-18T23:44:49.196Z",
+  "decision_id": "D-01M7RGRXX9VRRDEXEK3R2Q6VWY",
+  "fingerprint": "sha256:16eed9e9e5b66ac5781f19252db53b6ead1c78c4e44c723c8fca5871c86e32ab",
+  "question": "Q-B23-b: fields sealed under an old memory key after rotation",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2026-12-18T23:44:48.553Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:49.196Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). One previous name keeps old data readable with no bulk rewrite (cost); full re-sealing stays the after-launch job of section 8.3."
+  }
+}

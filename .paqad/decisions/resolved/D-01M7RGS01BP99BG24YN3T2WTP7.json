@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGS01BP99BG24YN3T2WTP7",
+  "category": "spec.change",
+  "title": "Q-B10-a: what counts as a live conversation a mode would break",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "A public (streamed) step or a run with a caller waiting; an explicit callback or batch on a public step is refused at build; with a caller waiting the runtime runs live and records why",
+      "one_line_preview": "A public (streamed) step or a run with a caller waiting; an explicit callback or batch on a public step is refused at build; with a caller waiting the runtime runs live and records why",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Fail the step at run time",
+      "one_line_preview": "Fail the step at run time",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:50.731Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 150,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Refusing at build gives the developer a sentence with the fix; falling back to live with a recorded reason when a caller waits never fails a working run (usefulness).",
+  "resolved_at": "2026-11-18T23:44:51.374Z",
+  "decision_id": "D-01M7RGS01BP99BG24YN3T2WTP7",
+  "fingerprint": "sha256:82b1ee37c47172ad876d3ede11019711aed1899b8baa66c74b668ae45b0efa88",
+  "question": "Q-B10-a: what counts as a live conversation a mode would break",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2026-12-18T23:44:50.731Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:51.374Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Refusing at build gives the developer a sentence with the fix; falling back to live with a recorded reason when a caller waits never fails a working run (usefulness)."
+  }
+}

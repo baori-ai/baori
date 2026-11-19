@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGXZMFANPEQQ48VFGAPNWJ",
+  "category": "spec.change",
+  "title": "A secret that cannot be read after the guard has started",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9). Raised by the High Table.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Keep the last value read for one more cache period (5 minutes), log every failed read, then refuse new work that needs that secret",
+      "one_line_preview": "Keep the last value read for one more cache period (5 minutes), log every failed read, then refuse new work that needs that secret",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Keep the last value forever with an alert",
+      "one_line_preview": "Keep the last value forever with an alert",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:47:34.159Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 157,
+    "none_reason": "New question; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Rides out a short outage of the secret source without running on a stale or revoked secret for long (usefulness, security).",
+  "resolved_at": "2026-11-18T23:47:34.858Z",
+  "decision_id": "D-01M7RGXZMFANPEQQ48VFGAPNWJ",
+  "fingerprint": "sha256:98aee7aecd55fd1888378db84efdbb0ce3557fb5eaa333dbdb286a73a150178b",
+  "question": "A secret that cannot be read after the guard has started",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2026-12-18T23:47:34.159Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:47:34.858Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Rides out a short outage of the secret source without running on a stale or revoked secret for long (usefulness, security)."
+  }
+}
