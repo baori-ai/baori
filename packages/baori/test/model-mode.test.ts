@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { compile, kindOf, refuses } from './__fixtures__/compile.js'
 
-const modes = 'flows/modes.ts'
+const modes = 'flows/modes/modes.ts'
 
 void test('AC-50: a callback mode on a public step stops the build with a sentence naming the fix', async () => {
   const sentence = await refuses(compile(modes, 'OpenCallback'), 'model-mode-breaks-live')
