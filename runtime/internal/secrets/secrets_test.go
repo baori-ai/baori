@@ -202,24 +202,46 @@ func TestAC47EveryReadAndEveryChangeIsAuditedByNameAndTimeWithNoValue(t *testing
 
 func TestAC35AThingBuiltFromASecretIsBuiltAgainOnlyOnceItsValueChanged(t *testing.T) {
 	value, builds := planted, 0
-	rebuilt, err := secrets.NewRebuilt(func() string { return value }, func(key string) (string, error) {
+	rebuilt, err := secrets.NewRebuilt(func() (string, error) { return value, nil }, func(key string) (string, error) {
 		builds++
 		if key == "broken" {
 			return "", errors.New("refused")
 		}
 		return "client of " + key, nil
 	})
-	if err != nil || rebuilt.Current() != "client of "+planted || builds != 1 {
+	if got, _ := rebuilt.Current(); err != nil || got != "client of "+planted || builds != 1 {
 		t.Fatalf("the first build gave %v after %d builds", err, builds)
 	}
 	value = rotated
-	if got := rebuilt.Current(); got != "client of "+rotated || builds != 2 {
+	if got, _ := rebuilt.Current(); got != "client of "+rotated || builds != 2 {
 		t.Errorf("after a rotation it gave %q after %d builds", got, builds)
 	}
 	for _, kept := range []string{"", "broken"} {
 		value = kept
-		if got := rebuilt.Current(); got != "client of "+rotated {
+		if got, _ := rebuilt.Current(); got != "client of "+rotated {
 			t.Errorf("a secret of %q gave %q", kept, got)
 		}
+	}
+}
+
+// AC-35: a model key whose source is removed keeps its client for one more cache period, then refuses new calls.
+func TestAC35AThingBuiltFromASecretWhoseSourceIsRemovedIsRefusedAfterOneMoreCachePeriod(t *testing.T) {
+	now := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
+	values := map[string]string{"OPENAI_API_KEY": planted}
+	reader := secrets.New(func() time.Time { return now }, slog.New(slog.DiscardHandler),
+		secrets.Env(func(name string) string { return values[name] }))
+	rebuilt, err := secrets.NewRebuilt(func() (string, error) { return reader.Get("OPENAI_API_KEY") },
+		func(key string) (string, error) { return "client of " + key, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	delete(values, "OPENAI_API_KEY")
+	now = now.Add(secrets.Cache + time.Second)
+	if got, err := rebuilt.Current(); err != nil || got != "client of "+planted {
+		t.Errorf("within the extra cache period it gave %q %v, want the client kept", got, err)
+	}
+	now = now.Add(secrets.Cache)
+	if got, err := rebuilt.Current(); !errors.Is(err, secrets.ErrGone) || got != "" {
+		t.Errorf("after the extra cache period it gave %q %v, want refused as gone", got, err)
 	}
 }
