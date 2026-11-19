@@ -55,3 +55,11 @@ void test(
     `${loop}TestAC32SlowItemsWriteACheckpointAfterSixtySecondsBeforeFiveHundred`,
   ),
 )
+void test(
+  'AC-33 AC-3: a crash mid-batch in a loop creates no outside record twice (acceptance 6)',
+  goProof(
+    'cmd/guard/TestAC33AC4ACrashMidBatchInALoopOnTheEmbeddedFileCreatesNoOutsideRecordTwice',
+    `${engine}TestAC33AC3ACrashMidBatchInALoopCreatesNoOutsideRecordTwice`,
+    `${loop}TestAC3AnActionIDIsTheSameForTheSameRunLoopItemAndStep`,
+  ),
+)

@@ -75,14 +75,14 @@ func (w *longWorker) add(ctx context.Context, req workerwire.ExecuteRequest) (wo
 
 // dyingGuard serves the project, starts the long run and kills the guard at the stop item: the store is closed under
 // the run before the worker answers, so nothing after the last checkpoint is kept.
-func dyingGuard(t *testing.T, g *wakeGuard, w *longWorker) string {
+func dyingGuard(t *testing.T, g *wakeGuard, agent string, reached, hold chan struct{}) string {
 	t.Helper()
 	s := g.serving()
 	opened, e, api, err := start(context.Background(), &s)
 	if err != nil {
 		t.Fatalf("start: %v", err)
 	}
-	answer := apiPost(api.Handler(), "/api/runs", `{"agent":"`+longAgent+`"}`)
+	answer := apiPost(api.Handler(), "/api/runs", `{"agent":"`+agent+`"}`)
 	var run struct {
 		RunID string `json:"runId"`
 	}
@@ -90,12 +90,12 @@ func dyingGuard(t *testing.T, g *wakeGuard, w *longWorker) string {
 		t.Fatalf("starting the long run gave %d %s", answer.Code, answer.Body.String())
 	}
 	select {
-	case <-w.reached:
+	case <-reached:
 	case <-time.After(30 * time.Second):
 		t.Fatal("the long run never reached the stop item")
 	}
 	_ = opened.Close()
-	close(w.hold)
+	close(hold)
 	e.Close()
 	return run.RunID
 }
@@ -106,21 +106,29 @@ func TestAC4AC1ATwoDayLoopOnTheEmbeddedFileContinuesFromItsLastCheckpointAfterTh
 	worker := httptest.NewServer(w.stub().Handler())
 	t.Cleanup(worker.Close)
 	g.options.worker = worker.URL
-	runID := dyingGuard(t, g, w)
+	runID := dyingGuard(t, g, longAgent, w.reached, w.hold)
 	g.clock.Set(slotAt(9).Add(48 * time.Hour))
+	again := restartedGuard(t, g)
+	ranOnceBeforeTheCheckpoint(t, w)
+	continuedToTheEnd(t, again, runID)
+}
+
+// restartedGuard starts the guard again on the same store, as a fresh process does, and waits for the runs it
+// resumed.
+func restartedGuard(t *testing.T, g *wakeGuard) kept {
+	t.Helper()
 	s := g.serving()
 	again, e, api, err := start(context.Background(), &s)
 	if err != nil {
 		t.Fatalf("restart: %v", err)
 	}
-	defer func() { _ = again.Close() }()
+	t.Cleanup(func() { _ = again.Close() })
 	defer e.Close()
 	if err := startSlowTools(s, e, api); err != nil {
 		t.Fatal(err)
 	}
 	e.Wait()
-	ranOnceBeforeTheCheckpoint(t, w)
-	continuedToTheEnd(t, again, runID)
+	return again
 }
 
 func ranOnceBeforeTheCheckpoint(t *testing.T, w *longWorker) {

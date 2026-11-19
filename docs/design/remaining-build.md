@@ -242,7 +242,7 @@ A1 is Baori's; A2 is run by Egret with Baori. Both are short, timeboxed experime
 
 - **Decision:** every outside action inside a loop carries an **action id** of run, loop and item key, and goes through the guard's exactly-once rules (the existing T02 rule).
 - **Why:** after a crash up to a minute of items runs again. Reading twice is harmless; writing twice is not.
-- **Today:** not built. It needs loops, and the engine does not run `each` until B13; it was left out of change 01M7RG64VDNWGRMTKTKCM7GST9 for that reason.
+- **Today:** built on 19 November 2026 (change 01M7SDBKYCKCMDCRE2N459BAF0): a write inside a loop takes its operation id from a digest of the run and its step path, which holds the loop path, the item key and the inner step path, so an item that runs again after a crash meets its own operation. A done one gives the answer it kept and sends nothing; one sent with no answer goes through the unknown-write rules, a same-id retry where the tool declares one, else a person. The answer is kept on the operation and erased with the run's content. Acceptance test 6 passes on the embedded file as `TestAC33AC4ACrashMidBatchInALoopOnTheEmbeddedFileCreatesNoOutsideRecordTwice`, and the kept answer is case 44 of the store suite, which every backend, Postgres included, passes.
 
 ### B7. Pause, stop and emergency stop (Ruled 14:42)
 
