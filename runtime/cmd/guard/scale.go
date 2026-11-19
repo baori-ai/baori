@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
@@ -21,6 +22,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 )
 
@@ -64,6 +66,10 @@ type scaleLife struct {
 	events  []store.Event
 	answers []ticketAnswer
 	took    time.Duration
+	// killed says the guard was killed mid-batch: a loop had kept a checkpoint with items still to go.
+	killed bool
+	// sentBefore is how many outside actions the run had sent when the guard was killed.
+	sentBefore int
 }
 
 // ticketAnswer is one early answer the scale mode gave a slow step's ticket, and whether the engine applied it.
@@ -72,8 +78,9 @@ type ticketAnswer struct {
 	applied bool
 }
 
-// runScale is guard scale: it runs one agent on its fakes in order, shuffled in lanes, and killed at its first
-// checkpoint, and prints the report as JSON. A failed check is in the report, not an error.
+// runScale is guard scale: it runs one agent on its fakes in order, shuffled in lanes, and killed mid-batch at its
+// first checkpoint with items still to go, and prints the report as JSON. A failed check is in the report, not an
+// error.
 func runScale(ctx context.Context, args []string, out io.Writer, logger *slog.Logger) error {
 	options, err := parseCommand(scaleCommandName, args)
 	if err != nil {
@@ -162,7 +169,7 @@ func (r scaler) report(ctx context.Context) scaleReport {
 		shuffled, err = r.once(ctx, slice.LanesShuffled, storeMemory)
 	}
 	if err == nil {
-		restarted, err = r.killedAtCheckpoint(ctx)
+		restarted, err = r.killedMidBatch(ctx)
 	}
 	if err != nil {
 		report.Checks = []scaleCheck{{Acceptance: "4", Status: scaleFail, Reason: err.Error()}}
@@ -228,11 +235,15 @@ func (r scaler) once(ctx context.Context, lanes, storeFile string) (scaleLife, e
 	return life, err
 }
 
-// killedAtCheckpoint runs the agent shuffled on an embedded store, kills the guard at the first loop checkpoint, as
-// a process that dies mid-batch, and starts it again on the same store, its clock past the dead process's lease.
-func (r scaler) killedAtCheckpoint(ctx context.Context) (scaleLife, error) {
+// killedMidBatch runs the agent shuffled on an embedded store and kills the guard as a process that dies mid-batch:
+// right after a loop kept its first checkpoint with items still to go, holding the loop there. It then starts the
+// guard again on the same store, its clock past the dead process's lease. A run that ends before any loop keeps such
+// a checkpoint is never killed, and its life says so.
+func (r scaler) killedMidBatch(ctx context.Context) (scaleLife, error) {
 	file := filepath.Join(r.work, "scale.db")
+	hold := &midLoopHold{reached: make(chan struct{}), release: make(chan struct{})}
 	s := r.serving(slice.LanesShuffled, file, nil)
+	s.checkpointed = hold.wrap
 	opened, e, err := r.started(ctx, &s)
 	if err != nil {
 		return scaleLife{}, err
@@ -243,8 +254,10 @@ func (r scaler) killedAtCheckpoint(ctx context.Context) (scaleLife, error) {
 		e.Close()
 		return scaleLife{}, fmt.Errorf("starting %s: %w", r.plan.Agent, err)
 	}
-	waitForCheckpoint(ctx, opened, runID)
+	killed := hold.wait(ctx, opened, runID)
+	sent := sentActions(opened, runID)
 	_ = opened.Close()
+	close(hold.release)
 	e.Close()
 	again := r.serving(slice.LanesShuffled, file, later{by: 2 * runlock.Term})
 	reopened, e2, err := r.started(ctx, &again)
@@ -254,7 +267,9 @@ func (r scaler) killedAtCheckpoint(ctx context.Context) (scaleLife, error) {
 	defer func() { _ = reopened.Close() }()
 	defer e2.Close()
 	e2.Wait()
-	return lifeOf(reopened, runID, r.plan)
+	life, err := lifeOf(reopened, runID, r.plan)
+	life.killed, life.sentBefore = killed, sent
+	return life, err
 }
 
 // serving is the guard of one scale run: the project's flags, the lanes, the store and the clock given.
@@ -294,20 +309,67 @@ func (later) Sleep(ctx context.Context, d time.Duration) error {
 	return scheduler.SystemClock{}.Sleep(ctx, d)
 }
 
-// waitForCheckpoint waits until the run wrote its first loop checkpoint, or ended without one.
-func waitForCheckpoint(ctx context.Context, s store.Store, runID string) {
+// midLoopHold holds the first loop that keeps a checkpoint with items still to go, once the checkpoint is kept, until
+// the scale mode has killed the guard, so the kill falls mid-batch and never after the loop ended.
+type midLoopHold struct {
+	checkpoints.Book
+	once    sync.Once
+	reached chan struct{}
+	release chan struct{}
+}
+
+func (h *midLoopHold) wrap(book checkpoints.Book) checkpoints.Book {
+	h.Book = book
+	return h
+}
+
+// Save keeps the checkpoint, then holds the loop at the first one with items still to go until the guard is killed.
+func (h *midLoopHold) Save(ctx context.Context, cp checkpoints.Checkpoint, items []checkpoints.Item) error {
+	err := h.Book.Save(ctx, cp, items)
+	if err != nil || cp.Status != checkpoints.Running {
+		return err
+	}
+	first := false
+	h.once.Do(func() {
+		first = true
+		close(h.reached)
+	})
+	if first {
+		<-h.release
+	}
+	return nil
+}
+
+// wait waits until a loop is held mid-batch, and says so, or until the run stopped running without one.
+func (h *midLoopHold) wait(ctx context.Context, s store.Store, runID string) bool {
 	for ctx.Err() == nil {
-		stream, _ := s.Events(runID, 0)
-		for _, event := range stream {
-			if event.Name == events.NameLoopCheckpoint {
-				return
-			}
+		select {
+		case <-h.reached:
+			return true
+		case <-time.After(5 * time.Millisecond):
 		}
 		if run, _, err := s.LoadRun(runID); err == nil && run.Status != store.RunRunning {
-			return
+			break
 		}
-		time.Sleep(5 * time.Millisecond)
 	}
+	select {
+	case <-h.reached:
+		return true
+	default:
+		return false
+	}
+}
+
+// sentActions counts the outside actions a run has sent so far.
+func sentActions(s store.Store, runID string) int {
+	stream, _ := s.Events(runID, 0)
+	n := 0
+	for _, event := range stream {
+		if event.Name == events.NameWriteSent {
+			n++
+		}
+	}
+	return n
 }
 
 // lifeOf reads a run's end back: its record, each loop's output as JSON, and its events.
@@ -334,8 +396,7 @@ func judge(loops []scaleLoop, ordered, shuffled, restarted scaleLife) []scaleChe
 	return []scaleCheck{
 		lanesCheck(differ, ordered, shuffled),
 		reduceCheck(loops, differ),
-		failedIf("6", repeated, "a crash mid-batch sent no outside action twice",
-			"repeated action after the forced restart at "),
+		actionsCheck(repeated, restarted),
 		restartCheck(loops, ordered, restarted),
 		{Acceptance: "8", Status: scaleSkipped, Reason: "INDEX.md against the run database is proved by " +
 			"test/run-folder-acceptance.test.ts; the scale mode does not read run folders"},
@@ -369,13 +430,42 @@ func reduceCheck(loops []scaleLoop, differ []string) scaleCheck {
 	return scaleCheck{Acceptance: "5", Status: scaleSkipped, Reason: "the agent has no reduce loop"}
 }
 
+// notKilled is why acceptance 6 and 7 are skipped when the run ended before the guard could be killed mid-batch.
+func notKilled() string {
+	return fmt.Sprintf("the run ended before any loop kept a checkpoint with items still to go, so the guard "+
+		"was never killed mid-batch; a loop checkpoints every %d items or %s under test-fast, so give it more items",
+		loop.BatchCap, testFastEvery())
+}
+
+func testFastEvery() time.Duration {
+	fast, _ := slice.ProfileNamed(slice.ProfileTestFast)
+	return fast.CheckpointEvery
+}
+
+// actionsCheck is acceptance 6: after a kill mid-batch that came after an outside action was sent, no action is sent
+// twice. Without such a kill nothing was tested, so it is skipped saying why.
+func actionsCheck(repeated []string, restarted scaleLife) scaleCheck {
+	switch {
+	case !restarted.killed:
+		return scaleCheck{Acceptance: "6", Status: scaleSkipped, Reason: notKilled()}
+	case restarted.sentBefore == 0:
+		return scaleCheck{Acceptance: "6", Status: scaleSkipped, Reason: "the run had sent no outside action " +
+			"when the guard was killed mid-batch, so none could be sent twice"}
+	}
+	return failedIf("6", repeated, fmt.Sprintf("killed mid-batch after %d outside actions, the run sent none twice",
+		restarted.sentBefore), "repeated action after the forced restart at ")
+}
+
 func restartCheck(loops []scaleLoop, ordered, restarted scaleLife) scaleCheck {
+	if !restarted.killed {
+		return scaleCheck{Acceptance: "7", Status: scaleSkipped, Reason: notKilled()}
+	}
 	if restarted.run.Status != store.RunCompleted {
 		return scaleCheck{Acceptance: "7", Status: scaleFail, Reason: "after the forced restart the run ended " +
 			restarted.run.Status}
 	}
-	return failedIf("7", differing(loops, ordered, restarted), "the run continued from its last checkpoint "+
-		"to the in-order result", "after the forced restart a different result in loop ")
+	return failedIf("7", differing(loops, ordered, restarted), "killed mid-batch, the run continued from its "+
+		"last checkpoint to the in-order result", "after the forced restart a different result in loop ")
 }
 
 func hiddenCheck(differ, repeated, lost []string, ordered scaleLife) scaleCheck {
