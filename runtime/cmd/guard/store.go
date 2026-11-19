@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/cmd/guard/scale"
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -255,7 +256,7 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 	if s.logger == nil {
 		s.logger = slog.New(slog.DiscardHandler)
 	}
-	table := loadConnections(*s)
+	table := compiled.Connections(s.options.connections, s.options.mode == engine.ModeLive, s.logger)
 	opened, err := openStore(ctx, *s, table)
 	if err != nil {
 		return kept{}, err
