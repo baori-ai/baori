@@ -1040,7 +1040,8 @@
         },
         "start": {
           "type": ["object", "array", "string", "number", "boolean", "null"],
-          "description": "The carried value before the first item."
+          "description": "The carried value before the first item.",
+          "additionalProperties": true
         },
         "steps": {
           "$ref": "#/$defs/steps"
