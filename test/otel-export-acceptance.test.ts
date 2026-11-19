@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { goProof } from './go-proofs/runner.js'
 
 const telemetry = (name: string): string => `internal/telemetry/${name}`
-const guard = (name: string): string => `cmd/guard/${name}`
+const storewire = (name: string): string => `cmd/guard/storewire/${name}`
 
 void test(
   'AC-10: a finished run reaches the collector fixture as one trace in the GenAI conventions',
@@ -33,7 +33,7 @@ void test(
 
 void test(
   'AC-14: with no OpenTelemetry connection nothing is sent and no socket is opened',
-  goProof(guard('TestAC14WithNoOTLPConnectionTheStoreIsNotWrappedAndNothingIsSent')),
+  goProof(storewire('TestAC14WithNoOTLPConnectionTheStoreIsNotWrappedAndNothingIsSent')),
 )
 
 void test(
@@ -49,7 +49,7 @@ void test(
 void test(
   'AC-17: the collector auth header reaches only the declared collector and no span or log',
   goProof(
-    guard('TestAC17TheCollectorHeaderReachesOnlyTheDeclaredCollector'),
+    storewire('TestAC17TheCollectorHeaderReachesOnlyTheDeclaredCollector'),
     telemetry('TestAC17TheCollectorHeaderIsSentAndAppearsInNoSpanOrLog'),
   ),
 )
@@ -65,7 +65,7 @@ void test(
 void test(
   'AC-21: a same-machine collector is reached at its exact host and port, another port refused',
   goProof(
-    guard('TestAC21ACollectorOnThisMachineIsReachedAtItsExactHostAndPort'),
+    storewire('TestAC21ACollectorOnThisMachineIsReachedAtItsExactHostAndPort'),
     'internal/connections/TestAC21ASameMachineServerIsReachedOnlyWhenItsConnectionAllowsIt',
   ),
 )

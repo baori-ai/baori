@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { goProof } from './go-proofs/runner.js'
 
 const guard = 'cmd/guard/'
+const scale = 'cmd/guard/scale/'
 const loop = 'internal/engine/loop/'
 const slice = 'internal/engine/slice/'
 
@@ -13,7 +14,7 @@ void test(
   'AC-17: acceptance 4 through guard scale, tiny pages and shuffled lanes match the in-order run within 300 seconds (200 items in CI, BAORI_SCALE_ITEMS=10000 for the full run)',
   goProof(
     `${guard}TestAC17Acceptance4AnEachWithTinyPagesInShuffledLanesMatchesTheInOrderRunWithinTheTimeLimit`,
-    `${guard}TestAC17TheScaleChecksFailARunThatDidNotEndOrTookTooLong`,
+    `${scale}TestAC17TheScaleChecksFailARunThatDidNotEndOrTookTooLong`,
     'internal/engine/loop/paged/TestAC17AGuardPageSizeIsSentOnlyToAToolThatDeclaresAPageSizeField',
   ),
 )
@@ -23,7 +24,7 @@ void test(
     honestAgent,
     `${guard}TestAC18AnAgentWithNoLoopIsSkippedWithItsReasonAndBadInputsAreRefused`,
     `${guard}TestAC18AGuardThatCannotStartFailsAcceptance4WithItsSentence`,
-    `${guard}TestAC17AcceptanceSixAndSevenAreSkippedWithoutAKillMidBatchOrAnOutsideActionBeforeIt`,
+    `${scale}TestAC17AcceptanceSixAndSevenAreSkippedWithoutAKillMidBatchOrAnOutsideActionBeforeIt`,
   ),
 )
 void test(
@@ -37,17 +38,17 @@ void test(
 )
 void test(
   'AC-27: a ticket answer given early and twice is applied once, and a lost early answer fails (acceptance 16)',
-  goProof(`${guard}TestAC27ATicketAnswerGivenEarlyAndTwiceIsAppliedOnceAndALostOneFails`),
+  goProof(`${scale}TestAC27ATicketAnswerGivenEarlyAndTwiceIsAppliedOnceAndALostOneFails`),
 )
 void test(
   'AC-28: a loop whose items do not come from a connector read tool warns naming it and what it reads, and still passes',
   goProof(
-    `${guard}TestAC28ALoopWhoseItemsDoNotComeFromAConnectorReadToolWarnsNamingItAndWhatItReads`,
-    `${guard}TestAC28AStepNearItsCeilingWarnsNamingItWithoutClaimingARead`,
+    `${scale}TestAC28ALoopWhoseItemsDoNotComeFromAConnectorReadToolWarnsNamingItAndWhatItReads`,
+    `${scale}TestAC28AStepNearItsCeilingWarnsNamingItWithoutClaimingARead`,
     honestAgent,
   ),
 )
 void test(
   'AC-29: a loop that sends an outside action twice after a forced restart fails naming the action (acceptance 16)',
-  goProof(`${guard}TestAC29ALoopThatSendsAnOutsideActionTwiceAfterARestartFailsNamingTheAction`),
+  goProof(`${scale}TestAC29ALoopThatSendsAnOutsideActionTwiceAfterARestartFailsNamingTheAction`),
 )
