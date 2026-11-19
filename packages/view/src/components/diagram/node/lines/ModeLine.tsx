@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 
-import { modeWords } from '../../../state/model-mode.js'
-import type { StepState } from '../../../state/run-state.js'
+import { modeWords } from '../../../../state/stream/model-mode.js'
+import type { StepState } from '../../../../state/run-state.js'
 
 export interface ModeLineProps {
   readonly state?: StepState | undefined

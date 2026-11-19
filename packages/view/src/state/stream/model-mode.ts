@@ -1,4 +1,4 @@
-import type { StepState } from './run-state.js'
+import type { StepState } from '../run-state.js'
 
 /** What a waiting AI step waits for, in plain words, by the mode the guard picked for it. */
 const WAITING: Readonly<Record<string, string>> = {
