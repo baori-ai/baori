@@ -133,10 +133,7 @@ func openWith(
 		return nil, fmt.Errorf("%w: %s did not answer or refused to sign in; check that the server is up and the url "+
 			"in the environment is right", ErrUnreachable, connection)
 	}
-	opened, err := sqlstore.New(ctx, db, connection, sqlstore.Dialect{
-		Steps: steps(), Numbered: true, HexScopes: true, AddsColumnIfMissing: true,
-		ForUpdate: " FOR UPDATE", LockWait: `SET LOCAL lock_timeout = '5s'`, Words: words(), Meaning: meaning(),
-	})
+	opened, err := sqlstore.New(ctx, db, connection, Dialect())
 	if err != nil {
 		_ = db.Close()
 		return nil, err
@@ -147,6 +144,17 @@ func openWith(
 // Connection is the connection name the store was opened under.
 func (s *Store) Connection() string {
 	return s.connection
+}
+
+// Dialect is the shared Postgres dialect the SQL store runs on: the schema steps, numbered placeholders, hex scopes,
+// the add-column clause, the row lock and its wait, and search by words and by meaning. Any transport over Aurora
+// Postgres, such as the Data API store, reuses it unchanged, since the engine is the same and only the transport
+// differs.
+func Dialect() sqlstore.Dialect {
+	return sqlstore.Dialect{
+		Steps: steps(), Numbered: true, HexScopes: true, AddsColumnIfMissing: true,
+		ForUpdate: " FOR UPDATE", LockWait: `SET LOCAL lock_timeout = '5s'`, Words: words(), Meaning: meaning(),
+	}
 }
 
 // verified asks for a verified certificate when the url names no TLS mode, so the password is only sent to the server

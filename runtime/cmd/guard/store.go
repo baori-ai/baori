@@ -29,6 +29,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
+	"github.com/baori-ai/baori/runtime/internal/store/dataapi"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
@@ -91,6 +92,9 @@ func openStore(ctx context.Context, s serving, table *connections.Table) (kept, 
 		return kept{}, err
 	}
 	if found {
+		if connection, known := connectionOf(table, config.Connection); known && connection.Driver == dataapi.Name {
+			return openDataAPI(ctx, s, table, config.Connection)
+		}
 		return openPostgres(ctx, s, table, config.Connection)
 	}
 	if err := storewire.CheckIgnored(s.options.store); err != nil {
