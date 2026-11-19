@@ -50,7 +50,8 @@ func TestAC36AFakesGuardPlaysATeamsPressThatVerifiesUnderItsOwnKey(t *testing.T)
 	press := channels.Press{Kind: channels.PressApprove, User: "0b1c2d3e", Approval: teamsApproval, Revision: 1}
 	header, body, played := desk.Fixture(driverTeams, press)
 	err := signing.Verify(signing.Request{
-		Scheme: signing.SchemeTeams, Secret: appID, Header: header, Body: body, Now: guardclock.Guard().Now(), Keys: signed.Keys,
+		Scheme: signing.SchemeTeams, Secret: appID, Header: header, Body: body, Now: guardclock.Guard().Now(),
+		Keys: signed.Keys,
 	})
 	if !played || err != nil {
 		t.Fatalf("got %v, want the played press verified", err)

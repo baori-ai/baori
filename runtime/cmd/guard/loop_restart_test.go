@@ -39,13 +39,14 @@ type longWorker struct {
 
 func (w *longWorker) stub() *workertest.Stub {
 	stub := workertest.New()
-	stub.On("gather", workertest.Script{Execute: func(context.Context, workerwire.ExecuteRequest) (workerwire.ExecuteResponse, error) {
+	gather := func(context.Context, workerwire.ExecuteRequest) (workerwire.ExecuteResponse, error) {
 		found := make([]any, longItems)
 		for i := range found {
 			found[i] = map[string]any{"sku": fmt.Sprintf("s%04d", i), "n": float64(i + 1)}
 		}
 		return workerwire.ExecuteResponse{Output: map[string]any{"lines": found}}, nil
-	}})
+	}
+	stub.On("gather", workertest.Script{Execute: gather})
 	stub.On("running.add", workertest.Script{Execute: w.add})
 	return stub
 }

@@ -47,6 +47,10 @@ type request = workerwire.ExecuteRequest
 
 // scaleWorker is the worker of the scale agent: items come from gather, each create answers the record it made, and
 // a hidden worker keeps a count across items, as code with a secret dependency between items does.
+
+// madeLoop is the path of the loop that makes each order in the scale plans.
+const madeLoop = "made"
+
 func scaleWorker(items int, hidden bool) *workertest.Stub {
 	var mu sync.Mutex
 	made := 0
@@ -137,7 +141,7 @@ func TestAC17AC18AnHonestAgentPassesEveryScaleCheckItCanRunOnOneServerAndSaysWhy
 }
 
 func TestAC17AcceptanceSixAndSevenAreSkippedWithoutAKillMidBatchOrAnOutsideActionBeforeIt(t *testing.T) {
-	loops := []scaleLoop{{path: "made"}}
+	loops := []scaleLoop{{path: madeLoop}}
 	done := scaleLife{run: store.Run{Status: store.RunCompleted}}
 	for _, c := range judge(loops, done, done, done) {
 		if (c.Acceptance == "6" || c.Acceptance == "7") &&
@@ -210,7 +214,7 @@ func TestAC29ALoopThatSendsAnOutsideActionTwiceAfterARestartFailsNamingTheAction
 	if got := repeatedActions(stream); len(got) != 1 || got[0] != "made/s1/create" {
 		t.Errorf("repeated actions %v, want made/s1/create only: a retry under the same operation is one action", got)
 	}
-	check := judge([]scaleLoop{{path: "made"}},
+	check := judge([]scaleLoop{{path: madeLoop}},
 		scaleLife{run: store.Run{Status: store.RunCompleted}}, scaleLife{run: store.Run{Status: store.RunCompleted}},
 		scaleLife{run: store.Run{Status: store.RunCompleted}, events: stream, killed: true, sentBefore: 1})
 	for _, c := range check {
@@ -296,7 +300,7 @@ func TestAC28ALoopWhoseItemsDoNotComeFromAConnectorReadToolWarnsNamingItAndWhatI
 }
 
 func TestAC17TheScaleChecksFailARunThatDidNotEndOrTookTooLong(t *testing.T) {
-	loops := []scaleLoop{{path: "made"}}
+	loops := []scaleLoop{{path: madeLoop}}
 	failed := scaleLife{run: store.Run{Status: store.RunFailed}}
 	done := scaleLife{run: store.Run{Status: store.RunCompleted}}
 	slow := scaleLife{run: store.Run{Status: store.RunCompleted}, took: scaleTimeLimit + 1}
