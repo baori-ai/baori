@@ -89,6 +89,8 @@ Version 10 adds two tables on the embedded file and on Postgres: `control_state`
 
 Version 11 adds the `front_desk` table on the embedded file and on Postgres, keyed by scope and key, with a value of at most 64 KiB, a counter and a `NOT NULL` expiry, and an index on the expiry; it also adds an index on `ticket_answers(received)`. The desk keeps short-lived items that must not wake the run database: run status cards, approval copies, ticket checks, webhook de-duplication, wake claims, rate limits and short answers for callers who wait. Any other kind is refused, so memory and knowledge are never kept there.
 
+- The desk interface is `Put`, `Get`, `Delete`, `Increment` and `Swap`. `Swap` is a compare-and-set: only while a live item under the key holds exactly the expected value and expiry does it replace that item, or delete it when the next item is nil, in one atomic step, and it says whether it changed anything.
+- A run status card is a replaceable copy. When a card write fails, the failure is logged, the old card is removed and the run goes on, so readers fall back to the run database.
 - Every item expires and a reader never sees an expired item; each write sweeps at most one batch of expired rows through the expiry index.
 - The desk is never the only copy for long: a card is copied from the run database and replaceable, and the run database wins on disagreement.
 - Every scope holds the tenant, so one tenant never reads or claims another's item.
