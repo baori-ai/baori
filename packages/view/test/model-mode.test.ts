@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { Event, Step } from '@baori/contract'
 
 import { StepFace } from '../src/components/diagram/node/StepFace.js'
-import { modeWords } from '../src/state/model-mode.js'
+import { modeWords } from '../src/state/stream/model-mode.js'
 import { reduceAll } from '../src/state/reduce-run.js'
 import { render } from './draw-support.js'
 import { custom, made, stepRef } from './events-support.js'
