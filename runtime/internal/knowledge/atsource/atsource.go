@@ -12,6 +12,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/rank"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
@@ -59,7 +60,7 @@ func (s Searcher) Search(ctx context.Context, set *plan.Step, question string) (
 			found = append(found, doc.Passages...)
 		}
 	}
-	passages := knowledge.Fill(knowledge.Rank(question, found), set.MaxKb)
+	passages := knowledge.Fill(rank.Rank(question, found), set.MaxKb)
 	for i := range passages {
 		passages[i].Untrusted = true
 	}

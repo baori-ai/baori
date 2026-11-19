@@ -1,4 +1,4 @@
-package knowledge
+package rank
 
 import (
 	"slices"
