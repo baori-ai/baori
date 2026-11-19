@@ -28,6 +28,7 @@ const (
 	resultsKey = "results"
 	nextKey    = "next_cursor"
 	helpSet    = "help"
+	helpDB     = "help-db"
 )
 
 // fake is a Notion block list: each block id's list as its pages of blocks, every call counted and each attempt
@@ -112,7 +113,7 @@ func ability() connections.Source {
 func read(t *testing.T, caller knowledge.SourceCaller, source connections.Source) (knowledge.Listing, []time.Duration) {
 	t.Helper()
 	set := &plan.Step{ID: helpSet, Kind: plan.KindKnowledge, Set: helpSet, Verb: plan.VerbSearch}
-	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: "help-db"}
+	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: helpDB}
 	set.Sources = []plan.KnowledgeSource{place}
 	reader := blocks.Wrap(knowledge.Connection{
 		Source: place, Ability: source, Caller: caller, Markers: &knowledge.HeldMarkers{},
@@ -197,7 +198,7 @@ func TestTD01M7ASCM0GAC49AFailedListCallFailsTheSourceAndOtherSourcesReadAsTheyA
 	refused := errors.New("connection notion: the far side answered 500")
 	page := &fake{fail: refused}
 	set := &plan.Step{ID: helpSet, Kind: plan.KindKnowledge, Set: helpSet, Verb: plan.VerbSearch}
-	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: "help-db"}
+	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: helpDB}
 	reader := blocks.Wrap(knowledge.Connection{
 		Source: place, Ability: ability(), Caller: page,
 		Markers: &knowledge.HeldMarkers{},
@@ -241,7 +242,7 @@ func (whole) Read(context.Context, *plan.Step) (knowledge.Listing, error) {
 
 func TestAC6AWrappedSourceIsReadPageByPageAndNamesWhatItsPagerCut(t *testing.T) {
 	set := &plan.Step{ID: helpSet, Kind: plan.KindKnowledge, Set: helpSet, Verb: plan.VerbSearch}
-	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: "help-db"}
+	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: helpDB}
 	reader := blocks.Wrap(knowledge.Connection{
 		Source: place, Ability: ability(), Caller: longPage(49), Markers: &knowledge.HeldMarkers{},
 		Now: func() time.Time { return time.Unix(0, 0) },

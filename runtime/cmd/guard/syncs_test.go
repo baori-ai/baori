@@ -64,8 +64,8 @@ func TestAC33AC45TheGuardEmbedsASyncsPassagesAndRefusesAVectorOfTheWrongSize(t *
 
 func TestFR9ALiveGuardReadsAConnectionSourceThroughItsPackageAndAFolderFromTheProject(t *testing.T) {
 	table := &connections.Table{Format: 1, Connections: map[string]connections.Connection{
-		"drive":  {Driver: "google-drive", Source: &connections.Source{Server: "https://files.example"}},
-		shopName: {Driver: engine.ModeFakes},
+		driveName: {Driver: "google-drive", Source: &connections.Source{Server: "https://files.example"}},
+		shopName:  {Driver: engine.ModeFakes},
 	}}
 	if sourcesOf(serving{options: serveOptions{mode: engine.ModeFakes}}, table, nil) != nil {
 		t.Fatal("a fakes guard reads no connection source live")
@@ -73,7 +73,7 @@ func TestFR9ALiveGuardReadsAConnectionSourceThroughItsPackageAndAFolderFromThePr
 	live := sourcesOf(serving{options: serveOptions{mode: engine.ModeLive}}, table, nil)
 	set := &plan.Step{Set: "policies", Sources: []plan.KnowledgeSource{
 		{Kind: plan.SourceFolder, Location: "knowledge/policies"},
-		{Kind: plan.SourceConnection, Connection: "drive", Location: "Policies"},
+		{Kind: plan.SourceConnection, Connection: driveName, Location: "Policies"},
 		{Kind: plan.SourceConnection, Connection: shopName, Location: "Notes"},
 	}}
 	readers := live.readers(set)
@@ -115,7 +115,7 @@ func TestAC33TheSyncServiceFindsALoadedSetAndPricesAndEmbedsOnlyItsPinnedModel(t
 
 func TestAC34ALiveGuardAsksASetAtItsSourcesThroughThePackages(t *testing.T) {
 	table := &connections.Table{Format: 1, Connections: map[string]connections.Connection{
-		"drive": {Driver: "google-drive", Source: &connections.Source{Server: "https://files.example"}},
+		driveName: {Driver: "google-drive", Source: &connections.Source{Server: "https://files.example"}},
 	}}
 	live := sourcesOf(serving{options: serveOptions{mode: engine.ModeLive}}, table, nil)
 	known := &knowledgestep.Store{Driver: knowledgefake.New()}

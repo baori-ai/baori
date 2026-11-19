@@ -106,7 +106,7 @@ func TestAC6Version11StepsDownFreelyAndVersion10DataSurvives(t *testing.T) {
 	ctx := context.Background()
 	s := open(t, pathIn(t))
 	defer func() { _ = s.Close() }()
-	if err := s.CreateRun(store.Run{ID: "run_kept", Agent: "refund", Status: store.RunWaiting}); err != nil {
+	if err := s.CreateRun(store.Run{ID: "run_kept", Agent: refundAgent, Status: store.RunWaiting}); err != nil {
 		t.Fatal(err)
 	}
 	now := func() time.Time { return time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC) }
@@ -148,7 +148,7 @@ func TestAC1Version12StepsDownOnlyWhenNoRunningRunHoldsACheckpoint(t *testing.T)
 	s := open(t, pathIn(t))
 	defer func() { _ = s.Close() }()
 	const longRun = "run_long"
-	if err := s.CreateRun(store.Run{ID: longRun, Agent: "refund", Status: store.RunRunning}); err != nil {
+	if err := s.CreateRun(store.Run{ID: longRun, Agent: refundAgent, Status: store.RunRunning}); err != nil {
 		t.Fatal(err)
 	}
 	cp := checkpoints.Checkpoint{Run: longRun, Loop: "orders", Count: 500, Status: checkpoints.Running}
@@ -158,7 +158,7 @@ func TestAC1Version12StepsDownOnlyWhenNoRunningRunHoldsACheckpoint(t *testing.T)
 	if err := s.StepDown(ctx); !errors.Is(err, looptable.ErrHoldsProgress) {
 		t.Fatalf("the step down over a running run's checkpoint gave %v", err)
 	}
-	if err := s.UpdateRun(store.Run{ID: longRun, Agent: "refund", Status: store.RunCompleted}); err != nil {
+	if err := s.UpdateRun(store.Run{ID: longRun, Agent: refundAgent, Status: store.RunCompleted}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.StepDown(ctx); err != nil {
