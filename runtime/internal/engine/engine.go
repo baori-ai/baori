@@ -21,6 +21,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/modelmode"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 
@@ -110,6 +111,11 @@ type Options struct {
 	// InvocationEnd is when the invocation this engine runs in ends, as guard wake is told; zero on a server, where a
 	// run never splits for time.
 	InvocationEnd time.Time
+	// Slices is the slice policy: when a run hands over to the next invocation, how often a loop writes its
+	// checkpoint and how many items of a loop run at once. Nil takes the plan's time profile, or the default of one
+	// process run to the end. A cloud package (Egret's serverless package is one, and is not part of Baori) plugs in
+	// here. An in-order loop gets one lane whatever the policy says.
+	Slices slice.Policy
 	// Controls is Pause, Stop and Emergency stop, read at every choke point. Nil runs as with no control.
 	Controls seams.Controls
 }
@@ -159,6 +165,8 @@ type Engine struct {
 	control   control.Gate
 	// callers holds the runs a caller waits for in their first drive, which run AI steps live (modelmode.ReasonCaller).
 	callers modelmode.Callers
+	// started is when this engine, and so this invocation, started.
+	started time.Time
 }
 
 // New returns an engine with the narrower default for every option left empty.
@@ -168,6 +176,7 @@ func New(options Options) *Engine {
 		options: withDefaults(options), cancel: cancel, owner: drivers.New(),
 		listeners: map[*listener]struct{}{}, kinds: withHandOver(kindTable()), control: control.New(options.Controls),
 	}
+	e.started = e.options.Clock.Now()
 	e.spawn = func(work func(context.Context)) {
 		e.owner.Go(func() { work(ctx) })
 	}

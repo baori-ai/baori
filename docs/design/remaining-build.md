@@ -370,6 +370,7 @@ interface SlicePolicy {
 ```
 
 - Baori's default: one process, run to the end. Egret's serverless package is separate and **not part of Baori** (Egret E21).
+- **Today:** built on 19 November 2026 (change 01M7SDBKYCKCMDCRE2N459BAF0): the interface in `runtime/internal/engine/slice` with the default policy, one process run to the end, which hands over only when an invocation with an end runs low, sets a checkpoint every 60 seconds and gives a for each loop 4 lanes, never more than the items left. An in-order loop gets one lane whatever a policy says. `baori.config.ts` takes `profile: 'test-fast'` (ceiling 60 s, slices 45 s, checkpoint every 5 s, park threshold 2 s), compiled into `plan.json`. Another policy plugs in through `engine.Options.Slices`; the guard sets none.
 
 ### B16. Research is rounds of fan-out and join (Ruled 12:36)
 
