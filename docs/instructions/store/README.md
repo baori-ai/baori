@@ -85,6 +85,18 @@ Version 10 adds two tables on the embedded file and on Postgres: `control_state`
 - A lease of the scope `queue` lets one guard at a time start the runs queued for later. The one second sweep and every guard start take it and start the queued runs once no Pause is in force, so a queued run starts even when the guard that queued it has stopped.
 - Version 10 steps down only while no control is in force and no run is held or queued: `StepDown` refuses with a sentence otherwise, and with none it drops only the two control tables.
 
+## Front desk (version 11)
+
+Version 11 adds the `front_desk` table on the embedded file and on Postgres, keyed by scope and key, with a value of at most 64 KiB, a counter and a `NOT NULL` expiry, and an index on the expiry; it also adds an index on `ticket_answers(received)`. The desk keeps short-lived items that must not wake the run database: run status cards, approval copies, ticket checks, webhook de-duplication, wake claims, rate limits and short answers for callers who wait. Any other kind is refused, so memory and knowledge are never kept there.
+
+- Every item expires and a reader never sees an expired item; each write sweeps at most one batch of expired rows through the expiry index.
+- The desk is never the only copy for long: a card is copied from the run database and replaceable, and the run database wins on disagreement.
+- Every scope holds the tenant, so one tenant never reads or claims another's item.
+- Wake claims, idempotency repeats and webhook de-duplication live on the desk. Rate limits are fixed-window counters: each window lets the route's allowance through, and a caller may pass up to twice the allowance across a window edge.
+- A desk that cannot be reached refuses: the sender gets a retry-later answer, and nothing is let through.
+- `--store memory` keeps a desk in the process, at most 100,000 items, which refuses a new key when full.
+- Version 11 steps down freely: nothing on the desk is the only copy, so `StepDown` drops the table and the index with no refusal.
+
 ## Memory
 
 In fakes mode, `baori dev` keeps remembered customers for the session only, so it forgets them on restart. In live mode with `BAORI_MEMORY_KEY` set, memory records live in the store and survive a restart. Personal fields are sealed before the store sees them, and the memory key is never written under `storage/`. Losing the memory key makes the stored personal fields unreadable.
