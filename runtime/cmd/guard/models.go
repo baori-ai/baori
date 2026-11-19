@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"slices"
@@ -15,6 +16,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/models/compatible"
 	"github.com/baori-ai/baori/runtime/internal/models/local"
 	"github.com/baori-ai/baori/runtime/internal/models/openai"
+	"github.com/baori-ai/baori/runtime/internal/secrets"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/spend"
 )
@@ -71,8 +73,8 @@ func needsOf(driver string) string {
 	}[driver]
 }
 
-// liveModels reads the models file and each model connection's key from the guard's own environment, once, at start.
-// The key is held in the adapter's memory only. With no --models-live it gives nothing, and every AI step is answered
+// liveModels reads the models file and each model connection's key through the secrets reader, on each call. The
+// key is held in the adapter's memory only. With no --models-live it gives nothing, and every AI step is answered
 // by its fake.
 func liveModels(s serving, table *connections.Table) (*engine.Models, error) {
 	if !s.options.modelsLive {
@@ -141,11 +143,50 @@ func fencedCallerOf(s serving, table *connections.Table, name string, fence conn
 	if err != nil {
 		return nil, err
 	}
-	caller, err := build(settings, &http.Client{Transport: transport})
+	return rekeyedOf(s, keyOf(table.Connections[name], keySetting), settings, func(keyed map[string]string) (
+		models.Caller, error,
+	) {
+		return build(keyed, &http.Client{Transport: transport})
+	}, name)
+}
+
+// rekeyedOf builds a model connection whose key is read through the secrets reader on each call.
+func rekeyedOf(s serving, key string, settings map[string]string,
+	build func(map[string]string) (models.Caller, error), name string,
+) (models.Caller, error) {
+	rebuilt, err := secrets.NewRebuilt(func() string { return s.env(key) }, func(value string) (models.Caller, error) {
+		keyed := maps.Clone(settings)
+		if key != "" {
+			keyed[keySetting] = value
+		}
+		return build(keyed)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: the model connection %s: %w, so fix its url in .env", name, err)
 	}
-	return caller, nil
+	if _, embeds := rebuilt.Current().(models.Embedder); embeds {
+		return rekeyedEmbedding{rekeyed{rebuilt}}, nil
+	}
+	return rekeyed{rebuilt}, nil
+}
+
+// rekeyed is a model connection whose key is read through the secrets reader on each call, so a rotated key is used
+// within the cache time with no restart; its client is built again only once the key changed.
+type rekeyed struct {
+	held *secrets.Rebuilt[models.Caller]
+}
+
+func (r rekeyed) Call(ctx context.Context, req models.Request) models.Answer {
+	return r.held.Current().Call(ctx, req)
+}
+
+// rekeyedEmbedding is a rekeyed connection that also embeds texts.
+type rekeyedEmbedding struct {
+	rekeyed
+}
+
+func (r rekeyedEmbedding) Embed(ctx context.Context, req models.EmbedRequest) models.Embedded {
+	return r.held.Current().(models.Embedder).Embed(ctx, req)
 }
 
 func keyOf(connection connections.Connection, setting string) string {

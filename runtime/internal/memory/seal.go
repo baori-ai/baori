@@ -1,6 +1,7 @@
 package memory
 
 import (
+	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
 	"encoding/base64"
@@ -12,12 +13,17 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 )
 
 // KeyEnv is the variable that holds the memory key in live mode: 32 bytes as 64 hex digits or as base64.
 const KeyEnv = "BAORI_MEMORY_KEY"
+
+// PreviousKeyEnv holds the memory key before a rotation, so what was sealed under it still opens. Nothing is sealed
+// under it.
+const PreviousKeyEnv = "BAORI_MEMORY_KEY_PREVIOUS"
 
 const keySize = 32
 
@@ -34,31 +40,95 @@ func SessionKey(random io.Reader) ([]byte, error) {
 	return key, nil
 }
 
-// LiveKey reads the memory key of live mode from the environment through the seam it is given.
-func LiveKey(getenv func(string) string) ([]byte, error) {
-	text := strings.TrimSpace(getenv(KeyEnv))
+// LiveKey reads the memory key of live mode by name through the secrets reader it is given.
+func LiveKey(secret func(string) string) ([]byte, error) {
+	text := strings.TrimSpace(secret(KeyEnv))
 	if text == "" {
 		return nil, fmt.Errorf("%w is not set: set %s to 32 random bytes as 64 hex digits, since the guard seals "+
 			"personal fields with it", ErrKey, KeyEnv)
 	}
+	return keyIn(text, KeyEnv)
+}
+
+// PreviousKey reads the memory key before a rotation through the secrets reader, nil when none is set.
+func PreviousKey(secret func(string) string) ([]byte, error) {
+	text := strings.TrimSpace(secret(PreviousKeyEnv))
+	if text == "" {
+		return nil, nil
+	}
+	return keyIn(text, PreviousKeyEnv)
+}
+
+func keyIn(text, name string) ([]byte, error) {
 	if key, err := hex.DecodeString(text); err == nil && len(key) == keySize {
 		return key, nil
 	}
 	if key, err := base64.StdEncoding.DecodeString(text); err == nil && len(key) == keySize {
 		return key, nil
 	}
-	return nil, fmt.Errorf("%w in %s is not 32 bytes as 64 hex digits or as base64", ErrKey, KeyEnv)
+	return nil, fmt.Errorf("%w in %s is not 32 bytes as 64 hex digits or as base64", ErrKey, name)
 }
 
 // Sealer seals the personal fields of a record before a driver sees them and opens them after (ruling C). Each sealed
 // value is bound to the tenant, the memory, the subject digest and the field name, so it cannot be moved to another.
+//
+// A rotating sealer reads its keys on each use: it seals under the current key and opens under the current key, then
+// the previous one, rebuilding a cipher only when its key changed.
 type Sealer struct {
-	aead   cipher.AEAD
 	random io.Reader
+	keys   Rotation
+	mu     sync.Mutex
+	held   [2]keyed
+}
+
+// Rotation gives the current key and the previous one, nil when there is none.
+type Rotation func() (current, previous []byte, err error)
+
+type keyed struct {
+	key  []byte
+	aead cipher.AEAD
 }
 
 // NewSealer makes a sealer with a 32 byte key and the source of each nonce.
 func NewSealer(key []byte, random io.Reader) (*Sealer, error) {
+	return NewRotating(func() ([]byte, []byte, error) { return key, nil, nil }, random)
+}
+
+// NewRotating makes a sealer that reads its keys on each use, and checks them once now.
+func NewRotating(keys Rotation, random io.Reader) (*Sealer, error) {
+	s := &Sealer{random: random, keys: keys}
+	if _, err := s.ciphers(); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+// ciphers gives the cipher of the current key, then of the previous one when there is one.
+func (s *Sealer) ciphers() ([]cipher.AEAD, error) {
+	current, previous, err := s.keys()
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	found := []cipher.AEAD{}
+	for at, key := range [][]byte{current, previous} {
+		if key == nil && at > 0 {
+			continue
+		}
+		if !bytes.Equal(s.held[at].key, key) || s.held[at].aead == nil {
+			aead, err := aeadOf(key)
+			if err != nil {
+				return nil, err
+			}
+			s.held[at] = keyed{key: bytes.Clone(key), aead: aead}
+		}
+		found = append(found, s.held[at].aead)
+	}
+	return found, nil
+}
+
+func aeadOf(key []byte) (cipher.AEAD, error) {
 	block, err := aes.NewCipher(key)
 	if err == nil && len(key) != keySize {
 		err = errors.New("it is not 32 bytes")
@@ -70,7 +140,7 @@ func NewSealer(key []byte, random io.Reader) (*Sealer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w cannot be used: %w", ErrKey, err)
 	}
-	return &Sealer{aead: aead, random: random}, nil
+	return aead, nil
 }
 
 // Seal replaces each personal field of a body with its sealed text and names those fields on the envelope.
@@ -123,26 +193,35 @@ func (s *Sealer) SealValue(value any, context []byte) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	nonce := make([]byte, s.aead.NonceSize())
+	aeads, err := s.ciphers()
+	if err != nil {
+		return "", err
+	}
+	nonce := make([]byte, aeads[0].NonceSize())
 	if _, err := io.ReadFull(s.random, nonce); err != nil {
 		return "", err
 	}
-	return base64.StdEncoding.EncodeToString(s.aead.Seal(nonce, nonce, plain, context)), nil
+	return base64.StdEncoding.EncodeToString(aeads[0].Seal(nonce, nonce, plain, context)), nil
 }
 
-// OpenValue gives back a value SealValue sealed under the same context.
+// OpenValue gives back a value SealValue sealed under the same context, under the current key or the previous one.
 func (s *Sealer) OpenValue(text string, context []byte) (any, error) {
-	data, err := base64.StdEncoding.DecodeString(text)
-	if err != nil || len(data) < s.aead.NonceSize() {
-		return nil, errors.New("not sealed text")
-	}
-	plain, err := s.aead.Open(nil, data[:s.aead.NonceSize()], data[s.aead.NonceSize():], context)
+	aeads, err := s.ciphers()
 	if err != nil {
 		return nil, err
 	}
-	var opened any
-	err = json.Unmarshal(plain, &opened)
-	return opened, err
+	data, err := base64.StdEncoding.DecodeString(text)
+	if err != nil || len(data) < aeads[0].NonceSize() {
+		return nil, errors.New("not sealed text")
+	}
+	for _, aead := range aeads {
+		plain, err := aead.Open(nil, data[:aead.NonceSize()], data[aead.NonceSize():], context)
+		if err == nil {
+			var opened any
+			return opened, json.Unmarshal(plain, &opened)
+		}
+	}
+	return nil, fmt.Errorf("%w opens it under neither the current nor the previous key", ErrKey)
 }
 
 func bound(key wire.Key, name string) []byte {

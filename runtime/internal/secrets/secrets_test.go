@@ -199,3 +199,27 @@ func TestAC47EveryReadAndEveryChangeIsAuditedByNameAndTimeWithNoValue(t *testing
 		t.Errorf("a value reached the audit: %s", audit)
 	}
 }
+
+func TestAC35AThingBuiltFromASecretIsBuiltAgainOnlyOnceItsValueChanged(t *testing.T) {
+	value, builds := planted, 0
+	rebuilt, err := secrets.NewRebuilt(func() string { return value }, func(key string) (string, error) {
+		builds++
+		if key == "broken" {
+			return "", errors.New("refused")
+		}
+		return "client of " + key, nil
+	})
+	if err != nil || rebuilt.Current() != "client of "+planted || builds != 1 {
+		t.Fatalf("the first build gave %v after %d builds", err, builds)
+	}
+	value = rotated
+	if got := rebuilt.Current(); got != "client of "+rotated || builds != 2 {
+		t.Errorf("after a rotation it gave %q after %d builds", got, builds)
+	}
+	for _, kept := range []string{"", "broken"} {
+		value = kept
+		if got := rebuilt.Current(); got != "client of "+rotated {
+			t.Errorf("a secret of %q gave %q", kept, got)
+		}
+	}
+}

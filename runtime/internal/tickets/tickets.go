@@ -68,6 +68,17 @@ func Open(key []byte, token string, now time.Time) (Ref, error) {
 	return ref, nil
 }
 
+// OpenUnder opens a token under the first of the keys that signed it: the current ticket key, then the one before a
+// memory key rotation, so a ticket issued before the rotation still verifies after it.
+func OpenUnder(keys [][]byte, token string, now time.Time) (Ref, error) {
+	for _, key := range keys {
+		if ref, err := Open(key, token, now); !errors.Is(err, ErrUnknown) {
+			return ref, err
+		}
+	}
+	return Ref{}, ErrUnknown
+}
+
 func sign(key []byte, body string) []byte {
 	mac := hmac.New(sha256.New, key)
 	mac.Write([]byte(body))
