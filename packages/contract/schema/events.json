@@ -440,7 +440,8 @@
             "eval.scored",
             "control.applied",
             "model.mode",
-            "loop.checkpoint"
+            "loop.checkpoint",
+            "work.near_ceiling"
           ]
         },
         "value": {
@@ -769,6 +770,22 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/loopCheckpoint"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "work.near_ceiling"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/workNearCeiling"
               }
             }
           }
@@ -1603,6 +1620,25 @@
         "cost": {
           "$ref": "#/$defs/cost",
           "description": "What the embeddings of this sync cost, metered once."
+        }
+      }
+    },
+    "workNearCeiling": {
+      "type": "object",
+      "description": "A step still running near the ceiling of its invocation or its time profile, once per attempt: the step, its attempt and the milliseconds left before the ceiling. It never fails the run.",
+      "required": ["step", "attempt", "timeLeftMs"],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "timeLeftMs": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

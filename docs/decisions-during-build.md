@@ -2068,3 +2068,12 @@ Status: accepted. Ruled under the owner's standing instruction: the recommended 
 - **A write sent with no answer.** Found unresolved before the item records itself again, it is unknown: a same-id retry within the tool's declared retention, else the run parks for a person, as any unknown write does.
 - **Postgres.** Acceptance test 6 runs at the guard on the embedded file; on Postgres the same path is held by store suite case 44, run against a Postgres server in CI.
 - **Edits to earlier suites (logged under NFR-8).** `runtime/internal/store/sqlstore/erase_faults_test.go` gains the `operations` table in its erase schema, as an erase now reads it, and a case for an operation it cannot read. No earlier title is changed.
+
+## 2026-11-19: Heavy work outside the connectors (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B18-a, when (D-01M7SKDHJCATMVG6WSY6XCFKN4).** At 80 percent of the window elapsed. The window runs from the invocation's start to its end when `guard wake --time-left` gives one, or from the stretch's start to the profile's ceiling (60 seconds under `test-fast`), whichever ends first. A server with no profile has no ceiling and never emits the event.
+- **What is watched.** Every attempt of a step that is not a connector call: code steps, the work Baori cannot slice. The watch ends with the attempt, so an attempt emits at most one `work.near_ceiling`.
+- **The event.** `work.near_ceiling` (contract schema `workNearCeiling`: step, attempt, `timeLeftMs`). It adds no build check and never fails a run.
+- **Edits to earlier suites (logged under NFR-8).** `packages/contract/test/check.test.ts` counts 37 custom event names; `packages/contract/examples/coverage/events.jsonl` gains one `work.near_ceiling` line; `packages/view/src/state/custom-events.ts` shows it as is. No earlier title is changed.

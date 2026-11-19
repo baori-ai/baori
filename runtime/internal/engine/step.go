@@ -9,6 +9,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -358,4 +359,35 @@ func (e *Engine) UseSlowTools(mint slowtool.Minter, leases *runlock.Leases) {
 	e.options.Tickets = mint
 	e.runs.Leased(leases)
 	e.options.Store = e.runs.Guard(e.options.Store)
+}
+
+// watchCeiling emits work.near_ceiling once when a step's attempt is still running 80 percent of the way to the ceiling
+// of its invocation or its time profile (B18), with the time left; it never fails the run, and a server with no
+// profile has no ceiling. The function it gives ends the watch when the attempt ends.
+func (r *runner) watchCeiling(a at, attempt int) func() {
+	stretch := r.stretch
+	if stretch.IsZero() {
+		stretch = r.e.options.Clock.Now()
+	}
+	w, ok := slice.CeilingOf(r.e.started, r.e.options.InvocationEnd, stretch, r.top.Profile)
+	if !ok {
+		return func() {}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		clock := r.e.options.Clock
+		if clock.Sleep(ctx, w.Near().Sub(clock.Now())) != nil {
+			return
+		}
+		left := max(0, w.Until.Sub(clock.Now()))
+		r.custom(a, events.NameWorkNearCeiling, map[string]any{
+			keyStep: ref(a), keyAttempt: attempt, "timeLeftMs": left.Milliseconds(),
+		})
+	}()
+	return func() {
+		cancel()
+		<-done
+	}
 }

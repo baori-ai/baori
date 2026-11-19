@@ -140,10 +140,11 @@ func (r *runner) callConnector(ctx context.Context, a at) (wire.ExecuteResponse,
 // execute runs the body of a step, and leaves the event of a connector tool that answered or that was tried and
 // gave no usable answer. A call the guard refused before anything left has its event already.
 func (r *runner) execute(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
-	answer, err := r.sendOut(ctx, a, t)
 	if !grant.IsConnector(a.step) {
-		return answer, err
+		defer r.watchCeiling(a, t.attempt)()
+		return r.sendOut(ctx, a, t)
 	}
+	answer, err := r.sendOut(ctx, a, t)
 	var stated *guardStated
 	switch {
 	case err == nil:

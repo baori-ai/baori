@@ -385,6 +385,7 @@ interface SlicePolicy {
 ### B18. Heavy work outside the connectors
 
 - Cannot be sliced, still runs within the ceiling, emits a clear event near the ceiling. **Never a build failure.**
+- **Today:** built on 19 November 2026 (change 01M7SDBKYCKCMDCRE2N459BAF0): a code step still running 80 percent of the way to its ceiling, the earlier of the invocation's end (`guard wake --time-left`) and the time profile's ceiling after the stretch began, emits the custom event `work.near_ceiling` once per attempt, naming the step, the attempt and the milliseconds left. It never fails the run or a build, and a server with no profile has no ceiling, so it never emits it.
 
 ### B20. The run folder and its index (Ruled 14:45)
 
