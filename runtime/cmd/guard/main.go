@@ -66,7 +66,7 @@ func run(args []string) error {
 	case "mcp":
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
-		return runMCP(ctx, args[1:], mcpStreams{in: os.Stdin, out: os.Stdout, log: os.Stderr, env: osEnv})
+		return runMCP(ctx, args[1:], mcpStreams{in: os.Stdin, out: os.Stdout, log: os.Stderr, env: secretsEnv()})
 	default:
 		return fmt.Errorf("baori guard %s: %q is not a command, "+
 			"use `guard serve`, `guard wake`, `guard store`, `guard tools`, `guard webhooks`, `guard mcp`, `guard controls` "+

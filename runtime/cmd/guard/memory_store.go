@@ -1,13 +1,16 @@
 package main
 
 import (
+	"cmp"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/controls"
@@ -20,6 +23,7 @@ import (
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
 	modelcalls "github.com/baori-ai/baori/runtime/internal/models"
+	"github.com/baori-ai/baori/runtime/internal/secrets"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
@@ -101,11 +105,11 @@ func memoryOf(s serving) (*memorystep.Store, error) {
 		if s.env(memoryrules.KeyEnv) == "" {
 			return store, nil
 		}
-		root, err := memoryrules.LiveKey(s.env)
+		root, err := memoryKeyOf(s)
 		if err != nil {
 			return nil, fmt.Errorf("guard serve: %w", err)
 		}
-		return sealedUnder(store, root)
+		return rotatingUnder(s, store, root)
 	}
 	root, err := memoryrules.SessionKey(rand.Reader)
 	if err != nil {
@@ -133,6 +137,92 @@ func sealedUnder(store *memorystep.Store, root []byte) (*memorystep.Store, error
 	return store, nil
 }
 
+// rotatingUnder gives a live store its keys: personal fields sealed under the current memory key read through the
+// secrets reader on each use, and opened under it or BAORI_MEMORY_KEY_PREVIOUS; subjects digested under the key read
+// at start, so a rotation does not lose the records of a subject until the guard restarts under the new key.
+func rotatingUnder(s serving, store *memorystep.Store, root []byte) (*memorystep.Store, error) {
+	sealer, err := memoryrules.NewRotating(liveRotation(s, func(k memoryrules.Keys) []byte { return k.Seal }),
+		rand.Reader)
+	if err != nil {
+		return nil, fmt.Errorf("guard serve: %w", err)
+	}
+	store.Key, store.Sealer = memoryrules.Derive(root).Digest, sealer
+	return store, nil
+}
+
+// memoryKeyOf reads the memory key through the secrets reader, its error naming where the reader looked.
+func memoryKeyOf(s serving) ([]byte, error) {
+	if s.secrets == nil {
+		return memoryrules.LiveKey(s.env)
+	}
+	if _, err := s.secrets.Get(memoryrules.KeyEnv); err != nil {
+		return nil, fmt.Errorf("%w: %w", memoryrules.ErrKey, err)
+	}
+	return memoryrules.LiveKey(s.secrets.Env)
+}
+
+// liveRotation reads the memory key and the previous one through the secrets reader on each use, and gives the key
+// one label derives from each.
+func liveRotation(s serving, label func(memoryrules.Keys) []byte) memoryrules.Rotation {
+	return func() ([]byte, []byte, error) {
+		root, err := memoryKeyOf(s)
+		if err != nil {
+			return nil, nil, err
+		}
+		previous, err := memoryrules.PreviousKey(s.env)
+		if err != nil || previous == nil {
+			return label(memoryrules.Derive(root)), nil, err
+		}
+		return label(memoryrules.Derive(root)), label(memoryrules.Derive(previous)), nil
+	}
+}
+
+// inputRotation is the rotation of a key derived from the run input root: the memory key live, or the key file.
+func inputRotation(s serving, label func(memoryrules.Keys) []byte) (memoryrules.Rotation, error) {
+	if liveKeyed(s) {
+		return liveRotation(s, label), nil
+	}
+	root, err := inputRoot(s)
+	if err != nil {
+		return nil, err
+	}
+	return func() ([]byte, []byte, error) { return label(memoryrules.Derive(root)), nil, nil }, nil
+}
+
+// withSecrets puts the secrets reader in front of the guard's environment, once: the --secrets folder, or the one
+// BAORI_SECRETS_DIR names, before the environment, each value cached for 5 minutes on the guard's clock.
+func withSecrets(s *serving) {
+	if s.secrets != nil {
+		return
+	}
+	environment := s.env
+	if environment == nil {
+		environment = osEnv
+	}
+	sources := []secrets.Source{}
+	if dir := cmp.Or(s.options.secrets, environment(secrets.DirEnv)); dir != "" {
+		sources = append(sources, secrets.Dir(dir))
+	}
+	now := time.Now
+	if s.clock != nil {
+		now = s.clock.Now
+	}
+	audit := s.logger
+	if audit == nil {
+		audit = slog.New(slog.DiscardHandler)
+	}
+	s.secrets = secrets.New(now, audit, append(sources, secrets.Env(environment))...)
+	s.env = s.secrets.Env
+}
+
+// secretsEnv reads secrets for a command that serves nothing, as guard mcp: BAORI_SECRETS_DIR first, then the
+// environment.
+func secretsEnv() func(string) string {
+	s := serving{}
+	withSecrets(&s)
+	return s.env
+}
+
 // subjectsOf is the show and erase service over every place this guard keeps a subject.
 func subjectsOf(s serving, runs store.Store, p engineParts) *subjects.Service {
 	service := &subjects.Service{Store: runs, Memory: p.memory, Knowledge: p.knowledge, Audit: s.logger}
@@ -155,11 +245,11 @@ type sealable interface {
 // when it is set in live mode and from the key file beside the store otherwise, so a restarted guard opens what it
 // sealed. Fakes mode never loads the key, as memory does not.
 func sealInputs(s serving, st sealable) error {
-	root, err := inputRoot(s)
+	rotation, err := inputRotation(s, func(k memoryrules.Keys) []byte { return k.Input })
 	if err != nil {
 		return fmt.Errorf("guard serve: %w", err)
 	}
-	sealer, err := memoryrules.NewSealer(memoryrules.Derive(root).Input, rand.Reader)
+	sealer, err := memoryrules.NewRotating(rotation, rand.Reader)
 	if err != nil {
 		return fmt.Errorf("guard serve: %w", err)
 	}
@@ -169,7 +259,7 @@ func sealInputs(s serving, st sealable) error {
 
 func inputRoot(s serving) ([]byte, error) {
 	if liveKeyed(s) {
-		return memoryrules.LiveKey(s.env)
+		return memoryKeyOf(s)
 	}
 	return fileKey(filepath.Join(filepath.Dir(filepath.Clean(s.options.store)), inputKeyFile))
 }

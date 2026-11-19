@@ -60,13 +60,18 @@ const (
 
 // Handler takes POST /tickets/<token>. It logs the run, step, attempt and outcome of each answer, never the token.
 func Handler(host Host, key []byte, now func() time.Time, logger *slog.Logger) http.Handler {
+	return HandlerUnder(host, func() [][]byte { return [][]byte{key} }, now, logger)
+}
+
+// HandlerUnder is Handler over the ticket keys read on each answer, the current one first.
+func HandlerUnder(host Host, keys func() [][]byte, now func() time.Time, logger *slog.Logger) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token := strings.TrimPrefix(r.URL.Path, Path)
 		if r.Method != http.MethodPost || token == "" || strings.Contains(token, "/") {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		ref, err := Open(key, token, now())
+		ref, err := OpenUnder(keys(), token, now())
 		if errors.Is(err, ErrExpired) {
 			record(logger, ref, OutcomeExpired)
 			reply(w, http.StatusGone, map[string]any{keyError: ErrExpired.Error()})
