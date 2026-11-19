@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"sync"
 	"testing"
 	"time"
@@ -21,10 +22,15 @@ const scaleLanes = 200
 // cleanly when the Postgres server url is not set, so the default go test stays hermetic.
 func TestAC4TwoHundredParallelSlicesWriteCheckpointsWithNoErrors(t *testing.T) {
 	address := conformance.PostgresURL(t)
-	store, err := postgres.Open(context.Background(), "scale-db", address, postgres.DefaultPool())
+	pool, err := postgres.PoolFrom(os.Getenv)
+	if err != nil {
+		t.Fatalf("reading the pool settings: %v", err)
+	}
+	store, err := postgres.Open(context.Background(), "scale-db", address, pool)
 	if err != nil {
 		t.Fatalf("opening the store: %v", err)
 	}
+	t.Logf("200 lanes against a pool of %d max open connections", pool.MaxOpenConns)
 	defer func() { _ = store.Close() }()
 	book := store.Checkpoints()
 	prefix := fmt.Sprintf("scale-%d-", time.Now().UnixNano())
