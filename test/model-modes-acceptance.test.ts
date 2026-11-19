@@ -24,6 +24,47 @@ void test(
     `${mode}TestAC53TheSwitchPicksLiveForAStreamedStepAndCallbackForAQuietStepOnABackgroundDriver`,
   ),
 )
+const callback = 'internal/engine/callback/'
+
+void test(
+  'AC-54: a callback step parks, resumes in a fresh guard with its cost settled, and a lost webhook fails or retries it',
+  goProof(
+    `${callback}TestAC59AC54ACallbackStepParksWithItsResponseIDAndResumesInAFreshGuardWithItsCostSettled`,
+    `${callback}TestAC54ALostWebhookFailsOrRetriesTheStepOnceDeadlinesModelCallbackPassed`,
+  ),
+)
+void test(
+  'AC-55: a webhook and a check-back of the same response resume the step once',
+  goProof(`${callback}TestAC55AWebhookAndACheckBackOfTheSameResponseResumeTheStepOnce`),
+)
+void test(
+  'AC-56: a check-back fetches the response by its id and resumes or fails the step',
+  goProof(`${callback}TestAC56ACheckBackFetchesTheResponseByItsIDAndResumesOrFailsTheStep`),
+)
+void test(
+  'AC-57: an unsigned or wrongly signed callback is refused and reads no run',
+  goProof(
+    `${callback}TestAC57AnUnsignedOrWronglySignedCallbackIsRefusedAndTheRunDatabaseIsNotRead`,
+    'cmd/guard/TestAC57TheGuardsModelWebhookRefusesAnUnsignedDeliveryAndOneWithNoSecret',
+    'internal/server/TestAC57AModelWebhookReachesItsHandlerWithNoKeyByItsConnection',
+  ),
+)
+void test(
+  'AC-58: a replayed, forged or expired delivery neither resumes nor changes the run',
+  goProof(`${callback}TestAC58AReplayedForgedOrExpiredDeliveryNeitherResumesNorChangesTheRun`),
+)
+void test(
+  'AC-59: the response id is on the parked step in the run database after a restart',
+  goProof(
+    `${callback}TestAC59AC54ACallbackStepParksWithItsResponseIDAndResumesInAFreshGuardWithItsCostSettled`,
+  ),
+)
+void test(
+  'AC-60: Stop drops the reminder and the held answer, refuses a later one and cancels the response',
+  goProof(
+    `${callback}TestAC60StopDropsTheReminderAndTheHeldAnswerRefusesALaterOneAndCancelsTheResponse`,
+  ),
+)
 void test(
   'AC-61: no model API host is named outside its driver folder',
   goProof(`${drivers}TestAC61NoModelAPIHostIsNamedOutsideItsDriverFolder`),
