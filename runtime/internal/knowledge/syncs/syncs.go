@@ -43,9 +43,12 @@ type Service struct {
 	Now func() time.Time
 	// Leases makes a scheduled sync hold its set's store lease too. Nil keeps the lock in this process.
 	Leases *Leases
+	// Runs records each sync as a run of agent knowledge:<set>. Nil records none.
+	Runs store.Store
 
 	mu      sync.Mutex
 	running map[string]bool
+	runIDs  map[string]string
 	planned map[string]held
 }
 
@@ -65,6 +68,8 @@ type Planned struct {
 
 // Applied is an apply's answer: the report it applied, what it did, and whether a re-read switched the set.
 type Applied struct {
+	// Run is the id of the run the sync was recorded as, empty when the guard keeps no run store.
+	Run      string            `json:"run,omitempty"`
 	Report   knowledge.Report  `json:"report"`
 	Applied  knowledge.Applied `json:"applied"`
 	Switched bool              `json:"switched,omitempty"`
@@ -120,6 +125,10 @@ func (s *Service) Apply(ctx context.Context, name, token string, goAhead bool) (
 		return Applied{}, err
 	}
 	defer s.unlock(name)
+	run, err := s.begin(name, "operator")
+	if err != nil {
+		return Applied{}, err
+	}
 	var embed knowledge.Embedder
 	if goAhead && s.Embed != nil {
 		embed = s.Embed(set)
@@ -134,7 +143,8 @@ func (s *Service) Apply(ctx context.Context, name, token string, goAhead bool) (
 		event["reReadTo"], event["switched"] = found.reRead.To, switched
 	}
 	s.audit(ctx, event)
-	return Applied{Report: found.planned.Report, Applied: applied, Switched: switched}, err
+	s.end(run, applied, err)
+	return Applied{Run: run.ID, Report: found.planned.Report, Applied: applied, Switched: switched}, err
 }
 
 // Skipped records a sync that did not start because another sync of the set runs.
@@ -150,7 +160,7 @@ func (s *Service) lock(name string) (*plan.Step, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.running[name] {
-		return nil, fmt.Errorf("%w: %s", knowledge.ErrSyncing, name)
+		return nil, fmt.Errorf("%w: %s", knowledge.ErrSyncing, s.runningSentence(name))
 	}
 	if s.running == nil {
 		s.running = map[string]bool{}

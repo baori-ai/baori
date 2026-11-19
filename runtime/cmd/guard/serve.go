@@ -205,7 +205,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 		Answers:   cards.Desk(e, people), WaitCap: s.options.waitCap, Subjects: subjectsOf(s, memoryStore, p, folders),
 		SignIns: signInRoutes(s, table), Controls: p.controls, Notes: folders,
-		Syncs: syncsOf(s, plans, p, sourcesOf(s, table, tools)), Reach: reachOf(s, table, tools),
+		Syncs: withRuns(syncsOf(s, plans, p, sourcesOf(s, table, tools)), memoryStore), Reach: reachOf(s, table, tools),
 	})
 	watchRoutes(s, routes)
 	return e, api, nil
