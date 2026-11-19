@@ -22,8 +22,6 @@ closed_reason: null
 
 ## What
 
-## What
-
 NFR-4 asks acceptance 4 (a for each with tiny pages in shuffled lanes matching the in-order run) to finish within 300 seconds at 10,000 items on one server. Measured on 19 November 2026 on the development Mac, run alone with `BAORI_SCALE_ITEMS=10000`: it did not finish. The process was killed by the system after 2,927 seconds. Smaller runs show the time grows with the square of the items: 500 items take 4.0 seconds and 1,000 items take 13.1 seconds for the three runs of the scale mode.
 
 ## Why
