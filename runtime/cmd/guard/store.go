@@ -283,6 +283,9 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 	fillRuns(ctx, s.logger, opened.Store)
 	opened.desk = deskOf(*s, opened.Store)
 	opened.loops = loopsOf(opened.Store)
+	if s.checkpointed != nil {
+		opened.loops = s.checkpointed(opened.loops)
+	}
 	opened.Store = exporting(*s, table, opened.Store, connections.Fence{})
 	opened.cards = &frontdesk.Cards{Desk: opened.desk, Now: nowOf(*s), Logger: s.logger}
 	s.kept = &opened

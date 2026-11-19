@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
@@ -109,11 +110,14 @@ func statusOf(report scaleReport, acceptance string) scaleCheck {
 }
 
 func TestAC17AC18AnHonestAgentPassesEveryScaleCheckItCanRunOnOneServerAndSaysWhyTheRestAreSkipped(t *testing.T) {
-	report := scaleOf(t, scalePlanText, scaleAgent, scaleWorker(520, false), `{"input":{}}`)
+	report := scaleOf(t, scalePlanText, scaleAgent, scaleWorker(loop.BatchCap+20, false), `{"input":{}}`)
 	for _, n := range []string{"4", "5", "6", "7", "16"} {
 		if check := statusOf(report, n); check.Status != scalePass {
 			t.Errorf("acceptance %s: %+v", n, check)
 		}
+	}
+	if check := statusOf(report, "6"); !strings.Contains(check.Reason, "killed mid-batch after") {
+		t.Errorf("acceptance 6 did not kill the guard mid-batch after an outside action: %+v", check)
 	}
 	for _, n := range []string{"8", "20"} {
 		if check := statusOf(report, n); check.Status != scaleSkipped || check.Reason == "" {
@@ -122,6 +126,25 @@ func TestAC17AC18AnHonestAgentPassesEveryScaleCheckItCanRunOnOneServerAndSaysWhy
 	}
 	if len(report.Warnings) != 0 {
 		t.Errorf("warnings %v", report.Warnings)
+	}
+}
+
+func TestAC17AcceptanceSixAndSevenAreSkippedWithoutAKillMidBatchOrAnOutsideActionBeforeIt(t *testing.T) {
+	loops := []scaleLoop{{path: "made"}}
+	done := scaleLife{run: store.Run{Status: store.RunCompleted}}
+	for _, c := range judge(loops, done, done, done) {
+		if (c.Acceptance == "6" || c.Acceptance == "7") &&
+			(c.Status != scaleSkipped || !strings.Contains(c.Reason, "never killed mid-batch")) {
+			t.Errorf("acceptance %s with no kill mid-batch: %+v", c.Acceptance, c)
+		}
+	}
+	quiet := done
+	quiet.killed = true
+	if c := actionsCheck(nil, quiet); c.Status != scaleSkipped || !strings.Contains(c.Reason, "no outside action") {
+		t.Errorf("acceptance 6 with no outside action before the kill: %+v", c)
+	}
+	if c := restartCheck(loops, done, quiet); c.Status != scalePass || !strings.Contains(c.Reason, "killed mid-batch") {
+		t.Errorf("acceptance 7 after a kill mid-batch: %+v", c)
 	}
 }
 
@@ -182,7 +205,7 @@ func TestAC29ALoopThatSendsAnOutsideActionTwiceAfterARestartFailsNamingTheAction
 	}
 	check := judge([]scaleLoop{{path: "made"}},
 		scaleLife{run: store.Run{Status: store.RunCompleted}}, scaleLife{run: store.Run{Status: store.RunCompleted}},
-		scaleLife{run: store.Run{Status: store.RunCompleted}, events: stream})
+		scaleLife{run: store.Run{Status: store.RunCompleted}, events: stream, killed: true, sentBefore: 1})
 	for _, c := range check {
 		if (c.Acceptance == "6" || c.Acceptance == "16") &&
 			(c.Status != scaleFail || !strings.Contains(c.Reason, "repeated action")) {
@@ -247,7 +270,9 @@ func TestAC17TheScaleChecksFailARunThatDidNotEndOrTookTooLong(t *testing.T) {
 	if c := lanesCheck(nil, done, slow); c.Status != scaleFail || !strings.Contains(c.Reason, "more than") {
 		t.Errorf("a slow run: %+v", c)
 	}
-	if c := restartCheck(loops, done, failed); c.Status != scaleFail {
+	killedThenFailed := failed
+	killedThenFailed.killed = true
+	if c := restartCheck(loops, done, killedThenFailed); c.Status != scaleFail {
 		t.Errorf("a run that failed after the restart: %+v", c)
 	}
 	if c := reduceCheck(loops, nil); c.Status != scaleSkipped {
@@ -290,6 +315,15 @@ func TestAC17Acceptance4AnEachWithTinyPagesInShuffledLanesMatchesTheInOrderRunWi
 	took := time.Since(began)
 	if check := statusOf(report, "4"); check.Status != scalePass {
 		t.Fatalf("acceptance 4 at %d items: %+v", n, check)
+	}
+	for _, a := range []string{"6", "7"} {
+		check := statusOf(report, a)
+		if n > loop.BatchCap && check.Status != scalePass {
+			t.Errorf("acceptance %s at %d items, past one checkpoint batch: %+v", a, n, check)
+		}
+		if n <= loop.BatchCap && (check.Status != scaleSkipped || !strings.Contains(check.Reason, "never killed")) {
+			t.Errorf("acceptance %s at %d items, within one checkpoint batch: %+v", a, n, check)
+		}
 	}
 	t.Logf("acceptance 4 at %d items: %s; the three runs of the scale mode took %s", n,
 		statusOf(report, "4").Reason, took.Round(time.Millisecond))

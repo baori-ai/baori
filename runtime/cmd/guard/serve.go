@@ -28,6 +28,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/secrets"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker"
@@ -196,6 +197,9 @@ type serving struct {
 	slices slice.Policy
 	// minted is told each slow tool ticket made, as guard scale answers it early. It may be nil.
 	minted func(tickets.Ref)
+	// checkpointed wraps the checkpoint book, as guard scale holds a loop at its first checkpoint mid-loop to kill it
+	// there. It may be nil.
+	checkpointed func(checkpoints.Book) checkpoints.Book
 	// rearm tells serve's arming goroutine that the routes were reloaded, under --wakes eventbridge.
 	rearm chan struct{}
 }

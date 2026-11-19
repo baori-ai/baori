@@ -20,6 +20,7 @@ void test(
     `${guard}TestAC17AC18AnHonestAgentPassesEveryScaleCheckItCanRunOnOneServerAndSaysWhyTheRestAreSkipped`,
     `${guard}TestAC18AnAgentWithNoLoopIsSkippedWithItsReasonAndBadInputsAreRefused`,
     `${guard}TestAC18AGuardThatCannotStartFailsAcceptance4WithItsSentence`,
+    `${guard}TestAC17AcceptanceSixAndSevenAreSkippedWithoutAKillMidBatchOrAnOutsideActionBeforeIt`,
   ),
 )
 void test(
