@@ -11,10 +11,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
-	"github.com/baori-ai/baori/runtime/internal/schema"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
@@ -236,52 +236,12 @@ func (r *runner) runAI(ctx context.Context, a at) store.StepResult {
 
 // checkAgainst validates a value against a schema from the plan; a plan with no schema there checks nothing.
 func checkAgainst(rawSchema json.RawMessage, value any) error {
-	if len(rawSchema) == 0 {
-		return nil
-	}
-	compiled, err := schema.Compile("", rawSchema)
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrInput, err)
-	}
-	return validateWith(compiled, value)
+	return inputcheck.Against(rawSchema, value)
 }
 
-// checkCompiled is checkAgainst with each schema compiled once and kept, for an agent's input and output, which every
-// run of the agent checks again.
+// checkCompiled is checkAgainst with each schema compiled once and kept, for an agent's input and output.
 func (e *Engine) checkCompiled(rawSchema json.RawMessage, value any) error {
-	if len(rawSchema) == 0 {
-		return nil
-	}
-	held, found := e.schemas.Load(string(rawSchema))
-	if !found {
-		compiled, err := schema.Compile("", rawSchema)
-		if err != nil {
-			return fmt.Errorf("%w: %w", ErrInput, err)
-		}
-		held, _ = e.schemas.LoadOrStore(string(rawSchema), compiled)
-	}
-	compiled, _ := held.(*schema.Schema)
-	return validateWith(compiled, value)
-}
-
-func validateWith(compiled *schema.Schema, value any) error {
-	data, err := json.Marshal(value)
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrInput, err)
-	}
-	var decoded any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		return fmt.Errorf("%w: %w", ErrInput, err)
-	}
-	problems := compiled.Validate(decoded)
-	if len(problems) == 0 {
-		return nil
-	}
-	sentences := make([]string, 0, len(problems))
-	for _, problem := range problems {
-		sentences = append(sentences, problem.String())
-	}
-	return fmt.Errorf("%w: %s", ErrInput, strings.Join(sentences, "; "))
+	return e.schemas.Check(rawSchema, value)
 }
 
 func (r *runner) runGate(ctx context.Context, a at) store.StepResult {
