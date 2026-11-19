@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
+	"github.com/baori-ai/baori/runtime/internal/tickets"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -71,6 +72,9 @@ type serveOptions struct {
 	pageSize int
 	// lanes is how a for each loop's lanes run: policy, in-order or shuffled (section 7, B17).
 	lanes string
+	// agent and scaleInput are guard scale's: the agent to run, and its scale/<agent>.json.
+	agent      string
+	scaleInput string
 }
 
 // lanesSeed draws the order shuffled lanes start in. It is fixed, so a scale run that fails fails again.
@@ -91,6 +95,11 @@ func parseCommand(name string, args []string) (serveOptions, error) {
 		flags.StringVar(&options.wake, "wake", "", "the wake as JSON, read from standard input when empty")
 		flags.DurationVar(&options.timeLeft, "time-left", 0, "how long this invocation has left, none when zero")
 		takes = "--wakes, --allow-remote, --wake and --time-left"
+	}
+	if name == scaleCommandName {
+		flags.StringVar(&options.agent, "agent", "", "the agent the scale test runs")
+		flags.StringVar(&options.scaleInput, "input", "", "the agent's scale/<agent>.json")
+		takes = "--wakes, --allow-remote, --agent and --input"
 	}
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
@@ -183,6 +192,10 @@ type serving struct {
 	wakes wakes.Scheduler
 	// waking is set for guard wake, which handles one wake beside a guard that may be serving.
 	waking bool
+	// slices is the slice policy every run is held to, as guard scale holds them to test-fast; nil is each plan's.
+	slices slice.Policy
+	// minted is told each slow tool ticket made, as guard scale answers it early. It may be nil.
+	minted func(tickets.Ref)
 	// rearm tells serve's arming goroutine that the routes were reloaded, under --wakes eventbridge.
 	rearm chan struct{}
 }
@@ -207,6 +220,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: bookOf(s),
 		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize,
+		Slices: s.slices,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())
