@@ -98,6 +98,11 @@ func EraseStep(step *StepResult) {
 	step.Input, step.Output, step.Error, step.Binding, step.Answered = nil, nil, "", nil, nil
 }
 
+// EraseOperation removes the answer an operation kept.
+func EraseOperation(op *Operation) {
+	op.Answer = nil
+}
+
 // EraseEvent removes the content an event carries.
 func EraseEvent(e *Event) {
 	e.Input, e.Output, e.Result, e.Value = nil, nil, nil, nil
