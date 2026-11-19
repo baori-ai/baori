@@ -32,7 +32,8 @@ func TestAC12AC9TheIndexSaysWhatIsOpenAndNoMoreThanTheRecordHolds(t *testing.T) 
 	for _, want := range []string{
 		"# Run run_1 of orders", "Where the run stands: waiting, 1 of 3 steps recorded done",
 		"Open: approve waiting, checked/o-1.inspect parked", "- gather: step gather, done, 7 bytes.",
-		"- approve: step approve, waiting, 0 bytes.", "- checked/o-1.inspect: step checked, parked, 0 bytes. the guard",
+		"- approve: step approve, waiting, 0 bytes.",
+		"- [checked/o-1.inspect](checked/items-00001.json): step checked, parked, 0 bytes. the guard",
 	} {
 		if !strings.Contains(string(got), want) {
 			t.Errorf("the index lacks %q:\n%s", want, got)

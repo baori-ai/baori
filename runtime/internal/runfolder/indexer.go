@@ -2,9 +2,8 @@ package runfolder
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/runfolder/index"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -15,41 +14,78 @@ type Runs interface {
 	LoadRun(runID string) (store.Run, []store.StepResult, error)
 }
 
-// Indexer writes a run's INDEX.md, and its step indexes, from the run database only, so the index never says more than
-// the record does: a record that was erased gives an index with nothing of what was erased.
+// Indexer keeps a run's folder from the run database only: its working files and its INDEX.md, with its step indexes,
+// so the folder never says more than the record does. A record that was erased gives a folder with nothing of what
+// was erased: a working file the record no longer gives is removed.
 type Indexer struct {
 	Folder Folder
 	Runs   Runs
+	// Sealer seals the working files as run inputs are sealed; nil writes them in clear, as a store with no key does.
+	Sealer Sealer
+	// Secrets gives every value the secrets reader read; each is withheld from every file written. Nil withholds none.
+	Secrets func() []string
 }
 
-// Moved regenerates the indexes of the run after one of its steps ended or a loop wrote its checkpoint.
+func (x Indexer) folder() Folder {
+	return Withholding{Folder: x.Folder, Secrets: x.Secrets}
+}
+
+// Moved rewrites the run's working files and regenerates its indexes after one of its steps ended, a loop wrote its
+// checkpoint or the run's status changed, then removes every file the record no longer gives, NOTES.md kept.
 func (x Indexer) Moved(ctx context.Context, runID string) error {
 	run, steps, err := x.Runs.LoadRun(runID)
 	if err != nil {
 		return fmt.Errorf("reading run %s for its index: %w", runID, err)
 	}
-	header, items := describe(run, steps)
+	files, at, err := x.working(runID, steps)
+	if err != nil {
+		return err
+	}
+	folder := x.folder()
+	_, err = folder.Get(ctx, runID, Notes)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	header, items := describe(run, steps, at)
+	header.Notes = err == nil
 	for name, data := range index.Build(header, items) {
-		if err := x.Folder.Put(ctx, runID, name, data); err != nil {
+		files[name] = data
+	}
+	for name, data := range files {
+		if err := folder.Put(ctx, runID, name, data); err != nil {
 			return err
+		}
+	}
+	held, err := folder.List(ctx, runID)
+	if err != nil {
+		return err
+	}
+	for _, name := range held {
+		if _, kept := files[name]; !kept && name != Notes {
+			if err := folder.Remove(ctx, runID, name); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
 }
 
-func describe(run store.Run, steps []store.StepResult) (index.Header, []index.Item) {
+// KeepNotes writes the agent's own NOTES.md in its run's folder, every secret withheld, and links it from the index.
+func (x Indexer) KeepNotes(ctx context.Context, runID, text string) error {
+	if err := x.folder().Put(ctx, runID, Notes, []byte(text)); err != nil {
+		return err
+	}
+	return x.Moved(ctx, runID)
+}
+
+func describe(run store.Run, steps []store.StepResult, at map[string]string) (index.Header, []index.Item) {
 	header := index.Header{Goal: "Run " + run.ID + " of " + run.Agent}
 	items := make([]index.Item, 0, len(steps))
 	done := 0
 	for _, step := range steps {
-		output, _ := json.Marshal(step.Output)
-		if step.Output == nil {
-			output = nil
-		}
-		top, _, _ := strings.Cut(step.Path, ".")
-		top, _, _ = strings.Cut(top, "/")
 		items = append(items, index.Item{
-			What: step.Path, Step: top, Status: step.Status, Size: int64(len(output)), Summary: step.Error,
+			What: step.Path, Step: topOf(step.Path), Status: step.Status, Size: outputSize(step), Summary: step.Error,
+			Path: at[step.Path],
 		})
 		switch step.Status {
 		case "done":

@@ -57,6 +57,17 @@ func (f *Inside) List(_ context.Context, run string) ([]string, error) {
 	return slices.Sorted(maps.Keys(f.runs[run])), nil
 }
 
+// Remove forgets one file of the run.
+func (f *Inside) Remove(_ context.Context, run, name string) error {
+	if err := Check(run, name); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.runs[run], name)
+	return nil
+}
+
 // RemoveRun forgets every file of the run.
 func (f *Inside) RemoveRun(_ context.Context, run string) error {
 	if err := CheckRun(run); err != nil {

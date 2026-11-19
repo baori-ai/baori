@@ -57,6 +57,8 @@ type kept struct {
 	desk      frontdesk.Desk
 	cards     *frontdesk.Cards
 	loops     checkpoints.Book
+	// sealer seals what the store keeps of a run, its input and its working files; nil keeps them in clear.
+	sealer runfolder.Sealer
 }
 
 // monthSpend is a durable store that keeps the month spend in its own tables.
@@ -97,13 +99,14 @@ func openStore(ctx context.Context, s serving, table *connections.Table) (kept, 
 	if err != nil {
 		return kept{}, fmt.Errorf("guard serve: %w", err)
 	}
-	if err := sealInputs(s, opened); err != nil {
+	sealer, err := sealInputs(s, opened)
+	if err != nil {
 		_ = opened.Close()
 		return kept{}, err
 	}
 	return kept{
 		Store: opened, records: opened.Memory(embedded.Name), knowledge: opened.Knowledge(embedded.Name),
-		kind: embedded.Name, name: opened.Path(), months: opened,
+		kind: embedded.Name, name: opened.Path(), months: opened, sealer: sealer,
 	}, nil
 }
 
@@ -140,13 +143,14 @@ func openPostgres(ctx context.Context, s serving, table *connections.Table, name
 	if err != nil {
 		return kept{}, fmt.Errorf("guard serve: %w", err)
 	}
-	if err := sealInputs(s, opened); err != nil {
+	sealer, err := sealInputs(s, opened)
+	if err != nil {
 		_ = opened.Close()
 		return kept{}, err
 	}
 	return kept{
 		Store: opened, records: opened.Memory(postgres.Name), knowledge: opened.Knowledge(postgres.Name),
-		kind: postgres.Name, name: name, months: opened,
+		kind: postgres.Name, name: name, months: opened, sealer: sealer,
 	}, nil
 }
 
@@ -373,6 +377,19 @@ func runFoldersOf(s serving) runfolder.Folder {
 		return runfolder.NewInside()
 	}
 	return runfolder.Local{Root: filepath.Join(filepath.Dir(s.options.store), "runs")}
+}
+
+// runFolderOf keeps each run's folder from the run database: its working files sealed under the run input key when the
+// store seals, and every secret the secrets reader read withheld from every file.
+func runFolderOf(s serving, runs runfolder.Runs) runfolder.Indexer {
+	x := runfolder.Indexer{Folder: runFoldersOf(s), Runs: runs}
+	if s.kept != nil && s.kept.sealer != nil {
+		x.Sealer = s.kept.sealer
+	}
+	if s.secrets != nil {
+		x.Secrets = s.secrets.Values
+	}
+	return x
 }
 
 // bookOf is the checkpoint book of the store the guard keeps, or one in this process before a store is kept.

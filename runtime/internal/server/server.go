@@ -2,6 +2,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -66,6 +67,10 @@ type Options struct {
 	Answers *channels.Desk
 	// Subjects shows and erases a subject. Nil serves no subjects route.
 	Subjects *subjects.Service
+	// Notes keeps the agent's own NOTES.md in its run's folder. Nil serves no notes route.
+	Notes interface {
+		KeepNotes(ctx context.Context, runID, text string) error
+	}
 	// Syncs plans and applies knowledge syncs. Nil serves no sync route.
 	Syncs *syncs.Service
 	// Reach is the connector tools a live run calls and the hosts each reaches, listed with the agents in live mode.
@@ -143,6 +148,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/parked", s.parked)
 	mux.HandleFunc("POST /api/parked/{id}", s.settleParked)
 	mux.HandleFunc("POST /api/runs/{id}/budget", s.answerBudget)
+	mux.HandleFunc("PUT /api/runs/{id}/notes", s.keepNotes)
 	mux.HandleFunc("POST /api/events", s.deliverEvent)
 	mux.HandleFunc("GET /api/outbox", s.outbox)
 	mux.HandleFunc("POST /mcp", s.mcpHandler())

@@ -13,7 +13,11 @@ func headerLines(h Header) []string {
 	if len(h.Open) > 0 {
 		open = strings.Join(oneLineAll(h.Open), ", ")
 	}
-	return []string{"# " + oneLine(h.Goal), "", "Where the run stands: " + oneLine(h.Stands), "", "Open: " + open, ""}
+	lines := []string{"# " + oneLine(h.Goal), "", "Where the run stands: " + oneLine(h.Stands), "", "Open: " + open, ""}
+	if h.Notes {
+		lines = append(lines, "The agent's own notes: [NOTES.md](NOTES.md)", "")
+	}
+	return lines
 }
 
 func stepHeader(step stepItems) []string {

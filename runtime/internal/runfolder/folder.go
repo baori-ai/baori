@@ -25,6 +25,8 @@ type Folder interface {
 	Get(ctx context.Context, run, name string) ([]byte, error)
 	// List gives every file of the run's folder by name, sorted; none for a run with no folder.
 	List(ctx context.Context, run string) ([]string, error)
+	// Remove removes one file of the run's folder; a file not there is already removed.
+	Remove(ctx context.Context, run, name string) error
 	// RemoveRun removes the run's folder and everything in it; a run with none is already removed.
 	RemoveRun(ctx context.Context, run string) error
 }

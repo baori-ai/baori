@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SM8ASDBTERT6J92NQ6T4CT",
+  "category": "architecture-path",
+  "title": "Q-B20-d how the agent keeps its NOTES.md",
+  "context": "B20: the agent may keep its own NOTES.md in its run folder; it needs a way to write it.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "PUT /api/runs/<id>/notes on the guard, a key that may reach the run, the body kept as NOTES.md, the index linking it",
+      "one_line_preview": "PUT /api/runs/<id>/notes on the guard, a key that may reach the run, the body kept as NOTES.md, the index linking it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "a new worker protocol call",
+      "one_line_preview": "a new worker protocol call",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-19T10:04:53.422Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 171,
+    "none_reason": "New Phase C question; no earlier title asks it"
+  },
+  "chosen": "a",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T10:05:03.314Z",
+  "decision_id": "D-01M7SM8ASDBTERT6J92NQ6T4CT",
+  "fingerprint": "sha256:3f2e1c9dd104b966c4ab2bbbae0e32aa3fe674d946b6220450c6215934563caf",
+  "question": "Q-B20-d how the agent keeps its NOTES.md",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T10:04:53.422Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T10:05:03.314Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

@@ -141,7 +141,12 @@ func (g *wakeGuard) startRun(agent string) string {
 
 // apiPost sends a request to the guard's API from this machine with the dev key.
 func apiPost(handler http.Handler, path, body string) *httptest.ResponseRecorder {
-	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, path, strings.NewReader(body))
+	return apiSend(handler, http.MethodPost, path, body)
+}
+
+// apiSend sends a request with the dev key from the guard's own machine.
+func apiSend(handler http.Handler, method, path, body string) *httptest.ResponseRecorder {
+	r := httptest.NewRequestWithContext(context.Background(), method, path, strings.NewReader(body))
 	r.Header.Set("Authorization", "Bearer "+keys.DevKey)
 	r.Header.Set("Content-Type", "application/json")
 	r.RemoteAddr, r.Host = "127.0.0.1:5000", guardHost
