@@ -61,7 +61,7 @@ func TestAc58TheShopRefundInLiveModeRecallsSearchesAndFinishesOnTheDurableStore(
 			Knowledge: &knowledgestep.Store{Driver: books, Name: embedded.Name},
 			Models:    &engine.Models{Table: refundModels(), Callers: map[string]models.Caller{anthropic: caller}},
 		})
-		wait := func() { time.Sleep(11 * time.Minute) }
+		wait := func() { sweptAfter(t, b, 11*time.Minute) }
 		first := liveTicket(b, wait)
 		expect(t, "the first recall is the defaults", recalledDefaults(b, first), true)
 		found, _ := b.stepResult(first, "policies").Output.([]any)
@@ -89,4 +89,12 @@ func liveTicket(b *bench, wait func()) string {
 	}
 	expect(b.t, "status", b.status(runID), store.RunCompleted)
 	return runID
+}
+
+// sweptAfter lets time pass and runs the sweep, so a wait parked past the park threshold resumes from its wake.
+func sweptAfter(t *testing.T, b *bench, d time.Duration) {
+	t.Helper()
+	pass(d)
+	expireNow(t, b.engine)
+	b.engine.Wait()
 }

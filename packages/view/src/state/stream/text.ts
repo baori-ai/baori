@@ -1,7 +1,7 @@
 import type { Event } from '@baori/contract'
 
-import { stringOf, type Value } from '../reduce-approval.js'
-import type { StepState } from '../run-state.js'
+import { stepEvent, stringOf, type Value } from '../reduce-approval.js'
+import { firstLine, type StepState } from '../run-state.js'
 
 /** One piece of a streamed answer, under its sequence number within its attempt. */
 export interface Piece {
@@ -102,3 +102,15 @@ export const newestWords = (text: string, most = LINE): string => {
   const space = tail.indexOf(' ')
   return `…${space > 0 && space < most / 2 ? tail.slice(space + 1) : tail}`
 }
+
+/** Keeps the mode model.mode names on its step, and the first line of why it runs live. */
+export const modelMode = stepEvent((value) => (step) => {
+  const mode = stringOf(value, 'mode')
+  const reason = stringOf(value, 'reason')
+  return mode === undefined
+    ? step
+    : {
+        ...step,
+        modelMode: { mode, ...(reason === undefined ? {} : { reason: firstLine(reason) }) },
+      }
+})

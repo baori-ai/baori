@@ -1,5 +1,6 @@
 import { accessNarrowed, undeclared, writeWithoutAccess } from '../../errors/declarations.js'
 import { connectorGrantAccess, connectorNotGranted } from '../../errors/connectors/grants.js'
+import { checkBackNotSlow, checkBackTooShort } from '../../errors/connectors/check-back.js'
 import { withinNotSlow } from '../../errors/flow.js'
 import { uniqueField } from '../../errors/wiring.js'
 import { kebabCase } from '../../names.js'
@@ -60,15 +61,42 @@ function uniqueOf(line: Line, names: readonly string[], wiring: Wiring): string[
   })
 }
 
+const MINUTE_MS = 60_000
+
+const UNIT_MS: Readonly<Record<string, number>> = {
+  ms: 1,
+  s: 1000,
+  m: 60_000,
+  h: 3_600_000,
+  d: 86_400_000,
+  w: 604_800_000,
+}
+
+/** A check-back of at least one minute, refused at build when shorter or no duration (Q-B9-b). */
+function checkBackOf(request: Request, tool: Tool): Fields {
+  const value = tool.checkBack
+  if (value === undefined) return {}
+  if (!tool.slow) throw checkBackNotSlow(request.line.where)
+  const found = /^(\d+)(ms|s|m|h|d|w)$/u.exec(value)
+  const ms = found === null ? 0 : Number(found[1]) * (UNIT_MS[found[2] ?? ''] ?? 0)
+  if (ms < MINUTE_MS) throw checkBackTooShort(request.line.where, value)
+  return { checkBack: value }
+}
+
 /** A slow tool's mark and ticket deadline, deadlines.slowTool when its line says none; a within on a quick tool's line is refused. */
 function slowOf(request: Request, tool: Tool, inherited: Wiring | undefined): Fields {
   const { line, unit } = request
   const within = inherited === undefined ? line.node.within : undefined
+  const checkBack = checkBackOf(request, tool)
   if (!tool.slow) {
     if (within !== undefined) throw withinNotSlow(line.where)
     return {}
   }
-  return { slow: true, deadline: within?.code ?? deadlinesOf(unit.project.config).slowTool }
+  return {
+    slow: true,
+    deadline: within?.code ?? deadlinesOf(unit.project.config).slowTool,
+    ...checkBack,
+  }
 }
 
 /** Resolves a tool line; a fallback passes the wiring of the line it stands in for. */

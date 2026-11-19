@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGRQH3Q42R754FB38FEET2",
+  "category": "architecture-path",
+  "title": "Q-B5-b: where an early event is held",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "In the run database's ticket answers table, reusing its delivered column and resume pass",
+      "one_line_preview": "In the run database's ticket answers table, reusing its delivered column and resume pass",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "On the front desk",
+      "one_line_preview": "On the front desk",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:42.020Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 144,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Front desk rule 1 forbids it being the only copy; reusing the ticket answers table needs no schema change (maintenance).",
+  "resolved_at": "2026-11-18T23:44:42.668Z",
+  "decision_id": "D-01M7RGRQH3Q42R754FB38FEET2",
+  "fingerprint": "sha256:e45a68a6eb6dbf32587692ef6460abd1d680c3f7297af96d86f2b39b51568f34",
+  "question": "Q-B5-b: where an early event is held",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2027-02-16T23:44:42.020Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:42.668Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Front desk rule 1 forbids it being the only copy; reusing the ticket answers table needs no schema change (maintenance)."
+  }
+}

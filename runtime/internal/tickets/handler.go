@@ -23,6 +23,9 @@ const MaxBody = 1 << 20
 // is no slow tool. It answers a bare 404 like an unknown token.
 var ErrGone = errors.New("the ticket answers nothing")
 
+// ErrAnswered marks an answer that differs from the one its parked step already took: the first answer won.
+var ErrAnswered = errors.New("the step was already answered, and the first answer won")
+
 // Refused is an answer the tool's output schema refuses. It names the failing field paths and never a value.
 type Refused struct {
 	Fields []string
@@ -50,19 +53,25 @@ const (
 	OutcomeHeld      = "held"
 	OutcomeAccepted  = "accepted"
 	OutcomeDuplicate = "already_received"
+	OutcomeAnswered  = "already_answered"
 	OutcomeRefused   = "schema_refused"
 	OutcomeExpired   = "expired"
 )
 
 // Handler takes POST /tickets/<token>. It logs the run, step, attempt and outcome of each answer, never the token.
 func Handler(host Host, key []byte, now func() time.Time, logger *slog.Logger) http.Handler {
+	return HandlerUnder(host, func() [][]byte { return [][]byte{key} }, now, logger)
+}
+
+// HandlerUnder is Handler over the ticket keys read on each answer, the current one first.
+func HandlerUnder(host Host, keys func() [][]byte, now func() time.Time, logger *slog.Logger) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token := strings.TrimPrefix(r.URL.Path, Path)
 		if r.Method != http.MethodPost || token == "" || strings.Contains(token, "/") {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		ref, err := Open(key, token, now())
+		ref, err := OpenUnder(keys(), token, now())
 		if errors.Is(err, ErrExpired) {
 			record(logger, ref, OutcomeExpired)
 			reply(w, http.StatusGone, map[string]any{keyError: ErrExpired.Error()})
@@ -115,6 +124,13 @@ func answer(w http.ResponseWriter, logger *slog.Logger, ref Ref, host Host, payl
 		reply(w, http.StatusUnprocessableEntity, map[string]any{keyError: "answer_refused", "fields": refused.Fields})
 	case errors.Is(err, ErrGone):
 		w.WriteHeader(http.StatusNotFound)
+	case errors.Is(err, ErrRetryLater):
+		logger.Warn("a ticket answer could not be checked now", attrs(ref, slog.Any(keyError, err))...)
+		w.Header().Set("Retry-After", "5")
+		w.WriteHeader(http.StatusServiceUnavailable)
+	case errors.Is(err, ErrAnswered):
+		record(logger, ref, OutcomeAnswered)
+		reply(w, http.StatusConflict, map[string]any{keyError: OutcomeAnswered, "message": ErrAnswered.Error()})
 	case err != nil:
 		logger.Error("a ticket answer could not be taken", attrs(ref, slog.Any(keyError, err))...)
 		w.WriteHeader(http.StatusInternalServerError)

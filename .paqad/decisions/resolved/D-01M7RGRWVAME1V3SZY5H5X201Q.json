@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGRWVAME1V3SZY5H5X201Q",
+  "category": "architecture-path",
+  "title": "Q-B23-a: how the secrets file source is named",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Guard flag --secrets <dir> with BAORI_SECRETS_DIR; a file wins over the environment; names are the existing environment names",
+      "one_line_preview": "Guard flag --secrets <dir> with BAORI_SECRETS_DIR; a file wins over the environment; names are the existing environment names",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Environment only",
+      "one_line_preview": "Environment only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:47.466Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 147,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). A mounted directory is how Kubernetes, Docker and systemd deliver rotating secrets, so rotation works without a redeploy on one server, and existing names keep working (usefulness, maintenance).",
+  "resolved_at": "2026-11-18T23:44:48.112Z",
+  "decision_id": "D-01M7RGRWVAME1V3SZY5H5X201Q",
+  "fingerprint": "sha256:7a944720d8ed645e8e0fa6e2741fa1bd9237450b411ce043f05782930211f496",
+  "question": "Q-B23-a: how the secrets file source is named",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2027-02-16T23:44:47.466Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:48.112Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). A mounted directory is how Kubernetes, Docker and systemd deliver rotating secrets, so rotation works without a redeploy on one server, and existing names keep working (usefulness, maintenance)."
+  }
+}

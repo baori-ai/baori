@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGRYZ91T64BDM1J5TMDEJX",
+  "category": "spec.change",
+  "title": "Q-B23-c: resume tickets and run input sealing after a memory key rotation",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Read the root through the same secrets reader, accepting the previous key for opening",
+      "one_line_preview": "Read the root through the same secrets reader, accepting the previous key for opening",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Keep them on the key read at start",
+      "one_line_preview": "Keep them on the key read at start",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:49.641Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 149,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Open tickets and sealed inputs keep working across a rotation, and one reader serves every secret (maintenance).",
+  "resolved_at": "2026-11-18T23:44:50.286Z",
+  "decision_id": "D-01M7RGRYZ91T64BDM1J5TMDEJX",
+  "fingerprint": "sha256:e43773d3097ea17c34104f8e3c73f4c647e14e7025065d8acc7fa7ffbba71174",
+  "question": "Q-B23-c: resume tickets and run input sealing after a memory key rotation",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2026-12-18T23:44:49.641Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:50.286Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Open tickets and sealed inputs keep working across a rotation, and one reader serves every secret (maintenance)."
+  }
+}

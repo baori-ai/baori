@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react'
 import type { Step } from '@baori/contract'
 
-import type { StepState } from '../../../state/run-state.js'
-import { joinedText, newestWords, streamState, textHidden } from '../../../state/stream/text.js'
+import type { StepState } from '../../../../state/run-state.js'
+import { joinedText, newestWords, streamState, textHidden } from '../../../../state/stream/text.js'
 
 export interface LiveLineProps {
   readonly step: Step

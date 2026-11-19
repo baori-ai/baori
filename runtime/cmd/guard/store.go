@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -25,6 +26,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
+	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
@@ -49,6 +51,8 @@ type kept struct {
 	name      string
 	signIns   *signin.Service
 	months    monthSpend
+	desk      frontdesk.Desk
+	cards     *frontdesk.Cards
 }
 
 // monthSpend is a durable store that keeps the month spend in its own tables.
@@ -119,10 +123,10 @@ func openPostgres(ctx context.Context, s serving, table *connections.Table, name
 	if err != nil {
 		return kept{}, err
 	}
-	if s.options.mode == engine.ModeLive && !liveKeyed(s) {
-		return kept{}, fmt.Errorf("guard serve: the store connection %s is Postgres, and %s is not set; set it to the "+
-			"same 32 random bytes as 64 hex digits on every host, since each host would otherwise seal the stored run "+
-			"inputs under its own key file and no other host could open them", name, memoryrules.KeyEnv)
+	if _, err := memoryKeyOf(s); s.options.mode == engine.ModeLive && err != nil {
+		return kept{}, fmt.Errorf("guard serve: the store connection %s is Postgres, and %s cannot be read (%w); set "+
+			"it to the same 32 random bytes as 64 hex digits on every host, since each host would otherwise seal the "+
+			"stored run inputs under its own key file and no other host could open them", name, memoryrules.KeyEnv, err)
 	}
 	pool, err := postgres.PoolFrom(s.env)
 	if err != nil {
@@ -191,32 +195,46 @@ func isFile(path string) bool {
 
 // ticketMinter mints slow tool tickets on the customer's front door, never the guard's own listen address.
 type ticketMinter struct {
-	key  []byte
+	keys func() [][]byte
 	base string
 }
 
 func (m ticketMinter) Mint(ref tickets.Ref) string {
-	return tickets.Mint(m.key, m.base, ref)
+	return tickets.Mint(m.keys()[0], m.base, ref)
 }
 
-// ticketKey is the ticket key derived from the run input root, which a durable store keeps beside it, so every guard
-// process on the store opens the tickets another minted. A guard keeping its runs in memory mints for itself alone.
-func ticketKey(s serving) ([]byte, error) {
+// ticketKeys are the ticket keys derived from the run input root, which a durable store keeps beside it, so every
+// guard process on the store opens the tickets another minted: the current one, then the one of the previous memory
+// key, read through the secrets reader on each use, so a ticket issued before a rotation verifies after it. A guard
+// keeping its runs in memory mints for itself alone.
+func ticketKeys(s serving) (func() [][]byte, error) {
 	if s.kept == nil || s.kept.kind == storeMemory {
-		return hex.DecodeString(freshSecret())
+		key, err := hex.DecodeString(freshSecret())
+		return func() [][]byte { return [][]byte{key} }, err
 	}
-	root, err := inputRoot(s)
+	rotation, err := inputRotation(s, func(k memoryrules.Keys) []byte { return k.Ticket })
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: the ticket key: %w", err)
 	}
-	return memoryrules.Derive(root).Ticket, nil
+	var mu sync.Mutex
+	last, _, _ := rotation()
+	return func() [][]byte {
+		current, previous, err := rotation()
+		mu.Lock()
+		defer mu.Unlock()
+		if err != nil {
+			return [][]byte{last}
+		}
+		last = current
+		return slices.DeleteFunc([][]byte{current, previous}, func(key []byte) bool { return key == nil })
+	}, nil
 }
 
 // startSlowTools gives the engine its ticket minter and this process's run leases, serves the ticket answers, then
 // resumes every run left running whose lease lapsed and gives every waiting run its kept ticket answers again. Guard
 // start, serve and wake all reach it, so a run whose guard process died is resumed from its record, not interrupted.
 func startSlowTools(s serving, e *engine.Engine, api *server.Server) error {
-	key, err := ticketKey(s)
+	keys, err := ticketKeys(s)
 	if err != nil {
 		return err
 	}
@@ -224,8 +242,12 @@ func startSlowTools(s serving, e *engine.Engine, api *server.Server) error {
 	if s.kept != nil && s.kept.kind != storeMemory {
 		leases = &runlock.Leases{Store: s.kept.Store, Holder: "guard_" + freshSecret()[:16], Clock: s.clock}
 	}
-	e.UseSlowTools(ticketMinter{key: key, base: consoleOf(s.options)}, leases)
-	api.MountTickets(tickets.Handler(controlledHost{e, e.Effects()}, key, s.clock.Now, s.logger))
+	e.UseSlowTools(ticketMinter{keys: keys, base: consoleOf(s.options)}, leases)
+	checked := tickets.Checked{Host: controlledHost{e, e.Effects()}, Desk: deskIn(s), Now: s.clock.Now}
+	api.MountTickets(tickets.HandlerUnder(checked, keys, s.clock.Now, s.logger))
+	if e.Callbacks().Models != nil {
+		api.MountCallbacks(modelWebhooks(s, e))
+	}
 	if err := e.ResumeLapsed(); err != nil {
 		return fmt.Errorf("guard serve: resuming the runs found running: %w", err)
 	}
@@ -235,9 +257,7 @@ func startSlowTools(s serving, e *engine.Engine, api *server.Server) error {
 // startStore opens the store before the guard accepts any request, migrating it first, and says in the log which store
 // it runs on. A run found running is resumed once the engine is wired, by startSlowTools.
 func startStore(ctx context.Context, s *serving) (kept, error) {
-	if s.env == nil {
-		s.env = osEnv
-	}
+	withSecrets(s)
 	if s.logger == nil {
 		s.logger = slog.New(slog.DiscardHandler)
 	}
@@ -247,7 +267,9 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 		return kept{}, err
 	}
 	fillRuns(ctx, s.logger, opened.Store)
+	opened.desk = deskOf(*s, opened.Store)
 	opened.Store = exporting(*s, table, opened.Store, connections.Fence{})
+	opened.cards = &frontdesk.Cards{Desk: opened.desk, Now: nowOf(*s), Logger: s.logger}
 	s.kept = &opened
 	s.logger.Info("the guard keeps its runs in a store", slog.String("store", opened.kind), slog.String("at", opened.name))
 	if opened.kind == storeMemory {
@@ -325,10 +347,11 @@ type controlledHost struct {
 	tickets.Controlled
 }
 
-// storeOf gives the store serve opened, or one in memory when none was, as tests that wire the guard do.
+// storeOf gives the store serve opened, each run write copied onto its status card on the front desk, or one in
+// memory when none was, as tests that wire the guard do.
 func storeOf(s serving) store.Store {
 	if s.kept == nil {
 		return memory.New()
 	}
-	return s.kept.Store
+	return s.kept.cards.Wrap(s.kept.Store)
 }

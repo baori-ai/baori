@@ -1,8 +1,11 @@
 package memory
 
 import (
+	"bytes"
 	"cmp"
+	"encoding/json"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -90,8 +93,10 @@ func (c *leaseBook) delivered(runID string, res store.StepResult) {
 	if res.Status == events.StatusWaiting {
 		return
 	}
+	took := store.Took{Path: res.Path, Attempt: res.Attempt}
 	for i, answer := range c.answers[runID] {
-		if answer.Path == res.Path && answer.Attempt == res.Attempt {
+		mark := store.Took{Path: answer.Path, Attempt: answer.Attempt}
+		if mark == took || (res.Took != nil && mark == *res.Took) {
 			c.answers[runID][i].Delivered = true
 		}
 	}
@@ -136,4 +141,65 @@ func (m *Store) UndeliveredAnswers(after store.TicketAnswer, limit int) ([]store
 
 func answerOrder(a, b store.TicketAnswer) int {
 	return cmp.Or(cmp.Compare(a.RunID, b.RunID), cmp.Compare(a.Path, b.Path), cmp.Compare(a.Attempt, b.Attempt))
+}
+
+// HoldAnswer keeps an early answer at the next attempt under its run and path, unless it repeats one held there, and
+// refuses it when most are held there not yet delivered.
+func (m *Store) HoldAnswer(answer store.TicketAnswer, most int) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.leases.ready()
+	doc, err := json.Marshal(answer.Payload)
+	if err != nil {
+		return false, err
+	}
+	last, waiting := 0, 0
+	for _, seen := range m.leases.answers[answer.RunID] {
+		if seen.Path != answer.Path {
+			continue
+		}
+		if same, _ := json.Marshal(seen.Payload); bytes.Equal(same, doc) {
+			return false, nil
+		}
+		last = max(last, seen.Attempt)
+		if !seen.Delivered {
+			waiting++
+		}
+	}
+	if waiting >= most {
+		return false, store.ErrHeldFull
+	}
+	answer.Attempt, answer.Payload = last+1, store.CloneValue(answer.Payload)
+	m.leases.answers[answer.RunID] = append(m.leases.answers[answer.RunID], answer)
+	return true, nil
+}
+
+// ForgetHeld deletes at most limit held answers under a path prefix whose run ended or is gone, oldest first.
+func (m *Store) ForgetHeld(prefix string, limit int) (int, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.leases.ready()
+	ended := []store.TicketAnswer{}
+	for runID, answers := range m.leases.answers {
+		if record, ok := m.runs[runID]; ok && !endedStatus(record.run.Status) {
+			continue
+		}
+		for _, answer := range answers {
+			if strings.HasPrefix(answer.Path, prefix) {
+				ended = append(ended, answer)
+			}
+		}
+	}
+	slices.SortFunc(ended, func(a, b store.TicketAnswer) int { return a.At.Compare(b.At) })
+	ended = ended[:min(len(ended), limit)]
+	for _, gone := range ended {
+		m.leases.answers[gone.RunID] = slices.DeleteFunc(m.leases.answers[gone.RunID], func(a store.TicketAnswer) bool {
+			return a.Path == gone.Path && a.Attempt == gone.Attempt
+		})
+	}
+	return len(ended), nil
+}
+
+func endedStatus(status string) bool {
+	return slices.Contains([]string{store.RunCompleted, store.RunStopped, store.RunFailed, store.RunSkipped}, status)
 }

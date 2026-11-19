@@ -58,16 +58,18 @@ The real TypeScript worker is not connected yet: the guard calls `/health`, `/ma
 
 The interfaces with a reason to exist under RL-f3a4:
 
-| Seam                                                                                                                             | Declared in         | Implementations                                    |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------- |
-| `Store`, where a durable store plugs in                                                                                          | `internal/store`    | `store/embedded`, `store/postgres`, `store/memory` |
-| `Worker`, everything the engine asks of the agent's own code                                                                     | `internal/engine`   | `worker.Client`, `workertest.Stub`                 |
-| `Clock`, reading and spending time                                                                                               | `internal/engine`   | the system clock, test clocks                      |
-| `IDs`, random ids                                                                                                                | `internal/engine`   | crypto random, test ids                            |
-| `engine.Channels`, approval cards in the channels an approval's via names, told under the run's lock                             | `internal/engine`   | `channels.Service`                                 |
-| `channels.Driver`, one approval channel: post, update, thread replies, the change modal and reading a verified press             | `internal/channels` | `slack.Client`, `slack.Fake`                       |
-| `signing.Verify`, the signing scheme a webhook or channel driver names, chosen by the scheme name as data, standard library only | `internal/signing`  | `stripe`, `slack`, `hmac-sha256`, `hubspot-v3`     |
-| `wakes.Scheduler`, arming a wake from outside the process: `Once`, `Repeat`, `Cancel`, used under `--wakes eventbridge`          | `internal/wakes`    | `eventbridge.Client`, `wakestest.Recorder`         |
+| Seam                                                                                                                              | Declared in                | Implementations                                    |
+| --------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------------------------------- |
+| `Store`, where a durable store plugs in                                                                                           | `internal/store`           | `store/embedded`, `store/postgres`, `store/memory` |
+| `Worker`, everything the engine asks of the agent's own code                                                                      | `internal/engine`          | `worker.Client`, `workertest.Stub`                 |
+| `Clock`, reading and spending time                                                                                                | `internal/engine`          | the system clock, test clocks                      |
+| `IDs`, random ids                                                                                                                 | `internal/engine`          | crypto random, test ids                            |
+| `engine.Channels`, approval cards in the channels an approval's via names, told under the run's lock                              | `internal/engine`          | `channels.Service`                                 |
+| `channels.Driver`, one approval channel: post, update, thread replies, the change modal and reading a verified press              | `internal/channels`        | `slack.Client`, `slack.Fake`                       |
+| `signing.Verify`, the signing scheme a webhook or channel driver names, chosen by the scheme name as data, standard library only  | `internal/signing`         | `stripe`, `slack`, `hmac-sha256`, `hubspot-v3`     |
+| `wakes.Scheduler`, arming a wake from outside the process: `Once`, `Repeat`, `Cancel`, used under `--wakes eventbridge`           | `internal/wakes`           | `eventbridge.Client`, `wakestest.Recorder`         |
+| `secrets.Source`, a place a secret is read from by name, behind the 5-minute cache of `secrets.Reader`                            | `internal/secrets`         | `secrets.Dir`, `secrets.Env`                       |
+| `frontdesk.Desk`, short-lived items that must not wake the run database: `Put`, `Get`, `Delete`, `Increment`, every item expiring | `internal/store/frontdesk` | `desktable.Table` (version 11), `frontdesk.Inside` |
 
 ## The first slice, in build order
 

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"slices"
@@ -10,11 +11,13 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/models/anthropic"
 	"github.com/baori-ai/baori/runtime/internal/models/compatible"
 	"github.com/baori-ai/baori/runtime/internal/models/local"
 	"github.com/baori-ai/baori/runtime/internal/models/openai"
+	"github.com/baori-ai/baori/runtime/internal/secrets"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/spend"
 )
@@ -64,6 +67,11 @@ type embedding struct {
 	models.Embedder
 }
 
+// Background gives the background mode of the model caller, and false when its driver has none.
+func (e embedding) Background() (models.Background, bool) {
+	return models.BackgroundOf(e.Caller)
+}
+
 // needs is the setting each driver cannot start without.
 func needsOf(driver string) string {
 	return map[string]string{
@@ -71,8 +79,8 @@ func needsOf(driver string) string {
 	}[driver]
 }
 
-// liveModels reads the models file and each model connection's key from the guard's own environment, once, at start.
-// The key is held in the adapter's memory only. With no --models-live it gives nothing, and every AI step is answered
+// liveModels reads the models file and each model connection's key through the secrets reader, on each call. The
+// key is held in the adapter's memory only. With no --models-live it gives nothing, and every AI step is answered
 // by its fake.
 func liveModels(s serving, table *connections.Table) (*engine.Models, error) {
 	if !s.options.modelsLive {
@@ -82,13 +90,19 @@ func liveModels(s serving, table *connections.Table) (*engine.Models, error) {
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
-	callers := map[string]models.Caller{}
+	callers, background := map[string]models.Caller{}, []string{}
 	for _, name := range connectionsOf(file) {
 		caller, err := callerOf(s, table, name)
 		if err != nil {
 			return nil, err
 		}
 		callers[name] = caller
+		if _, has := models.BackgroundOf(caller); has {
+			background = append(background, name)
+		}
+	}
+	if err := callback.CheckSecretNames(background); err != nil {
+		return nil, fmt.Errorf("guard serve: %w", err)
 	}
 	return &engine.Models{Table: file, Callers: callers, Limit: callLimit}, nil
 }
@@ -141,11 +155,91 @@ func fencedCallerOf(s serving, table *connections.Table, name string, fence conn
 	if err != nil {
 		return nil, err
 	}
-	caller, err := build(settings, &http.Client{Transport: transport})
+	return rekeyedOf(s, keyOf(table.Connections[name], keySetting), settings, func(keyed map[string]string) (
+		models.Caller, error,
+	) {
+		return build(keyed, &http.Client{Transport: transport})
+	}, name)
+}
+
+// rekeyedOf builds a model connection whose key is read through the secrets reader on each call.
+func rekeyedOf(s serving, key string, settings map[string]string,
+	build func(map[string]string) (models.Caller, error), name string,
+) (models.Caller, error) {
+	rebuilt, err := secrets.NewRebuilt(keyReader(s, key), func(value string) (models.Caller, error) {
+		keyed := maps.Clone(settings)
+		if key != "" {
+			keyed[keySetting] = value
+		}
+		return build(keyed)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: the model connection %s: %w, so fix its url in .env", name, err)
 	}
-	return caller, nil
+	if current, _ := rebuilt.Current(); isEmbedder(current) {
+		return rekeyedEmbedding{rekeyed{rebuilt}}, nil
+	}
+	return rekeyed{rebuilt}, nil
+}
+
+// rekeyed is a model connection whose key is read through the secrets reader on each call, so a rotated key is used
+// within the cache time with no restart; its client is built again only once the key changed.
+type rekeyed struct {
+	held *secrets.Rebuilt[models.Caller]
+}
+
+// Call refuses a call once the key can no longer be read, past the one extra cache period.
+func (r rekeyed) Call(ctx context.Context, req models.Request) models.Answer {
+	client, err := r.held.Current()
+	if err != nil {
+		return models.Answer{Outcome: models.OutcomeRefused, Reason: gone(err)}
+	}
+	return client.Call(ctx, req)
+}
+
+// Background gives the background mode of the connection's client now, and false when its driver has none or its
+// key can no longer be read.
+func (r rekeyed) Background() (models.Background, bool) {
+	client, err := r.held.Current()
+	if err != nil {
+		return nil, false
+	}
+	return models.BackgroundOf(client)
+}
+
+// rekeyedEmbedding is a rekeyed connection that also embeds texts.
+type rekeyedEmbedding struct {
+	rekeyed
+}
+
+func (r rekeyedEmbedding) Embed(ctx context.Context, req models.EmbedRequest) models.Embedded {
+	client, err := r.held.Current()
+	if err != nil {
+		return models.Embedded{Outcome: models.OutcomeRefused, Reason: gone(err)}
+	}
+	return client.(models.Embedder).Embed(ctx, req)
+}
+
+func isEmbedder(client models.Caller) bool {
+	_, embeds := client.(models.Embedder)
+	return embeds
+}
+
+// keyReader reads a connection's key through the secrets reader, so a key whose source was removed is refused once
+// the one extra cache period passed; a connection with no key reads none.
+func keyReader(s serving, key string) func() (string, error) {
+	return func() (string, error) {
+		if key == "" || s.secrets == nil {
+			return s.env(key), nil
+		}
+		return s.secrets.Get(key)
+	}
+}
+
+// gone is what a call refused for a key that can no longer be read says: the name and the fix, never a value.
+func gone(err error) string {
+	return "its model key can no longer be read, so new calls are refused; put the key back in its source: " +
+		err.Error()
 }
 
 func keyOf(connection connections.Connection, setting string) string {

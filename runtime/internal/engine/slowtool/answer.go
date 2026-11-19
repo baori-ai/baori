@@ -8,6 +8,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -29,20 +30,36 @@ type Answering struct {
 	Drive   func(runID string)
 	// Keeps tells whether an answer is kept and not delivered now, as under Pause and Emergency stop. Nil keeps none.
 	Keeps func() bool
+	// Early gives a held early event to its run again, as the resume pass does with held ticket answers, naming the
+	// held row so it is never held a second time.
+	Early func(d earlyevent.Delivery) (earlyevent.Delivered, error)
 	// Failed hears of a held answer a pass could not give to its run; the pass goes on with the next.
 	Failed func(runID string, err error)
+	// models lets an answer reach an AI step parked on a model callback; only Callback sets it, so the ticket route,
+	// which answers through Answer, never reaches an AI step.
+	models bool
+}
+
+// Callback takes a model callback's answer, fetched from its provider by the response id its parked AI step saved,
+// through the same first answer wins as a ticket answer. The engine checks the answer as it delivers it.
+func (a Answering) Callback(ref tickets.Ref, payload any) (bool, error) {
+	a.models = true
+	return a.Answer(ref, payload)
 }
 
 // Answer takes an answer that opened its ticket. It is refused with its failing field paths when the slow tool's
 // output schema refuses it; otherwise the first answer of the step attempt is kept and delivered, now when the step
 // waits, or once it parks. It says whether this answer was the first.
 func (a Answering) Answer(ref tickets.Ref, payload any) (bool, error) {
-	if kept, err := a.kept(ref); err != nil || kept {
-		return false, err
+	if kept, found, err := a.kept(ref); err != nil || found {
+		return false, errors.Join(err, Differs(kept.Payload, payload))
 	}
 	step, err := a.slowStep(ref)
 	if err != nil {
 		return false, err
+	}
+	if step.Kind == plan.KindAI {
+		step = &plan.Step{}
 	}
 	if fields, err := refused(step.Output, payload); err != nil || len(fields) > 0 {
 		return false, errors.Join(err, refusal(fields))
@@ -52,7 +69,21 @@ func (a Answering) Answer(ref tickets.Ref, payload any) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("keeping a ticket answer of run %s: %w", ref.RunID, err)
 	}
-	return saved, a.deliver(first)
+	if !saved {
+		return false, Differs(first.Payload, payload)
+	}
+	return true, a.deliver(first)
+}
+
+// Differs refuses an answer that differs from the one its parked step kept first, naming that the first answer
+// won; the same answer again is no error, so its sender is told what the first sender was.
+func Differs(first, again any) error {
+	one, err := json.Marshal(first)
+	other, otherErr := json.Marshal(again)
+	if err != nil || otherErr != nil || !bytes.Equal(one, other) {
+		return tickets.ErrAnswered
+	}
+	return nil
 }
 
 func refusal(fields []string) error {
@@ -62,16 +93,20 @@ func refusal(fields []string) error {
 	return &tickets.Refused{Fields: fields}
 }
 
-// kept tells whether an answer of the ticket's step attempt is kept already, so a repeat is told it was received
-// whatever its body and whatever became of the run since.
-func (a Answering) kept(ref tickets.Ref) (bool, error) {
+// kept gives the answer of the ticket's step attempt kept already, whatever became of the run since, so a repeat is
+// told it was received and a different answer that the first one won.
+func (a Answering) kept(ref tickets.Ref) (store.TicketAnswer, bool, error) {
 	answers, err := a.Store.TicketAnswers(ref.RunID)
 	if err != nil {
-		return false, fmt.Errorf("reading the ticket answers of run %s: %w", ref.RunID, err)
+		return store.TicketAnswer{}, false, fmt.Errorf("reading the ticket answers of run %s: %w", ref.RunID, err)
 	}
-	return slices.ContainsFunc(answers, func(seen store.TicketAnswer) bool {
+	at := slices.IndexFunc(answers, func(seen store.TicketAnswer) bool {
 		return seen.Path == ref.Path && seen.Attempt == ref.Attempt
-	}), nil
+	})
+	if at < 0 {
+		return store.TicketAnswer{}, false, nil
+	}
+	return answers[at], true, nil
 }
 
 // slowStep finds the slow step a ticket answers, in a run that has not ended, whose attempt is the step's current one.
@@ -89,7 +124,7 @@ func (a Answering) slowStep(ref tickets.Ref) (*plan.Step, error) {
 	}
 	var found *plan.Step
 	plan.Walk(top, func(path string, s *plan.Step) {
-		if path == ref.Path && s.Slow {
+		if path == ref.Path && a.answers(s) {
 			found = s
 		}
 	})
@@ -97,6 +132,11 @@ func (a Answering) slowStep(ref tickets.Ref) (*plan.Step, error) {
 		return nil, tickets.ErrGone
 	}
 	return found, nil
+}
+
+// answers tells whether a step takes answers this way: a slow tool always, an AI step only through Callback.
+func (a Answering) answers(s *plan.Step) bool {
+	return s.Slow || a.models && s.Kind == plan.KindAI
 }
 
 // current tells whether a ticket's attempt is the one its step waits on, or one still running before it parks: the
@@ -140,6 +180,10 @@ func (a Answering) deliver(answer store.TicketAnswer) error {
 	if a.Keeps != nil && a.Keeps() {
 		return nil
 	}
+	if _, early := earlyevent.Event(answer.Path); early {
+		_, err := a.Early(earlyevent.Again(answer))
+		return err
+	}
 	return a.Deliver(answer.RunID, Event(answer.Path, answer.Attempt), answer.Payload)
 }
 
@@ -179,7 +223,7 @@ func (a Answering) Resume() error {
 		}
 		after = last
 	}
-	return a.redeliverHeld()
+	return errors.Join(a.redeliverHeld(), earlyevent.Forget(a.Store))
 }
 
 func (a Answering) redeliverHeld() error {

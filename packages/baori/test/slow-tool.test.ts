@@ -34,3 +34,16 @@ void test('AC-115: a quick tool carries neither slow nor deadline', async () => 
   assert.equal('slow' in step, false)
   assert.equal('deadline' in step, false)
 })
+
+void test('AC-34: a slow tool declaring checkBack compiles the interval into plan.json', async () => {
+  const step = kindOf(await compile('flows/slow.ts', 'Checked'), 'checkIdentity', 'tool')
+  assert.equal(step.checkBack, '5m')
+  assert.equal(step.deadline, '1h')
+})
+
+void test('AC-30: checkBack under one minute or on a quick tool stops the build', async () => {
+  const short = await refuses(compile('flows/slow.ts', 'CheckedTooOften'), 'check-back-too-short')
+  assert.match(short, /checkBack = '30s'.*at least one minute/)
+  const quick = await refuses(compile('flows/slow.ts', 'QuickChecked'), 'check-back-not-slow')
+  assert.match(quick, /^QuickCheck .* declares checkBack, but only a slow tool waits/)
+})

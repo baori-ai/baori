@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -13,10 +15,12 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/split"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
@@ -93,11 +97,7 @@ func (e *Engine) load(runID string) (*runner, error) {
 	r.hidden = hidden.New(top, e.options.Memory.SubjectKey(), run.Input)
 	r.month = r.monthOf()
 	r.steps = run.Steps
-	if r.month != nil {
-		r.ledger = ledger.New(r.month, r.limits()...)
-	} else {
-		r.ledger = ledger.New(nil, r.limits()...)
-	}
+	r.ledger = ledger.ForRun(r.month, r.top.Budget)
 	for _, step := range steps {
 		r.saved[step.Path] = step
 		r.count(step.Path, step)
@@ -132,14 +132,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 func (r *runner) newScope(input any, untrusted []string) *scope.Scope {
 	context := scope.New(input, untrusted)
 	actor := r.run.Actor.OrNone()
-	value := map[string]any{"kind": actor.Kind}
-	if actor.Name != "" {
-		value["name"] = actor.Name
-	}
-	if actor.Client != "" {
-		value["client"] = actor.Client
-	}
-	context.Set("actor", value, false)
+	context.SetActor(actor.Kind, actor.Name, actor.Client)
 	return context
 }
 
@@ -151,6 +144,9 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		if verdict, stop := r.e.control.Checkpoint(); stop {
 			return r.controlled(verdict)
 		}
+		if i > 0 && f.prefix == "" && split.Between(r.e.options.InvocationEnd, r.e.options.Clock.Now()).Split {
+			return r.continueNext()
+		}
 		s := &steps[i]
 		outcome := r.runStep(ctx, at{step: s, path: plan.Join(f.prefix, s.ID), key: s.ID, frame: f})
 		if outcome.kind != flowNext {
@@ -161,6 +157,14 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		}
 	}
 	return flow{}
+}
+
+// continueNext ends this invocation's drive between two top-level steps, as its time runs low (split rule 3): the run
+// stays running, its lease is let go as the drive ends, and a one-time wake starts the next invocation, which resumes
+// it from its record.
+func (r *runner) continueNext() flow {
+	r.e.arm(slog.String("runId", r.run.ID), wakes.ForContinue(r.run.ID, r.e.options.Clock.Now()))
+	return flow{kind: flowPause, status: store.RunRunning}
 }
 
 func (r *runner) finish(ctx context.Context, sc *scope.Scope, outcome flow) {
@@ -308,7 +312,7 @@ func (r *runner) count(path string, res store.StepResult) {
 }
 
 func (r *runner) saveOutbox(via map[string]any, path, text string) []string {
-	channels := sortedKeys(via)
+	channels := slices.Sorted(maps.Keys(via))
 	for _, channel := range channels {
 		to, _ := via[channel].(string)
 		err := r.e.options.Store.SaveOutbox(store.Message{

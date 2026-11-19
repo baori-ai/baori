@@ -189,3 +189,30 @@ func (e Entry) MostCost(req Request) *events.Cost {
 	highest.Price.In = max(e.Price.In, orIn(e.Price.CacheWrite, e.Price.In))
 	return highest.Cost(MostTokensIn(req), req.MaxTokens)
 }
+
+// OutcomePending marks a background call the provider has not finished yet.
+const OutcomePending = "pending"
+
+// Background is what a driver with a provider background mode does beside Caller: start a call that answers later,
+// fetch it by its id, and cancel it. A driver without it is live only. Fetch gives the call's metadata as it was
+// started, and an answer that is pending until the call finished.
+type Background interface {
+	Start(ctx context.Context, req Request, metadata map[string]string) (string, Answer)
+	Fetch(ctx context.Context, id string) (Answer, map[string]string)
+	Cancel(ctx context.Context, id string) error
+}
+
+// Backgrounder is a caller that wraps another, such as one whose key is read on each call, and gives the background
+// mode of the caller it wraps now.
+type Backgrounder interface {
+	Background() (Background, bool)
+}
+
+// BackgroundOf gives a caller's background mode, and false when its driver has none.
+func BackgroundOf(caller Caller) (Background, bool) {
+	if wrapped, ok := caller.(Backgrounder); ok {
+		return wrapped.Background()
+	}
+	background, ok := caller.(Background)
+	return background, ok
+}

@@ -1,6 +1,8 @@
 package slowtool
 
 import (
+	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strconv"
@@ -8,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -23,7 +26,7 @@ const CodeExpired = "ticket_expired"
 const Grace = 10 * time.Second
 
 const (
-	eventPrefix   = "ticket:"
+	eventPrefix   = earlyevent.TicketPrefix
 	defaultWithin = "1h"
 )
 
@@ -105,6 +108,9 @@ func attemptOf(res store.StepResult) int {
 // Expire gives the result of a step whose ticket deadline passed with no answer: failed, marked expired, with an error
 // that names the code, how long the ticket stayed open and when it closed, never the ticket address or token.
 func Expire(step *plan.Step, res store.StepResult) store.StepResult {
+	if step != nil && step.Kind == plan.KindWait {
+		return waited(res)
+	}
 	deadline, _ := DeadlineOf(res)
 	within := defaultWithin
 	if step != nil && step.Deadline.Text != "" {
@@ -170,16 +176,41 @@ func (s *Sweeps) Again() {
 	s.swept = false
 }
 
+// SweepWaiting lists the waiting runs and gives each one parked at its budget to budget, and each one the sweep takes
+// for its tickets (DueRun) to expire, joining what either could not do.
+func SweepWaiting(s interface {
+	Runs(string) ([]store.Run, error)
+}, now time.Time, first bool,
+	budget, expire func(runID string) error,
+) error {
+	runs, err := s.Runs(store.RunWaiting)
+	if err != nil {
+		return fmt.Errorf("listing the waiting runs: %w", err)
+	}
+	found := []error{}
+	for _, run := range runs {
+		if run.Reason == store.ReasonBudget {
+			found = append(found, budget(run.ID))
+		}
+		if DueRun(run, now, first) {
+			found = append(found, expire(run.ID))
+		}
+	}
+	return errors.Join(found...)
+}
+
 // DueRun tells whether the sweep takes a waiting run for its tickets: its deadline passed, or, on the engine's first
 // sweep, it has none written, as a run parked before runs kept one. A run parked at its budget is not taken.
 func DueRun(run store.Run, now time.Time, first bool) bool {
 	return run.Reason != store.ReasonBudget && (Passed(run, now) || first && run.Deadline.IsZero())
 }
 
-// Retries tells whether a slow step that failed as its ticket deadline passed has tries left for a new attempt, which
-// mints a new ticket with a fresh deadline (D-01M7QMHPZGG0RRYBM7ZX4PZ9MH).
+// Retries tells whether a slow step, or an AI step parked on a model callback, that failed as its ticket deadline
+// passed has tries left for a new attempt, which mints a new ticket or starts a new call with a fresh deadline
+// (D-01M7QMHPZGG0RRYBM7ZX4PZ9MH).
 func Retries(step *plan.Step, saved store.StepResult, tries int) bool {
-	return step.Slow && saved.Expired && saved.Status == events.StatusFailed && saved.Attempt < tries
+	return (step.Slow || step.Kind == plan.KindAI) && saved.Expired && saved.Status == events.StatusFailed &&
+		saved.Attempt < tries
 }
 
 // RunCode is the run error code of a run that fails on a step whose ticket deadline passed, empty for any other. A

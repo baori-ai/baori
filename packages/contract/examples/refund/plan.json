@@ -84,6 +84,8 @@
       }
     }
   },
+  "parkThreshold": 30,
+  "modelCallback": "30m",
   "steps": [
     {
       "id": "customerNotes",

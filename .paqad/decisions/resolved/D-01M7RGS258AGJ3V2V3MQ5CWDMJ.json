@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGS258AGJ3V2V3MQ5CWDMJ",
+  "category": "architecture-path",
+  "title": "Q-B10-c: which drivers get callback mode now",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "OpenAI's background mode, checked by B9 check-backs; other drivers stay live only",
+      "one_line_preview": "OpenAI's background mode, checked by B9 check-backs; other drivers stay live only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Every driver",
+      "one_line_preview": "Every driver",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:52.904Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 152,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Neither provider takes a webhook address per request; OpenAI background mode plus check-backs is the one real callback path today (usefulness, cost). Anthropic's batches are batch, not callback.",
+  "resolved_at": "2026-11-18T23:44:53.552Z",
+  "decision_id": "D-01M7RGS258AGJ3V2V3MQ5CWDMJ",
+  "fingerprint": "sha256:5807cacb9125f5f25bcb0ad5bd291ba071461b326b23d797b6ff985f0ab1f406",
+  "question": "Q-B10-c: which drivers get callback mode now",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2027-02-16T23:44:52.904Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:53.552Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Neither provider takes a webhook address per request; OpenAI background mode plus check-backs is the one real callback path today (usefulness, cost). Anthropic's batches are batch, not callback."
+  }
+}

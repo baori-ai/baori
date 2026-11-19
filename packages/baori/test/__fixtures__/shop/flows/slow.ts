@@ -1,5 +1,6 @@
 import type { AgentFlow } from '../../../../src/index.js'
 import { Base } from '../base.js'
+import { CheckIdentity, CheckTooOften, QuickCheck } from '../app/tools/CheckIdentity.js'
 import { FindOrder } from '../app/tools/FindOrder.js'
 import { VerifyIdentity } from '../app/tools/VerifyIdentity.js'
 import { Tally } from '../parts.js'
@@ -41,5 +42,29 @@ export class QuickWithin extends Base {
 export class CodeWithin extends Base {
   override flow(): AgentFlow {
     return this.step(Tally).withinMinutes(5)
+  }
+}
+
+export class Checked extends Base {
+  override flow(): AgentFlow {
+    return this.step(CheckIdentity)
+      .with((c) => ({ personId: c.input.personId }))
+      .output(() => ({ total: 1 }))
+  }
+}
+
+export class CheckedTooOften extends Base {
+  override flow(): AgentFlow {
+    return this.step(CheckTooOften)
+      .with((c) => ({ personId: c.input.personId }))
+      .output(() => ({ total: 1 }))
+  }
+}
+
+export class QuickChecked extends Base {
+  override flow(): AgentFlow {
+    return this.step(QuickCheck)
+      .with((c) => ({ personId: c.input.personId }))
+      .output(() => ({ total: 1 }))
   }
 }

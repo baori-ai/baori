@@ -59,6 +59,13 @@ func (c *Client) Reconcile(ctx context.Context, req wire.ReconcileRequest) (wire
 	return resp, err
 }
 
+// Check asks a slow tool's check whether its outside job finished.
+func (c *Client) Check(ctx context.Context, req wire.CheckRequest) (wire.CheckResponse, error) {
+	var resp wire.CheckResponse
+	err := c.post(ctx, call{path: "/check", body: req, into: &resp})
+	return resp, err
+}
+
 // Report tells the worker what a memory or search line did in a run that is not live.
 func (c *Client) Report(ctx context.Context, req wire.ReportRequest) (wire.ReportResponse, error) {
 	var resp wire.ReportResponse

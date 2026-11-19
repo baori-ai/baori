@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGS37AWVSX8HNJG0SK2CN6",
+  "category": "architecture-path",
+  "title": "Q-B2-a: where the park threshold lives",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "parkThresholdSeconds in baori.config.ts, checked at build and compiled into plan.json",
+      "one_line_preview": "parkThresholdSeconds in baori.config.ts, checked at build and compiled into plan.json",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "A guard flag",
+      "one_line_preview": "A guard flag",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:53.994Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 153,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Every config key is camelCase in baori.config.ts and the guard reads plan.json already, so no new flag (maintenance).",
+  "resolved_at": "2026-11-18T23:44:54.641Z",
+  "decision_id": "D-01M7RGS37AWVSX8HNJG0SK2CN6",
+  "fingerprint": "sha256:f69c75c7d449cd09dd69972b768fcb695a2da62c1834eb5235e9f0e971472922",
+  "question": "Q-B2-a: where the park threshold lives",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2027-02-16T23:44:53.994Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:54.641Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). Every config key is camelCase in baori.config.ts and the guard reads plan.json already, so no new flag (maintenance)."
+  }
+}

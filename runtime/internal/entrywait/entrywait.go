@@ -1,6 +1,7 @@
 // Package entrywait lets a caller of a way in wait for the run it started: with Prefer: wait=<seconds>, the answer
 // holds until the run finishes or the wait runs out, whichever comes first. The wait listens for the run's own signal
-// on the events hub and reads the run once per signal; it never polls. Waiting callers are limited in number, and a
+// on the events hub and reads the run's status card once per signal, and the run database only when the card is gone
+// or says the run finished; it never polls. Waiting callers are limited in number, and a
 // caller past the limit is answered at once, as if it had not asked.
 package entrywait
 
@@ -29,14 +30,15 @@ type Clock interface {
 	Sleep(ctx context.Context, d time.Duration) error
 }
 
-// Options wires a waiter: the cap and the limit, zero for their defaults, the clock, the hub the runs signal on, and
-// how a run is read.
+// Options wires a waiter: the cap and the limit, zero for their defaults, the clock, the hub the runs signal on, how
+// a run is read, and how its status card on the front desk is read, nil for none.
 type Options struct {
-	Cap   time.Duration
-	Limit int
-	Clock Clock
-	Hub   *events.Hub
-	Load  func(runID string) (store.Run, error)
+	Cap    time.Duration
+	Limit  int
+	Clock  Clock
+	Hub    *events.Hub
+	Load   func(runID string) (store.Run, error)
+	Status func(runID string) (string, bool)
 }
 
 // Waiter holds callers until their run finishes.
@@ -99,7 +101,7 @@ func (w *Waiter) Wait(ctx context.Context, runID string, most time.Duration) (st
 		close(expired)
 	}()
 	for {
-		if run, err := w.options.Load(runID); err == nil && Finished(run.Status) {
+		if run, err := w.read(runID); err == nil && Finished(run.Status) {
 			return run, true
 		}
 		select {
@@ -108,6 +110,18 @@ func (w *Waiter) Wait(ctx context.Context, runID string, most time.Duration) (st
 			return store.Run{}, false
 		}
 	}
+}
+
+// read reads the run from the run database unless its live status card says it is still going, so a signal while the
+// run goes on costs no run database read. A finished status, a missing or expired card, is confirmed against the run
+// database, which wins.
+func (w *Waiter) read(runID string) (store.Run, error) {
+	if w.options.Status != nil {
+		if status, found := w.options.Status(runID); found && !Finished(status) {
+			return store.Run{ID: runID, Status: status}, nil
+		}
+	}
+	return w.options.Load(runID)
 }
 
 func (w *Waiter) take() bool {

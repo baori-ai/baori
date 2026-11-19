@@ -142,6 +142,20 @@ type ReportRequest struct {
 // ReportResponse is the worker's empty acknowledgement of a report.
 type ReportResponse struct{}
 
+// CheckRequest asks a slow tool's check whether the outside job its ticket names finished.
+type CheckRequest struct {
+	Agent  string  `json:"agent"`
+	Path   string  `json:"path"`
+	Input  any     `json:"input"`
+	Ticket *Ticket `json:"ticket"`
+}
+
+// CheckResponse is what the check found: the answer when the job finished, nothing when it is not ready.
+type CheckResponse struct {
+	Ready  bool `json:"ready"`
+	Output any  `json:"output,omitempty"`
+}
+
 // ReconcileRequest asks a tool what happened to an operation.
 type ReconcileRequest struct {
 	Agent       string `json:"agent"`

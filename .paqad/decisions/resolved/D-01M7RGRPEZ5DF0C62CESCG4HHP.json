@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGRPEZ5DF0C62CESCG4HHP",
+  "category": "spec.change",
+  "title": "Q-B5-a: which deliveries are held when they arrive before the park",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Only a delivery addressed to one run",
+      "one_line_preview": "Only a delivery addressed to one run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Every delivery, broadcast included",
+      "one_line_preview": "Every delivery, broadcast included",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:40.927Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 143,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). A broadcast event has no step waiting for it, so holding it would keep data no one reads (cost, usefulness).",
+  "resolved_at": "2026-11-18T23:44:41.572Z",
+  "decision_id": "D-01M7RGRPEZ5DF0C62CESCG4HHP",
+  "fingerprint": "sha256:68f496362ce812201fa11894c48a87d316f66ed12e81d77df8994e1ae39ffa58",
+  "question": "Q-B5-a: which deliveries are held when they arrive before the park",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2026-12-18T23:44:40.927Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:41.572Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). A broadcast event has no step waiting for it, so holding it would keep data no one reads (cost, usefulness)."
+  }
+}
