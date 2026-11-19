@@ -26,3 +26,12 @@ func TestTD01M6KW9YJMAc40AHandOverIsWordedAndAddressed(t *testing.T) {
 		t.Errorf("the people are %v, want maya then omar", people)
 	}
 }
+
+func TestAnOutboxLeavesOutTheChannelsThatShowACard(t *testing.T) {
+	const card = "slack"
+	via := map[string]any{card: "#ops", "email": "ops@example.com"}
+	got := handover.OutboxOnly(via, func(key string) bool { return key == card })
+	if len(got) != 1 || got["email"] != "ops@example.com" {
+		t.Fatalf("got %v", got)
+	}
+}

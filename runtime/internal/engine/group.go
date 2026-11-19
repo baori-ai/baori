@@ -308,7 +308,7 @@ func (w slowWorker) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.
 // tool never runs. Every other tool step runs as before.
 func (r *runner) runGrantedTool(ctx context.Context, a at) store.StepResult {
 	if err := r.toolRefusal(a); err != nil {
-		r.connectorRefused(a, err)
+		r.call(a).Refused(err)
 		return failureOf(err, 0)
 	}
 	if a.step.Slow {
