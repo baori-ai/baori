@@ -22,8 +22,9 @@ var errBroken = errors.New("the store is down")
 
 type broken struct{ store.Store }
 
-func (broken) HoldAnswer(store.TicketAnswer, int) (bool, error) { return false, errBroken }
-func (broken) ForgetHeld(string, int) (int, error)              { return 0, errBroken }
+func (broken) HoldAnswer(store.TicketAnswer, int) (bool, error)   { return false, errBroken }
+func (broken) ForgetHeld(string, int) (int, error)                { return 0, errBroken }
+func (broken) TicketAnswers(string) ([]store.TicketAnswer, error) { return nil, errBroken }
 
 // many forgets a full batch once, then fewer.
 type many struct {

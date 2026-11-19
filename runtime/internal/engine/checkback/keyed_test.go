@@ -44,7 +44,7 @@ func keyedOver(steps *oneStep, got wire.CheckResponse, answer error) (checkback.
 }
 
 func TestAC32AKeyedReminderArmsOneNextOrAnswersAndToldWhenItsStoreFails(t *testing.T) {
-	key := wakes.StepKey{Run: "run_1", Path: "verify", Attempt: 1}
+	key := wakes.StepKey{Run: runOne, Path: verifyPath, Attempt: 1}
 	steps := &oneStep{held: checkback.Mark(parked("ticket:verify#1"), shopOwner(), 5*time.Minute, now())}
 	keyed, armed := keyedOver(steps, wire.CheckResponse{}, nil)
 	if err := keyed.Remind(context.Background(), key); err != nil || len(*armed) != 1 || (*armed)[0].Step == nil {

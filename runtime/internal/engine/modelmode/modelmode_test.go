@@ -44,3 +44,16 @@ func TestAC52TheSwitchNeverPicksBatch(t *testing.T) {
 	pick(t, modelmode.Ask{Override: modelmode.Batch, Background: true}, modelmode.Live, modelmode.ReasonBatch)
 	pick(t, modelmode.Ask{Override: modelmode.Live, Background: true}, modelmode.Live, "")
 }
+
+func TestTheCallersHoldOnlyARunACallerWaitsForUntilItsFirstDriveEnds(t *testing.T) {
+	var callers modelmode.Callers
+	callers.Hold("quiet", false)
+	callers.Hold("waited", true)
+	if callers.Waits("quiet") || !callers.Waits("waited") {
+		t.Fatalf("quiet waits %v, waited waits %v", callers.Waits("quiet"), callers.Waits("waited"))
+	}
+	callers.Drop("waited")
+	if callers.Waits("waited") {
+		t.Fatal("a dropped run is still waited for")
+	}
+}

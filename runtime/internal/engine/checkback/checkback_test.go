@@ -15,6 +15,11 @@ import (
 
 var errDown = errors.New("the worker is down")
 
+const (
+	runOne     = "run_1"
+	verifyPath = "verify"
+)
+
 type checker struct {
 	got  wire.CheckResponse
 	err  error
@@ -32,8 +37,8 @@ func shopOwner() checkback.Owner { return checkback.Owner{Agent: "shop"} }
 func now() time.Time { return time.Date(2026, 11, 19, 9, 0, 0, 0, time.UTC) }
 
 func parked(awaiting string) store.StepResult {
-	marker := map[string]any{"parked": true, "runId": "run_1", "deadline": now().Add(time.Hour).Format(time.RFC3339)}
-	return store.StepResult{Path: "verify", Status: events.StatusWaiting, Attempt: 1, Awaiting: awaiting, Output: marker}
+	marker := map[string]any{"parked": true, "runId": runOne, "deadline": now().Add(time.Hour).Format(time.RFC3339)}
+	return store.StepResult{Path: verifyPath, Status: events.StatusWaiting, Attempt: 1, Awaiting: awaiting, Output: marker}
 }
 
 func TestAC34AParkedStepKeepsItsFirstReminderAndItsWakeCarriesItsAttempt(t *testing.T) {
@@ -42,7 +47,7 @@ func TestAC34AParkedStepKeepsItsFirstReminderAndItsWakeCarriesItsAttempt(t *test
 	if !ok || !at.Equal(now().Add(5*time.Minute)) {
 		t.Fatalf("the first reminder: %v %v", at, ok)
 	}
-	found := checkback.Wakes("run_1", []store.StepResult{marked, parked("ticket:verify#1")}, time.Second)
+	found := checkback.Wakes(runOne, []store.StepResult{marked, parked("ticket:verify#1")}, time.Second)
 	if len(found) != 1 || !found[0].At.Equal(at.Add(time.Second)) {
 		t.Errorf("the wakes: %+v", found)
 	}
