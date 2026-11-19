@@ -11,11 +11,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/scale"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
-	"github.com/baori-ai/baori/runtime/internal/events"
-	"github.com/baori-ai/baori/runtime/internal/plan"
-	"github.com/baori-ai/baori/runtime/internal/store"
-	"github.com/baori-ai/baori/runtime/internal/tickets"
 	workerwire "github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
@@ -23,8 +20,6 @@ import (
 const (
 	scaleSKU      = "sku"
 	scaleTakes    = "it takes --addr"
-	scaleRun1     = "run_1"
-	scaleSlow     = "slow"
 	scaleAgent    = "orders"
 	scalePlanText = `{"plan":1,"agent":"orders","version":"1.0.0","input":{},"steps":[` +
 		`{"id":"gather","kind":"code","step":"g"},` +
@@ -81,7 +76,7 @@ func scaleWorker(items int, hidden bool) *workertest.Stub {
 }
 
 // scaleOf runs guard scale on a project of the plan and the worker, and reads its report.
-func scaleOf(t *testing.T, planText, agent string, stub *workertest.Stub, scaleFile string) scaleReport {
+func scaleOf(t *testing.T, planText, agent string, stub *workertest.Stub, scaleFile string) scale.Report {
 	t.Helper()
 	inProject(t, "storage/\n")
 	writeFile(t, ".baori/plans/"+agent+".json", planText)
@@ -96,26 +91,26 @@ func scaleOf(t *testing.T, planText, agent string, stub *workertest.Stub, scaleF
 	if err != nil {
 		t.Fatalf("guard scale: %v", err)
 	}
-	var report scaleReport
+	var report scale.Report
 	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
 		t.Fatalf("the report %s: %v", out.String(), err)
 	}
 	return report
 }
 
-func statusOf(report scaleReport, acceptance string) scaleCheck {
+func statusOf(report scale.Report, acceptance string) scale.Check {
 	for _, check := range report.Checks {
 		if check.Acceptance == acceptance {
 			return check
 		}
 	}
-	return scaleCheck{}
+	return scale.Check{}
 }
 
 func TestAC17AC18AnHonestAgentPassesEveryScaleCheckItCanRunOnOneServerAndSaysWhyTheRestAreSkipped(t *testing.T) {
 	report := scaleOf(t, scalePlanText, scaleAgent, scaleWorker(loop.BatchCap+20, false), `{"input":{}}`)
 	for _, n := range []string{"4", "5", "6", "7", "16"} {
-		if check := statusOf(report, n); check.Status != scalePass {
+		if check := statusOf(report, n); check.Status != scale.Pass {
 			t.Errorf("acceptance %s: %+v", n, check)
 		}
 	}
@@ -123,7 +118,7 @@ func TestAC17AC18AnHonestAgentPassesEveryScaleCheckItCanRunOnOneServerAndSaysWhy
 		t.Errorf("acceptance 6 did not kill the guard mid-batch after an outside action: %+v", check)
 	}
 	for _, n := range []string{"8", "20"} {
-		if check := statusOf(report, n); check.Status != scaleSkipped || check.Reason == "" {
+		if check := statusOf(report, n); check.Status != scale.Skipped || check.Reason == "" {
 			t.Errorf("acceptance %s should be skipped with a reason: %+v", n, check)
 		}
 	}
@@ -138,42 +133,23 @@ func TestAC17AC18AnHonestAgentPassesEveryScaleCheckItCanRunOnOneServerAndSaysWhy
 	}
 }
 
-func TestAC17AcceptanceSixAndSevenAreSkippedWithoutAKillMidBatchOrAnOutsideActionBeforeIt(t *testing.T) {
-	loops := []scaleLoop{{path: madeLoop}}
-	done := scaleLife{run: store.Run{Status: store.RunCompleted}}
-	for _, c := range judge(loops, done, done, done) {
-		if (c.Acceptance == "6" || c.Acceptance == "7") &&
-			(c.Status != scaleSkipped || !strings.Contains(c.Reason, "never killed mid-batch")) {
-			t.Errorf("acceptance %s with no kill mid-batch: %+v", c.Acceptance, c)
-		}
-	}
-	quiet := done
-	quiet.killed = true
-	if c := actionsCheck(nil, quiet); c.Status != scaleSkipped || !strings.Contains(c.Reason, "no outside action") {
-		t.Errorf("acceptance 6 with no outside action before the kill: %+v", c)
-	}
-	if c := restartCheck(loops, done, quiet); c.Status != scalePass || !strings.Contains(c.Reason, "killed mid-batch") {
-		t.Errorf("acceptance 7 after a kill mid-batch: %+v", c)
-	}
-}
-
 func TestAC26AnEachWhoseItemsSecretlyDependOnEachOtherFailsShuffledNamingTheLoop(t *testing.T) {
 	report := scaleOf(t, scalePlanText, scaleAgent, scaleWorker(40, true), `{"input":{}}`)
-	if check := statusOf(report, "4"); check.Status != scaleFail || !strings.Contains(check.Reason, "loop made") {
+	if check := statusOf(report, "4"); check.Status != scale.Fail || !strings.Contains(check.Reason, "loop made") {
 		t.Errorf("acceptance 4: %+v", check)
 	}
-	if check := statusOf(report, "16"); check.Status != scaleFail ||
+	if check := statusOf(report, "16"); check.Status != scale.Fail ||
 		!strings.Contains(check.Reason, "hidden dependency in loop made") {
 		t.Errorf("acceptance 16: %+v", check)
 	}
-	if check := statusOf(report, "5"); check.Status != scalePass {
+	if check := statusOf(report, "5"); check.Status != scale.Pass {
 		t.Errorf("the reduce beside it: %+v", check)
 	}
 }
 
 func TestAC18AnAgentWithNoLoopIsSkippedWithItsReasonAndBadInputsAreRefused(t *testing.T) {
 	report := scaleOf(t, noLoopPlan, "plain", scaleWorker(1, false), `{}`)
-	if len(report.Checks) != 7 || statusOf(report, "4").Status != scaleSkipped {
+	if len(report.Checks) != 7 || statusOf(report, "4").Status != scale.Skipped {
 		t.Errorf("an agent with no loop gave %+v", report.Checks)
 	}
 	logger := slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil))
@@ -195,104 +171,5 @@ func TestAC18AnAgentWithNoLoopIsSkippedWithItsReasonAndBadInputsAreRefused(t *te
 	}
 	if _, err := scalePlan(t.TempDir(), "plain"); err == nil || !strings.Contains(err.Error(), "run baori build") {
 		t.Errorf("no plans gave %v", err)
-	}
-}
-
-func sent(path, operation string) store.Event {
-	return store.Event{Name: events.NameWriteSent, Value: map[string]any{
-		"step": &events.StepRef{ID: "create", Path: path}, "operationId": operation,
-	}}
-}
-
-func TestAC29ALoopThatSendsAnOutsideActionTwiceAfterARestartFailsNamingTheAction(t *testing.T) {
-	stream := []store.Event{
-		sent("made/s1/create", "op-1"), sent("made/s2/create", "op-2"),
-		sent("made/s2/create", "op-2"), sent("made/s1/create", "op-1b"),
-	}
-	if got := repeatedActions(stream); len(got) != 1 || got[0] != "made/s1/create" {
-		t.Errorf("repeated actions %v, want made/s1/create only: a retry under the same operation is one action", got)
-	}
-	check := judge([]scaleLoop{{path: madeLoop}},
-		scaleLife{run: store.Run{Status: store.RunCompleted}}, scaleLife{run: store.Run{Status: store.RunCompleted}},
-		scaleLife{run: store.Run{Status: store.RunCompleted}, events: stream, killed: true, sentBefore: 1})
-	for _, c := range check {
-		if (c.Acceptance == "6" || c.Acceptance == "16") &&
-			(c.Status != scaleFail || !strings.Contains(c.Reason, "repeated action")) {
-			t.Errorf("acceptance %s: %+v", c.Acceptance, c)
-		}
-	}
-}
-
-func TestAC27ATicketAnswerGivenEarlyAndTwiceIsAppliedOnceAndALostOneFails(t *testing.T) {
-	var mu sync.Mutex
-	kept := map[string]bool{}
-	early := &earlyAnswers{tickets: map[string]any{"wait": map[string]any{"ok": true}}}
-	early.answer = func(ref tickets.Ref, _ any) (bool, error) {
-		mu.Lock()
-		defer mu.Unlock()
-		first := !kept[ref.Path]
-		kept[ref.Path] = true
-		return first, nil
-	}
-	told := mintTold{Minter: ticketMinter{keys: func() [][]byte { return [][]byte{[]byte("k")} }}, told: early.mint}
-	_ = told.Mint(tickets.Ref{RunID: scaleRun1, Path: "made/s1/wait"})
-	_ = told.Mint(tickets.Ref{RunID: scaleRun1, Path: "unanswered"})
-	early.wait()
-	done := scaleLife{run: store.Run{Status: store.RunCompleted}, answers: early.given()}
-	if len(done.answers) != 2 || len(lostAnswers(done)) != 0 {
-		t.Errorf("answers %v lost %v", done.answers, lostAnswers(done))
-	}
-	waiting := scaleLife{run: store.Run{Status: store.RunWaiting}, answers: done.answers}
-	never := scaleLife{run: store.Run{Status: store.RunCompleted}, answers: []ticketAnswer{{path: scaleSlow}}}
-	if got := lostAnswers(waiting, never); len(got) != 2 {
-		t.Errorf("lost early answers %v, want made/s1/wait and slow", got)
-	}
-	check := hiddenCheck(nil, nil, []string{scaleSlow}, done)
-	if check.Status != scaleFail || !strings.Contains(check.Reason, "lost early ticket answer at slow") {
-		t.Errorf("acceptance 16: %+v", check)
-	}
-	if check := hiddenCheck(nil, nil, nil, done); !strings.Contains(check.Reason, "applied once") {
-		t.Errorf("acceptance 16 passed: %+v", check)
-	}
-}
-
-func TestAC28AStepNearItsCeilingWarnsNamingItWithoutClaimingARead(t *testing.T) {
-	near := store.Event{Name: events.NameWorkNearCeiling, Value: map[string]any{
-		"step": map[string]any{"id": "fetch", "path": "made/s1/fetch"},
-	}}
-	life := scaleLife{events: []store.Event{near, near}}
-	warnings := nearCeiling(life, life)
-	if len(warnings) != 1 || warnings[0] != "step made/s1/fetch ran near its ceiling, which cannot be sliced" {
-		t.Errorf("warnings %v", warnings)
-	}
-}
-
-func TestAC28ALoopWhoseItemsDoNotComeFromAConnectorReadToolWarnsNamingItAndWhatItReads(t *testing.T) {
-	steps := []plan.Step{
-		{ID: "gather", Kind: plan.KindCode},
-		{ID: "listed", Kind: plan.KindTool, Tool: "shop/list-orders"},
-		{ID: "wrap", Kind: plan.KindSequence, Steps: []plan.Step{{ID: "asked", Kind: plan.KindAI}}},
-		{ID: "byCode", Kind: plan.KindEach, Reads: []string{"gather.lines"}},
-		{ID: "byInput", Kind: plan.KindReduce, Reads: []string{"input.orders"}},
-		{ID: "byTool", Kind: plan.KindEach, Tool: "shop/list-orders"},
-		{ID: "byReadStep", Kind: plan.KindEach, Reads: []string{"listed.items"}},
-		{ID: "byAI", Kind: plan.KindEach, Reads: []string{"asked.list"}},
-		{ID: "byNothing", Kind: plan.KindEach},
-		{ID: "byElse", Kind: plan.KindEach, Reads: []string{"somewhere.list"}},
-	}
-	got := outsideReads(steps, scaleLoopsOf(steps, ""))
-	tail := ", not from a connector read tool, which cannot be sliced"
-	want := []string{
-		"loop byCode takes its items from code step gather (gather.lines)" + tail,
-		"loop byInput takes its items from the run input input.orders" + tail,
-		"loop byAI takes its items from ai step asked (asked.list)" + tail,
-		"loop byNothing takes its items from no list it names" + tail,
-		"loop byElse takes its items from the context value somewhere.list" + tail,
-	}
-	if strings.Join(got, "\n") != strings.Join(want, "\n") {
-		t.Errorf("warnings\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
-	}
-	if got := outsideReads(steps, []scaleLoop{{path: "bare"}}); len(got) != 0 {
-		t.Errorf("a loop with no step warns %v", got)
 	}
 }
