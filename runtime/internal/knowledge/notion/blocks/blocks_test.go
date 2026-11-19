@@ -254,6 +254,12 @@ func TestAC6AWrappedSourceIsReadPageByPageAndNamesWhatItsPagerCut(t *testing.T) 
 	if err := reader.KeepMarker(context.Background(), set, "m"); err != nil {
 		t.Fatalf("a source that lists everything keeps no marker, got %v", err)
 	}
+	readsWholeAsOnePage(t, set)
+}
+
+// readsWholeAsOnePage checks a wrapped source with no page read gives one page and keeps no marker.
+func readsWholeAsOnePage(t *testing.T, set *plan.Step) {
+	t.Helper()
 	plain := blocks.Reader{Reader: whole{}, Pager: &blocks.Pager{}}
 	listing, after, last, err := plain.ReadPage(context.Background(), set, "b")
 	if err != nil || !last || after != "b" || len(listing.NotRead) != 1 {
