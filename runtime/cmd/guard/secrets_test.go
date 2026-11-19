@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,6 +22,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/secrets"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
+	workerwire "github.com/baori-ai/baori/runtime/internal/worker/wire"
+	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
 // canaryURL is a Postgres address whose password must reach no refusal.
@@ -220,4 +223,82 @@ func TestAC43AC45ALivePostgresGuardRefusesToStartNamingTheMemoryKeyAndWhereItLoo
 			}
 		})
 	}
+}
+
+// plantedGuard serves a slow agent on its embedded store with planted secrets in its secrets folder, the memory key
+// among them, and gives the ticket the parked step carried.
+func plantedGuard(t *testing.T, planted map[string]string) (*wakeGuard, chan workerwire.Ticket) {
+	t.Helper()
+	g := newWakeGuard(t, map[string]string{"slow": slowPlan}, routesOf(slowRoute))
+	g.options.secrets = t.TempDir()
+	for name, value := range planted {
+		if err := os.WriteFile(filepath.Join(g.options.secrets, name), []byte(value), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	held := make(chan workerwire.Ticket, 1)
+	stub := workertest.New()
+	stub.On("verify", workertest.Script{
+		Execute: func(_ context.Context, req workerwire.ExecuteRequest) (workerwire.ExecuteResponse, error) {
+			if req.Ticket != nil {
+				held <- *req.Ticket
+			}
+			return workerwire.ExecuteResponse{Parked: true}, nil
+		},
+	})
+	worker := httptest.NewServer(stub.Handler())
+	t.Cleanup(worker.Close)
+	g.options.worker = worker.URL
+	return g, held
+}
+
+func TestAC46NoPlantedSecretReachesALogAnErrorAnEventACardOrAResponseOfTestsTwoNineAndEleven(t *testing.T) {
+	memoryKey, _ := memoryKeys(t)
+	planted := map[string]string{memoryrules.KeyEnv: memoryKey, mistralKey: oldModelKey}
+	g, held := plantedGuard(t, planted)
+	s := g.serving()
+	opened, e, api, err := start(context.Background(), &s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = opened.Close() }()
+	defer e.Close()
+	if err := startSlowTools(s, e, api); err != nil {
+		t.Fatal(err)
+	}
+	said := []string{apiPost(api.Handler(), "/api/runs", `{"agent":"slow"}`).Body.String()}
+	ticket := <-held
+	e.Wait()
+	_, token, _ := strings.Cut(ticket.URL, tickets.Path)
+	path := tickets.Path + token
+	for range 2 {
+		said = append(said, apiPost(api.Handler(), path, `{"verified":true}`).Body.String())
+	}
+	e.Wait()
+	text := seenOf(t, s, opened, said) + g.logs.String()
+	for name, value := range planted {
+		if strings.Contains(text, value) {
+			t.Errorf("the planted %s reached a log, an event, a card or a response", name)
+		}
+	}
+}
+
+// seenOf gives every response, event and the run status card of the run the first response started, as text.
+func seenOf(t *testing.T, s serving, opened kept, said []string) string {
+	t.Helper()
+	var runID struct {
+		RunID string `json:"runId"`
+	}
+	_ = json.Unmarshal([]byte(said[0]), &runID)
+	found, _ := opened.Events(runID.RunID, 0)
+	text := strings.Join(said, "\n")
+	for _, event := range found {
+		data, _ := json.Marshal(event)
+		text += string(data)
+	}
+	card, _ := storeOf(s).(interface{ RunStatus(string) (string, bool) }).RunStatus(runID.RunID)
+	if card != "completed" || len(found) == 0 {
+		t.Fatalf("the run card reads %q after %d events", card, len(found))
+	}
+	return text + card
 }

@@ -102,7 +102,7 @@ func knowledgeOf(s serving) *knowledgestep.Store {
 func memoryOf(s serving) (*memorystep.Store, error) {
 	if s.options.mode == engine.ModeLive {
 		store := liveMemory(s)
-		if s.env(memoryrules.KeyEnv) == "" {
+		if !liveKeyed(s) {
 			return store, nil
 		}
 		root, err := memoryKeyOf(s)
@@ -152,9 +152,7 @@ func rotatingUnder(s serving, store *memorystep.Store, root []byte) (*memorystep
 
 // memoryKeyOf reads the memory key through the secrets reader, its error naming where the reader looked.
 func memoryKeyOf(s serving) ([]byte, error) {
-	if s.secrets == nil {
-		return memoryrules.LiveKey(s.env)
-	}
+	withSecrets(&s)
 	if _, err := s.secrets.Get(memoryrules.KeyEnv); err != nil {
 		return nil, fmt.Errorf("%w: %w", memoryrules.ErrKey, err)
 	}
@@ -169,7 +167,8 @@ func liveRotation(s serving, label func(memoryrules.Keys) []byte) memoryrules.Ro
 		if err != nil {
 			return nil, nil, err
 		}
-		previous, err := memoryrules.PreviousKey(s.env)
+		withSecrets(&s)
+		previous, err := memoryrules.PreviousKey(s.secrets.Env)
 		if err != nil || previous == nil {
 			return label(memoryrules.Derive(root)), nil, err
 		}
@@ -297,5 +296,9 @@ func madeKey(path string) ([]byte, error) {
 
 // liveKeyed says whether this guard seals under BAORI_MEMORY_KEY: in live mode, when it is set.
 func liveKeyed(s serving) bool {
-	return s.options.mode == engine.ModeLive && s.env != nil && s.env(memoryrules.KeyEnv) != ""
+	if s.options.mode != engine.ModeLive {
+		return false
+	}
+	withSecrets(&s)
+	return s.secrets.Env(memoryrules.KeyEnv) != ""
 }
