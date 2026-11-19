@@ -115,13 +115,8 @@ func (s *Service) Plan(ctx context.Context, name string) (Planned, error) {
 // Apply applies a planned sync once. With the go-ahead it embeds within the month budget; without it the documents are
 // stored for search by words and their passages wait. A re-read that read every document in switches the set.
 func (s *Service) Apply(ctx context.Context, name, token string, goAhead bool) (Applied, error) {
-	s.mu.Lock()
-	found, ok := s.planned[token]
-	if ok && found.set == name {
-		delete(s.planned, token)
-	}
-	s.mu.Unlock()
-	if !ok || found.set != name {
+	found, ok := s.takePlanned(name, token)
+	if !ok {
 		return Applied{}, ErrToken
 	}
 	set, err := s.lock(name)
@@ -149,6 +144,19 @@ func (s *Service) Apply(ctx context.Context, name, token string, goAhead bool) (
 	s.audit(ctx, event)
 	s.end(run, applied, err)
 	return Applied{Run: run.ID, Report: found.planned.Report, Applied: applied, Switched: switched}, err
+}
+
+// takePlanned hands back the sync planned under the token for the set and forgets it, so it applies once; a token
+// planned for another set is kept and refused.
+func (s *Service) takePlanned(name, token string) (held, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	found, ok := s.planned[token]
+	if !ok || found.set != name {
+		return held{}, false
+	}
+	delete(s.planned, token)
+	return found, true
 }
 
 // Skipped records a sync that did not start because another sync of the set runs.

@@ -42,17 +42,11 @@ func run(args []string) error {
 			"`guard webhooks`, `guard mcp`, `guard controls`, `guard scale` or `guard version`", version)
 	}
 	switch args[0] {
+	case serveCommandName, wakeCommandName, "mcp":
+		return runUntilStopped(args[0], args[1:])
 	case "version":
 		fmt.Println("baori guard " + version)
 		return nil
-	case serveCommandName:
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-		defer stop()
-		return runServe(ctx, args[1:])
-	case wakeCommandName:
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-		defer stop()
-		return runWake(ctx, args[1:], os.Stdin, slog.New(slog.NewTextHandler(os.Stderr, nil)))
 	case scaleCommandName:
 		return runScale(context.Background(), args[1:], os.Stdout, slog.New(slog.NewTextHandler(os.Stderr, nil)))
 	case "store":
@@ -65,15 +59,25 @@ func run(args []string) error {
 		return command.Run(context.Background(), args[1:], command.Streams{
 			In: os.Stdin, Out: os.Stdout, Env: osEnv, Client: &http.Client{Timeout: controlsTimeout},
 		})
-	case "mcp":
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-		defer stop()
-		return runMCP(ctx, args[1:], mcpStreams{in: os.Stdin, out: os.Stdout, log: os.Stderr, env: secretsEnv()})
 	default:
 		return fmt.Errorf("baori guard %s: %q is not a command, "+
 			"use `guard serve`, `guard wake`, `guard store`, `guard tools`, `guard webhooks`, `guard mcp`, `guard controls`, "+
 			"`guard scale` or `guard version`",
 			version, args[0])
+	}
+}
+
+// runUntilStopped runs a long-lived command, serve, wake or mcp, until an interrupt or SIGTERM stops it.
+func runUntilStopped(name string, args []string) error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	switch name {
+	case serveCommandName:
+		return runServe(ctx, args)
+	case wakeCommandName:
+		return runWake(ctx, args, os.Stdin, slog.New(slog.NewTextHandler(os.Stderr, nil)))
+	default:
+		return runMCP(ctx, args, mcpStreams{in: os.Stdin, out: os.Stdout, log: os.Stderr, env: secretsEnv()})
 	}
 }
 

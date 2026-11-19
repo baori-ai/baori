@@ -121,13 +121,9 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	if line.Step.Search == plan.SearchSource {
 		return runAtSource(ctx, store, line)
 	}
-	if store == nil || store.Driver == nil {
-		return Outcome{}, fmt.Errorf("%w: %s cannot be searched; configure a knowledge driver or run in fakes mode",
-			ErrNoStore, line.Step.Set)
-	}
-	question, ok := line.Question.(string)
-	if !ok || strings.TrimSpace(question) == "" {
-		return Outcome{}, fmt.Errorf("%w: the .for() of %s gave no text to search for", ErrQuestion, line.Step.Set)
+	question, err := searchable(store, line)
+	if err != nil {
+		return Outcome{}, err
 	}
 	step, held, err := store.stepOf(ctx, line.Step)
 	if err != nil {
@@ -154,6 +150,19 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	}
 	outcome := Outcome{Output: outputOf(passages), Value: value, Synced: synced}
 	return store.shaped(ctx, line, question, passages, outcome), nil
+}
+
+// searchable is the text a search looks for, refused when there is no knowledge driver to search or no text.
+func searchable(store *Store, line Line) (string, error) {
+	if store == nil || store.Driver == nil {
+		return "", fmt.Errorf("%w: %s cannot be searched; configure a knowledge driver or run in fakes mode",
+			ErrNoStore, line.Step.Set)
+	}
+	question, ok := line.Question.(string)
+	if !ok || strings.TrimSpace(question) == "" {
+		return "", fmt.Errorf("%w: the .for() of %s gave no text to search for", ErrQuestion, line.Step.Set)
+	}
+	return question, nil
 }
 
 // shaped gives the outcome a model shaped from the chosen passages when the set switches shaping on, with the chosen
