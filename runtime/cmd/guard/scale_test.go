@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -266,4 +268,29 @@ func TestAC18AGuardThatCannotStartFailsAcceptance4WithItsSentence(t *testing.T) 
 		!strings.Contains(report.Checks[0].Reason, "starting the guard") {
 		t.Errorf("a guard that cannot start gave %+v (%v)", report, err)
 	}
+}
+
+// scaleItems is how many items acceptance 4 runs (the scale mode fails it when the shuffled run takes more than
+// NFR-4's 300 seconds): 200 in CI (NFR-4's guard), BAORI_SCALE_ITEMS for the full 10,000.
+func scaleItems(t *testing.T) int {
+	t.Helper()
+	n := 200
+	if given := os.Getenv("BAORI_SCALE_ITEMS"); given != "" {
+		if _, err := fmt.Sscan(given, &n); err != nil || n < 1 {
+			t.Fatalf("BAORI_SCALE_ITEMS is %q", given)
+		}
+	}
+	return n
+}
+
+func TestAC17Acceptance4AnEachWithTinyPagesInShuffledLanesMatchesTheInOrderRunWithinTheTimeLimit(t *testing.T) {
+	n := scaleItems(t)
+	began := time.Now()
+	report := scaleOf(t, scalePlanText, scaleAgent, scaleWorker(n, false), `{"input":{}}`)
+	took := time.Since(began)
+	if check := statusOf(report, "4"); check.Status != scalePass {
+		t.Fatalf("acceptance 4 at %d items: %+v", n, check)
+	}
+	t.Logf("acceptance 4 at %d items: %s; the three runs of the scale mode took %s", n,
+		statusOf(report, "4").Reason, took.Round(time.Millisecond))
 }
