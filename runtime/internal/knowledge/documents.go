@@ -147,11 +147,7 @@ func (d *Documents) page(ctx context.Context, at int, within string) (loop.Page,
 		page.Bookmark, page.Done = bookmarkOf(at+1, ""), at+1 == len(d.sources)
 	}
 	if err != nil {
-		d.report.Failed = append(d.report.Failed, Skip{Name: name, Reason: err.Error()})
-		page.Items = []loop.Item{{Key: strconv.Itoa(at) + "#", Value: entry{
-			kind: ItemFailed, at: at, source: name, reason: err.Error(),
-		}}}
-		return page, nil
+		return d.failed(page, at, name, err), nil
 	}
 	held, err := d.versions(ctx, at, name)
 	if err != nil {
@@ -179,6 +175,16 @@ func (d *Documents) page(ctx context.Context, at int, within string) (loop.Page,
 		page.Items = append(page.Items, d.end(at, name, listing, after, held))
 	}
 	return page, nil
+}
+
+// failed is the page of a source that could not be read: one failed item naming it, and the loop goes on to the next
+// source, as a sync names a failed source and still reads the others.
+func (d *Documents) failed(page loop.Page, at int, name string, failure error) loop.Page {
+	d.report.Failed = append(d.report.Failed, Skip{Name: name, Reason: failure.Error()})
+	page.Items = []loop.Item{{Key: strconv.Itoa(at) + "#", Value: entry{
+		kind: ItemFailed, at: at, source: name, reason: failure.Error(),
+	}}}
+	return page
 }
 
 // end is a source's end item: whether it was a whole listing, whose kept documents not listed are deleted once the

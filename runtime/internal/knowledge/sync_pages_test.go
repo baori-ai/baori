@@ -31,7 +31,8 @@ func largeFolder(n int) fstest.MapFS {
 		text := fmt.Sprintf("# Policy %d\n\n## Part\n\nRule number %d holds.\n", i, i)
 		fsys[name] = &fstest.MapFile{Data: []byte(text), ModTime: at}
 	}
-	fsys[policyFolder+"/d00.md"] = &fstest.MapFile{Data: []byte("# Beside\n\n## Part\n\nBeside the folder.\n"), ModTime: at}
+	beside := []byte("# Beside\n\n## Part\n\nBeside the folder.\n")
+	fsys[policyFolder+"/d00.md"] = &fstest.MapFile{Data: beside, ModTime: at}
 	return fsys
 }
 
@@ -79,7 +80,8 @@ func TestAC6AFolderThatLeavesTheAppIsRefusedAsOnePage(t *testing.T) {
 	if err != nil || !last || len(listing.Refused) != 1 {
 		t.Fatalf("a folder leaving the app gave %+v last=%v (%v)", listing, last, err)
 	}
-	missing := knowledge.Folder{FS: fstest.MapFS{}, Source: plan.KnowledgeSource{Kind: plan.SourceFolder, Location: "gone"}}
+	gone := plan.KnowledgeSource{Kind: plan.SourceFolder, Location: "gone"}
+	missing := knowledge.Folder{FS: fstest.MapFS{}, Source: gone}
 	if _, _, _, err := missing.ReadPage(context.Background(), policySet(""), ""); err == nil {
 		t.Fatal("a folder that is not there must fail its page")
 	}

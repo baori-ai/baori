@@ -129,14 +129,9 @@ func (c Connection) ReadPage(ctx context.Context, set *plan.Step, bookmark strin
 		listing.Refused = append(listing.Refused, *refused)
 		return listing, "", true, nil
 	}
-	from := bookmark
-	if from == "" && !c.Ability.Changes.Full {
-		kept, err := c.Markers.Marker(ctx, wire.Scope{Tenant: Tenant, Set: set.Set, Source: c.Name()})
-		if err != nil {
-			return listing, "", true, fmt.Errorf("the knowledge store could not give the resume marker of %s: %w",
-				c.Name(), err)
-		}
-		from = kept
+	from, err := c.startOf(ctx, set, bookmark)
+	if err != nil {
+		return listing, "", true, err
 	}
 	page, err := c.reader().Next(ctx, from)
 	if errors.Is(err, connector.ErrGone) && bookmark == "" && from != "" {
@@ -152,6 +147,18 @@ func (c Connection) ReadPage(ctx context.Context, set *plan.Step, bookmark strin
 		}
 	}
 	return listing, page.Bookmark, page.Last, nil
+}
+
+// startOf is where a page read starts: the bookmark, else the kept resume marker of a source that lists changes.
+func (c Connection) startOf(ctx context.Context, set *plan.Step, bookmark string) (string, error) {
+	if bookmark != "" || c.Ability.Changes.Full {
+		return bookmark, nil
+	}
+	kept, err := c.Markers.Marker(ctx, wire.Scope{Tenant: Tenant, Set: set.Set, Source: c.Name()})
+	if err != nil {
+		return "", fmt.Errorf("the knowledge store could not give the resume marker of %s: %w", c.Name(), err)
+	}
+	return kept, nil
 }
 
 // KeepMarker keeps the marker after the source's last page for the next sync; a source that lists everything each
