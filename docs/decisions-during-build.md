@@ -2058,3 +2058,13 @@ Status: accepted. Ruled under the owner's standing instruction: the recommended 
 - **Schema version 12.** `loop_checkpoints` and `loop_items` on the embedded file and Postgres. A step down is refused while a running run holds a checkpoint.
 - **Resume.** A run found running in a fresh guard process reads its loop's checkpoint and goes on from the bookmark with the carried value and the results so far; a long loop hands over to the next invocation at a checkpoint when the slice policy says so.
 - **Edits to earlier suites (logged under NFR-8).** Tests that pin the schema version move from 11 to 12 (`test/doctor-acceptance.test.ts` and the store suites). No earlier title is changed.
+
+## 2026-11-19: Actions inside loops are never done twice (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **The action id.** A write inside a loop takes the operation id `op_` and 26 hex characters of the SHA-256 of its run and step path (`<loop>/<item key>.<step>`), in `runtime/internal/engine/loop/action.go`, instead of a random one. An approval that bound the write still gives its own id.
+- **Q-B6-a, where the answer is kept (D-01M7SK2XTEAVZ5VTNSP9EAXYCH).** On the operation, in its doc, when it is done: no schema change. A new attempt of a done operation is refused with `store.SettledOperation`, which matches `ErrSettled` and carries the kept answer, and the item's step is done with it, sending nothing. `EraseContent` removes it.
+- **A write sent with no answer.** Found unresolved before the item records itself again, it is unknown: a same-id retry within the tool's declared retention, else the run parks for a person, as any unknown write does.
+- **Postgres.** Acceptance test 6 runs at the guard on the embedded file; on Postgres the same path is held by store suite case 44, run against a Postgres server in CI.
+- **Edits to earlier suites (logged under NFR-8).** `runtime/internal/store/sqlstore/erase_faults_test.go` gains the `operations` table in its erase schema, as an erase now reads it, and a case for an operation it cannot read. No earlier title is changed.
