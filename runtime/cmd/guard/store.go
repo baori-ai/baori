@@ -25,6 +25,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
+	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
@@ -49,6 +50,8 @@ type kept struct {
 	name      string
 	signIns   *signin.Service
 	months    monthSpend
+	desk      frontdesk.Desk
+	cards     *frontdesk.Cards
 }
 
 // monthSpend is a durable store that keeps the month spend in its own tables.
@@ -247,7 +250,9 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 		return kept{}, err
 	}
 	fillRuns(ctx, s.logger, opened.Store)
+	opened.desk = deskOf(*s, opened.Store)
 	opened.Store = exporting(*s, table, opened.Store, connections.Fence{})
+	opened.cards = &frontdesk.Cards{Desk: opened.desk, Now: nowOf(*s), Logger: s.logger}
 	s.kept = &opened
 	s.logger.Info("the guard keeps its runs in a store", slog.String("store", opened.kind), slog.String("at", opened.name))
 	if opened.kind == storeMemory {
@@ -325,10 +330,11 @@ type controlledHost struct {
 	tickets.Controlled
 }
 
-// storeOf gives the store serve opened, or one in memory when none was, as tests that wire the guard do.
+// storeOf gives the store serve opened, each run write copied onto its status card on the front desk, or one in
+// memory when none was, as tests that wire the guard do.
 func storeOf(s serving) store.Store {
 	if s.kept == nil {
 		return memory.New()
 	}
-	return s.kept.Store
+	return s.kept.cards.Wrap(s.kept.Store)
 }

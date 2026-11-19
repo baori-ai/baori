@@ -8,11 +8,15 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/desktable"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/wakes/eventbridge"
 )
@@ -202,4 +206,23 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 		return outcome, fmt.Errorf("%w: %s: %w", errWakeRefused, outcome, err)
 	}
 	return outcome, nil
+}
+
+// deskOf opens the front desk with the store: its front_desk table on the embedded file and Postgres, and a desk in
+// this process on --store memory.
+func deskOf(s serving, held store.Store) frontdesk.Desk {
+	if table, ok := held.(interface {
+		FrontDesk(now func() time.Time) *desktable.Table
+	}); ok {
+		return table.FrontDesk(nowOf(s))
+	}
+	return frontdesk.NewInside(nowOf(s))
+}
+
+// nowOf is the clock the guard reads, the system clock when it is told none.
+func nowOf(s serving) func() time.Time {
+	if s.clock == nil {
+		return time.Now
+	}
+	return s.clock.Now
 }

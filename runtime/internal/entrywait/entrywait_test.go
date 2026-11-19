@@ -12,6 +12,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
 func asking(prefer ...string) *http.Request {
@@ -106,6 +108,62 @@ func TestTD01M75WA7RBAc36AWaitPastItsTimeOrACallerGoneGivesNothing(t *testing.T)
 		failed := entrywait.Answer(store.Run{ID: "r1", Status: store.RunFailed, Result: map[string]any{"a": 1}})
 		if failed["output"] != nil || failed["status"] != store.RunFailed {
 			t.Errorf("a failed run answered %v, want its status and no output", failed)
+		}
+	})
+}
+
+// countingDesk counts the writes a desk takes.
+type countingDesk struct {
+	frontdesk.Desk
+	puts atomic.Int32
+}
+
+func (d *countingDesk) Put(ctx context.Context, put frontdesk.Put) (frontdesk.Outcome, error) {
+	d.puts.Add(1)
+	return d.Desk.Put(ctx, put)
+}
+
+// AC-10: polls while the card is fresh read no run, the card is written once per status change, and the finished
+// status is confirmed once against the run database.
+func TestAC10PollsWhileTheCardIsFreshReadNoRunAndTheEndIsConfirmedOnce(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		desk := &countingDesk{Desk: frontdesk.NewInside(time.Now)}
+		cards := &frontdesk.Cards{Desk: desk, Tenant: "t1", Now: time.Now}
+		runs := cards.Wrap(memory.New())
+		run := store.Run{ID: "r1", Status: store.RunRunning}
+		if err := runs.CreateRun(run); err != nil {
+			t.Fatal(err)
+		}
+		hub := events.NewHub()
+		var loads atomic.Int32
+		w := entrywait.New(entrywait.Options{
+			Clock: scheduler.SystemClock{}, Hub: hub, Status: cards.Status,
+			Load: func(runID string) (store.Run, error) {
+				loads.Add(1)
+				held, _, err := runs.LoadRun(runID)
+				return held, err
+			},
+		})
+		done := make(chan store.Run)
+		go func() {
+			finished, _ := w.Wait(context.Background(), "r1", 30*time.Second)
+			done <- finished
+		}()
+		for range 5 {
+			if err := runs.UpdateRun(run); err != nil {
+				t.Fatal(err)
+			}
+			hub.Notify("r1")
+			synctest.Wait()
+		}
+		if loads.Load() != 0 || desk.puts.Load() != 1 {
+			t.Fatalf("five polls made %d run reads and %d card writes, want none and one", loads.Load(), desk.puts.Load())
+		}
+		run.Status = store.RunCompleted
+		_ = runs.UpdateRun(run)
+		hub.Notify("r1")
+		if got := <-done; got.Status != store.RunCompleted || loads.Load() != 1 || desk.puts.Load() != 2 {
+			t.Fatalf("the wait ended %+v after %d reads and %d card writes", got, loads.Load(), desk.puts.Load())
 		}
 	})
 }
