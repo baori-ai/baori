@@ -78,7 +78,8 @@ func TestTheDefaultCheckpointsEverySixtySeconds(t *testing.T) {
 
 func TestAZeroStandardTakesTheDefaults(t *testing.T) {
 	var zero slice.Standard
-	if zero.CheckpointEvery() != slice.DefaultCheckpointEvery || zero.LanesAllowed(slice.LoopRef{}, slice.LaneSignals{ItemsLeft: -1}) != slice.DefaultLanes {
+	lanes := zero.LanesAllowed(slice.LoopRef{}, slice.LaneSignals{ItemsLeft: -1})
+	if zero.CheckpointEvery() != slice.DefaultCheckpointEvery || lanes != slice.DefaultLanes {
 		t.Error("a zero policy did not take the defaults")
 	}
 }

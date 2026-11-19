@@ -56,10 +56,12 @@ func TestAC34AQuestionAtTheSourceFailsWithASentence(t *testing.T) {
 		line  knowledgestep.Line
 		want  error
 	}{
-		"no hook":     {&knowledgestep.Store{}, atSource(), knowledgestep.ErrNoStore},
-		"no store":    {nil, atSource(), knowledgestep.ErrNoStore},
-		"a failure":   {&knowledgestep.Store{AtSource: &asker{err: errors.New("down")}}, atSource(), knowledgestep.ErrStore},
-		"no question": {&knowledgestep.Store{AtSource: &asker{}}, knowledgestep.Line{Step: atSource().Step}, knowledgestep.ErrQuestion},
+		"no hook":   {&knowledgestep.Store{}, atSource(), knowledgestep.ErrNoStore},
+		"no store":  {nil, atSource(), knowledgestep.ErrNoStore},
+		"a failure": {&knowledgestep.Store{AtSource: &asker{err: errors.New("down")}}, atSource(), knowledgestep.ErrStore},
+		"no question": {
+			&knowledgestep.Store{AtSource: &asker{}}, knowledgestep.Line{Step: atSource().Step}, knowledgestep.ErrQuestion,
+		},
 	}
 	for name, c := range cases {
 		if _, err := knowledgestep.Run(context.Background(), c.store, c.line); !errors.Is(err, c.want) {

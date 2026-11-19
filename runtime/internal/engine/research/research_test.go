@@ -13,6 +13,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/research"
 )
 
+const (
+	slowOne = "slow one"
+	soFar   = "so far"
+)
+
 type told struct {
 	mu     sync.Mutex
 	rounds []research.Round
@@ -42,12 +47,12 @@ func TestAC23AJoinAskingOneMoreRoundGetsEveryAnswerAndGapAndASecondRoundRuns(t *
 		Rounds: 3, Branches: 10, Within: 50 * time.Millisecond, Lanes: 4,
 		Split: func(_ context.Context, round int, previous any) ([]string, error) {
 			if round == 1 {
-				return []string{"who makes it?", "who sells it?", "slow one"}, nil
+				return []string{"who makes it?", "who sells it?", slowOne}, nil
 			}
 			return []string{fmt.Sprintf("follow up on %v", previous)}, nil
 		},
 		Branch: func(ctx context.Context, _ int, _ string, q string) (any, error) {
-			if q == "slow one" {
+			if q == slowOne {
 				<-ctx.Done()
 				return nil, ctx.Err()
 			}
@@ -67,17 +72,25 @@ func TestAC23AJoinAskingOneMoreRoundGetsEveryAnswerAndGapAndASecondRoundRuns(t *
 	if got.Answer != "draft 2" || got.Rounds != 2 || len(got.Gaps) != 0 {
 		t.Fatalf("result = %+v", got)
 	}
+	joinSawEverything(t, seen, seenGaps)
+	first, ended := log.rounds[0], []string{research.Again, research.Answered}
+	if !reflect.DeepEqual(outcomes(&log), ended) || first.Branches != 3 || first.Answered != 2 {
+		t.Fatalf("rounds = %+v", log.rounds)
+	}
+}
+
+// joinSawEverything checks the join got every answer and the late branch's gap in round 1, and its own answer in 2.
+func joinSawEverything(t *testing.T, seen [][]research.Answer, seenGaps [][]research.Gap) {
+	t.Helper()
 	if len(seen[0]) != 2 || seen[0][0].Question != "who makes it?" || seen[0][1].Answer != "WHO SELLS IT?" {
 		t.Fatalf("round 1 answers = %+v", seen[0])
 	}
-	if want := []research.Gap{{Question: "slow one", Reason: "late: past its deadline of 50ms"}}; !reflect.DeepEqual(seenGaps[0], want) {
+	want := []research.Gap{{Question: slowOne, Reason: "late: past its deadline of 50ms"}}
+	if !reflect.DeepEqual(seenGaps[0], want) {
 		t.Fatalf("round 1 gaps = %+v", seenGaps[0])
 	}
 	if seen[1][0].Question != "follow up on draft 1" {
 		t.Fatalf("round 2 split did not see the join's answer: %+v", seen[1])
-	}
-	if !reflect.DeepEqual(outcomes(&log), []string{research.Again, research.Answered}) || log.rounds[0].Branches != 3 || log.rounds[0].Answered != 2 {
-		t.Fatalf("rounds = %+v", log.rounds)
 	}
 }
 
@@ -95,7 +108,7 @@ func TestAC23AFailedBranchLeavesAGapWithItsSentence(t *testing.T) {
 }
 
 func joinAgain(context.Context, int, []research.Answer, []research.Gap) (research.Joined, error) {
-	return research.Joined{Again: true, Answer: "so far"}, nil
+	return research.Joined{Again: true, Answer: soFar}, nil
 }
 
 func answerAll(_ context.Context, _ int, _ string, q string) (any, error) { return q, nil }
@@ -107,7 +120,7 @@ func TestAC23TheRoundsCapEndsResearchWithTheAnswerSoFar(t *testing.T) {
 		Split:  func(context.Context, int, any) ([]string, error) { return []string{"q"}, nil },
 		Branch: answerAll, Join: joinAgain, Told: log.add,
 	})
-	if err != nil || got.Rounds != 2 || got.Answer != "so far" {
+	if err != nil || got.Rounds != 2 || got.Answer != soFar {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 	if !reflect.DeepEqual(outcomes(&log), []string{research.Again, research.RoundsCap}) {
@@ -125,7 +138,8 @@ func TestAC23TheBranchesCapLeavesNamedGapsAndEndsTheRounds(t *testing.T) {
 	if err != nil || got.Rounds != 1 {
 		t.Fatalf("got %+v, %v", got, err)
 	}
-	if want := []research.Gap{{Question: "c", Reason: "the branches cap of 2 was reached"}}; !reflect.DeepEqual(got.Gaps, want) {
+	want := []research.Gap{{Question: "c", Reason: "the branches cap of 2 was reached"}}
+	if !reflect.DeepEqual(got.Gaps, want) {
 		t.Fatalf("gaps = %+v", got.Gaps)
 	}
 	if !reflect.DeepEqual(outcomes(&log), []string{research.BranchesCap}) {
@@ -141,10 +155,11 @@ func TestAC23ASpentBudgetCapsTheRounds(t *testing.T) {
 		Branch: answerAll, Join: joinAgain, Told: log.add,
 		Spent: func() bool { return len(outcomes(&log)) > 0 },
 	})
-	if err != nil || got.Rounds != 1 || got.Answer != "so far" {
+	if err != nil || got.Rounds != 1 || got.Answer != soFar {
 		t.Fatalf("got %+v, %v", got, err)
 	}
-	if got.Gaps[0].Reason != "the budget was spent before round 2" || !reflect.DeepEqual(outcomes(&log), []string{research.Again, research.Budget}) {
+	ended := []string{research.Again, research.Budget}
+	if got.Gaps[0].Reason != "the budget was spent before round 2" || !reflect.DeepEqual(outcomes(&log), ended) {
 		t.Fatalf("got %+v, rounds %+v", got, log.rounds)
 	}
 	if log.rounds[1].Gaps == nil || log.rounds[0].Gaps == nil {

@@ -106,7 +106,8 @@ func TestAc1AReduceHostResumesFromItsCheckpointWithTheCarriedValue(t *testing.T)
 		own.Set(last, carried.(float64)+item.(float64), false)
 		return true
 	})
-	h.Resume = &loop.Resume{Bookmark: "2", Carried: 3.0, Results: []loop.Result{{Key: "0", Value: 1.0}, {Key: "1", Value: 3.0}}}
+	results := []loop.Result{{Key: "0", Value: 1.0}, {Key: "1", Value: 3.0}}
+	h.Resume = &loop.Resume{Bookmark: "2", Carried: 3.0, Results: results}
 	var ended loop.Outcome
 	h.Ended = func(out loop.Outcome) { ended = out }
 	output, finished, err := loop.Drive(context.Background(), h)
@@ -124,7 +125,8 @@ func TestAc1AnEachHostResumedKeepsTheResultsBeforeItsBookmarkFirst(t *testing.T)
 		own.Set(first, item, false)
 		return true
 	})
-	h.Resume = &loop.Resume{Bookmark: "2", Results: []loop.Result{{Key: "0", Value: "kept x"}, {Key: "1", Value: "kept y"}}}
+	results := []loop.Result{{Key: "0", Value: "kept x"}, {Key: "1", Value: "kept y"}}
+	h.Resume = &loop.Resume{Bookmark: "2", Results: results}
 	output, _, err := loop.Drive(context.Background(), h)
 	want := []any{"kept x", "kept y", map[string]any{first: "z", last: nil}}
 	if err != nil || !reflect.DeepEqual(output, want) {
