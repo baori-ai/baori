@@ -294,7 +294,9 @@ func (r *runner) setStatus(status string) {
 	r.run.Status, r.run.Deadline = status, r.ticketDeadline(status)
 	if err := r.e.options.Store.UpdateRun(r.run); err != nil {
 		r.fail(fmt.Errorf("recording run status %s: %w", status, err))
+		return
 	}
+	r.indexMoved()
 }
 
 func (r *runner) fail(err error) {
@@ -333,6 +335,10 @@ func (r *runner) save(path string, res store.StepResult) {
 func (r *runner) saveNow(path string, res store.StepResult) {
 	if err := r.e.options.Store.SaveStep(r.run.ID, path, res); err != nil {
 		r.fail(fmt.Errorf("saving step %s: %w", path, err))
+		return
+	}
+	if !strings.Contains(path, "/") {
+		r.indexMoved()
 	}
 }
 
@@ -375,4 +381,16 @@ func (e *Engine) Workers() ([]WorkerStatus, error) {
 // AddWorker makes a new worker current for every run started from now on.
 func (e *Engine) AddWorker(address string, worker Worker) int {
 	return e.options.Workers.Add(address, worker)
+}
+
+// indexMoved regenerates the run's index after its record moved on. The index is a copy of the record, so a failure is
+// logged and the run goes on.
+func (r *runner) indexMoved() {
+	if r.e.options.RunFolders == nil {
+		return
+	}
+	if err := r.e.options.RunFolders.Moved(context.Background(), r.run.ID); err != nil {
+		r.e.options.Logger.Error("the run's index could not be written", slog.String("runId", r.run.ID),
+			slog.String("error", err.Error()))
+	}
 }
