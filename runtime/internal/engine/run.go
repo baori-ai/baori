@@ -15,7 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
-	"github.com/baori-ai/baori/runtime/internal/engine/split"
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -144,7 +144,7 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		if verdict, stop := r.e.control.Checkpoint(); stop {
 			return r.controlled(verdict)
 		}
-		if i > 0 && f.prefix == "" && split.Between(r.e.options.InvocationEnd, r.e.options.Clock.Now()).Split {
+		if i > 0 && f.prefix == "" && r.handsOver() {
 			return r.continueNext()
 		}
 		s := &steps[i]
@@ -157,6 +157,23 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		}
 	}
 	return flow{}
+}
+
+// slices is the run's slice policy, clamped so an in-order loop gets one lane: the guard's, else the plan's profile's.
+func (r *runner) slices() slice.Policy {
+	if r.e.options.Slices != nil {
+		return slice.Clamp(r.e.options.Slices)
+	}
+	return slice.Clamp(slice.ForPlan(r.top.Profile))
+}
+
+// handsOver asks the slice policy, between two steps, whether this invocation hands the run over to the next. With the
+// default policy that is split rule 3: an invocation with an end and under a minute left.
+func (r *runner) handsOver() bool {
+	end, now := r.e.options.InvocationEnd, r.e.options.Clock.Now()
+	return r.slices().ShouldHandOver(slice.Times{
+		Elapsed: now.Sub(r.e.started), TimeLeft: end.Sub(now), Ends: !end.IsZero(),
+	})
 }
 
 // continueNext ends this invocation's drive between two top-level steps, as its time runs low (split rule 3): the run

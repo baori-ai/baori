@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -60,7 +61,9 @@ func (r *runner) runLoop(ctx context.Context, a at) flow {
 	var mu sync.Mutex
 	var ended *flow
 	output, _, err := loop.Drive(ctx, loop.Host{
-		Step: a.step, Scope: a.frame.scope, Path: a.path, Lanes: loop.DefaultLanes,
+		Step: a.step, Scope: a.frame.scope, Path: a.path,
+		Lanes: r.slices().LanesAllowed(slice.LoopRef{Path: a.path, InOrder: a.step.Kind != plan.KindEach},
+			slice.LaneSignals{ItemsLeft: -1}),
 		RunItem: func(ctx context.Context, prefix string, own *scope.Scope) bool {
 			inner := frame{scope: own, prefix: prefix, parent: a.span, fence: a.frame.fence}
 			outcome := r.runSteps(ctx, inner, a.step.Steps)

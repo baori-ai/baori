@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"sync"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 )
 
-// DefaultLanes is how many items of a for each loop run at once on one server with no settings.
-const DefaultLanes = 4
+// DefaultLanes is how many items of a for each loop run at once on one server with no settings: the slice policy's.
+const DefaultLanes = slice.DefaultLanes
 
 // Body runs one item with the value the item before it left (a reduce) and gives the item's result. False stops the
 // loop: the item failed, stopped or parked, and the engine keeps why.
