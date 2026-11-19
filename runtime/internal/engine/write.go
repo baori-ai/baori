@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
-	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
@@ -173,7 +172,7 @@ func (w *writer) checkApprovals() error {
 	if err := w.heldTo(w.a.path, bind.Check); err != nil {
 		return err
 	}
-	for origin := planpath.Parent(w.a.path); origin != ""; origin = planpath.Parent(origin) {
+	for origin := parentPath(w.a.path); origin != ""; origin = parentPath(origin) {
 		if err := w.heldTo(origin, bind.CheckCarried); err != nil {
 			return err
 		}
@@ -191,9 +190,9 @@ func (w *writer) boundByTheNamedApproval() error {
 	if named == "" {
 		return nil
 	}
-	isNamed := func(path string) bool { return planpath.StepAt(w.r.top, path).ID == named }
-	for origin := w.a.path; origin != ""; origin = planpath.Parent(origin) {
-		if slices.ContainsFunc(planpath.Approvals(w.r.top, origin), isNamed) {
+	isNamed := func(path string) bool { return w.r.stepAt(path).ID == named }
+	for origin := w.a.path; origin != ""; origin = parentPath(origin) {
+		if slices.ContainsFunc(w.r.approvalsBinding(origin), isNamed) {
 			return nil
 		}
 	}
@@ -203,7 +202,7 @@ func (w *writer) boundByTheNamedApproval() error {
 // heldTo walks the plan rather than the saved results, so an approval that failed or never ran still counts: each one
 // that binds the write path must have a finished answer or a recorded skip, and the input must be what that holds.
 func (w *writer) heldTo(writePath string, check func(map[string]any, any) error) error {
-	for _, path := range planpath.Approvals(w.r.top, writePath) {
+	for _, path := range w.r.approvalsBinding(writePath) {
 		approval, _ := w.r.result(path)
 		if approval.Binding == nil || (approval.Status != events.StatusDone && !approval.Binding.Skipped) {
 			return fmt.Errorf("the approval at %s has not finished with an answer", path)
