@@ -53,7 +53,7 @@ func TestAC8TheRunInputKeyComesFromBAORIMEMORYKEYWhenItIsSet(t *testing.T) {
 		t.Fatal("a key file was made while BAORI_MEMORY_KEY is set")
 	}
 	s.env = envWith("short")
-	if err := sealInputs(s, &sealedBy{}); err == nil || strings.Contains(err.Error(), "short") {
+	if _, err := sealInputs(s, &sealedBy{}); err == nil || strings.Contains(err.Error(), "short") {
 		t.Fatalf("a bad BAORI_MEMORY_KEY gave %v", err)
 	}
 }
@@ -79,7 +79,7 @@ func TestAC8ABrokenRunInputKeyFileIsRefusedWithASentence(t *testing.T) {
 	if err := os.WriteFile(path, []byte("not a key"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := sealInputs(s, &sealedBy{}); err == nil || !strings.Contains(err.Error(), "restore it") {
+	if _, err := sealInputs(s, &sealedBy{}); err == nil || !strings.Contains(err.Error(), "restore it") {
 		t.Fatalf("got %v", err)
 	}
 	if err := os.Remove(path); err != nil {

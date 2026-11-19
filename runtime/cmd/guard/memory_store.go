@@ -243,17 +243,17 @@ type sealable interface {
 // sealInputs seals every run input the durable store keeps from now on, under a key derived from BAORI_MEMORY_KEY
 // when it is set in live mode and from the key file beside the store otherwise, so a restarted guard opens what it
 // sealed. Fakes mode never loads the key, as memory does not.
-func sealInputs(s serving, st sealable) error {
+func sealInputs(s serving, st sealable) (*memoryrules.Sealer, error) {
 	rotation, err := inputRotation(s, func(k memoryrules.Keys) []byte { return k.Input })
 	if err != nil {
-		return fmt.Errorf("guard serve: %w", err)
+		return nil, fmt.Errorf("guard serve: %w", err)
 	}
 	sealer, err := memoryrules.NewRotating(rotation, rand.Reader)
 	if err != nil {
-		return fmt.Errorf("guard serve: %w", err)
+		return nil, fmt.Errorf("guard serve: %w", err)
 	}
 	st.SealInputs(sealer)
-	return nil
+	return sealer, nil
 }
 
 func inputRoot(s serving) ([]byte, error) {

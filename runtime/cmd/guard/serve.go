@@ -21,7 +21,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
-	"github.com/baori-ai/baori/runtime/internal/runfolder"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/secrets"
 	"github.com/baori-ai/baori/runtime/internal/server"
@@ -183,12 +182,13 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	hub, tools := events.NewHub(), loadTools(s)
 	memoryStore, live := storeOf(s), connectorOf(ctx, s, table, tools)
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
+	folders := runFolderOf(s, memoryStore)
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: bookOf(s),
-		RunFolders: runfolder.Indexer{Folder: runFoldersOf(s), Runs: memoryStore},
+		RunFolders: folders,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())
@@ -204,7 +204,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 		Answers:   cards.Desk(e, people), WaitCap: s.options.waitCap, Subjects: subjectsOf(s, memoryStore, p),
-		SignIns: signInRoutes(s, table), Controls: p.controls,
+		SignIns: signInRoutes(s, table), Controls: p.controls, Notes: folders,
 		Syncs: syncsOf(s, plans, p, sourcesOf(s, table, tools)), Reach: reachOf(s, table, tools),
 	})
 	watchRoutes(s, routes)

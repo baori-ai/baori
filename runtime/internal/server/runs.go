@@ -173,3 +173,33 @@ func decodeData(w http.ResponseWriter, data []byte, into any) bool {
 	}
 	return true
 }
+
+// keepNotes writes the agent's own NOTES.md, the request's body as it is, in its run's folder (section 7, B20), every
+// secret the guard read withheld. A run this key may not reach is refused.
+func (s *Server) keepNotes(w http.ResponseWriter, r *http.Request) {
+	if s.options.Notes == nil {
+		s.noRoute(w, r)
+		return
+	}
+	runID := r.PathValue("id")
+	if !s.guardRun(w, r, runID) {
+		return
+	}
+	if _, _, err := s.options.Store.LoadRun(runID); err != nil {
+		s.writeError(w, r, err)
+		return
+	}
+	text, err := io.ReadAll(http.MaxBytesReader(w, r.Body, notesCap))
+	if err != nil {
+		writeSentence(w, http.StatusRequestEntityTooLarge, "the notes are over 1 MiB; keep NOTES.md shorter")
+		return
+	}
+	if err := s.options.Notes.KeepNotes(r.Context(), runID, string(text)); err != nil {
+		s.writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// notesCap is the largest NOTES.md the guard keeps.
+const notesCap = 1 << 20

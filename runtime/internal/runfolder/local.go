@@ -92,6 +92,25 @@ func (l Local) List(_ context.Context, run string) ([]string, error) {
 	return found, err
 }
 
+// Remove removes the file through the run's folder; one not there is already removed.
+func (l Local) Remove(_ context.Context, run, name string) error {
+	if err := Check(run, name); err != nil {
+		return err
+	}
+	root, err := l.open(run, false)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	if err := root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("removing %s of run %s: %w", name, run, err)
+	}
+	return nil
+}
+
 // RemoveRun removes the run's folder and everything in it.
 func (l Local) RemoveRun(_ context.Context, run string) error {
 	if err := CheckRun(run); err != nil {

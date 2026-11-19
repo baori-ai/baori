@@ -22,6 +22,8 @@ type Header struct {
 	Goal   string
 	Stands string
 	Open   []string
+	// Notes says the agent keeps its own NOTES.md beside the index.
+	Notes bool
 }
 
 // Item is one working file of the run, as the run database knows it.
