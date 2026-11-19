@@ -48,13 +48,19 @@ func TestAC24AnAppliedSyncIsARunOfKnowledgeSetWithItsForEachStepAndItsRunID(t *t
 	if err != nil || run.Agent != "knowledge:policies" || run.Status != store.RunCompleted || len(steps) != 1 {
 		t.Fatalf("the sync run is %+v with %+v, %v", run, steps, err)
 	}
+	drawnAsEach(t, run, steps[0])
+}
+
+// drawnAsEach checks a sync run's plan is one for-each step over the documents, and that step counts them.
+func drawnAsEach(t *testing.T, run store.Run, step store.StepResult) {
+	t.Helper()
 	var drawn plan.Plan
 	if err := json.Unmarshal(run.Plan, &drawn); err != nil || drawn.Steps[0].Kind != plan.KindEach ||
 		drawn.Steps[0].ID != syncs.DocumentsStep {
 		t.Fatalf("the sync run's plan is %s", run.Plan)
 	}
-	if out, _ := steps[0].Output.(map[string]any); out["documents"] != 1 {
-		t.Fatalf("the documents step says %+v", steps[0])
+	if out, _ := step.Output.(map[string]any); out["documents"] != 1 {
+		t.Fatalf("the documents step says %+v", step)
 	}
 }
 

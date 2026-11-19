@@ -31,6 +31,11 @@ type dyingRuns struct {
 	dead *atomic.Bool
 }
 
+const (
+	syncMode      = "sync"
+	internalClass = "internal"
+)
+
 func (d dyingRuns) SaveStep(runID, path string, res store.StepResult) error {
 	if d.dead.Load() {
 		return errDead
@@ -92,7 +97,7 @@ func largeService(driver wire.Driver, runs store.Store, book checkpoints.Book) *
 		}
 	}
 	set := &plan.Step{
-		ID: policiesName, Kind: plan.KindKnowledge, Set: policiesName, Verb: plan.VerbSearch, DataClass: "internal",
+		ID: policiesName, Kind: plan.KindKnowledge, Set: policiesName, Verb: plan.VerbSearch, DataClass: internalClass,
 		Sources: []plan.KnowledgeSource{{Kind: plan.SourceFolder, Location: folder}},
 	}
 	return &syncs.Service{
@@ -146,6 +151,12 @@ func TestAC6Acceptance20ASyncRunWhoseGuardDiedGoesOnFromItsCheckpointWithNoDocum
 	if run.Status != store.RunCompleted || len(steps) != 1 {
 		t.Fatalf("after the restart the sync run is %s with %d steps (%s)", run.Status, len(steps), run.Reason)
 	}
+	sameAsUninterrupted(t, driver, whole)
+}
+
+// sameAsUninterrupted checks a resumed sync keeps what the uninterrupted one keeps and wrote each document once.
+func sameAsUninterrupted(t *testing.T, driver *writes, whole wire.Driver) {
+	t.Helper()
 	got, want := keptVersions(t, driver), keptVersions(t, whole)
 	if len(got) != largeDocs || len(got) != len(want) {
 		t.Fatalf("the resumed sync keeps %d documents, the uninterrupted one %d", len(got), len(want))
@@ -168,7 +179,7 @@ func TestAC6ASyncServiceOwnsOnlySyncRunsAndEndsOneItCannotResumeFailed(t *testin
 	if s.Owns(t.Context(), store.Run{ID: "run_a", Agent: "triage"}) {
 		t.Fatal("a run of an agent is the engine's")
 	}
-	gone := store.Run{ID: "run_gone", Agent: syncs.AgentOf("removed"), Mode: "sync", Status: store.RunRunning}
+	gone := store.Run{ID: "run_gone", Agent: syncs.AgentOf("removed"), Mode: syncMode, Status: store.RunRunning}
 	_ = runs.CreateRun(gone)
 	if !s.Owns(t.Context(), gone) {
 		t.Fatal("a sync run is the sync service's")
@@ -176,14 +187,14 @@ func TestAC6ASyncServiceOwnsOnlySyncRunsAndEndsOneItCannotResumeFailed(t *testin
 	if run, _, _ := runs.LoadRun("run_gone"); run.Status != store.RunFailed || run.Reason == "" {
 		t.Fatalf("a sync of a set no plan searches now must end failed with its sentence, got %+v", run)
 	}
-	fresh := store.Run{ID: "run_fresh", Agent: syncs.AgentOf(policiesName), Mode: "sync", Status: store.RunRunning}
+	fresh := store.Run{ID: "run_fresh", Agent: syncs.AgentOf(policiesName), Mode: syncMode, Status: store.RunRunning}
 	_ = runs.CreateRun(fresh)
 	resumed, err := s.Resume(t.Context(), fresh)
 	if err != nil || resumed.Applied.Documents != largeDocs {
 		t.Fatalf("a sync run with no checkpoint goes through from the start, got %+v (%v)", resumed.Applied, err)
 	}
 	broken := largeService(fake.New(), runs, brokenBook{})
-	_ = runs.CreateRun(store.Run{ID: "run_broken", Agent: syncs.AgentOf(policiesName), Mode: "sync"})
+	_ = runs.CreateRun(store.Run{ID: "run_broken", Agent: syncs.AgentOf(policiesName), Mode: syncMode})
 	if _, err := broken.Resume(t.Context(), store.Run{ID: "run_broken", Agent: syncs.AgentOf(policiesName)}); err == nil {
 		t.Fatal("a checkpoint book that cannot be read must fail the resumed sync")
 	}
