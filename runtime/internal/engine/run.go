@@ -5,22 +5,20 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"maps"
-	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
+	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
+	"github.com/baori-ai/baori/runtime/internal/engine/outbox"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
-	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
-	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
@@ -161,36 +159,6 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 	return flow{}
 }
 
-// slices is the run's slice policy, clamped so an in-order loop gets one lane: the guard's, else the plan's profile's.
-func (r *runner) slices() slice.Policy {
-	if r.e.options.Slices != nil {
-		return slice.Clamp(r.e.options.Slices)
-	}
-	return slice.Clamp(slice.ForPlan(r.top.Profile))
-}
-
-// handsOver asks the slice policy, between two steps, whether this invocation hands the run over to the next. With the
-// default policy that is split rule 3: an invocation with an end and under a minute left.
-func (r *runner) handsOver() bool {
-	return r.slices().ShouldHandOver(r.times(0))
-}
-
-// times is where this invocation stands, for the slice policy.
-func (r *runner) times(sinceCheckpoint time.Duration) slice.Times {
-	end, now := r.e.options.InvocationEnd, r.e.options.Clock.Now()
-	return slice.Times{
-		Elapsed: now.Sub(r.e.started), TimeLeft: end.Sub(now), Ends: !end.IsZero(), SinceCheckpoint: sinceCheckpoint,
-	}
-}
-
-// continueNext ends this invocation's drive between two top-level steps, as its time runs low (split rule 3): the run
-// stays running, its lease is let go as the drive ends, and a one-time wake starts the next invocation, which resumes
-// it from its record.
-func (r *runner) continueNext() flow {
-	r.e.arm(slog.String("runId", r.run.ID), wakes.ForContinue(r.run.ID, r.e.options.Clock.Now()))
-	return flow{kind: flowPause, status: store.RunRunning}
-}
-
 func (r *runner) finish(ctx context.Context, sc *scope.Scope, outcome flow) {
 	r.closeStretch()
 	if outcome.kind == flowPause {
@@ -225,10 +193,7 @@ func (r *runner) topOutput(ctx context.Context, sc *scope.Scope) (any, flow) {
 		return nil, failureFlow(err)
 	}
 	if err := r.e.checkCompiled(r.top.Output, output); err != nil {
-		problem := strings.TrimPrefix(err.Error(), ErrInput.Error()+": ")
-		return nil, flow{kind: flowFail, code: codeOutput, message: fmt.Sprintf("The output of %s does not match "+
-			"its output schema: %s. The output was held back and not stored; fix what the agent returns.",
-			r.top.Agent, problem)}
+		return nil, flow{kind: flowFail, code: codeOutput, message: inputcheck.OutputRefused(r.top.Agent, err)}
 	}
 	return output, flow{}
 }
@@ -350,17 +315,10 @@ func (r *runner) count(path string, res store.StepResult) {
 }
 
 func (r *runner) saveOutbox(via map[string]any, path, text string) []string {
-	channels := slices.Sorted(maps.Keys(via))
-	for _, channel := range channels {
-		to, _ := via[channel].(string)
-		err := r.e.options.Store.SaveOutbox(store.Message{
-			RunID: r.run.ID, Path: path, Channel: channel, To: to, Text: text, Created: r.e.options.Clock.Now(),
-		})
-		if err != nil {
-			r.fail(fmt.Errorf("writing to the outbox: %w", err))
-		}
-	}
-	return channels
+	message := store.Message{RunID: r.run.ID, Path: path, Text: text}
+	return outbox.Save(r.e.options.Store.SaveOutbox, r.e.options.Clock.Now, message, via, func(err error) {
+		r.fail(fmt.Errorf("writing to the outbox: %w", err))
+	})
 }
 
 // Workers lists every worker with its live runs. Running, waiting and parked runs all hold their worker.
@@ -369,13 +327,7 @@ func (e *Engine) Workers() ([]WorkerStatus, error) {
 	if err != nil {
 		return nil, fmt.Errorf("listing the runs: %w", err)
 	}
-	live := map[int]int{}
-	for _, run := range runs {
-		if !stepplan.Final(run.Status) {
-			live[run.Worker]++
-		}
-	}
-	return e.options.Workers.Statuses(live), nil
+	return e.options.Workers.StatusesOf(runs, stepplan.Final), nil
 }
 
 // AddWorker makes a new worker current for every run started from now on.

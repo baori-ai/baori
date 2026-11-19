@@ -47,3 +47,12 @@ func TestAC62ACompiledSchemaIsKeptAndChecksAsBefore(t *testing.T) {
 		t.Fatalf("a broken schema gave %v", err)
 	}
 }
+
+func TestAnOutputThatDoesNotMatchIsNamedWithItsProblem(t *testing.T) {
+	err := inputcheck.Against(json.RawMessage(orderSchema), map[string]any{})
+	got := inputcheck.OutputRefused("refund", err)
+	if !strings.HasPrefix(got, "The output of refund does not match its output schema: ") ||
+		strings.Contains(got, inputcheck.ErrInput.Error()) {
+		t.Fatalf("got %q", got)
+	}
+}

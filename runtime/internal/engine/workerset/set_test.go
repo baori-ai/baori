@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 func TestANewWorkerBecomesCurrentAndTheOldOneStaysListed(t *testing.T) {
@@ -21,5 +22,15 @@ func TestANewWorkerBecomesCurrentAndTheOldOneStaysListed(t *testing.T) {
 	want := []workerset.Status{{Address: "old", LiveRuns: 3}, {Generation: 1, Address: "new", Current: true}}
 	if got := set.Statuses(map[int]int{0: 3}); !slices.Equal(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestOnlyRunsThatAreNotFinalHoldTheirWorker(t *testing.T) {
+	set := workerset.New("old", 1)
+	set.Add("new", 2)
+	runs := []store.Run{{Worker: 0, Status: "running"}, {Worker: 0, Status: "completed"}, {Worker: 1, Status: "parked"}}
+	got := set.StatusesOf(runs, func(status string) bool { return status == "completed" })
+	if got[0].LiveRuns != 1 || got[1].LiveRuns != 1 {
+		t.Fatalf("got %+v", got)
 	}
 }
