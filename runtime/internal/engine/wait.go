@@ -99,17 +99,7 @@ func (e *Engine) deliverTo(runID string, d Delivery, got *Delivered) error {
 	}
 	a, _, found := seen.awaiting(d)
 	if !found {
-		early := earlyevent.Early{
-			RunID: d.RunID, Event: d.Event, Source: d.Source, Payload: d.Payload, At: e.options.Clock.Now(),
-			Again: d.Took != nil,
-		}
-		if held, err := earlyevent.Hold(e.options.Store, early); !held || !e.parkedFor(runID, d) {
-			return err
-		}
-		e.runs.After(runID, func(bool) {
-			e.failedLater(runID, "a held early event could not be given to its run", e.giveHeld(early))
-		})
-		return nil
+		return e.holdEarly(runID, d)
 	}
 	if err := checkAgainst(a.step.Payload, d.Payload); err != nil {
 		return err
@@ -134,14 +124,32 @@ func (e *Engine) deliverTo(runID string, d Delivery, got *Delivered) error {
 	return failed
 }
 
+// holdEarly keeps an event no step waits for yet, and gives it at once to a step that parked for it as it was held.
+func (e *Engine) holdEarly(runID string, d Delivery) error {
+	early := earlyevent.Early{
+		RunID: d.RunID, Event: d.Event, Source: d.Source, Payload: d.Payload, At: e.options.Clock.Now(),
+		Again: d.Took != nil,
+	}
+	if held, err := earlyevent.Hold(e.options.Store, early); !held || !e.parkedFor(runID, d) {
+		return err
+	}
+	e.runs.After(runID, func(bool) {
+		e.failedLater(runID, "a held early event could not be given to its run", e.giveHeld(early))
+	})
+	return nil
+}
+
 func (e *Engine) deliverLocked(runID string, d Delivery) (bool, error) {
 	r, err := e.load(runID)
 	if err != nil {
 		return false, err
 	}
 	a, res, found := r.awaiting(d)
-	if !found || r.run.Status == store.RunHeld || checkAgainst(a.step.Payload, d.Payload) != nil {
+	if !found || r.run.Status == store.RunHeld {
 		return false, nil
+	}
+	if err := checkAgainst(a.step.Payload, d.Payload); err != nil {
+		return false, err
 	}
 	r.custom(a, events.NameWaitEnded, map[string]any{keyStep: ref(a), "event": d.Event})
 	done := res

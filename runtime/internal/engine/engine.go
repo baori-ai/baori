@@ -64,7 +64,9 @@ type Workers = workerset.Set[Worker]
 type WorkerStatus = workerset.Status
 
 // NewWorkers returns a set holding one worker, generation zero.
-var NewWorkers = workerset.New[Worker]
+func NewWorkers(address string, first Worker) *Workers {
+	return workerset.New(address, first)
+}
 
 // Options wires an engine.
 type Options struct {
@@ -243,24 +245,33 @@ type StartRequest struct {
 	Waiting bool
 }
 
-// Start checks the plan and the input, records the run and starts driving it. It returns the run id at once.
-func (e *Engine) Start(req StartRequest) (string, error) {
+// admit checks the controls, the plan and the input, and gives whether the run starts queued and its plan encoded.
+func (e *Engine) admit(req StartRequest) (bool, []byte, error) {
 	if err := e.control.AtOnce(); err != nil {
-		return "", err
+		return false, nil, err
 	}
 	if err := e.Check(req.Plan); err != nil {
-		return "", err
+		return false, nil, err
 	}
 	if err := e.checkCompiled(req.Plan.Input, req.Input); err != nil {
-		return "", err
+		return false, nil, err
 	}
 	queued, err := e.control.Start()
 	if err != nil {
-		return "", err
+		return false, nil, err
 	}
 	data, err := json.Marshal(req.Plan)
 	if err != nil {
-		return "", fmt.Errorf("encoding the plan of %s: %w", req.Plan.Agent, err)
+		return false, nil, fmt.Errorf("encoding the plan of %s: %w", req.Plan.Agent, err)
+	}
+	return queued, data, nil
+}
+
+// Start checks the plan and the input, records the run and starts driving it. It returns the run id at once.
+func (e *Engine) Start(req StartRequest) (string, error) {
+	queued, data, err := e.admit(req)
+	if err != nil {
+		return "", err
 	}
 	run := stepplan.NewRun(e.options.IDs.Hex, stepplan.Fresh{
 		Agent: req.Plan.Agent, Thread: req.ThreadID, Mode: e.options.Mode, Entry: req.Entry, Queued: queued,
