@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
+	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
 // heldStep is an inner step result of a loop held for the loop's next checkpoint.
@@ -70,6 +72,36 @@ func (r *runner) checkpointed(
 		}
 		return handedOver
 	}, nil
+}
+
+// slices is the run's slice policy, clamped so an in-order loop gets one lane: the guard's, else the plan's profile's.
+func (r *runner) slices() slice.Policy {
+	if r.e.options.Slices != nil {
+		return slice.Clamp(r.e.options.Slices)
+	}
+	return slice.Clamp(slice.ForPlan(r.top.Profile))
+}
+
+// handsOver asks the slice policy, between two steps, whether this invocation hands the run over to the next. With the
+// default policy that is split rule 3: an invocation with an end and under a minute left.
+func (r *runner) handsOver() bool {
+	return r.slices().ShouldHandOver(r.times(0))
+}
+
+// times is where this invocation stands, for the slice policy.
+func (r *runner) times(sinceCheckpoint time.Duration) slice.Times {
+	end, now := r.e.options.InvocationEnd, r.e.options.Clock.Now()
+	return slice.Times{
+		Elapsed: now.Sub(r.e.started), TimeLeft: end.Sub(now), Ends: !end.IsZero(), SinceCheckpoint: sinceCheckpoint,
+	}
+}
+
+// continueNext ends this invocation's drive between two top-level steps, as its time runs low (split rule 3): the run
+// stays running, its lease is let go as the drive ends, and a one-time wake starts the next invocation, which resumes
+// it from its record.
+func (r *runner) continueNext() flow {
+	r.e.arm(slog.String("runId", r.run.ID), wakes.ForContinue(r.run.ID, r.e.options.Clock.Now()))
+	return flow{kind: flowPause, status: store.RunRunning}
 }
 
 // handsOverSince asks the slice policy at a loop's page end, given how long ago its last checkpoint was written,

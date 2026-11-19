@@ -69,3 +69,10 @@ func validateWith(compiled *schema.Schema, value any) error {
 	}
 	return fmt.Errorf("%w: %s", ErrInput, strings.Join(sentences, "; "))
 }
+
+// OutputRefused is the sentence of an agent's output that does not match its output schema.
+func OutputRefused(agent string, err error) string {
+	problem := strings.TrimPrefix(err.Error(), ErrInput.Error()+": ")
+	return fmt.Sprintf("The output of %s does not match its output schema: %s. The output was held back and not "+
+		"stored; fix what the agent returns.", agent, problem)
+}
