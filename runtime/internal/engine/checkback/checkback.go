@@ -146,12 +146,34 @@ type Checking struct {
 	Now    func() time.Time
 	// Mint gives the address of the step's ticket, the one its run call carried; nil gives none.
 	Mint func(ref tickets.Ref) string
+	// Own gives the check of a step that is not a slow tool's, such as a model callback fetched by its saved id, and
+	// nil for a slow tool's step. Nil owns none.
+	Own func(res store.StepResult) Checker
+	// Callback takes what an owned check found, through the same first answer wins path as Answer.
+	Callback func(ref tickets.Ref, payload any) (bool, error)
+}
+
+// ErrNoCheck says a step has no check to ask: its worker runs none and no other check owns it.
+var ErrNoCheck = errors.New("the step has no check to ask")
+
+// checkOf gives the check a step is asked through and the path its finding takes: its own, or the worker's.
+func (c Checking) checkOf(res store.StepResult) (Checker, func(tickets.Ref, any) (bool, error)) {
+	if c.Own != nil {
+		if own := c.Own(res); own != nil {
+			return own, c.Callback
+		}
+	}
+	return c.Worker, c.Answer
 }
 
 // Fire asks the check once. A finished job is answered and the step keeps its result, which the answer then ends; a
 // job not ready gives the step with exactly one next reminder, or none when the next would reach the deadline.
 func (c Checking) Fire(ctx context.Context, due Reminder) (store.StepResult, error) {
 	res := due.Result
+	check, answer := c.checkOf(res)
+	if check == nil {
+		return res, ErrNoCheck
+	}
 	deadline, _ := deadlineOf(res)
 	ref := tickets.Ref{RunID: runOf(res), Path: res.Path, Attempt: attemptOf(res), Deadline: deadline}
 	ticket := &wire.Ticket{Deadline: deadline}
@@ -159,14 +181,29 @@ func (c Checking) Fire(ctx context.Context, due Reminder) (store.StepResult, err
 		ticket.URL = c.Mint(ref)
 	}
 	req := wire.CheckRequest{Agent: due.Agent, Path: res.Path, Input: due.Input, Ticket: ticket}
-	found, err := c.Worker.Check(ctx, req)
+	found, err := check.Check(ctx, req)
 	if err == nil && found.Ready {
-		_, err = c.Answer(ref, found.Output)
+		_, err = answer(ref, found.Output)
 		if errors.Is(err, tickets.ErrAnswered) || errors.Is(err, tickets.ErrGone) {
 			err = nil
 		}
 	}
 	return Rearm(res, due.Every, c.Now()), err
+}
+
+// Cleared gives each step that has a reminder without it, so a run that ends asks no check again; a wake that still
+// fires finds no reminder and does nothing.
+func Cleared(saved []store.StepResult) []store.StepResult {
+	cleared := []store.StepResult{}
+	for _, res := range saved {
+		if _, ok := At(res); ok {
+			marker := maps.Clone(res.Output.(map[string]any))
+			delete(marker, keyCheckAt)
+			res.Output = marker
+			cleared = append(cleared, res)
+		}
+	}
+	return cleared
 }
 
 // Rearm gives a step its next reminder after now, or none when it would reach the deadline.
@@ -195,7 +232,8 @@ func generationOf(value any) int {
 	return 0
 }
 
-func everyOf(res store.StepResult) time.Duration {
+// EveryOf gives the interval a waiting step's reminders keep, zero when it has none.
+func EveryOf(res store.StepResult) time.Duration {
 	marker, _ := res.Output.(map[string]any)
 	text, _ := marker[keyEvery].(string)
 	every, _ := time.ParseDuration(text)

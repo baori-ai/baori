@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
+	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
@@ -161,7 +162,7 @@ func (e *Engine) deliverLocked(runID string, d Delivery) (bool, error) {
 	done.Status = events.StatusDone
 	done.Output = d.Payload
 	done.Awaiting, done.Took = "", d.Took
-	r.complete(a, done)
+	r.complete(a, callback.Done(res, done, modelHost{r: r, a: a}))
 	return true, r.failed()
 }
 
@@ -376,26 +377,30 @@ func (r *runner) ticketDeadline(status string) time.Time {
 // first answer wins once the lock is free, and a job not ready keeps exactly one next reminder.
 // A check that fails is logged, and the next reminder is armed all the same.
 func (e *Engine) checkBacks(r *runner, now time.Time) {
-	checker, ok := e.checker(r.run.Worker)
-	if !ok {
-		return
-	}
-	answer := func(ref tickets.Ref, payload any) (bool, error) {
-		e.spawn(func(context.Context) {
-			_, err := e.AnswerTicket(ref, payload)
-			e.failedLater(ref.RunID, "a check-back answer could not be given to its run", err)
-		})
-		return true, nil
-	}
-	c := e.checking(checker, answer)
+	checker, _ := e.checker(r.run.Worker)
+	c := e.checking(checker, e.later(e.AnswerTicket))
+	c.Callback = e.later(e.AnswerCallback)
 	for _, res := range checkback.Due(r.savedSteps(), now) {
-		a := r.atPath(res.Path, res)
 		next, err := c.Fire(context.Background(), checkback.Reminder{
-			Agent: r.run.Agent, Result: res, Input: res.Input, Every: a.step.CheckBack.Value,
+			Agent: r.run.Agent, Result: res, Input: res.Input, Every: checkback.EveryOf(res),
 		})
+		if errors.Is(err, checkback.ErrNoCheck) {
+			continue
+		}
 		r.save(res.Path, next)
 		e.arm(slog.String("runId", r.run.ID), checkback.Wakes(r.run.ID, []store.StepResult{next}, slowtool.Grace)...)
 		e.failedLater(r.run.ID, "a check-back reminder could not ask its check", err)
+	}
+}
+
+// later answers a check-back's finding once the run's lock is free, logging what could not be given.
+func (e *Engine) later(answer func(tickets.Ref, any) (bool, error)) func(tickets.Ref, any) (bool, error) {
+	return func(ref tickets.Ref, payload any) (bool, error) {
+		e.spawn(func(context.Context) {
+			_, err := answer(ref, payload)
+			e.failedLater(ref.RunID, "a check-back answer could not be given to its run", err)
+		})
+		return true, nil
 	}
 }
 
@@ -411,7 +416,9 @@ func (r *runner) owner() checkback.Owner {
 }
 
 func (e *Engine) checking(checker checkback.Checker, answer func(tickets.Ref, any) (bool, error)) checkback.Checking {
-	c := checkback.Checking{Worker: checker, Answer: answer, Now: e.options.Clock.Now}
+	c := checkback.Checking{
+		Worker: checker, Answer: answer, Now: e.options.Clock.Now, Own: e.callbacks().Own, Callback: e.AnswerCallback,
+	}
 	if e.options.Tickets != nil {
 		c.Mint = e.options.Tickets.Mint
 	}

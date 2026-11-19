@@ -158,11 +158,15 @@ func (l *Ledger) Reserve(call, step string, worst *events.Cost, own *plan.Envelo
 }
 
 // Settle closes a call's reservation at what it cost, and a nil cost releases it. The settled cost stays held until
-// the step's result lands with Count.
+// the step's result lands with Count. A call this ledger never held, as a model callback reserved in an earlier guard
+// process, is settled in the month record alone.
 func (l *Ledger) Settle(call string, cost *events.Cost, estimate bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	held, ok := l.holds[call]
+	if !ok && l.month != nil {
+		l.month.Settle(call, cost, estimate)
+	}
 	if !ok || !held.open {
 		return
 	}

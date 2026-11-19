@@ -55,8 +55,10 @@ const (
 	NameWriteReconciled   = "write.reconciled"
 	NameRunParked         = "run.parked"
 	NameModelAttempt      = "model.attempt"
-	NameBudgetStopped     = "budget.stopped"
-	NameBudgetRaised      = "budget.raised"
+	// NameModelMode is the waiting mode of an AI step that could park: callback as it parks, or live with why.
+	NameModelMode     = "model.mode"
+	NameBudgetStopped = "budget.stopped"
+	NameBudgetRaised  = "budget.raised"
 	// NameControlApplied is a control that reached a run: Stop stopped it, Emergency stop held it, or the operator
 	// released or cancelled it, with who, the action, the reason and when.
 	NameControlApplied = "control.applied"

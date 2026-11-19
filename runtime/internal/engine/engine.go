@@ -12,7 +12,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
+	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/engine/drivers"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
@@ -153,6 +155,8 @@ type Engine struct {
 	schemas   sync.Map
 	sweeps    slowtool.Sweeps
 	control   control.Gate
+	// callers holds the runs a caller waits for in their first drive, which run AI steps live (modelmode.ReasonCaller).
+	callers sync.Map
 }
 
 // New returns an engine with the narrower default for every option left empty.
@@ -235,6 +239,8 @@ type StartRequest struct {
 	ThreadID string
 	Entry    string
 	Actor    events.Actor
+	// Waiting says a caller waits for the run's answer, so its AI steps run live rather than park on a callback.
+	Waiting bool
 }
 
 // Start checks the plan and the input, records the run and starts driving it. It returns the run id at once.
@@ -263,6 +269,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 	if err := e.options.Store.CreateRun(run); err != nil {
 		return "", fmt.Errorf("recording the run: %w", err)
 	}
+	e.callers.Store(run.ID, req.Waiting)
 	r := &runner{e: e, run: run, top: req.Plan, saved: map[string]store.StepResult{}}
 	r.hidden = hidden.New(req.Plan, e.options.Memory.SubjectKey(), req.Input)
 	r.append(events.Event{
@@ -295,6 +302,7 @@ func (e *Engine) newRun(req StartRequest, data []byte, queued bool) store.Run {
 func (e *Engine) resume(runID string) {
 	e.spawn(func(ctx context.Context) {
 		e.drive(ctx, runID)
+		e.callers.Delete(runID)
 		e.failedLater(runID, "a held ticket answer could not be given to its run", e.answering().Redeliver(runID))
 	})
 }
@@ -395,7 +403,22 @@ type acting struct{ r *runner }
 func (a acting) Record() *store.Run        { return &a.r.run }
 func (a acting) Saved() []store.StepResult { return a.r.savedSteps() }
 func (a acting) SetStatus(status string)   { a.r.setStatus(status) }
-func (a acting) End(reason string)         { a.r.endWithOutcome(flow{kind: flowStop, message: reason}, nil) }
+func (a acting) End(reason string) {
+	a.r.e.callbacks().Cancel(context.Background(), a.r.savedSteps(), a.r.e.options.Logger)
+	for _, res := range checkback.Cleared(a.r.savedSteps()) {
+		a.r.save(res.Path, res)
+	}
+	a.r.endWithOutcome(flow{kind: flowStop, message: reason}, nil)
+}
+
+// callbacks is the engine's model connections as AI steps parked on a callback reach them.
+func (e *Engine) callbacks() callback.Provider { return callback.Provider{Models: e.options.Models} }
+
+// callerWaits tells whether a caller waits for the run in its first drive.
+func (e *Engine) callerWaits(runID string) bool {
+	waiting, _ := e.callers.Load(runID)
+	return waiting == true
+}
 
 func (a acting) Applied(v map[string]any) {
 	a.r.append(events.Custom(events.NameControlApplied, v), a.r.rootTrace())

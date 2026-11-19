@@ -34,6 +34,16 @@ type Answering struct {
 	Early func(held store.TicketAnswer) error
 	// Failed hears of a held answer a pass could not give to its run; the pass goes on with the next.
 	Failed func(runID string, err error)
+	// models lets an answer reach an AI step parked on a model callback; only Callback sets it, so the ticket route,
+	// which answers through Answer, never reaches an AI step.
+	models bool
+}
+
+// Callback takes a model callback's answer, fetched from its provider by the response id its parked AI step saved,
+// through the same first answer wins as a ticket answer. The engine checks the answer as it delivers it.
+func (a Answering) Callback(ref tickets.Ref, payload any) (bool, error) {
+	a.models = true
+	return a.Answer(ref, payload)
 }
 
 // Answer takes an answer that opened its ticket. It is refused with its failing field paths when the slow tool's
@@ -46,6 +56,9 @@ func (a Answering) Answer(ref tickets.Ref, payload any) (bool, error) {
 	step, err := a.slowStep(ref)
 	if err != nil {
 		return false, err
+	}
+	if step.Kind == plan.KindAI {
+		step = &plan.Step{}
 	}
 	if fields, err := refused(step.Output, payload); err != nil || len(fields) > 0 {
 		return false, errors.Join(err, refusal(fields))
@@ -110,7 +123,7 @@ func (a Answering) slowStep(ref tickets.Ref) (*plan.Step, error) {
 	}
 	var found *plan.Step
 	plan.Walk(top, func(path string, s *plan.Step) {
-		if path == ref.Path && s.Slow {
+		if path == ref.Path && a.answers(s) {
 			found = s
 		}
 	})
@@ -118,6 +131,11 @@ func (a Answering) slowStep(ref tickets.Ref) (*plan.Step, error) {
 		return nil, tickets.ErrGone
 	}
 	return found, nil
+}
+
+// answers tells whether a step takes answers this way: a slow tool always, an AI step only through Callback.
+func (a Answering) answers(s *plan.Step) bool {
+	return s.Slow || a.models && s.Kind == plan.KindAI
 }
 
 // current tells whether a ticket's attempt is the one its step waits on, or one still running before it parks: the

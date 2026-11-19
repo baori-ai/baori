@@ -36,6 +36,9 @@ type Step struct {
 	Connections []string
 	// Stream sends the answer's text live as it arrives; it is false for a step whose data is not public.
 	Stream bool
+	// Mode is the waiting mode the step asks for, empty to let the guard pick; Waiting says a caller waits for the run.
+	Mode    string
+	Waiting bool
 }
 
 // Host is what the run gives the attempts: its events, its budget ledger, its schema check and its clock.
