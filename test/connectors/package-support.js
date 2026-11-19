@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { test } from 'node:test'
 
 import { connectorFindings } from 'baori/connector'
 
@@ -119,4 +120,14 @@ export function assertInstallsNothing(folder) {
   assert.deepEqual(Object.keys(manifest.scripts), ['test'])
   assert.equal(manifest.private, true)
   assert.equal(manifest.type, 'module')
+}
+
+/** Adds the two tests every connector package passes on fakes: it reaches no network, and it installs nothing. */
+export function testOfflineAndInert(folder, connector, fake) {
+  void test('RL-bf60: on fakes the package reaches no network', async () => {
+    await assertFakeOffline(folder, connector, fake)
+  })
+  void test('the package runs nothing on install and is private', () => {
+    assertInstallsNothing(folder)
+  })
 }
