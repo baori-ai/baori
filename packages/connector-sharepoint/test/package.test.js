@@ -4,11 +4,12 @@ import { test } from 'node:test'
 import fake from '../fake.js'
 import { connector } from '../index.js'
 import {
+  assertFakeOffline,
   assertFieldsClassed,
+  assertInstallsNothing,
   assertSuitePasses,
   connectorPackage,
   parametersAndAnswer,
-  testOfflineAndInert,
 } from '../../../test/connectors/package-support.js'
 
 const { folder, spec, readme, operationOf } = connectorPackage(import.meta.dirname)
@@ -80,4 +81,10 @@ void test('AC-10: the fake pages through the delta to its delta link, with a fol
   assert.deepEqual(fake['download-file'](), { content: '', mediaType: 'text/plain' })
 })
 
-testOfflineAndInert(folder, connector, fake)
+void test('RL-bf60: on fakes the package reaches no network', async () => {
+  await assertFakeOffline(folder, connector, fake)
+})
+
+void test('the package runs nothing on install and is private', () => {
+  assertInstallsNothing(folder)
+})
