@@ -88,6 +88,8 @@ func (w *writes) StoreDocument(ctx context.Context, tenant string, doc wire.Docu
 
 const largeDocs = 1200
 
+// largeService syncs the large folder on a clock that stands still, so a checkpoint falls at the batch cap,
+// never on a slow machine's wall time.
 func largeService(driver wire.Driver, runs store.Store, book checkpoints.Book) *syncs.Service {
 	at := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	files := fstest.MapFS{}
@@ -102,7 +104,6 @@ func largeService(driver wire.Driver, runs store.Store, book checkpoints.Book) *
 	}
 	return &syncs.Service{
 		Driver: driver, Folders: files, Runs: runs, Book: book,
-		// The clock stands still, so a checkpoint falls at the batch cap, never on a slow machine's wall time.
 		Now:   func() time.Time { return at },
 		Sets:  func(name string) (*plan.Step, bool) { return set, name == policiesName },
 		Audit: slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil)),
