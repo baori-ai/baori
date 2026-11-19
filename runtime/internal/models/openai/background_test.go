@@ -21,7 +21,7 @@ func startedRequest() models.Request {
 	return models.Request{Model: "gpt-5-mini", Prompt: "Classify.", Input: input, MaxTokens: 64}
 }
 
-func TestAC54StartSendsABackgroundCallWithItsMetadataAndGivesTheResponseID(t *testing.T) {
+func TestFR51StartSendsABackgroundCallWithItsMetadataAndGivesTheResponseID(t *testing.T) {
 	s := &stub{status: http.StatusOK, body: `{"id":"resp_1","status":"queued"}`}
 	meta := map[string]string{"step": "classify"}
 	id, answer := openai.New(sentinel, s).Start(context.Background(), startedRequest(), meta)
@@ -38,7 +38,7 @@ func TestAC54StartSendsABackgroundCallWithItsMetadataAndGivesTheResponseID(t *te
 	}
 }
 
-func TestAC54StartSaysHowACallThatDidNotStartEnded(t *testing.T) {
+func TestFR51StartSaysHowACallThatDidNotStartEnded(t *testing.T) {
 	cases := map[string]struct {
 		s    *stub
 		want string
@@ -72,7 +72,7 @@ func fetch(t *testing.T, body string) (models.Answer, map[string]string) {
 	return answer, meta
 }
 
-func TestAC56FetchReadsAFinishedResponseWithItsUsageAndMetadata(t *testing.T) {
+func TestFR58FetchReadsAFinishedResponseWithItsUsageAndMetadata(t *testing.T) {
 	answer, meta := fetch(t, `{"id":"resp_1","status":"completed","metadata":{"ticket":"t"},`+
 		`"output":[{"content":[{"type":"reasoning","text":"x"},{"type":"output_text","text":"{\"kind\":\"parcel\"}"}]}],`+
 		`"usage":{"input_tokens":120,"output_tokens":8,"input_tokens_details":{"cached_tokens":20}}}`)
@@ -84,7 +84,7 @@ func TestAC56FetchReadsAFinishedResponseWithItsUsageAndMetadata(t *testing.T) {
 	}
 }
 
-func TestAC56FetchSaysPendingUntilTheResponseFinishedAndHowItFailed(t *testing.T) {
+func TestFR58FetchSaysPendingUntilTheResponseFinishedAndHowItFailed(t *testing.T) {
 	cases := map[string]string{
 		`{"id":"r","status":"queued"}`:                              models.OutcomePending,
 		`{"id":"r","status":"in_progress"}`:                         models.OutcomePending,
@@ -105,7 +105,7 @@ func TestAC56FetchSaysPendingUntilTheResponseFinishedAndHowItFailed(t *testing.T
 	}
 }
 
-func TestAC60CancelPostsToTheResponseCancelAddress(t *testing.T) {
+func TestFR61CancelPostsToTheResponseCancelAddress(t *testing.T) {
 	s := &stub{status: http.StatusOK, body: `{"id":"resp_1","status":"cancelled"}`}
 	if err := openai.New(sentinel, s).Cancel(context.Background(), "resp_1"); err != nil {
 		t.Fatal(err)
@@ -144,7 +144,7 @@ func stamped(header http.Header, stamp string) http.Header {
 	return header
 }
 
-func TestAC57AWebhookSignedWithTheSecretIsReadAndAnyOtherIsRefused(t *testing.T) {
+func TestFR59AWebhookSignedWithTheSecretIsReadAndAnyOtherIsRefused(t *testing.T) {
 	now := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
 	body := `{"id":"evt_1","type":"response.completed","data":{"id":"resp_1"}}`
 	got, err := openai.Verify(hookKey, signedHeader(body, now, hookKey), []byte(body), now)

@@ -13,7 +13,7 @@ func waitOf(length string) string {
 	return `{"id":"coolOff","kind":"wait","for":"` + length + `"}`
 }
 
-func TestAC63WaitsOf29And30SecondsStayInTheInvocationAnd31Parks(t *testing.T) {
+func TestFR64WaitsOf29And30SecondsStayInTheInvocationAnd31Parks(t *testing.T) {
 	for length, parks := range map[string]bool{"29s": false, "30s": false, "31s": true} {
 		inBubble(t, func(b *bench) {
 			t := b.t
@@ -33,7 +33,7 @@ func TestAC63WaitsOf29And30SecondsStayInTheInvocationAnd31Parks(t *testing.T) {
 	}
 }
 
-func TestAC67AParkedWaitResumesFromAWakeWithNoProcessRunningInBetween(t *testing.T) {
+func TestFR64AParkedWaitResumesFromAWakeWithNoProcessRunningInBetween(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		first := b.newEngine(engine.ModeLive)
