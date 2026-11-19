@@ -12,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
+	"github.com/baori-ai/baori/runtime/internal/engine/listening"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
@@ -34,7 +35,7 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 	steps := a.step.Steps
 	f := r.parallelFrame(a)
 	outcomes := make([]flow, len(steps))
-	work := newSiblings(len(steps))
+	work := listening.NewSiblings(len(steps))
 	var children sync.WaitGroup
 	for i := range steps {
 		children.Go(func() {
