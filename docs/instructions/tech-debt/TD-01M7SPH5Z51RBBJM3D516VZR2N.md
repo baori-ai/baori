@@ -20,8 +20,6 @@ closed_reason: null
 
 ## What
 
-## What
-
 B12 (section 7) declares a source search on Google Drive and Notion. SharePoint is left out: Microsoft Graph's search is `GET /drives/{drive-id}/root/search(q='{search-text}')` (checked on 19 November 2026 at learn.microsoft.com/en-us/graph/api/driveitem-search; it matches file names, metadata and content), a function call inside the path whose text is quoted the OData way, a single quote doubled. The connector builds a path parameter by percent-encoding it only, and the package's committed API description has no search operation.
 
 ## Next

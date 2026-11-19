@@ -20,8 +20,6 @@ closed_reason: null
 
 ## What
 
-## What
-
 B22 (section 7): `subject:erase` removes a tagged run's status card and approval copy from the front desk with its record, as before. Ticket checks are keyed by the parked step's id and hold only a digest of the answer, and short answers are not yet keyed to a run, so neither is reached by run. A ticket check expires with its window.
 
 ## Next
