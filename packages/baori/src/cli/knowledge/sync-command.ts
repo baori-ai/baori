@@ -26,6 +26,8 @@ interface Planned {
 }
 
 interface Applied {
+  /** The run the sync was recorded as, agent knowledge:<set>, when the guard keeps runs. */
+  readonly run?: string
   readonly switched?: boolean
   readonly applied: {
     readonly Documents: number
@@ -124,7 +126,8 @@ export async function syncCommand(
   const done = applied.applied
   io.out(
     `Synced ${flags.set} (${done.Outcome}): ${String(done.Documents)} documents read in, ` +
-      `${String(done.Removed)} removed, ${String(done.Embedded)} passages embedded, ${String(done.Waiting)} waiting.`,
+      `${String(done.Removed)} removed, ${String(done.Embedded)} passages embedded, ${String(done.Waiting)} waiting.` +
+      (applied.run === undefined ? '' : ` Run ${applied.run}.`),
   )
   if (planned.reRead !== undefined) {
     io.out(

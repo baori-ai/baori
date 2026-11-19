@@ -42,6 +42,7 @@ const report: SyncReport = {
 
 const applied = {
   report,
+  run: 'run_sync1',
   applied: { Documents: 3, Embedded: 0, Waiting: 7, Removed: 1, Outcome: 'declined' },
 }
 
@@ -96,6 +97,11 @@ void test('AC-26: with no terminal and no --yes, knowledge:sync prints the repor
   assert.match(printed, /Embeddings: 7 passages with small, about 420 tokens, 0\.000008 USD/u)
   assert.match(printed, /--yes/u)
   assert.match(printed, /\(declined\)/u)
+  assert.match(
+    printed,
+    /waiting\. Run run_sync1\.$/mu,
+    'AC-24: the run id prints beside the report',
+  )
   const costAt = io.lines.findIndex((line) => line.startsWith('Embeddings:'))
   const doneAt = io.lines.findIndex((line) => line.startsWith('Synced'))
   assert.ok(costAt >= 0 && costAt < doneAt, 'the cost prints before the sync is applied')
