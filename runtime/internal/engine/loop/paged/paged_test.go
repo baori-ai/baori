@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/connector/pages"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 )
@@ -64,6 +65,7 @@ func TestAC5ALoopOverAPagedToolStoppedMidwayResumesWithNoRecordLostOrReadTwice(t
 			t.Fatal(err)
 		}
 		whole := keysFrom(t, s, "")
+		s, _ = New(orders(shape.n, shape.size), idField)
 		first, err := s.Next(context.Background(), "")
 		if err != nil {
 			t.Fatal(err)
@@ -92,5 +94,48 @@ func TestAC5ALoopOverAPagedToolKeysByRecordIDAndRefusesWhatItCannotKey(t *testin
 	s, _ = New(orders(3, 2), idField)
 	if _, err := s.Next(context.Background(), "broken"); err == nil {
 		t.Error("a failed page gave no error")
+	}
+}
+
+func TestAC35AnExpiredBookmarkRestartsTheReadWithAnEventAndNoItemTwice(t *testing.T) {
+	reader := orders(9, 3)
+	far, expired := reader.Call, false
+	reader.Call = func(ctx context.Context, input map[string]any) (map[string]any, error) {
+		if input["after"] == "p6" && !expired {
+			expired = true
+			return nil, fmt.Errorf("the far side: %w", connector.ErrGone)
+		}
+		return far(ctx, input)
+	}
+	s, _ := New(reader, idField)
+	refused := []string{}
+	s.Restarted = func(bookmark string) { refused = append(refused, bookmark) }
+	keys := keysFrom(t, s, "")
+	if !slices.Equal(refused, []string{"p6"}) {
+		t.Errorf("the restart was told %v", refused)
+	}
+	want := []string{"o-000", "o-001", "o-002", "o-003", "o-004", "o-005", "o-006", "o-007", "o-008"}
+	if !slices.Equal(keys, want) {
+		t.Errorf("after the restart the keys were %v, want each once %v", keys, want)
+	}
+}
+
+func TestAC35AReadFromTheStartLeavesOutWhatACheckpointKept(t *testing.T) {
+	resumed, _ := New(orders(4, 2), idField)
+	resumed.Given("o-000", "o-001")
+	page, err := resumed.Next(context.Background(), "")
+	if err != nil || len(page.Items) != 2 || page.Items[0].Key != "o-002" {
+		t.Errorf("a resumed read gave %+v, %v; want the items the checkpoint did not keep", page, err)
+	}
+	broken, _ := New(orders(4, 1), idField)
+	broken.Given("o-000")
+	if _, err := broken.Next(context.Background(), "broken"); err == nil {
+		t.Error("a failed page after a skipped one gave no error")
+	}
+	gone := orders(2, 1)
+	gone.Call = func(context.Context, map[string]any) (map[string]any, error) { return nil, connector.ErrGone }
+	s, _ := New(gone, idField)
+	if _, err := s.Next(context.Background(), "p1"); !errors.Is(err, connector.ErrGone) {
+		t.Errorf("a start the far side also refuses gave %v", err)
 	}
 }
