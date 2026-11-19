@@ -22,7 +22,7 @@ function tierOf(request: Request, step: AiStep, name: string): Tier {
 }
 
 /** Whether no field of an output schema is marked with a data class other than public. */
-export function publicOutput(value: unknown): boolean {
+function publicOutput(value: unknown): boolean {
   if (Array.isArray(value)) return value.every(publicOutput)
   if (typeof value !== 'object' || value === null) return true
   return Object.entries(value).every(
