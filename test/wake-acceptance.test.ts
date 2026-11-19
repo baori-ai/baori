@@ -15,6 +15,14 @@ const guard = 'cmd/guard/'
 const pinned = goProof(`${driver}TestAC88TheDriverIsProvenOnlyAgainstTheInProcessFake`)
 
 void test(
+  'AC-29: with no process between wakes, a reminder arms the next, the next resumes the run, and each wake deletes itself',
+  goProof(
+    `${guard}TestAC29WithNoProcessBetweenWakesAReminderArmsTheNextAndTheNextResumesTheRun`,
+    `${driver}TestAC87OnceRepeatAndCancelAreSignedRequestsOfTheRightShape`,
+  ),
+)
+
+void test(
   'AC-83: with serve stopped, the armed reminder, escalation, deadline and park stop fire through guard wake',
   goProof(
     `${guard}TestAC83WithServeStoppedGuardWakeSendsTheReminderAndEscalationAndExpiresTheApproval`,

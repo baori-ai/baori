@@ -26,6 +26,9 @@ func (c checker) Check(_ context.Context, req wire.CheckRequest) (wire.CheckResp
 	return c.got, c.err
 }
 
+// shop is the run every reminder here asks for.
+func shopOwner() checkback.Owner { return checkback.Owner{Agent: "shop"} }
+
 func now() time.Time { return time.Date(2026, 11, 19, 9, 0, 0, 0, time.UTC) }
 
 func parked(awaiting string) store.StepResult {
@@ -34,7 +37,7 @@ func parked(awaiting string) store.StepResult {
 }
 
 func TestAC34AParkedStepKeepsItsFirstReminderAndItsWakeCarriesItsAttempt(t *testing.T) {
-	marked := checkback.Mark(parked("ticket:verify#2"), 5*time.Minute, now())
+	marked := checkback.Mark(parked("ticket:verify#2"), shopOwner(), 5*time.Minute, now())
 	at, ok := checkback.At(marked)
 	if !ok || !at.Equal(now().Add(5*time.Minute)) {
 		t.Fatalf("the first reminder: %v %v", at, ok)
@@ -53,9 +56,9 @@ func TestAC34AParkedStepKeepsItsFirstReminderAndItsWakeCarriesItsAttempt(t *test
 
 func TestAStepWithNoCheckBackOrNoDeadlineGetsNoReminder(t *testing.T) {
 	for _, res := range []store.StepResult{
-		checkback.Mark(parked("ticket:verify#1"), 0, now()),
-		checkback.Mark(store.StepResult{Status: events.StatusDone}, time.Minute, now()),
-		checkback.Mark(parked("ticket:verify#1"), 2*time.Hour, now()),
+		checkback.Mark(parked("ticket:verify#1"), shopOwner(), 0, now()),
+		checkback.Mark(store.StepResult{Status: events.StatusDone}, shopOwner(), time.Minute, now()),
+		checkback.Mark(parked("ticket:verify#1"), shopOwner(), 2*time.Hour, now()),
 	} {
 		if _, ok := checkback.At(res); ok {
 			t.Errorf("a reminder was kept: %+v", res)
@@ -64,7 +67,7 @@ func TestAStepWithNoCheckBackOrNoDeadlineGetsNoReminder(t *testing.T) {
 }
 
 func TestAC26AC28AFiredReminderAnswersAReadyJobAndArmsOneNextForOneNotReady(t *testing.T) {
-	res := checkback.Mark(parked("ticket:verify#1"), 5*time.Minute, now())
+	res := checkback.Mark(parked("ticket:verify#1"), shopOwner(), 5*time.Minute, now())
 	answered := []any{}
 	seen := wire.CheckRequest{}
 	c := checkback.Checking{

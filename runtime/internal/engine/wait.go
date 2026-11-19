@@ -19,6 +19,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
+	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
 // runWait sleeps through the clock seam. In fakes mode the wait lasts at most shortenedWait, and the events say so.
@@ -371,7 +372,7 @@ func (r *runner) ticketDeadline(status string) time.Time {
 // first answer wins once the lock is free, and a job not ready keeps exactly one next reminder.
 // A check that fails is logged, and the next reminder is armed all the same.
 func (e *Engine) checkBacks(r *runner, now time.Time) {
-	checker, ok := e.options.Worker.(checkback.Checker)
+	checker, ok := e.checker(r.run.Worker)
 	if !ok {
 		return
 	}
@@ -382,10 +383,7 @@ func (e *Engine) checkBacks(r *runner, now time.Time) {
 		})
 		return true, nil
 	}
-	c := checkback.Checking{Worker: checker, Answer: answer, Now: e.options.Clock.Now}
-	if e.options.Tickets != nil {
-		c.Mint = e.options.Tickets.Mint
-	}
+	c := e.checking(checker, answer)
 	for _, res := range checkback.Due(r.savedSteps(), now) {
 		a := r.atPath(res.Path, res)
 		next, err := c.Fire(context.Background(), checkback.Reminder{
@@ -397,10 +395,44 @@ func (e *Engine) checkBacks(r *runner, now time.Time) {
 	}
 }
 
+// checker gives the worker of a generation when it runs a slow tool's check.
+func (e *Engine) checker(generation int) (checkback.Checker, bool) {
+	checker, ok := any(e.options.Workers.At(generation)).(checkback.Checker)
+	return checker, ok
+}
+
+// owner is the run a check-back reminder asks for.
+func (r *runner) owner() checkback.Owner {
+	return checkback.Owner{Agent: r.run.Agent, Worker: r.run.Worker}
+}
+
+func (e *Engine) checking(checker checkback.Checker, answer func(tickets.Ref, any) (bool, error)) checkback.Checking {
+	c := checkback.Checking{Worker: checker, Answer: answer, Now: e.options.Clock.Now}
+	if e.options.Tickets != nil {
+		c.Mint = e.options.Tickets.Mint
+	}
+	return c
+}
+
+// Remind runs the check-back reminder a wake names from one keyed read of its step, never loading the whole run.
+func (e *Engine) Remind(key wakes.StepKey) error {
+	keyed := checkback.Keyed{
+		Checking: e.checking(nil, e.AnswerTicket), Steps: e.options.Store, Lock: e.runs.Lock, Lag: slowtool.Grace,
+		WorkerAt: e.checker, Arm: func(found ...wakes.Wake) { e.arm(slog.String("runId", key.Run), found...) },
+	}
+	return keyed.Remind(context.Background(), key)
+}
+
+// savedSteps gives the run's step results, each with its path, which a result saved in this process does not carry.
 func (r *runner) savedSteps() []store.StepResult {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return slices.Collect(maps.Values(r.saved))
+	found := make([]store.StepResult, 0, len(r.saved))
+	for path, res := range r.saved {
+		res.Path = path
+		found = append(found, res)
+	}
+	return found
 }
 
 // armWaits arms a one-time sweep wake at the deadline of each step of the paused run that waits on a ticket, and the

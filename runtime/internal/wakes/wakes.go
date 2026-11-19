@@ -55,6 +55,15 @@ type Wake struct {
 	Kind string
 	Name string
 	At   time.Time
+	// Step names the one step attempt a check-back wake reminds, so the guard reads that step alone; nil for others.
+	Step *StepKey
+}
+
+// StepKey is one attempt of one step of a run, the key a reminder reads its step by.
+type StepKey struct {
+	Run     string `json:"run"`
+	Path    string `json:"path"`
+	Attempt int    `json:"attempt"`
 }
 
 // Scheduler is the driver seam that arms wakes outside the guard: a one-time wake, a repeating wake on a cadence,
@@ -149,7 +158,10 @@ func ForTicket(runID, path string, attempt int, at time.Time) Wake {
 // ForCheckBack is the one-time sweep wake of the next check-back reminder of one attempt of a slow step. It is deleted
 // once it fired, and the reminder that finds nothing arms the next.
 func ForCheckBack(runID, path string, attempt int, at time.Time) Wake {
-	return Wake{Kind: KindSweep, Name: nameOf(checkPart, runID, path, strconv.Itoa(attempt)), At: at.UTC()}
+	return Wake{
+		Kind: KindSweep, Name: nameOf(checkPart, runID, path, strconv.Itoa(attempt)), At: at.UTC(),
+		Step: &StepKey{Run: runID, Path: path, Attempt: attempt},
+	}
 }
 
 // Daily is the daily sweep wake, the backstop of every one-time wake that was not armed, and its cadence.
@@ -162,9 +174,10 @@ func Daily() (Wake, entries.Schedule) {
 
 // Payload is a wake as an outside scheduler's target input carries it.
 type Payload struct {
-	Kind string `json:"kind"`
-	Name string `json:"name"`
-	At   string `json:"at"`
+	Kind string   `json:"kind"`
+	Name string   `json:"name"`
+	At   string   `json:"at"`
+	Step *StepKey `json:"step,omitempty"`
 }
 
 // Parse reads a wake an outside scheduler delivered, and refuses one that is not JSON, has another kind, a name that
@@ -185,5 +198,13 @@ func Parse(data []byte) (Wake, error) {
 	if _, offset := at.Zone(); err != nil || offset != 0 {
 		return Wake{}, fmt.Errorf("%w: its time is an RFC 3339 UTC instant, found %q", errWake, payload.At)
 	}
-	return Wake{Kind: payload.Kind, Name: payload.Name, At: at.UTC()}, nil
+	if !whole(payload.Step) {
+		return Wake{}, fmt.Errorf("%w: its step names a run, a path and an attempt from 1", errWake)
+	}
+	return Wake{Kind: payload.Kind, Name: payload.Name, At: at.UTC(), Step: payload.Step}, nil
+}
+
+// whole tells whether a wake's step key, when it has one, names a run, a path and an attempt from 1.
+func whole(step *StepKey) bool {
+	return step == nil || (step.Run != "" && step.Path != "" && step.Attempt >= 1)
 }
