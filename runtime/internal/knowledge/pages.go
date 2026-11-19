@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"strconv"
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -77,4 +78,32 @@ func walkOrder(a, b string) int {
 		}
 	}
 	return len(left) - len(right)
+}
+
+// bookmarkOf joins a source's place in the set and its own bookmark into the loop's bookmark.
+func bookmarkOf(at int, within string) string {
+	if at == 0 && within == "" {
+		return ""
+	}
+	return strconv.Itoa(at) + "|" + within
+}
+
+func splitBookmark(bookmark string) (int, string, error) {
+	if bookmark == "" {
+		return 0, "", nil
+	}
+	head, within, _ := strings.Cut(bookmark, "|")
+	at, err := strconv.Atoi(head)
+	if err != nil || at < 0 {
+		return 0, "", fmt.Errorf("the bookmark %q is not a place in the set's sources", bookmark)
+	}
+	return at, within, nil
+}
+
+func readPage(ctx context.Context, source Reader, set *plan.Step, within string) (Listing, string, bool, error) {
+	if paged, ok := source.(PageReader); ok {
+		return paged.ReadPage(ctx, set, within)
+	}
+	listing, err := source.Read(ctx, set)
+	return listing, "", true, err
 }
