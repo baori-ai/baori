@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/channels/slack"
 	"github.com/baori-ai/baori/runtime/internal/channels/teams"
@@ -45,7 +46,7 @@ const (
 func channelsOf(s serving, table *connections.Table, st store.Store) *channels.Service {
 	clock := s.clock
 	if clock == nil {
-		clock = guardClock()
+		clock = guardclock.Guard()
 	}
 	drivers, signings := map[string]channels.Driver{}, map[string]channels.Signing{}
 	for name, connection := range heldTable(table).Connections {
@@ -221,7 +222,7 @@ func signInsOf(s serving, table *connections.Table) *signin.Service {
 	}
 	clock := s.clock
 	if clock == nil {
-		clock = guardClock()
+		clock = guardclock.Guard()
 	}
 	service, err := signin.New(signin.Config{
 		Table: table, Store: held, Key: memoryrules.Derive(root).SignIn, Env: s.env, Public: consoleOf(s.options),

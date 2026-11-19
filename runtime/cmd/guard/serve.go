@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 
@@ -339,7 +340,7 @@ func serve(ctx context.Context, listener net.Listener, s serving) error {
 // serveChecked answers until the context ends, then shuts down gracefully: requests finish, streams end, runs stop.
 func serveChecked(ctx context.Context, listener net.Listener, s serving) error {
 	if s.clock == nil {
-		s.clock = guardClock()
+		s.clock = guardclock.Guard()
 	}
 	opened, e, api, err := start(ctx, &s)
 	if err != nil {
@@ -357,7 +358,7 @@ func serveChecked(ctx context.Context, listener net.Listener, s serving) error {
 		return err
 	}
 	web := &http.Server{
-		Handler:           withTestRoutes(s.clock, api.Handler()),
+		Handler:           guardclock.WithTestRoutes(s.clock, api.Handler()),
 		ReadHeaderTimeout: headerTimeout,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
