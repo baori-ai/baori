@@ -36,7 +36,7 @@ func TestAC57AnUnsignedOrWronglySignedCallbackIsRefusedAndTheRunDatabaseIsNotRea
 			},
 			Logger: slog.New(slog.DiscardHandler),
 		}
-		body := `{"id":"evt_1","type":"response.completed","data":{"id":"resp_1"}}`
+		body := `{"id":"evt_1","type":"response.completed","data":{"id":responseOne}}`
 		for name, header := range map[string]http.Header{
 			"unsigned":       {},
 			"wrongly signed": signed("evt_1", body, time.Now(), otherSecret),
@@ -69,10 +69,10 @@ func TestAC58AReplayedForgedOrExpiredDeliveryNeitherResumesNorChangesTheRun(t *t
 			g := newGuard(t, kept, f, frontdesk.NewInside(time.Now), engine.Options{})
 			waiting := g.start(planOf(t, callbackHead, quietStep+`}`))
 			used := g.start(planOf(t, callbackHead, quietStep+`}`))
-			f.finish("resp_1", "parcel")
+			f.finish(responseOne, "parcel")
 			f.finish("resp_2", "letter")
-			expect(t, "forged", g.deliver("evt_1", "resp_1", time.Now(), otherSecret), http.StatusUnauthorized)
-			expect(t, "expired", g.deliver("evt_1", "resp_1", time.Now().Add(-6*time.Minute), hookSecret),
+			expect(t, "forged", g.deliver("evt_1", responseOne, time.Now(), otherSecret), http.StatusUnauthorized)
+			expect(t, "expired", g.deliver("evt_1", responseOne, time.Now().Add(-6*time.Minute), hookSecret),
 				http.StatusUnauthorized)
 			run, _ := loaded(t, kept, waiting)
 			expect(t, "the run after a forged and an expired delivery", run.Status, store.RunWaiting)
