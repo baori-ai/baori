@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"reflect"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -134,5 +135,50 @@ func TestAC1AReduceKilledAfterACheckpointContinuesFromItAndNoItemBeforeItRunsTwi
 		after.Close()
 		close(c.hold)
 		dying.Close()
+	})
+}
+
+// unreadable is a checkpoint book that cannot be read, counting what is saved over the checkpoint it could not read.
+type unreadable struct {
+	checkpoints.Book
+	saved *atomic.Int32
+}
+
+func (u unreadable) Save(ctx context.Context, cp checkpoints.Checkpoint, items []checkpoints.Item) error {
+	u.saved.Add(1)
+	return u.Book.Save(ctx, cp, items)
+}
+
+func (unreadable) Checkpoint(context.Context, string, string) (checkpoints.Checkpoint, bool, error) {
+	return checkpoints.Checkpoint{}, false, checkpoints.ErrUnreachable
+}
+
+func TestAC1ALoopWhoseCheckpointCannotBeReadFailsItsRunBeforeDrivingAnyItem(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		b.gatheringN(3)
+		var driven atomic.Int32
+		b.stub.On(inspectPath, workertest.Script{
+			Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+				driven.Add(1)
+				return wire.ExecuteResponse{Output: map[string]any{"ok": true}}, nil
+			},
+		})
+		var saved atomic.Int32
+		e := b.withBook(unreadable{Book: checkpoints.NewInside(), saved: &saved})
+		defer e.Close()
+		runID, err := e.Start(engine.StartRequest{Plan: planOf(t, gatherStep, eachStep)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.Wait()
+		if n := driven.Load(); n != 0 || b.status(runID) != store.RunFailed {
+			t.Errorf("the run is %s after driving %d items, want failed with none", b.status(runID), n)
+		}
+		if n := saved.Load(); n != 0 {
+			t.Errorf("%d checkpoints were written over the one that could not be read", n)
+		}
+		if got := b.stepResult(runID, "checked").Error; !strings.Contains(got, "reading the checkpoint of loop checked") {
+			t.Errorf("the loop failed with %q", got)
+		}
 	})
 }

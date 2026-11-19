@@ -79,8 +79,11 @@ func (r *runner) runLoop(ctx context.Context, a at) flow {
 			return false
 		},
 	}
-	release := r.checkpointed(ctx, a, &host)
-	err := r.pagedSource(a, &host)
+	release, err := r.checkpointed(ctx, a, &host)
+	if err != nil {
+		return flow{kind: flowFail, message: err.Error()}
+	}
+	err = r.pagedSource(a, &host)
 	var output any
 	if err == nil {
 		output, _, err = loop.Drive(ctx, host)
