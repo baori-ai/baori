@@ -170,7 +170,7 @@ func (e *Engine) take(approvalID string, given store.Answer) (store.Approval, er
 	given.At = e.options.Clock.Now()
 	approval, err := e.options.Store.AnswerApproval(approvalID, given)
 	if errors.Is(err, store.ErrApprovalExpired) {
-		return store.Approval{}, e.refuseLate(approvalID, given.At, err)
+		return store.Approval{}, e.settler().RefuseLate(approvalID, given.At, err)
 	}
 	if err != nil {
 		return store.Approval{}, fmt.Errorf("answering: %w", err)
