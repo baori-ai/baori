@@ -88,6 +88,7 @@ export function resolveKnowledge(request: Request): Resolved {
     modelShaping: set.modelShaping === undefined ? undefined : true,
     shapingModels: set.modelShaping,
     personalEmbedding: set.personalEmbedding ? true : undefined,
+    search: set.search === 'source' ? 'source' : undefined,
     purpose: checkPurpose(cls, 'Knowledge', set.purpose),
   })
   return { step, keys: [[line.where.key, undefined]] }

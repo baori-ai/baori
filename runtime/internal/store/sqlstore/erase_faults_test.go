@@ -14,10 +14,11 @@ import (
 
 func TestAnEraseThatMeetsARecordItCannotReadOrRewriteFailsAndKeepsTheRun(t *testing.T) {
 	for name, breaking := range map[string]string{
-		"a step it cannot read":    `UPDATE steps SET doc = '{'`,
-		"an event it cannot read":  `UPDATE events SET doc = '{'`,
-		"a step it cannot rewrite": `CREATE TRIGGER refuse BEFORE UPDATE ON steps BEGIN SELECT RAISE(FAIL, 'no'); END`,
-		"a run it cannot rewrite":  `CREATE TRIGGER refuse BEFORE UPDATE ON runs BEGIN SELECT RAISE(FAIL, 'no'); END`,
+		"a step it cannot read":       `UPDATE steps SET doc = '{'`,
+		"an event it cannot read":     `UPDATE events SET doc = '{'`,
+		"an operation it cannot read": `UPDATE operations SET doc = '{'`,
+		"a step it cannot rewrite":    `CREATE TRIGGER refuse BEFORE UPDATE ON steps BEGIN SELECT RAISE(FAIL, 'no'); END`,
+		"a run it cannot rewrite":     `CREATE TRIGGER refuse BEFORE UPDATE ON runs BEGIN SELECT RAISE(FAIL, 'no'); END`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			s, raw := seeded(t)
@@ -37,6 +38,8 @@ func eraseSchema() [][]string {
 		`CREATE TABLE steps (ord INTEGER PRIMARY KEY, run_id TEXT NOT NULL, path TEXT NOT NULL, doc TEXT NOT NULL,
 		UNIQUE (run_id, path))`,
 		`CREATE TABLE events (run_id TEXT NOT NULL, seq INTEGER NOT NULL, doc TEXT NOT NULL, PRIMARY KEY (run_id, seq))`,
+		`CREATE TABLE operations (ord INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, run_id TEXT NOT NULL,
+		status TEXT NOT NULL, doc TEXT NOT NULL)`,
 	}, {}, {}, {}, {}, runsearch.Steps("INTEGER", "REAL")}
 }
 

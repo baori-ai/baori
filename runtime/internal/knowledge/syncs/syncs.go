@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 )
 
 // AuditMessage is the log message of every sync the guard applies.
@@ -43,9 +44,15 @@ type Service struct {
 	Now func() time.Time
 	// Leases makes a scheduled sync hold its set's store lease too. Nil keeps the lock in this process.
 	Leases *Leases
+	// Runs records each sync as a run of agent knowledge:<set>. Nil records none.
+	Runs store.Store
+	// Book keeps the checkpoints of each sync run's documents loop. Nil keeps none, so a sync stopped part way starts
+	// again from the beginning.
+	Book checkpoints.Book
 
 	mu      sync.Mutex
 	running map[string]bool
+	runIDs  map[string]string
 	planned map[string]held
 }
 
@@ -65,6 +72,8 @@ type Planned struct {
 
 // Applied is an apply's answer: the report it applied, what it did, and whether a re-read switched the set.
 type Applied struct {
+	// Run is the id of the run the sync was recorded as, empty when the guard keeps no run store.
+	Run      string            `json:"run,omitempty"`
 	Report   knowledge.Report  `json:"report"`
 	Applied  knowledge.Applied `json:"applied"`
 	Switched bool              `json:"switched,omitempty"`
@@ -106,13 +115,8 @@ func (s *Service) Plan(ctx context.Context, name string) (Planned, error) {
 // Apply applies a planned sync once. With the go-ahead it embeds within the month budget; without it the documents are
 // stored for search by words and their passages wait. A re-read that read every document in switches the set.
 func (s *Service) Apply(ctx context.Context, name, token string, goAhead bool) (Applied, error) {
-	s.mu.Lock()
-	found, ok := s.planned[token]
-	if ok && found.set == name {
-		delete(s.planned, token)
-	}
-	s.mu.Unlock()
-	if !ok || found.set != name {
+	found, ok := s.takePlanned(name, token)
+	if !ok {
 		return Applied{}, ErrToken
 	}
 	set, err := s.lock(name)
@@ -120,11 +124,15 @@ func (s *Service) Apply(ctx context.Context, name, token string, goAhead bool) (
 		return Applied{}, err
 	}
 	defer s.unlock(name)
+	run, err := s.begin(name, "operator")
+	if err != nil {
+		return Applied{}, err
+	}
 	var embed knowledge.Embedder
 	if goAhead && s.Embed != nil {
 		embed = s.Embed(set)
 	}
-	applied, err := found.planned.Apply(ctx, s.Driver, embed)
+	applied, err := s.applyRun(ctx, run, found.planned, embed, nil, 0)
 	switched := false
 	if err == nil {
 		switched, err = s.switchTo(ctx, found, applied)
@@ -134,7 +142,21 @@ func (s *Service) Apply(ctx context.Context, name, token string, goAhead bool) (
 		event["reReadTo"], event["switched"] = found.reRead.To, switched
 	}
 	s.audit(ctx, event)
-	return Applied{Report: found.planned.Report, Applied: applied, Switched: switched}, err
+	s.end(run, applied, err)
+	return Applied{Run: run.ID, Report: found.planned.Report, Applied: applied, Switched: switched}, err
+}
+
+// takePlanned hands back the sync planned under the token for the set and forgets it, so it applies once; a token
+// planned for another set is kept and refused.
+func (s *Service) takePlanned(name, token string) (held, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	found, ok := s.planned[token]
+	if !ok || found.set != name {
+		return held{}, false
+	}
+	delete(s.planned, token)
+	return found, true
 }
 
 // Skipped records a sync that did not start because another sync of the set runs.
@@ -150,7 +172,7 @@ func (s *Service) lock(name string) (*plan.Step, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.running[name] {
-		return nil, fmt.Errorf("%w: %s", knowledge.ErrSyncing, name)
+		return nil, fmt.Errorf("%w: %s", knowledge.ErrSyncing, s.runningSentence(name))
 	}
 	if s.running == nil {
 		s.running = map[string]bool{}

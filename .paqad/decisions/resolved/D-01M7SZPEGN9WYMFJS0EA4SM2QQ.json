@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SZPEGN9WYMFJS0EA4SM2QQ",
+  "category": "finding.triage",
+  "title": "B17: what counts as a read outside the connectors for the scale warning",
+  "context": "Review fix 7 (AC-28): the scale test must warn for any step that reads outside the connectors, not only one near its ceiling. The guard cannot see what a code step fetches, so the warning needs a rule it can read from the plan and the run.",
+  "options": [
+    {
+      "option_key": "loops",
+      "label": "Warn for each loop whose items do not come from a connector read tool (its list comes from a code step or the run input), naming the loop and what it reads; keep a separate warning for a step near its ceiling worded without claiming a read",
+      "one_line_preview": "Warn for each loop whose items do not come from a connector read tool (its list comes from a code step or the run input), naming the loop and what it reads; keep a separate warning for a step near its ceiling worded without claiming a read",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "code",
+      "label": "Warn for every code step the run ran, as code runs outside the connectors, naming each step",
+      "one_line_preview": "Warn for every code step the run ran, as code runs outside the connectors, naming each step",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "loops",
+  "created_at": "2026-11-19T13:24:50.325Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 180,
+    "none_reason": "Q-B17-a ruled the form of the scale test and Q-B18-a when a step is near its ceiling; neither says what counts as a read outside the connectors."
+  },
+  "chosen": "loops",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T13:30:21.181Z",
+  "decision_id": "D-01M7SZPEGN9WYMFJS0EA4SM2QQ",
+  "fingerprint": "sha256:16c3e5e960c9688c02f5ed99d2bec8b9db69b365d3a336d302ff3b907c8140cb",
+  "question": "B17: what counts as a read outside the connectors for the scale warning",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2026-12-19T13:24:50.325Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "loops",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T13:30:21.181Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

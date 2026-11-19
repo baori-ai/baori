@@ -39,11 +39,24 @@ const downloads = kept(false)
 const exports = kept(true)
 const nothing = { text: '', mimeType: 'text/plain' }
 
+/** The files whose text holds the words of a fullText contains query, as Drive's own search finds them. */
+const searched = (q) => {
+  const words = (/fullText contains '((?:[^'\\]|\\.)*)'/u.exec(q)?.[1] ?? '').replace(
+    /\\(.)/gu,
+    '$1',
+  )
+  return Object.keys(files).filter(
+    (id) => !files[id].trashed && files[id].text.toLowerCase().includes(words.toLowerCase()),
+  )
+}
+
 export default {
   'list-files': (input) =>
-    input?.pageToken === 'page-2'
-      ? { files: pages[1].map(listed) }
-      : { nextPageToken: 'page-2', files: pages[0].map(listed) },
+    typeof input?.q === 'string'
+      ? { files: searched(input.q).map(listed) }
+      : input?.pageToken === 'page-2'
+        ? { files: pages[1].map(listed) }
+        : { nextPageToken: 'page-2', files: pages[0].map(listed) },
   'download-file': (input) => {
     const file = downloads[input?.fileId] ?? nothing
     return { content: file.text, mediaType: file.mimeType }

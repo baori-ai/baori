@@ -2027,3 +2027,129 @@ Status: accepted. Ruling D-01M7S2AV1P0B6H9JFAKF7EAKTB, after `test/worker-e2e.te
 - **The rule.** `recordCards` writes a card's report on the stream only when the note showed an approval still pending: posted, reminded, escalated, reposted, or answered by one of two approvers. A note of an approval answered, declined or expired keeps its card state in the card's own record only, as a card that changes after `RUN_FINISHED` already did. The stream no longer depends on the machine's speed.
 - **The guard.** `runtime/internal/engine/card_settled_test.go` holds the run under Pause after the answer, reports the answered card before the run resumes, and expects only the posted card on the stream; it fails on the old rule.
 - **Edits to earlier suites (logged under NFR-8).** None: no earlier test or captured stream expects a card line of a settled approval. `packages/contract/examples/approvers/events.jsonl` keeps its `answered` and `expired` card lines, as the schema still allows them (an answer by one of two approvers is still recorded as `answered`). No earlier title is changed.
+
+## 2026-11-19: The two loop shapes, each and reduce (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **O1, the names (D-01M7SER1B63SBDM2CANXG9PSDH).** The loop shapes keep their working names: `each` (for each) and `reduce` (go through, carrying something along). Resume ticket names stay open in O1.
+- **Q-B13-b, the item key (D-01M7SERJD56EYMH3K4NM6GYNAF).** `.keyedBy('<field>')` on an each line names the item field that keys an item in its results, its checkpoint and its action id; without it, and always for a reduce, an item is keyed by its position in its source, stable because the source is read in order from a bookmark. Two items with one key stop the loop with a named error.
+- **Q-B13-c, what counts as in order (D-01M7SERKGJPP41M6VKZAVQ5PXF).** Only an `each` line is a for each loop. Every other list walk is in order, in one lane.
+- **Q-B13-d, the verb shape (D-01M7SERMKW3Q8MTCZ3QFVQ474R).** `.each(id, (c) => c.list, (item) => [step(A)])` and `.reduce(id, (c) => c.list, start, (item, carried) => [step(A)])`. The body is recorded once; its item and carried value are stand-ins that stop the build when touched (`loop-value-at-build`). Inner mappings read `c.item` and `c.carried`. An item's last line gives the next carried value. The list mapping must name one list the context holds (`loop-list-not-list`); a loop id another line uses, or an inner key `item` or `carried`, stops the build (`loop-key-clash`). The plan never carries a lane count: the reserved `concurrency` stays in the schema and a reduce refuses it.
+- **The engine.** An inner step of a loop is recorded at `<loop>/<item key>.<step>`, a slash or dot in the key escaped; the worker is asked by the plan path `<loop>.<step>`. A for each loop runs up to 4 items at once on one server (the slice policy, B15, will decide this); a failed, stopped or parked item ends the loop as a parallel child ends its group.
+- **Edits to earlier suites (logged under NFR-8).** `runtime/internal/engine/run_test.go` loses its "step loop is a each step" refusal case, and `runtime/internal/server/runs_test.go` refuses a plan with more approvals than approvers instead, as the guard now runs `each`. `packages/view/test/draw-support.ts` gains a reduce row; the view's word for `each` is now "for each". `packages/baori/test/errors.test.ts` moves its criterion marks to `test/cases/catalog-acs.ts` to stay under its line budget. No earlier title is changed.
+
+## 2026-11-19: The slice policy and the fast time profile (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B15-a, the checkpoint interval (D-01M7SH0C5HWTKA30K64WSXFB2G).** A loop writes its checkpoint every 60 seconds by default, so up to a minute of items runs again after a crash (B6).
+- **Q-B15-b, the lanes (D-01M7SH0Q0SPQ4QG7PN02TF3ERN).** The default policy gives a for each loop 4 lanes on a server, never more than the items left. There is no developer lane count. An in-order loop gets one lane whatever a policy says: the engine only asks a policy through a wrapper that clamps it.
+- **Q-B15-c, the time profile (D-01M7SH0R4GSA2DFF382WMCXJRV).** `profile: 'test-fast'` in `baori.config.ts`, checked at build (`config-bad-profile`) and compiled into `plan.json` as `profile` beside `parkThreshold`. It gives a ceiling of 60 s, slices of 45 s, a checkpoint every 5 s and a park threshold of 2 s (when `parkThresholdSeconds` says nothing).
+- **The interface.** `runtime/internal/engine/slice`: `ShouldHandOver(elapsed, time left, since checkpoint)`, `CheckpointEvery()` and `LanesAllowed(loop, signals)`. The default runs in one process to the end: it hands over only when the invocation has an end (`guard wake --time-left`) and split rule 3 says time runs low, or a profile's slice has run out. `engine.Options.Slices` takes another policy; a cloud package (Egret's serverless package is one, and is not part of Baori) plugs in there. The guard sets none.
+- **Edits to earlier suites (logged under NFR-8).** `packages/contract/examples/coverage/plan.json` gains `"profile": "test-fast"`, as every schema enum value occurs in an example. No earlier title is changed.
+
+## 2026-11-19: Checkpoints and bookmarks of loops (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B14-a, the batch cap (D-01M7SJ01WYS7JQRDDW84ZDNZX7).** A loop writes its checkpoint every 500 items or every 60 seconds, whichever comes first, and at its end, so up to one batch of items may run again after a crash. B6 makes such a repeat send no outside action twice.
+- **The book.** `runtime/internal/store/checkpoints` is a seam beside `store.Store`, as the front desk is: `Save` writes a checkpoint and its batch in one transaction, `Checkpoint` and `Items` read them back, `Forget` removes a run's. One conformance suite holds every backend.
+- **Schema version 12.** `loop_checkpoints` and `loop_items` on the embedded file and Postgres. A step down is refused while a running run holds a checkpoint.
+- **Resume.** A run found running in a fresh guard process reads its loop's checkpoint and goes on from the bookmark with the carried value and the results so far; a long loop hands over to the next invocation at a checkpoint when the slice policy says so.
+- **Edits to earlier suites (logged under NFR-8).** Tests that pin the schema version move from 11 to 12 (`test/doctor-acceptance.test.ts` and the store suites). No earlier title is changed.
+
+## 2026-11-19: Actions inside loops are never done twice (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **The action id.** A write inside a loop takes the operation id `op_` and 26 hex characters of the SHA-256 of its run and step path (`<loop>/<item key>.<step>`), in `runtime/internal/engine/loop/action.go`, instead of a random one. An approval that bound the write still gives its own id.
+- **Q-B6-a, where the answer is kept (D-01M7SK2XTEAVZ5VTNSP9EAXYCH).** On the operation, in its doc, when it is done: no schema change. A new attempt of a done operation is refused with `store.SettledOperation`, which matches `ErrSettled` and carries the kept answer, and the item's step is done with it, sending nothing. `EraseContent` removes it.
+- **A write sent with no answer.** Found unresolved before the item records itself again, it is unknown: a same-id retry within the tool's declared retention, else the run parks for a person, as any unknown write does.
+- **Postgres.** Acceptance test 6 runs at the guard on the embedded file; on Postgres the same path is held by store suite case 44, run against a Postgres server in CI.
+- **Edits to earlier suites (logged under NFR-8).** `runtime/internal/store/sqlstore/erase_faults_test.go` gains the `operations` table in its erase schema, as an erase now reads it, and a case for an operation it cannot read. No earlier title is changed.
+
+## 2026-11-19: Heavy work outside the connectors (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B18-a, when (D-01M7SKDHJCATMVG6WSY6XCFKN4).** At 80 percent of the window elapsed. The window runs from the invocation's start to its end when `guard wake --time-left` gives one, or from the stretch's start to the profile's ceiling (60 seconds under `test-fast`), whichever ends first. A server with no profile has no ceiling and never emits the event.
+- **What is watched.** Every attempt of a step that is not a connector call: code steps, the work Baori cannot slice. The watch ends with the attempt, so an attempt emits at most one `work.near_ceiling`.
+- **The event.** `work.near_ceiling` (contract schema `workNearCeiling`: step, attempt, `timeLeftMs`). It adds no build check and never fails a run.
+- **Edits to earlier suites (logged under NFR-8).** `packages/contract/test/check.test.ts` counts 37 custom event names; `packages/contract/examples/coverage/events.jsonl` gains one `work.near_ceiling` line; `packages/view/src/state/custom-events.ts` shows it as is. No earlier title is changed.
+
+## 2026-11-19: The run folder and its index (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **The seam.** `runtime/internal/runfolder`: `Put`, `Get`, `List` and `RemoveRun`, under `runs/<run-id>/` only. A run id that is empty or holds a slash, a backslash, a dot or a colon is refused, and so is a name with an empty part, a dot in a step folder, a file name starting with a dot, a backslash, a colon or a nul, before anything is touched. The local backend reaches each file through an `os.Root` of the run's folder, so a link planted in it leads nowhere outside; `--store memory` keeps the folder in the process.
+- **Q-B20-a, where the local folder lives (D-01M7SKGKYGH99EX92G0TJ05XR7).** A guard flag `--run-folders <dir>`, by default `runs/` beside the embedded store file.
+- **Q-B20-b, what the guard writes there (D-01M7SKGN4ZV601115HW15VVE5A).** Loop item results per checkpoint batch under the step's folder, step outputs over 64 KiB, and `NOTES.md` when the agent keeps one, personal fields sealed as run inputs are.
+- **Q-B20-c, the cap of the top index (D-01M7SKGPB3DF17PVN4Z2YXKAYG).** 200 lines in the top `INDEX.md`; a step folder over 200 items gets its own index.
+- **Q-B20-d, how the agent keeps its NOTES.md (D-01M7SM8ASDBTERT6J92NQ6T4CT).** `PUT /api/runs/<id>/notes` on the guard, for a key that may reach the run, up to 1 MiB; the body is kept as `NOTES.md`, never written over by the guard, and the index links it.
+- **Q-B20-e, secrets and sealing in the run folder (D-01M7SM8RR24G72TK5VNEGC81VX).** Every value the secrets reader read, a rotated one included, is replaced by `[secret withheld]`, as it is and as JSON writes it, before any file reaches the folder; loop batch files and big outputs are sealed whole under the run input key when the store seals, named with `.sealed`, bound to the run and the file's name. A secret the guard never read through its reader cannot be known, so it is not covered.
+
+## 2026-11-19: Connectors read page by page (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **The reader.** `runtime/internal/connector/pages`: one bookmarked reader gives the next page and the bookmark after it, at most 1,000 pages a read; a failed page gives the bookmark the read started from. The knowledge connection source reads through it with no change in behaviour.
+- **Q-B11-a, how a read tool declares its pages (D-01M7SMSZ7TGGT0GJN7SP51AJPN).** One `pages` block per read tool in the package's tool table: `cursor` (the input field that takes the bookmark), `next`, `items`, and optional `id` (the far side's record id, a loop's item key), `done` and `size`. The build stops when `cursor` is no input field of the tool. The source ability's changes tool is read through the same reader with no change to its declaration.
+- **Q-B11-b, which packages declare pages (D-01M7SNKAKAS10FTAADPWYCHCDF).** Exactly the read tools whose committed API description takes a bookmark and gives the next one at the top of its answer, read from that description only: Airtable `list-records` and `list-bases` (`offset`), Google Drive `list-files` and Google Workspace `search-messages` and `list-events` (`pageToken`, `nextPageToken`), Notion `query-database` and `read-blocks` (`start_cursor`, `next_cursor`), and SharePoint `list-changes` (`token`, `@odata.nextLink`, done at `@odata.deltaLink`). These stay one page, as their description pages by a page number or an offset with no next bookmark in the answer, nests the bookmark, or gives none: Calendly, GitHub, GoHighLevel, Mailchimp, Microsoft 365, Mollie, S3, Twilio, WooCommerce and Zendesk. A loop over a connector read tool is written `.each('<id>', tool('<connection>/<tool>'), ...)` (or `.reduce`); a write tool, a tool the project wrote, or a tool `agent.yaml` does not grant stops the build. When the far side refuses an old bookmark (`410 Gone`), the guard reads again from the start, leaves out the items already handled, those a checkpoint kept included, and records `loop.restarted` with the step and the tool, never the bookmark.
+
+## 2026-11-19: Retention, cleanup and erasure of run folders (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B22-a, where the retention period is set (D-01M7SP3X7S8TETNMVBMNY0BX0N).** `runFolderDays` in `baori.config.ts`, a positive whole number of days checked at build (`config-bad-run-folder-days`) and kept in `plan.json`; the guard takes 14 when absent. A finished run keeps its working files for that period after it ended; a failed or parked run keeps them until it is resolved and then for the same period. `INDEX.md` and `NOTES.md` follow the run record. The daily sweep wake removes them on the guard's clock (`runtime/internal/runfolder/retention`).
+- **Erasure of run folders.** `subject:erase` removes each tagged run's `NOTES.md` and every working file its erased record no longer gives, and writes `INDEX.md` again from the erased record; the report counts the files.
+- **Q-B22-b, an erasure during a live run (D-01M7SPTQX2G8WSS418Q44PA9BM).** Memory and knowledge are erased at once; a run still going (running, waiting, parked, queued or held) is listed under `pending`, and its folder keeps `ERASE-PENDING.json` with who asked and when, never the subject. When its status ends, the guard's indexer erases its record, with its front desk items, and its folder, then removes the file. On one server the folder is durable, so a restart loses no pending erasure. Ticket checks and short answers are left out (TD-01M7SPTS2H19VBTB82ZB636FMC).
+
+## 2026-11-19: Search, or read everything (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B12-a, how a set is asked at the source (D-01M7SPCJN1MS36FBGH15AMEV6A).** A package's source ability may declare a `search` block (`tool`, `query`, `items`, `id`, optional `location`), a read tool of the package whose input takes the question. A `Knowledge` class sets `search = 'source'` to be asked there; the knowledge index the sync fills stays the default. A question then calls each connection source's search, reads only the documents it matched (at most 10 a source), and cuts, ranks and fills them into the set's budget, 2 KB by default, every passage untrusted. A folder source, or a package with no search, is named in a sentence and the question fails. Reading everything stays the sync's work.
+- **The provider search calls, checked on 19 November 2026 against each provider's current documentation.** Google Drive: `files.list` takes `q` in Drive's query language; `fullText contains '<words>'` matches file text, and a single quote or backslash in the words is escaped with a backslash (developers.google.com/workspace/drive/api/guides/search-files), so the Drive package declares `search` on `list-files` with the template `fullText contains '{query}' and trashed = false`. Notion: `POST /v1/search` takes `query` and finds the pages and data sources shared with the integration **by title only**, answering `results` with `next_cursor` (developers.notion.com/reference/post-search), so the Notion package adds the read tool `search-pages` and finds a page by its title. SharePoint: Microsoft Graph's `GET /drives/{drive-id}/root/search(q='{search-text}')` matches names, metadata and content (learn.microsoft.com/en-us/graph/api/driveitem-search), but its text sits in the path, quoted the OData way, which the connector does not yet build: left out as TD-01M7SPH5Z51RBBJM3D516VZR2N.
+
+## 2026-11-19: Research in rounds (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B16-a, the shape (D-01M7SQBF6V04TYMPGRJFY1VE2B).** Research is its own plan kind, `research`, run by the guard, not compiled into loops, because the join decides how many rounds run and a reduce walks a list known before it starts. Its three steps are the split (it reads `question`, `round` and `previous`, the join's last answer, and gives `questions`), the branch (it reads `item`, one small question) and the join (it reads `question`, `round`, `answers` and `gaps`; `again: true` asks another round, else its `answer` field, or its whole output, is the answer). The output is `{ answer, gaps, rounds }`.
+- **The caps.** `rounds` is the most rounds; `branches` is the most branches over every round, and a small question past it is a gap naming the cap; `branchWithin` is each branch's deadline. The budget is the run's own: once it is spent, no new round starts, and the answer so far is the step's output with a gap saying so. A branch's failure never fails the run; a split's or a join's does.
+
+## 2026-11-19: A sync is a run (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-85-a, the run's identity (D-01M7SR5BPAJEWBCRMT6H0F1TZP).** A sync runs as agent `knowledge:<set>` with a built-in plan of one for each step, `documents`, and no worker. The plan is kept with the run, so the living view draws it as any run's; the step keeps the documents, passages, embedded and waiting counts and the cost, never a passage.
+- **Q-85-b, the budget line (D-01M7SR5CX7QJESS871QPBGTTCT).** A scheduled sync counts on its own line, `knowledge:<set>`, in the month spend table, under the month budget the schedule gives; the paying agent's line no longer carries it.
+- **Left out (TD-01M7SR5YHD3XT3NHVAT7SNSKKD).** The page by page read of a source from a bookmark, the per-document loop through the loop driver with checkpoints and the slice policy, and acceptance 20.
+
+## 2026-11-19: The scale test (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B17-a, the smallest honest form (D-01M7SRYD0EPEVCTNK33ZSWFKMG).** `baori test --scale` is the only mode; a plain `baori test` is refused with a sentence naming `--scale`. Each agent's input comes from `scale/<agent>.json` of the project (`input`, and `tickets`, the answer a slow step's ticket is given early). The checks run on one server in `guard scale`, through the same guard settings any guard has (`--page-size`, `--lanes`), with no test-only code path.
+
+## 2026-11-19: A sync goes through its documents with checkpoints (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Built (TD-01M7SR5YHD3XT3NHVAT7SNSKKD closed).** A source is read page by page from a bookmark: a connection source through the shared `connector/pages` reader from its kept marker, a folder 100 files a page in the order it is walked. Each document, refusal and deletion is one item of the sync's for each loop, run through the loop driver in one lane, and a source's last page ends with an item that says whether it was a whole listing and the marker to keep. The loop's checkpoints go to the loop checkpoint book (schema 12) in batches of up to 500 items. The marker is kept, and a whole listing's unlisted documents removed, only once the loop has gone through every source.
+- **A restart.** The engine hands a run of agent `knowledge:<set>` found running to the sync service, which goes on from the run's last checkpoint; a document written after it is found unchanged when its page is read again, so none is written twice. The sync entry point, its callers and its report are as before.
+- **Q-85-c, what a resumed sync embeds (D-01M7STS3DD0085B90XF8PP9GNR).** Nothing: the yes before money is spent was given to the process that died, and a schedule's payer is not kept with the run, so a resumed sync keeps its documents searchable by words and they wait for the next sync, as a declined go-ahead leaves them.
+
+## 2026-11-19: The pages field that takes the bookmark (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B11-c, the name of the field (D-01M7SZYCB3BEBH3G621Y6JEV0J).** `bookmark`, the word section 3 uses, in place of `cursor`. A read tool's `pages` block names the input field that takes the bookmark of the next page as `bookmark`, beside `next`, `items`, `id`, `done` and `size`. The block is new in this change, so it is renamed with no deprecation: the contract schemas and generated types, the guard's `connections.Tool`, the build check in `package-tools.ts`, the five connector packages that declare pages, the guard's test data and `docs/instructions/connectors/authoring.md`. The paging of Notion's block reads in a source, older than this change, keeps its `cursor`.
+
+## 2026-11-19: What the scale test counts as a read outside the connectors (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B17-b, the read the warning names (D-01M7SZPEGN9WYMFJS0EA4SM2QQ).** The loops. The guard cannot see what a code step fetches, so `guard scale` reads the plan: each loop whose items do not come from a connector read tool, as its list is made by a code step, given in the run input or held anywhere else in the context, gets a warning naming the loop and what it reads. A loop with a `tool`, or one whose list is the output of a tool step that reads, gets none. A step that ran near its ceiling (`work.near_ceiling`) keeps its own warning, now worded `ran near its ceiling, which cannot be sliced`, with no claim that it reads outside the connectors. Neither warning fails the scale test. The other option, a warning for every code step the run ran, was not taken: it would warn for code that reads nothing.
+- **Edits to earlier suites (logged under NFR-8).** Across this change: `packages/baori/test/cli-knowledge-sync.test.ts` prints the sync run id beside the report and gains a case where no run is kept; `packages/baori/test/cli-units.test.ts` names `baori test --scale` in the list of commands; `packages/baori/test/compile-memory.test.ts` and `packages/baori/test/connector-source.test.ts` gain the AC-34 cases of a set asked at its source; `packages/view/test/reduce-cases.test.ts` gains a case for a refused channel answer, to hold the view's coverage; `runtime/cmd/guard/main_test.go` refuses a negative `--page-size` and an unknown `--lanes`; `runtime/cmd/guard/run_input_test.go` takes the second value `sealInputs` now gives; `runtime/cmd/guard/syncs_test.go` names its connection once and gains the live guard asking a set at its sources; `runtime/cmd/guard/teams_channel_test.go` reads the clock from its own `clock` package; `runtime/internal/knowledge/connection_source_test.go` gains the changes tool that takes the source's place and the matched read; `runtime/internal/knowledge/rank_test.go` calls ranking in its own `rank` package; `runtime/internal/knowledge/syncs/scheduled_test.go` reads the month of the sync's own agent, as a sync is a run. `packages/connector-google-drive/test/package.test.js` moves its offline and install tests to the end of the file. `runtime/cmd/guard/startup_test.go` keeps its two titles on loading the connections and tools files as thin tests through the guard's flags, as the full cases moved with the loading into `cmd/guard/compiled`. `test/otel-export-acceptance.test.ts` and `test/run-search-acceptance.test.ts` name the OpenTelemetry and fill tests in `cmd/guard/storewire`, where they moved. `runtime/internal/engine/check/check_test.go` gains a case for the skip line a fallback crosses, and `runtime/internal/engine/workerset/set_test.go` one for counting the runs that hold a worker, as both moved out of the engine's long files. No earlier title is changed.

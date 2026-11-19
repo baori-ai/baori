@@ -27,6 +27,8 @@
   },
   "memory": ["customer-notes:read", "customer-notes:write"],
   "knowledge": ["policies:read"],
+  "profile": "test-fast",
+  "runFolderDays": 30,
   "steps": [
     {
       "id": "notes",
@@ -223,6 +225,49 @@
           "otherwise": {
             "action": "undo"
           }
+        }
+      ],
+      "itemKey": "sku"
+    },
+    {
+      "id": "tally",
+      "kind": "reduce",
+      "title": "Go through the lines, carrying the total along",
+      "reads": ["input.lines"],
+      "start": {
+        "total": 0
+      },
+      "steps": [
+        {
+          "id": "addLine",
+          "kind": "code",
+          "reads": ["item", "carried"]
+        }
+      ]
+    },
+    {
+      "id": "looked",
+      "kind": "research",
+      "title": "Research the question",
+      "reads": ["input.question"],
+      "rounds": 2,
+      "branches": 6,
+      "branchWithin": "30s",
+      "steps": [
+        {
+          "id": "parts",
+          "kind": "code",
+          "reads": ["question", "round", "previous"]
+        },
+        {
+          "id": "part",
+          "kind": "code",
+          "reads": ["item"]
+        },
+        {
+          "id": "joined",
+          "kind": "code",
+          "reads": ["answers", "gaps", "round"]
         }
       ]
     },

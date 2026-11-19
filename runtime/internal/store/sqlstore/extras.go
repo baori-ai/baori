@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/controltable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/desktable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/looptable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
@@ -205,6 +206,9 @@ const controlVersion = 10
 // deskVersion is the schema version that adds the front desk and the ticket answers received index.
 const deskVersion = 11
 
+// loopVersion is the schema version that adds the loop checkpoints and their item results.
+const loopVersion = 12
+
 // downOf undoes a schema version, by the version it takes the store back from.
 func downOf(version int) ([]string, bool) {
 	switch version {
@@ -224,6 +228,8 @@ func downOf(version int) ([]string, bool) {
 		return controltable.Down(), true
 	case deskVersion:
 		return desktable.Down(), true
+	case loopVersion:
+		return looptable.Down(), true
 	}
 	return nil, false
 }
@@ -261,6 +267,8 @@ func refuseDown(ctx context.Context, tx *sql.Tx, version int, name string) error
 		return claimtable.RefuseDown(ctx, tx, name)
 	case controlVersion:
 		return controltable.RefuseDown(ctx, tx, name)
+	case loopVersion:
+		return looptable.RefuseDown(ctx, tx, name)
 	}
 	return nil
 }

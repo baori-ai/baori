@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -243,5 +244,21 @@ func TestAC35AThingBuiltFromASecretWhoseSourceIsRemovedIsRefusedAfterOneMoreCach
 	now = now.Add(secrets.Cache)
 	if got, err := rebuilt.Current(); !errors.Is(err, secrets.ErrGone) || got != "" {
 		t.Errorf("after the extra cache period it gave %q %v, want refused as gone", got, err)
+	}
+}
+
+func TestAC11ValuesGivesEveryValueReadARotatedOneIncludedSoAWriterCanWithholdIt(t *testing.T) {
+	dir, c, logs := t.TempDir(), start(), &bytes.Buffer{}
+	r := reader(c, logs, secrets.Dir(dir))
+	if got := r.Values(); len(got) != 0 {
+		t.Fatalf("a reader that read nothing holds %q", got)
+	}
+	write(t, dir, modelKey, planted)
+	_ = r.Env(modelKey)
+	write(t, dir, modelKey, rotated)
+	c.pass(secrets.Cache)
+	_ = r.Env(modelKey)
+	if got := r.Values(); len(got) != 2 || !slices.Contains(got, planted) || !slices.Contains(got, rotated) {
+		t.Errorf("the values held are %q", got)
 	}
 }

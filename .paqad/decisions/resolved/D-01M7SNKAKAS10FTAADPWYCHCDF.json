@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SNKAKAS10FTAADPWYCHCDF",
+  "category": "architecture-path",
+  "title": "Q-B11-b: which connector packages declare pages",
+  "context": "B11 step 5: pages are declared only from each package's committed API description. The pages block needs an input bookmark field and an output field giving the next bookmark.",
+  "options": [
+    {
+      "option_key": "described",
+      "label": "Exactly the read tools whose committed description takes a bookmark and gives the next one in the answer; page-number or offset paging with no next bookmark stays one page",
+      "one_line_preview": "Exactly the read tools whose committed description takes a bookmark and gives the next one in the answer; page-number or offset paging with no next bookmark stays one page",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "all",
+      "label": "Every list tool, adding paging facts not in the description",
+      "one_line_preview": "Every list tool, adding paging facts not in the description",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "described",
+  "created_at": "2026-11-19T10:28:22.250Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 174,
+    "none_reason": "No earlier packet asks which packages declare pages; Q-B11-a settled only the block's shape."
+  },
+  "chosen": "described",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T10:28:27.470Z",
+  "decision_id": "D-01M7SNKAKAS10FTAADPWYCHCDF",
+  "fingerprint": "sha256:4ad61051f6dcfd275786a78a4d6837bb1c8f03043c4ec81a3ef130c32841ddfd",
+  "question": "Q-B11-b: which connector packages declare pages",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T10:28:22.250Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "described",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T10:28:27.470Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

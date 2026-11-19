@@ -329,6 +329,12 @@
       "method": "GET",
       "path": "/calendar/v3/calendars/primary/events",
       "hash": "sha256:9aaadb3c978c93e325b155633f09da41fd7169844ef678a31f0f61992a90311e",
+      "pages": {
+        "bookmark": "pageToken",
+        "next": "nextPageToken",
+        "items": "items",
+        "id": "id"
+      },
       "request": {
         "body": "none",
         "in": {
@@ -505,6 +511,12 @@
       "method": "GET",
       "path": "/gmail/v1/users/me/messages",
       "hash": "sha256:0be7d71b5ae765ef235b63bd319749ec8fe50f4d0025d19821ed80a1b168fa35",
+      "pages": {
+        "bookmark": "pageToken",
+        "next": "nextPageToken",
+        "items": "messages",
+        "id": "id"
+      },
       "request": {
         "body": "none",
         "in": {

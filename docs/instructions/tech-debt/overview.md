@@ -1,4 +1,7 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7SXQT2PFBD1QXCE230HNHQR](TD-01M7SXQT2PFBD1QXCE230HNHQR.md) (debt, medium): Acceptance 4 at 10,000 items misses NFR-4: each item's worker call carries the whole context
+- [TD-01M7SPTS2H19VBTB82ZB636FMC](TD-01M7SPTS2H19VBTB82ZB636FMC.md) (gap, low): Erasure does not yet reach ticket checks and short answers on the front desk
+- [TD-01M7SPH5Z51RBBJM3D516VZR2N](TD-01M7SPH5Z51RBBJM3D516VZR2N.md) (gap, low): SharePoint has no source search yet: its search sits in an OData path
 - [TD-01M7RTMKES728NFX6W0BXQD37J](TD-01M7RTMKES728NFX6W0BXQD37J.md) (gap, medium): Only top-level steps split for time; groups must split before the Lambda driver relies on rule 3
 - [TD-01M7RTMJQXWC9DDBGK4YD9F5KS](TD-01M7RTMJQXWC9DDBGK4YD9F5KS.md) (gap, medium): Runs carry no tenant, so front desk scopes use an empty tenant in the guard wiring
 - [TD-01M7RS62V0HXST65C8S28V0B4V](TD-01M7RS62V0HXST65C8S28V0B4V.md) (gap, medium): Subject show and erase miss records digested under the previous memory key after a rotation and restart
@@ -112,13 +115,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 109 open, 113 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 112 open, 116 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 12   |
-| low      | 97   |
+| medium   | 13   |
+| low      | 99   |
 
 ## Re-rated as features
 

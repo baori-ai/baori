@@ -25,7 +25,7 @@ func (m *Store) CreateOperation(op store.Operation) error {
 		return fmt.Errorf("operation %s: %w", op.ID, store.ErrDigestChanged)
 	}
 	if existing.Status == store.OpDone {
-		return fmt.Errorf("operation %s: %w", op.ID, store.ErrSettled)
+		return &store.SettledOperation{Operation: *existing}
 	}
 	existing.Attempt = op.Attempt
 	existing.Status = op.Status
@@ -45,6 +45,9 @@ func (m *Store) UpdateOperation(id string, outcome store.Outcome) error {
 		return fmt.Errorf("operation %s: %w", id, store.ErrSettled)
 	}
 	op.Status = outcome.Status
+	if outcome.Answer != nil {
+		op.Answer = slices.Clone(outcome.Answer)
+	}
 	return nil
 }
 

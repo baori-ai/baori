@@ -10,6 +10,8 @@ export interface LaneBlockProps {
   readonly node: GraphNode
   readonly state?: StepState | undefined
   readonly sentence?: string | undefined
+  /** The group's word in place of its kind's: a loop's word with its item count. */
+  readonly word?: string | undefined
   readonly onOpen: (path: string) => void
   readonly plain?: boolean
   readonly next?: boolean
@@ -19,7 +21,7 @@ const labelOf = (props: LaneBlockProps, step: Step, status: StatusWord): ReactNo
   props.plain === true ? (
     <FrameWords step={step} status={props.next === true ? 'next' : status} />
   ) : (
-    `${props.sentence ?? kindWord(step.kind)}, ${statusWord(status)}`
+    `${props.sentence ?? props.word ?? kindWord(step.kind)}, ${statusWord(status)}`
   )
 
 export const LaneBlock = (props: LaneBlockProps): ReactElement | null => {

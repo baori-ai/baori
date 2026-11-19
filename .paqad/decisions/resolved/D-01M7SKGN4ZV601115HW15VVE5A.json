@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SKGN4ZV601115HW15VVE5A",
+  "category": "architecture-path",
+  "title": "Q-B20-b what the guard writes in a run folder",
+  "context": "B20: the guard decides which working files reach runs/<run-id>/.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "loop item results per checkpoint batch under the step's folder, step outputs over 64 KiB, and NOTES.md when the agent keeps one, personal fields sealed as run inputs are",
+      "one_line_preview": "loop item results per checkpoint batch under the step's folder, step outputs over 64 KiB, and NOTES.md when the agent keeps one, personal fields sealed as run inputs are",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "every step output",
+      "one_line_preview": "every step output",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-19T09:51:57.599Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 170,
+    "none_reason": "New Phase C question; no earlier title asks it"
+  },
+  "chosen": "a",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T09:51:58.310Z",
+  "decision_id": "D-01M7SKGN4ZV601115HW15VVE5A",
+  "fingerprint": "sha256:361ca47b242ed3f976e764c09a4b1ed24a2a9683aed6a4f87c5a78837393df6e",
+  "question": "Q-B20-b what the guard writes in a run folder",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T09:51:57.599Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T09:51:58.310Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

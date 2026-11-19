@@ -1,0 +1,175 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/cmd/guard/scale"
+	"github.com/baori-ai/baori/runtime/internal/engine/loop"
+	workerwire "github.com/baori-ai/baori/runtime/internal/worker/wire"
+	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
+)
+
+const (
+	scaleSKU      = "sku"
+	scaleTakes    = "it takes --addr"
+	scaleAgent    = "orders"
+	scalePlanText = `{"plan":1,"agent":"orders","version":"1.0.0","input":{},"steps":[` +
+		`{"id":"gather","kind":"code","step":"g"},` +
+		`{"id":"made","kind":"each","reads":["gather.lines"],"itemKey":"sku","steps":[{"id":"create",` +
+		`"kind":"tool","tool":"create-record","access":"write",` +
+		`"idempotency":{"supported":true,"retention":"24h","scope":"account"}}]},` +
+		`{"id":"total","kind":"reduce","reads":["gather.lines"],"start":{"total":0},` +
+		`"steps":[{"id":"add","kind":"code","step":"a"}]}]}`
+	noLoopPlan = `{"plan":1,"agent":"plain","version":"1.0.0","input":{},"steps":[` +
+		`{"id":"gather","kind":"code","step":"g"}]}`
+)
+
+// answer is a worker's answer to one step.
+type answer = workerwire.ExecuteResponse
+
+// request is what the worker is asked for one step.
+type request = workerwire.ExecuteRequest
+
+// scaleWorker is the worker of the scale agent: items come from gather, each create answers the record it made, and
+// a hidden worker keeps a count across items, as code with a secret dependency between items does.
+
+// madeLoop is the path of the loop that makes each order in the scale plans.
+const madeLoop = "made"
+
+func scaleWorker(items int, hidden bool) *workertest.Stub {
+	var mu sync.Mutex
+	made := 0
+	stub := workertest.New()
+	stub.On("gather", workertest.Script{Execute: func(context.Context, workerwire.ExecuteRequest) (answer, error) {
+		found := make([]any, items)
+		for i := range found {
+			found[i] = map[string]any{scaleSKU: fmt.Sprintf("s%04d", i), "n": float64(i + 1)}
+		}
+		return workerwire.ExecuteResponse{Output: map[string]any{leakyLines: found}}, nil
+	}})
+	stub.On("made.create", workertest.Script{Execute: func(_ context.Context, req request) (answer, error) {
+		item, _ := req.Context["item"].(map[string]any)
+		record := "r-" + fmt.Sprint(item[scaleSKU])
+		if hidden {
+			mu.Lock()
+			made++
+			record = fmt.Sprintf("r-%d", made)
+			mu.Unlock()
+		}
+		return workerwire.ExecuteResponse{Output: map[string]any{"record": record}}, nil
+	}})
+	stub.On("total.add", workertest.Script{Execute: func(_ context.Context, req request) (answer, error) {
+		item, _ := req.Context["item"].(map[string]any)
+		carried, _ := req.Context["carried"].(map[string]any)
+		total, _ := carried["total"].(float64)
+		return workerwire.ExecuteResponse{Output: map[string]any{"total": total + item["n"].(float64)}}, nil
+	}})
+	return stub
+}
+
+// scaleOf runs guard scale on a project of the plan and the worker, and reads its report.
+func scaleOf(t *testing.T, planText, agent string, stub *workertest.Stub, scaleFile string) scale.Report {
+	t.Helper()
+	inProject(t, "storage/\n")
+	writeFile(t, ".baori/plans/"+agent+".json", planText)
+	writeFile(t, ".baori/entries.json", routesOf())
+	writeFile(t, "scale/"+agent+".json", scaleFile)
+	worker := httptest.NewServer(stub.Handler())
+	t.Cleanup(worker.Close)
+	var out bytes.Buffer
+	err := runScale(context.Background(), []string{
+		"--worker=" + worker.URL, "--agent=" + agent, "--input=scale/" + agent + ".json", "--page-size=3",
+	}, &out, slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)))
+	if err != nil {
+		t.Fatalf("guard scale: %v", err)
+	}
+	var report scale.Report
+	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+		t.Fatalf("the report %s: %v", out.String(), err)
+	}
+	return report
+}
+
+func statusOf(report scale.Report, acceptance string) scale.Check {
+	for _, check := range report.Checks {
+		if check.Acceptance == acceptance {
+			return check
+		}
+	}
+	return scale.Check{}
+}
+
+func TestAC17AC18AnHonestAgentPassesEveryScaleCheckItCanRunOnOneServerAndSaysWhyTheRestAreSkipped(t *testing.T) {
+	report := scaleOf(t, scalePlanText, scaleAgent, scaleWorker(loop.BatchCap+20, false), `{"input":{}}`)
+	for _, n := range []string{"4", "5", "6", "7", "16"} {
+		if check := statusOf(report, n); check.Status != scale.Pass {
+			t.Errorf("acceptance %s: %+v", n, check)
+		}
+	}
+	if check := statusOf(report, "6"); !strings.Contains(check.Reason, "killed mid-batch after") {
+		t.Errorf("acceptance 6 did not kill the guard mid-batch after an outside action: %+v", check)
+	}
+	for _, n := range []string{"8", "20"} {
+		if check := statusOf(report, n); check.Status != scale.Skipped || check.Reason == "" {
+			t.Errorf("acceptance %s should be skipped with a reason: %+v", n, check)
+		}
+	}
+	want := []string{
+		"loop made takes its items from code step gather (gather.lines), not from a connector read tool, " +
+			"which cannot be sliced",
+		"loop total takes its items from code step gather (gather.lines), not from a connector read tool, " +
+			"which cannot be sliced",
+	}
+	if strings.Join(report.Warnings, "\n") != strings.Join(want, "\n") {
+		t.Errorf("warnings %v", report.Warnings)
+	}
+}
+
+func TestAC26AnEachWhoseItemsSecretlyDependOnEachOtherFailsShuffledNamingTheLoop(t *testing.T) {
+	report := scaleOf(t, scalePlanText, scaleAgent, scaleWorker(40, true), `{"input":{}}`)
+	if check := statusOf(report, "4"); check.Status != scale.Fail || !strings.Contains(check.Reason, "loop made") {
+		t.Errorf("acceptance 4: %+v", check)
+	}
+	if check := statusOf(report, "16"); check.Status != scale.Fail ||
+		!strings.Contains(check.Reason, "hidden dependency in loop made") {
+		t.Errorf("acceptance 16: %+v", check)
+	}
+	if check := statusOf(report, "5"); check.Status != scale.Pass {
+		t.Errorf("the reduce beside it: %+v", check)
+	}
+}
+
+func TestAC18AnAgentWithNoLoopIsSkippedWithItsReasonAndBadInputsAreRefused(t *testing.T) {
+	report := scaleOf(t, noLoopPlan, "plain", scaleWorker(1, false), `{}`)
+	if len(report.Checks) != 7 || statusOf(report, "4").Status != scale.Skipped {
+		t.Errorf("an agent with no loop gave %+v", report.Checks)
+	}
+	logger := slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil))
+	for args, want := range map[string]string{
+		"--agent=":                              "needs --agent",
+		"--agent=ghost":                         "no plan of agent ghost",
+		"--agent=plain --input=scale/none.json": "reading scale/none.json",
+		"--agent=plain --input=.baori/entries.json --nope": scaleTakes,
+	} {
+		err := runScale(context.Background(), strings.Fields(args), &bytes.Buffer{}, logger)
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("guard scale %s gave %v, want %q", args, err, want)
+		}
+	}
+	writeFile(t, "scale/broken.json", "{")
+	if err := runScale(context.Background(), []string{"--agent=plain", "--input=scale/broken.json"}, &bytes.Buffer{},
+		logger); err == nil || !strings.Contains(err.Error(), "not a scale file") {
+		t.Errorf("a broken scale file gave %v", err)
+	}
+	if _, err := scalePlan(t.TempDir(), "plain"); err == nil || !strings.Contains(err.Error(), "run baori build") {
+		t.Errorf("no plans gave %v", err)
+	}
+}

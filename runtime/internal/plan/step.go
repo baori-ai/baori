@@ -16,6 +16,11 @@ const (
 	KindParallel = "parallel"
 	KindSequence = "sequence"
 	KindEach     = "each"
+	// KindReduce is a loop that goes through a list in order, carrying something along, in one lane.
+	KindReduce = "reduce"
+	// KindResearch is research in rounds: a split, a branch run once per small question in lanes, and a join that
+	// answers or asks another round (B16).
+	KindResearch = "research"
 	// KindMemory is a flow line that recalls, remembers or forgets; the guard applies every memory rule.
 	KindMemory = "memory"
 	// KindKnowledge is a flow line that searches a knowledge set; the guard shapes and marks what comes back.
@@ -34,7 +39,7 @@ const (
 func Known(kind string) bool {
 	switch kind {
 	case KindTool, KindAI, KindCode, KindGate, KindApproval, KindNotify, KindWait, KindWaitFor, KindAgent,
-		KindParallel, KindSequence, KindEach, KindMemory, KindKnowledge:
+		KindParallel, KindSequence, KindEach, KindReduce, KindResearch, KindMemory, KindKnowledge:
 		return true
 	}
 	return false
@@ -118,6 +123,15 @@ type Step struct {
 
 	Steps       []Step `json:"steps,omitempty"`
 	Concurrency int    `json:"concurrency,omitempty"`
+	// ItemKey names the item field that keys a loop's items; empty keys an item by its position in its source.
+	ItemKey string `json:"itemKey,omitempty"`
+	// Start is a reduce's carried value before the first item.
+	Start json.RawMessage `json:"start,omitempty"`
+	// Rounds, Branches and BranchWithin are a research step's caps: its most rounds, its most branches over every
+	// round, and the deadline of each branch.
+	Rounds       int      `json:"rounds,omitempty"`
+	Branches     int      `json:"branches,omitempty"`
+	BranchWithin Duration `json:"branchWithin,omitzero"`
 
 	Memory      string          `json:"memory,omitempty"`
 	Verb        string          `json:"verb,omitempty"`
@@ -141,6 +155,8 @@ type Step struct {
 	ShapingModels string `json:"shapingModels,omitempty"`
 	// PersonalEmbedding lets a personal set use its embedding model after the sync report and the go-ahead.
 	PersonalEmbedding bool `json:"personalEmbedding,omitempty"`
+	// Search is source when a question asks each connection source's own search; empty, the knowledge index.
+	Search string `json:"search,omitempty"`
 }
 
 // KnowledgeSource is one source of a knowledge set: a folder in the app, or a place inside a connection.
@@ -155,4 +171,9 @@ type KnowledgeSource struct {
 const (
 	SourceFolder     = "folder"
 	SourceConnection = "connection"
+)
+
+// SearchSource is the search of a set asked at its sources, not the knowledge index.
+const (
+	SearchSource = "source"
 )

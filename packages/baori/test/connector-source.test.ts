@@ -187,6 +187,20 @@ void test('FR-13: a read location its operation does not take names the tool and
   assert.equal(findings.length, 1)
 })
 
+void test('AC-34: a source search names its query field and a read tool of the package', async () => {
+  const searched = (tool: string, query: string, read = 'get-note') => ({
+    ...source(read),
+    search: { tool, query, items: 'notes', id: 'id' },
+  })
+  const findings = await findingsWith({
+    block: (block) => ({ ...block, source: searched('get-note', 'question') }),
+  })
+  assert.match(findings[0]?.sentence ?? '', /names the input field question/u)
+  assert.equal(findings.length, 1)
+  const writes = { ...paymentsBlock(), source: searched('create-refund', 'q', 'retrieve-customer') }
+  assert.match(sourceProblem(metadata(writes)) ?? '', /names the tool create-refund/u)
+})
+
 void test('FR-13: the registry reads the source of a package and stops on one it cannot use', async () => {
   const listing = { ...paymentsBlock(), source: source('retrieve-customer') }
   assert.equal(sourceProblem(metadata(listing)), undefined)

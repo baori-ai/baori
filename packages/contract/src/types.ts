@@ -54,6 +54,8 @@ export type Step =
   | ParallelStep
   | SequenceStep
   | EachStep
+  | ReduceStep
+  | ResearchStep
 /**
  * A lookup or an action against a system. A write is dispatched write-ahead under a runtime-minted operation id; its outcome is pending, sent, done, failed or unknown; an unknown write is never retried, replaced or passed until reconciled.
  */
@@ -302,6 +304,14 @@ export type AgentStep = Common & {
      */
     parkThreshold?: number
     /**
+     * The time profile of baori.config.ts (baori.profile). test-fast: a ceiling of 60 s, slices of 45 s, a checkpoint every 5 s and a park threshold of 2 s. Absent for normal time.
+     */
+    profile?: 'test-fast'
+    /**
+     * How many days a run's working files are kept after it is resolved (baori.run_folder_days): finished, or a failed or parked run once it leaves that status. INDEX.md and NOTES.md follow the run record. The guard takes 14 when absent.
+     */
+    runFolderDays?: number
+    /**
      * A duration such as 5s, 10m, 2d, 1w.
      */
     modelCallback?: string
@@ -419,6 +429,10 @@ export type KnowledgeStep = Common & {
    */
   shapingModels?: string
   /**
+   * How a question is answered: source asks each connection source's own search and reads only what matched, cut and ranked into the budget; left out, the knowledge index the sync fills.
+   */
+  search?: 'source'
+  /**
    * A personal set may use the embedding model, after the sync report flags the possible personal data and the go-ahead is given. Off by default: a personal set searches by words only.
    */
   personalEmbedding?: boolean
@@ -448,13 +462,73 @@ export type SequenceStep = Common & {
   steps: Steps1
 }
 /**
- * The same steps over a list; the list comes from the context path in 'reads'.
+ * A for each loop: the same steps over every item of a list, each item its own result and no item looking at another, so items may run in lanes. The list comes from the line's list mapping, whose context paths are in 'reads', or from a connector read tool read page by page. Its output is the list of item results in source order.
  */
 export type EachStep = Common & {
   kind: 'each'
+  itemKey?: ItemKey
+  /**
+   * A connector read tool that gives the list page by page, instead of a list mapping. The guard keeps the bookmark; the developer never sees pages.
+   */
+  tool?: string
+  /**
+   * Reserved. The framework never writes it: the slice policy decides the lanes.
+   */
   concurrency?: number
   steps: Steps1
 }
+/**
+ * The item field that names an item in its results, its checkpoint and its action id (.keyedBy). Absent: the item's position in its source, stable because the source is read in order from a bookmark.
+ */
+export type ItemKey = string
+/**
+ * A loop that goes through a list in order, carrying something along: one lane, one item at a time, each item seeing the value the item before it left. The list comes from the line's list mapping, whose context paths are in 'reads', or from a connector read tool. Its output is the last carried value.
+ */
+export type ReduceStep = Common & {
+  kind: 'reduce'
+  itemKey?: ItemKey
+  /**
+   * A connector read tool that gives the list page by page, instead of a list mapping.
+   */
+  tool?: string
+  /**
+   * The carried value before the first item.
+   */
+  start?:
+    | {
+        [k: string]: unknown
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null
+  steps: Steps1
+}
+/**
+ * Research in rounds of fan-out and join (B16). Its three steps are, in order, the breakdown, which turns the question into small questions; the branch, which answers one small question and runs once per small question in lanes; and the join, which takes every answer and every gap and gives the answer, or asks another round with { again: true }. The question is the context path in 'reads'. A branch that fails or passes its deadline leaves a named gap: its question and the reason. The rounds cap, the branches cap or a spent budget ends it with the answer so far and its gaps. Its output is { answer, gaps, rounds }.
+ */
+export type ResearchStep = Common & {
+  kind: 'research'
+  /**
+   * The most rounds of breakdown, branches and join.
+   */
+  rounds: number
+  /**
+   * The most branches over every round; a small question past it is a gap.
+   */
+  branches: number
+  /**
+   * A duration such as 5s, 10m, 2d, 1w.
+   */
+  branchWithin: string
+  steps: Steps2
+}
+/**
+ * @minItems 1
+ * @maxItems 3
+ */
+export type Steps2 = [Step] | [Step, Step] | [Step, Step, Step]
 
 /**
  * The compiled plan of one agent: what the runtime runs, what the living view draws. Produced by the build from the agent's classes, its flow and agent.yaml; never written by hand in a project. Every field here is something the runtime enforces or the view shows.
@@ -492,6 +566,14 @@ export interface Plan {
    * How many seconds a wait may last inside one invocation before the run parks and a one-time wake resumes it (baori.park_threshold_seconds). The guard takes 30 when absent.
    */
   parkThreshold?: number
+  /**
+   * The time profile of baori.config.ts (baori.profile). test-fast: a ceiling of 60 s, slices of 45 s, a checkpoint every 5 s and a park threshold of 2 s. Absent for normal time.
+   */
+  profile?: 'test-fast'
+  /**
+   * How many days a run's working files are kept after it is resolved (baori.run_folder_days): finished, or a failed or parked run once it leaves that status. INDEX.md and NOTES.md follow the run record. The guard takes 14 when absent.
+   */
+  runFolderDays?: number
   /**
    * A duration such as 5s, 10m, 2d, 1w.
    */
@@ -1031,6 +1113,10 @@ export type Custom = {
     | 'eval.scored'
     | 'control.applied'
     | 'model.mode'
+    | 'loop.checkpoint'
+    | 'work.near_ceiling'
+    | 'loop.restarted'
+    | 'research.round'
   value: {
     [k: string]: unknown
   }
@@ -1778,6 +1864,14 @@ export interface ConnectionSource {
     location?: string
     full?: boolean
   }
+  search?: {
+    tool: string
+    query: string
+    items: string
+    id: string
+    location?: string
+    template?: string
+  }
   read: {
     tool: string
     id: string
@@ -2038,6 +2132,35 @@ export interface ConnectorTool {
   sender?: Sender
   request?: Request
   statement?: Statement
+  /**
+   * How a read tool gives a long list page by page (section 7, B11): the guard reads it through one bookmarked reader, so the developer never sees a page or a bookmark. A read tool with no pages block is one page.
+   */
+  pages?: {
+    /**
+     * The input field that takes the bookmark of the next page; left out on the first call.
+     */
+    bookmark: string
+    /**
+     * The output field that holds the bookmark of the next page. A link is read for its token parameter.
+     */
+    next: string
+    /**
+     * The output field that holds the page's list of items.
+     */
+    items: string
+    /**
+     * The field of each item that holds the far side's own record id, the item key of a loop over the tool.
+     */
+    id?: string
+    /**
+     * The output field that holds a bookmark given only on the last page.
+     */
+    done?: string
+    /**
+     * The input field that takes the page size.
+     */
+    size?: string
+  }
 }
 /**
  * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
@@ -2684,7 +2807,7 @@ export interface Approvals {
   scopes: [Scope, ...Scope[]]
 }
 /**
- * The source ability: the package can feed a knowledge set. It names the read tool that lists what changed since a resume marker, deletions included, and the read tool that reads one document. Names only; the guard calls the tools.
+ * The source ability: the package can feed a knowledge set. It names the read tool that lists what changed since a resume marker, deletions included, the read tool that reads one document, and optionally the read tool that searches at the source. Names only; the guard calls the tools.
  */
 export interface Source {
   /**
@@ -2735,6 +2858,35 @@ export interface Source {
      * True when each sync lists every document from the start, the marker only turning pages, so a document no longer listed counts as deleted.
      */
     full?: boolean
+  }
+  /**
+   * The source's own search, so a knowledge set may be asked at the source: the read tool that takes a question and answers the matching documents. Left out, the source is only read whole by a sync.
+   */
+  search?: {
+    /**
+     * A read tool of this package, by name.
+     */
+    tool: string
+    /**
+     * The input field that takes the question.
+     */
+    query: string
+    /**
+     * The output field that holds the list of matching documents.
+     */
+    items: string
+    /**
+     * The field of each matching document that holds the id the read tool takes.
+     */
+    id: string
+    /**
+     * The query the search takes, with {query} where the question goes, for a far side whose search takes a query language, such as fullText contains '{query}'. A backslash and a single quote in the question are escaped with a backslash. Left out, the question is sent as it is.
+     */
+    template?: string
+    /**
+     * The input field that takes the source's place, such as a database or drive id, from the Knowledge class.
+     */
+    location?: string
   }
   /**
    * The tool that reads one document by its id.
@@ -2828,6 +2980,7 @@ export interface PackageTool {
   sender?: Sender
   compose?: Compose
   message?: Message
+  pages?: Pages
 }
 /**
  * Whether the far side accepts an idempotency key for this write, and under which header or body field. Every write states it.
@@ -2883,6 +3036,35 @@ export interface Message {
     operation: string
     field: FieldName
   }
+}
+/**
+ * How a read tool gives a long list page by page (section 7, B11): the guard reads it through one bookmarked reader, so the developer never sees a page or a bookmark. A read tool with no pages block is one page.
+ */
+export interface Pages {
+  /**
+   * The name of one field of an output.
+   */
+  bookmark: string
+  /**
+   * The output field that holds the bookmark of the next page. A link is read for its token parameter.
+   */
+  next: string
+  /**
+   * The name of one field of an output.
+   */
+  items: string
+  /**
+   * The name of one field of an output.
+   */
+  id?: string
+  /**
+   * The output field that holds a bookmark given only on the last page.
+   */
+  done?: string
+  /**
+   * The name of one field of an output.
+   */
+  size?: string
 }
 /**
  * A setting that narrows the values one input field of one tool accepts: the values the far side knows, and those a connection that gives no setting gets. The build refuses an empty list or a value outside values.
@@ -4011,6 +4193,10 @@ export const customEventNames = [
   'eval.scored',
   'control.applied',
   'model.mode',
+  'loop.checkpoint',
+  'work.near_ceiling',
+  'loop.restarted',
+  'research.round',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

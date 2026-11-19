@@ -2,6 +2,7 @@ package check_test
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
@@ -146,5 +147,15 @@ func TestSkippedCheckNeedsACondition(t *testing.T) {
 	want := of(">", 1)
 	if check.SkippedCheck(&plan.Step{Condition: &plan.Condition{Check: want}}) != want {
 		t.Error("the step's check did not come back")
+	}
+}
+
+func TestSkipCrossedNamesTheApprovalTheFieldAndTheLine(t *testing.T) {
+	err := check.SkipCrossed("ask", of(">", 100), map[string]any{"b": 300.0})
+	if err == nil || !strings.Contains(err.Error(), "the approval at ask was skipped, and the fallback's b is 300") {
+		t.Fatalf("got %v", err)
+	}
+	if err := check.SkipCrossed("ask", of(">", 100), map[string]any{"b": 3.0}); err != nil {
+		t.Fatalf("an input under the line got %v", err)
 	}
 }

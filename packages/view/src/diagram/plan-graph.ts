@@ -78,7 +78,7 @@ export const shapeOf = (step: Step, prefix: string, expanded: ReadonlySet<string
   }
   if (lanes !== undefined) {
     return {
-      kind: step.kind === 'parallel' ? 'lanes' : 'chain',
+      kind: step.kind === 'parallel' || step.kind === 'each' ? 'lanes' : 'chain',
       id: path,
       framed: true,
       children: lanes.map((inner) => shapeOf(inner, path, expanded)),
@@ -151,3 +151,18 @@ export const innerEdges = (box: Box): GraphEdge[] =>
     lock: false,
     points,
   }))
+
+/** Whether a step is a loop: an each, or a reduce that carries something along. */
+export const isLoop = (step: Step | undefined): boolean =>
+  step?.kind === 'each' || step?.kind === 'reduce'
+
+/** How many items of a loop the run has reached: the item keys under <loop>/ among the paths it recorded. */
+export const itemCount = (loopPath: string, paths: Iterable<string>): number => {
+  const items = new Set<string>()
+  for (const path of paths) {
+    if (!path.startsWith(`${loopPath}/`)) continue
+    const [item = ''] = path.slice(loopPath.length + 1).split('.')
+    items.add(item)
+  }
+  return items.size
+}

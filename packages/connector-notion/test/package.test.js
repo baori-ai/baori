@@ -95,3 +95,20 @@ void test('RL-bf60: on fakes the package reaches no network', async () => {
 void test('the package runs nothing on install and is private', () => {
   assertInstallsNothing(folder)
 })
+
+void test('AC-34: the source search is Notion search, matching page titles only', () => {
+  assert.deepEqual(connector.source.search, {
+    tool: 'search-pages',
+    query: 'query',
+    items: 'results',
+    id: 'id',
+  })
+  assert.equal(operationOf('searchPages').operationId, 'searchPages')
+  const found = fake['search-pages']({ query: 'Sizes' })
+  assert.deepEqual(
+    found.results.map(({ id }) => id),
+    ['page-sizes'],
+  )
+  assert.deepEqual(fake['search-pages']({ query: 'wide feet' }).results, [])
+  assert.equal(fake['search-pages']().results.length, 2)
+})

@@ -52,6 +52,16 @@
       "minimum": 1,
       "description": "How many seconds a wait may last inside one invocation before the run parks and a one-time wake resumes it (baori.park_threshold_seconds). The guard takes 30 when absent."
     },
+    "profile": {
+      "type": "string",
+      "enum": ["test-fast"],
+      "description": "The time profile of baori.config.ts (baori.profile). test-fast: a ceiling of 60 s, slices of 45 s, a checkpoint every 5 s and a park threshold of 2 s. Absent for normal time."
+    },
+    "runFolderDays": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many days a run's working files are kept after it is resolved (baori.run_folder_days): finished, or a failed or parked run once it leaves that status. INDEX.md and NOTES.md follow the run record. The guard takes 14 when absent."
+    },
     "modelCallback": {
       "$ref": "#/$defs/duration",
       "description": "How long a model step that answers by callback stays parked before its deadline passes. The guard takes 30m when absent."
@@ -569,6 +579,12 @@
         },
         {
           "$ref": "#/$defs/eachStep"
+        },
+        {
+          "$ref": "#/$defs/reduceStep"
+        },
+        {
+          "$ref": "#/$defs/researchStep"
         }
       ]
     },
@@ -979,6 +995,11 @@
       },
       "unevaluatedProperties": false
     },
+    "itemKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "The item field that names an item in its results, its checkpoint and its action id (.keyedBy). Absent: the item's position in its source, stable because the source is read in order from a bookmark."
+    },
     "eachStep": {
       "allOf": [
         {
@@ -987,17 +1008,92 @@
       ],
       "type": "object",
       "required": ["kind", "steps"],
-      "description": "The same steps over a list; the list comes from the context path in 'reads'.",
+      "description": "A for each loop: the same steps over every item of a list, each item its own result and no item looking at another, so items may run in lanes. The list comes from the line's list mapping, whose context paths are in 'reads', or from a connector read tool read page by page. Its output is the list of item results in source order.",
       "properties": {
         "kind": {
           "const": "each"
         },
+        "itemKey": {
+          "$ref": "#/$defs/itemKey"
+        },
+        "tool": {
+          "$ref": "#/$defs/toolName",
+          "description": "A connector read tool that gives the list page by page, instead of a list mapping. The guard keeps the bookmark; the developer never sees pages."
+        },
         "concurrency": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "description": "Reserved. The framework never writes it: the slice policy decides the lanes."
         },
         "steps": {
           "$ref": "#/$defs/steps"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "reduceStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": ["kind", "steps"],
+      "description": "A loop that goes through a list in order, carrying something along: one lane, one item at a time, each item seeing the value the item before it left. The list comes from the line's list mapping, whose context paths are in 'reads', or from a connector read tool. Its output is the last carried value.",
+      "properties": {
+        "kind": {
+          "const": "reduce"
+        },
+        "itemKey": {
+          "$ref": "#/$defs/itemKey"
+        },
+        "tool": {
+          "$ref": "#/$defs/toolName",
+          "description": "A connector read tool that gives the list page by page, instead of a list mapping."
+        },
+        "start": {
+          "type": ["object", "array", "string", "number", "boolean", "null"],
+          "description": "The carried value before the first item.",
+          "additionalProperties": true
+        },
+        "steps": {
+          "$ref": "#/$defs/steps"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "researchStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": ["kind", "steps", "rounds", "branches", "branchWithin"],
+      "description": "Research in rounds of fan-out and join (B16). Its three steps are, in order, the breakdown, which turns the question into small questions; the branch, which answers one small question and runs once per small question in lanes; and the join, which takes every answer and every gap and gives the answer, or asks another round with { again: true }. The question is the context path in 'reads'. A branch that fails or passes its deadline leaves a named gap: its question and the reason. The rounds cap, the branches cap or a spent budget ends it with the answer so far and its gaps. Its output is { answer, gaps, rounds }.",
+      "properties": {
+        "kind": {
+          "const": "research"
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The most rounds of breakdown, branches and join."
+        },
+        "branches": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The most branches over every round; a small question past it is a gap."
+        },
+        "branchWithin": {
+          "$ref": "#/$defs/duration",
+          "description": "The deadline of each branch; a branch still running at it is a gap."
+        },
+        "steps": {
+          "type": "array",
+          "$ref": "#/$defs/steps",
+          "minItems": 3,
+          "maxItems": 3
         }
       },
       "unevaluatedProperties": false
@@ -1136,6 +1232,11 @@
           "type": "string",
           "minLength": 1,
           "description": "The model list of config/models.ts that shapes the result when modelShaping is on. The build refuses an unknown list."
+        },
+        "search": {
+          "type": "string",
+          "enum": ["source"],
+          "description": "How a question is answered: source asks each connection source's own search and reads only what matched, cut and ranked into the budget; left out, the knowledge index the sync fills."
         },
         "personalEmbedding": {
           "type": "boolean",

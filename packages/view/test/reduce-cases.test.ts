@@ -154,6 +154,22 @@ void test('FR-27: reminders, binding and refusal are kept against the approval',
   assert.equal(approvalOf(run, 's')?.sentence, 'over its line')
 })
 
+void test('FR-27: a refused channel answer is noted with its channel and reason, or plain words', () => {
+  const run = reduceAll([
+    custom(1, 'approval.requested', { approvalId: 'a', step }),
+    custom(2, 'approval.answer_refused', {
+      approvalId: 'a',
+      via: 'slack',
+      reason: 'not an approver',
+    }),
+    custom(3, 'approval.answer_refused', { approvalId: 'a' }),
+  ])
+  assert.deepEqual(approvalOf(run, 's')?.notes, [
+    'a slack answer was refused: not an approver',
+    'a channel answer was refused: ',
+  ])
+})
+
 void test('FR-27: an event about no known step changes nothing but its seq', () => {
   const names = [
     'approval.answered',

@@ -8,7 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -41,6 +43,8 @@ type Reader struct {
 	audit   *slog.Logger
 	mu      sync.Mutex
 	held    map[string]held
+	// seen is every value read in this process, a rotated one included, so Values still withholds an old value.
+	seen map[string]struct{}
 }
 
 type held struct {
@@ -52,7 +56,7 @@ type held struct {
 
 // New gives a reader over the sources, the first that holds a name winning, on the clock, auditing to the logger.
 func New(now func() time.Time, audit *slog.Logger, sources ...Source) *Reader {
-	return &Reader{sources: sources, now: now, audit: audit, held: map[string]held{}}
+	return &Reader{sources: sources, now: now, audit: audit, held: map[string]held{}, seen: map[string]struct{}{}}
 }
 
 // Get gives a secret's value. Many callers at once read the source once: the reader holds its lock while it reads.
@@ -88,6 +92,15 @@ func (r *Reader) keep(name string, kept held, found bool, value, where string, n
 	}
 	r.audit.Info("a secret was read", slog.String("name", name), slog.String("from", where), slog.Time("at", now))
 	r.held[name] = held{value: value, until: now.Add(Cache), lastGood: now}
+	r.seen[value] = struct{}{}
+}
+
+// Values gives every value this reader has read, a rotated one included, sorted, so a writer can withhold each one
+// before anything reaches a file a person or a model reads.
+func (r *Reader) Values() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Sorted(maps.Keys(r.seen))
 }
 
 // read asks each source in order. A source that holds the name decides: its value, or its failure.

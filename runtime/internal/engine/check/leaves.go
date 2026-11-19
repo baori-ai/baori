@@ -127,3 +127,13 @@ func SkippedCheck(step *plan.Step) *plan.Check {
 	}
 	return step.Condition.Check
 }
+
+// SkipCrossed says how an input crosses the line of the check that cleared the skip of the approval at a path, or
+// nothing when it does not.
+func SkipCrossed(path string, judged *plan.Check, input any) error {
+	if field, value, crossed := CrossesLine(judged, input); crossed {
+		return fmt.Errorf("the approval at %s was skipped, and the fallback's %s is %s, which crosses %s%s",
+			path, FieldWords(field), ValueWords(value), LineMarker, Words(judged))
+	}
+	return nil
+}

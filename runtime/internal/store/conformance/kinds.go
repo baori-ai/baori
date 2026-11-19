@@ -25,6 +25,27 @@ func kinds(t suite.T, h Harness) {
 	t.Run("6 AC-1 subject tags list the runs about a subject once", func(t suite.T) { tagsRoundTrip(t, fresh(t, h)) })
 	t.Run("7 AC-1 a missing run or approval is not found", func(t suite.T) { missing(t, fresh(t, h)) })
 	t.Run("43 B9 AC-32 one step is read by its run and path alone", func(t suite.T) { stepByKey(t, fresh(t, h)) })
+	t.Run("44 B6 AC-33 a done operation keeps its answer until the run's content is erased", func(t suite.T) {
+		keptAnswer(t, fresh(t, h))
+	})
+}
+
+func keptAnswer(t suite.T, s store.Store) {
+	t.Helper()
+	withRun(t, s, "r1")
+	op := store.Operation{
+		ID: opID, RunID: "r1", Path: "orders/o-1.create", Attempt: 1, Digest: "d", Status: store.OpPending,
+	}
+	must(t, s.CreateOperation(op))
+	must(t, s.UpdateOperation(opID, store.Outcome{Status: store.OpDone, Answer: []byte(`{"record":"r-1"}`)}))
+	var settled *store.SettledOperation
+	if err := s.CreateOperation(op); !errors.As(err, &settled) || string(settled.Operation.Answer) != `{"record":"r-1"}` {
+		t.Fatalf("an item that runs again met %v", err)
+	}
+	must(t, s.EraseContent("r1"))
+	if err := s.CreateOperation(op); !errors.As(err, &settled) || settled.Operation.Answer != nil {
+		t.Fatalf("after the erase the operation still answers %v", err)
+	}
 }
 
 func stepByKey(t suite.T, s store.Store) {

@@ -314,6 +314,12 @@
       "method": "GET",
       "path": "/v0/meta/bases",
       "hash": "sha256:c0739e30022cd30e6337b182ad11b3b9d0ac1d1cd736dba0b8ab58e6780e5ea9",
+      "pages": {
+        "bookmark": "offset",
+        "next": "offset",
+        "items": "bases",
+        "id": "id"
+      },
       "request": {
         "body": "none",
         "in": {
@@ -412,6 +418,13 @@
       "method": "GET",
       "path": "/v0/{baseId}/{tableIdOrName}",
       "hash": "sha256:3e08d071de9c7a7e75cd34d1203c2ca35eb9bf1badda58171e840a8447c08d64",
+      "pages": {
+        "bookmark": "offset",
+        "next": "offset",
+        "items": "records",
+        "id": "id",
+        "size": "pageSize"
+      },
       "request": {
         "body": "none",
         "in": {

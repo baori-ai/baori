@@ -14,7 +14,9 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/controls"
+	"github.com/baori-ai/baori/runtime/internal/runfolder"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
@@ -223,8 +225,12 @@ func secretsEnv() func(string) string {
 }
 
 // subjectsOf is the show and erase service over every place this guard keeps a subject.
-func subjectsOf(s serving, runs store.Store, p engineParts) *subjects.Service {
-	service := &subjects.Service{Store: runs, Memory: p.memory, Knowledge: p.knowledge, Audit: s.logger}
+func subjectsOf(
+	s serving, runs store.Store, p engineParts, folders runfolder.Indexer, book checkpoints.Book,
+) *subjects.Service {
+	service := &subjects.Service{
+		Store: runs, Memory: p.memory, Knowledge: p.knowledge, Folders: folders, Loops: book, Audit: s.logger,
+	}
 	if s.clock != nil {
 		service.Now = s.clock.Now
 	}
@@ -243,17 +249,17 @@ type sealable interface {
 // sealInputs seals every run input the durable store keeps from now on, under a key derived from BAORI_MEMORY_KEY
 // when it is set in live mode and from the key file beside the store otherwise, so a restarted guard opens what it
 // sealed. Fakes mode never loads the key, as memory does not.
-func sealInputs(s serving, st sealable) error {
+func sealInputs(s serving, st sealable) (*memoryrules.Sealer, error) {
 	rotation, err := inputRotation(s, func(k memoryrules.Keys) []byte { return k.Input })
 	if err != nil {
-		return fmt.Errorf("guard serve: %w", err)
+		return nil, fmt.Errorf("guard serve: %w", err)
 	}
 	sealer, err := memoryrules.NewRotating(rotation, rand.Reader)
 	if err != nil {
-		return fmt.Errorf("guard serve: %w", err)
+		return nil, fmt.Errorf("guard serve: %w", err)
 	}
 	st.SealInputs(sealer)
-	return nil
+	return sealer, nil
 }
 
 func inputRoot(s serving) ([]byte, error) {

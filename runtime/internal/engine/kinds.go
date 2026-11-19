@@ -3,18 +3,17 @@ package engine
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"strings"
 
-	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/engine/handover"
+	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
-	"github.com/baori-ai/baori/runtime/internal/schema"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
@@ -31,6 +30,9 @@ func kindTable() map[string]kind {
 		plan.KindWaitFor:   {leaf: (*runner).runWaitFor},
 		plan.KindSequence:  {group: (*runner).runSequence},
 		plan.KindParallel:  {group: (*runner).runParallel},
+		plan.KindEach:      {group: (*runner).runLoop},
+		plan.KindReduce:    {group: (*runner).runLoop},
+		plan.KindResearch:  {group: (*runner).runResearch},
 		plan.KindAgent:     {mapped: true, group: (*runner).runAgent, announce: (*runner).announceAgent},
 		plan.KindMemory:    {leaf: (*runner).runMemory},
 		plan.KindKnowledge: {leaf: (*runner).runKnowledge},
@@ -74,14 +76,14 @@ func (r *runner) runRead(ctx context.Context, a at) store.StepResult {
 		return refused
 	}
 	return r.retrying(ctx, a, func(ctx context.Context, attempt int) (store.StepResult, error) {
-		call := toolCallID(a, attempt)
+		call := stepplan.ToolCallID(a.path, attempt)
 		r.emitToolCall(a, call)
 		answer, err := r.execute(ctx, a, try{attempt: attempt})
 		if err != nil {
 			return store.StepResult{}, err
 		}
 		r.emitToolResult(a, call, answer.Output)
-		return doneWith(answer.Output, answer), nil
+		return stepplan.DoneWith(answer.Output, answer), nil
 	})
 }
 
@@ -91,107 +93,45 @@ type try struct {
 	operation string
 }
 
-// Connector makes the call of a tool on an mcp connection for the guard. An error that is a *connector.Failure is a
-// stated failure; any other error leaves it unknown whether the server acted.
-type Connector interface {
-	Call(ctx context.Context, tool connections.Tool, input any) (any, error)
-}
-
-// guardStated is a failure the guard itself saw: the call did not leave, or the server answered that it did not act.
-// It is not the worker's word, so live mode takes it as stated and a write that got it is known to have sent nothing.
-type guardStated struct {
-	message   string
-	untrusted bool
-	// refused marks a call the guard stopped before anything left, which has its own event already.
-	refused bool
-}
-
-func (g *guardStated) Error() string {
-	return g.message
-}
-
-// callConnector makes the call of a connector tool in live mode. The worker holds no key and sees no server, so it is
-// never asked. The tool and the input are checked again here, as a retry may have mapped a new input.
-func (r *runner) callConnector(ctx context.Context, a at) (wire.ExecuteResponse, error) {
-	tool, err := grant.Tool(r.e.options.Tools, a.step)
-	if err == nil {
-		err = grant.InputRefusal(a.step.Tool, tool, a.input)
-	}
-	if err == nil {
-		err = grant.Uncallable(r.e.options.Connector, r.e.options.Tools, a.step, a.input)
-	}
-	if err != nil {
-		r.connectorRefused(a, err)
-		return wire.ExecuteResponse{}, &guardStated{message: err.Error(), refused: true}
-	}
-	output, err := r.e.options.Connector.Call(ctx, tool, a.input)
-	var failure *connector.Failure
-	if errors.As(err, &failure) {
-		return wire.ExecuteResponse{}, &guardStated{message: failure.Message, untrusted: failure.Untrusted}
-	}
-	if err != nil {
-		return wire.ExecuteResponse{}, fmt.Errorf("%w: %w", wire.ErrNoAnswer, err)
-	}
-	return wire.ExecuteResponse{Output: output}, nil
-}
-
 // execute runs the body of a step, and leaves the event of a connector tool that answered or that was tried and
 // gave no usable answer. A call the guard refused before anything left has its event already.
 func (r *runner) execute(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
-	answer, err := r.sendOut(ctx, a, t)
 	if !grant.IsConnector(a.step) {
-		return answer, err
+		defer r.watchCeiling(a, t.attempt)()
+		return r.sendOut(ctx, a, t)
 	}
-	var stated *guardStated
-	switch {
-	case err == nil:
-		r.connectorExecuted(a, answer)
-	case !errors.As(err, &stated) || !stated.refused:
-		r.connectorFailed(a)
-	}
+	answer, err := r.sendOut(ctx, a, t)
+	r.call(a).Ended(answer, err)
 	return answer, err
+}
+
+// call is a connector tool step's call as the grant package makes it and tells the audit trail of it.
+func (r *runner) call(a at) grant.Call {
+	return grant.Call{
+		Step: a.step, Input: a.input, Ref: ref(a), Tools: r.e.options.Tools, Connector: r.e.options.Connector,
+		Live: r.e.options.Mode == ModeLive,
+		Tell: func(value map[string]any) { r.custom(a, events.NameConnectorCalled, value) },
+	}
 }
 
 func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
 	if r.e.options.Mode == ModeLive && grant.IsConnector(a.step) {
-		return r.callConnector(connector.WithActor(connector.WithOperation(ctx, t.operation), r.run.Actor), a)
+		return r.call(a).Send(connector.WithActor(connector.WithOperation(ctx, t.operation), r.run.Actor))
 	}
 	return r.worker().Execute(ctx, wire.ExecuteRequest{
-		Agent: r.top.Agent, Path: a.path, Input: a.input, Context: a.frame.scope.Snapshot(),
+		Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Input: a.input, Context: a.frame.scope.Snapshot(),
 		Attempt: t.attempt, OperationID: t.operation, Person: r.run.Actor.Person(),
 	})
 }
 
-func doneWith(output any, answer wire.ExecuteResponse) store.StepResult {
-	return store.StepResult{Status: events.StatusDone, Output: output, Untrusted: answer.Untrusted, Cost: answer.Cost}
-}
-
-func toolCallID(a at, attempt int) string {
-	return fmt.Sprintf("%s#%d", a.path, attempt)
-}
-
 func (r *runner) emitToolCall(a at, call string) {
-	r.emit(a, events.Event{
-		Type: events.TypeToolCallStart, ToolCallID: call, ToolCallName: a.step.Tool, Step: ref(a),
-		Service: a.step.Service, Access: a.step.Access,
-	})
-	r.emit(a, events.Event{Type: events.TypeToolCallArgs, ToolCallID: call, Delta: asJSON(r.shownInput(a))})
-	r.emit(a, events.Event{Type: events.TypeToolCallEnd, ToolCallID: call})
+	for _, event := range stepplan.ToolCallEvents(call, ref(a), a.step, r.shownInput(a)) {
+		r.emit(a, event)
+	}
 }
 
 func (r *runner) emitToolResult(a at, call string, output any) {
-	r.emit(a, events.Event{
-		Type: events.TypeToolCallResult, ToolCallID: call, MessageID: "msg_" + r.e.options.IDs.Hex(spanSize),
-		Role: "tool", Content: asJSON(output),
-	})
-}
-
-func asJSON(value any) string {
-	data, err := json.Marshal(value)
-	if err != nil {
-		return "null"
-	}
-	return string(data)
+	r.emit(a, stepplan.ToolResultEvent(call, "msg_"+r.e.options.IDs.Hex(stepplan.SpanSize), output))
 }
 
 func (r *runner) runCode(ctx context.Context, a at) store.StepResult {
@@ -200,11 +140,11 @@ func (r *runner) runCode(ctx context.Context, a at) store.StepResult {
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		output, err := unwrapOutput(a.step, answer.Output)
+		output, err := stepplan.Unwrap(a.step, answer.Output)
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		return doneWith(output, answer), nil
+		return stepplan.DoneWith(output, answer), nil
 	})
 }
 
@@ -214,7 +154,7 @@ func (r *runner) runAI(ctx context.Context, a at) store.StepResult {
 	}
 	return r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
 		answer, err := r.worker().Fake(ctx, wire.FakeRequest{
-			Agent: r.top.Agent, Path: a.path, Step: a.step.Step, Input: a.input,
+			Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Step: a.step.Step, Input: a.input,
 		})
 		if err != nil {
 			return store.StepResult{}, err
@@ -222,7 +162,7 @@ func (r *runner) runAI(ctx context.Context, a at) store.StepResult {
 		if err := checkAgainst(a.step.Output, answer.Output); err != nil {
 			return store.StepResult{}, fmt.Errorf("step %s: %w", a.path, err)
 		}
-		output, err := unwrapOutput(a.step, answer.Output)
+		output, err := stepplan.Unwrap(a.step, answer.Output)
 		if err != nil {
 			return store.StepResult{}, err
 		}
@@ -232,52 +172,7 @@ func (r *runner) runAI(ctx context.Context, a at) store.StepResult {
 
 // checkAgainst validates a value against a schema from the plan; a plan with no schema there checks nothing.
 func checkAgainst(rawSchema json.RawMessage, value any) error {
-	if len(rawSchema) == 0 {
-		return nil
-	}
-	compiled, err := schema.Compile("", rawSchema)
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrInput, err)
-	}
-	return validateWith(compiled, value)
-}
-
-// checkCompiled is checkAgainst with each schema compiled once and kept, for an agent's input and output, which every
-// run of the agent checks again.
-func (e *Engine) checkCompiled(rawSchema json.RawMessage, value any) error {
-	if len(rawSchema) == 0 {
-		return nil
-	}
-	held, found := e.schemas.Load(string(rawSchema))
-	if !found {
-		compiled, err := schema.Compile("", rawSchema)
-		if err != nil {
-			return fmt.Errorf("%w: %w", ErrInput, err)
-		}
-		held, _ = e.schemas.LoadOrStore(string(rawSchema), compiled)
-	}
-	compiled, _ := held.(*schema.Schema)
-	return validateWith(compiled, value)
-}
-
-func validateWith(compiled *schema.Schema, value any) error {
-	data, err := json.Marshal(value)
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrInput, err)
-	}
-	var decoded any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		return fmt.Errorf("%w: %w", ErrInput, err)
-	}
-	problems := compiled.Validate(decoded)
-	if len(problems) == 0 {
-		return nil
-	}
-	sentences := make([]string, 0, len(problems))
-	for _, problem := range problems {
-		sentences = append(sentences, problem.String())
-	}
-	return fmt.Errorf("%w: %s", ErrInput, strings.Join(sentences, "; "))
+	return inputcheck.Against(rawSchema, value)
 }
 
 func (r *runner) runGate(ctx context.Context, a at) store.StepResult {
@@ -288,10 +183,7 @@ func (r *runner) runGate(ctx context.Context, a at) store.StepResult {
 	if holds {
 		return store.StepResult{Status: events.StatusDone, Attempt: 1, Output: map[string]any{"passed": true}}
 	}
-	action := a.step.Otherwise
-	if action == nil {
-		action = &plan.FailureAction{Action: "stop"}
-	}
+	action := stepplan.OtherwiseOrStop(a.step)
 	r.custom(a, events.NameGateStopped, map[string]any{keyStep: ref(a), "action": action})
 	return store.StepResult{Status: events.StatusStopped, Attempt: 1, StoppedBy: ref(a)}
 }
@@ -395,13 +287,7 @@ func (r *runner) outboxOnly(via map[string]any) map[string]any {
 	if r.e.options.Channels == nil {
 		return via
 	}
-	kept := map[string]any{}
-	for key, to := range via {
-		if !r.e.options.Channels.Holds(key) {
-			kept[key] = to
-		}
-	}
-	return kept
+	return handover.OutboxOnly(via, r.e.options.Channels.Holds)
 }
 
 // tellCards tells the approval channels of a note, with the approval as the store holds it now. They show it away
@@ -434,9 +320,8 @@ func (w *writer) heldToTheLineOfASkip(origin string) error {
 		if approval.Binding == nil || !approval.Binding.Skipped || judged == nil {
 			continue
 		}
-		if field, value, crossed := check.CrossesLine(judged, w.a.input); crossed {
-			return fmt.Errorf("the approval at %s was skipped, and the fallback's %s is %s, which crosses %s%s",
-				path, check.FieldWords(field), check.ValueWords(value), check.LineMarker, check.Words(judged))
+		if err := check.SkipCrossed(path, judged, w.a.input); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -452,62 +337,6 @@ func (r *runner) readHeldToASkip(a at) (store.StepResult, bool) {
 		}
 	}
 	return store.StepResult{}, false
-}
-
-// The fields of a connector.called value besides its step, and its three outcomes.
-const (
-	keyConnection   = "connection"
-	keyTool         = "tool"
-	keyAccess       = "access"
-	keyHash         = "hash"
-	keySource       = "source"
-	outcomeExecuted = "executed"
-	outcomeRefused  = "refused"
-	outcomeFailed   = "failed"
-)
-
-// connectorValue names a connector tool for the audit trail: its connection, its grant name, read or write, and the
-// hash the build compiled when the tools table holds the tool. It never carries an input or an answer.
-func (r *runner) connectorValue(a at, outcome string) map[string]any {
-	connection, _, _ := strings.Cut(a.step.Tool, "/")
-	value := map[string]any{
-		keyStep: ref(a), keyConnection: connection, keyTool: a.step.Tool, keyAccess: a.step.Access, keyOutcome: outcome,
-	}
-	if tool, ok := r.e.options.Tools.Find(a.step.Tool); ok && tool.Hash != "" {
-		value[keyHash] = tool.Hash
-	}
-	return value
-}
-
-// connectorExecuted leaves the event of a connector tool that answered.
-func (r *runner) connectorExecuted(a at, answer wire.ExecuteResponse) {
-	value := r.connectorValue(a, outcomeExecuted)
-	if source := grant.Source(r.e.options.Mode == ModeLive, answer.Source); source != "" {
-		value[keySource] = source
-	}
-	r.custom(a, events.NameConnectorCalled, value)
-}
-
-// connectorFailed leaves the event of a connector tool that was tried and gave no usable answer: the far side said it
-// did not act, its answer was refused, or no answer came, so a write may have been sent. The event carries no words
-// of the failure, which are on the events of the step itself.
-func (r *runner) connectorFailed(a at) {
-	value := r.connectorValue(a, outcomeFailed)
-	if r.e.options.Mode == ModeLive {
-		value[keySource] = grant.SourceLive
-	}
-	r.custom(a, events.NameConnectorCalled, value)
-}
-
-// connectorRefused leaves the event of a connector tool the guard stopped before any call. A step on a tool the
-// project wrote leaves none.
-func (r *runner) connectorRefused(a at, err error) {
-	if !grant.IsConnector(a.step) {
-		return
-	}
-	value := r.connectorValue(a, outcomeRefused)
-	value[keyReason] = err.Error()
-	r.custom(a, events.NameConnectorCalled, value)
 }
 
 // shownInput is the input of a step as an event may carry it, with no value a connector tool marks secret.

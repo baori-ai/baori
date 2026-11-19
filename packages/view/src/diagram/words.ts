@@ -14,7 +14,9 @@ export const kindWords: Readonly<Record<Step['kind'], string>> = {
   agent: 'sub-agent',
   parallel: 'parallel',
   sequence: 'sequence',
-  each: 'each',
+  each: 'for each',
+  reduce: 'go through, carrying something along',
+  research: 'research',
   memory: 'memory',
   knowledge: 'knowledge',
 }
@@ -68,3 +70,7 @@ export const peopleOf = (step: Step): string => {
   const who = (approval.approvers ?? []).join(', ')
   return approval.within === undefined ? who : `${who}, within ${approval.within}`
 }
+
+/** A loop's word with how many items it has gone through: for each, 3 items. */
+export const loopWords = (kind: string, items: number): string =>
+  `${kindWord(kind)}, ${String(items)} ${items === 1 ? 'item' : 'items'}`

@@ -17,6 +17,9 @@ func (s *Store) EraseContent(runID string) error {
 		if err := s.rewrite(tx, `steps`, `path`, runID, eraseStep); err != nil {
 			return err
 		}
+		if err := s.rewrite(tx, `operations`, `id`, runID, eraseOperation); err != nil {
+			return err
+		}
 		return s.rewrite(tx, `events`, `seq`, runID, eraseEvent)
 	})
 	if err != nil {
@@ -60,6 +63,15 @@ func eraseStep(doc string) (string, error) {
 	}
 	store.EraseStep(&step)
 	return encode(step)
+}
+
+func eraseOperation(doc string) (string, error) {
+	var op store.Operation
+	if err := decode(doc, &op); err != nil {
+		return "", err
+	}
+	store.EraseOperation(&op)
+	return encode(op)
 }
 
 func eraseEvent(doc string) (string, error) {

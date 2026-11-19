@@ -76,3 +76,9 @@ type CardSent struct {
 	Thread     string
 	Reason     string
 }
+
+// RunFolders is told each time a run's record moves on, at every step end and every loop checkpoint, after the run
+// database kept it, so it regenerates the run's INDEX.md from that record (B20).
+type RunFolders interface {
+	Moved(ctx context.Context, runID string) error
+}

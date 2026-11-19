@@ -18,6 +18,8 @@ export const configCodes = [
   'config-not-data',
   'config-bad-deadline',
   'config-bad-park-threshold',
+  'config-bad-profile',
+  'config-bad-run-folder-days',
   'env-not-ignored',
   'doctor-no-build',
   'doctor-bad-file',

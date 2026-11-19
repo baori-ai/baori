@@ -9,22 +9,22 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/engine/drivers"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
-	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
-	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
+	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
+	"github.com/baori-ai/baori/runtime/internal/engine/listening"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelmode"
+	"github.com/baori-ai/baori/runtime/internal/engine/options"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 
-	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -45,7 +45,7 @@ const (
 var ErrRefused = errors.New("the plan is refused")
 
 // ErrInput marks a run input or event payload that does not match its schema.
-var ErrInput = errors.New("the input does not match the schema")
+var ErrInput = inputcheck.ErrInput
 
 // Worker is everything the engine asks of the agent's own code; see seams.Worker.
 type Worker = seams.Worker
@@ -67,52 +67,11 @@ func NewWorkers(address string, first Worker) *Workers {
 	return workerset.New(address, first)
 }
 
-// Options wires an engine.
-type Options struct {
-	Store  store.Store
-	Worker Worker
-	// Workers holds every worker runs started on. Left empty, it holds Worker alone.
-	Workers *Workers
-	Hub     *events.Hub
-	Mode    string
-	Clock   Clock
-	IDs     IDs
-	Logger  *slog.Logger
-	// Connections is the compiled connections file. In live mode a tool step reaches only its connection's hosts,
-	// and nil reaches nothing.
-	Connections *connections.Table
-	// Tools is the compiled connector tools. In live mode a connector tool runs only when this table holds it at the
-	// step's access, and nil holds nothing.
-	Tools *connections.Tools
-	// Connector makes the call of a tool on an mcp connection in live mode. Nil calls nothing.
-	Connector Connector
-	// Models makes AI steps call their models. Nil answers every AI step with its fake.
-	Models *Models
-	// Spend keeps each agent's month spend across runs and restarts. Nil enforces no month envelope.
-	Spend store.Spend
-	// Channels shows approvals as answerable cards in the channels their via names. Nil shows none.
-	Channels Channels
-	// Memory is the memory store the guard keeps for memory lines. Nil fails every memory line with a sentence.
-	Memory *memorystep.Store
-	// Knowledge is the knowledge store the guard searches for search lines. Nil fails every search with a sentence.
-	Knowledge *knowledgestep.Store
-	// Approvers finds the person a console answer's typed name names in approvers.json. Nil names nobody, so a console
-	// answer then holds only a slot that names it.
-	Approvers People
-	// Wakes arms the one-time wakes of an approval and of a run parked at its budget outside the guard. Nil arms
-	// nothing, as a guard whose own loops keep the time.
-	Wakes wakes.Scheduler
-	// Tickets mints the ticket address of a slow tool's call on the front door. Nil gives its run no ticket.
-	Tickets slowtool.Minter
-	// Leases makes each run's lock take its store lease too, so two guard processes never drive one run. Nil keeps
-	// the lock in this process.
-	Leases *runlock.Leases
-	// InvocationEnd is when the invocation this engine runs in ends, as guard wake is told; zero on a server, where a
-	// run never splits for time.
-	InvocationEnd time.Time
-	// Controls is Pause, Stop and Emergency stop, read at every choke point. Nil runs as with no control.
-	Controls seams.Controls
-}
+// Options is what an engine is built from.
+type Options = options.Options
+
+// Connector calls connector tools in live mode.
+type Connector = options.Connector
 
 // People finds an approver identity by its name.
 type People = seams.People
@@ -146,19 +105,41 @@ type Models = modelcall.Models
 
 // Engine runs plans. Each run is driven by a goroutine the engine owns; Close stops them and waits.
 type Engine struct {
-	options   Options
-	spawn     func(func(context.Context))
-	cancel    context.CancelFunc
-	owner     *drivers.Set
-	mu        sync.Mutex
-	runs      *runlock.Set
-	listeners map[*listener]struct{}
-	kinds     map[string]kind
-	schemas   sync.Map
-	sweeps    slowtool.Sweeps
-	control   control.Gate
+	options Options
+	spawn   func(func(context.Context))
+	cancel  context.CancelFunc
+	owner   *drivers.Set
+	runs    *runlock.Set
+	board   listening.Board
+	kinds   map[string]kind
+	schemas inputcheck.Compiled
+	sweeps  slowtool.Sweeps
+	control control.Gate
 	// callers holds the runs a caller waits for in their first drive, which run AI steps live (modelmode.ReasonCaller).
 	callers modelmode.Callers
+	// started is when this engine, and so this invocation, started.
+	started time.Time
+	// others drives the runs another part of the guard owns, such as knowledge syncs; nil hands none off.
+	others atomic.Pointer[Others]
+}
+
+// Others drives a run found running that another part of the guard owns, such as a knowledge sync's, and says whether
+// it was one; the engine then leaves it alone.
+type Others func(ctx context.Context, run store.Run) bool
+
+// HandOff gives the engine the part of the guard that resumes the runs it owns. Call it before ResumeLapsed.
+func (e *Engine) HandOff(others Others) {
+	e.others.Store(&others)
+}
+
+// handedOff gives a run another part of the guard owns to it, and says whether it did.
+func (e *Engine) handedOff(ctx context.Context, runID string) bool {
+	others := e.others.Load()
+	if others == nil {
+		return false
+	}
+	run, _, err := e.options.Store.LoadRun(runID)
+	return err == nil && !finalStatus(run.Status) && (*others)(ctx, run)
 }
 
 // New returns an engine with the narrower default for every option left empty.
@@ -166,8 +147,9 @@ func New(options Options) *Engine {
 	ctx, cancel := context.WithCancel(context.Background())
 	e := &Engine{
 		options: withDefaults(options), cancel: cancel, owner: drivers.New(),
-		listeners: map[*listener]struct{}{}, kinds: withHandOver(kindTable()), control: control.New(options.Controls),
+		kinds: withHandOver(kindTable()), control: control.New(options.Controls),
 	}
+	e.started = e.options.Clock.Now()
 	e.spawn = func(work func(context.Context)) {
 		e.owner.Go(func() { work(ctx) })
 	}
@@ -294,6 +276,9 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 
 func (e *Engine) resume(runID string) {
 	e.spawn(func(ctx context.Context) {
+		if e.handedOff(ctx, runID) {
+			return
+		}
 		e.drive(ctx, runID)
 		e.callers.Drop(runID)
 		e.failedLater(runID, "a held ticket answer could not be given to its run", e.answering().Redeliver(runID))
@@ -407,4 +392,9 @@ func (a acting) Thawed(thawed control.Thawed) {
 		a.r.saved[res.Path] = res
 	}
 	a.r.mu.Unlock()
+}
+
+// checkCompiled is checkAgainst with each schema compiled once and kept, for an agent's input and output.
+func (e *Engine) checkCompiled(rawSchema json.RawMessage, value any) error {
+	return e.schemas.Check(rawSchema, value)
 }

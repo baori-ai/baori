@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SKGKYGH99EX92G0TJ05XR7",
+  "category": "architecture-path",
+  "title": "Q-B20-a where the local run folder lives",
+  "context": "B20: the run folder seam needs a local backend for one server.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "guard flag --run-folders <dir>, default runs/ beside the embedded store file",
+      "one_line_preview": "guard flag --run-folders <dir>, default runs/ beside the embedded store file",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "a fixed .baori/runs folder",
+      "one_line_preview": "a fixed .baori/runs folder",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-19T09:51:56.369Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 169,
+    "none_reason": "New Phase C question; no earlier title asks it"
+  },
+  "chosen": "a",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T09:51:57.089Z",
+  "decision_id": "D-01M7SKGKYGH99EX92G0TJ05XR7",
+  "fingerprint": "sha256:9d7fddf62e21545a6da329251b21c919e95e1cc947e70955aab0edcc2d794292",
+  "question": "Q-B20-a where the local run folder lives",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T09:51:56.369Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T09:51:57.089Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

@@ -21,6 +21,10 @@ type Plan struct {
 	Budget      *Budget         `json:"budget,omitempty"`
 	// ParkThreshold is how many seconds a wait may last inside one invocation before it parks; 0 takes the default.
 	ParkThreshold int `json:"parkThreshold,omitempty"`
+	// Profile is the time profile of baori.config.ts, such as test-fast; empty for normal time.
+	Profile string `json:"profile,omitempty"`
+	// RunFolderDays is how many days a run's working files are kept after it is resolved; 0 takes 14.
+	RunFolderDays int `json:"runFolderDays,omitempty"`
 	// ModelCallback is how long a model step parked on a callback waits; 0 takes the default.
 	ModelCallback Duration `json:"modelCallback,omitzero"`
 	Risk          string   `json:"risk,omitempty"`

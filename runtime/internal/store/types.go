@@ -166,12 +166,27 @@ type Operation struct {
 	Status  string    `json:"status"`
 	Key     []string  `json:"key,omitempty"`
 	Created time.Time `json:"created"`
+	// Answer is the write's answer, kept once it is done when the write lies inside a loop, so an item that runs again
+	// after a crash gives it and sends nothing (B6). Erasing a run's content removes it.
+	Answer json.RawMessage `json:"answer,omitempty"`
 }
 
-// Outcome is a new status for an operation.
+// Outcome is a new status for an operation, with the answer to keep when it is done.
 type Outcome struct {
-	Status string `json:"status"`
+	Status string          `json:"status"`
+	Answer json.RawMessage `json:"answer,omitempty"`
 }
+
+// SettledOperation is the refusal of a new attempt of an operation already done. It matches ErrSettled and carries the
+// operation, with its kept answer.
+type SettledOperation struct{ Operation Operation }
+
+func (e *SettledOperation) Error() string {
+	return "operation " + e.Operation.ID + ": " + ErrSettled.Error()
+}
+
+// Is matches ErrSettled.
+func (e *SettledOperation) Is(target error) bool { return target == ErrSettled }
 
 // Approval is a request for people to answer, with one slot per approver. Agreed holds every approved change so far:
 // laid over what was proposed, it gives the current values, and it survives the answers a later change voids. Revision

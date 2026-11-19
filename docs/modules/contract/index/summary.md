@@ -56,3 +56,7 @@ npm run generate --workspace packages/contract
 - `examples/refund/APPENDIX.md` no longer matches the example files.
 
 It is in [tech debt](../../../instructions/tech-debt/README.md).
+
+## Phase C additions
+
+The plan schema adds the `each` and `reduce` loop steps (an item key and a closed reduce start value), the research step with its caps and deadline, and the fast time profile for tests; the connector and tools schemas add declared pages and source search; the events schema adds the loop, checkpoint, run folder and research events, with coverage examples in `examples/coverage`.

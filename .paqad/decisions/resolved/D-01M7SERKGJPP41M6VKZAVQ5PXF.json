@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SERKGJPP41M6VKZAVQ5PXF",
+  "category": "architecture-path",
+  "title": "Q-B13-c: what counts as in order",
+  "context": "Section 7 B13: anything unclear or custom counts as in order.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Only an each line is a for-each loop; every other list walk is in order with one lane",
+      "one_line_preview": "Only an each line is a for-each loop; every other list walk is in order with one lane",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Let the developer mark any walk as for-each",
+      "one_line_preview": "Let the developer mark any walk as for-each",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-19T08:28:55.186Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 162,
+    "none_reason": "New Phase C question; no earlier title asks it"
+  },
+  "chosen": "a",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T08:28:55.852Z",
+  "decision_id": "D-01M7SERKGJPP41M6VKZAVQ5PXF",
+  "fingerprint": "sha256:45b1a04c395375d2e02888301ecae00985e5745cc8bdd09dd87af35994b1dbcf",
+  "question": "Q-B13-c: what counts as in order",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T08:28:55.186Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T08:28:55.852Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

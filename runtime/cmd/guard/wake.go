@@ -11,9 +11,11 @@ import (
 	"sync"
 	"time"
 
+	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/runfolder/retention"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -173,7 +175,7 @@ func runWake(ctx context.Context, args []string, in io.Reader, logger *slog.Logg
 		logger.Error("wake handled", slog.String("outcome", wakes.OutcomeRefused), slog.String("error", err.Error()))
 		return fmt.Errorf("guard wake: %w", err)
 	}
-	_, err = handleWake(ctx, serving{options: options, logger: logger, clock: guardClock()}, wake)
+	_, err = handleWake(ctx, serving{options: options, logger: logger, clock: guardclock.Guard()}, wake)
 	return err
 }
 
@@ -201,6 +203,10 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 	handler := wakes.Handler{
 		Sweep: e, Starter: api.Scheduled(), Claims: storeOf(s), Scheduler: s.wakes, Now: s.clock.Now, Logger: s.logger,
 		Table: entries.NewSource(s.options.entries).Read,
+		Folders: retention.Sweep{
+			Folder: runFoldersOf(s), Runs: storeOf(s), Now: s.clock.Now,
+			Pending: runFolderOf(s, storeOf(s), bookOf(s)).FinishPending,
+		},
 	}
 	outcome, err := handler.Handle(ctx, wake)
 	e.Wait()

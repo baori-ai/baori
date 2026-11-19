@@ -142,3 +142,39 @@ func Wait(s *plan.Step, path string, now time.Time) (Waited, error) {
 		return Waited{}, fmt.Errorf("step %s is a wait with neither for nor until", path)
 	}
 }
+
+// Backoff waits through sleep the step's backoff after its done-th try, or gives the context's error when the step
+// has none.
+func Backoff(ctx context.Context, sleep func(context.Context, time.Duration) error, s *plan.Step, done int) error {
+	if s.Retry == nil || len(s.Retry.Backoff) == 0 {
+		return ctx.Err()
+	}
+	seconds := s.Retry.Backoff[min(done-1, len(s.Retry.Backoff)-1)]
+	return sleep(ctx, time.Duration(seconds*float64(time.Second)))
+}
+
+// TryOnce runs one try of a step's work, bounded by the step's timeout.
+func TryOnce[T any](ctx context.Context, s *plan.Step, attempt func(context.Context) (T, error)) (T, error) {
+	bounded, cancel := WithTimeout(ctx, s)
+	defer cancel()
+	return attempt(bounded)
+}
+
+// shortenedWait is how long any wait lasts in fakes mode.
+const shortenedWait = 2 * time.Second
+
+// WaitLength is how long a wait of d lasts: at most shortenedWait in fakes mode.
+func WaitLength(fakes bool, d time.Duration) time.Duration {
+	if fakes {
+		return min(d, shortenedWait)
+	}
+	return d
+}
+
+// OtherwiseOrStop is what a gate does when its condition does not hold: its own line, or stop.
+func OtherwiseOrStop(s *plan.Step) *plan.FailureAction {
+	if s.Otherwise == nil {
+		return &plan.FailureAction{Action: "stop"}
+	}
+	return s.Otherwise
+}
