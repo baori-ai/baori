@@ -34,6 +34,7 @@ const LATER = [
   '01M7Q85NN9S2J65NVHKXS7M45C',
   '01M7QMPE7T95E5BDSNV88HZCXK',
   '01M7R0TJ9CGP5QA38110CP75Q6',
+  '01M7RG64VDNWGRMTKTKCM7GST9',
 ]
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
@@ -50,6 +51,15 @@ const titlesOf = (source: string): string[] => [
   ].map((match) => match[2] ?? ''),
   ...[...source.matchAll(/^func (Test\w+)\(/gm)].map((match) => match[1] ?? ''),
 ]
+
+const titlesNow = (file: string): string[] => {
+  if (!file.endsWith('_test.go')) return existsSync(join(root, file)) ? titlesOf(read(file)) : []
+  const folder = dirname(file)
+  if (!existsSync(join(root, folder))) return []
+  return readdirSync(join(root, folder))
+    .filter((name) => name.endsWith('_test.go'))
+    .flatMap((name) => titlesOf(read(`${folder}/${name}`)))
+}
 
 void test('AC-52: CI runs on Node 25, Go under -race at the 95% floor, and every workspace suite holds 95% coverage', () => {
   const flows = readdirSync(join(root, '.github/workflows')).map((name) =>
@@ -79,7 +89,7 @@ void test('AC-53: every earlier test this change edits keeps all its titles, and
   for (const file of earlier) {
     const before = git('show', `${BEFORE}:${file}`)
     assert.ok(before.ok, `${file} is not at ${BEFORE}`)
-    const now = new Set(existsSync(join(root, file)) ? titlesOf(read(file)) : [])
+    const now = new Set(titlesNow(file))
     const lost = titlesOf(before.out).filter(
       (title) => !now.has(title) && !PINS_REPLACED.has(title),
     )
