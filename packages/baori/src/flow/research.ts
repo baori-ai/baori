@@ -2,7 +2,7 @@ import type { StepClass } from './context.js'
 import type { FlowNode } from './nodes.js'
 
 /** A deadline as the plan writes it: 30s, 5m, 1h. */
-export type Within = `${number}${'s' | 'm' | 'h'}`
+type Within = `${number}${'s' | 'm' | 'h'}`
 
 /**
  * The parts of a research line (B16): split turns the question into small questions, branch answers one small
