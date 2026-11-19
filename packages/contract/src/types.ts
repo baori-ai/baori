@@ -303,6 +303,10 @@ export type AgentStep = Common & {
      */
     parkThreshold?: number
     /**
+     * The time profile of baori.config.ts (baori.profile). test-fast: a ceiling of 60 s, slices of 45 s, a checkpoint every 5 s and a park threshold of 2 s. Absent for normal time.
+     */
+    profile?: 'test-fast'
+    /**
      * A duration such as 5s, 10m, 2d, 1w.
      */
     modelCallback?: string
@@ -529,6 +533,10 @@ export interface Plan {
    * How many seconds a wait may last inside one invocation before the run parks and a one-time wake resumes it (baori.park_threshold_seconds). The guard takes 30 when absent.
    */
   parkThreshold?: number
+  /**
+   * The time profile of baori.config.ts (baori.profile). test-fast: a ceiling of 60 s, slices of 45 s, a checkpoint every 5 s and a park threshold of 2 s. Absent for normal time.
+   */
+  profile?: 'test-fast'
   /**
    * A duration such as 5s, 10m, 2d, 1w.
    */

@@ -32,3 +32,11 @@ export function badParkThreshold(value: unknown): BuildError {
       'number of seconds, such as 30. Write it that way, or leave it out for 30.',
   )
 }
+
+export function badProfile(value: unknown): BuildError {
+  return new BuildError(
+    'config-bad-profile',
+    `baori.config.ts sets profile = ${JSON.stringify(value)}, but the only time profile is ` +
+      "'test-fast'. Write that, or leave it out for normal time.",
+  )
+}

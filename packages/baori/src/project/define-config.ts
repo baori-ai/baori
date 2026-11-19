@@ -14,7 +14,15 @@ export interface BaoriConfig {
   readonly deadlines?: DeadlineSettings
   /** How many seconds a wait may last inside one invocation before the run parks and a wake resumes it. Default 30. */
   readonly parkThresholdSeconds?: number
+  /**
+   * A time profile for tests. test-fast: a ceiling of 60 s, slices of 45 s, a checkpoint every 5 s
+   * and a park threshold of 2 s. Absent for normal time.
+   */
+  readonly profile?: TimeProfile
 }
+
+/** The time profiles of section 11.1. */
+export type TimeProfile = 'test-fast'
 
 /** The deadline of each kind of wait. Model and webhook kinds are checked only until the guard acts on them. */
 interface DeadlineSettings {
