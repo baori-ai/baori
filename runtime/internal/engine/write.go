@@ -95,7 +95,7 @@ func (w *writer) again(ctx context.Context, attempt int) (store.StepResult, bool
 	if w.kept != nil {
 		var output any
 		_ = json.Unmarshal(w.kept.Answer, &output)
-		res := doneWith(output, wire.ExecuteResponse{})
+		res := stepplan.DoneWith(output, wire.ExecuteResponse{})
 		res.Attempt = attempt
 		return res, true
 	}
@@ -300,7 +300,7 @@ func (w *writer) refuse(name, sentence string, attempt int) store.StepResult {
 
 // send marks the operation sent and emits write.sent, both before the request leaves.
 func (w *writer) send(ctx context.Context, attempt int) (wire.ExecuteResponse, error) {
-	call := toolCallID(w.a, attempt)
+	call := stepplan.ToolCallID(w.a.path, attempt)
 	w.r.emitToolCall(w.a, call)
 	w.update(store.OpSent)
 	w.sent = w.digest
@@ -329,7 +329,7 @@ func (w *writer) update(status string) {
 func (w *writer) done(attempt int, answer wire.ExecuteResponse) store.StepResult {
 	w.settle(answer.Output)
 	w.reconciled(store.OpDone, attempt)
-	res := doneWith(answer.Output, answer)
+	res := stepplan.DoneWith(answer.Output, answer)
 	res.Attempt = attempt
 	if w.a.step.Slow {
 		res.Operation = w.operation

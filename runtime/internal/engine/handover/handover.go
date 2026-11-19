@@ -44,3 +44,15 @@ func People(holders map[string]map[string]string) []map[string]any {
 	}
 	return vias
 }
+
+// OutboxOnly leaves out of a via the keys that name an approval channel's connection: those show a card there
+// instead, so they are no outbox target.
+func OutboxOnly(via map[string]any, holds func(string) bool) map[string]any {
+	kept := map[string]any{}
+	for key, to := range via {
+		if !holds(key) {
+			kept[key] = to
+		}
+	}
+	return kept
+}

@@ -170,3 +170,11 @@ func WaitLength(fakes bool, d time.Duration) time.Duration {
 	}
 	return d
 }
+
+// OtherwiseOrStop is what a gate does when its condition does not hold: its own line, or stop.
+func OtherwiseOrStop(s *plan.Step) *plan.FailureAction {
+	if s.Otherwise == nil {
+		return &plan.FailureAction{Action: "stop"}
+	}
+	return s.Otherwise
+}

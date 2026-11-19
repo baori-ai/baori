@@ -70,6 +70,9 @@ func NewWorkers(address string, first Worker) *Workers {
 // Options is what an engine is built from.
 type Options = options.Options
 
+// Connector calls connector tools in live mode.
+type Connector = options.Connector
+
 // People finds an approver identity by its name.
 type People = seams.People
 
@@ -389,4 +392,9 @@ func (a acting) Thawed(thawed control.Thawed) {
 		a.r.saved[res.Path] = res
 	}
 	a.r.mu.Unlock()
+}
+
+// checkCompiled is checkAgainst with each schema compiled once and kept, for an agent's input and output.
+func (e *Engine) checkCompiled(rawSchema json.RawMessage, value any) error {
+	return e.schemas.Check(rawSchema, value)
 }

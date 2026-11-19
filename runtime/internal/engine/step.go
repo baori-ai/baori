@@ -7,6 +7,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
+	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
@@ -283,9 +284,8 @@ func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
 }
 
 func failureOf(err error, attempt int) store.StepResult {
-	var seen *guardStated
 	return store.StepResult{
-		Status: events.StatusFailed, Attempt: attempt, Error: err.Error(), Untrusted: errors.As(err, &seen) && seen.untrusted,
+		Status: events.StatusFailed, Attempt: attempt, Error: err.Error(), Untrusted: grant.StatedUntrusted(err),
 		Unreachable: errors.Is(err, wire.ErrUnreachable), CutOff: errors.Is(err, context.Canceled),
 	}
 }
