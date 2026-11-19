@@ -158,12 +158,12 @@ func TestAC11ASecretTheGuardReadIsInNoFileOfTheRunsFolderAndTheAgentKeepsItsNote
 }
 
 func TestAC11TheRunFoldersAreTheFlagsDirectoryOrKeptInTheProcessOnStoreMemory(t *testing.T) {
-	flagged := runFolderOf(serving{options: serveOptions{runFolders: "elsewhere", store: storeMemory}}, nil)
+	flagged := runFolderOf(serving{options: serveOptions{runFolders: "elsewhere", store: storeMemory}}, nil, nil)
 	if local, ok := flagged.Folder.(runfolder.Local); !ok || local.Root != "elsewhere" ||
 		flagged.Sealer != nil || flagged.Secrets != nil {
 		t.Errorf("--run-folders gave %#v", flagged)
 	}
-	if _, ok := runFolderOf(serving{options: serveOptions{store: storeMemory}}, nil).Folder.(*runfolder.Inside); !ok {
+	if _, ok := runFolderOf(serving{options: serveOptions{store: storeMemory}}, nil, nil).Folder.(*runfolder.Inside); !ok {
 		t.Error("--store memory does not keep the run folders in the process")
 	}
 }

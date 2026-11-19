@@ -59,8 +59,8 @@ func (x Indexer) Hold(ctx context.Context, runID, who string, at time.Time) erro
 	return x.Folder.Put(ctx, runID, Pending, data)
 }
 
-// finishPending erases a run whose erasure waited for it to end, once it has ended: its record through EraseRun, then
-// its folder. It says whether there was one.
+// finishPending erases a run whose erasure waited for it to end, once it has ended: its record through EraseRun, its
+// loop checkpoints, then its folder. It says whether there was one.
 func (x Indexer) finishPending(ctx context.Context, run store.Run) (bool, error) {
 	if x.EraseRun == nil || Live(run.Status) {
 		return false, nil
@@ -73,6 +73,11 @@ func (x Indexer) finishPending(ctx context.Context, run store.Run) (bool, error)
 	}
 	if err := x.EraseRun(run.ID); err != nil {
 		return false, err
+	}
+	if x.Loops != nil {
+		if err := x.Loops.Forget(ctx, run.ID); err != nil {
+			return false, err
+		}
 	}
 	_, err := x.Erase(ctx, run.ID)
 	return true, err
