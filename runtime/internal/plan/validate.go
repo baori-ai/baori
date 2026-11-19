@@ -82,3 +82,19 @@ func DeclaredAgent(data []byte) (string, bool) {
 	}
 	return name, true
 }
+
+// ErrLoop marks a loop step the contract does not allow: a lane count on a loop that goes through its list in order.
+var ErrLoop = errors.New("the loop step is not allowed")
+
+// checkLoops refuses a reduce with a lane count, in a hand-written plan the schema never saw. A reduce runs one item
+// at a time, always; the schema refuses the same field in a plan file.
+func checkLoops(p *Plan) error {
+	var found error
+	Walk(p, func(path string, s *Step) {
+		if s.Kind == KindReduce && s.Concurrency != 0 && found == nil {
+			found = fmt.Errorf("%w: step %s goes through its list in order and runs one item at a time, "+
+				"so it takes no lane count", ErrLoop, path)
+		}
+	})
+	return found
+}

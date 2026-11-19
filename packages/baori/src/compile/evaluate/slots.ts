@@ -25,6 +25,7 @@ function ownSlots(ref: string, node: FlowNode, instance: object | undefined): Sl
     slots.push({ ref: `${ref}/when`, fn: node.condition.fn as Call })
   if (node.about !== undefined) slots.push({ ref: `${ref}/about`, fn: node.about as Call })
   if (node.question !== undefined) slots.push({ ref: `${ref}/for`, fn: node.question as Call })
+  if (node.list !== undefined) slots.push({ ref: `${ref}/list`, fn: node.list as Call })
   if (instance instanceof Approval && instance.show !== undefined) {
     slots.push({ ref: `${ref}/show`, fn: (c) => instance.show?.(c as never) })
   }

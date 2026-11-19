@@ -7,8 +7,10 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
+	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -140,7 +142,7 @@ func (r *runner) conditionOn(ctx context.Context, a at, read func() map[string]a
 	holds := false
 	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
 		answer, err := r.worker().Condition(ctx, wire.ConditionRequest{
-			Agent: r.top.Agent, Path: a.path, Context: read(),
+			Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Context: read(),
 		})
 		holds = answer.Result
 		return store.StepResult{Status: events.StatusDone}, err
@@ -154,7 +156,7 @@ func (r *runner) conditionOn(ctx context.Context, a at, read func() map[string]a
 func (r *runner) mapInput(ctx context.Context, a *at) (store.StepResult, bool) {
 	res := r.retrying(ctx, *a, func(ctx context.Context, _ int) (store.StepResult, error) {
 		answer, err := r.worker().Map(ctx, wire.MapRequest{
-			Agent: r.top.Agent, Path: a.path, Context: a.frame.scope.Snapshot(),
+			Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Context: a.frame.scope.Snapshot(),
 		})
 		a.input = r.e.options.Tools.Filled(a.step, answer.Input)
 		a.reads, a.readsPartial = answer.Reads, answer.ReadsPartial
@@ -263,7 +265,7 @@ type attemptFunc func(ctx context.Context, attempt int) (store.StepResult, error
 func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.StepResult {
 	tries := stepplan.Tries(a.step)
 	for n := a.firstTry(); ; n++ {
-		res, err := r.tryOnce(ctx, a, func(ctx context.Context) (store.StepResult, error) { return attempt(ctx, n) })
+		res, err := stepplan.TryOnce(ctx, a.step, func(c context.Context) (store.StepResult, error) { return attempt(c, n) })
 		if err == nil {
 			res.Attempt = n
 			return res
@@ -277,43 +279,20 @@ func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.
 	}
 }
 
-func (r *runner) tryOnce(
-	ctx context.Context, a at, attempt func(context.Context) (store.StepResult, error),
-) (store.StepResult, error) {
-	bounded, cancel := stepplan.WithTimeout(ctx, a.step)
-	defer cancel()
-	return attempt(bounded)
-}
-
 func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
-	if s.Retry == nil || len(s.Retry.Backoff) == 0 {
-		return ctx.Err()
-	}
-	seconds := s.Retry.Backoff[min(done-1, len(s.Retry.Backoff)-1)]
-	return r.e.options.Clock.Sleep(ctx, time.Duration(seconds*float64(time.Second)))
+	return stepplan.Backoff(ctx, r.e.options.Clock.Sleep, s, done)
 }
 
 func failureOf(err error, attempt int) store.StepResult {
-	var seen *guardStated
 	return store.StepResult{
-		Status: events.StatusFailed, Attempt: attempt, Error: err.Error(), Untrusted: errors.As(err, &seen) && seen.untrusted,
+		Status: events.StatusFailed, Attempt: attempt, Error: err.Error(), Untrusted: grant.StatedUntrusted(err),
 		Unreachable: errors.Is(err, wire.ErrUnreachable), CutOff: errors.Is(err, context.Canceled),
 	}
 }
 
-func unwrapOutput(s *plan.Step, output any) (any, error) { return stepplan.Unwrap(s, output) }
-
-// spanSize is the size in bytes of a span id, as of a message id.
-const spanSize = stepplan.SpanSize
-
-// shortenedWait is how long any wait lasts in fakes mode.
-const shortenedWait = 2 * time.Second
-
+// waitLength is how long a wait lasts: at most a short while in fakes mode.
 func (r *runner) waitLength(d time.Duration) time.Duration {
-	if r.e.options.Mode == ModeFakes {
-		return min(d, shortenedWait)
-	}
-	return d
+	return stepplan.WaitLength(r.e.options.Mode == ModeFakes, d)
 }
 
 // runSlowTool runs a slow tool as any tool, its call carrying a ticket open until the step's deadline; a body that
@@ -358,4 +337,23 @@ func (e *Engine) UseSlowTools(mint slowtool.Minter, leases *runlock.Leases) {
 	e.options.Tickets = mint
 	e.runs.Leased(leases)
 	e.options.Store = e.runs.Guard(e.options.Store)
+}
+
+// watchCeiling emits work.near_ceiling once when a step's attempt is still running 80 percent of the way to the ceiling
+// of its invocation or its time profile (B18), with the time left; it never fails the run, and a server with no
+// profile has no ceiling. The function it gives ends the watch when the attempt ends.
+func (r *runner) watchCeiling(a at, attempt int) func() {
+	stretch := r.stretch
+	if stretch.IsZero() {
+		stretch = r.e.options.Clock.Now()
+	}
+	w, ok := slice.CeilingOf(r.e.started, r.e.options.InvocationEnd, stretch, r.top.Profile)
+	if !ok {
+		return func() {}
+	}
+	return w.Watch(r.e.options.Clock, func(left time.Duration) {
+		r.custom(a, events.NameWorkNearCeiling, map[string]any{
+			keyStep: ref(a), keyAttempt: attempt, "timeLeftMs": left.Milliseconds(),
+		})
+	})
 }

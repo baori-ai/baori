@@ -17,7 +17,7 @@ func (h Host) report(ctx context.Context, req wire.ReportRequest) {
 	if h.Live {
 		return
 	}
-	req.Agent, req.Path = h.Agent, h.Path
+	req.Agent, req.Path = h.Agent, plan.StepPathOf(h.Path)
 	if _, err := h.Report(ctx, req); err != nil {
 		h.Logger.Warn("the worker did not take a report", slog.String("runId", h.RunID),
 			slog.String("step", h.Path), slog.String("error", h.Hidden.Text(err.Error())))

@@ -13,6 +13,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/atsource"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
@@ -35,12 +36,20 @@ type Store struct {
 	Key     []byte
 	Meaning *Meaning
 	Shaping *Shaping
+	// AtSource asks a set at its sources, for a set with search source: the guard's searcher over the live
+	// connection sources. Nil on a guard that reaches none.
+	AtSource AtSource
 
 	mu      sync.Mutex
 	read    map[string]bool
 	faked   map[string]bool
 	copies  map[string]Copy
 	planned map[string]ReRead
+}
+
+// AtSource asks a set's sources with their own search and reads only what matched (B12).
+type AtSource interface {
+	Search(ctx context.Context, set *plan.Step, question string) (atsource.Asked, error)
 }
 
 // Line is one search as the worker mapped it: the step, the question .for gave, and the subject .about gave with
@@ -109,13 +118,12 @@ func (s *Store) readOnce(ctx context.Context, set *plan.Step) (map[string]any, e
 
 // Run runs one search.
 func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
-	if store == nil || store.Driver == nil {
-		return Outcome{}, fmt.Errorf("%w: %s cannot be searched; configure a knowledge driver or run in fakes mode",
-			ErrNoStore, line.Step.Set)
+	if line.Step.Search == plan.SearchSource {
+		return runAtSource(ctx, store, line)
 	}
-	question, ok := line.Question.(string)
-	if !ok || strings.TrimSpace(question) == "" {
-		return Outcome{}, fmt.Errorf("%w: the .for() of %s gave no text to search for", ErrQuestion, line.Step.Set)
+	question, err := searchable(store, line)
+	if err != nil {
+		return Outcome{}, err
 	}
 	step, held, err := store.stepOf(ctx, line.Step)
 	if err != nil {
@@ -142,6 +150,19 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	}
 	outcome := Outcome{Output: outputOf(passages), Value: value, Synced: synced}
 	return store.shaped(ctx, line, question, passages, outcome), nil
+}
+
+// searchable is the text a search looks for, refused when there is no knowledge driver to search or no text.
+func searchable(store *Store, line Line) (string, error) {
+	if store == nil || store.Driver == nil {
+		return "", fmt.Errorf("%w: %s cannot be searched; configure a knowledge driver or run in fakes mode",
+			ErrNoStore, line.Step.Set)
+	}
+	question, ok := line.Question.(string)
+	if !ok || strings.TrimSpace(question) == "" {
+		return "", fmt.Errorf("%w: the .for() of %s gave no text to search for", ErrQuestion, line.Step.Set)
+	}
+	return question, nil
 }
 
 // shaped gives the outcome a model shaped from the chosen passages when the set switches shaping on, with the chosen
@@ -222,4 +243,25 @@ func (s *Store) value(step *plan.Step, passages []wire.Passage) map[string]any {
 		value["store"] = s.Name
 	}
 	return value
+}
+
+// runAtSource asks a set at its sources: each source's search, then only the documents it matched, cut, ranked and
+// filled into the budget, every passage untrusted. The knowledge index is not read.
+func runAtSource(ctx context.Context, store *Store, line Line) (Outcome, error) {
+	question, ok := line.Question.(string)
+	if !ok || strings.TrimSpace(question) == "" {
+		return Outcome{}, fmt.Errorf("%w: the .for() of %s gave no text to search for", ErrQuestion, line.Step.Set)
+	}
+	if store == nil || store.AtSource == nil {
+		return Outcome{}, fmt.Errorf("%w: %s is asked at its sources, and this guard reaches no connection source; "+
+			"run it on a live guard with its connections", ErrNoStore, line.Step.Set)
+	}
+	asked, err := store.AtSource.Search(ctx, line.Step, question)
+	if err != nil {
+		return Outcome{}, fmt.Errorf("%w: %w", ErrStore, err)
+	}
+	value := store.value(line.Step, asked.Passages)
+	value["search"], value["read"] = plan.SearchSource, asked.Read
+	outcome := Outcome{Output: outputOf(asked.Passages), Value: value}
+	return store.shaped(ctx, line, question, asked.Passages, outcome), nil
 }

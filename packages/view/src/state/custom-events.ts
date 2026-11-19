@@ -2,6 +2,7 @@ import type { Event } from '@baori/contract'
 
 import {
   answered,
+  answerRefused,
   bound,
   expired,
   noted,
@@ -19,7 +20,7 @@ import { memoryLine, searched, synced } from './notebook/reduce-memory.js'
 import { firstLine, type RunState } from './run-state.js'
 import { attemptEnded, modelMode, textArrived } from './stream/text.js'
 
-export type CustomName = (Event & { readonly type: 'CUSTOM' })['name']
+type CustomName = (Event & { readonly type: 'CUSTOM' })['name']
 
 const stated = (value: Value): string => firstLine(stringOf(value, 'reason') ?? '')
 
@@ -122,14 +123,8 @@ const budgetStopped = (run: RunState, value: Value): RunState => ({
 
 const same = (run: RunState): RunState => run
 
-const answerRefused = (run: RunState, value: Value): RunState =>
-  noted(
-    `a ${stringOf(value, 'via') ?? 'channel'} answer was refused: ${stringOf(value, 'reason') ?? ''}`,
-  )(run, value)
-
-export const customHandlers: Readonly<
-  Record<CustomName, (run: RunState, value: Value) => RunState>
-> = {
+type Handlers = Readonly<Record<CustomName, (run: RunState, value: Value) => RunState>>
+export const customHandlers: Handlers = {
   'approval.requested': requested,
   'approval.reminded': noted('reminded'),
   'approval.escalated': noted('escalated'),
@@ -165,4 +160,8 @@ export const customHandlers: Readonly<
   'eval.scored': same,
   'control.applied': controlApplied,
   'model.mode': modelMode,
+  'loop.checkpoint': same,
+  'work.near_ceiling': same,
+  'loop.restarted': same,
+  'research.round': same,
 }

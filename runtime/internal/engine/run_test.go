@@ -214,7 +214,6 @@ func TestAPlanTheGuardCannotRunIsRefusedBeforeAnyStep(t *testing.T) {
 		step string
 		want string
 	}{
-		{"each", engine.ModeFakes, `{"id":"loop","kind":"each","steps":[` + codeA + `]}`, "step loop is a each step"},
 		{
 			"ai in live mode", engine.ModeLive, aiFirst,
 			"step one is an ai step, which is not supported by this guard yet in live mode",

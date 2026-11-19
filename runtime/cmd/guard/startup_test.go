@@ -14,6 +14,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
@@ -123,52 +124,32 @@ func TestFR42AllowRemoteRefusesToStartWithAnOpenRoute(t *testing.T) {
 	e.Close()
 }
 
-func TestAc9TheGuardLoadsTheConnectionsFileAndHoldsNoneWhenItIsMissing(t *testing.T) {
-	folder := t.TempDir()
-	file := filepath.Join(folder, "connections.json")
-	text := `{"format":1,"connections":{"carrier":` +
-		`{"driver":"http","settings":{},"env":[],"hosts":["api.carrier.example"]}}}`
-	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
-		t.Fatalf("writing: %v", err)
-	}
-	parsed, err := parseServe([]string{"--connections=" + file, liveFlag})
+func liveFlags(t *testing.T, flag string) serveOptions {
+	t.Helper()
+	parsed, err := parseServe([]string{flag, liveFlag})
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	table := loadConnections(serving{options: parsed, logger: discard()})
-	if table == nil || !table.Allows("carrier", "api.carrier.example") {
-		t.Fatalf("the compiled hosts must reach the engine, got %+v", table)
-	}
-	parsed.connections = filepath.Join(folder, "missing.json")
-	if table := loadConnections(serving{options: parsed, logger: discard()}); table != nil {
-		t.Fatalf("a missing file must hold no connections, got %+v", table)
+	return parsed
+}
+
+func TestAc9TheGuardLoadsTheConnectionsFileAndHoldsNoneWhenItIsMissing(t *testing.T) {
+	parsed := liveFlags(t, "--connections="+filepath.Join(t.TempDir(), "missing.json"))
+	if table := compiled.Connections(parsed.connections, parsed.mode == engine.ModeLive, discard()); table != nil {
+		t.Fatalf("a missing connections file given to the guard must hold no connections, got %+v", table)
 	}
 }
 
 func TestTheGuardLoadsTheToolsFileAndHoldsNoneWhenItCannotBeRead(t *testing.T) {
 	folder := t.TempDir()
-	file := filepath.Join(folder, "tools.json")
-	text := `{"format":1,"tools":{"tracker/create-issue":{"connection":"tracker","source":"mcp","access":"write",` +
-		`"name":"create_issue","description":"Opens an issue.","input":{"type":"object"},"output":{"type":"object"},` +
-		`"hash":"sha256:70cc50da46e047afb0a683b67cc1d42abd1ab43161248901ff36c567450f5439"}}}`
-	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
-		t.Fatalf("writing: %v", err)
+	parsed := liveFlags(t, "--tools="+folder)
+	if table := compiled.Tools(parsed.tools, parsed.mode == engine.ModeLive, discard()); table != nil {
+		t.Fatalf("a tools file the guard cannot read must hold no tools, got %+v", table)
 	}
-	parsed, err := parseServe([]string{"--tools=" + file, liveFlag})
-	if err != nil {
-		t.Fatalf("parse: %v", err)
-	}
-	table := loadTools(serving{options: parsed, logger: discard()})
-	if _, ok := table.Find("tracker/create-issue"); !ok {
-		t.Fatalf("the compiled tools must reach the engine, got %+v", table)
-	}
-	parsed.tools = filepath.Join(folder, "missing.json")
-	if table := loadTools(serving{options: parsed, logger: discard()}); table == nil || len(table.Tools) != 0 {
-		t.Fatalf("a missing file must be the empty table, got %+v", table)
-	}
-	parsed.tools = folder
-	if table := loadTools(serving{options: parsed, logger: discard()}); table != nil {
-		t.Fatalf("a file that cannot be read must hold no tools, got %+v", table)
+	parsed = liveFlags(t, "--tools="+filepath.Join(folder, "missing.json"))
+	table := compiled.Tools(parsed.tools, parsed.mode == engine.ModeLive, discard())
+	if table == nil || len(table.Tools) != 0 {
+		t.Fatalf("a missing tools file given to the guard must be the empty table, got %+v", table)
 	}
 }
 

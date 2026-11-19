@@ -439,7 +439,11 @@
             "knowledge.synced",
             "eval.scored",
             "control.applied",
-            "model.mode"
+            "model.mode",
+            "loop.checkpoint",
+            "work.near_ceiling",
+            "loop.restarted",
+            "research.round"
           ]
         },
         "value": {
@@ -752,6 +756,70 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/knowledgeSynced"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "loop.checkpoint"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/loopCheckpoint"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "loop.restarted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/loopRestarted"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "research.round"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/researchRound"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "work.near_ceiling"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/workNearCeiling"
               }
             }
           }
@@ -1586,6 +1654,105 @@
         "cost": {
           "$ref": "#/$defs/cost",
           "description": "What the embeddings of this sync cost, metered once."
+        }
+      }
+    },
+    "researchRound": {
+      "type": "object",
+      "description": "One round of a research step (B16): the step, the round, how many branches it ran, how many answered, the gaps it left (each small question and the reason) and whether the join gave the answer, asked another round, or a cap or the budget ended it.",
+      "required": ["step", "round", "branches", "answered", "gaps", "outcome"],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "branches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["question", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "outcome": {
+          "enum": ["answered", "again", "rounds_cap", "branches_cap", "budget"]
+        }
+      }
+    },
+    "workNearCeiling": {
+      "type": "object",
+      "description": "A step still running near the ceiling of its invocation or its time profile, once per attempt: the step, its attempt and the milliseconds left before the ceiling. It never fails the run.",
+      "required": ["step", "attempt", "timeLeftMs"],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "timeLeftMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "loopRestarted": {
+      "type": "object",
+      "description": "A loop over a paged read tool whose far side refused the bookmark it was read on from, as one that expired: the read went back to the start, leaving out the items already handled. The loop step and the tool; never the bookmark or an item.",
+      "required": ["step", "tool"],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "tool": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "loopCheckpoint": {
+      "type": "object",
+      "description": "A loop's checkpoint written in a batch: the loop step, how many items it has done, how many item results the batch held and whether the loop is still running or finished. Never an item's content.",
+      "required": ["step", "count", "items", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "type": "string",
+          "enum": ["running", "finished"]
         }
       }
     },

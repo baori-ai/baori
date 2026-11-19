@@ -1,7 +1,11 @@
 // Package workerset holds every worker a guard has started runs on, by generation.
 package workerset
 
-import "sync"
+import (
+	"sync"
+
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
 
 // Status is one worker as GET /api/workers shows it: a worker that is not current and has no live run is done.
 type Status struct {
@@ -63,4 +67,16 @@ func (s *Set[W]) Statuses(live map[int]int) []Status {
 		})
 	}
 	return statuses
+}
+
+// StatusesOf lists every worker with the runs given that are not final counted against the generation they hold.
+// Running, waiting and parked runs all hold their worker.
+func (s *Set[W]) StatusesOf(runs []store.Run, final func(status string) bool) []Status {
+	live := map[int]int{}
+	for _, run := range runs {
+		if !final(run.Status) {
+			live[run.Worker]++
+		}
+	}
+	return s.Statuses(live)
 }

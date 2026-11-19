@@ -3,11 +3,15 @@ package engine
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"maps"
-	"slices"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/approved"
+	"github.com/baori-ai/baori/runtime/internal/engine/expiry"
+	"github.com/baori-ai/baori/runtime/internal/engine/listening"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
+	"github.com/baori-ai/baori/runtime/internal/wakes"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -46,13 +50,6 @@ func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 	r.tellChannels(a, r.outboxOnly(a.step.Via), requestText(a, approval, read.failed))
 	r.tellCards(a, NoteRequested, approval)
 	return store.StepResult{Status: events.StatusWaiting, Attempt: 1, Binding: binding}
-}
-
-func approvalText(a at) string {
-	if a.step.Title != "" {
-		return a.step.Title
-	}
-	return "An approval is waiting: " + a.path
 }
 
 // bindWrite maps the bound write with this approval's shown values in the context, since its mapping reads them.
@@ -99,95 +96,6 @@ func (r *runner) boundPath(a at) string {
 	return ""
 }
 
-// boundCandidates finds the writes an approval binds; a step that is no write is passed over in both searches, so it
-// never takes the binding from a write of the same name. The exact path wins, at each level from the approval's group
-// outwards, so a same-named nested step never takes the binding from the real write. Only when no level has one does it
-// look deeper, and with two there it cannot tell which one the people would be approving: the approval fails, and both
-// count as bound by it, so neither may run on the strength of a failure that named neither.
-func (r *runner) boundCandidates(approvalPath, binds string) []string {
-	levels := r.levelsOf(approvalPath)
-	for _, prefix := range levels {
-		if exact := plan.Join(prefix, binds); isWrite(r.stepAt(exact)) {
-			return []string{exact}
-		}
-	}
-	for _, prefix := range levels {
-		if nested := r.nestedUnder(prefix, binds); len(nested) > 0 {
-			return nested
-		}
-	}
-	return nil
-}
-
-// levelsOf lists the groups around a step, innermost first. An agent step ends them: a sub-agent has a plan of its own.
-func (r *runner) levelsOf(path string) []string {
-	levels := []string{}
-	for prefix := parentPath(path); ; prefix = parentPath(prefix) {
-		levels = append(levels, prefix)
-		if r.isAgent(prefix) || prefix == "" {
-			return levels
-		}
-	}
-}
-
-func (r *runner) stepAt(path string) *plan.Step {
-	var step *plan.Step
-	plan.Walk(r.top, func(found string, s *plan.Step) {
-		if found == path {
-			step = s
-		}
-	})
-	return step
-}
-
-func isWrite(s *plan.Step) bool {
-	return s != nil && s.Kind == plan.KindTool && s.Access == plan.AccessWrite
-}
-
-func (r *runner) isAgent(path string) bool {
-	s := r.stepAt(path)
-	return s != nil && s.Kind == plan.KindAgent
-}
-
-// nestedUnder finds the writes by this id below a level, leaving out what lies inside a sub-agent.
-func (r *runner) nestedUnder(prefix, id string) []string {
-	found := []string{}
-	plan.Walk(r.top, func(path string, s *plan.Step) {
-		if s.ID == id && isWrite(s) && (prefix == "" || strings.HasPrefix(path, prefix+".")) && !r.insideAgent(prefix, path) {
-			found = append(found, path)
-		}
-	})
-	return found
-}
-
-func (r *runner) insideAgent(prefix, path string) bool {
-	for at := parentPath(path); at != prefix && at != ""; at = parentPath(at) {
-		if r.isAgent(at) {
-			return true
-		}
-	}
-	return false
-}
-
-func parentPath(path string) string {
-	at := strings.LastIndex(path, ".")
-	if at < 0 {
-		return ""
-	}
-	return path[:at]
-}
-
-// approvalsBinding lists every approval step in the plan that binds a write path.
-func (r *runner) approvalsBinding(writePath string) []string {
-	found := []string{}
-	plan.Walk(r.top, func(path string, s *plan.Step) {
-		if s.Kind == plan.KindApproval && s.Binds != "" && slices.Contains(r.boundCandidates(path, s.Binds), writePath) {
-			found = append(found, path)
-		}
-	})
-	return found
-}
-
 func (r *runner) proposedInput(
 	ctx context.Context, a at, req wire.MapRequest,
 ) (map[string]any, *store.StepResult) {
@@ -215,8 +123,10 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 		ID: "apr_" + r.e.options.IDs.Hex(stepplan.IDSize), RunID: r.run.ID, Path: a.path, Approvers: a.step.Approvers,
 		Count: max(a.step.Count, 1), CanChange: a.step.CanChange, Status: store.ApprovalPending, Shows: shown,
 	}
-	approval.ExpiresAt, approval.RemindAt = r.dueAfter(a.step.Within), r.dueAfter(a.step.RemindAfter)
-	approval.EscalateAt, approval.RemindAgainAt = r.dueAfter(a.step.EscalateAfter), r.dueAfter(a.step.RemindAgainAfter)
+	now := r.e.options.Clock.Now()
+	approval.ExpiresAt, approval.RemindAt = approved.Due(now, a.step.Within), approved.Due(now, a.step.RemindAfter)
+	approval.EscalateAt = approved.Due(now, a.step.EscalateAfter)
+	approval.RemindAgainAt = approved.Due(now, a.step.RemindAgainAfter)
 	if binding != nil {
 		approval.Binds = binding.Path
 		approval.OperationID = binding.OperationID
@@ -233,7 +143,8 @@ func (r *runner) requestedValue(a at, approval store.Approval, failed []store.Fa
 		keyApproval: approval.ID, keyStep: ref(a), "approvers": approval.Approvers, "count": approval.Count,
 		"via": a.step.Via, "policyVersion": r.top.Agent + "@" + r.top.Version,
 	}
-	labelled := r.e.options.Tools.Labelled(r.stepAt(approval.Binds), showsWithReasons(approval, failed), approval.Proposed)
+	bound := r.stepAt(approval.Binds)
+	labelled := r.e.options.Tools.Labelled(bound, showsWithReasons(approval, failed), approval.Proposed)
 	if approval.Shows != nil || len(labelled) > 0 {
 		value["shows"] = labelled
 	}
@@ -289,18 +200,7 @@ func (r *runner) stoppedAt(a at, reason string) store.StepResult {
 }
 
 func (r *runner) approved(ctx context.Context, a at, saved store.StepResult) store.StepResult {
-	approval := saved.Answered
-	change := approval.Agreed
-	names := make([]any, 0, len(approval.Answers))
-	comment := ""
-	for _, answer := range approval.Answers {
-		names = append(names, answer.By)
-		if answer.Comment != "" {
-			comment = answer.Comment
-		}
-	}
-	output := bind.Apply(approval.Shows, change)
-	maps.Copy(output, map[string]any{"approved": true, "by": names, "comment": comment})
+	change, output := saved.Answered.Agreed, approved.Output(saved.Answered)
 	a.frame.scope.Set(a.key, output, false)
 	holds := true
 	if len(change) > 0 && a.step.Condition != nil {
@@ -326,18 +226,123 @@ func (r *runner) bound(a at, saved store.StepResult, answer boundAnswer) store.S
 	if saved.Binding == nil {
 		return res
 	}
-	final := bind.Apply(saved.Binding.Input, answer.change)
-	digest, err := bind.Digest(final)
+	binding, err := approved.Rebound(saved.Binding, answer.change, saved.Answered)
 	if err != nil {
 		return failureOf(err, 2)
 	}
-	res.Binding = &store.Binding{
-		Path: saved.Binding.Path, OperationID: saved.Binding.OperationID, Digest: digest, Input: final,
-		Unordered: stepplan.Unordered(saved.Answered),
-	}
+	res.Binding = binding
 	r.custom(a, events.NameApprovalBound, map[string]any{
-		keyApproval: saved.Answered.ID, keyOperation: saved.Binding.OperationID, keyDigest: digest,
+		keyApproval: saved.Answered.ID, keyOperation: saved.Binding.OperationID, keyDigest: binding.Digest,
 		"conditionHolds": answer.holds,
 	})
 	return res
+}
+
+const keyExpiresAt = "expiresAt"
+
+func approvalText(a at) string { return approved.Text(a.step, a.path) }
+
+func deadlineWords(approval store.Approval) string { return approved.DeadlineWords(approval) }
+
+// armApproval arms the wakes of an approval's reminder, escalation and deadline, once it is in the store.
+func (e *Engine) armApproval(approval store.Approval) {
+	e.arm(slog.String("approvalId", approval.ID), wakes.ForApproval(approval)...)
+}
+
+// settler settles what the expiry sweep and a late answer find due into the runs of this engine.
+func (e *Engine) settler() expiry.Settler {
+	return expiry.Settler{
+		Store: e.options.Store, Board: &e.board, Runs: e.runs, Clock: e.options.Clock, Logger: e.options.Logger,
+		Write: e.writeHanded, Resume: e.resume, Spawn: e.spawn,
+	}
+}
+
+// WatchExpiry sweeps once a second through the clock until the context ends. It is not one of the runs the engine owns,
+// so Wait and a synctest bubble never jump to a deadline. A run stops up to one second late, and an answer in that
+// second is still refused, since the deadline check is in the store.
+func (e *Engine) WatchExpiry(ctx context.Context) {
+	e.settler().Watch(ctx, e.ExpireDue)
+}
+
+// ExpireDue tells people of every reminder and escalation that has come due, then stops every run whose approval is
+// past its deadline, and every run parked at its budget past the park setting's wait, and removes the memory records
+// past their date.
+func (e *Engine) ExpireDue() error {
+	now := e.options.Clock.Now()
+	return e.settler().Due(now, func() []error {
+		return []error{e.stopUnanswered(now), e.options.Memory.Sweep(context.Background(), now), e.Effects().Sweep()}
+	})
+}
+
+func (e *Engine) writeHanded(h listening.Handed) error {
+	r, err := e.load(h.Approval.RunID)
+	if err != nil {
+		return err
+	}
+	if finalStatus(r.run.Status) {
+		return nil
+	}
+	r.noteHanded(h)
+	return r.failed()
+}
+
+// timedOut ends an approval nobody finished in time. The channel the agent names for failures hears why it stopped.
+func (r *runner) timedOut(a at) store.StepResult {
+	reason := approved.Reason(a.step)
+	if action := r.top.OnFailed; action != nil && action.Action == plan.ActionAlert {
+		r.saveOutbox(action.Via, "", "run "+r.run.ID+" of "+r.top.Agent+" stopped: "+reason)
+	}
+	return r.stoppedAt(a, reason)
+}
+
+// untilSiblingsEnd keeps a child paused for a person listening while its siblings work. What is handed to it is
+// written here, under the drive's own lock: a nudge and it listens on, an expiry and the child runs again from its
+// saved results, which stops it.
+func (r *runner) untilSiblingsEnd(ctx context.Context, child at, outcome flow, work *listening.Siblings) flow {
+	if outcome.kind != flowPause || outcome.status != store.RunWaiting {
+		work.Done()
+		return outcome
+	}
+	expired := func(h listening.Handed) flow {
+		r.noteHanded(h)
+		return r.runStep(ctx, child)
+	}
+	return listening.Await(ctx, &r.e.board, r.run.ID, child.path, work, r.noteHanded, expired, outcome)
+}
+
+// noteHanded writes the one event of what the store settled. An expiry is saved on its step for the drive to stop on; a
+// reminder or an escalation tells the approval's own channels. A step the run does not hold fails the run.
+func (r *runner) noteHanded(h listening.Handed) {
+	saved, found := r.result(h.Approval.Path)
+	if !found {
+		r.fail(fmt.Errorf("run %s has no step at %s: %w", h.Approval.RunID, h.Approval.Path, store.ErrNotFound))
+		return
+	}
+	a := r.atPath(h.Approval.Path, saved)
+	if h.Nudge != "" {
+		r.noteNudge(a, h)
+		return
+	}
+	r.custom(a, events.NameApprovalExpired, approved.Expired(h.Approval, ref(a), approved.Reason(a.step)))
+	r.tellCards(a, NoteExpired, h.Approval)
+	saved.Answered = &h.Approval
+	r.save(h.Approval.Path, saved)
+}
+
+// noteNudge writes approval.reminded or approval.escalated and tells the approval's channels. Escalation names
+// escalateTo and makes nobody an approver. An approval answered while its nudge waited for the lock gets none.
+func (r *runner) noteNudge(a at, h listening.Handed) {
+	if current, err := r.e.options.Store.Approval(h.Approval.ID); err != nil || current.Status != store.ApprovalPending {
+		return
+	}
+	name, words, note := events.NameApprovalReminded, "Reminder: ", NoteReminded
+	value := map[string]any{keyApproval: h.Approval.ID, keyStep: ref(a), "waitingFor": listening.WaitingFor(h.Approval)}
+	if h.Nudge == store.NudgeEscalate {
+		escalateTo := append([]string{}, a.step.EscalateTo...)
+		name, words, note = events.NameApprovalEscalated, "Escalated to "+strings.Join(escalateTo, ", ")+": ", NoteEscalated
+		value["escalateTo"] = escalateTo
+	}
+	r.custom(a, name, value)
+	r.tellChannels(a, r.outboxOnly(a.step.Via), words+approvalText(a)+deadlineWords(h.Approval))
+	r.tellCards(a, note, h.Approval)
 }

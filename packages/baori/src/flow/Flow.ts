@@ -1,5 +1,6 @@
 import type { Notification } from '../steps/Notification.js'
 import type {
+  EachCtx,
   Entries,
   EntriesCtx,
   Grow,
@@ -9,12 +10,15 @@ import type {
   MemoryClass,
   Optional,
   Recalled,
+  ReduceCtx,
   Renamed,
   Searched,
   StepClass,
 } from './context.js'
+import { listOf, loopBody, type ToolSource } from './loop-body.js'
 import { toCondition, type Fn } from './nodes.js'
 import { OnFailed } from './OnFailed.js'
+import { researchLine, type Researched, type ResearchParts } from './research.js'
 import { TimeVerbs } from './TimeVerbs.js'
 
 /** A class that can be an approval line. */
@@ -51,6 +55,54 @@ export class Flow<C, L extends string> extends TimeVerbs<C, Flow<C, never>> {
   parallel<const E extends Entries<C>>(id: string, entries: E): Flow<C & EntriesCtx<E>, never> {
     const nodes = entries.map((entry, index) => entry.toNode(index + 1))
     return this.addLine({ kind: 'parallel', id, entries: nodes }).retype()
+  }
+
+  /**
+   * For each item of the list: the same steps over every item, each item its own result and no item looking at
+   * another, so items may run in lanes. The inner steps read the item as c.item; the key holds every item's
+   * entries in the order of the list. The list may be a connector read tool, tool('shop/list-orders'): the guard
+   * reads it page by page and keeps the bookmark, so the flow never sees a page.
+   */
+  each<const K extends string, I, const E extends Entries>(
+    id: K,
+    list: ((c: C) => readonly I[]) | ToolSource,
+    body: (item: I) => E,
+  ): Flow<EachCtx<C, K, E>, K> {
+    const entries = loopBody(id, 'each', body)
+    return this.addLine({ kind: 'each', id, ...listOf(list), entries }).retype()
+  }
+
+  /**
+   * Go through the list, carrying something along: in order, one item at a time. The inner steps read the item
+   * as c.item and the value the item before left as c.carried; an item's last line gives the next carried value,
+   * and the key holds the value the last item left.
+   */
+  // eslint-disable-next-line max-params -- the design's shape: the id, the list, the start and the body
+  reduce<const K extends string, I, A>(
+    id: K,
+    list: ((c: C) => readonly I[]) | ToolSource,
+    start: A,
+    body: (item: I, carried: A) => Entries,
+  ): Flow<ReduceCtx<C, K, A>, K> {
+    const entries = loopBody(id, 'reduce', body)
+    return this.addLine({ kind: 'reduce', id, ...listOf(list), start, entries }).retype()
+  }
+
+  /**
+   * Research in rounds of fan-out and join: split turns the question into small questions, branch answers each in
+   * lanes under its deadline, and join answers or asks another round. A failed or late branch leaves a named gap;
+   * the caps end it. The key holds { answer, gaps, rounds }.
+   */
+  research<const K extends string>(
+    id: K,
+    parts: ResearchParts<C>,
+  ): Flow<C & Readonly<Record<K, Researched>>, K> {
+    return this.addLine(researchLine(id, parts)).retype()
+  }
+
+  /** The item field that names each item of the each line before, in its results, checkpoint and action id. */
+  keyedBy(field: string): this {
+    return this.amend('keyedBy', { itemKey: field })
   }
 
   /** Continue only when the condition holds; a label may come first. */

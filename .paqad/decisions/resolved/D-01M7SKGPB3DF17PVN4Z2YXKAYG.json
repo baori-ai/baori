@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SKGPB3DF17PVN4Z2YXKAYG",
+  "category": "architecture-path",
+  "title": "Q-B20-c the cap of the top INDEX.md",
+  "context": "B20: a big run gets one index per step folder and a capped top index.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "200 lines in the top index; a step folder over 200 items gets its own index",
+      "one_line_preview": "200 lines in the top index; a step folder over 200 items gets its own index",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "500 lines",
+      "one_line_preview": "500 lines",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-19T09:51:58.820Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 170,
+    "none_reason": "New Phase C question; no earlier title asks it"
+  },
+  "chosen": "a",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T09:51:59.532Z",
+  "decision_id": "D-01M7SKGPB3DF17PVN4Z2YXKAYG",
+  "fingerprint": "sha256:624a2ebbc5329e30bc5f62df3971e0416faa846a3da93e1a22056222d06689f9",
+  "question": "Q-B20-c the cap of the top INDEX.md",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T09:51:58.820Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T09:51:59.532Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

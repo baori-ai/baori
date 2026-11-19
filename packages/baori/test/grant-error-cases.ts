@@ -65,6 +65,16 @@ export const grantCases: readonly Case[] = [
     projectConfig('export const config = { parkThresholdSeconds: 1.5 }\n'),
   ],
   [
+    'config-bad-profile',
+    'a time profile in baori.config.ts that is no profile',
+    projectConfig("export const config = { profile: 'fast' }\n"),
+  ],
+  [
+    'config-bad-run-folder-days',
+    'run folder days in baori.config.ts that are no positive whole number',
+    projectConfig('export const config = { runFolderDays: 0 }\n'),
+  ],
+  [
     'model-mode-breaks-live',
     'AC-50: a callback mode on an AI step whose output is public',
     (): Promise<unknown> => compile('flows/modes/modes.ts', 'OpenCallback'),

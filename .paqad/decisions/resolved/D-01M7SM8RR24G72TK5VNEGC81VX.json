@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SM8RR24G72TK5VNEGC81VX",
+  "category": "architecture-path",
+  "title": "Q-B20-e how secrets are kept out of a run folder and how working files are sealed",
+  "context": "B20: secrets are never written to the folder, and files follow the run's encryption.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "every value the secrets reader read, a rotated one included, is replaced by [secret withheld] before any file is written; working files are sealed whole under the run input key when the store seals",
+      "one_line_preview": "every value the secrets reader read, a rotated one included, is replaced by [secret withheld] before any file is written; working files are sealed whole under the run input key when the store seals",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "scan files for secret-looking patterns",
+      "one_line_preview": "scan files for secret-looking patterns",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-19T10:05:07.714Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 172,
+    "none_reason": "New Phase C question; no earlier title asks it"
+  },
+  "chosen": "a",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T10:05:08.423Z",
+  "decision_id": "D-01M7SM8RR24G72TK5VNEGC81VX",
+  "fingerprint": "sha256:3e115b320f88df383e008286fd9a0590d087b181866ec68c65f4aaee07126a4a",
+  "question": "Q-B20-e how secrets are kept out of a run folder and how working files are sealed",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T10:05:07.714Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T10:05:08.423Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

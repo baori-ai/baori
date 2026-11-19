@@ -7,8 +7,8 @@ commands:
   dev: npm run dev
   test: npm run test:tap
   test_single: npx tsx --test --test-reporter=tap <pattern>
-  lint: ""
-  format: ""
+  lint: npm run lint
+  format: npm run format:check
   migrate: ""
   build: npm run build
 testing:

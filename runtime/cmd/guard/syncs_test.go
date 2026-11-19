@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/atsource"
 	knowledgefake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -63,8 +64,8 @@ func TestAC33AC45TheGuardEmbedsASyncsPassagesAndRefusesAVectorOfTheWrongSize(t *
 
 func TestFR9ALiveGuardReadsAConnectionSourceThroughItsPackageAndAFolderFromTheProject(t *testing.T) {
 	table := &connections.Table{Format: 1, Connections: map[string]connections.Connection{
-		"drive":  {Driver: "google-drive", Source: &connections.Source{Server: "https://files.example"}},
-		shopName: {Driver: engine.ModeFakes},
+		driveName: {Driver: "google-drive", Source: &connections.Source{Server: "https://files.example"}},
+		shopName:  {Driver: engine.ModeFakes},
 	}}
 	if sourcesOf(serving{options: serveOptions{mode: engine.ModeFakes}}, table, nil) != nil {
 		t.Fatal("a fakes guard reads no connection source live")
@@ -72,7 +73,7 @@ func TestFR9ALiveGuardReadsAConnectionSourceThroughItsPackageAndAFolderFromThePr
 	live := sourcesOf(serving{options: serveOptions{mode: engine.ModeLive}}, table, nil)
 	set := &plan.Step{Set: "policies", Sources: []plan.KnowledgeSource{
 		{Kind: plan.SourceFolder, Location: "knowledge/policies"},
-		{Kind: plan.SourceConnection, Connection: "drive", Location: "Policies"},
+		{Kind: plan.SourceConnection, Connection: driveName, Location: "Policies"},
 		{Kind: plan.SourceConnection, Connection: shopName, Location: "Notes"},
 	}}
 	readers := live.readers(set)
@@ -109,5 +110,19 @@ func TestAC33TheSyncServiceFindsALoadedSetAndPricesAndEmbedsOnlyItsPinnedModel(t
 	given = append(given, service.Embed(pinned) != nil)
 	if !reflect.DeepEqual(given, []bool{true, false, true, false, false}) {
 		t.Fatalf("pricing and embedders given for the pinned model only, with a connection that embeds: %v", given)
+	}
+}
+
+func TestAC34ALiveGuardAsksASetAtItsSourcesThroughThePackages(t *testing.T) {
+	table := &connections.Table{Format: 1, Connections: map[string]connections.Connection{
+		driveName: {Driver: "google-drive", Source: &connections.Source{Server: "https://files.example"}},
+	}}
+	live := sourcesOf(serving{options: serveOptions{mode: engine.ModeLive}}, table, nil)
+	known := &knowledgestep.Store{Driver: knowledgefake.New()}
+	if syncsOf(serving{}, nil, engineParts{knowledge: known}, live) == nil || live.driver == nil {
+		t.Fatal("the live sources were not given the store")
+	}
+	if searcher, ok := known.AtSource.(atsource.Searcher); !ok || searcher.Table != table {
+		t.Fatalf("the store asks at the source through %#v", known.AtSource)
 	}
 }

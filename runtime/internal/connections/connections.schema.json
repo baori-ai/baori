@@ -644,6 +644,38 @@
             }
           }
         },
+        "search": {
+          "type": "object",
+          "required": ["tool", "query", "items", "id"],
+          "additionalProperties": false,
+          "properties": {
+            "tool": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "query": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "location": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "template": {
+              "type": "string",
+              "pattern": "\\{query\\}",
+              "maxLength": 200
+            }
+          }
+        },
         "read": {
           "type": "object",
           "required": ["tool", "id"],

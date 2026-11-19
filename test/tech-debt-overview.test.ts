@@ -66,3 +66,17 @@ void test('AC-51: the tech-debt index holds one open item stating that no real p
   assert.match(body, /D-01M7JCF4YGGJZDD6CQWSV9D219/)
   assert.match(body, /proven end to end on a test fixture/)
 })
+
+void test('AC-43: the debts of Phase C hold each of their section headings once', () => {
+  const phaseC = [
+    'TD-01M7SPH5Z51RBBJM3D516VZR2N',
+    'TD-01M7SPTS2H19VBTB82ZB636FMC',
+    'TD-01M7SXQT2PFBD1QXCE230HNHQR',
+  ]
+  for (const id of phaseC) {
+    const headings = readFileSync(join(DEBT_DIR, `${id}.md`), 'utf8')
+      .split('\n')
+      .filter((line) => line.startsWith('## '))
+    assert.equal(new Set(headings).size, headings.length, `${id} repeats a heading`)
+  }
+})

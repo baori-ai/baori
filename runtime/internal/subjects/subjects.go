@@ -16,7 +16,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
+	"github.com/baori-ai/baori/runtime/internal/runfolder"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 )
 
 // ErrNoKey marks a guard with no memory key, which cannot name a subject by its digest.
@@ -30,7 +32,11 @@ type Service struct {
 	Store     store.Store
 	Memory    *memorystep.Store
 	Knowledge *knowledgestep.Store
-	Now       func() time.Time
+	// Folders erases the run folders; nil on a guard that keeps none.
+	Folders Folders
+	// Loops is the checkpoint book: erase forgets each erased run's loop checkpoints and item results. Nil keeps none.
+	Loops checkpoints.Book
+	Now   func() time.Time
 	// Audit is the log every show and erase writes its audit record to. Nil writes to the default logger.
 	Audit *slog.Logger
 }
@@ -39,6 +45,14 @@ type Service struct {
 type Asked struct {
 	Kind string `json:"kind"`
 	ID   string `json:"id"`
+	// Who is the caller who asked, set by the guard, kept with an erasure that waits for a live run to end.
+	Who string `json:"-"`
+}
+
+// Folders erases what run folders hold of a person: runfolder's Indexer.
+type Folders interface {
+	Erase(ctx context.Context, runID string) (int, error)
+	Hold(ctx context.Context, runID, who string, at time.Time) error
 }
 
 // Record is one memory record about the subject, its personal fields opened for the person who asked.
@@ -75,6 +89,10 @@ type Erased struct {
 	Records  int    `json:"records"`
 	Runs     int    `json:"runs"`
 	Passages int    `json:"passages"`
+	// Files is how many run folder files were removed; each INDEX.md was written again from its erased record.
+	Files int `json:"files"`
+	// Pending lists the live runs whose record and folder are erased when each ends.
+	Pending []string `json:"pending,omitempty"`
 }
 
 func (s *Service) subject(asked Asked) (wire.Subject, error) {
@@ -169,11 +187,11 @@ func (s *Service) Erase(ctx context.Context, asked Asked) (Erased, error) {
 		return Erased{}, err
 	}
 	for _, run := range runs {
-		if err := s.Store.EraseContent(run.ID); err != nil {
+		if err := s.eraseRun(ctx, run, asked.Who, &erased); err != nil {
 			return Erased{}, err
 		}
 	}
-	erased.Runs = len(runs)
+	erased.Runs = len(runs) - len(erased.Pending)
 	if s.Knowledge != nil && s.Knowledge.Driver != nil {
 		removed, err := s.Knowledge.Driver.DeleteSubject(ctx, subject.Tenant, subject.SubjectKind, subject.SubjectDigest)
 		if err != nil {
@@ -182,6 +200,31 @@ func (s *Service) Erase(ctx context.Context, asked Asked) (Erased, error) {
 		erased.Passages = removed
 	}
 	return erased, memory.Mark(ctx, s.Memory.Driver, subject, s.now())
+}
+
+// eraseRun erases a run's record, with its front desk items, and its folder; a live run is held until it ends.
+func (s *Service) eraseRun(ctx context.Context, run store.Run, who string, erased *Erased) error {
+	if s.Folders != nil && runfolder.Live(run.Status) {
+		erased.Pending = append(erased.Pending, run.ID)
+		return s.Folders.Hold(ctx, run.ID, who, s.now())
+	}
+	if err := s.Store.EraseContent(run.ID); err != nil {
+		return err
+	}
+	if s.Loops != nil {
+		if err := s.Loops.Forget(ctx, run.ID); err != nil {
+			return fmt.Errorf("the loop checkpoints of %s could not be erased: %w", run.ID, err)
+		}
+	}
+	if s.Folders == nil {
+		return nil
+	}
+	removed, err := s.Folders.Erase(ctx, run.ID)
+	erased.Files += removed
+	if err != nil {
+		return fmt.Errorf("the run folder of %s could not be erased: %w", run.ID, err)
+	}
+	return nil
 }
 
 func (s *Service) now() time.Time {

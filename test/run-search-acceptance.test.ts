@@ -51,7 +51,7 @@ void test(
   'AC-27: older runs are filled in batches, resumably, while new runs start',
   goProof(
     store('sqlstore/TestAC22RunsStoredBeforeVersionSixAreFilledInBatchesAndThenFound'),
-    'cmd/guard/TestAC22TheGuardFillsOlderRunsInTheBackgroundAndStopsWhenDone',
+    'cmd/guard/storewire/TestAC22TheGuardFillsOlderRunsInTheBackgroundAndStopsWhenDone',
     store('sqlstore/TestAC27SearchMarksOlderRunsAsStillBeingFilledUntilTheFillEnds'),
   ),
 )

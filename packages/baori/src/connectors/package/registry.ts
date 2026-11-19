@@ -21,6 +21,7 @@ export function sourceProblem(block: ConnectorMetadata): string | undefined {
     source.changes.tool,
     source.read.tool,
     ...(source.read.export ? [source.read.export.tool] : []),
+    ...(source.search ? [source.search.tool] : []),
   ]
   const bad = named.find((tool) => block.tools[tool]?.access !== 'read')
   return bad === undefined

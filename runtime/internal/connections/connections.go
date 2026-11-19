@@ -141,7 +141,20 @@ const ScopeEntra = "entra"
 type Source struct {
 	Changes SourceChanges `json:"changes"`
 	Read    SourceRead    `json:"read"`
+	Search  *SourceSearch `json:"search,omitempty"`
 	Server  string        `json:"server,omitempty"`
+}
+
+// SourceSearch names the source's own search tool: the input field taking the question, the answer field holding the
+// matching documents, the field of each holding the id the read tool takes, the input field taking the place, and
+// the query language template the question is put in.
+type SourceSearch struct {
+	Tool     string `json:"tool"`
+	Query    string `json:"query"`
+	Items    string `json:"items"`
+	ID       string `json:"id"`
+	Location string `json:"location,omitempty"`
+	Template string `json:"template,omitempty"`
 }
 
 // SourceChanges names the changes tool and its fields.

@@ -20,7 +20,7 @@ func TestAC121AVersion8StoreWithRunsMigratesTo10IntactAndADownWithAnswersIsRefus
 	if err := s.CreateRun(store.Run{ID: "run_1", Agent: refundAgent, Status: store.RunWaiting}); err != nil {
 		t.Fatal(err)
 	}
-	for _, to := range []int{10, 9, 8} {
+	for _, to := range []int{11, 10, 9, 8} {
 		if err := s.StepDown(ctx); err != nil {
 			t.Fatalf("stepping down to %d: %v", to, err)
 		}
@@ -48,9 +48,9 @@ func keptAnswers(t *testing.T, again *embedded.Store) {
 	if _, saved, err := again.SaveTicketAnswer(answer); !saved || err != nil {
 		t.Fatalf("saving an answer: %v %v", saved, err)
 	}
-	for range 2 {
+	for range 3 {
 		if err := again.StepDown(ctx); err != nil {
-			t.Fatalf("stepping down past the empty front desk and controls: %v", err)
+			t.Fatalf("stepping down past the empty loops, front desk and controls: %v", err)
 		}
 	}
 	if err := again.StepDown(ctx); !errors.Is(err, claimtable.ErrHoldsAnswers) {

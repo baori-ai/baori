@@ -11,11 +11,14 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/atsource"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/notion/blocks"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 )
 
 // syncsOf is the knowledge sync service over the store searches run on: the sets the loaded plans search, their
@@ -52,6 +55,7 @@ func syncsOf(s serving, plans *server.Plans, p engineParts, sources *liveSources
 	if sources != nil {
 		sources.driver = p.knowledge.Driver
 		service.Sources = sources.readers
+		p.knowledge.AtSource = atsource.Searcher{Table: sources.table, Caller: sources.executor}
 	}
 	return service
 }
@@ -134,4 +138,15 @@ func setIn(plans *server.Plans, name string) (*plan.Step, bool) {
 		})
 	}
 	return found, found != nil
+}
+
+// withRuns records each sync as a run of agent knowledge:<set> in the guard's store (section 8.5), keeps its documents
+// loop's checkpoints in the guard's checkpoint book, and has the engine hand a sync run found running to it, so a sync
+// whose guard process died goes on from its last checkpoint when the guard starts again.
+func withRuns(service *syncs.Service, runs store.Store, book checkpoints.Book, e *engine.Engine) *syncs.Service {
+	if service != nil {
+		service.Runs, service.Book = runs, book
+		e.HandOff(service.Owns)
+	}
+	return service
 }

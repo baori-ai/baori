@@ -5,6 +5,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/controltable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/desktable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/looptable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
@@ -16,7 +17,7 @@ func steps() [][]string {
 		runSteps(), sqlstore.MemorySteps("INTEGER"), knowledgeSteps(), sqlstore.BucketSteps("INTEGER"),
 		tokens.Steps("INTEGER"), runsearch.Steps("INTEGER", "REAL"), sqlstore.ReReadSteps(),
 		spendtable.Steps("INTEGER"), claimtable.Steps("INTEGER"), controltable.Steps("INTEGER", "INTEGER PRIMARY KEY"),
-		desktable.Steps("INTEGER"),
+		desktable.Steps("INTEGER"), looptable.Steps("INTEGER"),
 	}
 }
 

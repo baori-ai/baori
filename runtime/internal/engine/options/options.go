@@ -1,0 +1,92 @@
+// Package options holds what an engine is built from: its store, workers, clock, connections and the seams of every
+// part of the guard it reaches.
+package options
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
+	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
+	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
+	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
+	"github.com/baori-ai/baori/runtime/internal/engine/seams"
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
+	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
+	"github.com/baori-ai/baori/runtime/internal/wakes"
+)
+
+// Options wires an engine.
+type Options struct {
+	Store  store.Store
+	Worker seams.Worker
+	// Workers holds every worker runs started on. Left empty, it holds Worker alone.
+	Workers *workerset.Set[seams.Worker]
+	Hub     *events.Hub
+	Mode    string
+	Clock   seams.Clock
+	IDs     seams.IDs
+	Logger  *slog.Logger
+	// Connections is the compiled connections file. In live mode a tool step reaches only its connection's hosts,
+	// and nil reaches nothing.
+	Connections *connections.Table
+	// Tools is the compiled connector tools. In live mode a connector tool runs only when this table holds it at the
+	// step's access, and nil holds nothing.
+	Tools *connections.Tools
+	// Connector makes the call of a tool on an mcp connection in live mode. Nil calls nothing.
+	Connector Connector
+	// Models makes AI steps call their models. Nil answers every AI step with its fake.
+	Models *modelcall.Models
+	// Spend keeps each agent's month spend across runs and restarts. Nil enforces no month envelope.
+	Spend store.Spend
+	// Channels shows approvals as answerable cards in the channels their via names. Nil shows none.
+	Channels seams.Channels
+	// Memory is the memory store the guard keeps for memory lines. Nil fails every memory line with a sentence.
+	Memory *memorystep.Store
+	// Knowledge is the knowledge store the guard searches for search lines. Nil fails every search with a sentence.
+	Knowledge *knowledgestep.Store
+	// Approvers finds the person a console answer's typed name names in approvers.json. Nil names nobody, so a console
+	// answer then holds only a slot that names it.
+	Approvers seams.People
+	// Wakes arms the one-time wakes of an approval and of a run parked at its budget outside the guard. Nil arms
+	// nothing, as a guard whose own loops keep the time.
+	Wakes wakes.Scheduler
+	// Tickets mints the ticket address of a slow tool's call on the front door. Nil gives its run no ticket.
+	Tickets slowtool.Minter
+	// Leases makes each run's lock take its store lease too, so two guard processes never drive one run. Nil keeps
+	// the lock in this process.
+	Leases *runlock.Leases
+	// InvocationEnd is when the invocation this engine runs in ends, as guard wake is told; zero on a server, where a
+	// run never splits for time.
+	InvocationEnd time.Time
+	// Slices is the slice policy: when a run hands over to the next invocation, how often a loop writes its
+	// checkpoint and how many items of a loop run at once. Nil takes the plan's time profile, or the default of one
+	// process run to the end. A cloud package (Egret's serverless package is one, and is not part of Baori) plugs in
+	// here. An in-order loop gets one lane whatever the policy says.
+	Slices slice.Policy
+	// Lanes is how a for each loop's lanes run: the policy's in item order (the zero value), one at a time, or
+	// shuffled, as guard serve --lanes says.
+	Lanes slice.Lanes
+	// PageSize caps every page a loop reads: a list in hand, and a read tool that declares a page size field. Zero
+	// caps nothing.
+	PageSize int
+	// Checkpoints keeps where each long loop got to, written in batches with its inner results. Nil writes no
+	// checkpoint: every inner result is saved as it comes, and a resumed loop goes on by those.
+	Checkpoints checkpoints.Book
+	// RunFolders regenerates a run's index in its run folder as the run moves on. Nil keeps no run folder.
+	RunFolders seams.RunFolders
+	// Controls is Pause, Stop and Emergency stop, read at every choke point. Nil runs as with no control.
+	Controls seams.Controls
+}
+
+// Connector makes the call of a tool on an mcp connection for the guard. An error that is a *connector.Failure is a
+// stated failure; any other error leaves it unknown whether the server acted.
+type Connector interface {
+	Call(ctx context.Context, tool connections.Tool, input any) (any, error)
+}

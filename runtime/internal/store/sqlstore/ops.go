@@ -23,7 +23,7 @@ func (s *Store) CreateOperation(op store.Operation) error {
 			return fmt.Errorf("operation %s: %w", op.ID, store.ErrDigestChanged)
 		}
 		if existing.Status == store.OpDone {
-			return fmt.Errorf("operation %s: %w", op.ID, store.ErrSettled)
+			return &store.SettledOperation{Operation: existing}
 		}
 		existing.Attempt, existing.Status = op.Attempt, op.Status
 		return s.putOperation(tx, existing, false)
@@ -71,6 +71,9 @@ func (s *Store) UpdateOperation(id string, outcome store.Outcome) error {
 			return fmt.Errorf("operation %s: %w", id, store.ErrSettled)
 		}
 		op.Status = outcome.Status
+		if outcome.Answer != nil {
+			op.Answer = outcome.Answer
+		}
 		return s.putOperation(tx, op, false)
 	})
 }

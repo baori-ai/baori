@@ -278,3 +278,47 @@ func connectionOf(
 ) knowledge.Connection {
 	return knowledge.Connection{Source: source, Ability: ability, Caller: caller, Markers: &knowledge.HeldMarkers{}}
 }
+
+// placeCaller lists nothing and keeps each input it was given.
+type placeCaller struct{ inputs []map[string]any }
+
+func (p *placeCaller) Call(_ context.Context, _ string, input map[string]any) (any, error) {
+	p.inputs = append(p.inputs, input)
+	return map[string]any{changesField: []any{}}, nil
+}
+
+func TestAC5AChangesToolThatTakesTheSourcesPlaceIsAskedWithItOnEveryPage(t *testing.T) {
+	set, source := pickedSet()
+	ability := driveAbility()
+	ability.Changes.Location = "folder"
+	caller := &placeCaller{}
+	if _, err := connectionOf(source, ability, caller).Read(context.Background(), set); err != nil {
+		t.Fatal(err)
+	}
+	if len(caller.inputs) != 1 || caller.inputs[0]["folder"] != source.Location {
+		t.Errorf("the changes tool was asked with %v", caller.inputs)
+	}
+}
+
+func TestAC34MatchedReadsOnlyTheGivenDocumentsAndNeverListsTheSource(t *testing.T) {
+	set, source := pickedSet()
+	drive := &fakeDrive{files: driveFiles()}
+	reader := knowledge.Connection{Source: source, Ability: driveAbility(), Caller: drive}
+	listing, err := reader.Matched(context.Background(), set, []string{sizesFile})
+	if err != nil || len(listing.Docs) != 1 || listing.Docs[0].Document != sizesFile {
+		t.Fatalf("want only %s read, got %+v and %v", sizesFile, listing.Docs, err)
+	}
+	if slices.Contains(drive.calls, driveChanges) {
+		t.Fatal("reading the matched documents listed the whole source")
+	}
+	drive.failErr = errors.New("down")
+	if _, err := reader.Matched(context.Background(), set, []string{sizesFile}); err == nil {
+		t.Fatal("a failed read gave no error")
+	}
+	reader.Source.DataClass = "public"
+	set.DataClass = "personal"
+	listing, err = reader.Matched(context.Background(), set, []string{sizesFile})
+	if err != nil || len(listing.Refused) != 1 || len(listing.Docs) != 0 {
+		t.Fatalf("want a looser source refused, got %+v and %v", listing, err)
+	}
+}

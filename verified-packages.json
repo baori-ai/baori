@@ -7,7 +7,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:b8ce3de534086dac60d767605df636ecdf6a49a2831c4b45892941b446a71e61",
+      "content": "sha256:2e9767a291863c6fc2154f3aa07257395f7401808d744ab527ffa4b513d645b3",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.airtable.com"],
@@ -241,7 +241,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:8fa5555122893f4d1feecfd280296066683a2a6cf12354aa5e974b04428e3fb7",
+      "content": "sha256:2405f8d14716dddbf66e59af5bdd39c8f37142a561477fbcc6832b279ba36f67",
       "suite": 3,
       "result": "pass",
       "hosts": ["oauth2.googleapis.com", "www.googleapis.com"],
@@ -267,7 +267,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:6b6710fbb0302cf321f63e37da5a1f77e6c68180860b604d95e5cbe26cf29af1",
+      "content": "sha256:1da809083d5df42f65a268fd7e42ea54d647e90093687e23d1225209675afe99",
       "suite": 3,
       "result": "pass",
       "hosts": ["gmail.googleapis.com", "oauth2.googleapis.com", "www.googleapis.com"],
@@ -613,7 +613,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:f1788ebeb52e5f83082ec64e75a27c534912234222e4d548d3635276cdd0b6d0",
+      "content": "sha256:97f28fa5338f3a3bd615bf35a9dc4579dc9cb83533379c009de41869cf118a91",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.notion.com"],
@@ -624,6 +624,10 @@
           "scopes": []
         },
         "read-blocks": {
+          "access": "read",
+          "scopes": []
+        },
+        "search-pages": {
           "access": "read",
           "scopes": []
         }
@@ -696,7 +700,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:3c6a04322a31b43ca99714e6c1c3f2f2f972b3c4d4c44f274acb42e4d283fe41",
+      "content": "sha256:07fb0863f61208e929f540a003a9e1cec545d7cf422b7c902ce510d345deb3da",
       "suite": 3,
       "result": "pass",
       "hosts": ["graph.microsoft.com", "login.microsoftonline.com"],

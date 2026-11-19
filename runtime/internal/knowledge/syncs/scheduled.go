@@ -43,11 +43,16 @@ func (s *Service) scheduled(ctx context.Context, set *plan.Step, payer Payer) (A
 	if err != nil {
 		return Applied{}, err
 	}
-	applied, err := planned.Apply(ctx, s.Driver, s.metered(set, payer))
+	run, err := s.begin(set.Set, "schedule")
+	if err != nil {
+		return Applied{}, err
+	}
+	applied, err := s.applyRun(ctx, run, planned, s.metered(set, payer), nil, 0)
 	event := planned.Event(applied)
 	event["trigger"] = "schedule"
 	s.audit(ctx, event)
-	return Applied{Report: planned.Report, Applied: applied}, err
+	s.end(run, applied, err)
+	return Applied{Run: run.ID, Report: planned.Report, Applied: applied}, err
 }
 
 // Running says whether a sync of the set is running now, in this guard process or, through its lease, in another.
@@ -70,7 +75,7 @@ func (s *Service) metered(set *plan.Step, payer Payer) knowledge.Embedder {
 		return nil
 	}
 	now := s.now
-	month := &ledger.Spend{Store: s.Spend, Agent: payer.Agent, Run: "sync_" + set.Set, Limit: payer.Month, Now: now}
+	month := &ledger.Spend{Store: s.Spend, Agent: AgentOf(set.Set), Run: "sync_" + set.Set, Limit: payer.Month, Now: now}
 	calls := 0
 	return func(ctx context.Context, texts []string) ([][]float64, *events.Cost, error) {
 		calls++

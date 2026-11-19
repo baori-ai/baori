@@ -73,6 +73,18 @@ A write also states its idempotency. The Stripe refund does it like this:
 }
 ```
 
+A read tool that gives a long list a page at a time declares a `pages` block, so a loop or a knowledge sync goes through ten records or ten million with the same code and the developer never sees a page. Google Drive's file list does it like this:
+
+```json
+"list-files": {
+  "operation": "listFiles",
+  "access": "read",
+  "pages": { "bookmark": "pageToken", "next": "nextPageToken", "items": "files", "id": "id", "size": "pageSize" }
+}
+```
+
+`bookmark` is the input field that takes the bookmark of the next page, `next` the output field that gives the next one (a link is read for its token), `items` the output field that holds the page's list, and the optional `id` the field of each item that holds the far side's record id, which keys a loop's items. An optional `done` names a bookmark given only on the last page, and `size` the input field that takes the page size. A `bookmark` the operation does not take stops the build. A read tool with no `pages` block is one page. A flow goes through such a tool with `.each('orders', tool('shop/list-orders'), (item) => [...])`; if the far side refuses an old bookmark, the guard reads again from the start, leaves out the items already handled and records `loop.restarted`.
+
 A tool declared read on an operation that writes stops a project's build. The block is checked against the contract's `connector.json` schema, and a block the contract refuses stops the build.
 
 ## Signing the events it sends

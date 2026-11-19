@@ -3,10 +3,8 @@ package knowledge
 import (
 	"context"
 	"errors"
-	"fmt"
-	"slices"
-	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -53,13 +51,11 @@ type Report struct {
 	PersonalOverride bool         `json:"personalOverride,omitempty"`
 }
 
-// Planned is a sync worked out and not yet applied: its report, the documents to store, and those to remove.
+// Planned is a sync worked out and not yet applied: its report and the pages of documents it read, to go through
+// one item per document.
 type Planned struct {
-	Report  Report
-	store   []wire.Document
-	embed   map[string]bool
-	gone    []wire.DocumentRef
-	markers []*MarkerToKeep
+	Report Report
+	docs   *Documents
 }
 
 // Pricing is the embedding model a set is pinned to and the cost of a number of input tokens at its rate; nil when
@@ -70,32 +66,42 @@ type Pricing struct {
 	Cost       func(tokensIn int) *events.Cost
 }
 
-// Plan reads every source of a set and compares it with the store: new, changed and deleted documents, documents with
-// no structure, possible personal data in a set not marked personal, and the passages to embed with their cost. A
-// source that fails is named and the others are still read. Nothing is written.
+// Plan reads every source of a set page by page and compares it with the store: new, changed and deleted documents,
+// documents with no structure, possible personal data in a set not marked personal, and the passages to embed with
+// their cost. A source that fails is named and the others are still read. Nothing is written.
 func Plan(
 	ctx context.Context, driver wire.Driver, set *plan.Step, sources []Reader, pricing *Pricing,
 ) (Planned, error) {
-	planned := Planned{Report: Report{Set: set.Set}, embed: map[string]bool{}}
-	embeds := pricing != nil && driver.Declare().Abilities.Meaning && !personal(set)
-	if embeds {
-		planned.Report.Embedding = pricing.Model
-		planned.Report.PersonalOverride = isPersonal(set)
-	}
-	for _, source := range sources {
-		listing, err := source.Read(ctx, set)
+	planned := Resumed(driver, set, sources, pricing)
+	for bookmark := ""; ; {
+		page, err := planned.docs.Next(ctx, bookmark)
 		if err != nil {
-			planned.Report.Failed = append(planned.Report.Failed, Skip{Name: source.Name(), Reason: err.Error()})
-			continue
-		}
-		if err := planned.compare(ctx, driver, set, source.Name(), listing, embeds); err != nil {
+			planned.Report = planned.docs.report
 			return planned, err
 		}
+		if page.Done {
+			break
+		}
+		bookmark = page.Bookmark
 	}
-	if embeds && planned.Report.ToEmbed > 0 {
-		planned.Report.Cost = pricing.Cost(planned.tokens())
+	report := &planned.docs.report
+	if planned.docs.embeds && report.ToEmbed > 0 {
+		report.Cost = pricing.Cost(planned.docs.tokens)
 	}
+	planned.Report = *report
 	return planned, nil
+}
+
+// Resumed is a sync to go on with from a checkpoint: nothing is read until the loop asks for the page after its
+// bookmark, and its report holds only the set's name and embedding model.
+func Resumed(driver wire.Driver, set *plan.Step, sources []Reader, pricing *Pricing) Planned {
+	embeds := pricing != nil && driver.Declare().Abilities.Meaning && !personal(set)
+	docs := newDocuments(driver, set, sources, embeds)
+	if embeds {
+		docs.report.Embedding = pricing.Model
+		docs.report.PersonalOverride = isPersonal(set)
+	}
+	return Planned{Report: docs.report, docs: docs}
 }
 
 func isPersonal(set *plan.Step) bool {
@@ -104,96 +110,6 @@ func isPersonal(set *plan.Step) bool {
 
 func personal(set *plan.Step) bool {
 	return isPersonal(set) && !set.PersonalEmbedding
-}
-
-func (p *Planned) compare(
-	ctx context.Context, driver wire.Driver, set *plan.Step, source string, listing Listing, embeds bool,
-) error {
-	held, err := driver.ListDocuments(ctx, wire.Scope{Tenant: Tenant, Set: set.Set, Source: source})
-	if err != nil {
-		return fmt.Errorf("the knowledge store could not list %s: %w", source, err)
-	}
-	versions := map[string]string{}
-	for _, ref := range held {
-		versions[ref.Document] = ref.Version
-	}
-	if listing.Marker != nil {
-		p.markers = append(p.markers, listing.Marker)
-	}
-	p.Report.NotRead = append(p.Report.NotRead, listing.NotRead...)
-	p.Report.Refused = append(p.Report.Refused, listing.Refused...)
-	for _, doc := range listing.Docs {
-		p.flag(set, doc)
-		was, kept := versions[doc.Document]
-		if !p.sort(doc, was, kept, embeds) {
-			continue
-		}
-		p.store = append(p.store, doc)
-		if embeds {
-			p.embed[doc.Document] = true
-			p.Report.ToEmbed += len(doc.Passages)
-		}
-	}
-	for _, ref := range held {
-		if gone(listing, ref.Document) {
-			p.gone = append(p.gone, ref)
-			p.Report.Deleted = append(p.Report.Deleted, ref.Document)
-		}
-	}
-	return nil
-}
-
-// gone says whether a kept document is deleted at its source: listed as deleted, or, in a whole listing, not listed.
-func gone(listing Listing, document string) bool {
-	if slices.Contains(listing.Deleted, document) {
-		return true
-	}
-	return !listing.Incremental &&
-		!slices.ContainsFunc(listing.Docs, func(doc wire.Document) bool { return doc.Document == document }) &&
-		!slices.ContainsFunc(listing.Refused, func(skip Skip) bool { return skip.Name == document })
-}
-
-// sort puts a listed document in the report as new, changed, waiting or unchanged, and says whether it is stored.
-func (p *Planned) sort(doc wire.Document, was string, kept, embeds bool) bool {
-	switch {
-	case !kept:
-		p.Report.New = append(p.Report.New, doc.Document)
-	case strings.TrimSuffix(was, wordsOnly) != doc.Version:
-		p.Report.Changed = append(p.Report.Changed, doc.Document)
-	case !embeds || was != doc.Version+wordsOnly:
-		p.Report.Unchanged++
-		return false
-	default:
-		p.Report.Waiting = append(p.Report.Waiting, doc.Document)
-	}
-	return true
-}
-
-func (p *Planned) flag(set *plan.Step, doc wire.Document) {
-	text := strings.Builder{}
-	for _, passage := range doc.Passages {
-		text.WriteString(passage.Text + "\n")
-	}
-	if Unheaded(doc) {
-		p.Report.Unstructured = append(p.Report.Unstructured, doc.Document)
-	}
-	if isPersonal(set) && set.PersonalEmbedding {
-		p.Report.Personal = append(p.Report.Personal, Flag{Document: doc.Document, Kinds: []string{"a personal set"}})
-		return
-	}
-	if kinds := personalIn(text.String()); len(kinds) > 0 && !isPersonal(set) {
-		p.Report.Personal = append(p.Report.Personal, Flag{Document: doc.Document, Kinds: kinds})
-	}
-}
-
-func (p *Planned) tokens() int {
-	total := 0
-	for _, doc := range p.store {
-		if p.embed[doc.Document] {
-			total += WorstTokens(textsOf(doc))
-		}
-	}
-	return total
 }
 
 // WorstTokens is the most input tokens a call embedding these texts can be charged: never fewer than their bytes.
@@ -220,67 +136,92 @@ type Applied struct {
 	Reason     string
 }
 
+// Progress is where an applied sync keeps its place: the checkpoint it goes on from, told after every page so a
+// checkpoint can be written, and told where the loop got to. The zero Progress keeps none.
+type Progress struct {
+	Resume *loop.Resume
+	Page   func(bookmark string, results []loop.Result, carried any) bool
+	Ended  func(loop.Outcome)
+}
+
 // Apply stores the new and changed documents, each in one transaction, then removes the deleted ones, so a sync
 // stopped midway leaves the set searchable. With the go-ahead and an embedder each stored document is embedded first;
 // without them it is stored for search by words and its passages wait. Nothing unchanged is written.
-func (p Planned) Apply(ctx context.Context, driver wire.Driver, embed Embedder) (Applied, error) {
+func (p Planned) Apply(ctx context.Context, _ wire.Driver, embed Embedder) (Applied, error) {
+	return p.ApplyFrom(ctx, embed, Progress{})
+}
+
+// ApplyFrom applies the sync as a for each loop through the loop driver, one item per document in one lane, from the
+// checkpoint the progress gives. A document a checkpoint holds is not written again; one written after it is found
+// unchanged when its page is read again, so no document is written twice.
+func (p Planned) ApplyFrom(ctx context.Context, embed Embedder, progress Progress) (Applied, error) {
+	var stopped error
+	l := loop.Loop{
+		Items: p.docs, Lanes: 1, Page: progress.Page,
+		Body: func(ctx context.Context, item loop.Item, _ any) (any, bool) {
+			done, err := p.docs.handle(ctx, embed, p.Report.Embedding, item.Value.(entry))
+			if err != nil {
+				stopped = err
+				return nil, false
+			}
+			return done, true
+		},
+	}
+	var before []loop.Result
+	if progress.Resume != nil {
+		l.Bookmark, before = progress.Resume.Bookmark, progress.Resume.Results
+	}
+	out := loop.Run(ctx, l)
+	if progress.Ended != nil {
+		progress.Ended(out)
+	}
+	results := make([]Done, 0, len(before)+len(out.Results))
+	for _, result := range append(before, out.Results...) {
+		results = append(results, DoneOf(result.Value))
+	}
+	applied := tally(results)
+	switch {
+	case out.Err != nil:
+		return applied, out.Err
+	case stopped != nil:
+		return applied, stopped
+	case !out.Finished:
+		return applied, ctx.Err()
+	}
+	removed, err := p.docs.finish(ctx, results)
+	applied.Removed += removed
+	return applied, err
+}
+
+// tally adds up what the items of a sync did.
+func tally(results []Done) Applied {
 	applied := Applied{Outcome: OutcomeSynced}
-	for _, doc := range p.store {
-		if err := p.keep(ctx, driver, embed, doc, &applied); err != nil {
-			return applied, err
+	failed := false
+	for _, done := range results {
+		switch done.Kind {
+		case ItemStored:
+			applied.Documents++
+			applied.Passages += done.Passages
+			applied.Embedded += done.Embedded
+			applied.Waiting += done.Waiting
+			applied.OverBudget += done.OverBudget
+			applied.Cost = addCost(applied.Cost, done.Cost)
+		case ItemDeleted:
+			applied.Removed += done.Removed
+		case ItemFailed:
+			failed = true
 		}
 	}
-	for _, ref := range p.gone {
-		n, err := driver.DeleteDocument(ctx, wire.Scope{Tenant: Tenant, Set: ref.Set, Source: ref.Source}, ref.Document)
-		if err != nil {
-			return applied, fmt.Errorf("the knowledge store could not remove %s: %w", ref.Document, err)
-		}
-		applied.Removed += n
-	}
-	for _, marker := range p.markers {
-		if err := marker.Keep(ctx); err != nil {
-			return applied, err
-		}
+	if applied.OverBudget > 0 {
+		applied.Reason = ErrOverBudget.Error()
 	}
 	switch {
-	case len(p.Report.Failed) > 0:
+	case failed:
 		applied.Outcome = OutcomePartial
 	case applied.Waiting > 0:
 		applied.Outcome = OutcomeDeclined
 	}
-	return applied, nil
-}
-
-func (p Planned) keep(
-	ctx context.Context, driver wire.Driver, embed Embedder, doc wire.Document, applied *Applied,
-) error {
-	stored := doc
-	if p.embed[doc.Document] {
-		stored.Version += wordsOnly
-		if embed != nil {
-			vectors, cost, err := embed(ctx, textsOf(doc))
-			applied.Cost = addCost(applied.Cost, cost)
-			switch {
-			case errors.Is(err, ErrOverBudget):
-				applied.Waiting += len(doc.Passages)
-				applied.OverBudget += len(doc.Passages)
-				applied.Reason = ErrOverBudget.Error()
-			case err != nil:
-				return fmt.Errorf("embedding %s: %w", doc.Document, err)
-			default:
-				stored.Version, stored.Vectors, stored.Model = doc.Version, vectors, p.Report.Embedding
-				applied.Embedded += len(doc.Passages)
-			}
-		} else {
-			applied.Waiting += len(doc.Passages)
-		}
-	}
-	if _, _, err := driver.StoreDocument(ctx, Tenant, stored); err != nil {
-		return fmt.Errorf("the knowledge store could not keep %s: %w", doc.Document, err)
-	}
-	applied.Documents++
-	applied.Passages += len(doc.Passages)
-	return nil
+	return applied
 }
 
 func textsOf(doc wire.Document) []string {

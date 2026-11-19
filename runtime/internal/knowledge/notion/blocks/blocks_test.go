@@ -28,6 +28,7 @@ const (
 	resultsKey = "results"
 	nextKey    = "next_cursor"
 	helpSet    = "help"
+	helpDB     = "help-db"
 )
 
 // fake is a Notion block list: each block id's list as its pages of blocks, every call counted and each attempt
@@ -112,7 +113,7 @@ func ability() connections.Source {
 func read(t *testing.T, caller knowledge.SourceCaller, source connections.Source) (knowledge.Listing, []time.Duration) {
 	t.Helper()
 	set := &plan.Step{ID: helpSet, Kind: plan.KindKnowledge, Set: helpSet, Verb: plan.VerbSearch}
-	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: "help-db"}
+	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: helpDB}
 	set.Sources = []plan.KnowledgeSource{place}
 	reader := blocks.Wrap(knowledge.Connection{
 		Source: place, Ability: source, Caller: caller, Markers: &knowledge.HeldMarkers{},
@@ -197,7 +198,7 @@ func TestTD01M7ASCM0GAC49AFailedListCallFailsTheSourceAndOtherSourcesReadAsTheyA
 	refused := errors.New("connection notion: the far side answered 500")
 	page := &fake{fail: refused}
 	set := &plan.Step{ID: helpSet, Kind: plan.KindKnowledge, Set: helpSet, Verb: plan.VerbSearch}
-	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: "help-db"}
+	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: helpDB}
 	reader := blocks.Wrap(knowledge.Connection{
 		Source: place, Ability: ability(), Caller: page,
 		Markers: &knowledge.HeldMarkers{},
@@ -227,5 +228,45 @@ func TestTD01M7ASCM0GAC49AFailedListCallFailsTheSourceAndOtherSourcesReadAsTheyA
 	if answer, err := pager.Call(context.Background(), readGrant, map[string]any{blockID: "none"}); err != nil ||
 		answer.(map[string]any)["content"] == nil {
 		t.Fatalf("want an empty list under the default body field, got %v %v", answer, err)
+	}
+}
+
+// whole is a source with no page read and no marker.
+type whole struct{}
+
+func (whole) Name() string { return "whole" }
+
+func (whole) Read(context.Context, *plan.Step) (knowledge.Listing, error) {
+	return knowledge.Listing{NotRead: []knowledge.Skip{{Name: "a", Reason: "b"}}}, nil
+}
+
+func TestAC6AWrappedSourceIsReadPageByPageAndNamesWhatItsPagerCut(t *testing.T) {
+	set := &plan.Step{ID: helpSet, Kind: plan.KindKnowledge, Set: helpSet, Verb: plan.VerbSearch}
+	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: helpDB}
+	reader := blocks.Wrap(knowledge.Connection{
+		Source: place, Ability: ability(), Caller: longPage(49), Markers: &knowledge.HeldMarkers{},
+		Now: func() time.Time { return time.Unix(0, 0) },
+	}).(blocks.Reader)
+	reader.Pager.Sleep = func(context.Context, time.Duration) error { return nil }
+	listing, _, last, err := reader.ReadPage(context.Background(), set, "")
+	if err != nil || !last || len(listing.Docs) != 1 || len(listing.NotRead) != 1 {
+		t.Fatalf("want the one page read with the cut page named, got %+v last=%v (%v)", listing.NotRead, last, err)
+	}
+	if err := reader.KeepMarker(context.Background(), set, "m"); err != nil {
+		t.Fatalf("a source that lists everything keeps no marker, got %v", err)
+	}
+	readsWholeAsOnePage(t, set)
+}
+
+// readsWholeAsOnePage checks a wrapped source with no page read gives one page and keeps no marker.
+func readsWholeAsOnePage(t *testing.T, set *plan.Step) {
+	t.Helper()
+	plain := blocks.Reader{Reader: whole{}, Pager: &blocks.Pager{}}
+	listing, after, last, err := plain.ReadPage(context.Background(), set, "b")
+	if err != nil || !last || after != "b" || len(listing.NotRead) != 1 {
+		t.Fatalf("a source with no page read is one page, got %+v %q %v (%v)", listing, after, last, err)
+	}
+	if err := plain.KeepMarker(context.Background(), set, "m"); err != nil {
+		t.Fatalf("a source that keeps no marker keeps none, got %v", err)
 	}
 }

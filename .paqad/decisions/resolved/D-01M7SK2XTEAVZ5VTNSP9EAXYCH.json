@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SK2XTEAVZ5VTNSP9EAXYCH",
+  "category": "architecture-path",
+  "title": "Q-B6-a where a loop write keeps its answer",
+  "context": "B6: an item that runs again after a crash must give a settled write's answer without sending; its step result may not be in a checkpoint yet.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "keep the answer on the operation's doc when done, erased with the run's content, no schema change",
+      "one_line_preview": "keep the answer on the operation's doc when done, erased with the run's content, no schema change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "read the answer from the item's step result only",
+      "one_line_preview": "read the answer from the item's step result only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-19T09:44:27.726Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 168,
+    "none_reason": "New Phase C question; no earlier title asks it"
+  },
+  "chosen": "a",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T09:44:32.817Z",
+  "decision_id": "D-01M7SK2XTEAVZ5VTNSP9EAXYCH",
+  "fingerprint": "sha256:c8bb03f94b89f9fd6d5989bc31b6945fc516b7a68714b8b4a04c06f23ab00fdf",
+  "question": "Q-B6-a where a loop write keeps its answer",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T09:44:27.726Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T09:44:32.817Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

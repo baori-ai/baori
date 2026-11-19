@@ -16,11 +16,18 @@ schema_version: 1
 # What happens to a test that fails in the parallel run but passes alone, and a personal setting may only make it stricter.
 # flaky_tests: warn
 
-# commands:
-#   # Command names from the project profile that the checks stage runs; [] runs none.
-#   from_project_profile: []
-#   # Extra shell commands the checks stage runs, by name. Not set by default.
-#   extra:
+commands:
+  # Command names from the project profile that the checks stage runs; [] runs none.
+  from_project_profile: [format, lint, test, build]
+  # Extra shell commands the checks stage runs, by name. Every gate the pre-push hook or CI
+  # runs is here too, so the checks stage never passes a tree a gate would refuse
+  # (test/checks-coverage.test.ts holds this).
+  extra:
+    typecheck: npm run typecheck
+    lint_go: npm run lint:go
+    rules: npm run rules
+    knip: npm run knip
+    duplicates: npm run duplicates
 
 # block stops the change when a check fails; warn records it and carries on.
 # on_failure: block

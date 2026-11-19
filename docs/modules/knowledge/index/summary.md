@@ -20,3 +20,7 @@ A knowledge set is the one name an agent searches: `.search(Policies).for(questi
 - [The guard](../../guard/index/summary.md) runs the search step and the sync, one guard at a time under a sync lease of 30 seconds that the guard renews every 10 seconds (losing it cancels the sync), and holds the embedding keys and the month budget.
 - [The framework](../../framework/index/summary.md) compiles the `Knowledge` class, `entry.schedule(Policies)` and the `knowledge:sync` command.
 - [The living view](../../living-view/index/summary.md) shows a search on the bookshelf, each passage with its source.
+
+## Phase C changes
+
+Each `knowledge:sync` is recorded as a run with its own budget line, and the report prints its run id. The sync reads a source page by page, one item per document, checkpoints its documents and resumes from its bookmark after a restart; a run another part of the guard owns is handed to it when found running. A set can be asked at its sources from the knowledge step, reading only what matched (declared on the Drive and Notion packages).

@@ -47,3 +47,12 @@ func unconnected(s *plan.Step) error {
 		"Declare the connection on the tool and build again", connections.ErrHostRefused, s.Tool,
 		strings.Join(s.Hosts, ", "))
 }
+
+// LiveRefusal says why a tool step may not run in live mode: it names a host its connection does not hold or a
+// connector tool the build did not compile for it.
+func LiveRefusal(table *connections.Table, tools *connections.Tools, s *plan.Step, input, connector any) error {
+	if err := HostRefusal(table, s); err != nil {
+		return err
+	}
+	return ExpressedRefusal(tools, s, input, ExpressesOf(connector))
+}

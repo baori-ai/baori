@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"testing"
 
+	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/channels/teams"
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -49,12 +50,13 @@ func TestAC36AFakesGuardPlaysATeamsPressThatVerifiesUnderItsOwnKey(t *testing.T)
 	press := channels.Press{Kind: channels.PressApprove, User: "0b1c2d3e", Approval: teamsApproval, Revision: 1}
 	header, body, played := desk.Fixture(driverTeams, press)
 	err := signing.Verify(signing.Request{
-		Scheme: signing.SchemeTeams, Secret: appID, Header: header, Body: body, Now: guardClock().Now(), Keys: signed.Keys,
+		Scheme: signing.SchemeTeams, Secret: appID, Header: header, Body: body, Now: guardclock.Guard().Now(),
+		Keys: signed.Keys,
 	})
 	if !played || err != nil {
 		t.Fatalf("got %v, want the played press verified", err)
 	}
-	driver, _, _ := channelDriver(s, teamsTable("smba.trafficmanager.net"), driverTeams, guardClock().Now)
+	driver, _, _ := channelDriver(s, teamsTable("smba.trafficmanager.net"), driverTeams, guardclock.Guard().Now)
 	got, err := driver.Pressed(body)
 	if err != nil || got.Foreign || got.User != press.User {
 		t.Errorf("got %+v %v, want the press of the connection's own tenant", got, err)
@@ -63,7 +65,7 @@ func TestAC36AFakesGuardPlaysATeamsPressThatVerifiesUnderItsOwnKey(t *testing.T)
 
 func TestAC42ATeamsPressIsCheckedAgainstTheConnectionsOwnHosts(t *testing.T) {
 	s := serving{options: serveOptions{mode: engine.ModeFakes}, env: tenantEnv}
-	driver, _, _ := channelDriver(s, teamsTable("login.botframework.com"), driverTeams, guardClock().Now)
+	driver, _, _ := channelDriver(s, teamsTable("login.botframework.com"), driverTeams, guardclock.Guard().Now)
 	fake := driver.(*teams.Fake)
 	press := channels.Press{Kind: channels.PressApprove, User: "0b1c2d3e", Approval: teamsApproval, Revision: 1}
 	if _, err := fake.Pressed(fake.Body(press)); !errors.Is(err, channels.ErrOutside) {
@@ -76,7 +78,7 @@ func TestALiveTeamsChannelFetchesItsKeysThroughTheConnectionsFence(t *testing.T)
 		options: serveOptions{mode: engine.ModeLive}, env: func(string) string { return "" },
 		logger: slog.New(slog.DiscardHandler),
 	}
-	driver, keys, err := channelDriver(s, teamsTable("smba.trafficmanager.net"), driverTeams, guardClock().Now)
+	driver, keys, err := channelDriver(s, teamsTable("smba.trafficmanager.net"), driverTeams, guardclock.Guard().Now)
 	if _, isClient := driver.(*teams.Client); !isClient || err != nil {
 		t.Fatalf("got %T %v, want the live client", driver, err)
 	}
@@ -95,7 +97,7 @@ func TestALiveTeamsChannelFetchesItsKeysThroughTheConnectionsFence(t *testing.T)
 func TestAFakesTeamsChannelWithNoTenantPlaysTheFakeOne(t *testing.T) {
 	table := teamsTable("smba.trafficmanager.net")
 	unset := serving{options: serveOptions{mode: engine.ModeFakes}, env: func(string) string { return "" }}
-	driver, _, _ := channelDriver(unset, table, driverTeams, guardClock().Now)
+	driver, _, _ := channelDriver(unset, table, driverTeams, guardclock.Guard().Now)
 	fake := driver.(*teams.Fake)
 	got, err := fake.Pressed(fake.Body(channels.Press{Kind: channels.PressRefuse, Approval: teamsApproval, Revision: 1}))
 	if err != nil || got.Foreign {

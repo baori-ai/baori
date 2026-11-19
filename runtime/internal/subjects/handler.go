@@ -35,6 +35,7 @@ func Handler(s *Service, caller Caller) http.Handler {
 			jsonanswer.Write(w, http.StatusBadRequest, jsonanswer.Sentence("the request is not a subject's kind and id"))
 			return
 		}
+		asked.Who = who
 		action := r.PathValue("action")
 		var answer any
 		switch action {

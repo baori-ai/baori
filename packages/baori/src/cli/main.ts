@@ -35,6 +35,7 @@ import { makeKnowledgeCommand } from './make/knowledge-command.js'
 import { makeMemoryCommand } from './make/memory-command.js'
 import { storyCommand } from './story/story-command.js'
 import { subjectCommand, subjectFlagsOf } from './subject/subject-command.js'
+import { testCommand, testFlagsOf } from './test/test-command.js'
 
 /** The boundaries a test replaces: how the guard's binary is made, and the person at the terminal. */
 export interface CliSeams {
@@ -63,6 +64,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
       ),
   ],
   ['explain', (rest, io) => explainCommand(explainAgentOf(rest), io)],
+  ['test', (rest, io, seams) => testCommand(testFlagsOf(rest), io, seams)],
   ['story', (rest, io) => storyCommand(storyFlagsOf(rest), io)],
   ['entries:list', (rest, io) => entriesListCommand({ json: rest.includes('--json') }, io)],
   ['connect', (rest, io) => connectCommand(connectFlagsOf(rest), io)],

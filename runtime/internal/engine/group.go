@@ -3,16 +3,20 @@ package engine
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"slices"
-	"strings"
 	"sync"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/approved"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
+	"github.com/baori-ai/baori/runtime/internal/engine/listening"
+	"github.com/baori-ai/baori/runtime/internal/engine/loop"
+	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
+	"github.com/baori-ai/baori/runtime/internal/engine/restore"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -31,7 +35,7 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 	steps := a.step.Steps
 	f := r.parallelFrame(a)
 	outcomes := make([]flow, len(steps))
-	work := newSiblings(len(steps))
+	work := listening.NewSiblings(len(steps))
 	var children sync.WaitGroup
 	for i := range steps {
 		children.Go(func() {
@@ -50,6 +54,52 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 	}
 	children.Wait()
 	return merged(outcomes)
+}
+
+// runLoop goes through an each or a reduce step's list. The loop package drives the items in their lanes; each item
+// runs the inner steps here, as any group runs its children, under <loop>/<item key> with the item as c.item. The
+// first item that fails, stops or parks ends the loop with what it ended with.
+func (r *runner) runLoop(ctx context.Context, a at) flow {
+	var mu sync.Mutex
+	var ended *flow
+	host := loop.Host{
+		Step: a.step, Scope: a.frame.scope, Path: a.path,
+		Lanes: r.e.options.Lanes.Cap(r.slices().LanesAllowed(
+			slice.LoopRef{Path: a.path, InOrder: a.step.Kind != plan.KindEach}, slice.LaneSignals{ItemsLeft: -1})),
+		Order: r.e.options.Lanes.Order(), PageSize: r.e.options.PageSize,
+		RunItem: func(ctx context.Context, prefix string, own *scope.Scope) bool {
+			inner := frame{scope: own, prefix: prefix, parent: a.span, fence: a.frame.fence}
+			outcome := r.runSteps(ctx, inner, a.step.Steps)
+			if outcome.kind == flowNext {
+				return true
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if ended == nil {
+				ended = &outcome
+			}
+			return false
+		},
+	}
+	release, err := r.checkpointed(ctx, a, &host)
+	if err != nil {
+		return flow{kind: flowFail, message: err.Error()}
+	}
+	err = r.pagedSource(a, &host)
+	var output any
+	if err == nil {
+		output, _, err = loop.Drive(ctx, host)
+	}
+	handedOver := release()
+	switch {
+	case handedOver && err == nil && ended == nil:
+		return r.continueNext()
+	case err != nil:
+		return flow{kind: flowFail, message: err.Error()}
+	case ended != nil:
+		return *ended
+	}
+	return flow{output: output}
 }
 
 // merged picks what a group's children mean together, reading them in plan order and never by which finished first: an
@@ -144,42 +194,9 @@ func (r *runner) parallelFrame(a at) frame {
 	return frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: f}
 }
 
-// restoreSteps puts back the keys the children of a failed group left, at any depth. It runs nothing and asks the
-// worker nothing: each result was saved per child when that child finished.
+// restoreSteps puts back the keys the children of a failed group left, at any depth, from their saved results.
 func (r *runner) restoreSteps(sc *scope.Scope, prefix string, steps []plan.Step) {
-	for i := range steps {
-		s := &steps[i]
-		r.restoreStep(sc, s, stepPlace{path: plan.Join(prefix, s.ID), key: s.ID})
-	}
-}
-
-// restoreStep gives a saved result, or a fallback's answer, under the key of the step it answers for. A failure the
-// plan carried past leaves the key null, as it did when it happened.
-func (r *runner) restoreStep(sc *scope.Scope, s *plan.Step, place stepPlace) {
-	res, ran := r.result(place.path)
-	if !ran {
-		return
-	}
-	if stepplan.IsContainer(s.Kind) {
-		r.restoreSteps(sc, place.path, s.Steps)
-	} else if res.Status == events.StatusDone || res.Status == events.StatusSkipped {
-		sc.Set(place.key, res.Output, res.Untrusted)
-	}
-	if !hasFailed(res.Status) {
-		return
-	}
-	if s.Optional || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue) {
-		sc.Set(place.key, nil, false)
-	}
-	if s.OrUse != nil {
-		r.restoreStep(sc, s.OrUse, stepPlace{path: plan.Join(place.path, s.OrUse.ID), key: place.key})
-	}
-}
-
-// stepPlace is where a saved result goes: the step's path, and the key its answer sits under.
-type stepPlace struct {
-	path string
-	key  string
+	restore.Steps(sc, r.result, prefix, steps)
 }
 
 func (r *runner) announceAgent(a at) {
@@ -226,26 +243,13 @@ func agentOutcome(outcome flow) string {
 // besideInParallel tells whether the nearest group holding both steps is a parallel one, so neither waits for the
 // other. A step's own fallback is not beside it: it runs only after the step has ended.
 func (r *runner) besideInParallel(one, other string) bool {
-	if strings.HasPrefix(other, one+".") {
-		return false
-	}
-	for group := parentPath(one); group != ""; group = parentPath(group) {
-		if strings.HasPrefix(other, group+".") {
-			return r.stepAt(group).Kind == plan.KindParallel
-		}
-	}
-	return false
+	return planpath.BesideInParallel(r.top, one, other)
 }
 
 // planAround is the plan a step belongs to: the nearest sub-agent above it, or the top plan. A sub-agent's tools run
 // on that sub-agent's own grants.
 func (r *runner) planAround(path string) *plan.Plan {
-	for at := parentPath(path); at != ""; at = parentPath(at) {
-		if s := r.stepAt(at); s != nil && s.Kind == plan.KindAgent && s.Plan != nil {
-			return s.Plan
-		}
-	}
-	return r.top
+	return planpath.Around(r.top, path)
 }
 
 // slowWorker carries a slow step's ticket on its call and shows a parked answer as the parked marker.
@@ -259,7 +263,7 @@ func (w slowWorker) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.
 // tool never runs. Every other tool step runs as before.
 func (r *runner) runGrantedTool(ctx context.Context, a at) store.StepResult {
 	if err := r.toolRefusal(a); err != nil {
-		r.connectorRefused(a, err)
+		r.call(a).Refused(err)
 		return failureOf(err, 0)
 	}
 	if a.step.Slow {
@@ -277,10 +281,7 @@ func (r *runner) toolRefusal(a at) error {
 	if r.e.options.Mode != ModeLive {
 		return nil
 	}
-	if err := grant.HostRefusal(r.e.options.Connections, a.step); err != nil {
-		return err
-	}
-	return grant.ExpressedRefusal(r.e.options.Tools, a.step, a.input, grant.ExpressesOf(r.e.options.Connector))
+	return grant.LiveRefusal(r.e.options.Connections, r.e.options.Tools, a.step, a.input, r.e.options.Connector)
 }
 
 // changedWithoutOrder gives the reason an approval is asked whatever its condition says: an earlier answer changed a
@@ -294,13 +295,7 @@ func (r *runner) changedWithoutOrder(a at) string {
 	if path == "" {
 		return ""
 	}
-	for _, earlier := range r.approvalsOf(path) {
-		if fields := earlier.Binding.Unordered; len(fields) > 0 {
-			return fmt.Sprintf("an earlier approval changed %s, which has no order, so this approval is asked "+
-				"whatever its condition says", strings.Join(fields, " and "))
-		}
-	}
-	return ""
+	return approved.Unordered(r.approvalsOf(path))
 }
 
 // handOver tells the team a gate handed its run to: an outbox message to the team, by the action's via when it names

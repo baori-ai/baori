@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SER1B63SBDM2CANXG9PSDH",
+  "category": "architecture-path",
+  "title": "O1 final names of the two loop shapes",
+  "context": "Q-B13-a. Section 7 B13 working names each and reduce; O1 in section 12.1.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Keep each and reduce",
+      "one_line_preview": "Keep each and reduce",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Rename to forEach and fold",
+      "one_line_preview": "Rename to forEach and fold",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-19T08:28:36.583Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 161,
+    "none_reason": "New Phase C question; no earlier title asks about loop shapes"
+  },
+  "chosen": "a",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T08:28:47.517Z",
+  "decision_id": "D-01M7SER1B63SBDM2CANXG9PSDH",
+  "fingerprint": "sha256:edaded99d3d31870f3be857bb3455b47f9b94d3ee0fc5e8c04bde0f86dd2b015",
+  "question": "O1 final names of the two loop shapes",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T08:28:36.583Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T08:28:47.517Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

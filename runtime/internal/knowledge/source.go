@@ -56,12 +56,7 @@ func (f Folder) Name() string {
 func (f Folder) Read(_ context.Context, set *plan.Step) (Listing, error) {
 	var listing Listing
 	location := f.Source.Location
-	if location != path.Clean(location) || strings.HasPrefix(location, "..") || path.IsAbs(location) ||
-		!fs.ValidPath(location) {
-		listing.Refused = append(listing.Refused, Skip{Name: location, Reason: "the folder leaves the app"})
-		return listing, nil
-	}
-	if refused := classRefusal(set, f.Source, location); refused != nil {
+	if refused := f.refusal(set); refused != nil {
 		listing.Refused = append(listing.Refused, *refused)
 		return listing, nil
 	}
@@ -76,6 +71,16 @@ func (f Folder) Read(_ context.Context, set *plan.Step) (Listing, error) {
 		return nil
 	})
 	return listing, err
+}
+
+// refusal is the skip of a folder that leaves the app or is looser than its set, or nil.
+func (f Folder) refusal(set *plan.Step) *Skip {
+	location := f.Source.Location
+	if location != path.Clean(location) || strings.HasPrefix(location, "..") || path.IsAbs(location) ||
+		!fs.ValidPath(location) {
+		return &Skip{Name: location, Reason: "the folder leaves the app"}
+	}
+	return classRefusal(set, f.Source, location)
 }
 
 func (f Folder) take(set *plan.Step, name string, entry fs.DirEntry, listing *Listing) {

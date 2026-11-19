@@ -50,9 +50,16 @@ type Claims interface {
 	ForgetRepeat(scope, key string, lease time.Time) error
 }
 
+// Folders removes the run folders whose retention period has passed: runfolder/retention's Sweep.
+type Folders interface {
+	Run(ctx context.Context) ([]string, error)
+}
+
 // Handler is what the guard does for one wake.
 type Handler struct {
-	Sweep     Sweeper
+	Sweep Sweeper
+	// Folders is the run folder cleanup the daily sweep runs after it settles the store; nil keeps every folder.
+	Folders   Folders
 	Starter   scheduler.Starter
 	Claims    Claims
 	Scheduler Scheduler
@@ -83,7 +90,7 @@ func (h Handler) Handle(ctx context.Context, wake Wake) (string, error) {
 
 func (h Handler) handle(ctx context.Context, wake Wake) (string, string, error) {
 	if wake.Kind == KindSweep {
-		return h.sweep(wake)
+		return h.sweep(ctx, wake)
 	}
 	if wake.Kind != KindRoute || !strings.HasPrefix(wake.Name, RoutePrefix) {
 		return "", OutcomeRefused, fmt.Errorf("%w: a %s wake named %s is not a route wake", errWake, wake.Kind, wake.Name)
@@ -103,7 +110,7 @@ func (h Handler) handle(ctx context.Context, wake Wake) (string, string, error) 
 }
 
 // sweep settles the store, or runs the one reminder a check-back wake names by its step key alone.
-func (h Handler) sweep(wake Wake) (string, string, error) {
+func (h Handler) sweep(ctx context.Context, wake Wake) (string, string, error) {
 	if reminder, ok := h.Sweep.(Reminder); ok && wake.Step != nil {
 		if err := reminder.Remind(*wake.Step); err != nil {
 			return "", OutcomeFailed, fmt.Errorf("the reminder failed: %w", err)
@@ -112,6 +119,11 @@ func (h Handler) sweep(wake Wake) (string, string, error) {
 	}
 	if err := h.Sweep.ExpireDue(); err != nil {
 		return "", OutcomeFailed, fmt.Errorf("the sweep failed: %w", err)
+	}
+	if h.Folders != nil {
+		if _, err := h.Folders.Run(ctx); err != nil {
+			return "", OutcomeFailed, fmt.Errorf("the run folder cleanup failed: %w", err)
+		}
 	}
 	return "", OutcomeSwept, nil
 }

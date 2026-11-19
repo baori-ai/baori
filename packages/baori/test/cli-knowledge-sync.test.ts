@@ -42,8 +42,12 @@ const report: SyncReport = {
 
 const applied = {
   report,
+  run: 'run_sync1',
   applied: { Documents: 3, Embedded: 0, Waiting: 7, Removed: 1, Outcome: 'declined' },
 }
+
+/** What the recording guard answers an apply with; a test may take the run id away. */
+let appliedNow: object = applied
 
 async function bodyOf(request: IncomingMessage): Promise<string> {
   let text = ''
@@ -69,7 +73,7 @@ async function recordingGuard(
           ? { error: 'no loaded agent searches this knowledge set' }
           : request.url?.endsWith('/plan') === true
             ? plan
-            : applied
+            : appliedNow
       response.end(JSON.stringify(answer))
     })
   })
@@ -96,6 +100,11 @@ void test('AC-26: with no terminal and no --yes, knowledge:sync prints the repor
   assert.match(printed, /Embeddings: 7 passages with small, about 420 tokens, 0\.000008 USD/u)
   assert.match(printed, /--yes/u)
   assert.match(printed, /\(declined\)/u)
+  assert.match(
+    printed,
+    /waiting\. Run run_sync1\.$/mu,
+    'AC-24: the run id prints beside the report',
+  )
   const costAt = io.lines.findIndex((line) => line.startsWith('Embeddings:'))
   const doneAt = io.lines.findIndex((line) => line.startsWith('Synced'))
   assert.ok(costAt >= 0 && costAt < doneAt, 'the cost prints before the sync is applied')
@@ -172,4 +181,19 @@ void test('the report says a personal set embeds through its audited override an
   assert.ok(lines.some((line) => line.includes('at no stated price')))
   const free: SyncReport = { ...report, cost: {} }
   assert.ok(reportLines(free).some((line) => line.includes('about 0 tokens')))
+})
+
+void test('AC-24: a guard that keeps no runs gives no run id, and the report line ends at the counts', async () => {
+  const heard: Heard[] = []
+  appliedNow = { report, applied: applied.applied }
+  const url = await recordingGuard(heard)
+  const io = keep(process.cwd())
+  try {
+    assert.equal(await main(['knowledge:sync', 'policies', '--url', url], io, noTerminal), 0)
+  } finally {
+    appliedNow = applied
+  }
+  const synced = io.lines.find((line) => line.startsWith('Synced'))
+  assert.match(synced ?? '', /7 waiting\.$/u)
+  assert.doesNotMatch(synced ?? '', /Run /u)
 })

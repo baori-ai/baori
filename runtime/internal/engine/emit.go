@@ -238,7 +238,7 @@ func (r *runner) stopOnce(sentence string) bool {
 func (h modelHost) Check(output any) (any, error) {
 	err := checkAgainst(h.a.step.Output, output)
 	if err == nil {
-		output, err = unwrapOutput(h.a.step, output)
+		output, err = stepplan.Unwrap(h.a.step, output)
 		if err == nil {
 			return output, nil
 		}

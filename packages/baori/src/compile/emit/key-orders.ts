@@ -7,7 +7,7 @@ export const keyOrders: Readonly<Record<string, readonly string[]>> = {
     ...['plan', 'agent', 'namespace', 'module', 'version', 'title', 'risk', 'manifest'],
     'captureContent',
     ...['connections', 'memory', 'knowledge', 'input', 'output', 'outputReads', 'budget'],
-    ...['parkThreshold', 'modelCallback', 'steps', 'onFailed'],
+    ...['parkThreshold', 'profile', 'runFolderDays', 'modelCallback', 'steps', 'onFailed'],
   ],
   tool: [
     ...[
@@ -48,7 +48,7 @@ export const keyOrders: Readonly<Record<string, readonly string[]>> = {
   knowledge: [
     ...[...head, 'set', 'verb', 'subjectKind', ...guards, 'forReads', 'aboutReads', 'reads'],
     ...['dataClass', 'sources', 'maxKb', 'embedding', 'modelShaping', 'shapingModels'],
-    ...['personalEmbedding', 'purpose', 'otherwise'],
+    ...['personalEmbedding', 'search', 'purpose', 'otherwise'],
   ],
   condition: ['reads', 'label', 'check'],
   otherwise: ['action', 'to', 'via', 'reason'],

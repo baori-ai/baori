@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SRYD0EPEVCTNK33ZSWFKMG",
+  "category": "architecture-path",
+  "title": "Q-B17-a: the smallest honest form of the scale test",
+  "context": "B17 asks baori test for a scale mode. Plan lean: baori test --scale only, a plain baori test refused with a sentence naming --scale, inputs from scale/<agent>.json, the checks run on one server by guard scale.",
+  "options": [
+    {
+      "option_key": "scale-only",
+      "label": "baori test --scale only, plain baori test refused, inputs from scale/<agent>.json, checks in guard scale",
+      "one_line_preview": "baori test --scale only, plain baori test refused, inputs from scale/<agent>.json, checks in guard scale",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "full-runner",
+      "label": "a general baori test runner with the scale mode as one option",
+      "one_line_preview": "a general baori test runner with the scale mode as one option",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "scale-only",
+  "created_at": "2026-11-19T11:26:50.895Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 178,
+    "none_reason": "no earlier packet asks the shape of the scale test"
+  },
+  "chosen": "scale-only",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T11:26:56.179Z",
+  "decision_id": "D-01M7SRYD0EPEVCTNK33ZSWFKMG",
+  "fingerprint": "sha256:f8637436ccb5687679c30c37fd27855ff95f25849ba930af496f85edca642ee5",
+  "question": "Q-B17-a: the smallest honest form of the scale test",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T11:26:50.895Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "scale-only",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T11:26:56.179Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}

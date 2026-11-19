@@ -51,6 +51,20 @@ type Tool struct {
 	Statement   *Statement        `json:"statement,omitempty"`
 	Addresses   map[string]string `json:"addresses,omitempty"`
 	Sender      *SentFrom         `json:"sender,omitempty"`
+	// Pages says how a read tool gives a long list page by page; nil is one page.
+	Pages *Pages `json:"pages,omitempty"`
+}
+
+// Pages names the fields of a paged read tool (section 7, B11): the input field the bookmark is sent in, the output
+// fields of the next bookmark, the items and an optional done bookmark, the item field holding the far side's record
+// id, and the input field the page size is sent in.
+type Pages struct {
+	Bookmark string `json:"bookmark"`
+	Next     string `json:"next"`
+	Items    string `json:"items"`
+	ID       string `json:"id,omitempty"`
+	Done     string `json:"done,omitempty"`
+	Size     string `json:"size,omitempty"`
 }
 
 // Statement is the one statement a tool of a postgres or mysql connection runs: its dialect, empty for postgres, its

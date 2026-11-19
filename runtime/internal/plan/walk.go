@@ -1,5 +1,16 @@
 package plan
 
+import "regexp"
+
+// itemSegment is the item key part of a step path inside a loop: checked/s1.check runs step check for item s1.
+var itemSegment = regexp.MustCompile(`/[^/.]*`)
+
+// StepPathOf is the plan path of a step path a run records: inside a loop the item keys are left out, so
+// checked/s1.check is the step checked.check of the plan.
+func StepPathOf(path string) string {
+	return itemSegment.ReplaceAllString(path, "")
+}
+
 // Join builds a dotted step path.
 func Join(prefix, id string) string {
 	if prefix == "" {

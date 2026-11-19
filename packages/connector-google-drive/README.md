@@ -14,11 +14,11 @@ The guard hosts the sign-in and the Picker. After the sign-in, its page offers "
 
 ## Tools
 
-| Tool                         | Access | What it does                                                      |
-| ---------------------------- | ------ | ----------------------------------------------------------------- |
-| `google-drive/list-files`    | read   | Lists the files the app may read, with their type and trash flag. |
-| `google-drive/download-file` | read   | Downloads one file as it is (`alt=media`).                        |
-| `google-drive/export-file`   | read   | Exports one Google Doc, Sheet or Slides file as text.             |
+| Tool                         | Access | What it does                                                                                     |
+| ---------------------------- | ------ | ------------------------------------------------------------------------------------------------ |
+| `google-drive/list-files`    | read   | Lists the files the app may read, with their type and trash flag, or those a search query finds. |
+| `google-drive/download-file` | read   | Downloads one file as it is (`alt=media`).                                                       |
+| `google-drive/export-file`   | read   | Exports one Google Doc, Sheet or Slides file as text.                                            |
 
 The guard calls these three tools live only as the set's source; an agent grant does not reach them live.
 

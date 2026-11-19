@@ -116,6 +116,24 @@ void test('AC-10, AC-39: the fake lists two pages with a trashed file, downloads
   assert.deepEqual(fake['export-file'](), { content: '', mediaType: 'text/plain' })
 })
 
+void test("AC-34: the source search puts the question in Drive's query language and the fake finds by text", () => {
+  assert.deepEqual(connector.source.search, {
+    tool: 'list-files',
+    query: 'q',
+    items: 'files',
+    id: 'id',
+    template: "fullText contains '{query}' and trashed = false",
+  })
+  assert.equal(operationOf('listFiles').parameters.at(-1).name, 'q')
+  const found = fake['list-files']({ q: "fullText contains 'wide feet' and trashed = false" })
+  assert.deepEqual(
+    found.files.map(({ id }) => id),
+    ['file-sizes'],
+  )
+  assert.deepEqual(fake['list-files']({ q: "fullText contains 'quinn\\'s'" }).files, [])
+  assert.deepEqual(fake['list-files']({ q: 'name = 1' }).files.length, 4)
+})
+
 void test('RL-bf60: on fakes the package reaches no network', async () => {
   await assertFakeOffline(folder, connector, fake)
 })

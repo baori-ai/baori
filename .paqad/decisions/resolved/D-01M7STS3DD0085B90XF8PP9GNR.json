@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7STS3DD0085B90XF8PP9GNR",
+  "category": "architecture-path",
+  "title": "Q-85-c: what a sync resumed after a restart embeds",
+  "context": "Section 8.5: a sync run found running after a guard restart goes on from its last checkpoint. The yes before money is spent was given to the process that died, and a scheduled sync's payer is not kept with the run.",
+  "options": [
+    {
+      "option_key": "words",
+      "label": "embed nothing; documents stay searchable by words and wait for the next sync",
+      "one_line_preview": "embed nothing; documents stay searchable by words and wait for the next sync",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "embed",
+      "label": "embed as the first process would have, without asking again",
+      "one_line_preview": "embed as the first process would have, without asking again",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "words",
+  "created_at": "2026-11-19T11:58:54.381Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 179,
+    "none_reason": "No earlier ruling covers what a sync resumed after a restart may spend; Q-85-b sets only the budget line."
+  },
+  "chosen": "words",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T11:59:00.307Z",
+  "decision_id": "D-01M7STS3DD0085B90XF8PP9GNR",
+  "fingerprint": "sha256:a037b4efde012e992fbb92adc08467477a835d0d9c5a5f63ba6f7bd7d00f16fb",
+  "question": "Q-85-c: what a sync resumed after a restart embeds",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T11:58:54.381Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "words",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T11:59:00.307Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}
