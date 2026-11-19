@@ -1,5 +1,6 @@
 import type { Notification } from '../steps/Notification.js'
 import type {
+  EachCtx,
   Entries,
   EntriesCtx,
   Grow,
@@ -9,10 +10,12 @@ import type {
   MemoryClass,
   Optional,
   Recalled,
+  ReduceCtx,
   Renamed,
   Searched,
   StepClass,
 } from './context.js'
+import { loopBody } from './loop-body.js'
 import { toCondition, type Fn } from './nodes.js'
 import { OnFailed } from './OnFailed.js'
 import { TimeVerbs } from './TimeVerbs.js'
@@ -51,6 +54,41 @@ export class Flow<C, L extends string> extends TimeVerbs<C, Flow<C, never>> {
   parallel<const E extends Entries<C>>(id: string, entries: E): Flow<C & EntriesCtx<E>, never> {
     const nodes = entries.map((entry, index) => entry.toNode(index + 1))
     return this.addLine({ kind: 'parallel', id, entries: nodes }).retype()
+  }
+
+  /**
+   * For each item of the list: the same steps over every item, each item its own result and no item looking at
+   * another, so items may run in lanes. The inner steps read the item as c.item; the key holds every item's
+   * entries in the order of the list.
+   */
+  each<const K extends string, I, const E extends Entries>(
+    id: K,
+    list: (c: C) => readonly I[],
+    body: (item: I) => E,
+  ): Flow<EachCtx<C, K, E>, K> {
+    const entries = loopBody(id, 'each', body)
+    return this.addLine({ kind: 'each', id, list, entries }).retype()
+  }
+
+  /**
+   * Go through the list, carrying something along: in order, one item at a time. The inner steps read the item
+   * as c.item and the value the item before left as c.carried; an item's last line gives the next carried value,
+   * and the key holds the value the last item left.
+   */
+  // eslint-disable-next-line max-params -- the design's shape: the id, the list, the start and the body
+  reduce<const K extends string, I, A>(
+    id: K,
+    list: (c: C) => readonly I[],
+    start: A,
+    body: (item: I, carried: A) => Entries,
+  ): Flow<ReduceCtx<C, K, A>, K> {
+    const entries = loopBody(id, 'reduce', body)
+    return this.addLine({ kind: 'reduce', id, list, start, entries }).retype()
+  }
+
+  /** The item field that names each item of the each line before, in its results, checkpoint and action id. */
+  keyedBy(field: string): this {
+    return this.amend('keyedBy', { itemKey: field })
   }
 
   /** Continue only when the condition holds; a label may come first. */

@@ -91,3 +91,16 @@ type EntryOut<P> = P extends Entry<string, infer O, never> ? O : never
 export type EntriesCtx<E extends Entries> = {
   readonly [P in E[number] as EntryKey<P>]: EntryOut<P>
 }
+
+/** What a loop's inner mappings read beside the context before the loop: c.item, and a reduce's c.carried. */
+export interface LoopCtx<I, A = never> {
+  readonly item: I
+  readonly carried: A
+}
+
+/** The context after an each loop: its key holds every item's entries, in the order of the list. */
+export type EachCtx<C, K extends string, E extends Entries> = C &
+  Readonly<Record<K, readonly EntriesCtx<E>[]>>
+
+/** The context after a reduce loop: its key holds the carried value the last item left. */
+export type ReduceCtx<C, K extends string, A> = C & Readonly<Record<K, A>>
