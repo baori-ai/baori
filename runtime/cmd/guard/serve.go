@@ -213,7 +213,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	hub, tools := events.NewHub(), loadTools(s)
 	memoryStore, live, book := storeOf(s), connectorOf(ctx, s, table, tools), bookOf(s)
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
-	folders := runFolderOf(s, memoryStore, book)
+	folders := finishedErasures(ctx, s, runFolderOf(s, memoryStore, book), memoryStore)
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,

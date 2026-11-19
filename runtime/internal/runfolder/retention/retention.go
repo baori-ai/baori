@@ -1,7 +1,8 @@
 // Package retention removes the working files of run folders once their period has passed (section 7, B22): a run
 // that finished keeps them for the period after it finished, 14 days by default; a failed or parked run keeps them
 // until it is resolved, its status leaving failed or parked, and then for the same period. The daily sweep runs it on
-// the guard's clock. INDEX.md and NOTES.md stay: they follow the run record's own retention.
+// the guard's clock. INDEX.md and NOTES.md stay: they follow the run record's own retention. Before it removes any, it
+// finishes every erasure that waited for a run that has since ended, and it never removes one still waiting.
 package retention
 
 import (
@@ -35,19 +36,55 @@ func ended() []string {
 	return []string{store.RunCompleted, store.RunStopped, store.RunSkipped}
 }
 
+// over gives the statuses of a run that will not move again by itself, so an erasure that waited for it can finish.
+func over() []string {
+	return append(ended(), store.RunFailed)
+}
+
 // Sweep removes the folders of the resolved runs whose period has passed.
 type Sweep struct {
 	Folder runfolder.Folder
 	Runs   Runs
 	Now    func() time.Time
+	// Pending finishes the erasure that waited for a run, once it has ended: runfolder's Indexer.FinishPending. Nil
+	// finishes none.
+	Pending func(ctx context.Context, runID string) (bool, error)
 }
 
-// Run removes every folder whose period has passed and gives the runs it removed. A folder that cannot be removed is
-// named in the error, and the sweep goes on with the others.
+// FinishPending finishes the erasure that waited for each run that has ended and gives the runs it finished. One that
+// cannot be finished is named in the error and stays waiting, and the sweep goes on with the others.
+func (s Sweep) FinishPending(ctx context.Context) ([]string, error) {
+	if s.Pending == nil {
+		return nil, nil
+	}
+	var finished []string
+	var failed []error
+	for _, status := range over() {
+		runs, err := s.Runs.Runs(status)
+		if err != nil {
+			return finished, fmt.Errorf("reading the %s runs: %w", status, err)
+		}
+		for _, run := range runs {
+			done, err := s.Pending(ctx, run.ID)
+			if done && err == nil {
+				finished = append(finished, run.ID)
+			}
+			if err != nil {
+				failed = append(failed, fmt.Errorf("the erasure waiting for run %s: %w", run.ID, err))
+			}
+		}
+	}
+	return finished, errors.Join(failed...)
+}
+
+// Run finishes every erasure that waited for an ended run, then removes every folder whose period has passed and
+// gives the runs it removed. A folder that cannot be removed is named in the error, and the sweep goes on with the
+// others.
 func (s Sweep) Run(ctx context.Context) ([]string, error) {
 	now := s.Now()
 	var removed []string
-	var failed []error
+	_, pending := s.FinishPending(ctx)
+	failed := []error{pending}
 	for _, status := range ended() {
 		runs, err := s.Runs.Runs(status)
 		if err != nil {
@@ -67,7 +104,8 @@ func (s Sweep) Run(ctx context.Context) ([]string, error) {
 }
 
 // removeDue removes a resolved run's working files when its period has passed, and says whether it removed any. The
-// INDEX.md files and NOTES.md stay: they follow the run record's own retention.
+// INDEX.md files and NOTES.md stay: they follow the run record's own retention; an erasure still waiting stays, so it
+// is finished later; and Swept is left, so the run's next index never writes the working files again.
 func (s Sweep) removeDue(ctx context.Context, run store.Run, now time.Time) (bool, error) {
 	due, err := s.due(run, now)
 	if err != nil || !due {
@@ -79,13 +117,25 @@ func (s Sweep) removeDue(ctx context.Context, run store.Run, now time.Time) (boo
 		if err != nil {
 			break
 		}
-		if kept := path.Base(name); kept == index.Name || kept == runfolder.Notes {
+		if kept(name) {
 			continue
 		}
 		err = s.Folder.Remove(ctx, run.ID, name)
 		removed = removed || err == nil
 	}
+	if removed && err == nil {
+		mark, _ := json.Marshal(struct {
+			At time.Time `json:"at"`
+		}{now.UTC()})
+		err = s.Folder.Put(ctx, run.ID, runfolder.Swept, mark)
+	}
 	return removed, err
+}
+
+// kept says whether the sweep leaves a file: an index, NOTES.md, a waiting erasure or its own mark.
+func kept(name string) bool {
+	base := path.Base(name)
+	return base == index.Name || base == runfolder.Notes || name == runfolder.Pending || name == runfolder.Swept
 }
 
 // due says whether a resolved run's period has passed: its last event, the moment it ended, plus its days.

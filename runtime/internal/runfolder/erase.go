@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"time"
 
@@ -13,6 +14,10 @@ import (
 // Pending is the file in a live run's folder saying a subject's erasure waits for the run to end: who asked and when,
 // never the subject. The guard erases the run's record and folder at its end and removes the file.
 const Pending = "ERASE-PENDING.json"
+
+// Swept is the file the retention sweep leaves in a folder whose working files it removed, saying when; Moved never
+// writes them again.
+const Swept = "SWEPT.json"
 
 // Waiting is what Pending holds.
 type Waiting struct {
@@ -57,6 +62,16 @@ func (x Indexer) Erase(ctx context.Context, runID string) (int, error) {
 func (x Indexer) Hold(ctx context.Context, runID, who string, at time.Time) error {
 	data, _ := json.Marshal(Waiting{Who: who, At: at.UTC()})
 	return x.Folder.Put(ctx, runID, Pending, data)
+}
+
+// FinishPending finishes the erasure that waited for a run to end, once it has ended, and says whether there was one:
+// the daily sweep and the guard's start call it for every ended run, so one its last status change missed is not lost.
+func (x Indexer) FinishPending(ctx context.Context, runID string) (bool, error) {
+	run, _, err := x.Runs.LoadRun(runID)
+	if err != nil {
+		return false, fmt.Errorf("reading run %s for its pending erasure: %w", runID, err)
+	}
+	return x.finishPending(ctx, run)
 }
 
 // finishPending erases a run whose erasure waited for it to end, once it has ended: its record through EraseRun, its

@@ -201,8 +201,11 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 	}
 	handler := wakes.Handler{
 		Sweep: e, Starter: api.Scheduled(), Claims: storeOf(s), Scheduler: s.wakes, Now: s.clock.Now, Logger: s.logger,
-		Table:   entries.NewSource(s.options.entries).Read,
-		Folders: retention.Sweep{Folder: runFoldersOf(s), Runs: storeOf(s), Now: s.clock.Now},
+		Table: entries.NewSource(s.options.entries).Read,
+		Folders: retention.Sweep{
+			Folder: runFoldersOf(s), Runs: storeOf(s), Now: s.clock.Now,
+			Pending: runFolderOf(s, storeOf(s), bookOf(s)).FinishPending,
+		},
 	}
 	outcome, err := handler.Handle(ctx, wake)
 	e.Wait()
