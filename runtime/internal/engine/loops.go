@@ -3,7 +3,9 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -11,7 +13,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop/paged"
+	"github.com/baori-ai/baori/runtime/internal/engine/research"
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 )
@@ -195,4 +201,113 @@ func (r *runner) pagedSource(a at, host *loop.Host) error {
 	}
 	host.Source = source
 	return nil
+}
+
+// runResearch runs a research step (B16): rounds of its split, its branch once per small question in lanes under its
+// deadline, and its join, until the join answers or a cap or the budget ends it. A failed or late branch is a named
+// gap given to the join; a failed split or join fails the step. Each round records research.round.
+func (r *runner) runResearch(ctx context.Context, a at) flow {
+	if len(a.step.Steps) != 3 {
+		return flow{kind: flowFail, message: "step " + a.path + ": " + research.ErrShape.Error()}
+	}
+	out, err := research.Run(ctx, r.researchDrive(a))
+	if err != nil {
+		var own *stepEnded
+		if errors.As(err, &own) {
+			return own.outcome
+		}
+		return flow{kind: flowFail, message: "step " + a.path + ": " + err.Error()}
+	}
+	return flow{output: research.Plain(out)}
+}
+
+// researchDrive is a research step's rounds as the research package runs them, its split, branch and join run as this
+// run's own steps.
+func (r *runner) researchDrive(a at) research.Research {
+	s := researching{r: r, a: a, untrusted: a.frame.scope.ReadsUntrusted(a.step.Reads)}
+	if len(a.step.Reads) > 0 {
+		s.question, _ = a.frame.scope.Lookup(a.step.Reads[0])
+	}
+	return research.Research{
+		Rounds: a.step.Rounds, Branches: a.step.Branches, Within: a.step.BranchWithin.Value,
+		Lanes: r.slices().LanesAllowed(slice.LoopRef{Path: a.path}, slice.LaneSignals{ItemsLeft: -1}),
+		Split: s.split, Branch: s.branch, Join: s.join,
+		Spent: func() bool { return r.budgetStopped() != "" },
+		Told:  s.told,
+	}
+}
+
+// researching is one research step as its rounds run: the question it reads and whether that is untrusted.
+type researching struct {
+	r         *runner
+	a         at
+	question  any
+	untrusted bool
+}
+
+// one runs one of the step's own steps on its own context and gives its output, or a stepEnded when it did not go on.
+func (s researching) one(ctx context.Context, prefix string, own *scope.Scope, step plan.Step) (any, error) {
+	f := frame{scope: own, prefix: prefix, parent: s.a.span, fence: s.a.frame.fence}
+	outcome := s.r.runSteps(ctx, f, []plan.Step{step})
+	if outcome.kind != flowNext {
+		return nil, &stepEnded{outcome: outcome}
+	}
+	value, _ := own.Lookup(step.ID)
+	return value, nil
+}
+
+func (s researching) asked(round int) *scope.Scope {
+	own := s.a.frame.scope.Child()
+	own.Set(research.NameQuestion, s.question, s.untrusted)
+	own.Set(research.NameRound, round, false)
+	return own
+}
+
+func (s researching) roundPath(round int) string { return s.a.path + "/r" + strconv.Itoa(round) }
+
+func (s researching) split(ctx context.Context, round int, previous any) ([]string, error) {
+	own := s.asked(round)
+	own.Set(research.NamePrevious, previous, true)
+	value, err := s.one(ctx, s.roundPath(round), own, s.a.step.Steps[0])
+	if err != nil {
+		return nil, err
+	}
+	return research.QuestionsOf(value), nil
+}
+
+func (s researching) branch(ctx context.Context, round int, key, small string) (any, error) {
+	own := s.a.frame.scope.Child()
+	own.Set(loop.NameItem, small, true)
+	return s.one(ctx, s.roundPath(round)+"/"+loop.Segment(key), own, s.a.step.Steps[1])
+}
+
+func (s researching) join(
+	ctx context.Context, round int, answers []research.Answer, gaps []research.Gap,
+) (research.Joined, error) {
+	own := s.asked(round)
+	own.Set(research.NameAnswers, research.Plain(answers), true)
+	own.Set(research.NameGaps, research.Plain(gaps), true)
+	value, err := s.one(ctx, s.roundPath(round), own, s.a.step.Steps[2])
+	if err != nil {
+		return research.Joined{}, err
+	}
+	return research.JoinedOf(value), nil
+}
+
+func (s researching) told(round research.Round) {
+	s.r.custom(s.a, events.NameResearchRound, map[string]any{
+		keyStep: ref(s.a), "round": round.Number, "branches": round.Branches, "answered": round.Answered,
+		"gaps": research.Plain(round.Gaps), "outcome": round.Outcome,
+	})
+}
+
+// stepEnded carries a split, branch or join that did not go on: a branch's becomes a gap with its sentence, a split's
+// or join's ends the research step as that step ended.
+type stepEnded struct{ outcome flow }
+
+func (e *stepEnded) Error() string {
+	if e.outcome.message != "" {
+		return e.outcome.message
+	}
+	return "the step did not finish"
 }
