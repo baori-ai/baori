@@ -43,6 +43,8 @@ The program that runs an agent's compiled plan, which developers install and nev
 
 The store's schema steps are re-runnable, the embedded store sets a 5 second busy timeout and `_txlock=immediate`, and a Postgres store has a bounded pool overridable through `BAORI_STORE_*` settings and refuses a simple protocol url; see [the store](../../../instructions/store/README.md).
 
+A third store backend speaks the RDS Data API beside the embedded and `pgx` backends (Phase A local half, change 01M7TMSWRX4RQ608Q4CWD0DF6Q, 19 November 2026): a hand-rolled `database/sql` driver over SigV4 HTTP and JSON reusing `internal/sigv4`, with the Postgres dialect and the shared `internal/store/sqlstore` migrations unchanged (Aurora Postgres is the engine underneath; only the transport differs). It retries on the `DatabaseResumingException` the Data API returns while the database resumes, and covers every table including `vector` values as their TEXT cast. Every AWS client reads the endpoint setting `baori.drivers.aws.endpoint` (`BAORI_DRIVERS_AWS_ENDPOINT`, empty in production), with no emulator-only code paths, held by the endpoint-seam rule RL-a3f1. The backend is proven on Docker against koxudaxi/local-data-api over a real pgvector container; the real-AWS numbers against Aurora Serverless v2 are still open.
+
 Store version 9 adds the run and sync leases and the kept ticket answers; `internal/tickets` signs ticket addresses and serves `/tickets/` with no key, rate limited per caller address.
 
 Store version 10 adds the control state and its records; `internal/controls` reads the B7 table from `packages/contract/schema/controls.json` and every door, checkpoint, ticket and wake asks it before acting (`guard controls`, `/api/controls`).
