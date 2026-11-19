@@ -265,3 +265,19 @@ func (m *MarkerToKeep) Keep(ctx context.Context) error {
 	}
 	return nil
 }
+
+// Matched reads only the documents a search at the source matched, by id, each as a sync reads it: through the read
+// tool or its export, left unread or refused with its reason. It never lists the source.
+func (c Connection) Matched(ctx context.Context, set *plan.Step, ids []string) (Listing, error) {
+	listing := Listing{}
+	if refused := classRefusal(set, c.Source, c.Name()); refused != nil {
+		listing.Refused = append(listing.Refused, *refused)
+		return listing, nil
+	}
+	for _, id := range ids {
+		if err := c.take(ctx, set, map[string]any{c.Ability.Changes.ID: id}, &listing); err != nil {
+			return listing, err
+		}
+	}
+	return listing, nil
+}

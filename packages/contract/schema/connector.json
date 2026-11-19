@@ -967,7 +967,7 @@
       "type": "object",
       "required": ["changes", "read"],
       "additionalProperties": false,
-      "description": "The source ability: the package can feed a knowledge set. It names the read tool that lists what changed since a resume marker, deletions included, and the read tool that reads one document. Names only; the guard calls the tools.",
+      "description": "The source ability: the package can feed a knowledge set. It names the read tool that lists what changed since a resume marker, deletions included, the read tool that reads one document, and optionally the read tool that searches at the source. Names only; the guard calls the tools.",
       "properties": {
         "changes": {
           "type": "object",
@@ -1024,6 +1024,36 @@
             "full": {
               "type": "boolean",
               "description": "True when each sync lists every document from the start, the marker only turning pages, so a document no longer listed counts as deleted."
+            }
+          }
+        },
+        "search": {
+          "type": "object",
+          "required": ["tool", "query", "items", "id"],
+          "additionalProperties": false,
+          "description": "The source's own search, so a knowledge set may be asked at the source: the read tool that takes a question and answers the matching documents. Left out, the source is only read whole by a sync.",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "maxLength": 64,
+              "description": "A read tool of this package, by name."
+            },
+            "query": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The input field that takes the question."
+            },
+            "items": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The output field that holds the list of matching documents."
+            },
+            "id": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The field of each matching document that holds the id the read tool takes."
+            },
+            "location": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The input field that takes the source's place, such as a database or drive id, from the Knowledge class."
             }
           }
         },

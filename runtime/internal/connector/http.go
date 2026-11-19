@@ -100,6 +100,9 @@ func (e *Executor) sourceTool(grant string) (connections.Tool, connections.Conne
 	if ability.Read.Export != nil {
 		names = append(names, ability.Read.Export.Tool)
 	}
+	if ability.Search != nil {
+		names = append(names, ability.Search.Tool)
+	}
 	if !slices.Contains(names, short) {
 		return tool, connection, fmt.Errorf("%w: tool %s of connection %s is not a source read tool, so it was not "+
 			"called and no key was read", ErrNotSource, grant, tool.Connection)

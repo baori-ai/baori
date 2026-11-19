@@ -53,6 +53,23 @@ void test('AC-67: a folder string, folder(...).dataClass and source(...) all res
   ])
 })
 
+const atSource = [
+  `import { Knowledge, source } from 'BAORI'`,
+  'export class Policies extends Knowledge {',
+  `  override readonly purpose = 'Answers from what the shop wrote down.'`,
+  `  override readonly from = source('drive', 'Policies')`,
+  `  override readonly search = 'source'`,
+  '}',
+].join('\n')
+
+void test('AC-34: a set asked at the source compiles search source; the index stays the default', async () => {
+  const { plan } = await compileMemoryDesk(desk(usualFlow))
+  assert.equal(kindOf(plan, 'policies', 'knowledge').search, undefined)
+  const files = { 'app/support/knowledge/Policies.ts': atSource }
+  const asked = await compileMemoryDesk(desk(usualFlow, { files }))
+  assert.equal(kindOf(asked.plan, 'policies', 'knowledge').search, 'source')
+})
+
 const looser = [
   `import { Knowledge, folder } from 'BAORI'`,
   'export class Policies extends Knowledge {',

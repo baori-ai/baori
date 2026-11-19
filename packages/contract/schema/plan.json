@@ -1194,6 +1194,11 @@
           "minLength": 1,
           "description": "The model list of config/models.ts that shapes the result when modelShaping is on. The build refuses an unknown list."
         },
+        "search": {
+          "type": "string",
+          "enum": ["source"],
+          "description": "How a question is answered: source asks each connection source's own search and reads only what matched, cut and ranked into the budget; left out, the knowledge index the sync fills."
+        },
         "personalEmbedding": {
           "type": "boolean",
           "description": "A personal set may use the embedding model, after the sync report flags the possible personal data and the go-ahead is given. Off by default: a personal set searches by words only."

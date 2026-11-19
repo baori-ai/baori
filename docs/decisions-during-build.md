@@ -2102,3 +2102,9 @@ Status: accepted. Ruled under the owner's standing instruction: the recommended 
 Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
 
 - **Q-B22-a, where the retention period is set (D-01M7SP3X7S8TETNMVBMNY0BX0N).** `runFolderDays` in `baori.config.ts`, a positive whole number of days checked at build (`config-bad-run-folder-days`) and kept in `plan.json`; the guard takes 14 when absent. A finished run keeps its working files for that period after it ended; a failed or parked run keeps them until it is resolved and then for the same period. `INDEX.md` and `NOTES.md` follow the run record. The daily sweep wake removes them on the guard's clock (`runtime/internal/runfolder/retention`).
+
+## 2026-11-19: Search, or read everything (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B12-a, how a set is asked at the source (D-01M7SPCJN1MS36FBGH15AMEV6A).** A package's source ability may declare a `search` block (`tool`, `query`, `items`, `id`, optional `location`), a read tool of the package whose input takes the question. A `Knowledge` class sets `search = 'source'` to be asked there; the knowledge index the sync fills stays the default. A question then calls each connection source's search, reads only the documents it matched (at most 10 a source), and cuts, ranks and fills them into the set's budget, 2 KB by default, every passage untrusted. A folder source, or a package with no search, is named in a sentence and the question fails. Reading everything stays the sync's work.
