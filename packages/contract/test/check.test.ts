@@ -65,7 +65,7 @@ const enumOf = (def: Def | undefined): string[] => {
 void test('customEventNames equals the CUSTOM name enum in the events schema', () => {
   const custom = defs(schemas.events).custom
   assertSameSet(customEventNames, enumOf(custom?.properties?.name))
-  assert.equal(customEventNames.length, 36)
+  assert.equal(customEventNames.length, 37)
 })
 
 void test('eventTypes equals the event types the events schema accepts', () => {
