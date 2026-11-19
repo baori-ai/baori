@@ -78,10 +78,12 @@ type Step struct {
 	// CheckBack is how often a slow tool's check asks the outside job whether it finished, while its ticket is open.
 	CheckBack Duration `json:"checkBack,omitzero"`
 
-	Step   string          `json:"step,omitempty"`
-	Model  string          `json:"model,omitempty"`
-	Prompt string          `json:"prompt,omitempty"`
-	Skill  string          `json:"skill,omitempty"`
+	Step   string `json:"step,omitempty"`
+	Model  string `json:"model,omitempty"`
+	Prompt string `json:"prompt,omitempty"`
+	Skill  string `json:"skill,omitempty"`
+	// Mode is how an AI step waits for its answer, live, callback or batch; empty lets the guard pick.
+	Mode   string          `json:"mode,omitempty"`
 	Input  json.RawMessage `json:"input,omitempty"`
 	Output json.RawMessage `json:"output,omitempty"`
 	Unwrap string          `json:"unwrap,omitempty"`

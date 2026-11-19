@@ -1,5 +1,5 @@
 export { Agent, type AgentFlow } from './steps/Agent.js'
-export { AiStep } from './steps/AiStep.js'
+export { AiStep, type ModelMode } from './steps/AiStep.js'
 export { Approval } from './steps/Approval.js'
 export { CodeStep } from './steps/CodeStep.js'
 export { Event } from './steps/Event.js'

@@ -95,3 +95,21 @@ export function shapingUnknownList(set: string, list: string): BuildError {
       `Add ${list} there, or name a listed model in modelShaping.`,
   )
 }
+
+/** A callback or batch mode on a step whose answer streams live to a person. */
+export function modeBreaksLive(step: string, mode: string): BuildError {
+  return new BuildError(
+    'model-mode-breaks-live',
+    `${step} asks for mode ${mode}, but its output is public, so its answer streams live to a person ` +
+      'reading as it comes, and a parked call would break that. Remove the mode, or set it to live.',
+  )
+}
+
+/** A batch mode before batch jobs are built. */
+export function modeBatchNotBuilt(step: string): BuildError {
+  return new BuildError(
+    'model-mode-batch-not-built',
+    `${step} asks for mode batch, but the guard does not run model batch jobs yet. Remove the mode, ` +
+      'or set it to live or callback.',
+  )
+}

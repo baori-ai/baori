@@ -1,3 +1,4 @@
+import { modeBatchNotBuilt, modeBreaksLive } from '../../errors/config/models.js'
 import { undeclared } from '../../errors/declarations.js'
 import { kebabCase } from '../../names.js'
 import type { AiStep } from '../../steps/AiStep.js'
@@ -18,6 +19,23 @@ function tierOf(request: Request, step: AiStep, name: string): Tier {
     throw undeclared(declared(request, step.constructor.name), { name, section: 'steps' })
   }
   return typeof entry === 'string' ? { model: entry } : entry
+}
+
+/** Whether no field of an output schema is marked with a data class other than public. */
+export function publicOutput(value: unknown): boolean {
+  if (Array.isArray(value)) return value.every(publicOutput)
+  if (typeof value !== 'object' || value === null) return true
+  return Object.entries(value).every(
+    ([key, inner]) => (key !== 'dataClass' || inner === 'public') && publicOutput(inner),
+  )
+}
+
+/** The mode a step asks for, refused when it is batch or would break an answer streamed live. */
+function modeOf(step: AiStep, cls: string, output: unknown): string | undefined {
+  const { mode } = step
+  if (mode === 'batch') throw modeBatchNotBuilt(cls)
+  if (mode === 'callback' && publicOutput(output)) throw modeBreaksLive(cls, mode)
+  return mode
 }
 
 /** Resolves an AI step line; one-field outputs are unwrapped. */
@@ -45,6 +63,7 @@ export function resolveAi(request: Request, step: AiStep, inherited?: Wiring): R
     input,
     output,
     unwrap,
+    mode: modeOf(step, cls, output),
   })
   const schema = unwrap === undefined ? output : propertiesOf(output)[unwrap]
   return { step: fields, keys: [[line.where.key, schema]], wiring }
