@@ -82,3 +82,15 @@ void test(
     `${store}conformance/claims/TestAC121ClaimsConformanceRunsOnOneHandle`,
   ),
 )
+
+void test(
+  'AC-18: acceptance test 2 on the front desk path and early events: an early ticket answer is never lost',
+  goProof(
+    `${engine}TestAC118AHeldAnswerIsAppliedByAFreshEngineAndASlowWriteIsNeverSentAgain`,
+    `${engine}TestAC22AnEventAddressedToARunBeforeItsStepParksIsTakenOnceWhenItParks`,
+    `${tickets}TestAC16ManySendersOfOneAnswerApplyItOnce`,
+    `${tickets}TestFR19ALostTicketCheckCostsOneReadAndNeverASecondApply`,
+    `${store}memory/TestAC121ClaimsConformanceOnTheMemoryStore`,
+    `${store}embedded/TestAC121ClaimsConformanceOnTheEmbeddedStore`,
+  ),
+)
