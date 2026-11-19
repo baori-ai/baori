@@ -383,6 +383,9 @@ func runFoldersOf(s serving) runfolder.Folder {
 // store seals, and every secret the secrets reader read withheld from every file.
 func runFolderOf(s serving, runs runfolder.Runs) runfolder.Indexer {
 	x := runfolder.Indexer{Folder: runFoldersOf(s), Runs: runs}
+	if erasing, ok := runs.(interface{ EraseContent(runID string) error }); ok {
+		x.EraseRun = erasing.EraseContent
+	}
 	if s.kept != nil && s.kept.sealer != nil {
 		x.Sealer = s.kept.sealer
 	}
