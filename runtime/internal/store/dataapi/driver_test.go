@@ -138,6 +138,7 @@ func openFake(t *testing.T, api *fakeAPI) (*sql.DB, *fakeClock) {
 	return db, clock
 }
 
+// Proves AC-2.
 func TestAC2OfflineWritesAndReadsRoundTripEveryTypedFieldIncludingAVectorText(t *testing.T) {
 	api := &fakeAPI{}
 	db, _ := openFake(t, api)
@@ -181,6 +182,7 @@ func assertRoundTrip(t *testing.T, db *sql.DB) {
 	}
 }
 
+// Proves AC-3.
 func TestAC3OfflineTheResumingErrorIsRetriedOnTheBudgetAndTheStatementRunsOnce(t *testing.T) {
 	api := &fakeAPI{resumeLeft: 3}
 	db, clock := openFake(t, api)

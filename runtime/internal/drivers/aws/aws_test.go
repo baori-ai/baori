@@ -8,6 +8,7 @@ import (
 
 const sampleEndpoint = "http://localhost:7001"
 
+// Proves AC-6.
 func TestAC6AnEmptyEndpointTargetsRealAWSAndASetEndpointIsVerbatim(t *testing.T) {
 	production := aws.From(func(string) string { return "" }, "eu-west-1")
 	if got := production.EndpointFor("rds-data"); got != "https://rds-data.eu-west-1.amazonaws.com" {

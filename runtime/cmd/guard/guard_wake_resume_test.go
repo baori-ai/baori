@@ -124,6 +124,7 @@ func awaitLeaseLapsed(t *testing.T, dbURL, runID string) {
 	t.Fatal("the run lease never lapsed")
 }
 
+// Proves AC-1.
 // TestAC1AQueueMessageAndASchedulerWakeEachResumeAParkedRunInAFreshProcess proves the other two AC-1 wake sources: a
 // fresh pid-distinct guard wake process, woken by the wake a queue message and an EventBridge Scheduler deliver,
 // resumes a run from its record in Postgres and completes it. Each source drives its own run so one cannot mask another.

@@ -38,6 +38,7 @@ func dataapiTable(settings map[string]any) *connections.Table {
 
 const sampleRegion = "eu-west-1"
 
+// Proves AC-6.
 func TestAC6ADataapiStoreConnectionMissingItsSettingsIsRefusedByConnection(t *testing.T) {
 	s := dataapiServing(t, nil)
 	table := dataapiTable(map[string]any{"region": sampleRegion})

@@ -18,6 +18,7 @@ import (
 // section 11.2 image is built, so the default go test skips this cleanly.
 const lambdaImageEnv = "BAORI_TEST_LAMBDA_IMAGE"
 
+// Proves AC-5.
 // TestAC5TheLambdaImageStartsGuardAndWorkerUnderRIEAndAnswersARun proves A2: one image on provided:al2023 whose custom
 // runtime bootstrap starts the Go Guard and the pinned Node worker together answers a Run under the Lambda Runtime
 // Interface Emulator, and the local cold and warm start times are recorded labelled local, not Lambda.
