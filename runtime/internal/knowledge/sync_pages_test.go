@@ -43,6 +43,22 @@ func TestAC6AFolderIsReadPageByPageFromABookmarkInTheOrderItIsWalked(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
+	paged, bookmarks := readPaged(t, folder)
+	if len(bookmarks) != 3 {
+		t.Fatalf("251 files read in %d pages, want 3", len(bookmarks))
+	}
+	if !slices.Equal(paged, names(whole.Docs)) {
+		t.Fatalf("the pages give the files in another order than the walk:\n%v\n%v", paged[:5], names(whole.Docs)[:5])
+	}
+	again, _, _, err := folder.ReadPage(context.Background(), policySet(""), bookmarks[0])
+	if err != nil || !slices.Equal(names(again.Docs), paged[knowledge.FolderPage:2*knowledge.FolderPage]) {
+		t.Fatalf("reading from the first bookmark again gave another page (%v)", err)
+	}
+}
+
+// readPaged reads a folder page by page from the start and gives the files in page order and each page's bookmark.
+func readPaged(t *testing.T, folder knowledge.Folder) ([]string, []string) {
+	t.Helper()
 	var paged []string
 	bookmarks := []string{}
 	for bookmark, pages := "", 0; ; pages++ {
@@ -53,24 +69,12 @@ func TestAC6AFolderIsReadPageByPageFromABookmarkInTheOrderItIsWalked(t *testing.
 		if !last && len(listing.Docs) != knowledge.FolderPage {
 			t.Fatalf("a page before the last holds %d files, want %d", len(listing.Docs), knowledge.FolderPage)
 		}
-		for _, doc := range listing.Docs {
-			paged = append(paged, doc.Document)
-		}
+		paged = append(paged, names(listing.Docs)...)
 		bookmarks = append(bookmarks, after)
 		if last {
-			break
+			return paged, bookmarks
 		}
 		bookmark = after
-	}
-	if len(bookmarks) != 3 {
-		t.Fatalf("251 files read in %d pages, want 3", len(bookmarks))
-	}
-	if !slices.Equal(paged, names(whole.Docs)) {
-		t.Fatalf("the pages give the files in another order than the walk:\n%v\n%v", paged[:5], names(whole.Docs)[:5])
-	}
-	again, _, _, err := folder.ReadPage(context.Background(), policySet(""), bookmarks[0])
-	if err != nil || !slices.Equal(names(again.Docs), paged[knowledge.FolderPage:2*knowledge.FolderPage]) {
-		t.Fatalf("reading from the first bookmark again gave another page (%v)", err)
 	}
 }
 
@@ -135,14 +139,7 @@ func TestAC6ASyncInterruptedPartWayResumesFromItsBookmarkWithTheSameKnowledgeAnd
 	fsys := largeFolder(1200)
 	set := policySet("")
 	sources := []knowledge.Reader{knowledge.Folder{FS: fsys, Source: set.Sources[0]}}
-	whole := fake.New()
-	planned, err := knowledge.Plan(context.Background(), whole, set, sources, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := planned.Apply(context.Background(), whole, nil); err != nil {
-		t.Fatal(err)
-	}
+	whole := syncedWhole(t, set, sources)
 	ctx, stop := context.WithCancel(context.Background())
 	driver := &countingDriver{Driver: fake.New(), writes: map[string]int{}, stopAt: 700, stop: stop}
 	var kept loop.Saved
@@ -171,13 +168,32 @@ func TestAC6ASyncInterruptedPartWayResumesFromItsBookmarkWithTheSameKnowledgeAnd
 	if got, want := held(t, driver), held(t, whole); !mapsEqual(got, want) {
 		t.Fatalf("the resumed sync keeps %d documents, the whole one %d", len(got), len(want))
 	}
-	for name, n := range driver.writes {
+	writtenOnce(t, driver.writes)
+	if len(driver.writes) != 1201 || applied.Outcome != knowledge.OutcomeSynced {
+		t.Fatalf("wrote %d documents, outcome %s", len(driver.writes), applied.Outcome)
+	}
+}
+
+// syncedWhole syncs the sources in one go, uninterrupted, as the knowledge a resumed sync must match.
+func syncedWhole(t *testing.T, set *plan.Step, sources []knowledge.Reader) wire.Driver {
+	t.Helper()
+	whole := fake.New()
+	planned, err := knowledge.Plan(context.Background(), whole, set, sources, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := planned.Apply(context.Background(), whole, nil); err != nil {
+		t.Fatal(err)
+	}
+	return whole
+}
+
+func writtenOnce(t *testing.T, writes map[string]int) {
+	t.Helper()
+	for name, n := range writes {
 		if n != 1 {
 			t.Errorf("document %s was written %d times", name, n)
 		}
-	}
-	if len(driver.writes) != 1201 || applied.Outcome != knowledge.OutcomeSynced {
-		t.Fatalf("wrote %d documents, outcome %s", len(driver.writes), applied.Outcome)
 	}
 }
 
