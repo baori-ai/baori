@@ -3,6 +3,7 @@ package subjects_test
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -36,18 +37,20 @@ func folderText(t *testing.T, folder *runfolder.Inside, id string) string {
 	return all.String()
 }
 
+const asker = "owner"
+
 func TestAC8EraseReachesRunFoldersAndIndexLinesBesideRecordsMemoryAndKnowledge(t *testing.T) {
 	k := keptAbout(t)
 	folder, _ := withFolders(t, k)
-	erased, err := k.service.Erase(context.Background(), subjects.Asked{Kind: customer, ID: c42, Who: "owner"})
+	erased, err := k.service.Erase(context.Background(), subjects.Asked{Kind: customer, ID: c42, Who: asker})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if erased.Runs != 1 || erased.Records != 1 || erased.Passages != 1 || erased.Files != 1 || erased.Pending != nil {
+	report := [...]int{erased.Runs, erased.Records, erased.Passages, erased.Files}
+	if report != [...]int{1, 1, 1, 1} || erased.Pending != nil {
 		t.Fatalf("the report is %+v", erased)
 	}
-	if text := folderText(t, folder, runID); strings.Contains(text, ann) || strings.Contains(text, runfolder.Notes) ||
-		!strings.Contains(text, "INDEX.md") {
+	if text := folderText(t, folder, runID); namesAnyone(text, runfolder.Notes) || !strings.Contains(text, "INDEX.md") {
 		t.Fatalf("the erased run's folder still names the person or lost its index:\n%s", text)
 	}
 	if !strings.Contains(folderText(t, folder, other), ann) {
@@ -59,6 +62,11 @@ func TestAC8EraseReachesRunFoldersAndIndexLinesBesideRecordsMemoryAndKnowledge(t
 	}
 }
 
+// namesAnyone says a folder's text still names the person or holds the file it should have lost.
+func namesAnyone(text, file string) bool {
+	return strings.Contains(text, ann) || strings.Contains(text, file)
+}
+
 func TestAC30EraseDuringALiveRunHoldsItsPartsAndFinishesThemWhenItEnds(t *testing.T) {
 	k := keptAbout(t)
 	folder, indexer := withFolders(t, k)
@@ -67,17 +75,27 @@ func TestAC30EraseDuringALiveRunHoldsItsPartsAndFinishesThemWhenItEnds(t *testin
 	if err := k.runs.UpdateRun(run); err != nil {
 		t.Fatal(err)
 	}
-	erased, err := k.service.Erase(context.Background(), subjects.Asked{Kind: customer, ID: c42, Who: "owner"})
+	erased, err := k.service.Erase(context.Background(), subjects.Asked{Kind: customer, ID: c42, Who: asker})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if erased.Runs != 0 || erased.Records != 1 || erased.Passages != 1 || len(erased.Pending) != 1 ||
-		erased.Pending[0] != runID {
+	if erased.Runs != 0 || erased.Records != 1 || erased.Passages != 1 || !slices.Equal(erased.Pending, []string{runID}) {
 		t.Fatalf("want memory and knowledge erased now and the live run pending, got %+v", erased)
 	}
+	waitsForTheRun(t, k, folder, indexer)
+	run.Status = store.RunCompleted
+	if err := k.runs.UpdateRun(run); err != nil {
+		t.Fatal(err)
+	}
+	finishesWhenItEnds(t, k, folder, indexer)
+}
+
+// waitsForTheRun checks a live run's erasure is held, naming who asked and when, and its record is kept until it ends.
+func waitsForTheRun(t *testing.T, k kept, folder *runfolder.Inside, indexer runfolder.Indexer) {
+	t.Helper()
 	held, err := folder.Get(context.Background(), runID, runfolder.Pending)
 	var waiting runfolder.Waiting
-	if err != nil || json.Unmarshal(held, &waiting) != nil || waiting.Who != "owner" || !waiting.At.Equal(nowOf()) {
+	if err != nil || json.Unmarshal(held, &waiting) != nil || waiting.Who != asker || !waiting.At.Equal(nowOf()) {
 		t.Fatalf("the pending erasure does not say who asked and when: %s, %v", held, err)
 	}
 	if err := indexer.Moved(context.Background(), runID); err != nil {
@@ -86,20 +104,22 @@ func TestAC30EraseDuringALiveRunHoldsItsPartsAndFinishesThemWhenItEnds(t *testin
 	if live, _, _ := k.runs.LoadRun(runID); live.Input == nil {
 		t.Fatal("the live run's record was erased before it ended")
 	}
-	run.Status = store.RunCompleted
-	if err := k.runs.UpdateRun(run); err != nil {
-		t.Fatal(err)
-	}
+}
+
+// finishesWhenItEnds checks the held erasure is done once the run ends, and stays done when the index is built again.
+func finishesWhenItEnds(t *testing.T, k kept, folder *runfolder.Inside, indexer runfolder.Indexer) {
+	t.Helper()
 	if err := indexer.Moved(context.Background(), runID); err != nil {
 		t.Fatal(err)
 	}
 	if ended, _, _ := k.runs.LoadRun(runID); ended.Input != nil {
 		t.Fatalf("the ended run still holds %v", ended.Input)
 	}
-	if text := folderText(t, folder, runID); strings.Contains(text, ann) || strings.Contains(text, runfolder.Pending) {
+	if text := folderText(t, folder, runID); namesAnyone(text, runfolder.Pending) {
 		t.Fatalf("the ended run's folder still names the person:\n%s", text)
 	}
-	if err := indexer.Moved(context.Background(), runID); err != nil || strings.Contains(folderText(t, folder, runID), ann) {
+	err := indexer.Moved(context.Background(), runID)
+	if err != nil || strings.Contains(folderText(t, folder, runID), ann) {
 		t.Fatalf("an erased line came back when the index was built again: %v", err)
 	}
 }
