@@ -17,6 +17,8 @@ import { packageCases, recordCases } from './connectors/record-error-cases.js'
 import { entryCases } from './entry-error-cases.js'
 import { approverCases } from './cases/approver-error-cases.js'
 import { storeCases } from './cases/store-error-cases.js'
+import { acs } from './cases/catalog-acs.js'
+import { loopCases } from './cases/loop-error-cases.js'
 import { memoryCases } from './cases/memory-error-cases.js'
 import { memoryShapeCases } from './cases/memory-shape-cases.js'
 import { webhookCases } from './cases/webhook-error-cases.js'
@@ -188,23 +190,9 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ...packageCases,
   ...approverCases,
   ...memoryCases,
+  ...loopCases,
   ...memoryShapeCases,
 ]
-
-const acs: Partial<Record<CatalogCode, string>> = {
-  'type-mismatch': ' (AC-6)',
-  'later-key': ' (AC-6)',
-  'duplicate-key': ' (AC-6)',
-  'approval-without-write': ' (AC-6)',
-  'invalid-plan': ' (AC-9)',
-  'connection-unknown-driver': ' (AC-16)',
-  'missing-property': ' (AC-7)',
-  'unknown-key': ' (AC-7)',
-  'duplicate-id': ' (AC-7)',
-  'invalid-schema': ' (AC-7)',
-  undeclared: ' (AC-7)',
-  'write-without-access': ' (AC-7)',
-}
 
 for (const [code, what, run] of cases) {
   void test(`${what} stops the compile with ${code}${acs[code] ?? ''}`, async () => {
