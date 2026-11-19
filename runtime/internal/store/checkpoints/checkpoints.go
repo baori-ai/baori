@@ -1,5 +1,5 @@
-// Package checkpoints is the checkpoint seam of section 7, B14: where a long loop got to, kept apart from store.Store as
-// the front desk is. A checkpoint holds the loop's bookmark, its carried value, how many items it has done and its
+// Package checkpoints is the checkpoint seam of section 7, B14: where a long loop got to, kept apart from store.Store
+// as the front desk is. A checkpoint holds the loop's bookmark, its carried value, how many items it has done and its
 // status, and is written with a batch of item results in one transaction, never per item, so a run that stops on a
 // crash goes on from the last checkpoint with its results so far. On one server the book is two tables of the same
 // store (schema version 12); on --store memory it lives in this process.

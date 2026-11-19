@@ -33,7 +33,9 @@ func kinds(t suite.T, h Harness) {
 func keptAnswer(t suite.T, s store.Store) {
 	t.Helper()
 	withRun(t, s, "r1")
-	op := store.Operation{ID: opID, RunID: "r1", Path: "orders/o-1.create", Attempt: 1, Digest: "d", Status: store.OpPending}
+	op := store.Operation{
+		ID: opID, RunID: "r1", Path: "orders/o-1.create", Attempt: 1, Digest: "d", Status: store.OpPending,
+	}
 	must(t, s.CreateOperation(op))
 	must(t, s.UpdateOperation(opID, store.Outcome{Status: store.OpDone, Answer: []byte(`{"record":"r-1"}`)}))
 	var settled *store.SettledOperation

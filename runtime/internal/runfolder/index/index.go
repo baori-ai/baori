@@ -82,7 +82,8 @@ func capped(lines []string) []string {
 		return lines
 	}
 	kept := slices.Clone(lines[:Cap-1])
-	return append(kept, fmt.Sprintf("- %d more lines are left out; each step's folder holds its own files", len(lines)-Cap+1))
+	left := fmt.Sprintf("- %d more lines are left out; each step's folder holds its own files", len(lines)-Cap+1)
+	return append(kept, left)
 }
 
 func render(lines []string) []byte {

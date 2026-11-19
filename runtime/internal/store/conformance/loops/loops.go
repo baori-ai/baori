@@ -99,7 +99,8 @@ func saved(t suite.T, h Harness) {
 	}
 	save(t, b, last, items("c"))
 	cp, ok, found := read(t, b, run, loop)
-	if !ok || cp.Bookmark != "3" || cp.Count != 3 || cp.Status != checkpoints.Finished || !sameJSON(cp.Carried, last.Carried) {
+	done := cp.Bookmark == "3" && cp.Count == 3 && cp.Status == checkpoints.Finished
+	if !ok || !done || !sameJSON(cp.Carried, last.Carried) {
 		t.Errorf("read back %+v (%v), want %+v", cp, ok, last)
 	}
 	if !reflect.DeepEqual(keysOf(found), []string{"a", "b", "c"}) || !sameJSON(found[1].Doc, items("b")[0].Doc) {
