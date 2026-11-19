@@ -42,7 +42,7 @@ const (
 
 // fieldsOf is the fields of the fake source.
 func fieldsOf() Fields {
-	return Fields{Cursor: "cursor", Next: nextField, Items: itemsField, Done: "done", Size: "limit"}
+	return Fields{Bookmark: "cursor", Next: nextField, Items: itemsField, Done: "done", Size: "limit"}
 }
 
 func readAll(t *testing.T, r Reader, from string, into *[]any) (string, error) {

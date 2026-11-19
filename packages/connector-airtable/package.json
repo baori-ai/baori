@@ -150,7 +150,7 @@
           "view": "internal"
         },
         "pages": {
-          "cursor": "offset",
+          "bookmark": "offset",
           "next": "offset",
           "items": "records",
           "id": "id",
@@ -224,7 +224,7 @@
           "permissionLevel": "internal"
         },
         "pages": {
-          "cursor": "offset",
+          "bookmark": "offset",
           "next": "offset",
           "items": "bases",
           "id": "id"

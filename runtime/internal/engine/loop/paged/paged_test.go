@@ -22,7 +22,7 @@ const (
 // orders is a fake paged source of n orders, size a page, its cursor the place of the next order.
 func orders(n, size int) pages.Reader {
 	return pages.Reader{
-		Fields: pages.Fields{Cursor: "after", Next: "next", Items: ordersField},
+		Fields: pages.Fields{Bookmark: "after", Next: "next", Items: ordersField},
 		Call: func(_ context.Context, input map[string]any) (map[string]any, error) {
 			from := 0
 			if after, ok := input["after"].(string); ok {
@@ -169,7 +169,7 @@ func TestAC5AReadToolWithNoPagesBlockIsOnePageAndAWriteToolIsRefused(t *testing.
 	if _, err := s.Next(context.Background(), ""); err == nil {
 		t.Error("a failed call gave no error")
 	}
-	shape := &connections.Pages{Cursor: "after", Next: "next", Items: ordersField, ID: idField}
+	shape := &connections.Pages{Bookmark: "after", Next: "next", Items: ordersField, ID: idField}
 	paged := connections.Tool{Access: readAccess, Pages: shape}
 	s, err = FromTool(paged, func(ctx context.Context, _ connections.Tool, input any) (any, error) {
 		fields, _ := input.(map[string]any)
@@ -188,7 +188,7 @@ func TestAC17AGuardPageSizeIsSentOnlyToAToolThatDeclaresAPageSizeField(t *testin
 		return orders(3, 2).Call(ctx, fields)
 	}
 	sized := connections.Tool{Access: readAccess, Pages: &connections.Pages{
-		Cursor: "after", Next: "next", Items: ordersField, ID: idField, Size: "limit",
+		Bookmark: "after", Next: "next", Items: ordersField, ID: idField, Size: "limit",
 	}}
 	s, err := FromTool(sized, call, map[string]any{}, "", 2)
 	if err != nil || len(keysFrom(t, s, "")) != 3 || len(sent) == 0 || sent[0] != 2 {
@@ -196,7 +196,7 @@ func TestAC17AGuardPageSizeIsSentOnlyToAToolThatDeclaresAPageSizeField(t *testin
 	}
 	sent = nil
 	unsized := connections.Tool{Access: readAccess, Pages: &connections.Pages{
-		Cursor: "after", Next: "next", Items: ordersField, ID: idField,
+		Bookmark: "after", Next: "next", Items: ordersField, ID: idField,
 	}}
 	s, _ = FromTool(unsized, call, map[string]any{}, "", 2)
 	if keysFrom(t, s, ""); len(sent) == 0 || sent[0] != nil {

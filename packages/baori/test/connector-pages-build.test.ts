@@ -22,7 +22,7 @@ const pagedBlock = (pages: Pages): ConnectorMetadata => {
 }
 
 void test('AC-5: a read tool declared with pages carries its pages block into the compiled tool', () => {
-  const pages = { cursor: 'offset', next: 'offset', items: 'records', id: 'id', size: 'pageSize' }
+  const pages = { bookmark: 'offset', next: 'offset', items: 'records', id: 'id', size: 'pageSize' }
   const tools = Object.fromEntries(
     toolsOfPackage('airtable', { name: NAME, folder, block: pagedBlock(pages) }),
   )
@@ -30,8 +30,8 @@ void test('AC-5: a read tool declared with pages carries its pages block into th
   assert.equal(tools['airtable/get-record']?.pages, undefined)
 })
 
-void test('AC-5: a pages block whose cursor is no input field of the tool stops the build', () => {
-  const pages = { cursor: 'pageToken', next: 'offset', items: 'records' }
+void test('AC-5: a pages block whose bookmark is no input field of the tool stops the build', () => {
+  const pages = { bookmark: 'pageToken', next: 'offset', items: 'records' }
   assert.throws(
     () => toolsOfPackage('airtable', { name: NAME, folder, block: pagedBlock(pages) }),
     /tool list-records pages by the input field pageToken, which its operation does not take/,

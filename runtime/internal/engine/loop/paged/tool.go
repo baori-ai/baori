@@ -34,7 +34,7 @@ func FromTool(tool connections.Tool, call Call, input map[string]any, keyField s
 		reader.Fields = pages.Fields{Items: onePage}
 	} else {
 		reader.Fields = pages.Fields{
-			Cursor: shaped.Cursor, Next: shaped.Next, Items: shaped.Items, Done: shaped.Done, Size: shaped.Size,
+			Bookmark: shaped.Bookmark, Next: shaped.Next, Items: shaped.Items, Done: shaped.Done, Size: shaped.Size,
 		}
 		keyField = firstOf(keyField, shaped.ID)
 		reader.PageSize = pages.SizeFor(reader.Fields, size)

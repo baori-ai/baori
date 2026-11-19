@@ -56,7 +56,7 @@ void test('AC-5: every declared pages block is on a read tool and names fields i
     assert.equal(tool.access, 'read', name)
     const input = (tool.input as Schema).properties ?? {}
     const output = (tool.output as Schema).properties ?? {}
-    for (const field of [pages.cursor, pages.size].filter((value) => value !== undefined)) {
+    for (const field of [pages.bookmark, pages.size].filter((value) => value !== undefined)) {
       assert.ok(field in input, `${name} takes no input field ${field}`)
     }
     for (const field of [pages.next, pages.items, pages.done].filter(

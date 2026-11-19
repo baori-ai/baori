@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SZYCB3BEBH3G621Y6JEV0J",
+  "category": "spec.change",
+  "title": "Q-B11-c: the name of the pages field that takes the bookmark",
+  "context": "Review finding: the pages block of a read tool, new in this change, names its input field cursor, a word section 3 does not use; the guard and the docs call it a bookmark. Renaming it now needs no deprecation, as no released package declares it.",
+  "options": [
+    {
+      "option_key": "bookmark",
+      "label": "Rename pages.cursor to pages.bookmark everywhere it flows: the contract schemas and types, the guard, the build check, the five connector packages and the docs; the Notion block paging that predates this change keeps its cursor",
+      "one_line_preview": "Rename pages.cursor to pages.bookmark everywhere it flows: the contract schemas and types, the guard, the build check, the five connector packages and the docs; the Notion block paging that predates this change keeps its cursor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep",
+      "label": "Keep pages.cursor",
+      "one_line_preview": "Keep pages.cursor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "bookmark",
+  "created_at": "2026-11-19T13:29:10.244Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 180,
+    "none_reason": "Q-B11-a ruled how a read tool declares its pages, not the word for the bookmark field."
+  },
+  "chosen": "bookmark",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T13:29:16.178Z",
+  "decision_id": "D-01M7SZYCB3BEBH3G621Y6JEV0J",
+  "fingerprint": "sha256:b1d25a4d67ba75bb0ff0c0d9b06e6acbe092e1eafe8d83e698b54e3b088ba44b",
+  "question": "Q-B11-c: the name of the pages field that takes the bookmark",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2026-12-19T13:29:10.244Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "bookmark",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T13:29:16.178Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}
