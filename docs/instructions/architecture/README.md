@@ -68,6 +68,7 @@ The interfaces with a reason to exist under RL-f3a4:
 | `channels.Driver`, one approval channel: post, update, thread replies, the change modal and reading a verified press              | `internal/channels`        | `slack.Client`, `slack.Fake`                       |
 | `signing.Verify`, the signing scheme a webhook or channel driver names, chosen by the scheme name as data, standard library only  | `internal/signing`         | `stripe`, `slack`, `hmac-sha256`, `hubspot-v3`     |
 | `wakes.Scheduler`, arming a wake from outside the process: `Once`, `Repeat`, `Cancel`, used under `--wakes eventbridge`           | `internal/wakes`           | `eventbridge.Client`, `wakestest.Recorder`         |
+| `secrets.Source`, a place a secret is read from by name, behind the 5-minute cache of `secrets.Reader`                            | `internal/secrets`         | `secrets.Dir`, `secrets.Env`                       |
 | `frontdesk.Desk`, short-lived items that must not wake the run database: `Put`, `Get`, `Delete`, `Increment`, every item expiring | `internal/store/frontdesk` | `desktable.Table` (version 11), `frontdesk.Inside` |
 
 ## The first slice, in build order
