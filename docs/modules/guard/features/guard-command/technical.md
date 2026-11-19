@@ -205,5 +205,7 @@ The protocol tests against the real worker are narrower than asking every test i
 
 - `--secrets <folder>` (or `BAORI_SECRETS_DIR`) names a folder of one file per secret, each named as the environment names it. Every secret, the memory key included, is read by name from that folder first and then from the environment, each value cached for 5 minutes on the guard's clock. There is no secret store driver yet.
 - `BAORI_MEMORY_KEY_PREVIOUS` holds the memory key before a rotation: a sealed value is opened under `BAORI_MEMORY_KEY` or, failing that, under the previous key, and subjects are digested under the current key.
-- A model connection's webhook signing secret is read as `<CONNECTION>_WEBHOOK_SECRET`, for `POST /callbacks/models/<connection>`.
+- A model connection's webhook signing secret is read as `<CONNECTION>_WEBHOOK_SECRET`, for `POST /callbacks/models/<connection>`. `guard serve` refuses at start a connection name whose secret name would be invalid or would collide with another, with a sentence giving the fix.
+- A model key whose source is removed is refused for new calls and embeds once the extra cache period has passed.
+- An event or answer held because it arrived before its step parked is given at once if the step parks while it is being held.
 - `guard wake --time-left <duration>` tells the guard how long its invocation has left. When a run would outlast it, the run continues in the next invocation instead of being cut off (the split decision is `internal/engine/split`). `guard serve` refuses the flag; a server has no invocation end.
