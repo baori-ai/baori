@@ -44,10 +44,7 @@ func (f Folder) ReadPage(_ context.Context, set *plan.Step, bookmark string) (Li
 		case err != nil:
 			return fmt.Errorf("the knowledge folder %s cannot be read: %w", f.Source.Location, err)
 		case entry.IsDir():
-			if bookmark != "" && walkOrder(name, bookmark) < 0 && !strings.HasPrefix(bookmark, name+"/") {
-				return fs.SkipDir
-			}
-			return nil
+			return skipBefore(name, bookmark)
 		case bookmark != "" && walkOrder(name, bookmark) <= 0:
 			return nil
 		case taken == FolderPage:
@@ -61,6 +58,14 @@ func (f Folder) ReadPage(_ context.Context, set *plan.Step, bookmark string) (Li
 		return listing, after, false, nil
 	}
 	return listing, after, true, err
+}
+
+// skipBefore skips a folder the walk passed wholly before the bookmark.
+func skipBefore(folder, bookmark string) error {
+	if bookmark != "" && walkOrder(folder, bookmark) < 0 && !strings.HasPrefix(bookmark, folder+"/") {
+		return fs.SkipDir
+	}
+	return nil
 }
 
 // walkOrder compares two paths in the order a folder is walked: name by name, a folder before what it holds.

@@ -223,7 +223,9 @@ func (r Reader) Read(ctx context.Context, set *plan.Step) (knowledge.Listing, er
 
 // ReadPage reads one page of the source and adds each document its pager cut at a bound to those not read whole. A
 // source with no page read is read whole as one page.
-func (r Reader) ReadPage(ctx context.Context, set *plan.Step, bookmark string) (knowledge.Listing, string, bool, error) {
+func (r Reader) ReadPage(
+	ctx context.Context, set *plan.Step, bookmark string,
+) (knowledge.Listing, string, bool, error) {
 	paged, ok := r.Reader.(knowledge.PageReader)
 	if !ok {
 		listing, err := r.Read(ctx, set)
