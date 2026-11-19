@@ -117,3 +117,12 @@ void test('AC-17: guard scale runs in fakes mode with tiny pages, and a report i
   assert.equal(reportLines(passed('a')).length, 3)
   assert.equal(deferredLines().length, 2)
 })
+
+void test('AC-17: a report that parses with no checks and one that does not parse both fail acceptance 4', () => {
+  for (const printed of ['{"agent":"orders"}', 'not json']) {
+    const [first] = reportOf('orders', printed).checks
+    assert.equal(first?.acceptance, '4')
+    assert.equal(first.status, 'fail')
+    assert.match(first.reason, /guard scale gave no report/)
+  }
+})

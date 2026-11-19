@@ -31,9 +31,14 @@ export function reportOf(agent: string, printed: string): ScaleReport {
     if (Array.isArray(report.checks)) {
       return { agent: report.agent, checks: report.checks, warnings: report.warnings ?? [] }
     }
+    return noReport(agent, printed)
   } catch {
-    // said below
+    return noReport(agent, printed)
   }
+}
+
+/** The report of an agent whose guard scale printed no report: acceptance 4 fails naming what it printed. */
+function noReport(agent: string, printed: string): ScaleReport {
   return {
     agent,
     checks: [
