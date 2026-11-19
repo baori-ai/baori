@@ -42,7 +42,7 @@ func (c *busy) enter() func() {
 			break
 		}
 	}
-	time.Sleep(time.Second)
+	<-time.After(time.Second)
 	return func() { c.now.Add(-1) }
 }
 

@@ -8,6 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
@@ -46,7 +47,7 @@ func (c *counter) body(work func(item loop.Item, carried any) any) loop.Body {
 				break
 			}
 		}
-		time.Sleep(time.Millisecond)
+		<-time.After(time.Millisecond)
 		defer c.now.Add(-1)
 		return work(item, carried), true
 	}
@@ -59,48 +60,54 @@ func double(item loop.Item, _ any) any {
 }
 
 func TestAc22AnEachLoopWithNoSettingsRunsAtMostFourAtOnceAndTwoForTwoItems(t *testing.T) {
-	for _, tc := range []struct{ items, want int32 }{{10, 4}, {2, 2}} {
-		c := &counter{}
-		out := loop.Run(context.Background(), loop.Loop{
-			Items: list(t, numbers(int(tc.items)), "", 100), Body: c.body(double), Lanes: loop.DefaultLanes,
-		})
-		if !out.Finished || len(out.Results) != int(tc.items) {
-			t.Fatalf("%d items: got %+v", tc.items, out)
+	synctest.Test(t, func(t *testing.T) {
+		for _, tc := range []struct{ items, want int32 }{{10, 4}, {2, 2}} {
+			c := &counter{}
+			out := loop.Run(context.Background(), loop.Loop{
+				Items: list(t, numbers(int(tc.items)), "", 100), Body: c.body(double), Lanes: loop.DefaultLanes,
+			})
+			if !out.Finished || len(out.Results) != int(tc.items) {
+				t.Fatalf("%d items: got %+v", tc.items, out)
+			}
+			if c.most.Load() > tc.want || c.most.Load() < 2 {
+				t.Errorf("%d items: at most %d at once, want 2 to %d", tc.items, c.most.Load(), tc.want)
+			}
 		}
-		if c.most.Load() > tc.want || c.most.Load() < 2 {
-			t.Errorf("%d items: at most %d at once, want 2 to %d", tc.items, c.most.Load(), tc.want)
-		}
-	}
+	})
 }
 
 func TestAc21AReduceNeverRunsTwoItemsAtOnceAndThreadsTheCarriedValue(t *testing.T) {
-	c := &counter{}
-	add := func(item loop.Item, carried any) any {
-		total, _ := carried.(float64)
-		return total + double(item, nil).(float64)
-	}
-	out := loop.Run(context.Background(), loop.Loop{
-		Items: list(t, numbers(25), "", 4), Body: c.body(add), InOrder: true, Lanes: 8, Start: 0.0,
+	synctest.Test(t, func(t *testing.T) {
+		c := &counter{}
+		add := func(item loop.Item, carried any) any {
+			total, _ := carried.(float64)
+			return total + double(item, nil).(float64)
+		}
+		out := loop.Run(context.Background(), loop.Loop{
+			Items: list(t, numbers(25), "", 4), Body: c.body(add), InOrder: true, Lanes: 8, Start: 0.0,
+		})
+		if c.most.Load() != 1 {
+			t.Errorf("a reduce ran %d items at once", c.most.Load())
+		}
+		if out.Carried != 600.0 || !out.Finished || out.Bookmark != "25" {
+			t.Errorf("got carried %v, finished %v, bookmark %q", out.Carried, out.Finished, out.Bookmark)
+		}
 	})
-	if c.most.Load() != 1 {
-		t.Errorf("a reduce ran %d items at once", c.most.Load())
-	}
-	if out.Carried != 600.0 || !out.Finished || out.Bookmark != "25" {
-		t.Errorf("got carried %v, finished %v, bookmark %q", out.Carried, out.Finished, out.Bookmark)
-	}
 }
 
 func TestAc21AnEachInLanesGivesTheResultAnInOrderRunGives(t *testing.T) {
-	values := numbers(203)
-	run := func(lanes int) []loop.Result {
-		return loop.Run(context.Background(), loop.Loop{
-			Items: list(t, values, sku, 7), Body: (&counter{}).body(double), Lanes: lanes,
-		}).Results
-	}
-	inOrder, lanes := run(1), run(loop.DefaultLanes)
-	if !slices.Equal(inOrder, lanes) || len(lanes) != 203 || lanes[202].Key != "s202" {
-		t.Errorf("lanes differ from the in-order result: %d against %d", len(lanes), len(inOrder))
-	}
+	synctest.Test(t, func(t *testing.T) {
+		values := numbers(203)
+		run := func(lanes int) []loop.Result {
+			return loop.Run(context.Background(), loop.Loop{
+				Items: list(t, values, sku, 7), Body: (&counter{}).body(double), Lanes: lanes,
+			}).Results
+		}
+		inOrder, lanes := run(1), run(loop.DefaultLanes)
+		if !slices.Equal(inOrder, lanes) || len(lanes) != 203 || lanes[202].Key != "s202" {
+			t.Errorf("lanes differ from the in-order result: %d against %d", len(lanes), len(inOrder))
+		}
+	})
 }
 
 func TestAc3ADuplicateItemKeyStopsTheLoopWithANamedError(t *testing.T) {
@@ -142,19 +149,21 @@ func TestALoopStopsAtTheFirstItemThatStopsItInOrderAndInLanes(t *testing.T) {
 }
 
 func TestAc1ALoopResumesFromABookmarkAndTellsEveryPage(t *testing.T) {
-	var mu sync.Mutex
-	var pages []string
-	out := loop.Run(context.Background(), loop.Loop{
-		Items: list(t, numbers(10), "", 3), Body: (&counter{}).body(double), Bookmark: "6", InOrder: true,
-		Page: func(bookmark string, results []loop.Result, _ any) {
-			mu.Lock()
-			defer mu.Unlock()
-			pages = append(pages, fmt.Sprintf("%s:%d", bookmark, len(results)))
-		},
+	synctest.Test(t, func(t *testing.T) {
+		var mu sync.Mutex
+		var pages []string
+		out := loop.Run(context.Background(), loop.Loop{
+			Items: list(t, numbers(10), "", 3), Body: (&counter{}).body(double), Bookmark: "6", InOrder: true,
+			Page: func(bookmark string, results []loop.Result, _ any) {
+				mu.Lock()
+				defer mu.Unlock()
+				pages = append(pages, fmt.Sprintf("%s:%d", bookmark, len(results)))
+			},
+		})
+		if !slices.Equal(pages, []string{"9:3", "10:1"}) || len(out.Results) != 4 || out.Results[0].Key != "6" {
+			t.Errorf("got pages %v and %d results", pages, len(out.Results))
+		}
 	})
-	if !slices.Equal(pages, []string{"9:3", "10:1"}) || len(out.Results) != 4 || out.Results[0].Key != "6" {
-		t.Errorf("got pages %v and %d results", pages, len(out.Results))
-	}
 }
 
 func TestTheListRefusesWhatIsNotAListABadBookmarkAndAnItemWithNoKey(t *testing.T) {
