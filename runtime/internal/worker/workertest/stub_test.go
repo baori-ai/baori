@@ -201,3 +201,24 @@ func TestARequestThatCannotBeEncodedIsStillRecorded(t *testing.T) {
 		t.Errorf("got %d calls, want 1", len(got))
 	}
 }
+
+func TestACheckIsNotReadyUntilItsScriptSaysSoAndAReportIsRecorded(t *testing.T) {
+	ctx := context.Background()
+	s := workertest.New()
+	if got, err := s.Check(ctx, wire.CheckRequest{Path: stepPath}); err != nil || got.Ready {
+		t.Fatalf("an unscripted check gave %+v, %v", got, err)
+	}
+	s.On(stepPath, workertest.Script{
+		Check: func(wire.CheckRequest) (wire.CheckResponse, error) { return wire.CheckResponse{Ready: true}, nil },
+	})
+	if got, err := s.Check(ctx, wire.CheckRequest{Path: stepPath}); err != nil || !got.Ready {
+		t.Fatalf("a scripted check gave %+v, %v", got, err)
+	}
+	if _, err := s.Report(ctx, wire.ReportRequest{Path: stepPath, Verb: "remember"}); err != nil {
+		t.Fatalf("report: %v", err)
+	}
+	checks, reports := s.CallsTo(workertest.EndpointCheck, stepPath), s.CallsTo(workertest.EndpointReport, stepPath)
+	if len(checks) != 2 || len(reports) != 1 {
+		t.Fatal("the checks and the report were not each recorded")
+	}
+}

@@ -103,3 +103,33 @@ func TestATallyOfTokensAloneHasNoMoney(t *testing.T) {
 		t.Fatalf("total is %+v", total)
 	}
 }
+
+func TestTheActorKeepsItsNameAndClientOnlyWhenItHasThem(t *testing.T) {
+	s := scope.New(nil, nil)
+	s.SetActor("system", "", "")
+	if actor, _ := s.Lookup("actor"); len(actor.(map[string]any)) != 1 {
+		t.Fatalf("a bare actor is %v", actor)
+	}
+	s.SetActor("user", "sara", "console")
+	if name, _ := s.Lookup("actor.name"); name != "sara" {
+		t.Fatalf("actor.name is %v", name)
+	}
+	if client, _ := s.Lookup("actor.client"); client != "console" {
+		t.Fatalf("actor.client is %v", client)
+	}
+	if s.ReadsUntrusted([]string{"actor.kind"}) {
+		t.Fatal("the actor the guard set is untrusted")
+	}
+}
+
+func TestASetWithUntrustedFieldsTrustsOnlyTheRestOfTheRecord(t *testing.T) {
+	s := scope.New(nil, nil)
+	s.Set("notes", map[string]any{"topic": "a", "body": "b"}, false, "body")
+	if !s.ReadsUntrusted([]string{"notes.body"}) || s.ReadsUntrusted([]string{"notes.topic"}) {
+		t.Fatal("only notes.body is untrusted")
+	}
+	s.Set("notes", map[string]any{"topic": "a"}, false)
+	if s.ReadsUntrusted([]string{"notes.body"}) {
+		t.Fatal("a new set keeps the untrusted field of the one before")
+	}
+}

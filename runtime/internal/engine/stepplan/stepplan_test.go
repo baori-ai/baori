@@ -2,6 +2,8 @@ package stepplan_test
 
 import (
 	"context"
+	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -87,5 +89,36 @@ func TestStepplanReadsAWaitForAndUntil(t *testing.T) {
 		if _, err := stepplan.Wait(&bad, bad.ID, now); err == nil {
 			t.Errorf("%s: got no error", bad.ID)
 		}
+	}
+}
+
+func TestUnorderedGivesNoFieldsForNoAnswer(t *testing.T) {
+	if stepplan.Unordered(nil) != nil {
+		t.Fatal("no answer gave fields")
+	}
+	if got := stepplan.Unordered(&store.Approval{}); len(got) != 0 {
+		t.Fatalf("an answer that changed nothing gave %v", got)
+	}
+}
+
+func sized(size int) string { return strings.Repeat("a", size) }
+
+func TestANewRunDrawsItsIdsAndStartsItsOwnThread(t *testing.T) {
+	created := time.Date(2026, 11, 19, 9, 0, 0, 0, time.UTC)
+	fresh := stepplan.NewRun(sized, stepplan.Fresh{Agent: "refund", Mode: "live", Created: created, Worker: 2})
+	want := store.Run{
+		ID: "run_" + sized(stepplan.IDSize), Agent: "refund", ThreadID: "thread_" + sized(stepplan.IDSize), Mode: "live",
+		Status: store.RunRunning, TraceID: sized(stepplan.TraceSize), RootSpan: sized(stepplan.SpanSize),
+		Created: created, Worker: 2,
+	}
+	if !reflect.DeepEqual(fresh, want) {
+		t.Fatalf("a fresh run is %+v", fresh)
+	}
+}
+
+func TestANewRunJoinsItsThreadAndIsQueuedOnlyWhenAsked(t *testing.T) {
+	joined := stepplan.NewRun(sized, stepplan.Fresh{Thread: "thread_x", Queued: true, Entry: "chat"})
+	if joined.ThreadID != "thread_x" || joined.Status != store.RunQueued || joined.Entry != "chat" {
+		t.Fatalf("a queued run on a thread is %+v", joined)
 	}
 }
