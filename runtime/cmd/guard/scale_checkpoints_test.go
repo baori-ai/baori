@@ -19,6 +19,7 @@ import (
 // scaleLanes is the pass mark 3 count: 200 parallel slices write checkpoints with no errors.
 const scaleLanes = 200
 
+// Proves AC-4.
 // TestAC4TwoHundredParallelSlicesWriteCheckpointsWithNoErrors drives 200 lanes against Postgres in Docker, each lane
 // writing its loop's checkpoint, and asserts no lane errored and every final Checkpoint reads back correct. It skips
 // cleanly when the Postgres server url is not set, so the default go test stays hermetic.

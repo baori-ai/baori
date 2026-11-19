@@ -87,6 +87,7 @@ func openOn(t *testing.T, endpoint, database string) openedStore {
 	return openedStore{Store: s, endpoint: endpoint, database: database}
 }
 
+// Proves AC-2.
 // TestAC2TheDataAPIStorePassesTheConformanceHarnessAndEveryTableSuite proves pass mark 2: the Data API store over the
 // shared migrations and the reused Postgres dialect passes the conformance harness and the per-table suites against the
 // emulator over a Postgres and pgvector container, including vector values as their text cast.

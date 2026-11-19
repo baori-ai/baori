@@ -56,6 +56,7 @@ func (p *resumeOnce) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_, _ = io.Copy(w, answer.Body)
 }
 
+// Proves AC-3.
 // TestAC3TheResumingErrorIsRetriedAgainstTheEmulatorAndTheStatementRunsOnce proves pass mark 2's retry against the
 // live engine: the first Data API request returns the DatabaseResumingException, the driver retries with exponential
 // backoff on the ~35 second budget using an injectable clock, and the statement resumes and succeeds having run once.

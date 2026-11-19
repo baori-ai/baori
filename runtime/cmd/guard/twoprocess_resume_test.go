@@ -140,6 +140,7 @@ func pgSlowGuard(t *testing.T, dbURL string, tickets chan<- workerwire.Ticket) p
 	return pgGuard{t: t, binary: binary, worker: worker.URL, addr: freeAddress(t), dbURL: dbURL, memKey: freshSecret()}
 }
 
+// Proves AC-1.
 // TestAC1AParkedRunIsResumedByAFreshPidDistinctProcess proves pass mark 1: a run parks on a slow tool and its process
 // exits, then a fresh pid-distinct process resumes it from its record in the Run database in Postgres and completes it
 // when the resume ticket is answered from outside. Two runs are driven so a second process never shares the first pid.
