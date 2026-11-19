@@ -25,10 +25,12 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/looptable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/telemetry"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
@@ -53,6 +55,7 @@ type kept struct {
 	months    monthSpend
 	desk      frontdesk.Desk
 	cards     *frontdesk.Cards
+	loops     checkpoints.Book
 }
 
 // monthSpend is a durable store that keeps the month spend in its own tables.
@@ -268,6 +271,7 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 	}
 	fillRuns(ctx, s.logger, opened.Store)
 	opened.desk = deskOf(*s, opened.Store)
+	opened.loops = loopsOf(opened.Store)
 	opened.Store = exporting(*s, table, opened.Store, connections.Fence{})
 	opened.cards = &frontdesk.Cards{Desk: opened.desk, Now: nowOf(*s), Logger: s.logger}
 	s.kept = &opened
@@ -349,6 +353,23 @@ type controlledHost struct {
 
 // storeOf gives the store serve opened, each run write copied onto its status card on the front desk, or one in
 // memory when none was, as tests that wire the guard do.
+// loopsOf opens the checkpoint book with the store: its loop tables on the embedded file and Postgres, and a book in
+// this process on --store memory.
+func loopsOf(held store.Store) checkpoints.Book {
+	if tables, ok := held.(interface{ Checkpoints() *looptable.Table }); ok {
+		return tables.Checkpoints()
+	}
+	return checkpoints.NewInside()
+}
+
+// bookOf is the checkpoint book of the store the guard keeps, or one in this process before a store is kept.
+func bookOf(s serving) checkpoints.Book {
+	if s.kept == nil || s.kept.loops == nil {
+		return checkpoints.NewInside()
+	}
+	return s.kept.loops
+}
+
 func storeOf(s serving) store.Store {
 	if s.kept == nil {
 		return memory.New()

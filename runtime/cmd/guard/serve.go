@@ -183,7 +183,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
-		Controls: p.controls, InvocationEnd: invocationEnd(s),
+		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: bookOf(s),
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())

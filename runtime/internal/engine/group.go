@@ -60,7 +60,7 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 func (r *runner) runLoop(ctx context.Context, a at) flow {
 	var mu sync.Mutex
 	var ended *flow
-	output, _, err := loop.Drive(ctx, loop.Host{
+	host := loop.Host{
 		Step: a.step, Scope: a.frame.scope, Path: a.path,
 		Lanes: r.slices().LanesAllowed(slice.LoopRef{Path: a.path, InOrder: a.step.Kind != plan.KindEach},
 			slice.LaneSignals{ItemsLeft: -1}),
@@ -77,7 +77,10 @@ func (r *runner) runLoop(ctx context.Context, a at) flow {
 			}
 			return false
 		},
-	})
+	}
+	release := r.checkpointed(ctx, a, &host)
+	output, _, err := loop.Drive(ctx, host)
+	release()
 	switch {
 	case err != nil:
 		return flow{kind: flowFail, message: err.Error()}

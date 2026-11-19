@@ -152,3 +152,9 @@ export const noted =
       ? run
       : setApproval(run, path, (approval) => ({ ...approval, notes: [...approval.notes, note] }))
   }
+
+/** A channel answer the guard refused, noted against its approval with the channel and the reason. */
+export const answerRefused = (run: RunState, value: Value): RunState =>
+  noted(
+    `a ${stringOf(value, 'via') ?? 'channel'} answer was refused: ${stringOf(value, 'reason') ?? ''}`,
+  )(run, value)

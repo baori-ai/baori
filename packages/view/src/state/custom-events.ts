@@ -2,6 +2,7 @@ import type { Event } from '@baori/contract'
 
 import {
   answered,
+  answerRefused,
   bound,
   expired,
   noted,
@@ -122,11 +123,6 @@ const budgetStopped = (run: RunState, value: Value): RunState => ({
 
 const same = (run: RunState): RunState => run
 
-const answerRefused = (run: RunState, value: Value): RunState =>
-  noted(
-    `a ${stringOf(value, 'via') ?? 'channel'} answer was refused: ${stringOf(value, 'reason') ?? ''}`,
-  )(run, value)
-
 export const customHandlers: Readonly<
   Record<CustomName, (run: RunState, value: Value) => RunState>
 > = {
@@ -165,4 +161,5 @@ export const customHandlers: Readonly<
   'eval.scored': same,
   'control.applied': controlApplied,
   'model.mode': modelMode,
+  'loop.checkpoint': same,
 }
