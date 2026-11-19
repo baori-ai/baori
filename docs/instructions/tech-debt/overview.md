@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7RJKX75YT0FHAH0CJG0KV90](TD-01M7RJKX75YT0FHAH0CJG0KV90.md) (debt, medium): Parallel branches run in one process until the Lambda driver splits them into their own invocations
 - [TD-01M7RFM0T6WGD74KVFCPTW6GGD](TD-01M7RFM0T6WGD74KVFCPTW6GGD.md) (bug, medium): The rules-map test and the rule scripts can time out under full-suite load
 - [TD-01M7R7Z19K49V4G6119VCF4BRY](TD-01M7R7Z19K49V4G6119VCF4BRY.md) (gap, medium): B7: a signed-in Console session can never hold operator rights for the controls
 - [TD-01M7QSW29NJ441938S781CWMV4](TD-01M7QSW29NJ441938S781CWMV4.md) (debt, low): Ticket sweep re-scans every waiting run without a deadline after any busy run
@@ -108,12 +109,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 105 open, 113 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 106 open, 113 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 8    |
+| medium   | 9    |
 | low      | 97   |
 
 ## Re-rated as features
