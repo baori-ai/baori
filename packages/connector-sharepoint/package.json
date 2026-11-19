@@ -110,6 +110,13 @@
           "state": "internal",
           "token": "public",
           "value": "internal"
+        },
+        "pages": {
+          "cursor": "token",
+          "next": "@odata.nextLink",
+          "items": "value",
+          "id": "id",
+          "done": "@odata.deltaLink"
         }
       }
     }
