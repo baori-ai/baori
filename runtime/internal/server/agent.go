@@ -147,7 +147,7 @@ func (s *Server) mcpStart(w http.ResponseWriter, r *http.Request, name string, i
 		s.refuse(w, r, verdict)
 		return "", false
 	}
-	runID, err := s.startThrough(route, verdict.Actor, runRequest{Agent: name, Input: input})
+	runID, err := s.startThrough(route, verdict.Actor, runRequest{Agent: name, Input: input, waiting: s.callerWaits(r)})
 	if err != nil {
 		s.writeError(w, r, err)
 		return "", false

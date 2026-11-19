@@ -8,6 +8,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
+	"github.com/baori-ai/baori/runtime/internal/engine/modelmode"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -140,4 +141,34 @@ func checkbackEvery() time.Duration {
 
 func keyOf(runID string) wakes.StepKey {
 	return wakes.StepKey{Run: runID, Path: stepPath, Attempt: 1}
+}
+
+// AC-51: a callback-capable step in a run with a caller waiting runs live, and the run records why.
+func TestAC51ACallbackCapableStepWithACallerWaitingRunsLiveAtRunTimeAndTheRunRecordsWhy(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		kept, f := storetest.Open(t), newFixture()
+		g := newGuard(t, kept, f, frontdesk.NewInside(time.Now), engine.Options{})
+		runID, err := g.engine.Start(engine.StartRequest{
+			Plan: planOf(t, callbackHead, quietStep+`}`), Input: map[string]any{}, Waiting: true,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		g.engine.Wait()
+		run, _ := loaded(t, kept, runID)
+		expect(t, "the run", run.Status, store.RunCompleted)
+		started, _, _ := f.counts()
+		expect(t, "background calls", started, 0)
+		found, _ := kept.Events(runID, 0)
+		why := ""
+		for _, event := range found {
+			if event.Name == events.NameModelMode {
+				why, _ = event.Value["reason"].(string)
+			}
+		}
+		expect(t, "why it ran live", why, modelmode.ReasonCaller)
+		later := g.start(planOf(t, callbackHead, quietStep+`}`))
+		run, _ = loaded(t, kept, later)
+		expect(t, "a run with no caller waiting", run.Status, store.RunWaiting)
+	})
 }
