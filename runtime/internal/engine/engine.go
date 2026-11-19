@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
@@ -179,6 +180,27 @@ type Engine struct {
 	callers modelmode.Callers
 	// started is when this engine, and so this invocation, started.
 	started time.Time
+	// others drives the runs another part of the guard owns, such as knowledge syncs; nil hands none off.
+	others atomic.Pointer[Others]
+}
+
+// Others drives a run found running that another part of the guard owns, such as a knowledge sync's, and says whether
+// it was one; the engine then leaves it alone.
+type Others func(ctx context.Context, run store.Run) bool
+
+// HandOff gives the engine the part of the guard that resumes the runs it owns. Call it before ResumeLapsed.
+func (e *Engine) HandOff(others Others) {
+	e.others.Store(&others)
+}
+
+// handedOff gives a run another part of the guard owns to it, and says whether it did.
+func (e *Engine) handedOff(ctx context.Context, runID string) bool {
+	others := e.others.Load()
+	if others == nil {
+		return false
+	}
+	run, _, err := e.options.Store.LoadRun(runID)
+	return err == nil && !finalStatus(run.Status) && (*others)(ctx, run)
 }
 
 // New returns an engine with the narrower default for every option left empty.
@@ -315,6 +337,9 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 
 func (e *Engine) resume(runID string) {
 	e.spawn(func(ctx context.Context) {
+		if e.handedOff(ctx, runID) {
+			return
+		}
 		e.drive(ctx, runID)
 		e.callers.Drop(runID)
 		e.failedLater(runID, "a held ticket answer could not be given to its run", e.answering().Redeliver(runID))
