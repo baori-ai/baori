@@ -46,6 +46,9 @@ const applied = {
   applied: { Documents: 3, Embedded: 0, Waiting: 7, Removed: 1, Outcome: 'declined' },
 }
 
+/** What the recording guard answers an apply with; a test may take the run id away. */
+let appliedNow: object = applied
+
 async function bodyOf(request: IncomingMessage): Promise<string> {
   let text = ''
   for await (const chunk of request) text += String(chunk)
@@ -70,7 +73,7 @@ async function recordingGuard(
           ? { error: 'no loaded agent searches this knowledge set' }
           : request.url?.endsWith('/plan') === true
             ? plan
-            : applied
+            : appliedNow
       response.end(JSON.stringify(answer))
     })
   })
@@ -178,4 +181,19 @@ void test('the report says a personal set embeds through its audited override an
   assert.ok(lines.some((line) => line.includes('at no stated price')))
   const free: SyncReport = { ...report, cost: {} }
   assert.ok(reportLines(free).some((line) => line.includes('about 0 tokens')))
+})
+
+void test('AC-24: a guard that keeps no runs gives no run id, and the report line ends at the counts', async () => {
+  const heard: Heard[] = []
+  appliedNow = { report, applied: applied.applied }
+  const url = await recordingGuard(heard)
+  const io = keep(process.cwd())
+  try {
+    assert.equal(await main(['knowledge:sync', 'policies', '--url', url], io, noTerminal), 0)
+  } finally {
+    appliedNow = applied
+  }
+  const synced = io.lines.find((line) => line.startsWith('Synced'))
+  assert.match(synced ?? '', /7 waiting\.$/u)
+  assert.doesNotMatch(synced ?? '', /Run /u)
 })
