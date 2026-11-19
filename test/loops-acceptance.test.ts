@@ -41,3 +41,17 @@ void test(
     `${engine}TestAc3ALoopWithADuplicateItemKeyOrAFailedItemFailsTheRun`,
   ),
 )
+void test(
+  'AC-4 AC-1: a two-day loop on the embedded file continues from its last checkpoint after the guard is killed (acceptance 7)',
+  goProof(
+    'cmd/guard/TestAC4AC1ATwoDayLoopOnTheEmbeddedFileContinuesFromItsLastCheckpointAfterTheGuardIsKilled',
+    `${engine}TestAC1AReduceKilledAfterACheckpointContinuesFromItAndNoItemBeforeItRunsTwice`,
+  ),
+)
+void test(
+  'AC-2 AC-32: checkpoints are written per batch of 500, after 60 seconds and at the loop end',
+  goProof(
+    `${engine}TestAC32AC2AnEachOf1200ItemsWritesCheckpointsAt500And1000AndItsEnd`,
+    `${loop}TestAC32SlowItemsWriteACheckpointAfterSixtySecondsBeforeFiveHundred`,
+  ),
+)

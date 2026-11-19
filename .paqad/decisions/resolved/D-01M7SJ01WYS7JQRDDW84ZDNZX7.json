@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7SJ01WYS7JQRDDW84ZDNZX7",
+  "category": "architecture-path",
+  "title": "Q-B14-a the batch cap of a loop checkpoint",
+  "context": "B14 checkpoints in small batches, never per item; a batch is written every checkpoint interval or at a cap.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "500 items or 60 seconds, whichever first, up to one batch may repeat after a crash",
+      "one_line_preview": "500 items or 60 seconds, whichever first, up to one batch may repeat after a crash",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "100 items or 60 seconds",
+      "one_line_preview": "100 items or 60 seconds",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-19T09:25:25.023Z",
+  "status": "resolved",
+  "change": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 167,
+    "none_reason": "New Phase C question; no earlier title asks it"
+  },
+  "chosen": "a",
+  "rationale": "owner standing instruction: auto-accept the recommended option",
+  "resolved_at": "2026-11-19T09:25:25.708Z",
+  "decision_id": "D-01M7SJ01WYS7JQRDDW84ZDNZX7",
+  "fingerprint": "sha256:5bdf13cde9c80f7a32fadd10b148ec3946b1bdc3a10caf22619b019eb4f918c6",
+  "question": "Q-B14-a the batch cap of a loop checkpoint",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7SDBKYCKCMDCRE2N459BAF0",
+  "ttl_until": "2027-02-17T09:25:25.023Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T09:25:25.708Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner standing instruction: auto-accept the recommended option"
+  }
+}
