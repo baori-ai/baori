@@ -101,7 +101,7 @@
           "threadId": "internal"
         },
         "pages": {
-          "cursor": "pageToken",
+          "bookmark": "pageToken",
           "next": "nextPageToken",
           "items": "messages",
           "id": "id"
@@ -196,7 +196,7 @@
           "timeZone": "internal"
         },
         "pages": {
-          "cursor": "pageToken",
+          "bookmark": "pageToken",
           "next": "nextPageToken",
           "items": "items",
           "id": "id"

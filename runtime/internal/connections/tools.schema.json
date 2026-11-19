@@ -149,11 +149,11 @@
         },
         "pages": {
           "type": "object",
-          "required": ["cursor", "next", "items"],
+          "required": ["bookmark", "next", "items"],
           "additionalProperties": false,
           "description": "How a read tool gives a long list page by page (section 7, B11): the guard reads it through one bookmarked reader, so the developer never sees a page or a bookmark. A read tool with no pages block is one page.",
           "properties": {
-            "cursor": {
+            "bookmark": {
               "type": "string",
               "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
               "description": "The input field that takes the bookmark of the next page; left out on the first call."

@@ -60,7 +60,7 @@ func onPagingEngine(b *bench, tracker *pagingTracker) {
 	tools := trackerTools()
 	tools.Tools[listIssues] = connections.Tool{
 		Connection: trackerName, Source: connections.SourceMCP, Access: readAccess, Name: "list_issues",
-		Hash: searchHash, Pages: &connections.Pages{Cursor: "after", Next: "next", Items: "issues", ID: "id"},
+		Hash: searchHash, Pages: &connections.Pages{Bookmark: "after", Next: "next", Items: "issues", ID: "id"},
 	}
 	b.engine = engine.New(engine.Options{
 		Store: b.store, Worker: b.stub, Hub: b.hub, Mode: engine.ModeLive, IDs: b.ids,

@@ -16,11 +16,11 @@ const MaxPages = 1000
 // Fields name the parts of a paged read tool: the input field the bookmark is sent in, the answer fields of the next
 // bookmark, the items and an optional done bookmark, and an optional input field the page size is sent in.
 type Fields struct {
-	Cursor string
-	Next   string
-	Items  string
-	Done   string
-	Size   string
+	Bookmark string
+	Next     string
+	Items    string
+	Done     string
+	Size     string
 }
 
 // Call calls the read tool with an input and gives its answer's fields.
@@ -48,7 +48,7 @@ func (r Reader) Next(ctx context.Context, bookmark string) (Page, error) {
 		input[name] = value
 	}
 	if bookmark != "" {
-		input[r.Fields.Cursor] = bookmark
+		input[r.Fields.Bookmark] = bookmark
 	}
 	if r.Fields.Size != "" && r.PageSize > 0 {
 		input[r.Fields.Size] = r.PageSize

@@ -107,7 +107,7 @@ func (c Connection) reader() pages.Reader {
 		input[changes.Location] = c.Source.Location
 	}
 	return pages.Reader{
-		Fields: pages.Fields{Cursor: changes.Marker, Next: changes.Next, Items: changes.Items, Done: changes.Done},
+		Fields: pages.Fields{Bookmark: changes.Marker, Next: changes.Next, Items: changes.Items, Done: changes.Done},
 		Input:  input,
 		Call: func(ctx context.Context, input map[string]any) (map[string]any, error) {
 			answer, err := c.Caller.Call(ctx, c.grant(changes.Tool), input)

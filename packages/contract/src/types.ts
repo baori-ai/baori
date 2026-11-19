@@ -2139,7 +2139,7 @@ export interface ConnectorTool {
     /**
      * The input field that takes the bookmark of the next page; left out on the first call.
      */
-    cursor: string
+    bookmark: string
     /**
      * The output field that holds the bookmark of the next page. A link is read for its token parameter.
      */
@@ -3044,7 +3044,7 @@ export interface Pages {
   /**
    * The name of one field of an output.
    */
-  cursor: string
+  bookmark: string
   /**
    * The output field that holds the bookmark of the next page. A link is read for its token parameter.
    */

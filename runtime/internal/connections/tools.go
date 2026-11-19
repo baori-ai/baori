@@ -59,12 +59,12 @@ type Tool struct {
 // fields of the next bookmark, the items and an optional done bookmark, the item field holding the far side's record
 // id, and the input field the page size is sent in.
 type Pages struct {
-	Cursor string `json:"cursor"`
-	Next   string `json:"next"`
-	Items  string `json:"items"`
-	ID     string `json:"id,omitempty"`
-	Done   string `json:"done,omitempty"`
-	Size   string `json:"size,omitempty"`
+	Bookmark string `json:"bookmark"`
+	Next     string `json:"next"`
+	Items    string `json:"items"`
+	ID       string `json:"id,omitempty"`
+	Done     string `json:"done,omitempty"`
+	Size     string `json:"size,omitempty"`
 }
 
 // Statement is the one statement a tool of a postgres or mysql connection runs: its dialect, empty for postgres, its

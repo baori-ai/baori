@@ -81,7 +81,7 @@ function checkInputFields(pack: string, tool: readonly [string, Declared], input
   const [name, { required, pages }] = tool
   const checks = [
     ['requires', required],
-    ['pages by', pages && [pages.cursor]],
+    ['pages by', pages && [pages.bookmark]],
   ] as const
   for (const [verb, fields] of checks) {
     const unknown = unknownRequired(input, fields)
