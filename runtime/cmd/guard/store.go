@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/scale"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
@@ -261,7 +262,7 @@ func startSlowTools(s serving, e *engine.Engine, api *server.Server) error {
 	}
 	var minter slowtool.Minter = ticketMinter{keys: keys, base: consoleOf(s.options)}
 	if s.minted != nil {
-		minter = mintTold{Minter: minter, told: s.minted}
+		minter = scale.MintTold{Minter: minter, Told: s.minted}
 	}
 	e.UseSlowTools(minter, leases)
 	checked := tickets.Checked{Host: controlledHost{e, e.Effects()}, Desk: deskIn(s), Now: s.clock.Now}
