@@ -377,6 +377,7 @@ interface SlicePolicy {
 ### B16. Research is rounds of fan-out and join (Ruled 12:36)
 
 - A question becomes small questions as parallel steps; a join decides another round or the answer. Every branch has a deadline; failed branches leave named gaps; a budget caps branches and rounds.
+- **Today:** built on 19 November 2026 (change 01M7SDBKYCKCMDCRE2N459BAF0): `.research('<id>', { question, split, branch, join, rounds, branches, branchWithin })` on the flow, compiled into a `research` plan step (D-01M7SQBF6V04TYMPGRJFY1VE2B), whose caps the build checks (`research-bad-caps`). The guard runs it in rounds (`runtime/internal/engine/research`): the split gives small questions, each a branch run in lanes through the loop driver under its deadline, and a branch that fails or passes it leaves a named gap, its question and the reason, given to the join with every answer. The join answers, or asks another round with `again: true`. The rounds cap, the branches cap over every round, or a spent budget ends it with the answer so far and its gaps; the custom event `research.round` records each round. A failed split or join fails the step. Proofs in `test/research-acceptance.test.ts`.
 
 ### B17. The scale test (Ruled 13:01, extended 13:45 and 14:23)
 
