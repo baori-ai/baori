@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7RGRRK3J6Y142YZ08ZGX873",
+  "category": "spec.change",
+  "title": "Q-B5-c: how long a held early event waits for its step",
+  "context": "Phase B rest (change 01M7RG64VDNWGRMTKTKCM7GST9).",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Until the run ends",
+      "one_line_preview": "Until the run ends",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "A fixed time such as 24 hours",
+      "one_line_preview": "A fixed time such as 24 hours",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-18T23:44:43.107Z",
+  "status": "resolved",
+  "change": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 144,
+    "none_reason": "New question for Phase B rest; no earlier answer covers it."
+  },
+  "chosen": "a",
+  "rationale": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). A run's own lifetime is the natural bound and is removed by retention with the run; no second timer to maintain.",
+  "resolved_at": "2026-11-18T23:44:43.755Z",
+  "decision_id": "D-01M7RGRRK3J6Y142YZ08ZGX873",
+  "fingerprint": "sha256:17ef2cfe141b114196c4d3e2511dfb725ae2289f2dda7677a4d69e82b3da1ce2",
+  "question": "Q-B5-c: how long a held early event waits for its step",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7RG64VDNWGRMTKTKCM7GST9",
+  "ttl_until": "2026-12-18T23:44:43.107Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-18T23:44:43.755Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by the orchestrator under the owner's standing instruction of 19 Nov 2026 (decide on scalability, maintenance, cost, usefulness; do not ask). A run's own lifetime is the natural bound and is removed by retention with the run; no second timer to maintain."
+  }
+}
