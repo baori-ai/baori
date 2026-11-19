@@ -19,6 +19,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	knowledgewire "github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
@@ -250,7 +251,11 @@ func startSlowTools(s serving, e *engine.Engine, api *server.Server) error {
 	if s.kept != nil && s.kept.kind != storeMemory {
 		leases = &runlock.Leases{Store: s.kept.Store, Holder: "guard_" + freshSecret()[:16], Clock: s.clock}
 	}
-	e.UseSlowTools(ticketMinter{keys: keys, base: consoleOf(s.options)}, leases)
+	var minter slowtool.Minter = ticketMinter{keys: keys, base: consoleOf(s.options)}
+	if s.minted != nil {
+		minter = mintTold{Minter: minter, told: s.minted}
+	}
+	e.UseSlowTools(minter, leases)
 	checked := tickets.Checked{Host: controlledHost{e, e.Effects()}, Desk: deskIn(s), Now: s.clock.Now}
 	api.MountTickets(tickets.HandlerUnder(checked, keys, s.clock.Now, s.logger))
 	if e.Callbacks().Models != nil {

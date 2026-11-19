@@ -2126,3 +2126,9 @@ Status: accepted. Ruled under the owner's standing instruction: the recommended 
 - **Q-85-a, the run's identity (D-01M7SR5BPAJEWBCRMT6H0F1TZP).** A sync runs as agent `knowledge:<set>` with a built-in plan of one for each step, `documents`, and no worker. The plan is kept with the run, so the living view draws it as any run's; the step keeps the documents, passages, embedded and waiting counts and the cost, never a passage.
 - **Q-85-b, the budget line (D-01M7SR5CX7QJESS871QPBGTTCT).** A scheduled sync counts on its own line, `knowledge:<set>`, in the month spend table, under the month budget the schedule gives; the paying agent's line no longer carries it.
 - **Left out (TD-01M7SR5YHD3XT3NHVAT7SNSKKD).** The page by page read of a source from a bookmark, the per-document loop through the loop driver with checkpoints and the slice policy, and acceptance 20.
+
+## 2026-11-19: The scale test (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B17-a, the smallest honest form (D-01M7SRYD0EPEVCTNK33ZSWFKMG).** `baori test --scale` is the only mode; a plain `baori test` is refused with a sentence naming `--scale`. Each agent's input comes from `scale/<agent>.json` of the project (`input`, and `tickets`, the answer a slow step's ticket is given early). The checks run on one server in `guard scale`, through the same guard settings any guard has (`--page-size`, `--lanes`), with no test-only code path.
