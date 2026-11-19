@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/signin"
@@ -64,6 +65,9 @@ func (s *Server) mounts(mux *http.ServeMux) {
 	}
 	if s.tickets != nil {
 		mux.Handle("POST "+tickets.Path, s.throttled(s.tickets))
+	}
+	if s.callbacks != nil {
+		mux.Handle("POST "+callback.Path+"{connection}", s.throttled(s.callbacks))
 	}
 	if s.options.Controls != nil {
 		mux.Handle(controls.Path, s.options.Controls.Handler(controller))

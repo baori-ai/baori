@@ -66,6 +66,11 @@ type embedding struct {
 	models.Embedder
 }
 
+// Background gives the background mode of the model caller, and false when its driver has none.
+func (e embedding) Background() (models.Background, bool) {
+	return models.BackgroundOf(e.Caller)
+}
+
 // needs is the setting each driver cannot start without.
 func needsOf(driver string) string {
 	return map[string]string{
@@ -178,6 +183,11 @@ type rekeyed struct {
 
 func (r rekeyed) Call(ctx context.Context, req models.Request) models.Answer {
 	return r.held.Current().Call(ctx, req)
+}
+
+// Background gives the background mode of the connection's client now, and false when its driver has none.
+func (r rekeyed) Background() (models.Background, bool) {
+	return models.BackgroundOf(r.held.Current())
 }
 
 // rekeyedEmbedding is a rekeyed connection that also embeds texts.

@@ -404,15 +404,15 @@ func (a acting) Record() *store.Run        { return &a.r.run }
 func (a acting) Saved() []store.StepResult { return a.r.savedSteps() }
 func (a acting) SetStatus(status string)   { a.r.setStatus(status) }
 func (a acting) End(reason string) {
-	a.r.e.callbacks().Cancel(context.Background(), a.r.savedSteps(), a.r.e.options.Logger)
+	a.r.e.Callbacks().Cancel(context.Background(), a.r.savedSteps(), a.r.e.options.Logger)
 	for _, res := range checkback.Cleared(a.r.savedSteps()) {
 		a.r.save(res.Path, res)
 	}
 	a.r.endWithOutcome(flow{kind: flowStop, message: reason}, nil)
 }
 
-// callbacks is the engine's model connections as AI steps parked on a callback reach them.
-func (e *Engine) callbacks() callback.Provider { return callback.Provider{Models: e.options.Models} }
+// Callbacks is the engine's model connections as AI steps parked on a callback reach them.
+func (e *Engine) Callbacks() callback.Provider { return callback.Provider{Models: e.options.Models} }
 
 // callerWaits tells whether a caller waits for the run in its first drive.
 func (e *Engine) callerWaits(runID string) bool {

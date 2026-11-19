@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/server"
@@ -225,6 +227,25 @@ func nowOf(s serving) func() time.Time {
 		return time.Now
 	}
 	return s.clock.Now
+}
+
+// modelWebhooks takes each model connection's webhook at its own address, the connection's signing secret read by
+// name through the secrets reader on each delivery, de-duplicated on the front desk and refused as stopped under Stop.
+func modelWebhooks(s serving, e *engine.Engine) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		connection := r.PathValue("connection")
+		name := callback.SecretName(connection)
+		callback.Webhook{
+			Connection: connection, Desk: deskIn(s), Provider: e.Callbacks(), Answer: e.AnswerCallback,
+			Verdict: e.Effects().TicketVerdict, Now: nowOf(s), Logger: s.logger,
+			Secret: func() (string, error) {
+				if secret := s.env(name); secret != "" {
+					return secret, nil
+				}
+				return "", fmt.Errorf("the model webhook secret %s is not set", name)
+			},
+		}.ServeHTTP(w, r)
+	})
 }
 
 // deskIn gives the front desk serve opened, or one in this process when none was, as tests that wire the guard do.
