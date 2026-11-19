@@ -99,6 +99,14 @@ Version 11 adds the `front_desk` table on the embedded file and on Postgres, key
 - `--store memory` keeps a desk in the process, at most 100,000 items, which refuses a new key when full.
 - Version 11 steps down freely: nothing on the desk is the only copy, so `StepDown` drops the table and the index with no refusal.
 
+## Loop checkpoints (version 12)
+
+Version 12 adds two tables on the embedded file and on Postgres: `loop_checkpoints`, one row per loop of a run with its bookmark, its carried value, how many items it has done and its status, and `loop_items`, the item results so far, keyed by run, loop and item key with an index on their order. A checkpoint and its batch of item results are written in one transaction, never per item: every 500 items or every 60 seconds, whichever comes first, and at the loop's end. A batch written again after a crash replaces the results it holds, so each item keeps one result.
+
+- A guard that dies mid-loop goes on from the last checkpoint in the next guard process: at most one batch of items runs again.
+- `--store memory` keeps the checkpoints in the process.
+- Version 12 steps down only while no running run holds a checkpoint: `StepDown` refuses with a sentence otherwise, as the checkpoint is the only copy of how far the loop got, and with none it drops the two tables.
+
 ## Memory
 
 In fakes mode, `baori dev` keeps remembered customers for the session only, so it forgets them on restart. In live mode with `BAORI_MEMORY_KEY` set, memory records live in the store and survive a restart. Personal fields are sealed before the store sees them, and the memory key is never written under `storage/`. Losing the memory key makes the stored personal fields unreadable.

@@ -2048,3 +2048,13 @@ Status: accepted. Ruled under the owner's standing instruction: the recommended 
 - **Q-B15-c, the time profile (D-01M7SH0R4GSA2DFF382WMCXJRV).** `profile: 'test-fast'` in `baori.config.ts`, checked at build (`config-bad-profile`) and compiled into `plan.json` as `profile` beside `parkThreshold`. It gives a ceiling of 60 s, slices of 45 s, a checkpoint every 5 s and a park threshold of 2 s (when `parkThresholdSeconds` says nothing).
 - **The interface.** `runtime/internal/engine/slice`: `ShouldHandOver(elapsed, time left, since checkpoint)`, `CheckpointEvery()` and `LanesAllowed(loop, signals)`. The default runs in one process to the end: it hands over only when the invocation has an end (`guard wake --time-left`) and split rule 3 says time runs low, or a profile's slice has run out. `engine.Options.Slices` takes another policy; a cloud package (Egret's serverless package is one, and is not part of Baori) plugs in there. The guard sets none.
 - **Edits to earlier suites (logged under NFR-8).** `packages/contract/examples/coverage/plan.json` gains `"profile": "test-fast"`, as every schema enum value occurs in an example. No earlier title is changed.
+
+## 2026-11-19: Checkpoints and bookmarks of loops (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-B14-a, the batch cap (D-01M7SJ01WYS7JQRDDW84ZDNZX7).** A loop writes its checkpoint every 500 items or every 60 seconds, whichever comes first, and at its end, so up to one batch of items may run again after a crash. B6 makes such a repeat send no outside action twice.
+- **The book.** `runtime/internal/store/checkpoints` is a seam beside `store.Store`, as the front desk is: `Save` writes a checkpoint and its batch in one transaction, `Checkpoint` and `Items` read them back, `Forget` removes a run's. One conformance suite holds every backend.
+- **Schema version 12.** `loop_checkpoints` and `loop_items` on the embedded file and Postgres. A step down is refused while a running run holds a checkpoint.
+- **Resume.** A run found running in a fresh guard process reads its loop's checkpoint and goes on from the bookmark with the carried value and the results so far; a long loop hands over to the next invocation at a checkpoint when the slice policy says so.
+- **Edits to earlier suites (logged under NFR-8).** Tests that pin the schema version move from 11 to 12 (`test/doctor-acceptance.test.ts` and the store suites). No earlier title is changed.

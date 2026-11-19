@@ -358,6 +358,7 @@ interface FrontDesk {
 ### B14. Checkpoints and bookmarks are Baori's (Ruled 13:45)
 
 - A long job on one server that crashes on day two continues from the last checkpoint. Checkpoints are written in small batches, never per item.
+- **Today:** built on 19 November 2026 (change 01M7SDBKYCKCMDCRE2N459BAF0): the checkpoint book in `runtime/internal/store/checkpoints`, held by one conformance suite, kept in two tables of schema version 12 on the embedded file and Postgres and in the process on `--store memory`. A loop writes its checkpoint (bookmark, carried value, count) with its batch of item results in one transaction every 500 items or 60 seconds, whichever comes first, and at its end; a run found running in a fresh guard process goes on from the last checkpoint, and a long loop hands over to the next invocation at a checkpoint. Acceptance test 7 passes as `TestAC4AC1ATwoDayLoopOnTheEmbeddedFileContinuesFromItsLastCheckpointAfterTheGuardIsKilled`.
 
 ### B15. The slice policy interface (Ruled 13:45)
 
