@@ -668,6 +668,11 @@
             "location": {
               "type": "string",
               "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "template": {
+              "type": "string",
+              "pattern": "\\{query\\}",
+              "maxLength": 200
             }
           }
         },

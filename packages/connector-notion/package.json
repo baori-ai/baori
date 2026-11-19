@@ -80,6 +80,12 @@
           "depth": 3
         }
       },
+      "search": {
+        "tool": "search-pages",
+        "query": "query",
+        "items": "results",
+        "id": "id"
+      },
       "server": "https://api.notion.com"
     },
     "tools": {
@@ -130,6 +136,25 @@
           "items": "results",
           "id": "id",
           "size": "page_size"
+        }
+      },
+      "search-pages": {
+        "operation": "searchPages",
+        "access": "read",
+        "query": true,
+        "fields": {
+          "archived": "internal",
+          "has_more": "public",
+          "id": "internal",
+          "in_trash": "internal",
+          "last_edited_time": "internal",
+          "next_cursor": "public",
+          "object": "public",
+          "page_size": "public",
+          "query": "internal",
+          "results": "internal",
+          "start_cursor": "public",
+          "url": "internal"
         }
       }
     }

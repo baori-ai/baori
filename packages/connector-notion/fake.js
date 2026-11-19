@@ -30,6 +30,9 @@ const page = (id, archived) => ({
 
 const second = 'cursor-page-2'
 
+/** A page's title, its first heading, which is all Notion's search matches. */
+const titleOf = (id) => pages[id][0].heading_1.rich_text[0].plain_text.toLowerCase()
+
 export default {
   'query-database': (input) =>
     input?.start_cursor === second
@@ -40,6 +43,14 @@ export default {
           next_cursor: second,
           has_more: true,
         },
+  'search-pages': (input) => ({
+    object: 'list',
+    results: Object.keys(pages)
+      .filter((id) => titleOf(id).includes(String(input?.query ?? '').toLowerCase()))
+      .map((id) => page(id, false)),
+    next_cursor: null,
+    has_more: false,
+  }),
   'read-blocks': (input) => ({
     object: 'list',
     type: 'block',

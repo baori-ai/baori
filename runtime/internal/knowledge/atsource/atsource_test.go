@@ -157,3 +157,12 @@ func TestAC34AFailedSearchOrReadFailsTheQuestion(t *testing.T) {
 		}
 	}
 }
+
+func TestAC34ATemplatePutsTheQuestionInTheSearchLanguageEscaped(t *testing.T) {
+	if got := queryOf("fullText contains '{query}'", `quinn's paper\essay`); got != `fullText contains 'quinn\'s paper\\essay'` {
+		t.Fatalf("the query is %s", got)
+	}
+	if got := queryOf("", "refunds"); got != "refunds" {
+		t.Fatalf("with no template the query is %s", got)
+	}
+}
