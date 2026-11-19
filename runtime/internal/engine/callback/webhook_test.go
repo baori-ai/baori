@@ -13,6 +13,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/storetest"
@@ -90,7 +91,12 @@ func TestFR59ADeliveryThatCannotBeTakenIsRetriedAndOneOfAnotherKindIsAcknowledge
 	failing := errors.New("the run database is down")
 	hook := callback.Webhook{
 		Connection: connection, Secret: func() (string, error) { return hookSecret, nil }, Desk: desk,
-		Provider: callback.Provider{Models: modelsOf(f)}, Now: time.Now, Logger: slog.New(slog.DiscardHandler),
+		Provider: callback.Provider{Models: modelsOf(f), Steps: func(string, string) (store.StepResult, error) {
+			return store.StepResult{Status: events.StatusWaiting, Output: map[string]any{
+				callback.KeyResponse: "resp_9", "connection": connection,
+			}}, nil
+		}},
+		Now: time.Now, Logger: slog.New(slog.DiscardHandler),
 		Answer: func(tickets.Ref, any) (bool, error) { return false, failing },
 	}
 	g := &guard{t: t, hook: hook, engine: engine.New(engine.Options{Logger: slog.New(slog.DiscardHandler)})}

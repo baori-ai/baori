@@ -79,7 +79,14 @@ func (h Webhook) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	if err := h.take(r.Context(), delivery.Response); err != nil {
+	err = h.take(r.Context(), delivery.Response)
+	if errors.Is(err, ErrNotSaved) {
+		h.Logger.Warn("a model webhook named a response no waiting step saved; nothing was applied",
+			slog.String("connection", h.Connection), slog.String("responseId", delivery.Response))
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
+	if err != nil {
 		_ = h.Desk.Delete(context.WithoutCancel(r.Context()), key)
 		h.refuse(w, http.StatusBadGateway, "a model webhook's response could not be given to its step", err)
 		return
@@ -108,13 +115,17 @@ func (h Webhook) stopped(w http.ResponseWriter) bool {
 	return true
 }
 
-// take fetches a finished response and answers its step; a step answered already, or gone, is no error.
+// take fetches a finished response and answers the step that saved its id under this connection; a step answered
+// already, or gone, is no error, and a response no waiting step saved is ErrNotSaved.
 func (h Webhook) take(ctx context.Context, id string) error {
 	found, err := h.Provider.Fetch(ctx, h.Connection, id)
 	if err != nil || !found.Finished {
 		return err
 	}
-	_, err = h.Answer(found.Ref, found.Payload)
+	ref, err := h.Provider.Parked(found, h.Connection, id)
+	if err == nil {
+		_, err = h.Answer(ref, found.Payload)
+	}
 	if errors.Is(err, tickets.ErrAnswered) || errors.Is(err, tickets.ErrGone) {
 		return nil
 	}

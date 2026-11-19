@@ -28,9 +28,15 @@ type Payload struct {
 	Cost    *events.Cost `json:"cost,omitempty"`
 }
 
-// Provider is the guard's model connections as callback steps reach them.
+// ErrNotSaved refuses a fetched response that no parked step saved under the connection it came in on.
+var ErrNotSaved = errors.New("no step waiting on a callback saved this response under this connection")
+
+// Provider is the guard's model connections as callback steps reach them, and the run database's step reads that
+// find the step that saved a response.
 type Provider struct {
 	Models *modelcall.Models
+	// Steps reads one step of a run by its path; nil finds none, so every delivery is refused.
+	Steps func(runID, path string) (store.StepResult, error)
 }
 
 // Found is one fetched response: the payload once finished, the step its metadata names, and whether it finished.
@@ -64,6 +70,30 @@ func (p Provider) Fetch(ctx context.Context, connection, id string) (Found, erro
 	}
 	found.Payload = asMap(payload)
 	return found, nil
+}
+
+// Parked finds the step a fetched response answers. The response's metadata only points at a step; the step counts
+// only when it is waiting on that very response id, saved under the same connection, and the attempt is the one it
+// saved, never the metadata's. A step that ended already is gone; any other is refused with ErrNotSaved.
+func (p Provider) Parked(found Found, connection, id string) (tickets.Ref, error) {
+	if p.Steps == nil {
+		return tickets.Ref{}, ErrNotSaved
+	}
+	res, err := p.Steps(found.Ref.RunID, found.Ref.Path)
+	if errors.Is(err, store.ErrNotFound) {
+		return tickets.Ref{}, ErrNotSaved
+	}
+	if err != nil {
+		return tickets.Ref{}, err
+	}
+	saved, waiting := Of(res)
+	if !waiting && res.Status != events.StatusWaiting {
+		return tickets.Ref{}, tickets.ErrGone
+	}
+	if !waiting || saved.Response != id || saved.Connection != connection {
+		return tickets.Ref{}, ErrNotSaved
+	}
+	return tickets.Ref{RunID: found.Ref.RunID, Path: found.Ref.Path, Attempt: res.Attempt}, nil
 }
 
 func (p Provider) entry(id string) (models.Entry, bool) {

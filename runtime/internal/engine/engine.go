@@ -415,7 +415,11 @@ func (a acting) End(reason string) {
 }
 
 // Callbacks is the engine's model connections as AI steps parked on a callback reach them.
-func (e *Engine) Callbacks() callback.Provider { return callback.Provider{Models: e.options.Models} }
+func (e *Engine) Callbacks() callback.Provider {
+	return callback.Provider{Models: e.options.Models, Steps: func(runID, path string) (store.StepResult, error) {
+		return e.options.Store.Step(runID, path)
+	}}
+}
 
 // callerWaits tells whether a caller waits for the run in its first drive.
 func (e *Engine) callerWaits(runID string) bool {
