@@ -14,10 +14,12 @@ import (
 	memoryconformance "github.com/baori-ai/baori/runtime/internal/memory/conformance"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/claims"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/controls"
 	deskconformance "github.com/baori-ai/baori/runtime/internal/store/conformance/frontdesk"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance/loops"
 	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
@@ -186,8 +188,10 @@ func TestAC26ControlsConformanceOnPostgres(t *testing.T) {
 		},
 		StepDown: func(ctx context.Context, s store.Store) error {
 			held, _ := s.(opened)
-			if err := held.StepDown(ctx); err != nil {
-				return err
+			for range held.Current() - 10 {
+				if err := held.StepDown(ctx); err != nil {
+					return err
+				}
 			}
 			return held.StepDown(ctx)
 		},
@@ -200,5 +204,14 @@ func TestAC1FrontDeskConformanceOnPostgres(t *testing.T) {
 	deskconformance.Run(t, deskconformance.Harness{Fresh: func(t *testing.T, now func() time.Time) frontdesk.Desk {
 		t.Helper()
 		return open(t, schemaIn(t, address)).FrontDesk(now)
+	}})
+}
+
+// AC-1 AC-2 AC-33: the checkpoint suite passes on Postgres.
+func TestAC1AC2AC33CheckpointConformanceOnPostgres(t *testing.T) {
+	address := server(t)
+	loops.Run(t, loops.Harness{Fresh: func(t *testing.T) checkpoints.Book {
+		t.Helper()
+		return open(t, schemaIn(t, address)).Checkpoints()
 	}})
 }

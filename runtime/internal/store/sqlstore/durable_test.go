@@ -23,7 +23,7 @@ func unsynced(t *testing.T) *sqlstore.Store {
 	}
 	_ = made.Close()
 	s, err := sqlstore.New(context.Background(), rawOver(t, path), "unsynced", sqlstore.Dialect{
-		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}, Sync: `SELECT missing FROM no_disk`,
+		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}, Sync: `SELECT missing FROM no_disk`,
 	})
 	if err != nil {
 		t.Fatalf("new: %v", err)
