@@ -86,7 +86,10 @@ func (m moved) pending(scope, key string, lease time.Time) (Match, bool, error) 
 		return Match{}, false, err
 	}
 	var doc repeatDoc
-	if json.Unmarshal(held.Value, &doc) != nil || doc.RunID != "" {
+	if err := json.Unmarshal(held.Value, &doc); err != nil {
+		return Match{}, false, fmt.Errorf("%w: reading a repeat claim: %w", ErrUnreachable, err)
+	}
+	if doc.RunID != "" {
 		return Match{}, false, nil
 	}
 	return Match{Value: held.Value, ExpiresAt: held.ExpiresAt}, true, nil
