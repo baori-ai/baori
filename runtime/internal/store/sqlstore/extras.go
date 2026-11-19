@@ -12,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/controltable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/desktable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
@@ -201,6 +202,9 @@ const claimVersion = 9
 // controlVersion is the schema version that adds the control state and the record of controls.
 const controlVersion = 10
 
+// deskVersion is the schema version that adds the front desk and the ticket answers received index.
+const deskVersion = 11
+
 // downOf undoes a schema version, by the version it takes the store back from.
 func downOf(version int) ([]string, bool) {
 	switch version {
@@ -218,6 +222,8 @@ func downOf(version int) ([]string, bool) {
 		return claimtable.Down(), true
 	case controlVersion:
 		return controltable.Down(), true
+	case deskVersion:
+		return desktable.Down(), true
 	}
 	return nil, false
 }
