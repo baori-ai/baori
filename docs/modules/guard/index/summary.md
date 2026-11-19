@@ -74,3 +74,7 @@ npm run test:go
 `npm run runtime:build` builds `runtime/bin/baori-guard` from `./cmd/guard`.
 
 Knowledge sets, their search, sync and schedule are their own module: see [knowledge](../../knowledge/index/summary.md).
+
+## Loops, run folders and research (Phase C)
+
+The engine runs `each` and `reduce` steps a page at a time from a bookmark, in lanes or in order, and reads a loop's items from a connector read tool that declares its pages, reading again from the start when a bookmark expires. Loop checkpoints are written in batches to the checkpoint book (store schema version 12, one conformance suite every backend passes), so a loop resumes from its bookmark after a guard kill and a write inside it keeps the same action id when its item runs again. The slice policy decides hand-overs and lanes, with one process to the end as the default and a flag to cap loop pages and order or shuffle lanes. Each run keeps its index and sealed working files, with no secret, in its own run folder, removed 14 days after the run is resolved (the project config can change the days), and a person can be erased from run folders and index lines. The research step runs in rounds of fan-out and join under its caps and deadline. `guard scale` runs the one-server scale test behind `baori test --scale`.

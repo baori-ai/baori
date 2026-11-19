@@ -57,3 +57,7 @@ Each of the nineteen packages with a webhook declares how its vendor is told whe
 - [Acme Shop](../../acme-shop/index/summary.md) uses Slack for approvals.
 - [Support triage](../../support-triage/index/summary.md) grants its triage agent read on Zendesk tickets and is started by a signed Zendesk webhook.
 - [Lead follow-up](../../lead-follow-up/index/summary.md) looks leads up in HubSpot and saves a note on the contact after its approval.
+
+## Pages and source search (Phase C)
+
+A connector read tool can declare how it gives its pages; the Airtable, Drive and Workspace list tools and the Notion and file change lists declare them, and the guard reads every paged tool through one bookmarked reader, so a loop or a knowledge sync can take its items from it. The Drive and Notion packages declare a source search, so a knowledge set can be asked at its source.
