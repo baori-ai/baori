@@ -149,7 +149,7 @@ Customers never see "location" or "placement" unless they open Advanced.
 | The store speaks to Postgres only over a **direct connection**                                                                                                                                                                                  | Lambda outside a VPC (B19)                                                                                  |
 | Built on 18 November 2026 (B9a) and 19 November 2026 (B9): every timer, and a check-back reminder for a wait with no webhook, can be a wake from outside; **inside** stays the server default                                                   | Nothing runs between requests on Lambda (B9)                                                                |
 | The month spend is a **local file**, `.baori/spend.jsonl`                                                                                                                                                                                       | Lambda has no lasting disk (B22)                                                                            |
-| The memory key is an **environment variable**                                                                                                                                                                                                   | Secrets read by name (B23)                                                                                  |
+| Built on 19 November 2026 (B23): every secret, the memory key included, is read by name with a 5-minute cache; **no secret store driver** yet                                                                                                   | Secrets read by name (B23)                                                                                  |
 | Live updates are **server-sent events** (`runtime/internal/server/sse.go`); no Pusher or WebSocket driver                                                                                                                                       | B24                                                                                                         |
 | `each` is a reserved plan kind; **the engine does not run it**                                                                                                                                                                                  | B13                                                                                                         |
 | Built on 18 November 2026 (B7): pause, stop and emergency stop in the runtime and its Console. Built on 19 November 2026 (B21, B5): the front desk on one server and first answer wins, early events held; still no run folder, no slice policy | Phases B and C                                                                                              |
@@ -327,6 +327,7 @@ interface FrontDesk {
 
 - **Decision:** secrets are read through Baori by name with a **5-minute cache**, never baked into images or the environment at build time. The **memory key** is one of them (section 8.3).
 - **Why:** a rotation takes effect without a redeploy.
+- **Today:** built on 19 November 2026 (change 01M7RG64VDNWGRMTKTKCM7GST9). `runtime/internal/secrets` reads every secret the guard uses by name, from the `--secrets` folder (or `BAORI_SECRETS_DIR`) before the environment, cached 5 minutes on the guard's clock; model clients and the memory, run input and ticket keys read it on use, so a rotation lands within 5 minutes with no restart. `BAORI_MEMORY_KEY_PREVIOUS` opens what was sealed or signed under the old memory key. A secret that stops being readable keeps its last value one more 5 minutes, then is refused naming it. No value reaches a log, an error, an event or the audit. Acceptance test 11 passes in `test/secrets-acceptance.test.ts`.
 
 ---
 
@@ -428,7 +429,7 @@ interface SlicePolicy {
 - **Protected from deletion:** the longest recovery window the secret store offers; the gate refuses to remove the key while the environment's database exists; the environment screen shows one line: "This key unlocks personal details in memory. Deleting it makes them unreadable."
 - Rotation is after launch (re-sealing every personal field is a planned job, like an embedding re-read).
 - **Why:** losing the key loses every personal field. A downloadable copy is one more place a key can leak, and the secret store already has a recovery window.
-- **Today:** `BAORI_MEMORY_KEY` from the guard's environment; a live guard on Postgres refuses to start without it. Keep that refusal; change only where the value comes from.
+- **Today:** `BAORI_MEMORY_KEY` from the guard's environment; a live guard on Postgres refuses to start without it. Keep that refusal; change only where the value comes from. Since 19 November 2026 (B23) it is read by name through the secrets reader, from the secrets folder or the environment, with the 5-minute cache; the refusal stays and names where it looked, and `BAORI_MEMORY_KEY_PREVIOUS` opens what the old key sealed.
 
 ### 8.4 Waking the database
 

@@ -22,6 +22,14 @@ Key creation has no network path: it writes the local file, which a running guar
 
 `/webhooks/` and `/tickets/` sit outside the `/api/` key check. A ticket address is itself the secret: the guard signs it, never logs it, and answers a bare `404` to a token that does not open. Ticket answers are limited to 60 a minute per caller address, counted before the token is read, and read up to 1 MiB.
 
+## Secrets
+
+The guard reads every secret by name through one reader: a model key, a connection's key, a channel token and the memory key alike. `guard serve`, `guard wake` and `guard mcp` look first in a folder with one file per secret, named as the environment names it (`--secrets <dir>`, or `BAORI_SECRETS_DIR`), then in the environment; a file wins over the environment. A name is letters, digits and underscores only, so no read opens a file outside the folder.
+
+Each value is kept for 5 minutes and then read again, so a rotated secret is used within 5 minutes with no restart and no redeploy. A file that is empty or cannot be read fails rather than falling back to the environment. A secret that stops being readable after the guard started keeps its last value for one more 5 minutes, each failed read logged by name, and is then refused for new work that needs it, naming the secret. A value never reaches a log, an error, an event or the audit: the audit says which name was read, from where and when, and when a value changed.
+
+To rotate the memory key, put the new value in `BAORI_MEMORY_KEY` and the old one in `BAORI_MEMORY_KEY_PREVIOUS`. New fields, run inputs and tickets are sealed and signed under the new key; what was sealed or signed under the old one still opens. Subjects stay digested under the key read at start until the guard restarts, and re-sealing every field under the new key is the planned job of section 8.3. A live guard on Postgres refuses to start when the memory key is missing, empty or unreadable, naming `BAORI_MEMORY_KEY` and where it looked.
+
 ## The dev key
 
 `DEV_KEY` is built in and public on purpose. A guard in fakes mode accepts it from any machine that can reach it; a guard in live mode refuses it. `baori dev` says it is in use and its printed commands carry it, and Play in the view sends it, so runs it starts show the actor dev key. A call with no key at all is still refused.
