@@ -36,9 +36,11 @@ func dataapiTable(settings map[string]any) *connections.Table {
 	}}
 }
 
+const sampleRegion = "eu-west-1"
+
 func TestAC6ADataapiStoreConnectionMissingItsSettingsIsRefusedByConnection(t *testing.T) {
 	s := dataapiServing(t, nil)
-	table := dataapiTable(map[string]any{"region": "eu-west-1"})
+	table := dataapiTable(map[string]any{"region": sampleRegion})
 	_, err := openStore(context.Background(), s, table)
 	if err == nil || !strings.Contains(err.Error(), "aurora") ||
 		!strings.Contains(err.Error(), "resourceArn") {
@@ -49,7 +51,7 @@ func TestAC6ADataapiStoreConnectionMissingItsSettingsIsRefusedByConnection(t *te
 func TestAC6ADataapiStoreTargetsTheEndpointSeamAndNamesTheConnectionOnFailure(t *testing.T) {
 	s := dataapiServing(t, map[string]string{aws.EndpointKey: "http://127.0.0.1:1"})
 	table := dataapiTable(map[string]any{
-		"region": "eu-west-1", "resourceArn": "arn:cluster", "secretArn": "arn:secret", "database": "runs",
+		"region": sampleRegion, "resourceArn": "arn:cluster", "secretArn": "arn:secret", "database": "runs",
 	})
 	_, err := openStore(context.Background(), s, table)
 	if err == nil || !strings.Contains(err.Error(), "aurora") {
