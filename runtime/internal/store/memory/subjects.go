@@ -47,5 +47,10 @@ func (m *Store) EraseContent(runID string) error {
 	for i := range record.events {
 		store.EraseEvent(&record.events[i])
 	}
+	for _, op := range m.ops {
+		if op.RunID == runID {
+			store.EraseOperation(op)
+		}
+	}
 	return nil
 }

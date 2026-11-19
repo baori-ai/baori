@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
@@ -32,12 +34,20 @@ type writer struct {
 	key       []string
 	firstSent time.Time
 	unknown   bool
+	// kept is the operation an item that ran again inside a loop found already done, with its answer (B6).
+	kept *store.Operation
+	// prior is the operation an item that ran again inside a loop found sent with no answer (B6).
+	prior *store.Operation
 }
 
 func (r *runner) runWrite(ctx context.Context, a at) store.StepResult {
 	w := &writer{r: r, a: a, operation: r.operationOf(a)}
+	w.prior = w.sentBefore()
 	for attempt := a.firstTry(); ; attempt++ {
 		if res, refused := w.authorise(ctx, attempt); refused {
+			return res
+		}
+		if res, ended := w.again(ctx, attempt); ended {
 			return res
 		}
 		answer, err := w.send(ctx, attempt)
@@ -55,7 +65,50 @@ func (r *runner) operationFor(path string) string {
 	for _, approval := range r.approvalsOf(path) {
 		return approval.Binding.OperationID
 	}
+	if loop.Inside(path) {
+		return loop.ActionID(r.run.ID, path)
+	}
 	return "op_" + r.e.options.IDs.Hex(stepplan.IDSize)
+}
+
+// sentBefore finds the operation of a write inside a loop that an earlier run of its item sent and got no answer for,
+// read before this attempt records itself over it.
+func (w *writer) sentBefore() *store.Operation {
+	if !loop.Inside(w.a.path) {
+		return nil
+	}
+	found, err := w.r.e.options.Store.Unresolved(w.r.run.ID)
+	if err != nil {
+		return nil
+	}
+	for _, op := range found {
+		if op.ID == w.operation {
+			return &op
+		}
+	}
+	return nil
+}
+
+// again carries a write inside a loop whose item runs again after a crash: a settled operation gives its kept answer
+// and sends nothing, and one sent with no answer goes through the unknown-write rules, a same-id retry or a person.
+func (w *writer) again(ctx context.Context, attempt int) (store.StepResult, bool) {
+	if w.kept != nil {
+		var output any
+		_ = json.Unmarshal(w.kept.Answer, &output)
+		res := doneWith(output, wire.ExecuteResponse{})
+		res.Attempt = attempt
+		return res, true
+	}
+	if w.prior == nil {
+		return store.StepResult{}, false
+	}
+	w.unknown, w.firstSent, w.sent = true, w.prior.Created, w.digest
+	w.prior = nil
+	w.update(store.OpUnknown)
+	if w.sameIDRetryAllowed(ctx, attempt) {
+		return store.StepResult{}, false
+	}
+	return w.park(attempt), true
 }
 
 // approvalsOf gives the approvals with an operation id for a write path. A skip's record has none: the id is minted at
@@ -183,6 +236,11 @@ func (w *writer) record(attempt int) string {
 		ID: w.operation, RunID: w.r.run.ID, Path: w.a.path, Attempt: attempt, Tool: w.a.step.Tool,
 		Digest: w.digest, Status: store.OpPending, Key: key, Created: options.Clock.Now(),
 	})
+	var settled *store.SettledOperation
+	if errors.As(err, &settled) && loop.Inside(w.a.path) {
+		w.kept = &settled.Operation
+		return ""
+	}
 	if err != nil && !w.settledAgain(err) {
 		return fmt.Sprintf("the write is refused: %s", err)
 	}
@@ -269,7 +327,7 @@ func (w *writer) update(status string) {
 }
 
 func (w *writer) done(attempt int, answer wire.ExecuteResponse) store.StepResult {
-	w.update(store.OpDone)
+	w.settle(answer.Output)
 	w.reconciled(store.OpDone, attempt)
 	res := doneWith(answer.Output, answer)
 	res.Attempt = attempt
@@ -277,6 +335,19 @@ func (w *writer) done(attempt int, answer wire.ExecuteResponse) store.StepResult
 		res.Operation = w.operation
 	}
 	return res
+}
+
+// settle records the operation done; inside a loop it keeps the answer, so an item that runs again gives it (B6).
+func (w *writer) settle(output any) {
+	if !loop.Inside(w.a.path) {
+		w.update(store.OpDone)
+		return
+	}
+	answer, _ := json.Marshal(output)
+	err := w.r.e.options.Store.UpdateOperation(w.operation, store.Outcome{Status: store.OpDone, Answer: answer})
+	if err != nil && !w.settledAgain(err) {
+		w.r.fail(fmt.Errorf("recording operation %s as %s: %w", w.operation, store.OpDone, err))
+	}
 }
 
 func (w *writer) reconciled(outcome string, attempt int) {
