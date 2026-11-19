@@ -2118,3 +2118,11 @@ Status: accepted. Ruled under the owner's standing instruction: the recommended 
 
 - **Q-B16-a, the shape (D-01M7SQBF6V04TYMPGRJFY1VE2B).** Research is its own plan kind, `research`, run by the guard, not compiled into loops, because the join decides how many rounds run and a reduce walks a list known before it starts. Its three steps are the split (it reads `question`, `round` and `previous`, the join's last answer, and gives `questions`), the branch (it reads `item`, one small question) and the join (it reads `question`, `round`, `answers` and `gaps`; `again: true` asks another round, else its `answer` field, or its whole output, is the answer). The output is `{ answer, gaps, rounds }`.
 - **The caps.** `rounds` is the most rounds; `branches` is the most branches over every round, and a small question past it is a gap naming the cap; `branchWithin` is each branch's deadline. The budget is the run's own: once it is spent, no new round starts, and the answer so far is the step's output with a gap saying so. A branch's failure never fails the run; a split's or a join's does.
+
+## 2026-11-19: A sync is a run (change 01M7SDBKYCKCMDCRE2N459BAF0)
+
+Status: accepted. Ruled under the owner's standing instruction: the recommended option of each open question is accepted.
+
+- **Q-85-a, the run's identity (D-01M7SR5BPAJEWBCRMT6H0F1TZP).** A sync runs as agent `knowledge:<set>` with a built-in plan of one for each step, `documents`, and no worker. The plan is kept with the run, so the living view draws it as any run's; the step keeps the documents, passages, embedded and waiting counts and the cost, never a passage.
+- **Q-85-b, the budget line (D-01M7SR5CX7QJESS871QPBGTTCT).** A scheduled sync counts on its own line, `knowledge:<set>`, in the month spend table, under the month budget the schedule gives; the paying agent's line no longer carries it.
+- **Left out (TD-01M7SR5YHD3XT3NHVAT7SNSKKD).** The page by page read of a source from a bookmark, the per-document loop through the loop driver with checkpoints and the slice policy, and acceptance 20.

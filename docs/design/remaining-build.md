@@ -456,6 +456,7 @@ interface SlicePolicy {
 - The yes before money is spent stays (given once in config for schedules).
 - **Folder sources live in the image.** A deploy with changed files triggers one sync after release. **Proposed.**
 - **Why:** a sync costs money and can fail, so it must be visible like everything else, and a big Drive folder must survive the 15-minute ceiling.
+- **Today:** built in part on 19 November 2026 (change 01M7SDBKYCKCMDCRE2N459BAF0): every applied sync, by `knowledge:sync` or a schedule, is a recorded run of agent `knowledge:<set>` (D-01M7SR5BPAJEWBCRMT6H0F1TZP) whose built-in plan is one for each step, `documents`, kept with the run so the living view draws it; the step keeps the counts and cost, and a sync that fails ends its run failed with the sentence. A scheduled sync's embeddings count on its own `knowledge:<set>` line of the month spend table (D-01M7SR5CX7QJESS871QPBGTTCT), under the payer's month budget; a document the budget cannot hold stays searchable by words and waits, and the yes before money is spent stays. A second start of a running sync is refused with a sentence naming the running run, and `knowledge:sync` prints the run id beside its report. Left out: reading a source page by page from a bookmark, one item per document through the loop driver with checkpoints and the slice policy, and acceptance 20 (TD-01M7SR5YHD3XT3NHVAT7SNSKKD).
 
 ### 8.6 Sources that need a sign-in
 
