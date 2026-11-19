@@ -154,10 +154,11 @@ func TestAc1ALoopResumesFromABookmarkAndTellsEveryPage(t *testing.T) {
 		var pages []string
 		out := loop.Run(context.Background(), loop.Loop{
 			Items: list(t, numbers(10), "", 3), Body: (&counter{}).body(double), Bookmark: "6", InOrder: true,
-			Page: func(bookmark string, results []loop.Result, _ any) {
+			Page: func(bookmark string, results []loop.Result, _ any) bool {
 				mu.Lock()
 				defer mu.Unlock()
 				pages = append(pages, fmt.Sprintf("%s:%d", bookmark, len(results)))
+				return true
 			},
 		})
 		if !slices.Equal(pages, []string{"9:3", "10:1"}) || len(out.Results) != 4 || out.Results[0].Key != "6" {

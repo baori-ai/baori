@@ -172,10 +172,15 @@ func (r *runner) slices() slice.Policy {
 // handsOver asks the slice policy, between two steps, whether this invocation hands the run over to the next. With the
 // default policy that is split rule 3: an invocation with an end and under a minute left.
 func (r *runner) handsOver() bool {
+	return r.slices().ShouldHandOver(r.times(0))
+}
+
+// times is where this invocation stands, for the slice policy.
+func (r *runner) times(sinceCheckpoint time.Duration) slice.Times {
 	end, now := r.e.options.InvocationEnd, r.e.options.Clock.Now()
-	return r.slices().ShouldHandOver(slice.Times{
-		Elapsed: now.Sub(r.e.started), TimeLeft: end.Sub(now), Ends: !end.IsZero(),
-	})
+	return slice.Times{
+		Elapsed: now.Sub(r.e.started), TimeLeft: end.Sub(now), Ends: !end.IsZero(), SinceCheckpoint: sinceCheckpoint,
+	}
 }
 
 // continueNext ends this invocation's drive between two top-level steps, as its time runs low (split rule 3): the run
