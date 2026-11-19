@@ -210,7 +210,6 @@ func TestADeliveredEventOverTheAPIResumesTheRunOnce(t *testing.T) {
 	s.expectStatus(http.MethodPost, eventPath, `{}`, http.StatusBadRequest)
 }
 
-// @obligation AC-17
 func (s *site) startTwoApprovers() string {
 	s.t.Helper()
 	s.stub.On("ask", workertest.Script{
