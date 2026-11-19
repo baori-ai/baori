@@ -7,6 +7,7 @@ import { resolveMemory } from '../memory/resolve-memory.js'
 import { resolveApproval } from './approval.js'
 import { resolveGate } from './gate.js'
 import { resolveLoop } from './loop/loop.js'
+import { resolveResearch } from './loop/research.js'
 import { resolveNotify } from './notify.js'
 import { resolveParallel } from './parallel.js'
 import type { Request, Resolved } from './request.js'
@@ -32,6 +33,7 @@ const resolvers: Readonly<Record<NodeKind, Resolver>> = {
   parallel: resolveParallel,
   each: resolveLoop,
   reduce: resolveLoop,
+  research: resolveResearch,
   gate: resolveGate,
   wait: resolveWait,
   approval,

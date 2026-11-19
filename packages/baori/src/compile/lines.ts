@@ -64,15 +64,20 @@ function loopNamed(unit: Unit, node: FlowNode, ref: string): Named {
     node.source === undefined
       ? spoken((evaluationOf(unit, `${ref}/list`, where).reads[0] ?? key).replace(/^input\./, ''))
       : sourceSpoken(node.source)
-  const title =
-    node.kind === 'each' ? `For each of ${list}` : `Go through ${list}, carrying something along`
+  const titles: Readonly<Record<string, string>> = {
+    each: `For each of ${list}`,
+    research: `Research ${list}`,
+  }
+  const title = titles[node.kind] ?? `Go through ${list}, carrying something along`
   return { key, title: node.title ?? title }
 }
+
+const loopKinds: ReadonlySet<string> = new Set(['each', 'reduce', 'research'])
 
 function named(unit: Unit, line: Omit<Line, 'where'>): Named {
   const { node, instance, ref } = line
   if (node.kind === 'gate') return gateNamed(unit, node, ref)
-  if (node.kind === 'each' || node.kind === 'reduce') return loopNamed(unit, node, ref)
+  if (loopKinds.has(node.kind)) return loopNamed(unit, node, ref)
   if (node.kind === 'wait') return waitNamed(node)
   if (node.kind === 'memory' || node.kind === 'knowledge') return storeNamed(node, instance)
   const key = node.id ?? propertyOf(instance, 'key')
