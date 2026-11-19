@@ -11,6 +11,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/models/anthropic"
 	"github.com/baori-ai/baori/runtime/internal/models/compatible"
@@ -89,13 +90,19 @@ func liveModels(s serving, table *connections.Table) (*engine.Models, error) {
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
-	callers := map[string]models.Caller{}
+	callers, background := map[string]models.Caller{}, []string{}
 	for _, name := range connectionsOf(file) {
 		caller, err := callerOf(s, table, name)
 		if err != nil {
 			return nil, err
 		}
 		callers[name] = caller
+		if _, has := models.BackgroundOf(caller); has {
+			background = append(background, name)
+		}
+	}
+	if err := callback.CheckSecretNames(background); err != nil {
+		return nil, fmt.Errorf("guard serve: %w", err)
 	}
 	return &engine.Models{Table: file, Callers: callers, Limit: callLimit}, nil
 }
@@ -159,7 +166,7 @@ func fencedCallerOf(s serving, table *connections.Table, name string, fence conn
 func rekeyedOf(s serving, key string, settings map[string]string,
 	build func(map[string]string) (models.Caller, error), name string,
 ) (models.Caller, error) {
-	rebuilt, err := secrets.NewRebuilt(func() string { return s.env(key) }, func(value string) (models.Caller, error) {
+	rebuilt, err := secrets.NewRebuilt(keyReader(s, key), func(value string) (models.Caller, error) {
 		keyed := maps.Clone(settings)
 		if key != "" {
 			keyed[keySetting] = value
@@ -169,7 +176,7 @@ func rekeyedOf(s serving, key string, settings map[string]string,
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: the model connection %s: %w, so fix its url in .env", name, err)
 	}
-	if _, embeds := rebuilt.Current().(models.Embedder); embeds {
+	if current, _ := rebuilt.Current(); isEmbedder(current) {
 		return rekeyedEmbedding{rekeyed{rebuilt}}, nil
 	}
 	return rekeyed{rebuilt}, nil
@@ -181,13 +188,23 @@ type rekeyed struct {
 	held *secrets.Rebuilt[models.Caller]
 }
 
+// Call refuses a call once the key can no longer be read, past the one extra cache period.
 func (r rekeyed) Call(ctx context.Context, req models.Request) models.Answer {
-	return r.held.Current().Call(ctx, req)
+	client, err := r.held.Current()
+	if err != nil {
+		return models.Answer{Outcome: models.OutcomeRefused, Reason: gone(err)}
+	}
+	return client.Call(ctx, req)
 }
 
-// Background gives the background mode of the connection's client now, and false when its driver has none.
+// Background gives the background mode of the connection's client now, and false when its driver has none or its
+// key can no longer be read.
 func (r rekeyed) Background() (models.Background, bool) {
-	return models.BackgroundOf(r.held.Current())
+	client, err := r.held.Current()
+	if err != nil {
+		return nil, false
+	}
+	return models.BackgroundOf(client)
 }
 
 // rekeyedEmbedding is a rekeyed connection that also embeds texts.
@@ -196,7 +213,33 @@ type rekeyedEmbedding struct {
 }
 
 func (r rekeyedEmbedding) Embed(ctx context.Context, req models.EmbedRequest) models.Embedded {
-	return r.held.Current().(models.Embedder).Embed(ctx, req)
+	client, err := r.held.Current()
+	if err != nil {
+		return models.Embedded{Outcome: models.OutcomeRefused, Reason: gone(err)}
+	}
+	return client.(models.Embedder).Embed(ctx, req)
+}
+
+func isEmbedder(client models.Caller) bool {
+	_, embeds := client.(models.Embedder)
+	return embeds
+}
+
+// keyReader reads a connection's key through the secrets reader, so a key whose source was removed is refused once
+// the one extra cache period passed; a connection with no key reads none.
+func keyReader(s serving, key string) func() (string, error) {
+	return func() (string, error) {
+		if key == "" || s.secrets == nil {
+			return s.env(key), nil
+		}
+		return s.secrets.Get(key)
+	}
+}
+
+// gone is what a call refused for a key that can no longer be read says: the name and the fix, never a value.
+func gone(err error) string {
+	return "its model key can no longer be read, so new calls are refused; put the key back in its source: " +
+		err.Error()
 }
 
 func keyOf(connection connections.Connection, setting string) string {

@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -51,6 +53,31 @@ func SecretName(connection string) string {
 	}, connection)
 	return strings.ToUpper(name) + "_WEBHOOK_SECRET"
 }
+
+// CheckSecretNames refuses, at start, model connection names whose webhook secret names could not be read or would be
+// shared, each with the sentence that says the fix: a name the secrets reader refuses, such as one starting with a
+// digit, and two names that differ only in punctuation or case, such as open-ai and open_ai.
+func CheckSecretNames(connections []string) error {
+	seen := map[string]string{}
+	for _, connection := range connections {
+		name := SecretName(connection)
+		if !secretPattern.MatchString(name) {
+			return fmt.Errorf("the model connection %s would read its webhook secret as %s, which is not a name of "+
+				"letters, digits and underscores starting with a letter, of at most 128; rename the connection to "+
+				"start with a letter in the connections and models files, then run baori build", connection, name)
+		}
+		if other, taken := seen[name]; taken {
+			return fmt.Errorf("the model connections %s and %s would both read their webhook secret as %s; rename "+
+				"one of them so the names differ in more than punctuation or case, then run baori build", other,
+				connection, name)
+		}
+		seen[name] = connection
+	}
+	return nil
+}
+
+// secretPattern is the name the secrets reader takes, with a letter first.
+var secretPattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,127}$`)
 
 func (h Webhook) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, mostBody))
