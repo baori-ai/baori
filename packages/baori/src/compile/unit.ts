@@ -29,7 +29,7 @@ export interface Line {
 }
 
 /** A slot of a line: the mapping, the condition, the show or the message. */
-export type SlotName = 'with' | 'when' | 'show' | 'message' | 'about' | 'for'
+export type SlotName = 'with' | 'when' | 'show' | 'message' | 'about' | 'for' | 'list'
 
 /** The evaluation of a slot, or the sentence that says why it failed. */
 export function evaluationOf(unit: Unit, ref: string, where: Where): Evaluation {
