@@ -28,12 +28,13 @@ import (
 )
 
 const (
-	connection = "openai"
-	stepPath   = "type"
-	firstRun   = "run_1"
-	answeredAs = "answered"
-	hookSecret = "whsec_" + "c2VjcmV0LWtleS1mb3ItdGVzdHM="
-	aiOutput   = `"output":{"type":"object","required":["type"],` +
+	connection  = "openai"
+	stepPath    = "type"
+	responseOne = "resp_1"
+	firstRun    = "run_1"
+	answeredAs  = "answered"
+	hookSecret  = "whsec_" + "c2VjcmV0LWtleS1mb3ItdGVzdHM="
+	aiOutput    = `"output":{"type":"object","required":["type"],` +
 		`"properties":{"type":{"type":"string","dataClass":"internal"}}}`
 	quietStep = `{"id":"type","kind":"ai","step":"classify","model":"quiet",` + aiOutput
 )

@@ -38,15 +38,15 @@ func TestAC60StopDropsTheReminderAndTheHeldAnswerRefusesALaterOneAndCancelsTheRe
 			g.hook.Verdict = g.engine.Effects().TicketVerdict
 			runID := g.start(planOf(t, callbackHead, quietStep+`}`))
 			apply(t, service, store.ControlPause)
-			f.finish("resp_1", "parcel")
-			expect(t, "the answer under Pause", g.deliver("evt_1", "resp_1", time.Now(), hookSecret), http.StatusOK)
+			f.finish(responseOne, "parcel")
+			expect(t, "the answer under Pause", g.deliver("evt_1", responseOne, time.Now(), hookSecret), http.StatusOK)
 			apply(t, service, store.ControlStop)
 			g.engine.Wait()
 			_, _, cancelled := f.counts()
-			if len(cancelled) != 1 || cancelled[0] != "resp_1" {
+			if len(cancelled) != 1 || cancelled[0] != responseOne {
 				t.Errorf("cancelled %v, want resp_1", cancelled)
 			}
-			expect(t, "a later answer", g.deliver("evt_2", "resp_1", time.Now(), hookSecret), http.StatusGone)
+			expect(t, "a later answer", g.deliver("evt_2", responseOne, time.Now(), hookSecret), http.StatusGone)
 			_, fetchedBefore, _ := f.counts()
 			time.Sleep(checkbackEvery())
 			expect(t, "the reminder after Stop", g.engine.Remind(keyOf(runID)), error(nil))

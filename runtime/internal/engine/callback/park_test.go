@@ -96,7 +96,7 @@ func TestFR52AStepParksOnlyWhenTheSwitchPicksCallbackAndItsCallStarted(t *testin
 	h := &host{}
 	res, parked := callback.Park(context.Background(), modelsOf(f), quiet(), h, park)
 	saved, ok := callback.Of(res)
-	if !parked || !ok || saved.Response != "resp_1" || saved.Path != stepPath || h.emitted[0]["mode"] != "callback" {
+	if !parked || !ok || saved.Response != responseOne || saved.Path != stepPath || h.emitted[0]["mode"] != "callback" {
 		t.Errorf("a quiet step gave %+v %+v %v", res, saved, h.emitted)
 	}
 }
@@ -184,10 +184,10 @@ func TestFR61CancelReachesOnlyResponsesItCanAndLogsARefusal(t *testing.T) {
 	if logged.count != 1 {
 		t.Errorf("logged %d refusals, want 1", logged.count)
 	}
-	if _, err := (callback.Provider{}).Fetch(context.Background(), connection, "resp_1"); err == nil {
+	if _, err := (callback.Provider{}).Fetch(context.Background(), connection, responseOne); err == nil {
 		t.Error("a guard with no live models fetched")
 	}
-	if _, err := (callback.Provider{Models: elsewhere}).Fetch(context.Background(), connection, "resp_1"); err == nil {
+	if _, err := (callback.Provider{Models: elsewhere}).Fetch(context.Background(), connection, responseOne); err == nil {
 		t.Error("a connection with no background mode fetched")
 	}
 	checker := callback.Provider{Models: over(down{})}.Own(waiting)
