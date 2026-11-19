@@ -98,7 +98,8 @@ func (c *crashing) script() workertest.Script {
 		c.runs[sku]++
 		c.mu.Unlock()
 		carried, _ := req.Context["carried"].(map[string]any)
-		return wire.ExecuteResponse{Output: map[string]any{totalKey: carried[totalKey].(float64) + itemOf(req)["n"].(float64)}}, nil
+		total := carried[totalKey].(float64) + itemOf(req)["n"].(float64)
+		return wire.ExecuteResponse{Output: map[string]any{totalKey: total}}, nil
 	}}
 }
 
@@ -122,7 +123,8 @@ func TestAC1AReduceKilledAfterACheckpointContinuesFromItAndNoItemBeforeItRunsTwi
 		}
 		after.Wait()
 		got := b.stepResult(runID, "running").Output
-		if want := map[string]any{totalKey: 1200.0 * 1201 / 2}; !reflect.DeepEqual(got, want) || b.status(runID) != store.RunCompleted {
+		want := map[string]any{totalKey: 1200.0 * 1201 / 2}
+		if !reflect.DeepEqual(got, want) || b.status(runID) != store.RunCompleted {
 			t.Errorf("after the restart the run is %s with %v, want %v", b.status(runID), got, want)
 		}
 		c.mu.Lock()

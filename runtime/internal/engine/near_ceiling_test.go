@@ -17,13 +17,14 @@ const crunchStep = `{"id":"crunch","kind":"code","step":"c"}`
 // crunching runs one code step that takes the given time, under the profile named, and gives its near_ceiling events.
 func crunching(b *bench, profile string, takes time.Duration) []events.Event {
 	b.t.Helper()
-	b.stub.On("crunch", workertest.Script{Execute: func(ctx context.Context, _ wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+	crunch := func(ctx context.Context, _ wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 		select {
 		case <-time.After(takes):
 		case <-ctx.Done():
 		}
 		return wire.ExecuteResponse{Output: map[string]any{"ok": true}}, nil
-	}})
+	}
+	b.stub.On("crunch", workertest.Script{Execute: crunch})
 	head := `{"plan":1,"agent":"demo","version":"1.0.0","input":{},`
 	if profile != "" {
 		head += `"profile":"` + profile + `",`
