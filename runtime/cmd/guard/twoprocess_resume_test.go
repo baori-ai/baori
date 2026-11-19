@@ -1,3 +1,5 @@
+//go:build dockerproofs
+
 package main
 
 import (
@@ -38,13 +40,14 @@ type pgGuard struct {
 	worker string
 	addr   string
 	dbURL  string
+	memKey string
 }
 
 func (g pgGuard) serve() *exec.Cmd {
 	g.t.Helper()
 	args := []string{"serve", "--addr", g.addr, "--worker", g.worker, "--console", "http://" + g.addr}
 	cmd := exec.CommandContext(context.Background(), g.binary, args...) //nolint:gosec // the guard this test built
-	cmd.Env = append(os.Environ(), "DB_URL="+g.dbURL, "BAORI_MEMORY_KEY="+memoryKeyHex)
+	cmd.Env = append(os.Environ(), "DB_URL="+g.dbURL, "BAORI_MEMORY_KEY="+g.memKey)
 	logged, err := cmd.StderrPipe()
 	if err != nil {
 		g.t.Fatal(err)
@@ -90,8 +93,6 @@ func (g pgGuard) at(runID, status string) {
 	}
 }
 
-const memoryKeyHex = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
-
 // freshPostgres makes an isolated database on the engine the admin url names and drops it after the test.
 func freshPostgres(t *testing.T, admin string) string {
 	t.Helper()
@@ -136,7 +137,7 @@ func pgSlowGuard(t *testing.T, dbURL string, tickets chan<- workerwire.Ticket) p
 	stub.On("verify", workertest.Script{Execute: parks})
 	worker := httptest.NewServer(stub.Handler())
 	t.Cleanup(worker.Close)
-	return pgGuard{t: t, binary: binary, worker: worker.URL, addr: freeAddress(t), dbURL: dbURL}
+	return pgGuard{t: t, binary: binary, worker: worker.URL, addr: freeAddress(t), dbURL: dbURL, memKey: freshSecret()}
 }
 
 // TestAC1AParkedRunIsResumedByAFreshPidDistinctProcess proves pass mark 1: a run parks on a slow tool and its process
@@ -145,7 +146,7 @@ func pgSlowGuard(t *testing.T, dbURL string, tickets chan<- workerwire.Ticket) p
 func TestAC1AParkedRunIsResumedByAFreshPidDistinctProcess(t *testing.T) {
 	admin := os.Getenv("BAORI_STORE_POSTGRES_URL")
 	if os.Getenv(twoProcessEnv) == "" || admin == "" {
-		t.Skip("skipped: set " + twoProcessEnv + " and BAORI_STORE_POSTGRES_URL (the docker compose layer) for this proof")
+		t.Fatalf("the dockerproofs build needs %s and BAORI_STORE_POSTGRES_URL set (the docker compose layer)", twoProcessEnv)
 	}
 	tickets := make(chan workerwire.Ticket, 1)
 	guard := pgSlowGuard(t, freshPostgres(t, admin), tickets)

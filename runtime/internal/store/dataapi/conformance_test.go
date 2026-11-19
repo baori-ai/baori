@@ -1,3 +1,5 @@
+//go:build dockerproofs
+
 package dataapi_test
 
 import (
@@ -33,7 +35,7 @@ func emulator(t *testing.T) (string, *sql.DB) {
 	t.Helper()
 	endpoint, admin := os.Getenv(endpointEnv), os.Getenv(adminEnv)
 	if endpoint == "" || admin == "" {
-		t.Skip("skipped: set " + endpointEnv + " and " + adminEnv + " (the docker compose layer) to run the Data API suite")
+		t.Fatalf("the dockerproofs build needs %s and %s set (the docker compose layer)", endpointEnv, adminEnv)
 	}
 	db, err := sql.Open("pgx", admin)
 	if err != nil {

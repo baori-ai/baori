@@ -1,3 +1,5 @@
+//go:build dockerproofs
+
 package main
 
 import (
@@ -22,7 +24,7 @@ const lambdaImageEnv = "BAORI_TEST_LAMBDA_IMAGE"
 func TestAC5TheLambdaImageStartsGuardAndWorkerUnderRIEAndAnswersARun(t *testing.T) {
 	image := os.Getenv(lambdaImageEnv)
 	if image == "" {
-		t.Skip("skipped: set " + lambdaImageEnv + " to the built Lambda image to run it under the RIE")
+		t.Fatalf("the dockerproofs build needs %s set to the built Lambda image", lambdaImageEnv)
 	}
 	port := freePort(t)
 	run := exec.CommandContext(context.Background(), "docker", "run", "--rm", "-d", "-p", port+":8080", image) //nolint:gosec // the built image
@@ -62,6 +64,8 @@ func answerRun(t *testing.T, invoke string, within time.Duration) (time.Duration
 	t.Helper()
 	start := time.Now()
 	deadline := start.Add(within)
+	tick := time.NewTicker(200 * time.Millisecond)
+	defer tick.Stop()
 	for {
 		status, body := invokeOnce(invoke)
 		if status == http.StatusOK && strings.Contains(body, `"answered":true`) {
@@ -70,7 +74,7 @@ func answerRun(t *testing.T, invoke string, within time.Duration) (time.Duration
 		if time.Now().After(deadline) {
 			t.Fatalf("the image never answered a run within %s; last status %d body %s", within, status, body)
 		}
-		time.Sleep(200 * time.Millisecond)
+		<-tick.C
 	}
 }
 

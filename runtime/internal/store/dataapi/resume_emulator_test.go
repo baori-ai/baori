@@ -1,3 +1,5 @@
+//go:build dockerproofs
+
 package dataapi_test
 
 import (
