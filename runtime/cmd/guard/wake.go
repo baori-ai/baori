@@ -197,7 +197,7 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 		return wakes.OutcomeFailed, err
 	}
 	handler := wakes.Handler{
-		Sweep: e, Starter: api.Scheduled(), Claims: opened.Store, Scheduler: s.wakes, Now: s.clock.Now, Logger: s.logger,
+		Sweep: e, Starter: api.Scheduled(), Claims: storeOf(s), Scheduler: s.wakes, Now: s.clock.Now, Logger: s.logger,
 		Table: entries.NewSource(s.options.entries).Read,
 	}
 	outcome, err := handler.Handle(ctx, wake)

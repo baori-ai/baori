@@ -81,13 +81,14 @@ func (c *Cards) logged(what, runID string, err error) {
 	}
 }
 
-// Wrap gives the store with each run write copied onto the run's card after the run database kept it, and each
-// erasure reaching the run's front desk items. A nil Cards gives the store as it is.
+// Wrap gives the store with each run write copied onto the run's card after the run database kept it, each erasure
+// reaching the run's front desk items, and its repeat keys and rate limits kept on the desk. A nil Cards gives the
+// store as it is.
 func (c *Cards) Wrap(held store.Store) store.Store {
 	if c == nil {
 		return held
 	}
-	return carded{Store: held, cards: c}
+	return carded{Store: moved{Store: held, desk: c.Desk, tenant: c.Tenant}, cards: c}
 }
 
 type carded struct {
