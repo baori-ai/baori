@@ -2,7 +2,7 @@
 // questions, each small question is a branch run in lanes through the loop driver under its own deadline, and the join
 // takes every answer and every gap and gives the answer or asks another round. A branch that fails or passes its
 // deadline leaves a named gap, never a failed run. The rounds cap, the branches cap or a spent budget ends it with the
-// answer so far and its gaps. The package runs no step itself: the engine gives it the three.
+// answer so far and its gaps; a budget spent mid-round starts no further branch. The package runs no step itself: the engine gives it the three.
 package research
 
 import (
@@ -167,8 +167,12 @@ func (r Research) branches(ctx context.Context, round int, questions []string) (
 	return answers, gaps
 }
 
-// branch runs one branch under its deadline: an error or a passed deadline is a gap naming the question.
+// branch runs one branch under its deadline: an error or a passed deadline is a gap naming the question. A spent
+// budget starts no branch: its question is a gap.
 func (r Research) branch(ctx context.Context, round int, key, question string) settled {
+	if r.Spent != nil && r.Spent() {
+		return settled{gap: &Gap{Question: question, Reason: "the budget was spent before this branch started"}}
+	}
 	if r.Within > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, r.Within)

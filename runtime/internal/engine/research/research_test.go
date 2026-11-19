@@ -135,12 +135,11 @@ func TestAC23TheBranchesCapLeavesNamedGapsAndEndsTheRounds(t *testing.T) {
 
 func TestAC23ASpentBudgetCapsTheRounds(t *testing.T) {
 	var log told
-	calls := 0
 	got, err := research.Run(context.Background(), research.Research{
 		Rounds: 5, Branches: 10,
 		Split:  func(context.Context, int, any) ([]string, error) { return []string{"q"}, nil },
 		Branch: answerAll, Join: joinAgain, Told: log.add,
-		Spent: func() bool { calls++; return calls > 1 },
+		Spent: func() bool { return len(outcomes(&log)) > 0 },
 	})
 	if err != nil || got.Rounds != 1 || got.Answer != "so far" {
 		t.Fatalf("got %+v, %v", got, err)
@@ -170,5 +169,33 @@ func TestASplitOrJoinThatFailsFailsTheStep(t *testing.T) {
 	})
 	if !errors.Is(err, boom) {
 		t.Fatalf("join err = %v", err)
+	}
+}
+
+func TestAC16ABudgetSpentMidRoundStartsNoNewBranch(t *testing.T) {
+	var mu sync.Mutex
+	var started []string
+	got, err := research.Run(context.Background(), research.Research{
+		Rounds: 1, Branches: 10, Lanes: 1,
+		Split: func(context.Context, int, any) ([]string, error) { return []string{"a", "b", "c"}, nil },
+		Branch: func(_ context.Context, _ int, _ string, q string) (any, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			started = append(started, q)
+			return q, nil
+		},
+		Join: joinAgain,
+		Spent: func() bool {
+			mu.Lock()
+			defer mu.Unlock()
+			return len(started) > 0
+		},
+	})
+	if err != nil || !reflect.DeepEqual(started, []string{"a"}) {
+		t.Fatalf("branches %v started after the cap: %v", started, err)
+	}
+	if len(got.Gaps) != 2 || got.Gaps[0].Question != "b" || got.Gaps[1].Question != "c" ||
+		got.Gaps[0].Reason != "the budget was spent before this branch started" {
+		t.Fatalf("the gaps are %+v", got.Gaps)
 	}
 }
