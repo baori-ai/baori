@@ -4,11 +4,12 @@ import { test } from 'node:test'
 import fake from '../fake.js'
 import { connector } from '../index.js'
 import {
+  assertFakeOffline,
+  assertInstallsNothing,
   assertSuitePasses,
   connectorPackage,
   inputAndAnswerOf,
   propertiesOf,
-  testOfflineAndInert,
 } from '../../../test/connectors/package-support.js'
 
 const { folder, spec, operationOf } = connectorPackage(import.meta.dirname)
@@ -87,7 +88,13 @@ void test('AC-10: the fake lists two pages of a database, an archived page among
   assert.equal(fake['query-database']().results.length, 2)
 })
 
-testOfflineAndInert(folder, connector, fake)
+void test('RL-bf60: on fakes the package reaches no network', async () => {
+  await assertFakeOffline(folder, connector, fake)
+})
+
+void test('the package runs nothing on install and is private', () => {
+  assertInstallsNothing(folder)
+})
 
 void test('AC-34: the source search is Notion search, matching page titles only', () => {
   assert.deepEqual(connector.source.search, {
