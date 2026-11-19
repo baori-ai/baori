@@ -15,11 +15,13 @@ const DefaultCheckpointEvery = 60 * time.Second
 const DefaultLanes = 4
 
 // Standard is Baori's default policy: one process, run to the end. It hands over only when the invocation has an end
-// and split.Between says time runs low, checkpoints every Every, and gives a for each loop Lanes lanes, never more
-// than the items left.
+// and split.Between says time runs low (or its Slice has run out, under a profile), checkpoints every Every, and gives
+// a for each loop Lanes lanes, never more than the items left.
 type Standard struct {
 	Every time.Duration
 	Lanes int
+	// Slice is how long one invocation with an end runs before it hands over; zero for no limit but its end.
+	Slice time.Duration
 }
 
 // Default is the standard policy with the default interval and lanes.
@@ -27,10 +29,14 @@ func Default() Standard {
 	return Standard{Every: DefaultCheckpointEvery, Lanes: DefaultLanes}
 }
 
-// ShouldHandOver is split rule 3: only an invocation with an end and less than split.LowTime left hands over.
+// ShouldHandOver is split rule 3: only an invocation with an end hands over, when less than split.LowTime is left or
+// its slice has run out.
 func (s Standard) ShouldHandOver(t Times) bool {
 	if !t.Ends {
 		return false
+	}
+	if s.Slice > 0 && t.Elapsed >= s.Slice {
+		return true
 	}
 	var now time.Time
 	return split.Between(now.Add(t.TimeLeft), now).Split

@@ -6,7 +6,7 @@ import { kebabCase, sentenceCase } from '../names.js'
 import type { Agent } from '../steps/Agent.js'
 import { bindApprovals } from './binds.js'
 import { deadlinesOf } from './config/deadlines.js'
-import { parkThresholdOf } from './config/park-threshold.js'
+import { parkThresholdOf, profileOf } from './config/park-threshold.js'
 import { convertSchema } from './convert-schema.js'
 import { flatLines, linesOf } from './lines.js'
 import { stampInputTrust } from './memory/input-trust.js'
@@ -46,11 +46,12 @@ function promiseOf(manifest: AgentManifest): Fields | undefined {
   })
 }
 
-/** The park threshold and the model callback deadline a top plan carries from baori.config.ts. */
+/** The park threshold, time profile and model callback deadline a top plan carries from baori.config.ts. */
 function waitsOf(unit: Unit): Fields {
   const { config } = unit.project
   return {
     parkThreshold: parkThresholdOf(config),
+    profile: profileOf(config),
     modelCallback: deadlinesOf(config).modelCallback,
   }
 }

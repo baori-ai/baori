@@ -82,3 +82,24 @@ func TestAZeroStandardTakesTheDefaults(t *testing.T) {
 		t.Error("a zero policy did not take the defaults")
 	}
 }
+
+func TestTheTestFastProfileHasTheValuesOfSection11(t *testing.T) {
+	p, ok := slice.ProfileNamed(slice.ProfileTestFast)
+	if !ok || p.Ceiling != time.Minute || p.Slice != 45*time.Second || p.CheckpointEvery != 5*time.Second ||
+		p.ParkThreshold != 2*time.Second {
+		t.Fatalf("test-fast is %+v", p)
+	}
+	policy := slice.Clamp(slice.ForPlan(slice.ProfileTestFast))
+	if policy.CheckpointEvery() != 5*time.Second {
+		t.Errorf("interval %s", policy.CheckpointEvery())
+	}
+	if !policy.ShouldHandOver(slice.Times{Ends: true, TimeLeft: time.Hour, Elapsed: 45 * time.Second}) {
+		t.Error("a 45 s slice did not hand over")
+	}
+	if policy.ShouldHandOver(slice.Times{Elapsed: time.Hour}) {
+		t.Error("a server with no end handed over under test-fast")
+	}
+	if slice.ForPlan("") != slice.Policy(slice.Default()) {
+		t.Error("no profile is not the default")
+	}
+}

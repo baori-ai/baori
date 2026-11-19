@@ -52,6 +52,11 @@
       "minimum": 1,
       "description": "How many seconds a wait may last inside one invocation before the run parks and a one-time wake resumes it (baori.park_threshold_seconds). The guard takes 30 when absent."
     },
+    "profile": {
+      "type": "string",
+      "enum": ["test-fast"],
+      "description": "The time profile of baori.config.ts (baori.profile). test-fast: a ceiling of 60 s, slices of 45 s, a checkpoint every 5 s and a park threshold of 2 s. Absent for normal time."
+    },
     "modelCallback": {
       "$ref": "#/$defs/duration",
       "description": "How long a model step that answers by callback stays parked before its deadline passes. The guard takes 30m when absent."

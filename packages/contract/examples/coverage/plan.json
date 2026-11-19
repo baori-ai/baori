@@ -27,6 +27,7 @@
   },
   "memory": ["customer-notes:read", "customer-notes:write"],
   "knowledge": ["policies:read"],
+  "profile": "test-fast",
   "steps": [
     {
       "id": "notes",
