@@ -51,3 +51,4 @@
 {"type":"CUSTOM","timestamp":1793714400500,"runId":"run_loops","seq":1,"name":"loop.checkpoint","value":{"step":{"id":"checked","path":"checked","kind":"each"},"count":500,"items":500,"status":"running"}}
 {"type":"CUSTOM","timestamp":1793714400501,"runId":"run_loops","seq":2,"name":"loop.checkpoint","value":{"step":{"id":"checked","path":"checked","kind":"each"},"count":620,"items":120,"status":"finished"}}
 {"type":"CUSTOM","timestamp":1793714400502,"runId":"run_loops","seq":3,"name":"work.near_ceiling","value":{"step":{"id":"crunch","path":"crunch","kind":"code"},"attempt":1,"timeLeftMs":12000}}
+{"type":"CUSTOM","timestamp":1793714400503,"runId":"run_loops","seq":4,"name":"loop.restarted","value":{"step":{"id":"checked","path":"checked","kind":"each"},"tool":"shop/list-orders"}}

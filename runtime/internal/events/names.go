@@ -60,6 +60,9 @@ const (
 	// NameLoopCheckpoint is a loop's checkpoint written: its step, how many items it has done, how many the batch
 	// held and its status, never an item's content.
 	NameLoopCheckpoint = "loop.checkpoint"
+	// NameLoopRestarted is a loop over a paged read tool read again from the start because the far side refused its
+	// bookmark, with the step and the tool, never the bookmark.
+	NameLoopRestarted = "loop.restarted"
 	// NameWorkNearCeiling is a step still running near the ceiling of its invocation or time profile, once per attempt,
 	// with the time left; it never fails the run (B18).
 	NameWorkNearCeiling = "work.near_ceiling"

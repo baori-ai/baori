@@ -7,7 +7,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
+	"github.com/baori-ai/baori/runtime/internal/engine/loop/paged"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
@@ -146,4 +149,47 @@ func (r *runner) takeHeld(path string, ending bool) []heldStep {
 		delete(r.holds, path)
 	}
 	return held
+}
+
+// accessRead is the only access a loop's tool may have: a loop takes its items from a read tool.
+const accessRead = "read"
+
+// pagedSource gives a loop over a connector read tool its items, page by page, so the developer never sees a page: the
+// tool's grant is checked as for any connector read step, a bookmark the far side refuses reads again from the start
+// with loop.restarted recorded, and the items a checkpoint kept are left out of that read. A loop over a list in the
+// context has no source.
+func (r *runner) pagedSource(a at, host *loop.Host) error {
+	if a.step.Tool == "" {
+		return nil
+	}
+	reads := *a.step
+	reads.Connection, _, _ = strings.Cut(a.step.Tool, "/")
+	reads.Access = accessRead
+	err := grant.Refusal(r.planAround(a.path), &reads)
+	var tool connections.Tool
+	if err == nil {
+		tool, err = grant.Tool(r.e.options.Tools, &reads)
+	}
+	if err == nil && r.e.options.Connector == nil {
+		err = fmt.Errorf("%w: loop %s reads tool %s, but this guard calls no connector", grant.ErrToolRefused, a.path,
+			a.step.Tool)
+	}
+	if err != nil {
+		return err
+	}
+	input, _ := a.input.(map[string]any)
+	source, err := paged.FromTool(tool, r.e.options.Connector.Call, input, a.step.ItemKey)
+	if err != nil {
+		return fmt.Errorf("loop %s over tool %s: %w", a.path, a.step.Tool, err)
+	}
+	source.Restarted = func(string) {
+		r.custom(a, events.NameLoopRestarted, map[string]any{"step": ref(a), "tool": a.step.Tool})
+	}
+	if host.Resume != nil {
+		for _, result := range host.Resume.Results {
+			source.Given(result.Key)
+		}
+	}
+	host.Source = source
+	return nil
 }

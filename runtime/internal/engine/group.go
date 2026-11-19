@@ -79,7 +79,11 @@ func (r *runner) runLoop(ctx context.Context, a at) flow {
 		},
 	}
 	release := r.checkpointed(ctx, a, &host)
-	output, _, err := loop.Drive(ctx, host)
+	err := r.pagedSource(a, &host)
+	var output any
+	if err == nil {
+		output, _, err = loop.Drive(ctx, host)
+	}
 	handedOver := release()
 	switch {
 	case handedOver && err == nil && ended == nil:

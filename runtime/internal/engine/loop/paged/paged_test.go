@@ -7,17 +7,22 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/connector/pages"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 )
 
-const idField = "id"
+const (
+	idField     = "id"
+	ordersField = "orders"
+	readAccess  = "read"
+)
 
 // orders is a fake paged source of n orders, size a page, its cursor the place of the next order.
 func orders(n, size int) pages.Reader {
 	return pages.Reader{
-		Fields: pages.Fields{Cursor: "after", Next: "next", Items: "orders"},
+		Fields: pages.Fields{Cursor: "after", Next: "next", Items: ordersField},
 		Call: func(_ context.Context, input map[string]any) (map[string]any, error) {
 			from := 0
 			if after, ok := input["after"].(string); ok {
@@ -30,7 +35,7 @@ func orders(n, size int) pages.Reader {
 			for i := from; i < min(from+size, n); i++ {
 				found = append(found, map[string]any{idField: fmt.Sprintf("o-%03d", i)})
 			}
-			answer := map[string]any{"orders": found}
+			answer := map[string]any{ordersField: found}
 			if from+size < n {
 				answer["next"] = fmt.Sprintf("p%d", from+size)
 			}
@@ -137,5 +142,40 @@ func TestAC35AReadFromTheStartLeavesOutWhatACheckpointKept(t *testing.T) {
 	s, _ := New(gone, idField)
 	if _, err := s.Next(context.Background(), "p1"); !errors.Is(err, connector.ErrGone) {
 		t.Errorf("a start the far side also refuses gave %v", err)
+	}
+}
+
+func TestAC5AReadToolWithNoPagesBlockIsOnePageAndAWriteToolIsRefused(t *testing.T) {
+	call := func(_ context.Context, _ connections.Tool, _ any) (any, error) {
+		return []any{map[string]any{"sku": "a"}, map[string]any{"sku": "b"}}, nil
+	}
+	s, err := FromTool(connections.Tool{Access: readAccess}, call, nil, "sku")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if keys := keysFrom(t, s, ""); !slices.Equal(keys, []string{"a", "b"}) {
+		t.Errorf("one page gave %v", keys)
+	}
+	if _, err := FromTool(connections.Tool{Access: "write"}, call, nil, "sku"); !errors.Is(err, ErrNotARead) {
+		t.Errorf("a write tool gave %v", err)
+	}
+	notAList := func(context.Context, connections.Tool, any) (any, error) { return map[string]any{}, nil }
+	s, _ = FromTool(connections.Tool{Access: readAccess}, notAList, nil, "sku")
+	if _, err := s.Next(context.Background(), ""); !errors.Is(err, ErrNotAListAnswer) {
+		t.Errorf("an answer that is no list gave %v", err)
+	}
+	failing := func(context.Context, connections.Tool, any) (any, error) { return nil, errors.New("down") }
+	s, _ = FromTool(connections.Tool{Access: readAccess}, failing, nil, "sku")
+	if _, err := s.Next(context.Background(), ""); err == nil {
+		t.Error("a failed call gave no error")
+	}
+	shape := &connections.Pages{Cursor: "after", Next: "next", Items: ordersField, ID: idField}
+	paged := connections.Tool{Access: readAccess, Pages: shape}
+	s, err = FromTool(paged, func(ctx context.Context, _ connections.Tool, input any) (any, error) {
+		fields, _ := input.(map[string]any)
+		return orders(3, 2).Call(ctx, fields)
+	}, nil, "")
+	if err != nil || len(keysFrom(t, s, "")) != 3 {
+		t.Errorf("a paged tool keyed by its pages id gave %v", err)
 	}
 }

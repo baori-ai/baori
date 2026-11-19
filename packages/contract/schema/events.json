@@ -441,7 +441,8 @@
             "control.applied",
             "model.mode",
             "loop.checkpoint",
-            "work.near_ceiling"
+            "work.near_ceiling",
+            "loop.restarted"
           ]
         },
         "value": {
@@ -770,6 +771,22 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/loopCheckpoint"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "loop.restarted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/loopRestarted"
               }
             }
           }
@@ -1639,6 +1656,21 @@
         "timeLeftMs": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "loopRestarted": {
+      "type": "object",
+      "description": "A loop over a paged read tool whose far side refused the bookmark it was read on from, as one that expired: the read went back to the start, leaving out the items already handled. The loop step and the tool; never the bookmark or an item.",
+      "required": ["step", "tool"],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "tool": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
