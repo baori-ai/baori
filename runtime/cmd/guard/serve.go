@@ -59,6 +59,8 @@ type serveOptions struct {
 	waitCap     time.Duration
 	wakes       string
 	wake        string
+	// timeLeft is how long the invocation guard wake runs in has left, as its caller tells it; none on a server.
+	timeLeft time.Duration
 	// secrets is the folder of one file per secret read before the environment; BAORI_SECRETS_DIR when empty.
 	secrets string
 }
@@ -76,7 +78,8 @@ func parseCommand(name string, args []string) (serveOptions, error) {
 	takes := "--wakes and --allow-remote"
 	if name == wakeCommandName {
 		flags.StringVar(&options.wake, "wake", "", "the wake as JSON, read from standard input when empty")
-		takes = "--wakes, --allow-remote and --wake"
+		flags.DurationVar(&options.timeLeft, "time-left", 0, "how long this invocation has left, none when zero")
+		takes = "--wakes, --allow-remote, --wake and --time-left"
 	}
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
@@ -180,7 +183,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
-		Controls: p.controls,
+		Controls: p.controls, InvocationEnd: invocationEnd(s),
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())

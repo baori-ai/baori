@@ -229,6 +229,15 @@ func nowOf(s serving) func() time.Time {
 	return s.clock.Now
 }
 
+// invocationEnd is when the invocation guard wake runs in ends, as --time-left tells it; zero on a server, where no
+// run splits for time.
+func invocationEnd(s serving) time.Time {
+	if s.options.timeLeft <= 0 {
+		return time.Time{}
+	}
+	return nowOf(s)().Add(s.options.timeLeft)
+}
+
 // modelWebhooks takes each model connection's webhook at its own address, the connection's signing secret read by
 // name through the secrets reader on each delivery, de-duplicated on the front desk and refused as stopped under Stop.
 func modelWebhooks(s serving, e *engine.Engine) http.Handler {

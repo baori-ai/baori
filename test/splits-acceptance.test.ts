@@ -9,6 +9,22 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const split = 'internal/engine/split/'
 
 void test(
+  'AC-63: waits of 29 and 30 seconds stay, 31 parks, a step in the last minute splits and no other boundary does',
+  goProof(
+    'internal/engine/TestFR64WaitsOf29And30SecondsStayInTheInvocationAnd31Parks',
+    'internal/engine/TestAC67AC63ARunWhoseInvocationRunsLowContinuesInTheNextFromItsRecord',
+    'internal/engine/TestAC63NoStepBoundaryAddsAnInvocationOnAServer',
+  ),
+)
+void test(
+  'AC-67: a long wait resumes from a wake, and a run running low continues in the next invocation',
+  goProof(
+    'internal/engine/TestFR64AParkedWaitResumesFromAWakeWithNoProcessRunningInBetween',
+    'internal/engine/TestAC67AC63ARunWhoseInvocationRunsLowContinuesInTheNextFromItsRecord',
+    'cmd/guard/TestAC67GuardWakeTakesTheTimeItsInvocationHasLeftAndAServerHasNoEnd',
+  ),
+)
+void test(
   'AC-64: only a wait over the threshold or time left under 60 seconds splits',
   goProof(`${split}TestAC64OnlyAWaitOverTheThresholdOrTimeLeftUnderSixtySecondsSplits`),
 )

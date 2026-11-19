@@ -108,6 +108,9 @@ type Options struct {
 	// Leases makes each run's lock take its store lease too, so two guard processes never drive one run. Nil keeps
 	// the lock in this process.
 	Leases *runlock.Leases
+	// InvocationEnd is when the invocation this engine runs in ends, as guard wake is told; zero on a server, where a
+	// run never splits for time.
+	InvocationEnd time.Time
 	// Controls is Pause, Stop and Emergency stop, read at every choke point. Nil runs as with no control.
 	Controls seams.Controls
 }
