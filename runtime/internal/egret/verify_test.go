@@ -3,11 +3,82 @@ package egret
 import (
 	"crypto"
 	"crypto/ecdsa"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/signing"
 )
+
+// @obligation AC-11
+// AC-11: every refusal on the verify and apply paths is ErrRefused and never says which part failed, so a wrong key, an
+// older document, a wrong request signature and a pending connector all refuse with the one opaque error.
+func TestAc11VerifyAndApplyRefusalsAreErrRefused(t *testing.T) {
+	root, doc := newKey(t), newKey(t)
+	now := time.Unix(4000, 0)
+	pinned := pinnedOf(root, doc, kidEgret1)
+	unpinned := signDoc(t, newKey(t), kidEgret1, now, now)
+	if _, _, err := VerifyDocument(pinned, unpinned, now, 0); !errors.Is(err, ErrRefused) {
+		t.Fatalf("an unpinned document did not refuse with ErrRefused: %v", err)
+	}
+	token := signDoc(t, doc, kidEgret1, now, now)
+	_, seq, _ := VerifyDocument(pinned, token, now, 0)
+	if _, _, err := VerifyDocument(pinned, token, now, seq); !errors.Is(err, ErrRefused) {
+		t.Fatalf("an older document did not refuse with ErrRefused: %v", err)
+	}
+	key := newKey(t)
+	body := []byte("x")
+	sig, _ := SignRequest(key, "POST", "/p", body, now, "n1")
+	if err := VerifyRequest(&newKey(t).PublicKey, sig, body, now, nil); !errors.Is(err, ErrRefused) {
+		t.Fatalf("a wrong request key did not refuse with ErrRefused: %v", err)
+	}
+	if (State{}).Accepts(DesiredStream, seq) {
+		t.Fatalf("a pending connector applied a document")
+	}
+}
+
+// @obligation AC-13
+// AC-13: a key rotation whose sequence number is not newer than the last applied is refused and only a newer one is
+// applied, so an old root-signed rotation cannot reinstate a retired document key.
+func TestAc13RotationIsNeverOlder(t *testing.T) {
+	root := newKey(t)
+	now := time.Unix(5000, 0)
+	pinned := NewPinned(root.Public(), map[string]crypto.PublicKey{kidEgret1: newKey(t).Public()})
+	first := rotationAt(t, root, newKey(t), "egret-2", now, now)
+	_, seq, err := pinned.Rotate(first, now, 0)
+	if err != nil {
+		t.Fatalf("a first rotation was refused: %v", err)
+	}
+	stale := rotationAt(t, root, newKey(t), "egret-3", now, now.Add(-time.Second))
+	if _, _, err := pinned.Rotate(stale, now, seq); !errors.Is(err, ErrRefused) {
+		t.Fatalf("a not-newer rotation was applied: %v", err)
+	}
+	if _, _, err := pinned.Rotate(first, now, seq); !errors.Is(err, ErrRefused) {
+		t.Fatalf("a replay of the last rotation was applied: %v", err)
+	}
+	newer := rotationAt(t, root, newKey(t), "egret-4", now, now.Add(time.Second))
+	if _, _, err := pinned.Rotate(newer, now, seq); err != nil {
+		t.Fatalf("a newer rotation was refused: %v", err)
+	}
+}
+
+func rotationAt(t *testing.T, signer, newDoc *ecdsa.PrivateKey, kid string, now, issued time.Time) string {
+	t.Helper()
+	claims := struct {
+		signing.Window
+		Keys     map[string]string `json:"keys"`
+		IssuedAt int64             `json:"iat"`
+	}{
+		Window:   signing.Window{Expires: now.Add(time.Hour).Unix(), NotBefore: now.Add(-time.Hour).Unix()},
+		Keys:     map[string]string{kid: pkixBase64(t, newDoc.Public())},
+		IssuedAt: issued.Unix(),
+	}
+	token, err := signing.SignJWT(signer, "root", claims)
+	if err != nil {
+		t.Fatalf("signing a rotation: %v", err)
+	}
+	return token
+}
 
 // @obligation AC-3
 // AC-3: a desired-state document or a permission snapshot signed by a pinned key passes, and one signed by an unpinned
@@ -81,7 +152,7 @@ func TestAc3RotationNeedsTheRootKey(t *testing.T) {
 	pinned := NewPinned(root.Public(), map[string]crypto.PublicKey{kidEgret1: doc.Public()})
 	newDoc := newKey(t)
 	rotation := rotationToken(t, root, newDoc, "egret-2", now)
-	rotated, err := pinned.Rotate(rotation, now)
+	rotated, _, err := pinned.Rotate(rotation, now, 0)
 	if err != nil {
 		t.Fatalf("a root-signed rotation was refused: %v", err)
 	}
@@ -90,7 +161,7 @@ func TestAc3RotationNeedsTheRootKey(t *testing.T) {
 		t.Fatalf("the rotated-in key was not pinned: %v", err)
 	}
 	bad := rotationToken(t, newKey(t), newDoc, "egret-2", now)
-	if _, err := pinned.Rotate(bad, now); err == nil {
+	if _, _, err := pinned.Rotate(bad, now, 0); err == nil {
 		t.Fatalf("a rotation not signed by the root key verified")
 	}
 }
@@ -102,15 +173,15 @@ func TestAc3RotationRefusesBadWindowKeyOrRoot(t *testing.T) {
 	now := time.Unix(3000, 0)
 	pinned := NewPinned(root.Public(), map[string]crypto.PublicKey{kidEgret1: doc.Public()})
 	expired := rotationToken(t, root, newKey(t), "egret-2", now.Add(-2*time.Hour))
-	if _, err := pinned.Rotate(expired, now); err == nil {
+	if _, _, err := pinned.Rotate(expired, now, 0); err == nil {
 		t.Fatalf("an expired rotation verified")
 	}
 	badKey := badRotationToken(t, root, now)
-	if _, err := pinned.Rotate(badKey, now); err == nil {
+	if _, _, err := pinned.Rotate(badKey, now, 0); err == nil {
 		t.Fatalf("a rotation naming an undecodable key verified")
 	}
 	rootless := NewPinned(nil, map[string]crypto.PublicKey{kidEgret1: doc.Public()})
-	if _, err := rootless.Rotate(expired, now); err == nil {
+	if _, _, err := rootless.Rotate(expired, now, 0); err == nil {
 		t.Fatalf("a set with no root key rotated")
 	}
 }
@@ -119,10 +190,12 @@ func badRotationToken(t *testing.T, signer *ecdsa.PrivateKey, now time.Time) str
 	t.Helper()
 	claims := struct {
 		signing.Window
-		Keys map[string]string `json:"keys"`
+		Keys     map[string]string `json:"keys"`
+		IssuedAt int64             `json:"iat"`
 	}{
-		Window: signing.Window{Expires: now.Add(time.Hour).Unix(), NotBefore: now.Add(-time.Hour).Unix()},
-		Keys:   map[string]string{"egret-2": "not-base64-%%%"},
+		Window:   signing.Window{Expires: now.Add(time.Hour).Unix(), NotBefore: now.Add(-time.Hour).Unix()},
+		Keys:     map[string]string{"egret-2": "not-base64-%%%"},
+		IssuedAt: now.Unix(),
 	}
 	token, err := signing.SignJWT(signer, "root", claims)
 	if err != nil {
@@ -136,10 +209,12 @@ func rotationToken(t *testing.T, signer, newDoc *ecdsa.PrivateKey, kid string, n
 	der := pkixBase64(t, newDoc.Public())
 	claims := struct {
 		signing.Window
-		Keys map[string]string `json:"keys"`
+		Keys     map[string]string `json:"keys"`
+		IssuedAt int64             `json:"iat"`
 	}{
-		Window: signing.Window{Expires: now.Add(time.Hour).Unix(), NotBefore: now.Add(-time.Hour).Unix()},
-		Keys:   map[string]string{kid: der},
+		Window:   signing.Window{Expires: now.Add(time.Hour).Unix(), NotBefore: now.Add(-time.Hour).Unix()},
+		Keys:     map[string]string{kid: der},
+		IssuedAt: now.Unix(),
 	}
 	token, err := signing.SignJWT(signer, "root", claims)
 	if err != nil {

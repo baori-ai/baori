@@ -4,6 +4,12 @@ import (
 	"crypto/ecdsa"
 	"crypto/sha256"
 	"encoding/base64"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 )
 
 // Action is one entry of the closed list the connector may run. Anything else is refused and reported, never run.
@@ -63,13 +69,29 @@ type Runner interface {
 	Run(action Action, desired DesiredState) error
 }
 
+// AuditRecord is one local, timestamped line of the audit: when a state-changing action ran or was refused, which
+// action, and the outcome code. It stays on the server beyond the outcome codes sent to Egret.
+type AuditRecord struct {
+	At     time.Time
+	Action Action
+	Code   string
+}
+
+// AuditLog keeps the local audit record of every state-changing action.
+type AuditLog interface {
+	Record(AuditRecord)
+}
+
 // Executor applies a desired state through the closed action list: the customer image key the image signature is
-// checked against, the allowed registries, the connector's own directory, and the runner the on-list actions go to.
+// checked against, the allowed registries, the connector's own directory, the runner the on-list actions go to, the
+// clock the audit times by, and the local audit log every action is recorded in.
 type Executor struct {
 	ImageKey   *ecdsa.PublicKey
 	Registries map[string]bool
 	Dir        string
 	Runner     Runner
+	Clock      seams.Clock
+	Audit      AuditLog
 }
 
 // Apply runs the actions of a desired state in order and reports each. An action off the closed list is refused and
@@ -80,12 +102,27 @@ func (e Executor) Apply(desired DesiredState) []Report {
 	var reports []Report
 	for _, action := range desired.Actions {
 		report, stop := e.step(action, desired)
+		e.record(report)
 		reports = append(reports, report)
 		if stop {
 			break
 		}
 	}
 	return reports
+}
+
+func (e Executor) record(report Report) {
+	if e.Audit == nil {
+		return
+	}
+	e.Audit.Record(AuditRecord{At: e.now(), Action: report.Action, Code: report.Code})
+}
+
+func (e Executor) now() time.Time {
+	if e.Clock == nil {
+		return time.Time{}
+	}
+	return e.Clock.Now()
 }
 
 func (e Executor) step(action Action, desired DesiredState) (Report, bool) {
@@ -111,4 +148,68 @@ func (e Executor) verifyImage(desired DesiredState) bool {
 	}
 	digest := sha256.Sum256([]byte(desired.ImageDigest))
 	return ecdsa.VerifyASN1(e.ImageKey, digest[:], raw)
+}
+
+// ContainerSpec is the fixed template a container is started, stopped or replaced from: the Baori compose project, the
+// container name and its directory, all set in the connector, and the image digest Egret named. No free path, no free
+// image and no shell reach the engine.
+type ContainerSpec struct {
+	Project string
+	Name    string
+	Dir     string
+	Image   string
+}
+
+// ContainerEngine starts, stops and replaces containers of the Baori compose project. It is the seam the connector
+// reaches the containers through, with no shell: a test records what it was asked to run.
+type ContainerEngine interface {
+	Start(ContainerSpec) error
+	Stop(ContainerSpec) error
+}
+
+// ContainerRunner carries out the start, stop and replace actions inside the egret package behind the Runner seam. It
+// reaches the containers through the engine with a fixed template, never a free path, a free image or a shell.
+type ContainerRunner struct {
+	Project string
+	Name    string
+	Dir     string
+	Engine  ContainerEngine
+}
+
+// Run carries out one on-list action over a fixed template. Start and replace start the named container from the image
+// digest, stop and drain stop it, write-config and write-policy write a fixed file in the connector's own directory,
+// and the remaining on-list actions need no container. A digest carrying a path or a shell character is refused.
+func (r ContainerRunner) Run(action Action, desired DesiredState) error {
+	spec := ContainerSpec{Project: r.Project, Name: r.Name, Dir: r.Dir, Image: desired.ImageDigest}
+	switch action {
+	case ActionStart, ActionReplace:
+		if !safeImage(desired.ImageDigest) {
+			return ErrRefused
+		}
+		return r.Engine.Start(spec)
+	case ActionStop, ActionDrain:
+		return r.Engine.Stop(spec)
+	case ActionWriteConfig:
+		return r.write("config", desired.ConfigVersion)
+	case ActionWritePolicy:
+		return r.write("policy", desired.PolicyVersion)
+	case ActionPull, ActionVerifyImage, ActionHealth, ActionReport:
+		return nil
+	default:
+		return ErrRefused
+	}
+}
+
+func (r ContainerRunner) write(name, version string) error {
+	if !safeImage(version) {
+		return ErrRefused
+	}
+	return os.WriteFile(filepath.Join(r.Dir, name), []byte(version), 0o600)
+}
+
+func safeImage(value string) bool {
+	if value == "" || strings.ContainsAny(value, " \t\n/\\;&|$`") {
+		return false
+	}
+	return !strings.Contains(value, "..")
 }

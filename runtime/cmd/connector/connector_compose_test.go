@@ -4,10 +4,7 @@ package main
 
 import (
 	"context"
-	"crypto"
 	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/rand"
 	"encoding/json"
 	"io"
 	"net"
@@ -21,7 +18,6 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
-	"github.com/baori-ai/baori/runtime/internal/signing"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
@@ -111,59 +107,6 @@ func composeConnector(t *testing.T, address string, httpClient *http.Client, doc
 	return egret.NewConnector(client, &egret.MemoryStore{}, composeClock{}, wakes.Inside{}, nil)
 }
 
-// TestTheConnectorLinkFailuresAreRefused proves the section 28 connector-link failure cases against the real connector:
-// a replay, a wrong clock, a tampered document, an older document (reorder), an unknown action and an unsigned image.
-func TestTheConnectorLinkFailuresAreRefused(t *testing.T) {
-	key := newComposeKey(t)
-	now := time.Unix(1000, 0)
-	body := []byte(`{"environment":"production"}`)
-	sig, err := egret.SignRequest(key, "POST", "/connector/sync", body, now, "once")
-	if err != nil {
-		t.Fatalf("signing: %v", err)
-	}
-	guard := egret.NewNonceGuard()
-	if err := egret.VerifyRequest(&key.PublicKey, sig, body, now, guard.Seen); err != nil {
-		t.Fatalf("the first call was refused: %v", err)
-	}
-	if err := egret.VerifyRequest(&key.PublicKey, sig, body, now, guard.Seen); err == nil {
-		t.Fatalf("a replay was accepted")
-	}
-	if err := egret.VerifyRequest(&key.PublicKey, sig, body, now.Add(2*time.Minute), nil); err == nil {
-		t.Fatalf("a wrong clock was accepted")
-	}
-	if err := egret.VerifyRequest(&key.PublicKey, sig, []byte("tampered"), now, nil); err == nil {
-		t.Fatalf("a tampered body was accepted")
-	}
-	connectorLinkDocumentsRefused(t, now)
-}
-
-func connectorLinkDocumentsRefused(t *testing.T, now time.Time) {
-	t.Helper()
-	root, doc := newComposeKey(t), newComposeKey(t)
-	pinned := egret.NewPinned(root.Public(), map[string]crypto.PublicKey{"egret-1": doc.Public()})
-	token := composeDoc(t, doc, now, now)
-	_, seq, err := egret.VerifyDocument(pinned, token, now, 0)
-	if err != nil {
-		t.Fatalf("a good document was refused: %v", err)
-	}
-	if _, _, err := egret.VerifyDocument(pinned, token, now, seq); err == nil {
-		t.Fatalf("a reordered older document was accepted")
-	}
-	closed := egret.Executor{Registries: map[string]bool{"allowed": true}, Runner: nopRunner{}}
-	if closed.Apply(egret.DesiredState{Actions: []egret.Action{egret.Action("shell")}})[0].Code != egret.CodeActionRefused {
-		t.Fatalf("an unknown action was accepted")
-	}
-	images := egret.Executor{ImageKey: &doc.PublicKey, Runner: nopRunner{}}
-	unsigned := egret.DesiredState{ImageDigest: "sha256:abc", Actions: []egret.Action{egret.ActionVerifyImage}}
-	if images.Apply(unsigned)[0].Code != egret.CodeImageRefused {
-		t.Fatalf("an unsigned image was accepted")
-	}
-}
-
-type nopRunner struct{}
-
-func (nopRunner) Run(egret.Action, egret.DesiredState) error { return nil }
-
 type composeClock struct{}
 
 func (composeClock) Now() time.Time { return time.Unix(1000, 0) }
@@ -176,42 +119,29 @@ func composeNonce() func() string {
 	}
 }
 
-func newComposeKey(t *testing.T) *ecdsa.PrivateKey {
-	t.Helper()
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if err != nil {
-		t.Fatalf("making a key: %v", err)
-	}
-	return key
-}
-
-func composeDoc(t *testing.T, key *ecdsa.PrivateKey, issued, now time.Time) string {
-	t.Helper()
-	claims := struct {
-		signing.Window
-		IssuedAt int64 `json:"iat"`
-	}{
-		Window:   signing.Window{Expires: now.Add(time.Hour).Unix(), NotBefore: now.Add(-time.Hour).Unix()},
-		IssuedAt: issued.Unix(),
-	}
-	token, err := signing.SignJWT(key, "egret-1", claims)
-	if err != nil {
-		t.Fatalf("signing a document: %v", err)
-	}
-	return token
-}
-
+// driveARun drives a run through POST /api/runs from outside the container and asserts the guard accepted it and
+// answered with a run identifier, not merely that the route exists (AC-10).
 func driveARun(t *testing.T, url string) {
 	t.Helper()
-	request, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, url, strings.NewReader(`{}`))
+	request, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, url, strings.NewReader(`{"agent":"refund"}`))
+	request.Header.Set("Content-Type", "application/json")
+	if key := os.Getenv("BAORI_TEST_API_KEY"); key != "" {
+		request.Header.Set("Authorization", "Bearer "+key)
+	}
 	answer, err := http.DefaultClient.Do(request)
 	if err != nil {
 		t.Fatalf("driving a run: %v", err)
 	}
 	defer func() { _ = answer.Body.Close() }()
-	_, _ = io.Copy(io.Discard, answer.Body)
-	if answer.StatusCode == http.StatusNotFound {
-		t.Fatalf("the guard did not route POST /api/runs")
+	data, _ := io.ReadAll(io.LimitReader(answer.Body, 1<<16))
+	if answer.StatusCode != http.StatusAccepted {
+		t.Fatalf("the guard did not accept POST /api/runs: status %d body %s", answer.StatusCode, data)
+	}
+	var started struct {
+		RunID string `json:"runId"`
+	}
+	if err := json.Unmarshal(data, &started); err != nil || started.RunID == "" {
+		t.Fatalf("the accepted run returned no run identifier: body %s err %v", data, err)
 	}
 }
 

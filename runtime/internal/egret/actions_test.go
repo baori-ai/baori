@@ -6,8 +6,127 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"path/filepath"
 	"testing"
+	"time"
 )
+
+type recordingAudit struct {
+	records []AuditRecord
+}
+
+func (a *recordingAudit) Record(record AuditRecord) {
+	a.records = append(a.records, record)
+}
+
+type fakeEngine struct {
+	started []ContainerSpec
+	stopped []ContainerSpec
+}
+
+func (e *fakeEngine) Start(spec ContainerSpec) error {
+	e.started = append(e.started, spec)
+	return nil
+}
+
+func (e *fakeEngine) Stop(spec ContainerSpec) error {
+	e.stopped = append(e.stopped, spec)
+	return nil
+}
+
+// @obligation AC-21
+// AC-21: the executor keeps a local timestamped audit record of every state-changing action it runs or refuses, beyond
+// the outcome codes it sends to Egret.
+func TestAc21AuditsEveryStateChangingAction(t *testing.T) {
+	audit := &recordingAudit{}
+	clock := fixedClock{now: time.Unix(1234, 0)}
+	exec := Executor{
+		Registries: map[string]bool{regAllowed: true}, Runner: &recordingRunner{}, Clock: clock, Audit: audit,
+	}
+	exec.Apply(DesiredState{Actions: []Action{ActionHealth, Action("shell")}})
+	if len(audit.records) != 2 {
+		t.Fatalf("the audit did not record every action: %+v", audit.records)
+	}
+	if !audit.records[0].At.Equal(clock.now) {
+		t.Fatalf("the audit record carried no timestamp: %+v", audit.records[0])
+	}
+	if audit.records[0].Code != CodeApplied || audit.records[1].Code != CodeActionRefused {
+		t.Fatalf("the audit did not record the outcome codes: %+v", audit.records)
+	}
+}
+
+func TestAuditWithoutAClockRecordsAZeroTime(t *testing.T) {
+	audit := &recordingAudit{}
+	exec := Executor{Registries: map[string]bool{regAllowed: true}, Runner: &recordingRunner{}, Audit: audit}
+	exec.Apply(DesiredState{Actions: []Action{ActionHealth}})
+	if len(audit.records) != 1 || !audit.records[0].At.IsZero() {
+		t.Fatalf("an audit with no clock did not record a zero time: %+v", audit.records)
+	}
+}
+
+func TestContainerRunnerNoOpActionsAndPolicy(t *testing.T) {
+	dir := t.TempDir()
+	runner := ContainerRunner{Project: "baori", Name: nameGuard, Dir: dir, Engine: &fakeEngine{}}
+	for _, action := range []Action{ActionPull, ActionVerifyImage, ActionHealth, ActionReport, ActionDrain} {
+		if err := runner.Run(action, DesiredState{}); err != nil {
+			t.Fatalf("an on-list action %q was refused: %v", action, err)
+		}
+	}
+	if err := runner.Run(ActionWritePolicy, DesiredState{PolicyVersion: "p7"}); err != nil {
+		t.Fatalf("write-policy was refused: %v", err)
+	}
+	if err := runner.Run(ActionWriteConfig, DesiredState{ConfigVersion: "a config name"}); !errors.Is(err, ErrRefused) {
+		t.Fatalf("a free-form config version was not refused: %v", err)
+	}
+}
+
+// @obligation AC-27
+// AC-27: the Runner seam inside the egret package starts, stops and replaces the Baori containers from a fixed
+// template, with no shell and no free path: an image digest carrying a path or a shell character is refused.
+func TestAc27ContainerRunnerUsesTemplateNoFreePath(t *testing.T) {
+	engine := &fakeEngine{}
+	dir := t.TempDir()
+	runner := ContainerRunner{Project: "baori", Name: nameGuard, Dir: dir, Engine: engine}
+	runnerStartsFromTemplate(t, runner, engine, dir)
+	runnerRefusesFreePaths(t, runner)
+	runnerStopsAndWrites(t, runner, engine, dir)
+}
+
+func runnerStartsFromTemplate(t *testing.T, runner ContainerRunner, engine *fakeEngine, dir string) {
+	t.Helper()
+	if err := runner.Run(ActionStart, DesiredState{ImageDigest: "sha256:abc"}); err != nil {
+		t.Fatalf("a good start was refused: %v", err)
+	}
+	if len(engine.started) != 1 || engine.started[0].Name != nameGuard || engine.started[0].Dir != dir {
+		t.Fatalf("the runner did not use the fixed template: %+v", engine.started)
+	}
+}
+
+func runnerRefusesFreePaths(t *testing.T, runner ContainerRunner) {
+	t.Helper()
+	for _, digest := range []string{"/bin/sh", "../escape", "a; rm -rf", "repo/image"} {
+		if err := runner.Run(ActionReplace, DesiredState{ImageDigest: digest}); !errors.Is(err, ErrRefused) {
+			t.Fatalf("a free path or shell digest %q was not refused: %v", digest, err)
+		}
+	}
+	if err := runner.Run(Action("shell"), DesiredState{}); !errors.Is(err, ErrRefused) {
+		t.Fatalf("an action off the list was not refused by the runner: %v", err)
+	}
+}
+
+func runnerStopsAndWrites(t *testing.T, runner ContainerRunner, engine *fakeEngine, dir string) {
+	t.Helper()
+	if err := runner.Run(ActionStop, DesiredState{}); err != nil || len(engine.stopped) != 1 {
+		t.Fatalf("stop did not route to the engine: %v %+v", err, engine.stopped)
+	}
+	if err := runner.Run(ActionWriteConfig, DesiredState{ConfigVersion: "v2"}); err != nil {
+		t.Fatalf("write-config was refused: %v", err)
+	}
+	data, err := fileAt{filepath.Join(dir, "config")}.read()
+	if err != nil || string(data) != "v2" {
+		t.Fatalf("write-config did not write within the connector directory: %q %v", data, err)
+	}
+}
 
 type recordingRunner struct {
 	ran  []Action

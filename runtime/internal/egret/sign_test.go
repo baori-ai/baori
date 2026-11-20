@@ -1,9 +1,31 @@
 package egret
 
 import (
+	"strconv"
 	"testing"
 	"time"
 )
+
+// @obligation AC-18
+// AC-18: the seen one-time-number set stays bounded and evicts entries older than the sixty-second clock tolerance,
+// while a number still inside the window is still refused as a replay.
+func TestAc18NonceSetIsBoundedAndEvicts(t *testing.T) {
+	guard := NewNonceGuard()
+	base := time.Unix(1000, 0)
+	if guard.Seen("a", base) {
+		t.Fatalf("a fresh one-time number counted as a replay")
+	}
+	if !guard.Seen("a", base.Add(30*time.Second)) {
+		t.Fatalf("an in-window replay was not refused")
+	}
+	for i := 0; i < 50; i++ {
+		guard.Seen("n"+strconv.Itoa(i), base.Add(time.Duration(i)*time.Second))
+	}
+	guard.Seen("z", base.Add(10*time.Minute))
+	if guard.size() != 1 {
+		t.Fatalf("the nonce set did not evict past the tolerance: %d", guard.size())
+	}
+}
 
 // @obligation AC-2
 // AC-2: given an outbound request, a wrong key, a clock more than sixty seconds off, and a repeated one-time number are

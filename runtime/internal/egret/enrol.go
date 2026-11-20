@@ -72,6 +72,12 @@ func NewEnrolment(code string, documentKey crypto.PublicKey) (*Enrolment, error)
 	if err != nil {
 		return nil, err
 	}
+	return NewEnrolmentWithKey(key, code, documentKey)
+}
+
+// NewEnrolmentWithKey makes an enrolment over a server key that already exists, so a restart reuses the same key and
+// shows the same server fingerprint a person confirmed.
+func NewEnrolmentWithKey(key *ecdsa.PrivateKey, code string, documentKey crypto.PublicKey) (*Enrolment, error) {
 	serverFP, err := Fingerprint(key.Public())
 	if err != nil {
 		return nil, err
@@ -81,6 +87,32 @@ func NewEnrolment(code string, documentKey crypto.PublicKey) (*Enrolment, error)
 		return nil, err
 	}
 	return &Enrolment{key: key, code: code, serverFP: serverFP, documentFP: documentFP}, nil
+}
+
+// MarshalKey encodes a server key as PKCS8 DER base64, so it persists on durable storage across a restart.
+func MarshalKey(key *ecdsa.PrivateKey) (string, error) {
+	der, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		return "", err
+	}
+	return base64.StdEncoding.EncodeToString(der), nil
+}
+
+// ParseKey reads a server key back from its PKCS8 DER base64.
+func ParseKey(encoded string) (*ecdsa.PrivateKey, error) {
+	der, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return nil, err
+	}
+	parsed, err := x509.ParsePKCS8PrivateKey(der)
+	if err != nil {
+		return nil, err
+	}
+	key, ok := parsed.(*ecdsa.PrivateKey)
+	if !ok {
+		return nil, ErrRefused
+	}
+	return key, nil
 }
 
 // Key is the server signing key the connector signs every outbound request with.
@@ -105,8 +137,14 @@ func (e *Enrolment) Request() (EnrolRequest, error) {
 // Confirm gates trust on a person confirming both fingerprints. When both match, it returns a confirmed state holding
 // the two fingerprints. Either one wrong, and it refuses and the connector stays pending.
 func (e *Enrolment) Confirm(server, document string) (State, error) {
-	if server != e.serverFP || document != e.documentFP {
+	if !e.Matches(server, document) {
 		return State{}, ErrRefused
 	}
 	return State{Trust: Confirmed, ServerFingerprint: e.serverFP, DocumentFingerprint: e.documentFP}, nil
+}
+
+// Matches says whether two fingerprints supplied out of band match the two the connector computed. The connector never
+// confirms the values it computed itself: a person supplies the expected values and only a match grants trust.
+func (e *Enrolment) Matches(server, document string) bool {
+	return server == e.serverFP && document == e.documentFP
 }

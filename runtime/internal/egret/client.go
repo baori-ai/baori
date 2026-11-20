@@ -46,13 +46,21 @@ func NewClient(base string, key *ecdsa.PrivateKey, clock seams.Clock, httpClient
 	return &Client{base: parsed, key: key, http: httpClient, clock: clock, nonce: nonce}, nil
 }
 
-// Reply is what Egret answers a sync with: the next interval, whether a person is waiting so a fast window opens, and a
-// Retry-After the client honours over everything else.
+// Reply is what Egret answers a sync with: the next interval, whether a person is waiting so a fast window opens, a
+// reconcile ask that rides the reply over the outbound-only link so no inbound connection is opened, whether a sync or
+// document was dropped so the connector catches up, and a Retry-After the client honours over everything else.
 type Reply struct {
 	IntervalSeconds int  `json:"interval_seconds"`
 	Fast            bool `json:"fast"`
+	Reconcile       bool `json:"reconcile"`
+	Dropped         bool `json:"dropped"`
 	RetryAfter      int  `json:"-"`
 	status          int
+}
+
+// Nonce mints a fresh one-time number from the client's source, so the connector can key one logical update.
+func (c *Client) Nonce() string {
+	return c.nonce()
 }
 
 // Status is the HTTP status the reply came with.

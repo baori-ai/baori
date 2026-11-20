@@ -49,6 +49,29 @@ func TestAc6CallNeedsKeyVersionAndSize(t *testing.T) {
 	}
 }
 
+// @obligation AC-14
+// AC-14: every observed-state field must match its fixed code, number, identifier or time pattern, so a free-form value
+// in any field, a health code off the closed set, a negative number or a time before the epoch is refused.
+func TestAc14RefusesAnyFreeFormField(t *testing.T) {
+	good := ObservedState{Environment: "production", Release: "r1", Health: HealthOK, ConfigVersion: "v3", At: 10}
+	if err := good.Valid(); err != nil {
+		t.Fatalf("a codes-and-numbers report was refused: %v", err)
+	}
+	bad := map[string]ObservedState{
+		"environment": {Environment: "acme corp secrets", Health: HealthOK},
+		"release":     {Release: "release one", Health: HealthOK},
+		"config":      {ConfigVersion: "the config for acme", Health: HealthOK},
+		"health":      {Health: "running fine"},
+		"number":      {Health: HealthOK, Runs: -1},
+		"time":        {Health: HealthOK, At: -5},
+	}
+	for field, report := range bad {
+		if report.Valid() == nil {
+			t.Fatalf("a free-form %s field was accepted", field)
+		}
+	}
+}
+
 func TestReadObservedRefusesLongFailure(t *testing.T) {
 	report := ObservedState{Failure: strings.Repeat("a", 65)}
 	if report.Valid() == nil {

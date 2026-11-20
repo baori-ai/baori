@@ -60,9 +60,11 @@ func VerifyDocument(pinned Pinned, token string, now time.Time, last Seq) ([]byt
 	return payload, seq, nil
 }
 
-// Rotate returns the pinned set a rotation document names, when the rotation is signed by the root key. A rotation
-// signed by any other key is refused and the set is unchanged.
-func (p Pinned) Rotate(token string, now time.Time) (Pinned, error) {
+// Rotate returns the pinned set a rotation document names, when the rotation is signed by the root key and its sequence
+// number is newer than the last rotation applied. A rotation signed by any other key, or not newer than the last
+// applied, is refused and the set is unchanged, so an old rotation cannot reinstate a retired document key. It gives
+// the new set and the rotation's sequence number.
+func (p Pinned) Rotate(token string, now time.Time, last Seq) (Pinned, Seq, error) {
 	rootLookup := func(_ string) (signing.JWK, error) {
 		if p.root == nil {
 			return signing.JWK{}, ErrRefused
@@ -71,16 +73,25 @@ func (p Pinned) Rotate(token string, now time.Time) (Pinned, error) {
 	}
 	payload, _, err := signing.VerifyJWT(token, rootLookup)
 	if err != nil {
-		return Pinned{}, ErrRefused
+		return Pinned{}, 0, ErrRefused
 	}
 	var rotation struct {
 		signing.Window
-		Keys map[string]string `json:"keys"`
+		Keys     map[string]string `json:"keys"`
+		IssuedAt int64             `json:"iat"`
 	}
 	if err := json.Unmarshal(payload, &rotation); err != nil || !rotation.Within(now) {
-		return Pinned{}, ErrRefused
+		return Pinned{}, 0, ErrRefused
 	}
-	return p.applyRotation(rotation.Keys)
+	seq := SeqAt(time.Unix(rotation.IssuedAt, 0))
+	if !seq.Newer(last) {
+		return Pinned{}, 0, ErrRefused
+	}
+	rotated, err := p.applyRotation(rotation.Keys)
+	if err != nil {
+		return Pinned{}, 0, err
+	}
+	return rotated, seq, nil
 }
 
 func (p Pinned) applyRotation(encoded map[string]string) (Pinned, error) {

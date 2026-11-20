@@ -107,6 +107,33 @@ modules:
         source_paths:
           - runtime/internal/signin
           - runtime/internal/store/tokens
+  - name: The Egret control-plane connector
+    slug: egret
+    auto_update_module_name: false
+    derivation: user
+    confidence: high
+    source_paths:
+      - runtime/internal/egret
+      - runtime/cmd/connector
+    evidence:
+      symbols: [Serve, Connector, Enrolment, Executor, ContainerRunner]
+    features:
+      - name: Enrolment and the two fingerprints
+        slug: enrolment
+        auto_update_feature_name: false
+        derivation: user
+        confidence: high
+        source_paths:
+          - runtime/internal/egret/enrol.go
+          - runtime/internal/egret/serve.go
+      - name: Signed sync and the closed action list
+        slug: sync
+        auto_update_feature_name: false
+        derivation: user
+        confidence: high
+        source_paths:
+          - runtime/internal/egret/sync.go
+          - runtime/internal/egret/actions.go
   - name: Knowledge
     slug: knowledge
     auto_update_module_name: false

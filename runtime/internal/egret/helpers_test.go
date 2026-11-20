@@ -22,6 +22,11 @@ const (
 	envProduction = "production"
 	enrolCode     = "enrol-code"
 	egretAddr     = "https://egret.example"
+	keyEgretAddr  = "BAORI_EGRET_ADDR"
+	keyConnState  = "BAORI_CONNECTOR_STATE"
+	nameGuard     = "guard"
+	tokenDesired  = "desired-token"
+	tokenSnapshot = "snapshot-token"
 )
 
 type fixedClock struct {
