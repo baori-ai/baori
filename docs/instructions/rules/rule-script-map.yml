@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-17T05:56:20.514Z
-rule_files_hash: sha256-f9d3ad2c1f0c360b7176f99030b50d788dd6a6c5aed717c2af81cbca3c2d1a08
+generated_at: 2026-11-19T21:17:10.426Z
+rule_files_hash: sha256-e1122cb67133ba00fd96e15b8e7ef31b17c8bc60f66e5d04fcb00b8499c7f297
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -358,6 +358,20 @@ rules:
     enforced_by:
       - paqad:checks
     scripts: []
+  - id: RL-a3f1
+    source: docs/instructions/rules/baori/aws.md
+    text: "Non-test runtime Go under `runtime/` MUST NOT contain an emulator-only host or port string: no `:4566` gateway, `floci`, `local-data-api` or `localstack`."
+    text_hash: fa91745e7b95c7321d81c1be29134c5a0bf9259aa986f1a64f5924bded117144
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/aws/001-endpoint-seam.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-19T21:16:59.716Z
+        fixtures_passed: true
   - id: RL-7b98
     source: docs/instructions/rules/baori/code-shape.md
     text: No comments inside code. A comment is allowed only as a doc comment directly above a declaration (`/** ... */` in TypeScript; `//` lines in Go above a declaration or the `package` clause), as a tool directive (a shebang, `//go:build`, `//go:generate`, `// @ts-expect-error <reason>`, `// eslint-disable-next-line <rule> -- <reason>`) or as the generated-file header. MUST NOT write a comment inside a function or method body, at the end of a line of code, or as commented-out code; the reason behind code goes in the module doc under `docs/modules/`.

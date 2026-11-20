@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7TN2HWNFHY0C69BV439X06A",
+  "category": "architecture-path",
+  "title": "RDS Data API transport for the new store backend",
+  "context": "A1.2 needs a store backend that speaks the RDS Data API beside embedded and pgx. The repo has no AWS SDK dependency and the eventbridge wakes driver already hand-rolls AWS calls with runtime/internal/sigv4. Aurora Postgres is the engine under the Data API, so the existing sqlstore Postgres dialect (schema, migrations, queries, vector) can run unchanged over a new transport.",
+  "options": [
+    {
+      "option_key": "driver",
+      "label": "A hand-rolled database/sql driver over SigV4 HTTP+JSON reusing runtime/internal/sigv4, with the existing Postgres dialect run unchanged on top",
+      "one_line_preview": "A hand-rolled database/sql driver over SigV4 HTTP+JSON reusing runtime/internal/sigv4, with the existing Postgres dialect run unchanged on top",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "awssdk",
+      "label": "Add the AWS SDK for Go v2 rdsdata client and build the store on it",
+      "one_line_preview": "Add the AWS SDK for Go v2 rdsdata client and build the store on it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "separate",
+      "label": "A separate Data API store path with its own queries, not reusing the Postgres dialect",
+      "one_line_preview": "A separate Data API store path with its own queries, not reusing the Postgres dialect",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "driver",
+  "created_at": "2026-11-19T19:38:27.093Z",
+  "status": "resolved",
+  "change": "01M7TMSWRX4RQ608Q4CWD0DF6Q",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 181,
+    "none_reason": "Related precedents differ: MySQL chose a library (binary wire protocol), S3 chose hand-rolled SigV4 (JSON HTTPS API). The Data API is a JSON HTTPS SigV4 API like S3/eventbridge, not a wire protocol, so neither is the same question; the S3 pattern informs but does not decide."
+  },
+  "chosen": "driver",
+  "rationale": "Hand-rolled database/sql driver over SigV4 HTTP+JSON reusing runtime/internal/sigv4, Postgres dialect unchanged on top. Matches the S3/eventbridge hand-sigv4 precedent and the minimal-dependency house rule; no license-clean maintained Go Data API driver exists and the AWS SDK v2 would bloat the Lambda image (cost); Aurora Postgres underneath lets the existing dialect, migrations and queries run unchanged (maintenance, correctness); smaller dependency surface (security).",
+  "resolved_at": "2026-11-19T19:39:12.615Z",
+  "decision_id": "D-01M7TN2HWNFHY0C69BV439X06A",
+  "fingerprint": "sha256:9da5b9fd25eae5722ddc1a1e1caaf9665d72434924af1b582fedf79762545f61",
+  "question": "RDS Data API transport for the new store backend",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7TMSWRX4RQ608Q4CWD0DF6Q",
+  "ttl_until": "2027-02-17T19:38:27.093Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "driver",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-19T19:39:12.615Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Hand-rolled database/sql driver over SigV4 HTTP+JSON reusing runtime/internal/sigv4, Postgres dialect unchanged on top. Matches the S3/eventbridge hand-sigv4 precedent and the minimal-dependency house rule; no license-clean maintained Go Data API driver exists and the AWS SDK v2 would bloat the Lambda image (cost); Aurora Postgres underneath lets the existing dialect, migrations and queries run unchanged (maintenance, correctness); smaller dependency surface (security)."
+  }
+}
