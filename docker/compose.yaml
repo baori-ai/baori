@@ -1,0 +1,56 @@
+# Section 11.2 layer 2: the containers the Phase A integration tests run against. The default go test stays hermetic;
+# these tests build only under the `dockerproofs` tag, so they are excluded from the default build and lint entirely.
+#
+#   docker compose -f docker/compose.yaml up -d postgres local-data-api
+#   export BAORI_STORE_POSTGRES_URL=postgres://baori:baori@127.0.0.1:5432/baori?sslmode=disable
+#   export BAORI_TEST_DATA_API_ENDPOINT=http://127.0.0.1:8080
+#   export BAORI_STORE_MAX_OPEN_CONNS=25 BAORI_TEST_TWO_PROCESS=1 BAORI_TEST_LAMBDA_IMAGE=baori-lambda
+#   cd runtime && go test -tags dockerproofs ./...
+#
+# Floci is brought up only to VERIFY whether it fronts a Postgres Data API; koxudaxi/local-data-api is the Postgres
+# Data API the tests actually use, fronting the same pgvector engine. Both are MIT. LocalStack free is excluded.
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: baori
+      POSTGRES_PASSWORD: baori
+      POSTGRES_DB: baori
+    ports:
+      - '5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U baori']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  # The Data API transport over the real pgvector engine. ResourceArn/SecretArn are any non-empty strings locally.
+  local-data-api:
+    image: koxudaxi/local-data-api:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ENGINE: PostgreSQLJDBC
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: '5432'
+      POSTGRES_USER: baori
+      POSTGRES_PASSWORD: baori
+      RESOURCE_ARN: 'arn:aws:rds:us-east-1:000000000000:cluster:baori'
+      SECRET_ARN: 'arn:aws:secretsmanager:us-east-1:000000000000:secret:baori'
+    ports:
+      - '8080:80'
+
+  # Brought up only to verify its RDS Data API coverage; its docs describe MySQL/MariaDB, so the tests use
+  # local-data-api for Postgres. Kept here so the verification is reproducible.
+  floci:
+    image: floci/floci:latest
+    profiles: ['verify']
+    environment:
+      FLOCI_SERVICES_RDS_ENDPOINT_HOST: 127.0.0.1
+    ports:
+      - '4566:4566'
+      - '7001-7099:7001-7099'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
