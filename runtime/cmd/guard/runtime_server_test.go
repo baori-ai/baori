@@ -72,6 +72,8 @@ func serveWithin(t *testing.T, url string, within time.Duration) {
 	}
 }
 
+// served is true once the guard answers the API with a real HTTP response. A 401 (the API wants a
+// key) proves the guard is serving and routing just as a 200 does; a dead port gives no response.
 func served(url string) bool {
 	request, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, url, http.NoBody)
 	answer, err := http.DefaultClient.Do(request)
@@ -80,7 +82,7 @@ func served(url string) bool {
 	}
 	_, _ = io.Copy(io.Discard, answer.Body)
 	_ = answer.Body.Close()
-	return answer.StatusCode == http.StatusOK
+	return answer.StatusCode == http.StatusOK || answer.StatusCode == http.StatusUnauthorized
 }
 
 func containerLogs(t *testing.T, container string) string {
