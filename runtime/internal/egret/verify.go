@@ -1,0 +1,96 @@
+package egret
+
+import (
+	"crypto"
+	"encoding/json"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/signing"
+)
+
+// Pinned is the set of Egret keys a document is checked against: the document keys by key id, and the root key that
+// alone may sign a rotation of the set. The set changes by no other means.
+type Pinned struct {
+	keys map[string]crypto.PublicKey
+	root crypto.PublicKey
+}
+
+// NewPinned returns a pinned set over the document keys and the root key.
+func NewPinned(root crypto.PublicKey, keys map[string]crypto.PublicKey) Pinned {
+	copied := make(map[string]crypto.PublicKey, len(keys))
+	for kid, key := range keys {
+		copied[kid] = key
+	}
+	return Pinned{keys: copied, root: root}
+}
+
+func (p Pinned) lookup(kid string) (signing.JWK, error) {
+	key, ok := p.keys[kid]
+	if !ok {
+		return signing.JWK{}, ErrRefused
+	}
+	return signing.JWK{Public: key}, nil
+}
+
+// claims are the fields the connector reads from a verified document: its time window and its issue time, which the
+// sequence number is built from.
+type claims struct {
+	signing.Window
+	IssuedAt int64 `json:"iat"`
+}
+
+// VerifyDocument checks a desired-state document or a permission snapshot: its signature against a pinned key, then its
+// time window and that its sequence number is newer than the last applied. It gives the payload and the number.
+func VerifyDocument(pinned Pinned, token string, now time.Time, last Seq) ([]byte, Seq, error) {
+	payload, _, err := signing.VerifyJWT(token, pinned.lookup)
+	if err != nil {
+		return nil, 0, ErrRefused
+	}
+	var read claims
+	if err := json.Unmarshal(payload, &read); err != nil {
+		return nil, 0, ErrRefused
+	}
+	if !read.Within(now) {
+		return nil, 0, ErrRefused
+	}
+	seq := SeqAt(time.Unix(read.IssuedAt, 0))
+	if !seq.Newer(last) {
+		return nil, 0, ErrRefused
+	}
+	return payload, seq, nil
+}
+
+// Rotate returns the pinned set a rotation document names, when the rotation is signed by the root key. A rotation
+// signed by any other key is refused and the set is unchanged.
+func (p Pinned) Rotate(token string, now time.Time) (Pinned, error) {
+	rootLookup := func(_ string) (signing.JWK, error) {
+		if p.root == nil {
+			return signing.JWK{}, ErrRefused
+		}
+		return signing.JWK{Public: p.root}, nil
+	}
+	payload, _, err := signing.VerifyJWT(token, rootLookup)
+	if err != nil {
+		return Pinned{}, ErrRefused
+	}
+	var rotation struct {
+		signing.Window
+		Keys map[string]string `json:"keys"`
+	}
+	if err := json.Unmarshal(payload, &rotation); err != nil || !rotation.Within(now) {
+		return Pinned{}, ErrRefused
+	}
+	return p.applyRotation(rotation.Keys)
+}
+
+func (p Pinned) applyRotation(encoded map[string]string) (Pinned, error) {
+	keys := make(map[string]crypto.PublicKey, len(encoded))
+	for kid, der := range encoded {
+		key, err := publicFromDER(der)
+		if err != nil {
+			return Pinned{}, ErrRefused
+		}
+		keys[kid] = key
+	}
+	return Pinned{keys: keys, root: p.root}, nil
+}

@@ -1,0 +1,129 @@
+package egret
+
+import (
+	"bytes"
+	"context"
+	"crypto/ecdsa"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/seams"
+)
+
+// The headers every outbound call carries and the connector's descriptive User-Agent.
+const (
+	userAgent         = "Baori-Connector/1 (+https://baori.ai)"
+	headerUserAgent   = "User-Agent"
+	headerIdempotency = "Idempotency-Key"
+	headerContract    = "Baori-Contract-Version"
+	headerSignature   = "Baori-Signature"
+	headerRetryAfter  = "Retry-After"
+	contentType       = "application/json"
+)
+
+// Client is the outbound-only HTTPS client to Egret. It signs every request with the server key, names the contract
+// version and an idempotency key, limits the body it reads, and honours Retry-After. It refuses a non-HTTPS address.
+type Client struct {
+	base  *url.URL
+	key   *ecdsa.PrivateKey
+	http  *http.Client
+	clock seams.Clock
+	nonce func() string
+}
+
+// NewClient returns a client over an HTTPS base address. A non-HTTPS address is refused: the connector is outbound over
+// HTTPS alone.
+func NewClient(base string, key *ecdsa.PrivateKey, clock seams.Clock, httpClient *http.Client,
+	nonce func() string,
+) (*Client, error) {
+	parsed, err := url.Parse(base)
+	if err != nil || parsed.Scheme != "https" {
+		return nil, ErrRefused
+	}
+	return &Client{base: parsed, key: key, http: httpClient, clock: clock, nonce: nonce}, nil
+}
+
+// Reply is what Egret answers a sync with: the next interval, whether a person is waiting so a fast window opens, and a
+// Retry-After the client honours over everything else.
+type Reply struct {
+	IntervalSeconds int  `json:"interval_seconds"`
+	Fast            bool `json:"fast"`
+	RetryAfter      int  `json:"-"`
+	status          int
+}
+
+// Status is the HTTP status the reply came with.
+func (r Reply) Status() int {
+	return r.status
+}
+
+// Post signs and sends a state-changing call to a path and reads the reply. The call must carry an idempotency key and
+// the contract version and sit under the size limit.
+func (c *Client) Post(ctx context.Context, call Call, path string) (Reply, error) {
+	if err := call.Valid(); err != nil {
+		return Reply{}, err
+	}
+	request, err := c.request(ctx, http.MethodPost, path, call)
+	if err != nil {
+		return Reply{}, err
+	}
+	answer, err := c.http.Do(request)
+	if err != nil {
+		return Reply{}, err
+	}
+	defer func() { _ = answer.Body.Close() }()
+	return readReply(answer)
+}
+
+func (c *Client) request(ctx context.Context, method, path string, call Call) (*http.Request, error) {
+	address := *c.base
+	address.Path = path
+	sig, err := SignRequest(c.key, method, path, call.Body, c.clock.Now(), c.nonce())
+	if err != nil {
+		return nil, err
+	}
+	encoded, err := json.Marshal(sig)
+	if err != nil {
+		return nil, err
+	}
+	request, err := http.NewRequestWithContext(ctx, method, address.String(), bytes.NewReader(call.Body))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set(headerUserAgent, userAgent)
+	request.Header.Set("Content-Type", contentType)
+	request.Header.Set(headerIdempotency, call.IdempotencyKey)
+	request.Header.Set(headerContract, call.ContractVersion)
+	request.Header.Set(headerSignature, string(encoded))
+	return request, nil
+}
+
+func readReply(answer *http.Response) (Reply, error) {
+	data, err := io.ReadAll(io.LimitReader(answer.Body, MaxBody))
+	if err != nil {
+		return Reply{}, err
+	}
+	var reply Reply
+	if len(data) > 0 {
+		if err := json.Unmarshal(data, &reply); err != nil {
+			return Reply{}, ErrRefused
+		}
+	}
+	reply.status = answer.StatusCode
+	reply.RetryAfter = retryAfter(answer.Header.Get(headerRetryAfter))
+	return reply, nil
+}
+
+func retryAfter(header string) int {
+	if header == "" {
+		return 0
+	}
+	seconds, err := strconv.Atoi(header)
+	if err != nil || seconds < 0 {
+		return 0
+	}
+	return seconds
+}
