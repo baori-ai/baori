@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { runTool } from './run-tool.js'
 
 /** What to build: the context folder, the Dockerfile text, and the tag to give the image. */
-export interface ImageBuildRequest {
+interface ImageBuildRequest {
   readonly contextDir: string
   readonly dockerfileText: string
   readonly tag: string

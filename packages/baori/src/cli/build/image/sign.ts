@@ -8,6 +8,11 @@ export interface Signed {
   readonly signature: string
 }
 
+/** The public key beside a cosign private key: the .key swapped for .pub, or .pub appended. */
+export function publicKeyOf(signKey: string): string {
+  return signKey.endsWith('.key') ? `${signKey.slice(0, -4)}.pub` : `${signKey}.pub`
+}
+
 /** Signs a built image's digest with the customer's key through the signing seam. */
 export async function signBuilt(
   built: ImageBuilt,

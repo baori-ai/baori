@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import type { SignImage, VerifyImage } from '../src/cli/build/image/cosign.js'
 import type { ImageBuilt } from '../src/cli/build/image/docker.js'
-import { signBuilt, verifyBuilt } from '../src/cli/build/image/sign.js'
+import { publicKeyOf, signBuilt, verifyBuilt } from '../src/cli/build/image/sign.js'
 
 const built: ImageBuilt = { tag: 'agent:latest', digest: 'sha256:abc', bytes: 1024 }
 
@@ -16,6 +16,11 @@ const verifyAgainst =
   (key: string): VerifyImage =>
   ({ digest, keyPath, signature }) =>
     Promise.resolve(signature === `sig:${key}:${digest}` && keyPath === key)
+
+void test('the public key is the .key swapped for .pub, or .pub appended', () => {
+  assert.equal(publicKeyOf('/keys/cosign.key'), '/keys/cosign.pub')
+  assert.equal(publicKeyOf('/keys/customer'), '/keys/customer.pub')
+})
 
 void test('signing returns the digest and the signature over it', async () => {
   const signed = await signBuilt(built, 'customer.key', signWith('customer.key'))
