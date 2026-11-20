@@ -25,8 +25,7 @@ const (
 func main() {
 	api := os.Getenv("AWS_LAMBDA_RUNTIME_API")
 	addr := guardAddr(api)
-	guard := start("/var/task/guard", "serve", "--store", "memory", "--addr", addr,
-		"--worker", workerBase, "--plans", "/var/task/plans", "--entries", "/var/task/entries.json")
+	guard := start("/var/task/guard", guardArgs(addr)...)
 	start("/var/task/node", "/var/task/worker.mjs")
 	guardUp := waitTCP(probeAddr(addr))
 	version, workerUp := waitWorker()
@@ -37,6 +36,20 @@ func main() {
 		return
 	}
 	loop(api, guardUp, workerUp, version)
+}
+
+// guardArgs runs the guard serving on the chosen address. A non-loopback address, how the server
+// mode publishes a port, needs the guard's explicit --allow-remote, which the container boundary and
+// the customer's front door gate; the Lambda loopback never carries it.
+func guardArgs(addr string) []string {
+	args := []string{
+		"serve", "--store", "memory", "--addr", addr,
+		"--worker", workerBase, "--plans", "/var/task/plans", "--entries", "/var/task/entries.json",
+	}
+	if host, _, err := net.SplitHostPort(addr); err == nil && host != "127.0.0.1" {
+		args = append(args, "--allow-remote")
+	}
+	return args
 }
 
 // guardAddr serves on the loopback under Lambda, and on every interface as a server so the published port reaches it.
