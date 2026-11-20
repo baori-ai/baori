@@ -1,0 +1,64 @@
+{
+  "id": "D-01M7DHN9SWW9GJ15YWR2F94PJ5",
+  "category": "intake.requirement",
+  "title": "zz",
+  "context": "zz",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "x",
+      "one_line_preview": "x",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "y",
+      "one_line_preview": "y",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "opened in error, no decision",
+      "one_line_preview": "opened in error, no decision",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-14T17:28:39.484Z",
+  "status": "resolved",
+  "change": "01M7DFD65ZN3WQZERR15QBG80R",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 35,
+    "none_reason": "test packet opened in error"
+  },
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-14T18:28:32.126Z",
+  "decision_id": "D-01M7DHN9SWW9GJ15YWR2F94PJ5",
+  "fingerprint": "sha256:087e1a6b0b30bccf749ca6684796e7b3d6c6c1acc8c887aa854173417f17b120",
+  "question": "zz",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7DFD65ZN3WQZERR15QBG80R",
+  "ttl_until": "2026-11-28T17:28:39.484Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-14T18:28:32.126Z",
+    "responded_by": "human",
+    "carry_over_scope": "task"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Opened in error, no decision.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
+  }
+}
