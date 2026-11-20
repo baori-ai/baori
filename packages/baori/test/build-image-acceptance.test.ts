@@ -25,8 +25,8 @@ async function inShop(body: (root: string) => Promise<void>): Promise<void> {
   }
 }
 
-// Proves AC-12.
-void test('AC-12: baori build --image refuses an image that bundles model weights', () =>
+// Proves AC-4. (section 11.4 acceptance test 12)
+void test('AC-4: baori build --image refuses an image that bundles model weights', () =>
   inShop(async (root) => {
     writeFileSync(join(root, 'model.safetensors'), 'weights')
     let built = false
@@ -45,8 +45,8 @@ void test('AC-12: baori build --image refuses an image that bundles model weight
     assert.equal(built, false)
   }))
 
-// Proves AC-12.
-void test('AC-12: baori build --image warns when the image is over the ceiling', () =>
+// Proves AC-5. (section 11.4 acceptance test 12)
+void test('AC-5: baori build --image warns when the image is over the ceiling', () =>
   inShop(async (root) => {
     const seams: BuildCommandSeams = { buildGuard: noGuard, buildImage: okBuild(40 * 1024 * 1024) }
     const io = keep(root)
@@ -58,7 +58,8 @@ void test('AC-12: baori build --image warns when the image is over the ceiling',
     )
   }))
 
-void test('baori build without --image builds no image and calls no image seam', () =>
+// Proves AC-10.
+void test('AC-10: baori build without --image builds no image and calls no image seam', () =>
   inShop(async (root) => {
     let built = false
     const seams: BuildCommandSeams = {

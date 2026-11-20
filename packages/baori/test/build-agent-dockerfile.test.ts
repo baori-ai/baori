@@ -18,6 +18,7 @@ void test('it copies the compiled plans and entries', () => {
   assert.match(text, /COPY \.baori\/entries\.json/)
 })
 
+// Proves AC-6.
 void test('it declares a non-root user and one exposed port', () => {
   assert.match(text, /^USER 2000:2000$/m)
   assert.equal(text.match(/^EXPOSE /gm)?.length, 1)

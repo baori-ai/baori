@@ -46,6 +46,10 @@ void test('AC-13: an open route stops a build for production, naming the route',
   }))
 
 void test('FR-20: --target defaults to localhost and takes a name', () => {
-  assert.deepEqual(buildFlagsOf([]), { json: false, target: 'localhost' })
-  assert.deepEqual(buildFlagsOf(['--target', 'production']), { json: false, target: 'production' })
+  assert.deepEqual(buildFlagsOf([]), { json: false, target: 'localhost', image: false })
+  assert.deepEqual(buildFlagsOf(['--target', 'production']), {
+    json: false,
+    target: 'production',
+    image: false,
+  })
 })
