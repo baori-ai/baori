@@ -1,5 +1,7 @@
 import { spawn } from 'node:child_process'
 
+import { environmentWith } from '../../../config.js'
+
 /** What an external tool said and how it ended. */
 export interface ToolResult {
   readonly stdout: string
@@ -16,7 +18,7 @@ export interface ToolRun {
 }
 
 const envOf = (run: ToolRun): NodeJS.ProcessEnv | undefined =>
-  run.env === undefined ? undefined : { ...process.env, ...run.env }
+  run.env === undefined ? undefined : environmentWith(run.env)
 
 /**
  * Runs one external tool to completion and gives its output and exit code, or rejects when the tool
