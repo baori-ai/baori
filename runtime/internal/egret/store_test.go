@@ -19,6 +19,33 @@ func TestAc4TheZeroStateAcceptsNothing(t *testing.T) {
 	}
 }
 
+// @obligation AC-22
+// AC-22: the last applied marks and the held documents live on durable storage, so after a restart the connector reads
+// them back, an older document refused before the restart is still refused, and a newer one still applies.
+func TestAc22DurableStateSurvivesRestart(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "state.json")
+	base := time.Unix(1000, 0)
+	applied := SeqAt(base)
+	before := State{Trust: Confirmed}.Applied(DesiredStream, applied, "dh")
+	before.Held = Held{DesiredToken: "tok", DesiredSeq: applied, DesiredHash: "dh"}
+	if err := NewFileStore(path).Save(before); err != nil {
+		t.Fatalf("saving the durable state: %v", err)
+	}
+	after, err := NewFileStore(path).Load()
+	if err != nil {
+		t.Fatalf("reading the durable state after a restart: %v", err)
+	}
+	if after.Accepts(DesiredStream, SeqAt(base.Add(-time.Second))) {
+		t.Fatalf("an older document refused before the restart was accepted after it")
+	}
+	if after.Held.DesiredToken != "tok" {
+		t.Fatalf("the held document did not survive the restart: %+v", after.Held)
+	}
+	if !after.Accepts(DesiredStream, SeqAt(base.Add(time.Second))) {
+		t.Fatalf("a newer document was refused after the restart")
+	}
+}
+
 func TestFileStoreRoundTripsState(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "state.json")
 	store := NewFileStore(path)

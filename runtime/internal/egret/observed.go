@@ -3,8 +3,12 @@ package egret
 import (
 	"bytes"
 	"encoding/json"
-	"strings"
+	"regexp"
 )
+
+// codePattern is the fixed shape every observed-state code, identifier and version must match: letters, digits and a
+// few joiners alone, so no field can carry a space, a free sentence or a customer's content name.
+var codePattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,64}$`)
 
 // ContractVersion is the version of the connector-link contract every state-changing call names.
 const ContractVersion = "1"
@@ -31,13 +35,47 @@ type ObservedState struct {
 	At                int64  `json:"at"`
 }
 
-// Valid refuses an observed state whose failure field carries anything but a short code: no space, so no free text and
-// no name of content leaves the server.
+// Valid refuses an observed state unless every field matches its fixed shape: the environment, release, versions and
+// company state are codes, the health is one of the closed codes, the failure is an optional code, the numbers are not
+// negative and the time is not before the epoch. A value that does not match is refused, so no field carries free text
+// or a customer's content name.
 func (o ObservedState) Valid() error {
-	if strings.ContainsAny(o.Failure, " \t\n") || len(o.Failure) > 64 {
+	if !isHealth(o.Health) {
+		return ErrRefused
+	}
+	codes := []string{o.Environment, o.Release, o.ConfigVersion, o.PolicyVersion, o.Failure}
+	for _, field := range codes {
+		if !isOptionalCode(field) {
+			return ErrRefused
+		}
+	}
+	if o.negativeNumber() || o.At < 0 {
 		return ErrRefused
 	}
 	return nil
+}
+
+func (o ObservedState) negativeNumber() bool {
+	numbers := []int{o.CPUMillis, o.MemoryMegabytes, o.Runs, o.ApprovalsAsked, o.ApprovalsAnswered, o.GuardBlocks}
+	for _, n := range numbers {
+		if n < 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func isOptionalCode(value string) bool {
+	return value == "" || codePattern.MatchString(value)
+}
+
+func isHealth(value string) bool {
+	switch value {
+	case "", HealthOK, HealthStale, HealthUnknown:
+		return true
+	default:
+		return false
+	}
 }
 
 // ReadObserved decodes a report and refuses one carrying a field the schema does not name, so no extra field travels.

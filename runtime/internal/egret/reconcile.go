@@ -6,12 +6,12 @@ import "slices"
 // sequence numbers and hashes. Every sync reports the numbers and hashes so a restored Egret notices a document it has
 // no record of issuing.
 type Held struct {
-	DesiredToken  string
-	DesiredSeq    Seq
-	DesiredHash   string
-	SnapshotToken string
-	SnapshotSeq   Seq
-	SnapshotHash  string
+	DesiredToken  string `json:"desired_token,omitempty"`
+	DesiredSeq    Seq    `json:"desired_seq"`
+	DesiredHash   string `json:"desired_hash"`
+	SnapshotToken string `json:"snapshot_token,omitempty"`
+	SnapshotSeq   Seq    `json:"snapshot_seq"`
+	SnapshotHash  string `json:"snapshot_hash"`
 }
 
 // SyncReport is what every sync reports about the last applied documents: the sequence numbers and the hashes alone.

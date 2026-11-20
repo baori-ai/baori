@@ -59,7 +59,7 @@ func VerifyRequest(public *ecdsa.PublicKey, sig Signature, body []byte, now time
 	if !ecdsa.VerifyASN1(public, digest[:], raw) {
 		return ErrRefused
 	}
-	if seen != nil && seen(sig.Nonce) {
+	if seen != nil && seen(sig.Nonce, now) {
 		return ErrRefused
 	}
 	return nil
@@ -74,27 +74,45 @@ func bodyHash(body []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// NonceSeen records a one-time number and says whether it was seen before. A repeated number is a replay.
-type NonceSeen func(nonce string) bool
+// NonceSeen records a one-time number at a time and says whether it was seen before. A repeated number is a replay.
+type NonceSeen func(nonce string, now time.Time) bool
 
-// NonceGuard remembers the one-time numbers it has seen, so a replay is refused.
+// NonceGuard remembers the one-time numbers it has seen with the time each was first seen, so a replay is refused. It
+// stays bounded: a number older than the clock tolerance is evicted, since a request that old is already refused by the
+// clock check, so it can never replay in its window.
 type NonceGuard struct {
 	mu   sync.Mutex
-	seen map[string]struct{}
+	seen map[string]time.Time
 }
 
 // NewNonceGuard returns an empty guard.
 func NewNonceGuard() *NonceGuard {
-	return &NonceGuard{seen: map[string]struct{}{}}
+	return &NonceGuard{seen: map[string]time.Time{}}
 }
 
-// Seen records a number and returns whether it was already present.
-func (g *NonceGuard) Seen(nonce string) bool {
+// Seen evicts numbers older than the clock tolerance, then records this number at now and returns whether it was still
+// present, so an in-window replay is refused.
+func (g *NonceGuard) Seen(nonce string, now time.Time) bool {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	g.evict(now)
 	if _, ok := g.seen[nonce]; ok {
 		return true
 	}
-	g.seen[nonce] = struct{}{}
+	g.seen[nonce] = now
 	return false
+}
+
+func (g *NonceGuard) evict(now time.Time) {
+	for number, at := range g.seen {
+		if now.Sub(at) > clockTolerance {
+			delete(g.seen, number)
+		}
+	}
+}
+
+func (g *NonceGuard) size() int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return len(g.seen)
 }

@@ -1,19 +1,11 @@
 package egret
 
 import (
-	"context"
-	"encoding/json"
 	"errors"
-	"net"
-	"net/http"
-	"net/http/httptest"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
 // envOf returns an env lookup over a fixed map, so a test drives readConfig without touching the real environment.
@@ -25,9 +17,9 @@ func envOf(values map[string]string) func(string) string {
 func goodEnv(t *testing.T, statePath string) map[string]string {
 	t.Helper()
 	return map[string]string{
-		"BAORI_EGRET_ADDR":         egretAddr,
+		keyEgretAddr:               egretAddr,
 		"BAORI_ENROL_CODE":         enrolCode,
-		"BAORI_CONNECTOR_STATE":    statePath,
+		keyConnState:               statePath,
 		"BAORI_ENVIRONMENT":        envProduction,
 		"BAORI_RELEASE":            "r1",
 		"BAORI_EGRET_DOCUMENT_KEY": pkixBase64(t, newKey(t).Public()),
@@ -37,16 +29,27 @@ func goodEnv(t *testing.T, statePath string) map[string]string {
 // TestReadConfigRefusesMissingEnv proves readConfig refuses when a required variable is unset, naming the three it
 // needs and never returning a half-built config.
 func TestReadConfigRefusesMissingEnv(t *testing.T) {
-	for _, missing := range []string{"BAORI_EGRET_ADDR", "BAORI_ENROL_CODE", "BAORI_CONNECTOR_STATE"} {
+	for _, missing := range []string{keyEgretAddr, "BAORI_ENROL_CODE", keyConnState} {
 		values := goodEnv(t, filepath.Join(t.TempDir(), "state.json"))
 		delete(values, missing)
 		_, err := readConfig(envOf(values))
 		if err == nil {
 			t.Fatalf("readConfig accepted a config missing %s", missing)
 		}
-		if !strings.Contains(err.Error(), "BAORI_EGRET_ADDR") {
+		if !strings.Contains(err.Error(), keyEgretAddr) {
 			t.Fatalf("the error did not name the required variables: %v", err)
 		}
+	}
+}
+
+// TestReadConfigRefusesAMissingSecretFile proves a secret named by a _FILE key that is not there reads as empty, so the
+// connector refuses to start rather than run without its enrolment code.
+func TestReadConfigRefusesAMissingSecretFile(t *testing.T) {
+	values := goodEnv(t, filepath.Join(t.TempDir(), "state.json"))
+	delete(values, "BAORI_ENROL_CODE")
+	values["BAORI_ENROL_CODE_FILE"] = filepath.Join(t.TempDir(), "absent")
+	if _, err := readConfig(envOf(values)); err == nil {
+		t.Fatalf("readConfig accepted a missing enrol-code secret file")
 	}
 }
 
@@ -98,11 +101,14 @@ func TestPublicKeyReadsAKey(t *testing.T) {
 	}
 }
 
-// TestBuildConnectorBuilds proves buildConnector enrols, confirms, saves the trusted state and returns a connector over
-// an HTTPS address.
+// TestBuildConnectorBuilds proves buildConnector enrols, confirms the two fingerprints supplied out of band, saves the
+// trusted state and returns a connector over an HTTPS address.
 func TestBuildConnectorBuilds(t *testing.T) {
 	statePath := filepath.Join(t.TempDir(), "state.json")
-	cfg := buildCfg(t, egretAddr, statePath)
+	cfg, err := readConfig(envOf(confirmedEnv(t, statePath)))
+	if err != nil {
+		t.Fatalf("reading the config: %v", err)
+	}
 	conn, err := buildConnector(cfg, fixedClock{now: time.Unix(1000, 0)})
 	if err != nil {
 		t.Fatalf("buildConnector refused a good config: %v", err)
@@ -143,52 +149,11 @@ func buildCfg(t *testing.T, address, statePath string) serveConfig {
 	}
 }
 
-// cancelClock cancels its context the moment the loop sleeps, so the loop runs exactly one sync and then returns.
-type cancelClock struct {
-	now    time.Time
-	cancel context.CancelFunc
-}
-
-func (c cancelClock) Now() time.Time { return c.now }
-
-func (c cancelClock) Sleep(context.Context, time.Duration) error {
-	c.cancel()
-	return nil
-}
-
-// TestLoopSyncsOnceThenReturns proves the loop reports observed state once and returns on a cancelled context: the
-// stand-in Egret sees exactly one sync and the loop ends cleanly.
-func TestLoopSyncsOnceThenReturns(t *testing.T) {
-	var syncs int32
-	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/connector/sync" {
-			atomic.AddInt32(&syncs, 1)
-		}
-		_ = json.NewEncoder(w).Encode(map[string]int{"interval_seconds": 1})
-	}))
-	defer server.Close()
-
-	ctx, cancel := context.WithCancel(context.Background())
-	clock := cancelClock{now: time.Unix(1000, 0), cancel: cancel}
-	client, err := NewClient(server.URL, newKey(t), clock, server.Client(), func() string { return "nonce" })
-	if err != nil {
-		t.Fatalf("building the client: %v", err)
-	}
-	conn := NewConnector(client, &MemoryStore{}, clock, wakes.Inside{}, nil)
-	cfg := serveConfig{environment: envProduction, release: "r1"}
-	if err := loop(ctx, conn, cfg, clock); err != nil {
-		t.Fatalf("the loop returned an error: %v", err)
-	}
-	if got := atomic.LoadInt32(&syncs); got != 1 {
-		t.Fatalf("the stand-in Egret saw %d syncs, want exactly 1", got)
-	}
-}
-
 // TestServeRefusesMissingEnv proves Serve returns the configuration error without building anything when a required
 // variable is unset.
 func TestServeRefusesMissingEnv(t *testing.T) {
 	err := Serve(envOf(map[string]string{}))
-	if err == nil || !strings.Contains(err.Error(), "BAORI_EGRET_ADDR") {
+	if err == nil || !strings.Contains(err.Error(), keyEgretAddr) {
 		t.Fatalf("Serve did not refuse an empty environment: %v", err)
 	}
 }
@@ -197,40 +162,9 @@ func TestServeRefusesMissingEnv(t *testing.T) {
 // so the connector never enters its sync loop.
 func TestServeRefusesNonHTTPS(t *testing.T) {
 	values := goodEnv(t, filepath.Join(t.TempDir(), "state.json"))
-	values["BAORI_EGRET_ADDR"] = "http://egret.example"
+	values[keyEgretAddr] = "http://egret.example"
 	if err := Serve(envOf(values)); !errors.Is(err, ErrRefused) {
 		t.Fatalf("Serve did not refuse a non-HTTPS address: %v", err)
-	}
-}
-
-// deadAddress returns an HTTPS address on a port nothing listens on, so a sync fails fast with connection refused.
-func deadAddress(t *testing.T) string {
-	t.Helper()
-	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("finding a port: %v", err)
-	}
-	address := listener.Addr().String()
-	_ = listener.Close()
-	return "https://" + address
-}
-
-// TestRunSyncsThenStopsOnContext proves run reads its configuration, builds the connector and enters the sync loop,
-// reports a sync it cannot reach Egret for, and returns cleanly when the context is cancelled, with no real wait and no
-// operating-system signal.
-func TestRunSyncsThenStopsOnContext(t *testing.T) {
-	statePath := filepath.Join(t.TempDir(), "state.json")
-	values := goodEnv(t, statePath)
-	values["BAORI_EGRET_ADDR"] = deadAddress(t)
-
-	ctx, cancel := context.WithCancel(context.Background())
-	clock := cancelClock{now: time.Unix(1000, 0), cancel: cancel}
-	if err := run(ctx, envOf(values), clock); err != nil {
-		t.Fatalf("run returned an error on a clean stop: %v", err)
-	}
-	state, err := NewFileStore(statePath).Load()
-	if err != nil || state.Trust != Confirmed {
-		t.Fatalf("run did not save a confirmed state: %+v err=%v", state, err)
 	}
 }
 

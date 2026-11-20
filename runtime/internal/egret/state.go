@@ -24,14 +24,19 @@ type Mark struct {
 	Hash string `json:"hash"`
 }
 
-// State is everything the connector keeps across restarts: its trust, the two fingerprints, and the last applied mark
-// of the desired state and the permission snapshot independently. The zero value is untrusted and holds nothing.
+// State is everything the connector keeps across restarts: its trust, the server signing key it made, the two
+// fingerprints, the last applied mark of the desired state and the permission snapshot independently, and the signed
+// documents it holds. It lives on durable storage, so a restart reads back the last applied marks and never re-accepts
+// an older document. The zero value is untrusted and holds nothing.
 type State struct {
 	Trust               Trust  `json:"trust"`
+	ServerKey           string `json:"server_key,omitempty"`
 	ServerFingerprint   string `json:"server_fingerprint"`
 	DocumentFingerprint string `json:"document_fingerprint"`
 	Desired             Mark   `json:"desired"`
 	Snapshot            Mark   `json:"snapshot"`
+	Rotation            Seq    `json:"rotation"`
+	Held                Held   `json:"held"`
 }
 
 // Kind names one of the two independent document streams.
