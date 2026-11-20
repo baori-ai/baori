@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7VYHB4467MJ9GFMB01BS8KX",
+  "category": "workflow-or-tool",
+  "title": "Image signing tool for Phase E E2",
+  "context": "E2 leaves the signing tool to the builder (record why). The gate runs only images signed with the customer's key. Weigh maintenance, security and cost; the local proof must work offline and the default test run must stay Docker-free.",
+  "options": [
+    {
+      "option_key": "cosign",
+      "label": "cosign (Sigstore), key-pinned sign-blob/verify-blob over the image digest",
+      "one_line_preview": "cosign (Sigstore), key-pinned sign-blob/verify-blob over the image digest",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "handrolled",
+      "label": "A hand-rolled ed25519 signature over the digest",
+      "one_line_preview": "A hand-rolled ed25519 signature over the digest",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "notation",
+      "label": "notation (CNCF) with a local key",
+      "one_line_preview": "notation (CNCF) with a local key",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "cosign",
+  "created_at": "2026-11-20T07:43:03.300Z",
+  "status": "resolved",
+  "change": "01M7VWH7EW1E03516QC3JM3KQS",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 182,
+    "none_reason": "No earlier title asks about the image signing tool; the closest (D-01M7TN49, the layer-2 AWS emulator) is a different tool choice."
+  },
+  "chosen": "cosign",
+  "rationale": "cosign is the maintained, standard, free container-signing tool; key-pinned sign-blob/verify-blob over the digest proves locally offline and the gate verifies against the customer's key. Not maintaining our own crypto (security) and no runtime dependency added (minimal-deps).",
+  "resolved_at": "2026-11-20T07:43:15.525Z",
+  "decision_id": "D-01M7VYHB4467MJ9GFMB01BS8KX",
+  "fingerprint": "sha256:65e815177177370c940780582773c138adf443b3530e8b4e579273d53aa86ad2",
+  "question": "Image signing tool for Phase E E2",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7VWH7EW1E03516QC3JM3KQS",
+  "ttl_until": "2026-11-27T07:43:03.300Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "cosign",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-20T07:43:15.525Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "cosign is the maintained, standard, free container-signing tool; key-pinned sign-blob/verify-blob over the digest proves locally offline and the gate verifies against the customer's key. Not maintaining our own crypto (security) and no runtime dependency added (minimal-deps)."
+  }
+}

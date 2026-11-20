@@ -1,13 +1,15 @@
 import { parseArgs } from 'node:util'
 
-import { badFlag, badPort } from '../errors/cli.js'
+import { badFlag, badNumberFlag, badPort } from '../errors/cli.js'
 import type { DoctorFlags } from './doctor/doctor-command.js'
 import type { StoryFlags } from './story/story-command.js'
 
 type Choices = NonNullable<Parameters<typeof parseArgs>[0]>['options']
 
 const usages = {
-  build: 'baori build [--agent <name>] [--json] [--target <name>]',
+  build:
+    'baori build [--agent <name>] [--json] [--target <name>] [--image] ' +
+    '[--image-tag <name>] [--max-image-mb <n>] [--sign-key <path>]',
   dev: 'baori dev [--port <number>] [--live]',
   doctor: 'baori doctor [--json] [--fakes] [--console <address>]',
   explain: 'baori explain <agent>',
@@ -19,6 +21,10 @@ const buildFlags = {
   agent: { type: 'string' },
   json: { type: 'boolean' },
   target: { type: 'string' },
+  image: { type: 'boolean' },
+  'image-tag': { type: 'string' },
+  'max-image-mb': { type: 'string' },
+  'sign-key': { type: 'string' },
 } as const
 const devFlags = { port: { type: 'string' }, live: { type: 'boolean' } } as const
 const doctorFlags = {
@@ -33,6 +39,33 @@ export interface BuildFlags {
   readonly json: boolean
   /** Where the build is for; localhost unless named. An open route stops any other. */
   readonly target: string
+  /** Build the container image after the plans, not just the plans. */
+  readonly image: boolean
+  /** The tag the built image is given; a default is derived when none is named. */
+  readonly imageTag?: string
+  /** The size ceiling in MB the build warns past; the default or config is used when none is named. */
+  readonly maxImageMb?: number
+  /** The customer's key the built image is signed with; unsigned when none is named. */
+  readonly signKey?: string
+}
+
+const numberFlag = (value: unknown, flag: string): number | undefined => {
+  if (typeof value !== 'string') return undefined
+  if (!/^\d+$/.test(value)) throw badNumberFlag(flag, value)
+  return Number(value)
+}
+
+type ImageFlags = Omit<BuildFlags, 'agent' | 'json' | 'target'>
+
+function imageFlagsOf(values: Record<string, unknown>): ImageFlags {
+  const flags: { -readonly [K in keyof ImageFlags]: ImageFlags[K] } = {
+    image: values.image === true,
+  }
+  if (typeof values['image-tag'] === 'string') flags.imageTag = values['image-tag']
+  const maxMb = numberFlag(values['max-image-mb'], '--max-image-mb')
+  if (maxMb !== undefined) flags.maxImageMb = maxMb
+  if (typeof values['sign-key'] === 'string') flags.signKey = values['sign-key']
+  return flags
 }
 
 type Token = NonNullable<ReturnType<typeof parseArgs>['tokens']>[number]
@@ -60,7 +93,10 @@ export function buildFlagsOf(args: readonly string[]): BuildFlags {
   const values = checked(args, buildFlags, 'build')
   const json = values.json === true
   const target = typeof values.target === 'string' ? values.target : 'localhost'
-  return typeof values.agent === 'string' ? { agent: values.agent, json, target } : { json, target }
+  const image = imageFlagsOf(values)
+  return typeof values.agent === 'string'
+    ? { agent: values.agent, json, target, ...image }
+    : { json, target, ...image }
 }
 
 /** The two switches baori doctor takes, and the guard's public address the vendors send webhooks to. */
