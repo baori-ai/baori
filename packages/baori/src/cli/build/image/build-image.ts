@@ -1,9 +1,11 @@
+import { existsSync } from 'node:fs'
+
 import { modelBundled } from '../../../errors/cli.js'
-import type { SignImage } from './cosign.js'
+import type { SignImage, VerifyImage } from './cosign.js'
 import { agentDockerfile } from './dockerfile.js'
 import type { BuildImage, ImageBuilt } from './docker.js'
 import { findModelArtifacts } from './model-weights.js'
-import { signBuilt, type Signed } from './sign.js'
+import { publicKeyOf, signBuilt, verifyBuilt, type Signed } from './sign.js'
 import { imageSizeWarning } from './size.js'
 
 /** What building an agent image needs: where, what to call it, and the seams it runs through. */
@@ -16,6 +18,7 @@ export interface AgentImageBuild {
   readonly build: BuildImage
   readonly signKey?: string
   readonly sign?: SignImage
+  readonly verify?: VerifyImage
 }
 
 /** What a built image came to: the image, any size warning, and the signature when it was signed. */
@@ -25,12 +28,25 @@ export interface ImageResult {
   readonly signed?: Signed
 }
 
+async function selfCheck(
+  built: ImageBuilt,
+  signed: Signed,
+  options: AgentImageBuild,
+): Promise<void> {
+  if (options.signKey === undefined || options.verify === undefined) return
+  const keyPath = publicKeyOf(options.signKey)
+  if (!existsSync(keyPath)) return
+  await verifyBuilt({ built, keyPath, signature: signed.signature, verify: options.verify })
+}
+
 async function signedWhenAsked(
   built: ImageBuilt,
   options: AgentImageBuild,
 ): Promise<Signed | undefined> {
   if (options.signKey === undefined || options.sign === undefined) return undefined
-  return signBuilt(built, options.signKey, options.sign)
+  const signed = await signBuilt(built, options.signKey, options.sign)
+  await selfCheck(built, signed, options)
+  return signed
 }
 
 /**

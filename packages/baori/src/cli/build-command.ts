@@ -3,7 +3,7 @@ import { basename } from 'node:path'
 import type { CompileWarning } from '../compile/unused.js'
 import { buildProject, type Built, type BuiltAgent } from './build/build-project.js'
 import { buildAgentImage } from './build/image/build-image.js'
-import { cosignSign, type SignImage } from './build/image/cosign.js'
+import { cosignSign, cosignVerify, type SignImage, type VerifyImage } from './build/image/cosign.js'
 import { dockerBuildImage, type BuildImage } from './build/image/docker.js'
 import { defaultImagePort, defaultRuntimeImage } from './build/image/dockerfile.js'
 import { resolveMaxImageMb } from './build/image/size.js'
@@ -37,6 +37,7 @@ export interface BuildCommandSeams {
   readonly buildGuard: typeof buildGuard
   readonly buildImage?: BuildImage
   readonly signImage?: SignImage
+  readonly verifyImage?: VerifyImage
 }
 
 const megabytes = (bytes: number): string => String(Math.round(bytes / (1024 * 1024)))
@@ -64,6 +65,7 @@ async function imageStep({ flags, built, io, seams }: ImageStep) {
     ...(flags.signKey !== undefined && {
       signKey: flags.signKey,
       sign: seams.signImage ?? cosignSign,
+      verify: seams.verifyImage ?? cosignVerify,
     }),
   })
   return result

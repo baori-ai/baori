@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { buildAgentImage } from '../src/cli/build/image/build-image.js'
+import type { VerifyImage } from '../src/cli/build/image/cosign.js'
 import type { BuildImage, ImageBuilt } from '../src/cli/build/image/docker.js'
 
 const scratch = (): string => mkdtempSync(join(tmpdir(), 'baori-image-'))
@@ -77,4 +78,24 @@ void test('a sign key signs the built digest through the seam', async () => {
   assert.ok(signed)
   assert.equal(signed.digest, 'sha256:abc')
   assert.equal(signed.signature, 'sig(sha256:abc,/keys/cosign.key)')
+})
+
+void test('after signing it self-checks the signature with the public key when present', async () => {
+  const root = scratch()
+  const keyDir = scratch()
+  const signKey = join(keyDir, 'cosign.key')
+  writeFileSync(signKey, 'private')
+  writeFileSync(join(keyDir, 'cosign.pub'), 'public')
+  let verifiedWith = ''
+  const verify: VerifyImage = ({ keyPath }) => {
+    verifiedWith = keyPath
+    return Promise.resolve(true)
+  }
+  await buildAgentImage({
+    ...base(root, fakeBuild(1024).build),
+    signKey,
+    sign: ({ digest }) => Promise.resolve(`sig:${digest}`),
+    verify,
+  })
+  assert.equal(verifiedWith, join(keyDir, 'cosign.pub'))
 })

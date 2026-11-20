@@ -29,15 +29,15 @@ func TestAnImageIsSignedWithTheCustomersKeyAndVerified(t *testing.T) {
 	digest := imageDigest(t, image)
 	blob := writeBlob(t, dir, "digest", digest)
 
-	signature := signBlob(t, dir, customer+".key", blob)
-	if !verifyBlob(t, customer+".pub", signature, blob) {
+	bundle := signBlob(t, dir, customer+".key", blob)
+	if !verifyBlob(t, customer+".pub", bundle, blob) {
 		t.Fatalf("the image signed with the customer key did not verify")
 	}
-	if verifyBlob(t, attacker+".pub", signature, blob) {
+	if verifyBlob(t, attacker+".pub", bundle, blob) {
 		t.Fatalf("a signature checked against the wrong key was accepted")
 	}
 	tampered := writeBlob(t, dir, "tampered", digest+"00")
-	if verifyBlob(t, customer+".pub", signature, tampered) {
+	if verifyBlob(t, customer+".pub", bundle, tampered) {
 		t.Fatalf("a tampered image was accepted")
 	}
 	t.Logf("LOCAL signing proof (local cosign): signed %s, verified, wrong key and tamper refused", digest)
@@ -74,19 +74,17 @@ func writeBlob(t *testing.T, dir, name, content string) string {
 
 func signBlob(t *testing.T, dir, key, blob string) string {
 	t.Helper()
-	cmd := exec.Command("cosign", "sign-blob", "--yes", "--key", key, blob) //nolint:gosec // fixed args
-	cmd.Dir = dir
+	bundle := filepath.Join(dir, "bundle")
+	cmd := exec.Command("cosign", "sign-blob", "--yes", "--key", key, "--bundle", bundle, blob) //nolint:gosec // fixed args
 	cmd.Env = append(os.Environ(), "COSIGN_PASSWORD=")
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("signing the blob: %v", err)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("signing the blob: %v\n%s", err, out)
 	}
-	return strings.TrimSpace(string(out))
+	return bundle
 }
 
-func verifyBlob(t *testing.T, key, signature, blob string) bool {
+func verifyBlob(t *testing.T, key, bundle, blob string) bool {
 	t.Helper()
-	sig := writeBlob(t, t.TempDir(), "signature", signature)
-	cmd := exec.Command("cosign", "verify-blob", "--key", key, "--signature", sig, blob) //nolint:gosec // fixed args
+	cmd := exec.Command("cosign", "verify-blob", "--key", key, "--bundle", bundle, blob) //nolint:gosec // fixed args
 	return cmd.Run() == nil
 }
