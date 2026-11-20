@@ -29,7 +29,7 @@ void test('signing returns the digest and the signature over it', async () => {
 })
 
 // Proves AC-7.
-void test('verification passes for the right key over the right digest', async () => {
+void test('AC-7: verification passes for the right key over the right digest', async () => {
   const signed = await signBuilt(built, 'customer.key', signWith('customer.key'))
   await verifyBuilt({
     built,
@@ -40,7 +40,7 @@ void test('verification passes for the right key over the right digest', async (
 })
 
 // Proves AC-8.
-void test('a wrong key is refused', async () => {
+void test('AC-8: a wrong key is refused', async () => {
   const signed = await signBuilt(built, 'customer.key', signWith('customer.key'))
   await assert.rejects(
     () =>

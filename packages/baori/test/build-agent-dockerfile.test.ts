@@ -19,7 +19,7 @@ void test('it copies the compiled plans and entries', () => {
 })
 
 // Proves AC-6.
-void test('it declares a non-root user and one exposed port', () => {
+void test('AC-6: it declares a non-root user and one exposed port', () => {
   assert.match(text, /^USER 2000:2000$/m)
   assert.equal(text.match(/^EXPOSE /gm)?.length, 1)
   assert.match(text, new RegExp(`^EXPOSE ${String(defaultImagePort)}$`, 'm'))
