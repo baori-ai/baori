@@ -1,3 +1,4 @@
+import type { ModelArtifact } from '../cli/build/image/model-weights.js'
 import { BuildError } from './BuildError.js'
 
 const commands =
@@ -133,5 +134,30 @@ export function storyNoTemplate(): BuildError {
   return new BuildError(
     'story-no-template',
     'The living view is not built, so there is no story template. Run npm run build, then baori story again.',
+  )
+}
+
+/** An image whose context bundles model weights or a model server, named one by one (B30). */
+export function modelBundled(finds: readonly ModelArtifact[]): BuildError {
+  const list = finds.map((find) => `${find.path} (${find.detail})`).join('; ')
+  return new BuildError(
+    'model-bundled',
+    `This image bundles a model, and Baori reaches models as connections, never bundled (B30). Found: ${list}. Remove them, or reach the model as a connection, then build with --image again.`,
+  )
+}
+
+/** An image whose signature does not check out against the expected key: a wrong key or a tamper. */
+export function imageUnsigned(tag: string): BuildError {
+  return new BuildError(
+    'image-unsigned',
+    `${tag} is not signed with that key, so it is refused. A wrong key or a changed image fails this check. Sign it with the customer's key, then verify again.`,
+  )
+}
+
+/** A build flag that must be a positive number, with what was given. */
+export function badNumberFlag(flag: string, given: string): BuildError {
+  return new BuildError(
+    'bad-number-flag',
+    `${flag} takes a number, and ${given} is not one. Pass a size in MB, such as ${flag} 500.`,
   )
 }

@@ -24,6 +24,14 @@ export interface BaoriConfig {
    * and NOTES.md follow the run record.
    */
   readonly runFolderDays?: number
+  /** How baori build --image is configured. */
+  readonly build?: BuildSettings
+}
+
+/** The settings of baori build --image. */
+interface BuildSettings {
+  /** The image size ceiling in MB baori build --image warns past. The default is used when left out. */
+  readonly maxImageMb?: number
 }
 
 /** The time profiles of section 11.1. */
