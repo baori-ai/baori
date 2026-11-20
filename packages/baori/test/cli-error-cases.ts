@@ -6,6 +6,8 @@ import {
   devPartDied,
   goMissing,
   guardStopped,
+  imageUnsigned,
+  modelBundled,
   noAgents,
   plansFolderLink,
   runtimeMissing,
@@ -33,7 +35,20 @@ const refusing = (made: Error) =>
 export const cliCases: readonly [CatalogCode, string, () => Promise<unknown>][] = [
   ['bad-command', 'a word that is no command', refusing(badCommand('ship'))],
   ['bad-flag', 'a flag the command does not take', raising(() => buildFlagsOf(['--nope']))],
+  [
+    'bad-number-flag',
+    'a size flag that is no number',
+    raising(() => buildFlagsOf(['--max-image-mb', 'big'])),
+  ],
   ['bad-port', 'a port that is no number', raising(() => devPortOf(['--port', 'abc']))],
+  [
+    'model-bundled',
+    'an image that bundles a model',
+    refusing(
+      modelBundled([{ path: 'model.gguf', kind: 'weight', detail: 'a .gguf model weight file' }]),
+    ),
+  ],
+  ['image-unsigned', 'an image signed with the wrong key', refusing(imageUnsigned('agent:latest'))],
   ['no-agents', 'a project with no agent', refusing(noAgents('shop'))],
   ['plans-folder-link', 'a plans folder that is a link', refusing(plansFolderLink('.baori'))],
   ['bad-samples', 'a samples.json that is no array', refusing(badSamples('a.json', 'is empty'))],

@@ -500,18 +500,20 @@ These are what Egret is blocked on. The public npm release pipeline stays last (
 
 - **Decision:** a container image holding the guard and the worker, built from the repository, usable in Egret's compose file (Egret 3.2) and as a Lambda image (A2 decides the bootstrap).
 - **Why:** Egret cannot run one agent until this exists.
+- **Today:** built. Phase A's Lambda image grew in place into one runtime image (`docker/runtime/`) holding the guard and the worker. One entry, the bootstrap, runs it two ways: under the Lambda Runtime Interface Emulator (the default `CMD`, unchanged) and as a long-running server when the entrypoint is overridden to the bootstrap with `AWS_LAMBDA_RUNTIME_API` unset, how Egret's compose file runs it. The server mode is non-root, read-only root with a tmpfs scratch, one published port. Two Docker proofs behind the `dockerproofs` tag: the existing RIE test still answers a run against the renamed image, and `runtime_server_test.go` boots the image as a server and confirms the guard serves the API with the worker co-started. Finishing a real agent's run in the container needs the full TypeScript agent worker wired into the image (the Phase A follow-up); it is an open item below.
 
 ### B26. `baori build` builds the image
 
 - Builds a signed, small container image: not root, read-only, one port.
 - **Refuses** an image that bundles model weights or a model server (B30: models are always reached as connections).
 - **Warns** when the image is larger than a set size (config).
-- **Today:** `baori build` compiles plans and config. No image.
+- **Today:** built. `baori build --image` builds the small hardened agent image on top of the runtime image: the generated Dockerfile is `FROM` the runtime image, copies the compiled plans, entries and tools, sets a non-root user and one exposed port, and adds no build-time network step. It refuses, before any docker build, an image whose context bundles a model weight file or a model-server dependency, naming each find (B30), and warns, never fails, when the built image is over the ceiling (default 500 MB, overridable by `--max-image-mb` and `baori.config` `build.maxImageMb`). The default `baori build` (no `--image`) stays plans-and-config only and needs no Docker, so the hermetic default run is unchanged. Section 11.4 acceptance test 12 passes.
 
 ### E2. Signing
 
 - Images are signed with the **customer's key**. The gate runs only images signed with that key.
 - **Builder choice:** the signing tool. Record why.
+- **Today:** built. Images are signed with the customer's key through **cosign** (Sigstore), chosen on maintenance and security (see the decisions log). `baori build --image --sign-key <key>` signs the built image's digest; verification passes only for that key and refuses a wrong key or a tampered image. Proven locally behind the `dockerproofs` tag: a test key signs, verification passes, and a wrong key and a tampered digest are both refused.
 
 ### B27. `baori ship` and `baori deploy`
 
