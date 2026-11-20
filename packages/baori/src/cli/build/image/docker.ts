@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { runTool } from './run-tool.js'
+import { runTool, type RunTool } from './run-tool.js'
 
 /** What to build: the context folder, the Dockerfile text, and the tag to give the image. */
 interface ImageBuildRequest {
@@ -22,8 +22,8 @@ export type BuildImage = (request: ImageBuildRequest) => Promise<ImageBuilt>
 
 const dockerfileName = '.baori-image.Dockerfile'
 
-async function inspect(tag: string): Promise<ImageBuilt> {
-  const got = await runTool('docker', {
+async function inspect(tag: string, run: RunTool): Promise<ImageBuilt> {
+  const got = await run('docker', {
     args: ['image', 'inspect', tag, '--format', '{{.Size}}::{{.Id}}'],
   })
   if (got.code !== 0) throw new Error(`reading the built image: ${got.stderr.trim()}`)
@@ -31,13 +31,18 @@ async function inspect(tag: string): Promise<ImageBuilt> {
   return { tag, digest: id ?? '', bytes: Number(size ?? 0) }
 }
 
-/** The real seam: writes the Dockerfile into the context and runs docker build, then reads the size. */
-export const dockerBuildImage: BuildImage = async (request) => {
-  const dockerfile = join(request.contextDir, dockerfileName)
-  writeFileSync(dockerfile, request.dockerfileText)
-  const built = await runTool('docker', {
-    args: ['build', '-f', dockerfile, '-t', request.tag, request.contextDir],
-  })
-  if (built.code !== 0) throw new Error(`docker build failed: ${built.stderr.trim()}`)
-  return inspect(request.tag)
+/** Builds the image through a tool runner. The default runs docker; a test gives its own runner. */
+export function buildWith(run: RunTool): BuildImage {
+  return async (request) => {
+    const dockerfile = join(request.contextDir, dockerfileName)
+    writeFileSync(dockerfile, request.dockerfileText)
+    const built = await run('docker', {
+      args: ['build', '-f', dockerfile, '-t', request.tag, request.contextDir],
+    })
+    if (built.code !== 0) throw new Error(`docker build failed: ${built.stderr.trim()}`)
+    return inspect(request.tag, run)
+  }
 }
+
+/** The real seam: runs docker build in the context, then reads the built image's size and digest. */
+export const dockerBuildImage: BuildImage = buildWith(runTool)
