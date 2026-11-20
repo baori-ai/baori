@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7MR1SWQ3JNXSKHJPW3JNT2D",
+  "category": "intake.requirement",
+  "title": "High-risk approvals in live mode",
+  "context": "Plan Q11, Q12, Q23. Who may answer a high-risk approval in live mode.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Only a named signed-in person with auth_time within 5 minutes (per-issuer override) in the console, choosing again after a fresh sign-in; operator key refused for high risk in live; fakes keep the dev key",
+      "one_line_preview": "Only a named signed-in person with auth_time within 5 minutes (per-issuer override) in the console, choosing again after a fresh sign-in; operator key refused for high risk in live; fakes keep the dev key",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Operator key still answers high risk",
+      "one_line_preview": "Operator key still answers high risk",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-17T12:35:01.655Z",
+  "status": "resolved",
+  "change": "01M7MPMBCM2785WXAR4ZGSHGY9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 119,
+    "none_reason": "New question for this change; the owner answered it directly at the spec freeze on 17 November 2026"
+  },
+  "chosen": "a",
+  "rationale": "Owner ruling at the spec freeze, 17 November 2026 (scratchpad rulings.md)",
+  "resolved_at": "2026-11-17T12:35:17.542Z",
+  "decision_id": "D-01M7MR1SWQ3JNXSKHJPW3JNT2D",
+  "fingerprint": "sha256:9893e69662130c432964558eb895f24f71e89172cd1fe84abbc667a8eb8e9587",
+  "question": "High-risk approvals in live mode",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7MPMBCM2785WXAR4ZGSHGY9",
+  "ttl_until": "2026-12-01T12:35:01.655Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-17T12:35:17.542Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner ruling at the spec freeze, 17 November 2026 (scratchpad rulings.md)"
+  }
+}
