@@ -17,6 +17,9 @@ export interface ToolRun {
   readonly env?: Readonly<Record<string, string>>
 }
 
+/** How a tool is run to completion: the name and how, giving its output and exit code. */
+export type RunTool = (name: string, run: ToolRun) => Promise<ToolResult>
+
 const envOf = (run: ToolRun): NodeJS.ProcessEnv | undefined =>
   run.env === undefined ? undefined : environmentWith(run.env)
 
