@@ -1,7 +1,6 @@
 {
-  "adapter": "codex-cli",
+  "adapter": "claude-code",
   "providers": [
-    "codex-cli",
     "claude-code"
   ],
   "project_root": ".",
@@ -52,12 +51,62 @@
         {
           "ecosystem": "node",
           "package_manager": "pnpm",
+          "lockfile": "packages/connector-slack/pnpm-lock.yaml"
+        },
+        {
+          "ecosystem": "node",
+          "package_manager": "npm",
+          "lockfile": "packages/connector-slack/package-lock.json"
+        },
+        {
+          "ecosystem": "node",
+          "package_manager": "pnpm",
+          "lockfile": "packages/connector-stripe/pnpm-lock.yaml"
+        },
+        {
+          "ecosystem": "node",
+          "package_manager": "npm",
+          "lockfile": "packages/connector-stripe/package-lock.json"
+        },
+        {
+          "ecosystem": "node",
+          "package_manager": "pnpm",
           "lockfile": "packages/contract/pnpm-lock.yaml"
         },
         {
           "ecosystem": "node",
           "package_manager": "npm",
           "lockfile": "packages/contract/package-lock.json"
+        },
+        {
+          "ecosystem": "node",
+          "package_manager": "pnpm",
+          "lockfile": "packages/model-anthropic/pnpm-lock.yaml"
+        },
+        {
+          "ecosystem": "node",
+          "package_manager": "npm",
+          "lockfile": "packages/model-anthropic/package-lock.json"
+        },
+        {
+          "ecosystem": "node",
+          "package_manager": "pnpm",
+          "lockfile": "packages/model-local/pnpm-lock.yaml"
+        },
+        {
+          "ecosystem": "node",
+          "package_manager": "npm",
+          "lockfile": "packages/model-local/package-lock.json"
+        },
+        {
+          "ecosystem": "node",
+          "package_manager": "pnpm",
+          "lockfile": "packages/model-openai/pnpm-lock.yaml"
+        },
+        {
+          "ecosystem": "node",
+          "package_manager": "npm",
+          "lockfile": "packages/model-openai/package-lock.json"
         },
         {
           "ecosystem": "node",
@@ -96,7 +145,32 @@
           "detail": "Used for stack detection and version resolution"
         },
         {
+          "file": "packages/connector-slack/package.json",
+          "kind": "manifest",
+          "detail": "Used for stack detection and version resolution"
+        },
+        {
+          "file": "packages/connector-stripe/package.json",
+          "kind": "manifest",
+          "detail": "Used for stack detection and version resolution"
+        },
+        {
           "file": "packages/contract/package.json",
+          "kind": "manifest",
+          "detail": "Used for stack detection and version resolution"
+        },
+        {
+          "file": "packages/model-anthropic/package.json",
+          "kind": "manifest",
+          "detail": "Used for stack detection and version resolution"
+        },
+        {
+          "file": "packages/model-local/package.json",
+          "kind": "manifest",
+          "detail": "Used for stack detection and version resolution"
+        },
+        {
+          "file": "packages/model-openai/package.json",
           "kind": "manifest",
           "detail": "Used for stack detection and version resolution"
         },
@@ -140,14 +214,14 @@
       "lean_rules": true,
       "feature_report": true,
       "metrics_enabled": true,
-      "visual_evidence": false,
+      "visual_evidence": true,
       "checks_parallel": true,
       "checks_max_processes": 0
     },
     "enterprise": {
-      "enabled": false,
-      "evidence_ledger": false,
-      "ai_bom": false,
+      "enabled": true,
+      "evidence_ledger": true,
+      "ai_bom": true,
       "compliance_citations": false
     },
     "paqad": {
@@ -322,19 +396,73 @@
         "confidence": "medium"
       },
       {
+        "signal": "node-library detected from package.json manifest fields",
+        "file": "packages/connector-slack/package.json",
+        "implies": "node-library",
+        "confidence": "medium"
+      },
+      {
+        "signal": "node-library detected from package.json manifest fields",
+        "file": "packages/connector-slack/package.json",
+        "implies": "node-library",
+        "confidence": "medium"
+      },
+      {
+        "signal": "node-library detected from package.json manifest fields",
+        "file": "packages/connector-stripe/package.json",
+        "implies": "node-library",
+        "confidence": "medium"
+      },
+      {
+        "signal": "node-library detected from package.json manifest fields",
+        "file": "packages/connector-stripe/package.json",
+        "implies": "node-library",
+        "confidence": "medium"
+      },
+      {
+        "signal": "node-library detected from package.json manifest fields",
+        "file": "packages/model-anthropic/package.json",
+        "implies": "node-library",
+        "confidence": "medium"
+      },
+      {
+        "signal": "node-library detected from package.json manifest fields",
+        "file": "packages/model-anthropic/package.json",
+        "implies": "node-library",
+        "confidence": "medium"
+      },
+      {
+        "signal": "node-library detected from package.json manifest fields",
+        "file": "packages/model-local/package.json",
+        "implies": "node-library",
+        "confidence": "medium"
+      },
+      {
+        "signal": "node-library detected from package.json manifest fields",
+        "file": "packages/model-local/package.json",
+        "implies": "node-library",
+        "confidence": "medium"
+      },
+      {
+        "signal": "node-library detected from package.json manifest fields",
+        "file": "packages/model-openai/package.json",
+        "implies": "node-library",
+        "confidence": "medium"
+      },
+      {
+        "signal": "node-library detected from package.json manifest fields",
+        "file": "packages/model-openai/package.json",
+        "implies": "node-library",
+        "confidence": "medium"
+      },
+      {
         "signal": "react detected from package.json package metadata",
         "file": "packages/view/package.json",
         "implies": "react",
         "confidence": "high"
-      },
-      {
-        "signal": "node-cli detected from bin",
-        "file": "runtime/bin",
-        "implies": "node-cli",
-        "confidence": "medium"
       }
     ],
-    "timestamp": "2026-11-07T08:37:46.928Z",
+    "timestamp": "2026-11-11T16:51:18.001Z",
     "repository": {
       "selected_root": ".",
       "scan_max_depth": 5,
@@ -351,18 +479,12 @@
         ".worktreeinclude",
         "docs",
         "examples",
-        "node_modules",
-        "packages/baori/dist",
         "packages/baori/src/cli/build",
         "packages/baori/test/__fixtures__",
-        "packages/contract/dist",
         "packages/contract/examples",
-        "packages/view/dist",
-        "packages/view/node_modules",
-        "packages/view/static",
         "runtime/.golangci.yml",
-        "runtime/bin",
-        "test/__fixtures__"
+        "test/__fixtures__",
+        "test/connectors/fixtures"
       ],
       "projects": [
         {
@@ -399,7 +521,62 @@
           ]
         },
         {
+          "root": "packages/connector-slack",
+          "role": "standalone",
+          "parent_root": null,
+          "markers": [
+            "package.json"
+          ],
+          "ecosystems": [
+            "node"
+          ]
+        },
+        {
+          "root": "packages/connector-stripe",
+          "role": "standalone",
+          "parent_root": null,
+          "markers": [
+            "package.json"
+          ],
+          "ecosystems": [
+            "node"
+          ]
+        },
+        {
           "root": "packages/contract",
+          "role": "standalone",
+          "parent_root": null,
+          "markers": [
+            "package.json"
+          ],
+          "ecosystems": [
+            "node"
+          ]
+        },
+        {
+          "root": "packages/model-anthropic",
+          "role": "standalone",
+          "parent_root": null,
+          "markers": [
+            "package.json"
+          ],
+          "ecosystems": [
+            "node"
+          ]
+        },
+        {
+          "root": "packages/model-local",
+          "role": "standalone",
+          "parent_root": null,
+          "markers": [
+            "package.json"
+          ],
+          "ecosystems": [
+            "node"
+          ]
+        },
+        {
+          "root": "packages/model-openai",
           "role": "standalone",
           "parent_root": null,
           "markers": [
@@ -435,7 +612,27 @@
           "component_roots": []
         },
         {
+          "root": "packages/connector-slack",
+          "component_roots": []
+        },
+        {
+          "root": "packages/connector-stripe",
+          "component_roots": []
+        },
+        {
           "root": "packages/contract",
+          "component_roots": []
+        },
+        {
+          "root": "packages/model-anthropic",
+          "component_roots": []
+        },
+        {
+          "root": "packages/model-local",
+          "component_roots": []
+        },
+        {
+          "root": "packages/model-openai",
           "component_roots": []
         },
         {
@@ -462,18 +659,12 @@
       ".worktreeinclude",
       "docs",
       "examples",
-      "node_modules",
-      "packages/baori/dist",
       "packages/baori/src/cli/build",
       "packages/baori/test/__fixtures__",
-      "packages/contract/dist",
       "packages/contract/examples",
-      "packages/view/dist",
-      "packages/view/node_modules",
-      "packages/view/static",
       "runtime/.golangci.yml",
-      "runtime/bin",
-      "test/__fixtures__"
+      "test/__fixtures__",
+      "test/connectors/fixtures"
     ],
     "projects": [
       {
@@ -510,7 +701,62 @@
         ]
       },
       {
+        "root": "packages/connector-slack",
+        "role": "standalone",
+        "parent_root": null,
+        "markers": [
+          "package.json"
+        ],
+        "ecosystems": [
+          "node"
+        ]
+      },
+      {
+        "root": "packages/connector-stripe",
+        "role": "standalone",
+        "parent_root": null,
+        "markers": [
+          "package.json"
+        ],
+        "ecosystems": [
+          "node"
+        ]
+      },
+      {
         "root": "packages/contract",
+        "role": "standalone",
+        "parent_root": null,
+        "markers": [
+          "package.json"
+        ],
+        "ecosystems": [
+          "node"
+        ]
+      },
+      {
+        "root": "packages/model-anthropic",
+        "role": "standalone",
+        "parent_root": null,
+        "markers": [
+          "package.json"
+        ],
+        "ecosystems": [
+          "node"
+        ]
+      },
+      {
+        "root": "packages/model-local",
+        "role": "standalone",
+        "parent_root": null,
+        "markers": [
+          "package.json"
+        ],
+        "ecosystems": [
+          "node"
+        ]
+      },
+      {
+        "root": "packages/model-openai",
         "role": "standalone",
         "parent_root": null,
         "markers": [
@@ -546,7 +792,27 @@
         "component_roots": []
       },
       {
+        "root": "packages/connector-slack",
+        "component_roots": []
+      },
+      {
+        "root": "packages/connector-stripe",
+        "component_roots": []
+      },
+      {
         "root": "packages/contract",
+        "component_roots": []
+      },
+      {
+        "root": "packages/model-anthropic",
+        "component_roots": []
+      },
+      {
+        "root": "packages/model-local",
+        "component_roots": []
+      },
+      {
+        "root": "packages/model-openai",
         "component_roots": []
       },
       {
@@ -556,7 +822,7 @@
     ],
     "primary_project_root": "."
   },
-  "generated_at": "2026-11-07T08:37:53.413Z",
+  "generated_at": "2026-11-11T16:51:25.366Z",
   "generated_artifacts": [
     {
       "path": ".claude/.gitignore",
@@ -576,26 +842,6 @@
     },
     {
       "path": ".claude/settings.json",
-      "auto_update": true
-    },
-    {
-      "path": ".codex/.gitignore",
-      "auto_update": true
-    },
-    {
-      "path": ".codex/cache.json",
-      "auto_update": true
-    },
-    {
-      "path": ".codex/hooks.json",
-      "auto_update": true
-    },
-    {
-      "path": ".codex/memory.json",
-      "auto_update": true
-    },
-    {
-      "path": ".codex/settings.hooks.json",
       "auto_update": true
     },
     {
@@ -629,10 +875,6 @@
     {
       "path": ".paqad/templates/pr-body.md",
       "auto_update": false
-    },
-    {
-      "path": "AGENTS.md",
-      "auto_update": true
     },
     {
       "path": "CLAUDE.md",

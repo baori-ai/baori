@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7MR1TAZT31DSW2FFVD59J0H",
+  "category": "intake.requirement",
+  "title": "Token checking implementation",
+  "context": "Plan Q7. How sign-in tokens are verified.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Go standard library only, RS256 and ES256 only, keys only from the configured JWKS of the listed issuer, jku x5u jwk alg none and HS refused, reusing the Teams token check and key cache",
+      "one_line_preview": "Go standard library only, RS256 and ES256 only, keys only from the configured JWKS of the listed issuer, jku x5u jwk alg none and HS refused, reusing the Teams token check and key cache",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Add an outside JWT library",
+      "one_line_preview": "Add an outside JWT library",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-17T12:35:02.111Z",
+  "status": "resolved",
+  "change": "01M7MPMBCM2785WXAR4ZGSHGY9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 119,
+    "none_reason": "New question for this change; the owner answered it directly at the spec freeze on 17 November 2026"
+  },
+  "chosen": "a",
+  "rationale": "Owner ruling at the spec freeze, 17 November 2026 (scratchpad rulings.md)",
+  "resolved_at": "2026-11-17T12:35:18.191Z",
+  "decision_id": "D-01M7MR1TAZT31DSW2FFVD59J0H",
+  "fingerprint": "sha256:b44797c7962a64dfd32e7aa98acc93e19865a6175066b4e0a98758e0412e36b3",
+  "question": "Token checking implementation",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7MPMBCM2785WXAR4ZGSHGY9",
+  "ttl_until": "2026-12-01T12:35:02.111Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-17T12:35:18.191Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner ruling at the spec freeze, 17 November 2026 (scratchpad rulings.md)"
+  }
+}

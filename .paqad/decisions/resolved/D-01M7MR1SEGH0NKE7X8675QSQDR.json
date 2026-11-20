@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7MR1SEGH0NKE7X8675QSQDR",
+  "category": "intake.requirement",
+  "title": "Partial finish of an item that cannot be finished as asked",
+  "context": "Plan Q16, Q20, Q21. Whether one blocked item holds the PR.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Leave that item open with a written reason and operator steps; ship the rest in the one PR",
+      "one_line_preview": "Leave that item open with a written reason and operator steps; ship the rest in the one PR",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Hold the whole PR",
+      "one_line_preview": "Hold the whole PR",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-17T12:35:01.200Z",
+  "status": "resolved",
+  "change": "01M7MPMBCM2785WXAR4ZGSHGY9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 119,
+    "none_reason": "New question for this change; the owner answered it directly at the spec freeze on 17 November 2026"
+  },
+  "chosen": "a",
+  "rationale": "Owner ruling at the spec freeze, 17 November 2026 (scratchpad rulings.md)",
+  "resolved_at": "2026-11-17T12:35:16.892Z",
+  "decision_id": "D-01M7MR1SEGH0NKE7X8675QSQDR",
+  "fingerprint": "sha256:1f4102016bcccba0a930d4c473b781d79f7ea4348b5392eb094f4b55b5410749",
+  "question": "Partial finish of an item that cannot be finished as asked",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7MPMBCM2785WXAR4ZGSHGY9",
+  "ttl_until": "2026-12-01T12:35:01.200Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-17T12:35:16.892Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner ruling at the spec freeze, 17 November 2026 (scratchpad rulings.md)"
+  }
+}
