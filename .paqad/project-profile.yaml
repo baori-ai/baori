@@ -14,8 +14,8 @@ commands:
 testing:
   runner_id: vitest
   detected_by: script
-  recorded_at: 2026-11-06T23:20:07.601Z
-  lockfile_hash: sha256:173cdde55054636088e2fe228331433ceb7bb3bc7eef59cea308924a2e951755
+  recorded_at: 2026-11-17T23:20:57.341Z
+  lockfile_hash: sha256:186a708f705307762e6a66b31280817a6adf28cee8ee5b0257b07a7873428f4f
   parallel: native
 compliance_packs: []
 mcp:
@@ -51,10 +51,40 @@ stack_profile:
       lockfile: packages/baori/package-lock.json
     - ecosystem: node
       package_manager: pnpm
+      lockfile: packages/connector-slack/pnpm-lock.yaml
+    - ecosystem: node
+      package_manager: npm
+      lockfile: packages/connector-slack/package-lock.json
+    - ecosystem: node
+      package_manager: pnpm
+      lockfile: packages/connector-stripe/pnpm-lock.yaml
+    - ecosystem: node
+      package_manager: npm
+      lockfile: packages/connector-stripe/package-lock.json
+    - ecosystem: node
+      package_manager: pnpm
       lockfile: packages/contract/pnpm-lock.yaml
     - ecosystem: node
       package_manager: npm
       lockfile: packages/contract/package-lock.json
+    - ecosystem: node
+      package_manager: pnpm
+      lockfile: packages/model-anthropic/pnpm-lock.yaml
+    - ecosystem: node
+      package_manager: npm
+      lockfile: packages/model-anthropic/package-lock.json
+    - ecosystem: node
+      package_manager: pnpm
+      lockfile: packages/model-local/pnpm-lock.yaml
+    - ecosystem: node
+      package_manager: npm
+      lockfile: packages/model-local/package-lock.json
+    - ecosystem: node
+      package_manager: pnpm
+      lockfile: packages/model-openai/pnpm-lock.yaml
+    - ecosystem: node
+      package_manager: npm
+      lockfile: packages/model-openai/package-lock.json
     - ecosystem: node
       package_manager: pnpm
       lockfile: packages/view/pnpm-lock.yaml
@@ -77,7 +107,22 @@ stack_profile:
     - file: packages/baori/package.json
       kind: manifest
       detail: Used for stack detection and version resolution
+    - file: packages/connector-slack/package.json
+      kind: manifest
+      detail: Used for stack detection and version resolution
+    - file: packages/connector-stripe/package.json
+      kind: manifest
+      detail: Used for stack detection and version resolution
     - file: packages/contract/package.json
+      kind: manifest
+      detail: Used for stack detection and version resolution
+    - file: packages/model-anthropic/package.json
+      kind: manifest
+      detail: Used for stack detection and version resolution
+    - file: packages/model-local/package.json
+      kind: manifest
+      detail: Used for stack detection and version resolution
+    - file: packages/model-openai/package.json
       kind: manifest
       detail: Used for stack detection and version resolution
     - file: packages/view/package.json

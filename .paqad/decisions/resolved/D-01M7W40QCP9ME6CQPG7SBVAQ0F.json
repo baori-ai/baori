@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7W40QCP9ME6CQPG7SBVAQ0F",
+  "category": "test.flaky_judgement",
+  "title": "AC-30 open-route rule test flakes under the paqad parallel runner",
+  "context": "test/entries-checks.test.ts AC-30 (the open-route rule over a temp dir) failed in two paqad checks runs but passes 3 of 3 in isolation and passed in two earlier full npm test runs. It is a hermetic rule-scan test unrelated to Phase E (which adds no entries or open routes); the failure is a subprocess-spawn flake under the all-at-once --test-force-exit runner.",
+  "options": [
+    {
+      "option_key": "flaky",
+      "label": "Known environmental flake: accept, not a regression",
+      "one_line_preview": "Known environmental flake: accept, not a regression",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "real",
+      "label": "A real failure this change must fix",
+      "one_line_preview": "A real failure this change must fix",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "flaky",
+  "created_at": "2026-11-20T09:18:50.263Z",
+  "status": "resolved",
+  "change": "01M7VWH7EW1E03516QC3JM3KQS",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 183,
+    "none_reason": "No earlier title is about the AC-30 open-route rule test flaking; the closest (D-01M7REWS, a rules-map test flaking under load) is a different test."
+  },
+  "chosen": "flaky",
+  "rationale": "Passes 3/3 in isolation and in two earlier full npm test runs; unrelated to Phase E; a subprocess-spawn flake under the all-at-once runner. Not a regression.",
+  "resolved_at": "2026-11-20T09:18:57.935Z",
+  "decision_id": "D-01M7W40QCP9ME6CQPG7SBVAQ0F",
+  "fingerprint": "sha256:f6eb7d2ba9f69abd95b4c0b44243c5df6378b1dc2ae29b9c45c48bbaff262d88",
+  "question": "AC-30 open-route rule test flakes under the paqad parallel runner",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7VWH7EW1E03516QC3JM3KQS",
+  "ttl_until": "2026-12-20T09:18:50.263Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "flaky",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-20T09:18:57.935Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Passes 3/3 in isolation and in two earlier full npm test runs; unrelated to Phase E; a subprocess-spawn flake under the all-at-once runner. Not a regression."
+  }
+}
