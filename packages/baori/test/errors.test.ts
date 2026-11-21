@@ -6,6 +6,7 @@ import { catalogCodes, compileAgent, type CatalogCode } from '../src/index.js'
 import { AI, resetFakes } from '../src/testing/index.js'
 import { startWorker } from '../src/worker/index.js'
 import { cliCases } from './cli-error-cases.js'
+import { deployCases } from './cases/deploy-error-cases.js'
 import { configCases } from './config-error-cases.js'
 import { grantCases } from './grant-error-cases.js'
 import { modelCases } from './model-error-cases.js'
@@ -173,6 +174,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
     () => startWorker({ root: shopRoot, port: 0 }),
   ],
   ...cliCases,
+  ...deployCases,
   ...entryCases,
   ...webhookCases,
   ...storeCases,
