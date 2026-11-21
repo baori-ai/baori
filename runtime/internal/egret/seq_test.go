@@ -38,3 +38,18 @@ func TestSeqRoundTripsTime(t *testing.T) {
 		t.Fatalf("sequence number did not round-trip its issue time")
 	}
 }
+
+// @obligation AC-94
+func TestCallsStreamKeepsItsOwnMark(t *testing.T) {
+	base := time.Unix(2000, 0)
+	state := State{Trust: Confirmed}.Applied(CallsStream, SeqAt(base), "calls-hash")
+	if state.Calls.Hash != "calls-hash" || state.Desired.Seq != 0 || state.Snapshot.Seq != 0 {
+		t.Fatalf("the calls mark leaked into another stream: %+v", state)
+	}
+	if state.Accepts(CallsStream, SeqAt(base)) || !state.Accepts(CallsStream, SeqAt(base.Add(time.Second))) {
+		t.Fatal("the calls stream is not never-older on its own mark")
+	}
+	if !state.Accepts(DesiredStream, SeqAt(base)) {
+		t.Fatal("the calls mark held back the desired state")
+	}
+}

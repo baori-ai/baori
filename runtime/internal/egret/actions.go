@@ -2,7 +2,6 @@ package egret
 
 import (
 	"crypto/ecdsa"
-	"crypto/sha256"
 	"encoding/base64"
 	"os"
 	"path/filepath"
@@ -10,6 +9,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
+	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
 // Action is one entry of the closed list the connector may run. Anything else is refused and reported, never run.
@@ -35,6 +35,7 @@ const (
 const (
 	CodeApplied       = "applied"
 	CodeActionRefused = "action-refused"
+	CodeActionOffList = "action-off-list"
 	CodeImageRefused  = "image-refused"
 	CodeRegistryBad   = "registry-refused"
 )
@@ -82,8 +83,8 @@ type AuditLog interface {
 	Record(AuditRecord)
 }
 
-// Executor applies a desired state through the closed action list: the customer image key the image signature is
-// checked against, the allowed registries, the connector's own directory, the runner the on-list actions go to, the
+// Executor applies a desired state through the closed action list: the customer's cosign image key the image signature
+// is checked against, the allowed registries, the connector's own directory, the runner the on-list actions go to, the
 // clock the audit times by, and the local audit log every action is recorded in.
 type Executor struct {
 	ImageKey   *ecdsa.PublicKey
@@ -94,11 +95,19 @@ type Executor struct {
 	Audit      AuditLog
 }
 
-// Apply runs the actions of a desired state in order and reports each. An action off the closed list is refused and
-// reported and nothing after it runs. Pull from a registry not on the allow-list is refused. The image signature is
-// verified against the customer key, and an unsigned or wrongly signed image is refused. Nothing off the list ever
-// runs.
+// Apply runs the actions of a desired state in order and reports each. The whole list is checked first: an action off
+// the closed list is refused and reported with action-off-list and no action of the document runs, so nothing is
+// partly run. Pull from a registry not on the allow-list is refused. The image is verified through imagesig against
+// the customer's cosign key on verify-image and again before every start or replace, whether or not the document lists
+// verify-image, so an unsigned, wrong-key or tag-only image is refused before any container starts.
 func (e Executor) Apply(desired DesiredState) []Report {
+	for _, action := range desired.Actions {
+		if !action.OnList() {
+			report := Report{Action: action, Code: CodeActionOffList}
+			e.record(report)
+			return []Report{report}
+		}
+	}
 	var reports []Report
 	for _, action := range desired.Actions {
 		report, stop := e.step(action, desired)
@@ -126,13 +135,10 @@ func (e Executor) now() time.Time {
 }
 
 func (e Executor) step(action Action, desired DesiredState) (Report, bool) {
-	if !action.OnList() {
-		return Report{Action: action, Code: CodeActionRefused}, true
-	}
 	if action == ActionPull && !e.Registries[desired.Registry] {
 		return Report{Action: action, Code: CodeRegistryBad}, true
 	}
-	if action == ActionVerifyImage && !e.verifyImage(desired) {
+	if needsImage(action) && !e.verifyImage(desired) {
 		return Report{Action: action, Code: CodeImageRefused}, true
 	}
 	if err := e.Runner.Run(action, desired); err != nil {
@@ -141,13 +147,17 @@ func (e Executor) step(action Action, desired DesiredState) (Report, bool) {
 	return Report{Action: action, Code: CodeApplied}, false
 }
 
+func needsImage(action Action) bool {
+	return action == ActionVerifyImage || action == ActionStart || action == ActionReplace
+}
+
 func (e Executor) verifyImage(desired DesiredState) bool {
-	raw, err := base64.StdEncoding.DecodeString(desired.ImageSignature)
-	if err != nil || len(raw) == 0 || e.ImageKey == nil {
+	payload, err := base64.StdEncoding.DecodeString(desired.ImagePayload)
+	if err != nil {
 		return false
 	}
-	digest := sha256.Sum256([]byte(desired.ImageDigest))
-	return ecdsa.VerifyASN1(e.ImageKey, digest[:], raw)
+	signature := []byte(desired.ImageSignature)
+	return imagesig.CheckImage(e.ImageKey, desired.Registry, desired.ImageDigest, payload, signature) == nil
 }
 
 // ContainerSpec is the fixed template a container is started, stopped or replaced from: the Baori compose project, the
