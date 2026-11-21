@@ -24,8 +24,9 @@ func asking(prefer ...string) *http.Request {
 	return r
 }
 
-func TestTD01M75WA7RBAc36TheCapIsThirtySecondsByDefaultAndSixtyAtMost(t *testing.T) {
-	if got := entrywait.New(entrywait.Options{}).Cap(); got != 30*time.Second {
+// @obligation AC-70
+func TestTD01M75WA7RBAc36TheCapIsTwentyFiveSecondsByDefaultAndSixtyAtMost(t *testing.T) {
+	if got := entrywait.New(entrywait.Options{}).Cap(); got != 25*time.Second {
 		t.Errorf("the default cap is %v", got)
 	}
 	if got := entrywait.New(entrywait.Options{Cap: 90 * time.Second}).Cap(); got != time.Minute {
@@ -166,4 +167,21 @@ func TestAC10PollsWhileTheCardIsFreshReadNoRunAndTheEndIsConfirmedOnce(t *testin
 			t.Fatalf("the wait ended %+v after %d reads and %d card writes", got, loads.Load(), desk.puts.Load())
 		}
 	})
+}
+
+// @obligation AC-82
+func TestAnAnswerNeverLeavesAnEmptyWait(t *testing.T) {
+	accepted := entrywait.Accepted("run 1")
+	links, ok := accepted["follow"].(entrywait.Links)
+	if accepted["runId"] != "run 1" || !ok || links.Status != "/api/runs/run%201" ||
+		links.Events != "/api/runs/run%201/events" {
+		t.Fatalf("the accepted answer is %v", accepted)
+	}
+	going := entrywait.Answer(store.Run{ID: "r2", Status: store.RunRunning})
+	if going["follow"] != entrywait.Follow("r2") {
+		t.Fatalf("a run still going was answered with no follow links: %v", going)
+	}
+	if done := entrywait.Answer(store.Run{ID: "r3", Status: store.RunCompleted}); done["follow"] != nil {
+		t.Fatalf("a finished run carried follow links: %v", done)
+	}
 }

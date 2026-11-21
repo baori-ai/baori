@@ -8,6 +8,7 @@ package entrywait
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -18,9 +19,10 @@ import (
 )
 
 // The bounds of a wait: the cap when the guard is told none, the most an operator may raise it to, and how many
-// callers may wait at once when the guard is told no limit.
+// callers may wait at once when the guard is told no limit. The cap is 25 s so the answer leaves before the API
+// Gateway HTTP front door cuts a call at 30 s.
 const (
-	DefaultCap   = 30 * time.Second
+	DefaultCap   = 25 * time.Second
 	Ceiling      = 60 * time.Second
 	DefaultLimit = 32
 )
@@ -112,6 +114,12 @@ func (w *Waiter) Wait(ctx context.Context, runID string, most time.Duration) (st
 	}
 }
 
+// Status reads a run as it stands, from its status card on the front desk while the card says it is still going, and
+// from the run database otherwise, without waiting.
+func (w *Waiter) Status(runID string) (store.Run, error) {
+	return w.read(runID)
+}
+
 // read reads the run from the run database unless its live status card says it is still going, so a signal while the
 // run goes on costs no run database read. A finished status, a missing or expired card, is confirmed against the run
 // database, which wins.
@@ -147,11 +155,32 @@ func Finished(status string) bool {
 }
 
 // Answer is what a caller that waited is told: the run, how it ended and, when it completed, its output, which the
-// guard checked against the agent's output schema before it kept it.
+// guard checked against the agent's output schema before it kept it. A run still going carries its follow links.
 func Answer(run store.Run) map[string]any {
 	answer := map[string]any{"runId": run.ID, "status": run.Status}
 	if run.Status == store.RunCompleted && run.Result != nil {
 		answer["output"] = run.Result
 	}
+	if !Finished(run.Status) {
+		answer["follow"] = Follow(run.ID)
+	}
 	return answer
+}
+
+// Links are where a caller follows a run it was not answered for: its status address and its event stream.
+type Links struct {
+	Status string `json:"status"`
+	Events string `json:"events"`
+}
+
+// Follow gives the follow links of a run.
+func Follow(runID string) Links {
+	status := "/api/runs/" + url.PathEscape(runID)
+	return Links{Status: status, Events: status + "/events"}
+}
+
+// Accepted is the 202 answer of a run that has not finished: its id and where to follow it, so no caller is left
+// with an empty wait.
+func Accepted(runID string) map[string]any {
+	return map[string]any{"runId": runID, "follow": Follow(runID)}
 }

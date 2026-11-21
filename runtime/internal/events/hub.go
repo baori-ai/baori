@@ -1,6 +1,10 @@
 package events
 
-import "sync"
+import (
+	"sync"
+
+	"github.com/baori-ai/baori/runtime/internal/stream/refs"
+)
 
 // Hub wakes up readers of a run's stream. A reader re-reads the store from its last seq, so a wake-up carries no data
 // and a slow reader never holds the run back.
@@ -9,11 +13,14 @@ type Hub struct {
 	subs map[string]map[chan struct{}]struct{}
 	live *Live
 	taps []func(runID string, event Event)
+	// watchers are told the run of every stored event, for the broadcasters that follow every run.
+	watchers []func(runID string)
+	refs     *refs.Store
 }
 
 // NewHub returns an empty hub.
 func NewHub() *Hub {
-	return &Hub{subs: map[string]map[chan struct{}]struct{}{}, live: NewLive()}
+	return &Hub{subs: map[string]map[chan struct{}]struct{}{}, live: NewLive(), refs: refs.New(0)}
 }
 
 // Subscribe registers a reader for a run and returns its wake-up channel and the function that removes it.
@@ -37,8 +44,31 @@ func (h *Hub) remove(runID string, ch chan struct{}) {
 	}
 }
 
-// Notify wakes every reader of a run without ever blocking: a reader already due a wake-up keeps the one it has.
+// Notify wakes every reader of a run without ever blocking, a reader already due a wake-up keeping the one it has,
+// and tells every watcher a stored event of the run is there to read.
 func (h *Hub) Notify(runID string) {
+	h.wake(runID)
+	h.mu.Lock()
+	watchers := h.watchers
+	h.mu.Unlock()
+	for _, watch := range watchers {
+		watch(runID)
+	}
+}
+
+// Watch is told the run of every Notify, as it happens; it must not block, since the run waits for it.
+func (h *Hub) Watch(watch func(runID string)) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.watchers = append(h.watchers, watch)
+}
+
+// Refs keeps the event bodies the reference rule took out of every stream, for their href to serve.
+func (h *Hub) Refs() *refs.Store {
+	return h.refs
+}
+
+func (h *Hub) wake(runID string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for ch := range h.subs[runID] {
@@ -63,7 +93,7 @@ func (h *Hub) Text(runID string, event Event) {
 	for _, tap := range taps {
 		tap(runID, event)
 	}
-	h.Notify(runID)
+	h.wake(runID)
 }
 
 // Tap is given every model.text the hub is handed, as it is handed it, such as for a check that no key is in one.
