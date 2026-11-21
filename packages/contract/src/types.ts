@@ -1056,6 +1056,7 @@ export type Event = {
   rawEvent?: {
     [k: string]: unknown
   }
+  ref?: Reference
 } & (
   | RunStarted
   | RunFinished
@@ -1133,6 +1134,18 @@ export interface Trace {
   traceId: string
   spanId: string
   parentSpanId?: string
+}
+/**
+ * A reference to a large value: an event body over 8192 bytes travels as this reference, and an event carrying ref carries no inline large value.
+ */
+export interface Reference {
+  /**
+   * Where the content is read: /api/runs/{runId}/refs/{sha256}, through the front door with the same run permission check as the event stream.
+   */
+  href: string
+  bytes: number
+  sha256: string
+  mediaType: string
 }
 export interface RunStarted {
   type: 'RUN_STARTED'
@@ -3338,6 +3351,10 @@ export interface Issuer {
    * How many seconds a sign-in counts as fresh for a high-risk answer, overriding the default.
    */
   reconfirm?: number
+  /**
+   * The issuer kind: a generic OpenID Connect issuer (oidc, the default), or Egret, whose code the runtime exchanges by a call signed with the connector key and whose answer is an identity statement for one environment.
+   */
+  kind?: 'oidc' | 'egret'
 }
 /**
  * The console's own sign-in: OpenID Connect authorization code with PKCE against one listed user issuer.
@@ -3357,6 +3374,18 @@ export interface Console {
    * The name of an env key the guard reads the value from.
    */
   token: string
+  /**
+   * The name of an env key the guard reads the value from.
+   */
+  environment?: string
+  /**
+   * The name of an env key the guard reads the value from.
+   */
+  company?: string
+  /**
+   * The name of an env key the guard reads the value from.
+   */
+  paneOrigin?: string
 }
 
 /**

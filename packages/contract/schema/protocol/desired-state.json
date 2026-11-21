@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/protocol/desired-state.json",
+  "title": "Desired state",
+  "description": "The JWS payload Egret signs to say what should run in one environment.",
+  "type": "object",
+  "required": [
+    "environment",
+    "image_digest",
+    "registry",
+    "image_signature",
+    "image_payload",
+    "projection_hash",
+    "config_version",
+    "policy_version",
+    "snapshot_version",
+    "company_state",
+    "actions",
+    "iat",
+    "contract_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "environment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "image_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "registry": {
+      "type": "string",
+      "minLength": 1
+    },
+    "image_signature": {
+      "type": "string",
+      "description": "The cosign signature of image_payload made with the customer key, base64."
+    },
+    "image_payload": {
+      "type": "string",
+      "description": "The cosign simple-signing payload of the image, base64."
+    },
+    "projection_hash": {
+      "type": "string"
+    },
+    "config_version": {
+      "type": "string"
+    },
+    "policy_version": {
+      "type": "string"
+    },
+    "snapshot_version": {
+      "type": "string"
+    },
+    "company_state": {
+      "type": "string"
+    },
+    "connector_version": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "pull",
+          "verify-image",
+          "start",
+          "stop",
+          "replace",
+          "drain",
+          "write-config",
+          "write-policy",
+          "health",
+          "report"
+        ]
+      },
+      "description": "Actions from the closed list; anything else is refused and reported, never run."
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Issue time, seconds since the epoch; the sequence number is built from it."
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Expiry of the signed document, seconds since the epoch (the JWS window)."
+    },
+    "nbf": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Not before, seconds since the epoch (the JWS window)."
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  }
+}

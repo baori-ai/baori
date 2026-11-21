@@ -1,0 +1,18 @@
+{
+  "environment": "env-prod-1",
+  "image_digest": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "registry": "registry.example.com/acme/agent",
+  "image_signature": "MEUCIQDexampleSignature",
+  "image_payload": "eyJjcml0aWNhbCI6e319",
+  "projection_hash": "p-7f3a",
+  "config_version": "c-12",
+  "policy_version": "p-4",
+  "snapshot_version": "s-9",
+  "company_state": "active",
+  "connector_version": "1.4.0",
+  "actions": ["pull", "verify-image", "replace", "health", "report"],
+  "iat": 1794999000,
+  "exp": 1795003600,
+  "nbf": 1794996400,
+  "contract_version": "1"
+}

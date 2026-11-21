@@ -1,0 +1,5 @@
+/* The dark theme: every light-dark() token of tokens.css takes its second value. */
+:root[data-theme='dark'],
+.baori-theme-dark {
+  color-scheme: dark;
+}

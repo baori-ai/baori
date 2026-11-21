@@ -24,6 +24,7 @@ export function newAjv(options: Options = {}): Ajv2020 {
   const ajv = new Ajv2020({ allErrors: true, allowUnionTypes: true, ...options })
   ajv.addFormat('date-time', { type: 'string', validate: isDateTime })
   ajv.addKeyword({ keyword: 'dataClass', schemaType: 'string', valid: true })
+  ajv.addKeyword({ keyword: 'x-baori-contract-version', schemaType: 'string', valid: true })
   return ajv
 }
 
