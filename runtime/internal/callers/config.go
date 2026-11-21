@@ -50,14 +50,19 @@ type IssuerFile struct {
 	Reconfirm int      `json:"reconfirm,omitempty"`
 }
 
-// ConsoleFile is the console's own sign-in: the issuer it signs in with and env keys for the client and the
-// endpoints.
+// ConsoleFile is the console's own sign-in: the issuer it signs in with, env keys for the client and the endpoints,
+// env keys for the one environment and the one company the sign-in is for, and the session bounds in seconds.
 type ConsoleFile struct {
-	Issuer       string `json:"issuer"`
-	ClientID     string `json:"clientId"`
-	ClientSecret string `json:"clientSecret,omitempty"`
-	Authorize    string `json:"authorize"`
-	Token        string `json:"token"`
+	Issuer          string `json:"issuer"`
+	ClientID        string `json:"clientId"`
+	ClientSecret    string `json:"clientSecret,omitempty"`
+	Authorize       string `json:"authorize"`
+	Token           string `json:"token"`
+	Environment     string `json:"environment,omitempty"`
+	Company         string `json:"company,omitempty"`
+	PaneOrigin      string `json:"paneOrigin,omitempty"`
+	IdleSeconds     int    `json:"idleSeconds,omitempty"`
+	AbsoluteSeconds int    `json:"absoluteSeconds,omitempty"`
 }
 
 // Issuer is one issuer with its env values read.
@@ -83,13 +88,25 @@ func (i Issuer) Window() time.Duration {
 	return DefaultReconfirm
 }
 
-// Console is the console sign-in with its env values read.
+// The session bounds the console keeps when its config names none: a last-seen idle bound and an absolute bound.
+const (
+	DefaultIdle     = 60 * time.Minute
+	DefaultAbsolute = 8 * time.Hour
+)
+
+// Console is the console sign-in with its env values read: the issuer, the client and endpoints, the one environment
+// and one company the sign-in is for, and the idle and absolute session bounds.
 type Console struct {
 	Issuer       Issuer
 	ClientID     string
 	ClientSecret string
 	Authorize    string
 	Token        string
+	Environment  string
+	Company      string
+	PaneOrigin   string
+	Idle         time.Duration
+	Absolute     time.Duration
 }
 
 // Config is the read sign-in config.
@@ -156,12 +173,38 @@ func (f ConsoleFile) read(config Config, env func(string) string) (Console, erro
 	}
 	console := Console{
 		Issuer: config.Issuers[index], ClientID: env(f.ClientID), Authorize: env(f.Authorize), Token: env(f.Token),
+		ClientSecret: envIf(env, f.ClientSecret), Environment: envIf(env, f.Environment),
+		Company: envIf(env, f.Company), PaneOrigin: envIf(env, f.PaneOrigin),
+		Idle: secondsOr(f.IdleSeconds, DefaultIdle), Absolute: secondsOr(f.AbsoluteSeconds, DefaultAbsolute),
 	}
-	if f.ClientSecret != "" {
-		console.ClientSecret = env(f.ClientSecret)
+	return console, console.valid()
+}
+
+// envIf reads the env value a key names, or an empty value when the key is not set.
+func envIf(env func(string) string, key string) string {
+	if key == "" {
+		return ""
 	}
-	if console.ClientID == "" || console.Authorize == "" || console.Token == "" {
-		return Console{}, fmt.Errorf("%w: the console sign-in's client id or an endpoint is not set", ErrConfig)
+	return env(key)
+}
+
+// secondsOr is a bound in seconds, or the default when none is set.
+func secondsOr(seconds int, fallback time.Duration) time.Duration {
+	if seconds > 0 {
+		return time.Duration(seconds) * time.Second
 	}
-	return console, nil
+	return fallback
+}
+
+// valid refuses a console sign-in missing an endpoint, or the one environment and one company that scope it, so a
+// console that would fail open across tenants is refused at load.
+func (c Console) valid() error {
+	if c.ClientID == "" || c.Authorize == "" || c.Token == "" {
+		return fmt.Errorf("%w: the console sign-in's client id or an endpoint is not set", ErrConfig)
+	}
+	if c.Environment == "" || c.Company == "" {
+		return fmt.Errorf("%w: the console sign-in names no environment and company to scope it to, so it "+
+			"would fail open across tenants", ErrConfig)
+	}
+	return nil
 }

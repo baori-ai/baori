@@ -16,7 +16,7 @@ import (
 
 const signInConfig = `{"format":1,"issuers":{"shop":{"issuer":"SHOP_ISSUER","jwks":"SHOP_JWKS","audience":"SHOP_AUD",` +
 	`"kinds":["user","client"],"entries":["support"]}},"console":{"issuer":"shop","clientId":"CONSOLE_ID",` +
-	`"authorize":"AUTH_AT","token":"EXCHANGE_AT"}}`
+	`"authorize":"AUTH_AT","token":"EXCHANGE_AT","environment":"CONSOLE_ENV","company":"CONSOLE_CO"}}`
 
 func signInServing(t *testing.T, text string) (serving, *bytes.Buffer) {
 	t.Helper()
@@ -29,7 +29,7 @@ func signInServing(t *testing.T, text string) (serving, *bytes.Buffer) {
 	values := map[string]string{
 		"SHOP_ISSUER": "https://login.shop.example", "SHOP_JWKS": "https://login.shop.example/keys",
 		"SHOP_AUD": "app", "CONSOLE_ID": "console", "AUTH_AT": "https://login.shop.example/a",
-		"EXCHANGE_AT": "https://login.shop.example/t",
+		"EXCHANGE_AT": "https://login.shop.example/t", "CONSOLE_ENV": "prod", "CONSOLE_CO": "acme",
 	}
 	var logged bytes.Buffer
 	return serving{
@@ -40,7 +40,7 @@ func signInServing(t *testing.T, text string) (serving, *bytes.Buffer) {
 
 func TestAC22TheGuardTrustsTheListedIssuersWithOneFencedKeySetEach(t *testing.T) {
 	s, _ := signInServing(t, signInConfig)
-	trusted := callersOf(s)
+	trusted := callersOf(s, nil)
 	if trusted.verifier == nil || trusted.console == nil || len(trusted.verifier.Issuers) != 1 ||
 		trusted.verifier.Resource != consoleOf(s.options) || trusted.verifier.Keys("shop") == nil {
 		t.Fatalf("got %+v", trusted)
@@ -49,15 +49,16 @@ func TestAC22TheGuardTrustsTheListedIssuersWithOneFencedKeySetEach(t *testing.T)
 
 func TestAC22ASignInConfigThatIsMissingOrBrokenTrustsNoIssuer(t *testing.T) {
 	s, _ := signInServing(t, "")
-	if trusted := callersOf(s); trusted.verifier != nil {
+	if trusted := callersOf(s, nil); trusted.verifier != nil {
 		t.Error("a guard with no sign-in config trusted an issuer")
 	}
 	s, logged := signInServing(t, "{")
-	if trusted := callersOf(s); trusted.verifier != nil || !strings.Contains(logged.String(), "no issuer is trusted") {
+	trusted := callersOf(s, nil)
+	if trusted.verifier != nil || !strings.Contains(logged.String(), "no issuer is trusted") {
 		t.Errorf("a broken config: %s", logged)
 	}
 	s, _ = signInServing(t, `{"format":1,"issuers":{}}`)
-	if trusted := callersOf(s); trusted.verifier != nil {
+	if trusted := callersOf(s, nil); trusted.verifier != nil {
 		t.Error("an empty config trusted an issuer")
 	}
 }

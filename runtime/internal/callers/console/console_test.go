@@ -18,6 +18,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/signing"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
 const (
@@ -34,10 +36,13 @@ var now = time.Unix(1_800_000_000, 0) //nolint:gochecknoglobals // one fixed ins
 // idp plays the issuer's token endpoint: it takes a code only with the verifier whose challenge the sign-in sent, and
 // gives an ID token with the nonce it is told to.
 type idp struct {
-	key       *ecdsa.PrivateKey
-	challenge string
-	nonce     string
-	forms     []url.Values
+	key         *ecdsa.PrivateKey
+	challenge   string
+	nonce       string
+	environment string
+	company     string
+	amr         []string
+	forms       []url.Values
 }
 
 func (p *idp) RoundTrip(request *http.Request) (*http.Response, error) {
@@ -48,7 +53,7 @@ func (p *idp) RoundTrip(request *http.Request) (*http.Response, error) {
 		request.PostForm.Get("redirect_uri") == public+CallbackPath {
 		token, _ := signing.SignJWT(p.key, "k", map[string]any{
 			"iss": issuerURL, "aud": clientID, "sub": "00u-sara", "nonce": p.nonce, "exp": now.Add(time.Hour).Unix(),
-			"auth_time": now.Unix(),
+			"auth_time": now.Unix(), "environment": p.environment, "company": p.company, "amr": p.amr,
 		})
 		status, body = http.StatusOK, fmt.Sprintf(`{"id_token":%q,"refresh_token":"planted-refresh"}`, token)
 	}
@@ -56,9 +61,10 @@ func (p *idp) RoundTrip(request *http.Request) (*http.Response, error) {
 }
 
 type harness struct {
-	service *Service
-	idp     *idp
-	events  []Event
+	service  *Service
+	idp      *idp
+	sessions store.ConsoleSessions
+	events   []Event
 }
 
 func newHarness(t *testing.T) *harness {
@@ -67,7 +73,9 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &harness{idp: &idp{key: key}}
+	h := &harness{
+		idp: &idp{key: key, amr: []string{"uv"}, environment: "prod", company: "acme"}, sessions: memory.NewConsole(),
+	}
 	issuer := callers.Issuer{Name: shopName, URL: issuerURL, Person: "sub", Kinds: []string{"user"}}
 	verifier := &callers.Verifier{Issuers: []callers.Issuer{issuer}, Keys: func(string) signing.KeyLookup {
 		return func(string) (signing.JWK, error) { return signing.JWK{Public: key.Public()}, nil }
@@ -76,8 +84,10 @@ func newHarness(t *testing.T) *harness {
 		Console: callers.Console{
 			Issuer: issuer, ClientID: clientID, ClientSecret: secret,
 			Authorize: issuerURL + "/authorize?tenant=shop", Token: issuerURL + "/token",
+			Environment: "prod", Company: "acme", Idle: time.Hour, Absolute: 8 * time.Hour,
 		},
-		Verifier: verifier, Public: public, Network: h.idp, Now: func() time.Time { return now }, Random: rand.Reader,
+		Verifier: verifier, Sessions: h.sessions, Public: public, Network: h.idp,
+		Now: func() time.Time { return now }, Random: rand.Reader,
 		Record: func(e Event) { h.events = append(h.events, e) },
 	})
 	return h
@@ -206,9 +216,10 @@ func refusalsAtExchange() map[string]func(*testing.T, *harness) *httptest.Respon
 		"verifier missing": func(t *testing.T, h *harness) *httptest.ResponseRecorder {
 			t.Helper()
 			query, cookie := h.started(t, StartPath)
-			started := h.service.pending[query.Get("state")]
-			started.verifier = ""
-			h.service.pending[query.Get("state")] = started
+			_ = h.sessions.SaveConsolePending(store.ConsolePending{
+				Digest: digest(query.Get("state")), Nonce: query.Get("nonce"), Verifier: "",
+				Redirect: h.service.Redirect(), ExpiresAt: now.Add(time.Hour),
+			})
 			return h.back(query.Get("state"), cookie)
 		},
 		"verifier not the challenge's": func(t *testing.T, h *harness) *httptest.ResponseRecorder {

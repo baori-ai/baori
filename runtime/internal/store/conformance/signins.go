@@ -218,8 +218,8 @@ func locked(t *testing.T, h SignInHarness) {
 func restarted(t *testing.T, h SignInHarness) {
 	t.Helper()
 	s := h.Fresh(t)
-	check(t, s.SaveSignIn(signInOf(tenantA, annActor, "kept")) == nil, "saving failed")
+	check(t, s.SaveSignIn(signInOf(tenantA, annActor, keptSeal)) == nil, "saving failed")
 	again := h.Reopen(t, s)
 	got, err := again.ReadSignIn(signInConn, tenantA, annActor)
-	check(t, err == nil && got.Sealed == "kept", "after a restart got %+v, %v", got, err)
+	check(t, err == nil && got.Sealed == keptSeal, "after a restart got %+v, %v", got, err)
 }

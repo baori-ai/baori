@@ -554,7 +554,7 @@ Every driver answers the capability questions in its own documentation before it
 ### E4. Sign-in from Egret to the runtime console
 
 - The console in the customer's cloud accepts Egret's sign-in (Egret holds identity), with step-up as ruled: passkey first; window 60 minutes idle, 8 hours at most; always asked again for secrets, production changes, deletes, approver changes, cloud account links, and **show, erase or correct a person's data**.
-- **Today:** the owner's sign-in commands exist in the guard; the relying-party side was not found.
+- **Today:** the owner's sign-in commands exist in the guard, and the relying-party side is built: the console keeps durable DB-backed sessions that survive a guard restart, session bounds come from config (60 minutes idle, 8 hours at most), a framed pane route lets only Egret's product origin frame it while full pages stay frame-ancestors 'none' and X-Frame-Options DENY, a typed shell-to-pane postMessage channel carries no credential and no business content with a 5-second unreachable fallback, a per-request live permission re-check fails closed, and the audience is one environment and one company with ID-token nonce first-use and replay refusal. ES256 is kept; EdDSA was not added.
 
 ### B24. The event stream and broadcast drivers
 

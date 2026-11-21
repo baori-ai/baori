@@ -38,6 +38,7 @@ func storeAll(t suite.T, h Harness) {
 	durability(t, h)
 	shared(t, h)
 	search(t, h)
+	consoleSessions(t, h)
 }
 
 const (

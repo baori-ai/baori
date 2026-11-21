@@ -21,6 +21,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/signing"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
 const (
@@ -53,7 +54,8 @@ func (p *shopIDP) RoundTrip(request *http.Request) (*http.Response, error) {
 	}
 	token, _ := signing.SignJWT(p.key, "k", map[string]any{
 		"iss": shopIssuer, "aud": "console-client", subClaim: cmp.Or(p.subject, "00u-sara"), "nonce": p.nonce,
-		"exp": time.Now().Add(time.Hour).Unix(), "auth_time": signedIn.Unix(),
+		"exp": time.Now().Add(time.Hour).Unix(), "auth_time": signedIn.Unix(), "amr": []string{"uv"},
+		"environment": "prod", "company": "acme",
 	})
 	p.token = token
 	body := fmt.Sprintf(`{"id_token":%q,"refresh_token":%q}`, token, cmp.Or(p.refresh, "refresh"))
@@ -62,7 +64,8 @@ func (p *shopIDP) RoundTrip(request *http.Request) (*http.Response, error) {
 
 type consoleSite struct {
 	*site
-	idp *shopIDP
+	idp    *shopIDP
+	people string
 }
 
 func newConsoleSite(t *testing.T, more ...func(*server.Options)) *consoleSite {
@@ -87,14 +90,16 @@ func newConsoleSite(t *testing.T, more ...func(*server.Options)) *consoleSite {
 		options.Console = console.New(console.Options{
 			Console: callers.Console{
 				Issuer: issuer, ClientID: "console-client", Authorize: shopIssuer + "/a", Token: shopIssuer + "/t",
+				Environment: "prod", Company: "acme", Idle: time.Hour, Absolute: 8 * time.Hour,
 			},
-			Verifier: verifier, Public: consoleOrigin, Network: idp, Now: time.Now, Random: rand.Reader,
+			Verifier: verifier, Sessions: memory.NewConsole(), Public: consoleOrigin, Network: idp, Now: time.Now,
+			Random: rand.Reader,
 		})
 		for _, change := range more {
 			change(options)
 		}
 	})
-	return &consoleSite{site: s, idp: idp}
+	return &consoleSite{site: s, idp: idp, people: people}
 }
 
 func (s *consoleSite) send(method, path string, header http.Header, cookies ...*http.Cookie) *http.Response {

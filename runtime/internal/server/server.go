@@ -47,6 +47,9 @@ type Options struct {
 	AllowRemote bool
 	// View is the built bundle served at GET /, read from disk so test:go needs no build. Nil means it is not built.
 	View fs.FS
+	// PaneOrigin is Egret's product origin, the one origin the framed console pane allows to frame it; full pages keep
+	// frame-ancestors none and X-Frame-Options DENY. An empty origin serves the pane framed by nobody.
+	PaneOrigin string
 	// Mode is the mode this guard runs in, reported so the view can state a run's reach before any run.
 	Mode string
 	// ModelsLive says AI steps call their models, reported so the view states it instead of the fakes badge.
@@ -133,6 +136,7 @@ func New(options Options) *Server {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.page)
+	mux.HandleFunc("GET "+PanePath, s.pane)
 	mux.HandleFunc("GET /assets/", s.asset)
 	mux.HandleFunc("GET /api/agents", s.agents)
 	mux.HandleFunc("GET /api/agents/{agent}", s.agent)

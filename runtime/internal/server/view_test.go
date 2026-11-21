@@ -42,6 +42,28 @@ func viewServe(view fs.FS, host, target string) *httptest.ResponseRecorder {
 	return w
 }
 
+// @obligation AC-11
+// TestAC11TheBuiltPaneIsServedFramedByOnlyEgretsOrigin serves the built bundle at the pane route with Egret's product
+// origin in frame-ancestors and no X-Frame-Options, so only Egret may frame it.
+func TestAC11TheBuiltPaneIsServedFramedByOnlyEgretsOrigin(t *testing.T) {
+	const egret = "https://egret.example"
+	api := server.New(server.Options{View: viewFiles(), PaneOrigin: egret})
+	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://"+hostLocal+server.PanePath,
+		http.NoBody)
+	r.Header.Set("Authorization", devBearer)
+	r.Host = hostLocal
+	w := httptest.NewRecorder()
+	api.Handler().ServeHTTP(w, r)
+	if w.Code != http.StatusOK || w.Body.String() != pageText {
+		t.Fatalf("got %d %q, want the framed page", w.Code, w.Body.String())
+	}
+	if !strings.Contains(w.Header().Get("Content-Security-Policy"), "frame-ancestors "+egret) ||
+		w.Header().Get("X-Frame-Options") != "" {
+		t.Errorf("the pane headers were %q and %q", w.Header().Get("Content-Security-Policy"),
+			w.Header().Get("X-Frame-Options"))
+	}
+}
+
 func TestABuiltViewServesThePageAndItsAssets(t *testing.T) {
 	page := viewServe(viewFiles(), hostLocal, "/")
 	if page.Code != http.StatusOK || page.Body.String() != pageText {
@@ -154,7 +176,7 @@ func TestThePageAndAssetsCarryTheFramePolicyAndTheirCachePolicy(t *testing.T) {
 			t.Errorf("got the policy %q, want %q", policy, want)
 		}
 	}
-	if page.Header().Get("X-Frame-Options") != "DENY" {
+	if page.Header().Get("X-Frame-Options") != denyFraming {
 		t.Errorf("got %q, want DENY", page.Header().Get("X-Frame-Options"))
 	}
 	if page.Header().Get("Cache-Control") != "no-cache" {
@@ -164,7 +186,7 @@ func TestThePageAndAssetsCarryTheFramePolicyAndTheirCachePolicy(t *testing.T) {
 	if !strings.Contains(asset.Header().Get("Cache-Control"), "immutable") {
 		t.Errorf("got %q, want the asset cached long", asset.Header().Get("Cache-Control"))
 	}
-	if asset.Header().Get("X-Frame-Options") != "DENY" {
+	if asset.Header().Get("X-Frame-Options") != denyFraming {
 		t.Errorf("the asset has no frame header")
 	}
 }

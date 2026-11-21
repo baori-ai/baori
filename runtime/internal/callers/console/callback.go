@@ -13,6 +13,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/signin"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // The bounds of the token exchange: how long it may take and how much of its answer is read.
@@ -39,7 +40,7 @@ func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case !found:
 		s.refuse(w, "state")
-	case started.verifier == "":
+	case started.Verifier == "":
 		s.refuseTo(w, r, started, "verifier")
 	case !s.atRedirect(r, started):
 		s.refuseTo(w, r, started, "redirect")
@@ -52,41 +53,42 @@ func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 
 // refuseTo refuses a started sign-in: back on the card it came from when it named one, so the person sees the
 // answer was not sent and the approval is still open, else on the plain page.
-func (s *Service) refuseTo(w http.ResponseWriter, r *http.Request, started pending, reason string) {
-	if started.back == "" {
+func (s *Service) refuseTo(w http.ResponseWriter, r *http.Request, started store.ConsolePending, reason string) {
+	if started.Back == "" {
 		s.refuse(w, reason)
 		return
 	}
 	s.record("refused", reason)
-	http.Redirect(w, r, returning(started.back, NotReconfirmed), http.StatusSeeOther)
+	http.Redirect(w, r, returning(started.Back, NotReconfirmed), http.StatusSeeOther)
 }
 
-func (s *Service) take(state string) (pending, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	started, found := s.pending[state]
-	delete(s.pending, state)
-	return started, found && s.options.Now().Before(started.expires)
+func (s *Service) take(state string) (store.ConsolePending, bool) {
+	started, err := s.options.Sessions.TakeConsolePending(digest(state), s.options.Now())
+	return started, err == nil
 }
 
 // atRedirect says whether the callback came to the exact redirect address the sign-in was started with.
-func (s *Service) atRedirect(r *http.Request, started pending) bool {
-	want, err := url.Parse(started.redirect)
-	return err == nil && started.redirect == s.Redirect() && strings.EqualFold(r.Host, want.Host) &&
+func (s *Service) atRedirect(r *http.Request, started store.ConsolePending) bool {
+	want, err := url.Parse(started.Redirect)
+	return err == nil && started.Redirect == s.Redirect() && strings.EqualFold(r.Host, want.Host) &&
 		r.URL.Path == want.Path
 }
 
-func (s *Service) finish(w http.ResponseWriter, r *http.Request, started pending) {
+func (s *Service) finish(w http.ResponseWriter, r *http.Request, started store.ConsolePending) {
 	token, err := s.exchange(r.Context(), r.URL.Query().Get("code"), started)
 	if err != nil {
 		s.refuseTo(w, r, started, "exchange")
 		return
 	}
 	person, err := s.options.Verifier.VerifyID(token, s.options.Console, callers.IDCheck{
-		Nonce: started.nonce, Now: s.options.Now(),
+		Nonce: started.Nonce, Now: s.options.Now(), Reconfirm: started.Back != "",
 	})
 	if err != nil {
 		s.refuseTo(w, r, started, "token")
+		return
+	}
+	if !s.firstUse(started.Nonce) {
+		s.refuseTo(w, r, started, "replay")
 		return
 	}
 	id, err := signin.RandomText(s.options.Random, sessionSize)
@@ -94,27 +96,47 @@ func (s *Service) finish(w http.ResponseWriter, r *http.Request, started pending
 		s.refuseTo(w, r, started, "random")
 		return
 	}
-	s.mu.Lock()
-	if old, missing := r.Cookie(SessionCookie); missing == nil {
-		delete(s.sessions, old.Value)
+	if !s.open(r, id, person) {
+		s.refuseTo(w, r, started, "store")
+		return
 	}
-	s.sessions[id] = session{person: person, expires: s.options.Now().Add(sessionFor)}
-	s.mu.Unlock()
-	http.SetCookie(w, s.cookie(SessionCookie, id, http.SameSiteStrictMode, sessionFor))
+	http.SetCookie(w, s.cookie(SessionCookie, id, http.SameSiteStrictMode, s.options.Console.Absolute))
 	s.record("signed-in", "")
-	if started.back != "" {
-		http.Redirect(w, r, returning(started.back, Reconfirmed), http.StatusSeeOther)
+	if started.Back != "" {
+		http.Redirect(w, r, returning(started.Back, Reconfirmed), http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
+// firstUse records an ID-token nonce's first use, retained for the whole absolute session, so a replayed statement is
+// refused.
+func (s *Service) firstUse(nonce string) bool {
+	now := s.options.Now()
+	first, err := s.options.Sessions.RecordConsoleNonce(digest(nonce), now, now.Add(s.options.Console.Absolute))
+	return err == nil && first
+}
+
+// open drops the session the browser held and keeps a new one scoped to the console's environment and company, with a
+// last-seen idle bound and an absolute bound.
+func (s *Service) open(r *http.Request, id string, person callers.Person) bool {
+	if old, missing := r.Cookie(SessionCookie); missing == nil {
+		_ = s.options.Sessions.DropConsoleSession(digest(old.Value))
+	}
+	now := s.options.Now()
+	return s.options.Sessions.SaveConsoleSession(store.ConsoleSession{
+		Digest: digest(id), Issuer: person.Issuer, Subject: person.Subject,
+		Environment: s.options.Console.Environment, Company: s.options.Console.Company, AuthTime: person.AuthTime,
+		IdleAt: now.Add(s.options.Console.Idle), AbsoluteAt: now.Add(s.options.Console.Absolute),
+	}) == nil
+}
+
 // exchange trades the code for an ID token at the issuer's token endpoint, with the exact redirect address and the
 // verifier, through the fenced network.
-func (s *Service) exchange(ctx context.Context, code string, started pending) (string, error) {
+func (s *Service) exchange(ctx context.Context, code string, started store.ConsolePending) (string, error) {
 	form := url.Values{
-		"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {started.redirect},
-		"client_id": {s.options.Console.ClientID}, "code_verifier": {started.verifier},
+		"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {started.Redirect},
+		"client_id": {s.options.Console.ClientID}, "code_verifier": {started.Verifier},
 	}
 	if s.options.Console.ClientSecret != "" {
 		form.Set("client_secret", s.options.Console.ClientSecret)
@@ -160,19 +182,21 @@ func (s *Service) refuse(w http.ResponseWriter, reason string) {
 	_, _ = io.WriteString(w, strings.Replace(RefusedPage, "{{start}}", html.EscapeString(StartPath), 1))
 }
 
-// Session gives the person a request's session cookie names, while the session lasts.
+// Session gives the person a request's session cookie names, while the session lasts, moving its last-seen idle bound
+// forward by the console's idle length but never past the absolute bound, so the idle bound always wins.
 func (s *Service) Session(r *http.Request) (callers.Person, bool) {
 	cookie, err := r.Cookie(SessionCookie)
 	if err != nil {
 		return callers.Person{}, false
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	held, found := s.sessions[cookie.Value]
-	if !found || !s.options.Now().Before(held.expires) {
+	now := s.options.Now()
+	held, err := s.options.Sessions.RenewConsoleSession(digest(cookie.Value), now, now.Add(s.options.Console.Idle))
+	if err != nil {
 		return callers.Person{}, false
 	}
-	return held.person, true
+	return callers.Person{
+		Kind: callers.KindUser, Issuer: held.Issuer, Subject: held.Subject, AuthTime: held.AuthTime,
+	}, true
 }
 
 // SameSite says whether a request comes from the console's own pages: the browser says same-origin, or the Origin it

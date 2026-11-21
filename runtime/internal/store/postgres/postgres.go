@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/consoletable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
 
@@ -26,7 +27,13 @@ const Name = "postgres"
 type Store struct {
 	*sqlstore.Store
 	*tokens.SQL
+	*consoletable.Table
 	connection string
+}
+
+// Console gives the console sign-in store over a Postgres handle, numbering placeholders as the engine wants.
+func Console(db *sql.DB) *consoletable.Table {
+	return consoletable.New(consoletable.Dialect{DB: db, Q: tokens.Numbered})
 }
 
 // ErrUnreachable marks a server the guard could not reach or sign in to.
@@ -137,7 +144,7 @@ func openWith(
 	if err != nil {
 		return nil, err
 	}
-	return &Store{Store: opened, SQL: sqlTokens, connection: connection}, nil
+	return &Store{Store: opened, SQL: sqlTokens, Table: Console(db), connection: connection}, nil
 }
 
 // Opened migrates the database forward over the reused Postgres dialect and gives the shared SQL store and its token

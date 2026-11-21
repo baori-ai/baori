@@ -304,3 +304,12 @@
 .rail-reason {
   color: var(--color-muted);
 }
+
+.pane {
+  border: none;
+  width: 100%;
+}
+
+.pane-unreachable {
+  padding: var(--space-5);
+}
