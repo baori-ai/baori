@@ -1,6 +1,7 @@
 // Package mcp is a thin MCP adapter over the guard's own front door: JSON-RPC 2.0 over POST /mcp, answering plain
-// JSON, protocol version 2025-06-18. It lists and starts agents only through the Backend it is given, so the key
-// check, the route and the rate limit are the same as for http. Standard library only.
+// JSON, protocol version 2025-06-18, or 2025-11-25 with tasks for a client that asks for it. It lists and starts
+// agents only through the Backend it is given, so the key check, the route and the rate limit are the same as for
+// http. Standard library only.
 package mcp
 
 import (
@@ -28,6 +29,7 @@ type Tool struct {
 	Name        string          `json:"name"`
 	Description string          `json:"description,omitempty"`
 	InputSchema json.RawMessage `json:"inputSchema"`
+	Execution   *Execution      `json:"execution,omitempty"`
 }
 
 // Backend is what the guard lends the adapter. Each call writes its own refusal and says false when it refused.
@@ -48,6 +50,7 @@ type request struct {
 type rpcError struct {
 	Code    int    `json:"code"`
 	Message string `json:"message"`
+	Data    any    `json:"data,omitempty"`
 }
 
 type response struct {

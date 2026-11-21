@@ -1,0 +1,30 @@
+# Part 6 (B24): the Pusher protocol proof. Merged over the base file with -f, so the base stays as it is; the default
+# go test stays hermetic and the proof builds only under the `dockerproofs` tag.
+#
+#   docker compose -f docker/compose.yaml -f docker/compose.streams.yaml up -d soketi
+#   export BAORI_TEST_SOKETI_URL=http://127.0.0.1:6001
+#   cd runtime && go test -tags dockerproofs -run TestSoketi ./internal/stream/pusher/...
+#
+# Soketi speaks the Pusher protocol as Reverb and Pusher do, so the one driver is proven against it. The app id, key
+# and secret are test values for this container only. Soketi is AGPL-3.0 and runs here as a separate test container;
+# nothing of it is linked into Baori.
+
+services:
+  soketi:
+    image: quay.io/soketi/soketi:1.6-16-debian
+    environment:
+      SOKETI_DEFAULT_APP_ID: 'baori-test'
+      SOKETI_DEFAULT_APP_KEY: 'baori-test-key'
+      SOKETI_DEFAULT_APP_SECRET: 'baori-test-secret'
+      SOKETI_DEFAULT_APP_ENABLE_CLIENT_MESSAGES: 'false'
+    ports:
+      - '6001:6001'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'node -e "require(\"http\").get(\"http://127.0.0.1:6001/ready\",(r)=>process.exit(r.statusCode===200?0:1)).on(\"error\",()=>process.exit(1))"',
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30

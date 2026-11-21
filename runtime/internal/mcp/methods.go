@@ -20,9 +20,10 @@ func dispatch(w http.ResponseWriter, r *http.Request, c call) {
 	}
 	switch c.req.Method {
 	case "initialize":
+		version := negotiated(c.req.Params)
 		write(w, c.req.ID, map[string]any{
-			"protocolVersion": ProtocolVersion,
-			"capabilities":    map[string]any{"tools": map[string]any{}},
+			"protocolVersion": version,
+			"capabilities":    capabilities(version),
 			"serverInfo":      map[string]string{"name": "baori-guard", "version": c.version},
 		}, nil)
 	case "ping":
@@ -31,6 +32,10 @@ func dispatch(w http.ResponseWriter, r *http.Request, c call) {
 		list(w, r, c)
 	case "tools/call":
 		start(w, r, c)
+	case "tasks/get":
+		getTask(w, r, c)
+	case "tasks/result":
+		taskResult(w, r, c)
 	default:
 		fail(w, c.req.ID, codeMethod, "this guard has no method "+c.req.Method)
 	}
@@ -44,12 +49,16 @@ func list(w http.ResponseWriter, r *http.Request, c call) {
 	if tools == nil {
 		tools = []Tool{}
 	}
-	write(w, c.req.ID, map[string]any{"tools": tools}, nil)
+	for i := range tools {
+		tools[i].Execution = &Execution{TaskSupport: "optional"}
+	}
+	write(w, c.req.ID, map[string]any{keyTools: tools}, nil)
 }
 
 type callParams struct {
-	Name      string `json:"name"`
-	Arguments any    `json:"arguments"`
+	Name      string          `json:"name"`
+	Arguments any             `json:"arguments"`
+	Task      json.RawMessage `json:"task"`
 }
 
 func start(w http.ResponseWriter, r *http.Request, c call) {
@@ -66,14 +75,18 @@ func start(w http.ResponseWriter, r *http.Request, c call) {
 	if !ok {
 		return
 	}
+	if len(params.Task) > 0 {
+		answer, _ := standing(r, c, runID)
+		status, _ := answer["status"].(string)
+		write(w, c.req.ID, map[string]any{"task": newTask(runID, status)}, nil)
+		return
+	}
 	text := `{"runId":` + strconv.Quote(runID) + `}`
 	if c.backend.Finish != nil {
 		if answer, err := json.Marshal(c.backend.Finish(r, runID)); err == nil {
 			text = string(answer)
 		}
 	}
-	write(w, c.req.ID, map[string]any{
-		"content": []map[string]string{{"type": "text", "text": text}},
-		"isError": false,
-	}, nil)
+	text = followed(text, runID)
+	write(w, c.req.ID, toolResult(text, false), nil)
 }

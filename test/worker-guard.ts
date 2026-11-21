@@ -3,6 +3,8 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { resolve } from '@baori/stream-client'
+
 import { devKey } from '../packages/contract/src/index.js'
 import { addressIn, buildGuard } from '../packages/baori/dist/cli/guard-process.js'
 
@@ -62,6 +64,12 @@ function eventsOf(text: string): StreamEvent[] {
     .map((line) => JSON.parse(line.slice('data: '.length)) as StreamEvent)
 }
 
+/** Gives each event whole, as a client does: one carrying a reference is fetched from its href. */
+async function whole(origin: string, seen: readonly StreamEvent[]): Promise<StreamEvent[]> {
+  const fetcher = (href: string): Promise<Response> => fetch(origin + href, { headers: keyed })
+  return Promise.all(seen.map(async (event) => (await resolve(event, fetcher)) as StreamEvent))
+}
+
 /** Follows the stream until the test has seen what it waits for, with a deadline and no sleep. */
 async function followEvents(url: string, until: Until): Promise<StreamEvent[]> {
   const stopping = new AbortController()
@@ -75,7 +83,7 @@ async function followEvents(url: string, until: Until): Promise<StreamEvent[]> {
     const seen = eventsOf(text.slice(0, text.lastIndexOf('\n\n') + 1))
     if (until(seen) || part === undefined || part.done) {
       stopping.abort()
-      return seen
+      return whole(new URL(url).origin, seen)
     }
   }
 }
