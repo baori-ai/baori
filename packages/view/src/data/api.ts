@@ -3,8 +3,10 @@ import type { Plan } from '@baori/contract'
 import type { ParkedRow, PendingRow, RunRow } from '../state/run-rows.js'
 import type { CodeCount, FoundRun } from '../state/search/run-search.js'
 import type { AgentRow, Reach } from '../state/view-state.js'
+import { confirmInBrowser } from '../components/stepup/step-up-confirm.js'
 import { bearer } from './key.js'
 import { KeyHold, keyHold } from './key-hold.js'
+import { stepUpTransport } from './stepup/step-up.js'
 
 export const NO_ANSWER = 'The guard is not answering. Is baori dev still running?'
 export const LOCAL_DEVELOPER = 'local developer'
@@ -159,4 +161,8 @@ export function createApi(transport: Transport, hold: KeyHold = new KeyHold()): 
   }
 }
 
-export const guardApi = (): Api => createApi((url, init) => fetch(url, init), keyHold())
+export const guardApi = (): Api =>
+  createApi(
+    stepUpTransport((url, init) => fetch(url, init), confirmInBrowser),
+    keyHold(),
+  )
