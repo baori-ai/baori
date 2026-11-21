@@ -38,7 +38,7 @@ func main() {
 	loop(api, guardUp, workerUp, version)
 }
 
-// guardArgs runs the guard serving on the chosen address. A non-loopback address, how the server
+// guardArgs runs the guard serving on the chosen address, in the mode BAORI_GUARD_MODE names, fakes when unset. A non-loopback address, how the server
 // mode publishes a port, needs the guard's explicit --allow-remote, which the container boundary and
 // the customer's front door gate; the Lambda loopback never carries it.
 func guardArgs(addr string) []string {
@@ -48,6 +48,9 @@ func guardArgs(addr string) []string {
 	}
 	if host, _, err := net.SplitHostPort(addr); err == nil && host != "127.0.0.1" {
 		args = append(args, "--allow-remote")
+	}
+	if mode := os.Getenv("BAORI_GUARD_MODE"); mode != "" {
+		args = append(args, "--mode", mode)
 	}
 	return args
 }

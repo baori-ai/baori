@@ -17,22 +17,45 @@ const ContractVersion = "1"
 const MaxBody = 1 << 16
 
 // ObservedState is what the connector reports per environment: the running release, a health code, versions, resource
-// numbers, and counts of runs, approvals asked and answered, and guard blocks. Every field is a code, a number, an
-// identifier or a time; a failure is a code, never text. No name of content and no payload leaves the server.
+// numbers, counts of runs, approvals asked and answered, and guard blocks, the refusal counts, the last refusal, when
+// Egret last saw it, and the contract version. Every field is a code, a number, an identifier or a time; a failure is
+// a code, never text. No name of content and no payload leaves the server. It is the observed-state.json shape.
 type ObservedState struct {
-	Environment       string `json:"environment"`
-	Release           string `json:"release"`
-	Health            string `json:"health"`
-	ConfigVersion     string `json:"config_version"`
-	PolicyVersion     string `json:"policy_version"`
-	CPUMillis         int    `json:"cpu_millis"`
-	MemoryMegabytes   int    `json:"memory_megabytes"`
-	Runs              int    `json:"runs"`
-	ApprovalsAsked    int    `json:"approvals_asked"`
-	ApprovalsAnswered int    `json:"approvals_answered"`
-	GuardBlocks       int    `json:"guard_blocks"`
-	Failure           string `json:"failure,omitempty"`
-	At                int64  `json:"at"`
+	Environment       string       `json:"environment"`
+	Release           string       `json:"release"`
+	Health            string       `json:"health"`
+	ConfigVersion     string       `json:"config_version"`
+	PolicyVersion     string       `json:"policy_version"`
+	CPUMillis         int          `json:"cpu_millis"`
+	MemoryMegabytes   int          `json:"memory_megabytes"`
+	Runs              int          `json:"runs"`
+	ApprovalsAsked    int          `json:"approvals_asked"`
+	ApprovalsAnswered int          `json:"approvals_answered"`
+	GuardBlocks       int          `json:"guard_blocks"`
+	Failure           string       `json:"failure,omitempty"`
+	At                int64        `json:"at"`
+	Refusals          Refusals     `json:"refusals"`
+	LastRefusal       *LastRefusal `json:"last_refusal,omitempty"`
+	LastSeen          int64        `json:"last_seen"`
+	ContractVersion   string       `json:"contract_version"`
+}
+
+// Refusals counts what the connector refused, by class: a document that did not read or was out of its window or on
+// another contract version, a signature no pinned key made, an action off the list or an image refused, and a replay
+// or older document.
+type Refusals struct {
+	Document  int `json:"document"`
+	Signature int `json:"signature"`
+	Action    int `json:"action"`
+	Replay    int `json:"replay"`
+}
+
+// LastRefusal is the latest refusal: its reason code, the correlation id the local log carries, and when it happened,
+// so a refused sync is told apart from a stalled one.
+type LastRefusal struct {
+	Code          string `json:"code"`
+	CorrelationID string `json:"correlation_id"`
+	At            int64  `json:"at"`
 }
 
 // Valid refuses an observed state unless every field matches its fixed shape: the environment, release, versions and
@@ -44,19 +67,28 @@ func (o ObservedState) Valid() error {
 		return ErrRefused
 	}
 	codes := []string{o.Environment, o.Release, o.ConfigVersion, o.PolicyVersion, o.Failure}
+	if o.LastRefusal != nil {
+		codes = append(codes, o.LastRefusal.Code, o.LastRefusal.CorrelationID)
+	}
 	for _, field := range codes {
 		if !isOptionalCode(field) {
 			return ErrRefused
 		}
 	}
-	if o.negativeNumber() || o.At < 0 {
+	if o.negativeNumber() || o.At < 0 || o.LastSeen < 0 {
+		return ErrRefused
+	}
+	if o.ContractVersion != "" && o.ContractVersion != ContractVersion {
 		return ErrRefused
 	}
 	return nil
 }
 
 func (o ObservedState) negativeNumber() bool {
-	numbers := []int{o.CPUMillis, o.MemoryMegabytes, o.Runs, o.ApprovalsAsked, o.ApprovalsAnswered, o.GuardBlocks}
+	numbers := []int{
+		o.CPUMillis, o.MemoryMegabytes, o.Runs, o.ApprovalsAsked, o.ApprovalsAnswered, o.GuardBlocks,
+		o.Refusals.Document, o.Refusals.Signature, o.Refusals.Action, o.Refusals.Replay,
+	}
 	for _, n := range numbers {
 		if n < 0 {
 			return true

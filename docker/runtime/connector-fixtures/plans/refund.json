@@ -1,0 +1,6 @@
+{
+  "plan": 1,
+  "agent": "refund",
+  "version": "1.0.0",
+  "steps": [{ "id": "look", "kind": "tool", "tool": "look-up", "access": "read" }]
+}

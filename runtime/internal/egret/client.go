@@ -48,13 +48,19 @@ func NewClient(base string, key *ecdsa.PrivateKey, clock seams.Clock, httpClient
 
 // Reply is what Egret answers a sync with: the next interval, whether a person is waiting so a fast window opens, a
 // reconcile ask that rides the reply over the outbound-only link so no inbound connection is opened, whether a sync or
-// document was dropped so the connector catches up, and a Retry-After the client honours over everything else.
+// document was dropped so the connector catches up, the signed desired-state document and permission snapshot as
+// compact JWS strings, the contract version, and a Retry-After the client honours over everything else. It is the
+// sync-reply.json shape of the connector protocol.
 type Reply struct {
-	IntervalSeconds int  `json:"interval_seconds"`
-	Fast            bool `json:"fast"`
-	Reconcile       bool `json:"reconcile"`
-	Dropped         bool `json:"dropped"`
-	RetryAfter      int  `json:"-"`
+	IntervalSeconds int    `json:"interval_seconds"`
+	Fast            bool   `json:"fast"`
+	Reconcile       bool   `json:"reconcile"`
+	Dropped         bool   `json:"dropped"`
+	Desired         string `json:"desired,omitempty"`
+	Snapshot        string `json:"snapshot,omitempty"`
+	Calls           string `json:"calls,omitempty"`
+	ContractVersion string `json:"contract_version"`
+	RetryAfter      int    `json:"-"`
 	status          int
 }
 
@@ -109,6 +115,9 @@ func (c *Client) request(ctx context.Context, method, path string, call Call) (*
 	return request, nil
 }
 
+// readReply reads a sync reply. A body that is not the reply shape, including documents that are not strings, is
+// refused. An accepted reply whose contract version is not this connector's is refused with ErrContractVersion, so
+// nothing in it is applied.
 func readReply(answer *http.Response) (Reply, error) {
 	data, err := io.ReadAll(io.LimitReader(answer.Body, MaxBody))
 	if err != nil {
@@ -122,7 +131,14 @@ func readReply(answer *http.Response) (Reply, error) {
 	}
 	reply.status = answer.StatusCode
 	reply.RetryAfter = retryAfter(answer.Header.Get(headerRetryAfter))
+	if accepted(answer.StatusCode) && len(data) > 0 && reply.ContractVersion != ContractVersion {
+		return Reply{status: answer.StatusCode}, ErrContractVersion
+	}
 	return reply, nil
+}
+
+func accepted(status int) bool {
+	return status >= 200 && status < 300
 }
 
 func retryAfter(header string) int {

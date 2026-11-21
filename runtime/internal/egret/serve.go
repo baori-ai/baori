@@ -6,14 +6,18 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
@@ -22,7 +26,8 @@ import (
 
 // serveConfig is the connector's run configuration, read from the environment and the managed secret store: where Egret
 // is, the enrolment code, the pinned document key, the two fingerprints a person confirms out of band, where state
-// lives, and the environment and release the connector reports.
+// lives, the environment and release the connector reports, the HTTPS client Egret is reached with, and the parts the
+// connector command wires in.
 type serveConfig struct {
 	address          string
 	code             string
@@ -32,31 +37,66 @@ type serveConfig struct {
 	statePath        string
 	environment      string
 	release          string
+	http             *http.Client
+	parts            Parts
 }
+
+// Parts are what the connector command wires into the loop, since they live in sub-packages that build on this one:
+// the production enrol request, the observed state read from the guard, the apply pipeline every reply goes through,
+// and the recorder a refused reply is counted in. A part left nil does nothing.
+type Parts struct {
+	Enrol   func(ctx context.Context, client *http.Client, request EnrolRequest) error
+	Observe func(ctx context.Context, base ObservedState, lastSeen time.Time) ObservedState
+	Apply   func(ctx context.Context, reply Reply)
+	Refused func(err error)
+}
+
+// Settings is what the connector command reads to build its parts: the environment lookup, the store the state lives
+// in, Egret's address, and the environment and release the connector reports.
+type Settings struct {
+	Env         func(string) string
+	Store       Store
+	Address     string
+	Environment string
+	Release     string
+}
+
+// Wire builds the parts over the settings.
+type Wire func(Settings) (Parts, error)
 
 // Serve runs the outbound-only Egret control-plane connector on the server path. It reads its configuration from the
-// environment and the managed secret store, enrols with the code and document key, trusts only when a person confirms
-// the two fingerprints out of band, and syncs observed state to Egret over HTTPS on the interval Egret sets until the
-// process is signalled to stop. It keeps the in-process server-path timers and arms no outside wake.
-func Serve(env func(string) string) error {
+// environment and the managed secret store, sends the enrol request once, trusts only when a person confirms the two
+// fingerprints out of band, and syncs observed state to Egret over HTTPS on the interval Egret sets, applying every
+// reply through the wired parts, until the process is signalled to stop. It keeps the in-process server-path timers and
+// arms no outside wake.
+func Serve(env func(string) string, wire Wire) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	return run(ctx, env, scheduler.SystemClock{})
+	return run(ctx, env, scheduler.SystemClock{}, wire)
 }
 
-func run(ctx context.Context, env func(string) string, clock seams.Clock) error {
+func run(ctx context.Context, env func(string) string, clock seams.Clock, wire Wire) error {
 	cfg, err := readConfig(env)
 	if err != nil {
 		return err
 	}
-	conn, err := buildConnector(cfg, clock)
+	if wire != nil {
+		settings := Settings{
+			Env: env, Store: NewFileStore(cfg.statePath), Address: cfg.address,
+			Environment: cfg.environment, Release: cfg.release,
+		}
+		if cfg.parts, err = wire(settings); err != nil {
+			return err
+		}
+	}
+	conn, err := buildConnector(ctx, cfg, clock)
 	if err != nil {
 		return err
 	}
 	return loop(ctx, conn, cfg, clock)
 }
 
-func buildConnector(cfg serveConfig, clock seams.Clock) (*Connector, error) {
+func buildConnector(ctx context.Context, cfg serveConfig, clock seams.Clock) (*Connector, error) {
 	store := NewFileStore(cfg.statePath)
 	prior, err := store.Load()
 	if err != nil {
@@ -72,6 +112,9 @@ func buildConnector(cfg serveConfig, clock seams.Clock) (*Connector, error) {
 	}
 	state, err := confirmTrust(prior, enrol, key, cfg)
 	if err != nil {
+		return nil, err
+	}
+	if state, err = enrolOnce(ctx, state, enrol, cfg); err != nil {
 		return nil, err
 	}
 	if err := store.Save(state); err != nil {
@@ -95,12 +138,29 @@ func confirmTrust(prior State, enrol *Enrolment, key *ecdsa.PrivateKey, cfg serv
 		return prior, nil
 	}
 	if !enrol.Matches(cfg.expectServerFP, cfg.expectDocumentFP) {
-		return prior, ErrRefused
+		return prior, ErrFingerprintMismatch
 	}
 	prior.Trust = Confirmed
 	prior.ServerFingerprint = server
 	prior.DocumentFingerprint = document
 	return prior, nil
+}
+
+// enrolOnce sends the production enrol request the first time, with the code from the secret store and the server
+// public key, and records that Egret accepted it, so a restart never spends the single-use code again.
+func enrolOnce(ctx context.Context, state State, enrol *Enrolment, cfg serveConfig) (State, error) {
+	if state.Enrolled || cfg.parts.Enrol == nil {
+		return state, nil
+	}
+	request, err := enrol.Request()
+	if err != nil {
+		return state, err
+	}
+	if err := cfg.parts.Enrol(ctx, cfg.http, request); err != nil {
+		return state, err
+	}
+	state.Enrolled = true
+	return state, nil
 }
 
 func loadOrMakeKey(prior State) (*ecdsa.PrivateKey, error) {
@@ -111,7 +171,7 @@ func loadOrMakeKey(prior State) (*ecdsa.PrivateKey, error) {
 }
 
 func connectorOf(cfg serveConfig, enrol *Enrolment, store Store, state State, clock seams.Clock) (*Connector, error) {
-	client, err := NewClient(cfg.address, enrol.Key(), clock, http.DefaultClient, nonce)
+	client, err := NewClient(cfg.address, enrol.Key(), clock, cfg.httpClient(), nonce)
 	if err != nil {
 		return nil, err
 	}
@@ -124,31 +184,61 @@ func connectorOf(cfg serveConfig, enrol *Enrolment, store Store, state State, cl
 	return conn, nil
 }
 
-// loop reports observed state on every interval and sleeps the wait the connector gives. It opens no inbound channel:
-// the five-minute fast window for a waiting run is opened from the sync reply's Fast flag inside Sync, which Egret sets
-// when a run driven through POST /api/runs is waiting, so the loop never listens for an inbound signal.
-func loop(ctx context.Context, conn *Connector, cfg serveConfig, clock seams.Clock) error {
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		default:
-		}
-		report := ObservedState{
-			Environment: cfg.environment, Release: cfg.release,
-			Health: conn.Health().Code, At: clock.Now().Unix(),
-		}
-		_, wait, err := conn.Sync(ctx, report)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "connector: sync did not reach Egret, waiting %s\n", wait)
-		}
-		_ = clock.Sleep(ctx, wait)
-		select {
-		case <-ctx.Done():
-			return nil
-		default:
-		}
+func (c serveConfig) httpClient() *http.Client {
+	if c.http == nil {
+		return http.DefaultClient
 	}
+	return c.http
+}
+
+// loop waits a random first wait, then reports observed state on every interval, applies each reply through the wired
+// parts, and sleeps the wait the connector gives. It opens no inbound channel: the five-minute fast window for a
+// waiting run is opened from the sync reply's Fast flag inside Sync, which Egret sets when a run driven through POST
+// /api/runs is waiting, so the loop never listens for an inbound signal.
+func loop(ctx context.Context, conn *Connector, cfg serveConfig, clock seams.Clock) error {
+	wait := conn.FirstWait()
+	for {
+		_ = clock.Sleep(ctx, wait)
+		if stopped(ctx) {
+			return nil
+		}
+		wait = syncOnce(ctx, conn, cfg, clock)
+	}
+}
+
+func stopped(ctx context.Context) bool {
+	return ctx.Err() != nil
+}
+
+func syncOnce(ctx context.Context, conn *Connector, cfg serveConfig, clock seams.Clock) time.Duration {
+	report := ObservedState{
+		Environment: cfg.environment, Release: cfg.release, Health: conn.Health().Code,
+		At: clock.Now().Unix(), ContractVersion: ContractVersion,
+	}
+	if cfg.parts.Observe != nil {
+		report = cfg.parts.Observe(ctx, report, conn.LastSeen())
+	}
+	reply, wait, err := conn.Sync(ctx, report)
+	if errors.Is(err, ErrContractVersion) && cfg.parts.Refused != nil {
+		cfg.parts.Refused(err)
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "connector: sync did not complete (%s), waiting %s\n", reasonOf(err), wait)
+		return wait
+	}
+	if cfg.parts.Apply != nil {
+		cfg.parts.Apply(ctx, reply)
+		conn.refresh()
+	}
+	return wait
+}
+
+func reasonOf(err error) string {
+	var refusal Refusal
+	if errors.As(err, &refusal) {
+		return refusal.Code
+	}
+	return "unreachable"
 }
 
 func readConfig(env func(string) string) (serveConfig, error) {
@@ -169,7 +259,37 @@ func readConfig(env func(string) string) (serveConfig, error) {
 		return serveConfig{}, err
 	}
 	cfg.documentKey = key
+	if cfg.http, err = egretClient(secretValue(env, "BAORI_EGRET_CA")); err != nil {
+		return serveConfig{}, err
+	}
 	return cfg, nil
+}
+
+// egretClient is the HTTPS client Egret is reached with: the system roots, or the one CA a deployment pins, given as
+// PEM or as base64 of the PEM.
+func egretClient(ca string) (*http.Client, error) {
+	if ca == "" {
+		return nil, nil
+	}
+	pemBytes := []byte(ca)
+	if !strings.HasPrefix(ca, "-----") {
+		decoded, err := base64.StdEncoding.DecodeString(ca)
+		if err != nil {
+			return nil, fmt.Errorf("the Egret CA is neither PEM nor base64: %w", err)
+		}
+		pemBytes = decoded
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(pemBytes) {
+		return nil, fmt.Errorf("the Egret CA holds no certificate")
+	}
+	transport := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}
+	return &http.Client{Transport: transport, Timeout: 30 * time.Second}, nil
+}
+
+// Secret reads a value from the managed secret store: the file the name's _FILE form points at, or the name itself.
+func Secret(env func(string) string, name string) string {
+	return secretValue(env, name)
 }
 
 func secretValue(env func(string) string, name string) string {
