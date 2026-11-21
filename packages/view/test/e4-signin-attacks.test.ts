@@ -129,8 +129,8 @@ void test('AC-32: no credential or pane content is readable by Egret page script
         `${name}: a credential sits in Egret storage`,
       )
       assert.equal(found.fetch?.includes(CONTENT), false, `${name}: Egret fetched a run`)
-      // The planted message is posted before the height one, so once the height one lands the planted one was judged.
-      await frame.waitForFunction('window.accepted.length > 0')
+      const heightLandedSoThePlantedOneWasJudged = 'window.accepted.length > 0'
+      await frame.waitForFunction(heightLandedSoThePlantedOneWasJudged)
       const accepted = await frame.evaluate<object[]>('window.accepted')
       assert.deepEqual(
         accepted,
