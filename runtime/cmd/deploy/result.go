@@ -1,0 +1,112 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/imagesig"
+)
+
+// The named codes a refusal or failure carries; baori deploy reads them.
+const (
+	CodeBadFlag        = "deploy-bad-flag"
+	CodeUnknownTarget  = "deploy-unknown-target"
+	CodeKeyUnset       = "deploy-key-unset"
+	CodeKeyUnreadable  = "deploy-key-unreadable"
+	CodeTagOnly        = "deploy-tag-only"
+	CodeUnsigned       = "deploy-unsigned"
+	CodeWrongKey       = "deploy-wrong-key"
+	CodeDigestMismatch = "deploy-digest-mismatch"
+	CodeTampered       = "deploy-tampered"
+	CodeNoEngine       = "deploy-no-engine"
+	CodeAccess         = "deploy-access-missing"
+	CodeFailed         = "deploy-failed"
+)
+
+// The steps a deploy goes through, named in every failure.
+const (
+	StepFlags  = "read the flags"
+	StepKey    = "read the trusted key"
+	StepImage  = "check the image"
+	StepReach  = "reach the target"
+	StepDeploy = "deploy"
+)
+
+// Result is the one JSON line deploy prints: what it did, or the step that failed, its code and how to recover.
+type Result struct {
+	OK       bool         `json:"ok"`
+	Step     string       `json:"step"`
+	Code     string       `json:"code,omitempty"`
+	Message  string       `json:"message,omitempty"`
+	Recover  string       `json:"recover,omitempty"`
+	Digest   string       `json:"digest,omitempty"`
+	Kept     []string     `json:"kept,omitempty"`
+	Estimate *EstimateOut `json:"estimate,omitempty"`
+}
+
+// EstimateOut is a cost estimate as printed: the label, and a line with the word estimate beside the number.
+type EstimateOut struct {
+	Label    string   `json:"label"`
+	Currency string   `json:"currency"`
+	Monthly  float64  `json:"monthly"`
+	Basis    []string `json:"basis"`
+	Line     string   `json:"line"`
+}
+
+func estimateOf(e drivers.Estimate) *EstimateOut {
+	return &EstimateOut{
+		Label: e.Label, Currency: e.Currency, Monthly: e.Monthly, Basis: e.Basis,
+		Line: fmt.Sprintf("%s: %.2f %s a month (%s)", e.Label, e.Monthly, e.Currency, e.Label),
+	}
+}
+
+// refusal is a failure with its step, code and recovery.
+type refusal struct {
+	step, code, recovery string
+	err                  error
+}
+
+func (r *refusal) Error() string { return r.err.Error() }
+
+func refuse(step, code, recovery string, err error) *refusal {
+	return &refusal{step: step, code: code, recovery: recovery, err: err}
+}
+
+const resign = "Run baori ship again to build and sign the image with your key, then deploy the digest it prints."
+
+func imageRefusal(err error) *refusal {
+	codes := []struct {
+		is       error
+		code     string
+		recovery string
+	}{
+		{imagesig.ErrTagOnly, CodeTagOnly, "Name the image by digest, repository@sha256:<64 hex>, as baori ship prints it."},
+		{imagesig.ErrUnsigned, CodeUnsigned, resign},
+		{imagesig.ErrWrongKey, CodeWrongKey, "Give --key the public key beside the key that signed the image, or " +
+			"sign it again with your key."},
+		{imagesig.ErrDigestMismatch, CodeDigestMismatch, resign},
+	}
+	for _, c := range codes {
+		if errors.Is(err, c.is) {
+			return refuse(StepImage, c.code, c.recovery, err)
+		}
+	}
+	return refuse(StepImage, CodeTampered, resign, err)
+}
+
+func write(out io.Writer, r Result) {
+	data, _ := json.Marshal(r)
+	_, _ = fmt.Fprintln(out, string(data))
+}
+
+func failed(out io.Writer, err error) int {
+	var r *refusal
+	if !errors.As(err, &r) {
+		r = refuse(StepDeploy, CodeFailed, "Run the same command again: a rerun is safe.", err)
+	}
+	write(out, Result{Step: r.step, Code: r.code, Message: r.err.Error(), Recover: r.recovery})
+	return exitRefused
+}

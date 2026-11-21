@@ -6,6 +6,7 @@
 #   export BAORI_STORE_POSTGRES_URL=postgres://baori:baori@127.0.0.1:5432/baori?sslmode=disable
 #   export BAORI_TEST_DATA_API_ENDPOINT=http://127.0.0.1:8080
 #   export BAORI_STORE_MAX_OPEN_CONNS=25 BAORI_TEST_TWO_PROCESS=1 BAORI_TEST_LAMBDA_IMAGE=baori-runtime
+#   export BAORI_TEST_RUNTIME_IMAGE=baori-runtime
 #   cd runtime && go test -tags dockerproofs ./...
 #
 # The runtime-server service runs the one baori-runtime image as a long-running server (Egret 3.2): the entrypoint is
@@ -36,8 +37,10 @@ services:
       retries: 30
 
   # The runtime server with the Egret control-plane connector beside it and a stand-in Egret, for the connector proof
-  # (Egret build-brief section 36). A test outside the container enrols the connector, watches it sync, and drives a run
-  # through POST /api/runs on the published port. Bring it up:
+  # (Egret build-brief section 36). A test outside the containers enrols the connector, confirms both fingerprints,
+  # watches it sync, and drives a run through POST /api/runs on the published port. The test builds the three images
+  # (docker/runtime/Dockerfile, docker/runtime/connector.Dockerfile, docker/runtime/standin-egret.Dockerfile) and sets
+  # the BAORI_TEST_* values; see runtime/cmd/connector/connector_compose_test.go. Bring it up:
   #   docker compose -f docker/compose.yaml --profile connector up -d
   connector-runtime:
     image: ${BAORI_TEST_RUNTIME_IMAGE:-baori-runtime}
@@ -48,6 +51,11 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    # The refund agent's plan and route, and the hashed key the test and the connector call the guard with.
+    volumes:
+      - ./runtime/connector-fixtures/plans:/var/task/plans:ro
+      - ./runtime/connector-fixtures/entries.json:/var/task/entries.json:ro
+      - ${BAORI_TEST_GUARD_KEYS_DIR:-./runtime/connector-fixtures/keys}:/var/task/.baori:ro
     # A distinct host port from runtime-server's 4317, so both profiles run on one host (Egret section 36).
     ports:
       - '4318:4317'
@@ -57,28 +65,49 @@ services:
       timeout: 3s
       retries: 30
 
-  # A stand-in Egret the connector enrols with and syncs to. The test provides the image; it serves HTTPS and the
-  # connector-link contract alone.
+  # A stand-in Egret the connector enrols with and syncs to, built from docker/runtime/standin-egret.Dockerfile. It
+  # serves HTTPS with the test's certificate and signs documents with the test's document key.
   stand-in-egret:
     image: ${BAORI_TEST_EGRET_IMAGE:-baori-stand-in-egret}
     profiles: ['connector']
+    environment:
+      BAORI_STANDIN_TLS_CERT: '${BAORI_TEST_STANDIN_TLS_CERT:-}'
+      BAORI_STANDIN_TLS_KEY: '${BAORI_TEST_STANDIN_TLS_KEY:-}'
+      BAORI_STANDIN_DOCUMENT_KEY: '${BAORI_TEST_STANDIN_DOCUMENT_KEY:-}'
+      BAORI_STANDIN_IMAGE_DIGEST: '${BAORI_TEST_IMAGE_DIGEST:-}'
+      BAORI_STANDIN_IMAGE_REGISTRY: '${BAORI_TEST_IMAGE_REGISTRY:-}'
+      BAORI_STANDIN_IMAGE_PAYLOAD: '${BAORI_TEST_IMAGE_PAYLOAD:-}'
+      BAORI_STANDIN_IMAGE_SIGNATURE: '${BAORI_TEST_IMAGE_SIGNATURE:-}'
+    read_only: true
     ports:
       - '8443:8443'
+    healthcheck:
+      test: ['CMD', '/standinegret', 'health']
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   connector:
     image: ${BAORI_TEST_CONNECTOR_IMAGE:-baori-connector}
     profiles: ['connector']
     depends_on:
       stand-in-egret:
-        condition: service_started
-    # The enrolment code and the pinned document key come from the managed secret store, mounted as files and read
-    # through the _FILE form of each key. The two expected fingerprints a person confirmed out of band are supplied per
-    # environment. The last-applied marks and held documents live on the durable connector-state volume, not on tmpfs,
-    # so a restart never re-accepts an older document (Egret section 36).
+        condition: service_healthy
+      connector-runtime:
+        condition: service_healthy
+    # The enrolment code, the pinned document key, the customer's cosign image key and the guard key come from the
+    # managed secret store, mounted as files and read through the _FILE form of each key. The two expected fingerprints
+    # a person confirmed out of band are supplied per environment. The last-applied marks and held documents live on the
+    # durable connector-state volume, not on tmpfs, so a restart never re-accepts an older document (Egret section 36).
     environment:
       BAORI_EGRET_ADDR: 'https://stand-in-egret:8443'
+      BAORI_EGRET_CA: '${BAORI_TEST_EGRET_CA:-}'
       BAORI_ENROL_CODE_FILE: '/run/secrets/enrol_code'
       BAORI_EGRET_DOCUMENT_KEY_FILE: '/run/secrets/egret_document_key'
+      BAORI_IMAGE_KEY_FILE: '/run/secrets/image_key'
+      BAORI_GUARD_API_KEY_FILE: '/run/secrets/guard_api_key'
+      BAORI_GUARD_URL: 'http://connector-runtime:4317'
+      BAORI_REGISTRIES: '${BAORI_TEST_IMAGE_REGISTRY:-}'
       BAORI_EXPECT_SERVER_FINGERPRINT: '${BAORI_EXPECT_SERVER_FINGERPRINT:-}'
       BAORI_EXPECT_DOCUMENT_FINGERPRINT: '${BAORI_EXPECT_DOCUMENT_FINGERPRINT:-}'
       BAORI_CONNECTOR_STATE: '/var/lib/connector/state.json'
@@ -87,11 +116,18 @@ services:
     secrets:
       - enrol_code
       - egret_document_key
+      - image_key
+      - guard_api_key
     read_only: true
     tmpfs:
       - /tmp
     volumes:
       - connector-state:/var/lib/connector
+    healthcheck:
+      test: ['CMD', '/connector', 'health']
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   postgres:
     image: pgvector/pgvector:pg16
@@ -141,10 +177,16 @@ services:
 volumes:
   connector-state:
 
-# The managed secret store, per environment: the enrolment code and the pinned Egret document key. A deploy supplies a
-# real value per environment; the files below are the documented local stand-ins for the connector proof.
+# The managed secret store, per environment: the enrolment code, the pinned Egret document key, the customer's cosign
+# image key and the guard key the connector reads its numbers with, each a file (a read-only service takes file
+# secrets alone). A deploy supplies a real directory per environment; the connector proof writes a temporary one and
+# names it in BAORI_SECRETS_DIR.
 secrets:
   enrol_code:
-    environment: BAORI_ENROL_CODE
+    file: ${BAORI_SECRETS_DIR:-./runtime/connector-fixtures/secrets}/enrol_code
   egret_document_key:
-    environment: BAORI_EGRET_DOCUMENT_KEY
+    file: ${BAORI_SECRETS_DIR:-./runtime/connector-fixtures/secrets}/egret_document_key
+  image_key:
+    file: ${BAORI_SECRETS_DIR:-./runtime/connector-fixtures/secrets}/image_key
+  guard_api_key:
+    file: ${BAORI_SECRETS_DIR:-./runtime/connector-fixtures/secrets}/guard_api_key

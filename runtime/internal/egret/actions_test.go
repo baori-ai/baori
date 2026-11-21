@@ -2,13 +2,14 @@ package egret
 
 import (
 	"crypto/ecdsa"
-	"crypto/rand"
-	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
 type recordingAudit struct {
@@ -43,6 +44,7 @@ func TestAc21AuditsEveryStateChangingAction(t *testing.T) {
 	exec := Executor{
 		Registries: map[string]bool{regAllowed: true}, Runner: &recordingRunner{}, Clock: clock, Audit: audit,
 	}
+	exec.Apply(DesiredState{Actions: []Action{ActionHealth}})
 	exec.Apply(DesiredState{Actions: []Action{ActionHealth, Action("shell")}})
 	if len(audit.records) != 2 {
 		t.Fatalf("the audit did not record every action: %+v", audit.records)
@@ -50,7 +52,7 @@ func TestAc21AuditsEveryStateChangingAction(t *testing.T) {
 	if !audit.records[0].At.Equal(clock.now) {
 		t.Fatalf("the audit record carried no timestamp: %+v", audit.records[0])
 	}
-	if audit.records[0].Code != CodeApplied || audit.records[1].Code != CodeActionRefused {
+	if audit.records[0].Code != CodeApplied || audit.records[1].Code != CodeActionOffList {
 		t.Fatalf("the audit did not record the outcome codes: %+v", audit.records)
 	}
 }
@@ -66,7 +68,7 @@ func TestAuditWithoutAClockRecordsAZeroTime(t *testing.T) {
 
 func TestContainerRunnerNoOpActionsAndPolicy(t *testing.T) {
 	dir := t.TempDir()
-	runner := ContainerRunner{Project: "baori", Name: nameGuard, Dir: dir, Engine: &fakeEngine{}}
+	runner := ContainerRunner{Project: projectBaori, Name: nameGuard, Dir: dir, Engine: &fakeEngine{}}
 	for _, action := range []Action{ActionPull, ActionVerifyImage, ActionHealth, ActionReport, ActionDrain} {
 		if err := runner.Run(action, DesiredState{}); err != nil {
 			t.Fatalf("an on-list action %q was refused: %v", action, err)
@@ -86,7 +88,7 @@ func TestContainerRunnerNoOpActionsAndPolicy(t *testing.T) {
 func TestAc27ContainerRunnerUsesTemplateNoFreePath(t *testing.T) {
 	engine := &fakeEngine{}
 	dir := t.TempDir()
-	runner := ContainerRunner{Project: "baori", Name: nameGuard, Dir: dir, Engine: engine}
+	runner := ContainerRunner{Project: projectBaori, Name: nameGuard, Dir: dir, Engine: engine}
 	runnerStartsFromTemplate(t, runner, engine, dir)
 	runnerRefusesFreePaths(t, runner)
 	runnerStopsAndWrites(t, runner, engine, dir)
@@ -141,25 +143,49 @@ func (r *recordingRunner) Run(action Action, _ DesiredState) error {
 	return nil
 }
 
-func signImage(key *ecdsa.PrivateKey, digest string) string {
-	sum := sha256.Sum256([]byte(digest))
-	raw, _ := ecdsa.SignASN1(rand.Reader, key, sum[:])
-	return base64.StdEncoding.EncodeToString(raw)
+// cosignImage is a desired state over the imagesig fixtures: a real cosign simple-signing payload and its signature for
+// one digest in one registry, with the customer key that made it.
+func cosignImage(t *testing.T) (*ecdsa.PublicKey, *ecdsa.PublicKey, DesiredState) {
+	t.Helper()
+	read := func(name string) []byte {
+		data, err := fileAt{filepath.Join("..", "imagesig", "testdata", name)}.read()
+		if err != nil {
+			t.Fatalf("reading the cosign fixture %s: %v", name, err)
+		}
+		return data
+	}
+	key, err := imagesig.ParseKey(read("cosign.pub"))
+	if err != nil {
+		t.Fatalf("parsing the cosign key: %v", err)
+	}
+	other, err := imagesig.ParseKey(read("other.pub"))
+	if err != nil {
+		t.Fatalf("parsing the other key: %v", err)
+	}
+	desired := DesiredState{
+		Registry: cosignRegistry, ImageDigest: strings.TrimSpace(string(read("digest"))),
+		ImagePayload:   base64.StdEncoding.EncodeToString(read("payload.json")),
+		ImageSignature: strings.TrimSpace(string(read("payload.sig"))),
+	}
+	return key, other, desired
 }
 
-// @obligation AC-5
-// AC-5: the executor runs only the closed action list and reports every step applied for a good document.
-func TestAc5RunsOnlyTheClosedList(t *testing.T) {
-	key := newKey(t)
+const (
+	cosignRegistry = "registry.example.test/acme/agent"
+	projectBaori   = "baori"
+	nameAgent      = "agent"
+)
+
+// TestRunsOnlyTheClosedList proves the executor runs only the closed action list and reports every step applied for a
+// good document whose image the cosign verifier accepts.
+func TestRunsOnlyTheClosedList(t *testing.T) {
+	key, _, desired := cosignImage(t)
 	runner := &recordingRunner{}
-	exec := Executor{ImageKey: &key.PublicKey, Registries: map[string]bool{regAllowed: true}, Runner: runner}
-	desired := DesiredState{
-		Registry: regAllowed, ImageDigest: digestABC, ImageSignature: signImage(key, digestABC),
-		Actions: Allowed(),
-	}
+	exec := Executor{ImageKey: key, Registries: map[string]bool{cosignRegistry: true}, Runner: runner}
+	desired.Actions = Allowed()
 	reports := exec.Apply(desired)
 	if len(reports) != len(Allowed()) {
-		t.Fatalf("not every action reported: %d", len(reports))
+		t.Fatalf("not every action reported: %+v", reports)
 	}
 	for _, report := range reports {
 		if report.Code != CodeApplied {
@@ -168,39 +194,61 @@ func TestAc5RunsOnlyTheClosedList(t *testing.T) {
 	}
 }
 
-// @obligation AC-5
-// AC-5: an action off the closed list is refused and reported, and nothing after it runs (INV-1, EC-7).
-func TestAc5RefusesAnActionOffTheList(t *testing.T) {
+// @obligation AC-8
+// TestAc8RefusesAnActionOffTheListBeforeAnyRuns proves an action off the closed list is refused and reported with
+// action-off-list, and no action of the document runs, not even one listed before it, so nothing is partly run.
+func TestAc8RefusesAnActionOffTheListBeforeAnyRuns(t *testing.T) {
 	runner := &recordingRunner{}
 	exec := Executor{Registries: map[string]bool{regAllowed: true}, Runner: runner}
-	desired := DesiredState{Actions: []Action{ActionHealth, Action("shell"), ActionReport}}
+	desired := DesiredState{Actions: []Action{ActionHealth, ActionWriteConfig, Action("shell"), ActionReport}}
 	reports := exec.Apply(desired)
-	last := reports[len(reports)-1]
-	if last.Action != Action("shell") || last.Code != CodeActionRefused {
-		t.Fatalf("an unknown action was not refused and reported: %+v", last)
+	if len(reports) != 1 || reports[0].Action != Action("shell") || reports[0].Code != CodeActionOffList {
+		t.Fatalf("an unknown action was not refused and reported alone: %+v", reports)
 	}
-	for _, ran := range runner.ran {
-		if ran == ActionReport {
-			t.Fatalf("an action after the refused one ran")
-		}
+	if len(runner.ran) != 0 {
+		t.Fatalf("an action of a refused document ran: %v", runner.ran)
 	}
 }
 
-// @obligation AC-5
-// AC-5: an unsigned or wrongly signed image is refused (EC-8).
-func TestAc5RefusesAnUnsignedOrWrongKeyImage(t *testing.T) {
-	key, attacker := newKey(t), newKey(t)
-	exec := Executor{ImageKey: &key.PublicKey, Registries: map[string]bool{regAllowed: true}, Runner: &recordingRunner{}}
-	unsigned := DesiredState{Registry: regAllowed, ImageDigest: digestABC, Actions: []Action{ActionVerifyImage}}
-	if exec.Apply(unsigned)[0].Code != CodeImageRefused {
-		t.Fatalf("an unsigned image was not refused")
+// @obligation AC-14
+// TestVerifyImageUsesCosignVerifier proves verify-image goes through imagesig: an unsigned image, a wrong-key image, a
+// tag-only image and a tampered payload are each refused with image-refused before any container starts, a good cosign
+// signature is accepted, and the raw ECDSA-over-digest check is gone from the executor's source.
+func TestVerifyImageUsesCosignVerifier(t *testing.T) {
+	key, other, good := cosignImage(t)
+	engine := &fakeEngine{}
+	runner := ContainerRunner{Project: projectBaori, Name: nameAgent, Dir: t.TempDir(), Engine: engine}
+	exec := Executor{ImageKey: key, Registries: map[string]bool{cosignRegistry: true}, Runner: runner}
+	good.Actions = []Action{ActionVerifyImage, ActionStart}
+	unsigned, tagOnly, tampered, notBase64 := good, good, good, good
+	unsigned.ImageSignature, unsigned.ImagePayload = "", ""
+	tagOnly.ImageDigest = "latest"
+	tampered.ImagePayload = base64.StdEncoding.EncodeToString([]byte(`{"critical":{}}`))
+	notBase64.ImagePayload = "%%%"
+	refused := map[string]DesiredState{
+		"unsigned": unsigned, "tag-only": tagOnly, "tampered": tampered, "not-base64": notBase64,
 	}
-	wrong := DesiredState{
-		Registry: regAllowed, ImageDigest: digestABC,
-		ImageSignature: signImage(attacker, digestABC), Actions: []Action{ActionVerifyImage},
+	for name, desired := range refused {
+		expectImageRefused(t, exec, name, desired)
 	}
-	if exec.Apply(wrong)[0].Code != CodeImageRefused {
-		t.Fatalf("an image signed with the wrong key was not refused")
+	expectImageRefused(t, Executor{ImageKey: other, Runner: runner}, "wrong-key", good)
+	if len(engine.started) != 0 {
+		t.Fatalf("a container started for a refused image: %+v", engine.started)
+	}
+	if reports := exec.Apply(good); reports[1].Code != CodeApplied || len(engine.started) != 1 {
+		t.Fatalf("a good cosign image was not verified and started: %+v", reports)
+	}
+	source, err := fileAt{"actions.go"}.read()
+	text := string(source)
+	if err != nil || strings.Contains(text, "VerifyASN1") || !strings.Contains(text, "imagesig.CheckImage") {
+		t.Fatalf("the raw ECDSA-over-digest check is still in the executor: %v", err)
+	}
+}
+
+func expectImageRefused(t *testing.T, exec Executor, name string, desired DesiredState) {
+	t.Helper()
+	if reports := exec.Apply(desired); len(reports) != 1 || reports[0].Code != CodeImageRefused {
+		t.Fatalf("a %s image was not refused before start: %+v", name, reports)
 	}
 }
 
@@ -230,8 +278,44 @@ func TestInv1ClosedListHoldsNothingDangerous(t *testing.T) {
 func TestExecutorStopsOnARunnerError(t *testing.T) {
 	runner := &recordingRunner{fail: ActionStop}
 	exec := Executor{Runner: runner}
-	reports := exec.Apply(DesiredState{Actions: []Action{ActionStart, ActionStop, ActionReport}})
+	reports := exec.Apply(DesiredState{Actions: []Action{ActionHealth, ActionStop, ActionReport}})
 	if reports[len(reports)-1].Action != ActionStop {
 		t.Fatalf("a runner error did not stop the apply: %+v", reports)
+	}
+}
+
+// @obligation AC-14
+// @obligation INV-4
+// TestAc14StartChecksTheImageWithoutVerifyImage proves start and replace check the image themselves: for the action
+// lists [start], [replace] and [start, verify-image] an unsigned or wrong-key image is refused with image-refused and
+// the engine is never asked to start a container.
+func TestAc14StartChecksTheImageWithoutVerifyImage(t *testing.T) {
+	key, other, good := cosignImage(t)
+	unsigned := good
+	unsigned.ImageSignature, unsigned.ImagePayload = "", ""
+	lists := [][]Action{{ActionStart}, {ActionReplace}, {ActionStart, ActionVerifyImage}}
+	images := map[string]struct {
+		key     *ecdsa.PublicKey
+		desired DesiredState
+	}{"unsigned": {key, unsigned}, "wrong-key": {other, good}}
+	for _, actions := range lists {
+		for name, image := range images {
+			engine := &fakeEngine{}
+			runner := ContainerRunner{Project: projectBaori, Name: nameAgent, Dir: t.TempDir(), Engine: engine}
+			exec := Executor{ImageKey: image.key, Registries: map[string]bool{cosignRegistry: true}, Runner: runner}
+			desired := image.desired
+			desired.Actions = actions
+			reports := exec.Apply(desired)
+			if len(reports) != 1 || reports[0].Code != CodeImageRefused || len(engine.started) != 0 {
+				t.Fatalf("%v with a %s image reached the engine: %+v %+v", actions, name, reports, engine.started)
+			}
+		}
+	}
+	engine := &fakeEngine{}
+	runner := ContainerRunner{Project: projectBaori, Name: nameAgent, Dir: t.TempDir(), Engine: engine}
+	good.Actions = []Action{ActionStart}
+	exec := Executor{ImageKey: key, Registries: map[string]bool{cosignRegistry: true}, Runner: runner}
+	if reports := exec.Apply(good); reports[0].Code != CodeApplied || len(engine.started) != 1 {
+		t.Fatalf("a signed image did not start on [start]: %+v", reports)
 	}
 }

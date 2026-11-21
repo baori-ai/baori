@@ -6,6 +6,7 @@
 package console
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
@@ -42,11 +43,14 @@ const (
 	sessionSize  = 32
 )
 
-// Event is one console sign-in as the guard logs it: the kind, the issuer's name and a reason. Never a value.
+// Event is one console sign-in as the guard audits it: the kind, the issuer's name, a reason word, and for a finished
+// sign-in who signed in and when. Never a code, state, nonce, token or session value.
 type Event struct {
 	Kind   string
 	Issuer string
 	Reason string
+	Who    string
+	At     time.Time
 }
 
 // Options wire the console sign-in: the console config, the verifier of its ID tokens, the durable console sessions,
@@ -61,6 +65,21 @@ type Options struct {
 	Now      func() time.Time
 	Random   io.Reader
 	Record   func(Event)
+	// Exchanger trades a code for the person when the console's issuer is not a generic one, as the Egret issuer
+	// does. Nil exchanges at the token endpoint and checks the ID token.
+	Exchanger Exchanger
+	// Holder keeps a confirmation for a step-up challenge server side. Nil serves no step-up sign-in.
+	Holder Holder
+}
+
+// Exchanger trades the code of a started sign-in for the verified person, the browser never seeing a token.
+type Exchanger interface {
+	Exchange(ctx context.Context, code string, started store.ConsolePending) (callers.Person, error)
+}
+
+// Holder keeps the confirmation of a step-up challenge server side, so the browser only ever carries its id.
+type Holder interface {
+	Hold(ctx context.Context, challengeID, confirmation string) error
 }
 
 // Service is the console sign-in over the store seam.
@@ -102,6 +121,16 @@ func (s *Service) record(kind, reason string) {
 	}
 }
 
+// recordFor audits a finished sign-in naming the person it was for and when; a started or refused one names neither,
+// and its log line carries the time.
+func (s *Service) recordFor(kind, reason, who string) {
+	if s.options.Record != nil {
+		s.options.Record(Event{
+			Kind: kind, Issuer: s.options.Console.Issuer.Name, Reason: reason, Who: who, At: s.options.Now(),
+		})
+	}
+}
+
 // digest is the hash a single-use value is found by, so the value itself is never kept.
 func digest(value string) string {
 	sum := sha256.Sum256([]byte(value))
@@ -114,7 +143,7 @@ func digest(value string) string {
 // whichever way the sign-in ends.
 func (s *Service) start(w http.ResponseWriter, r *http.Request) {
 	state, errState := signin.RandomText(s.options.Random, stateSize)
-	nonce, errNonce := signin.RandomText(s.options.Random, stateSize)
+	nonce, errNonce := s.nonceFor(r)
 	verifier, errVerifier := signin.RandomText(s.options.Random, verifierSize)
 	if errState != nil || errNonce != nil || errVerifier != nil {
 		s.refuse(w, "random")
@@ -134,7 +163,11 @@ func (s *Service) start(w http.ResponseWriter, r *http.Request) {
 		"scope": {"openid"}, "state": {state}, "nonce": {nonce}, "code_challenge": {signin.Challenge(verifier)},
 		"code_challenge_method": {"S256"},
 	}
-	if r.URL.Query().Get("fresh") == "1" {
+	challenge, stepUp := challengeOf(nonce)
+	if stepUp && s.options.Console.Issuer.Egret() {
+		query.Set("challenge", challenge)
+	}
+	if stepUp || r.URL.Query().Get("fresh") == "1" {
 		query.Set("prompt", "login")
 		query.Set("max_age", "0")
 	}
@@ -172,9 +205,15 @@ func returning(path, outcome string) string {
 	return path + joiner + ReconfirmedWord + "=" + outcome
 }
 
+// cookie is always HttpOnly and Secure. A console that may be framed as Egret's pane keeps its cookies partitioned to
+// that top-level site and sends them in the frame, so no other site's frame ever sees them.
 func (s *Service) cookie(name, value string, same http.SameSite, life time.Duration) *http.Cookie {
+	framed := s.options.Console.PaneOrigin != ""
+	if framed {
+		same = http.SameSiteNoneMode
+	}
 	return &http.Cookie{ //nolint:gosec // always HttpOnly and Secure, Lax only for the state
 		Name: name, Value: value, Path: "/", HttpOnly: true, Secure: true, SameSite: same,
-		MaxAge: int(life / time.Second),
+		MaxAge: int(life / time.Second), Partitioned: framed,
 	}
 }

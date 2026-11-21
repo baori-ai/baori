@@ -17,6 +17,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/consoletable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/gatetables"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
 
@@ -28,12 +29,18 @@ type Store struct {
 	*sqlstore.Store
 	*tokens.SQL
 	*consoletable.Table
+	gatetables.Tables
 	connection string
 }
 
 // Console gives the console sign-in store over a Postgres handle, numbering placeholders as the engine wants.
 func Console(db *sql.DB) *consoletable.Table {
 	return consoletable.New(consoletable.Dialect{DB: db, Q: tokens.Numbered})
+}
+
+// Gates gives the step-up challenges and the used email links over a Postgres handle, numbering placeholders.
+func Gates(db *sql.DB) gatetables.Tables {
+	return gatetables.New(db, tokens.Numbered, "BIGINT")
 }
 
 // ErrUnreachable marks a server the guard could not reach or sign in to.
@@ -144,7 +151,7 @@ func openWith(
 	if err != nil {
 		return nil, err
 	}
-	return &Store{Store: opened, SQL: sqlTokens, Table: Console(db), connection: connection}, nil
+	return &Store{Store: opened, SQL: sqlTokens, Table: Console(db), Tables: Gates(db), connection: connection}, nil
 }
 
 // Opened migrates the database forward over the reused Postgres dialect and gives the shared SQL store and its token

@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/entries.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori entries",
   "description": "Every way into the project's agents, compiled from entries/*.ts by the build. The guard routes, checks keys and signatures and fires schedules from this document alone; an agent with no route here cannot be reached from outside.",
   "type": "object",

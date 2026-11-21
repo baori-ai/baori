@@ -42,3 +42,14 @@ Unconfirmed, written down rather than guessed:
 - How Microsoft's granted scope answer names the outlook.office.com scopes; the sign-in reads it with the `entra` reading, which takes a scope with or without its resource address. Not yet tried against a live tenant.
 
 Proofs: `runtime/internal/connector/mail/xoauth2_test.go` and `xoauth2_internal_test.go`, `runtime/internal/connector/vendortest/mail_xoauth_test.go`, `packages/baori/test/connector-mail-xoauth2.test.ts`, surfaced as AC-50 to AC-52 in `test/loose-ends-connectors-go-acceptance.test.ts`.
+
+## Approval emails and the confirm page
+
+The customer's runtime, never Egret, sends approval emails through this connection's `send-mail` tool (`mail.Approvals`, the `outbox.Sender` of `engine/outbox.Mailer`). Each approver gets their own link to `/approve/<token>` on the runtime's own address. The token is sealed with AES-GCM (`mailconfirm.Links`), so it names the approval, the run, the approver, the title, the risk and the expiry without showing any of them; it expires after `outbox.DefaultLinkLife` (24 hours) or at the approval's deadline, whichever comes first.
+
+- The email carries no business details by default: it names the agent and the environment, the link, the expiry and the runtime address. A customer switch (`Mailer.Details`) adds the title and the values the approval shows (`mailtext.ApprovalText`).
+- Opening the link (GET or HEAD, as mail scanners and link previews do) only shows the confirm page with two equal buttons, Approve and Reject. The answer is a separate form POST that spends the link once; a second submit, or another approver's link after the approval is answered, records nothing and shows the existing answer.
+- The page is server rendered, works with no script and no session at 320 px, and takes its styles from `@baori/tokens` (served at `/approve/style/tokens.css`) with its own layout at `/approve/style/page.css`.
+- A high-risk approval is never answered from the page: Approve leads to the full page, which asks for a fresh confirmation through `stepup.Challenge` bound to that one answer, and the answer is recorded only after `stepup.Redeem` succeeds.
+
+Proofs: `runtime/internal/mailconfirm/mailconfirm_test.go` and `page_test.go` (AC-86 to AC-88, AC-90, AC-92, AC-108), `runtime/internal/mailtext/approval_test.go`, `runtime/internal/engine/outbox/mail_test.go` and `runtime/internal/connector/mail/approval_test.go` (AC-91), and `packages/view/test/mail-confirm-page.test.ts` in WebKit on every test run (AC-88, AC-89).

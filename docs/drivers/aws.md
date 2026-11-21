@@ -1,0 +1,154 @@
+# The AWS driver
+
+The AWS driver is the second implementation of the B28 driver contract (`runtime/internal/drivers`). It runs a Baori
+runtime in the customer's own AWS account: the runtime image as a Lambda container image outside any VPC, the run
+database on Aurora Serverless v2 reached through the Data API, a DynamoDB front desk, S3 with lifecycle rules, an API
+Gateway HTTP front door and WebSocket API, EventBridge Scheduler for the B9a wakes and Secrets Manager holding the memory
+key. It lives in `runtime/internal/drivers/aws/driver` and passes the shared driver suite in
+`runtime/internal/drivers/drivertest`, the same suite the server driver runs.
+
+Every client (`lambda`, `apigw`, `s3`, `frontdesk`, `secrets`, and the scheduler through
+`runtime/internal/wakes/eventbridge`) signs with Signature Version 4 from `runtime/internal/sigv4` through the one
+endpoint seam `runtime/internal/drivers/aws` (`BAORI_DRIVERS_AWS_ENDPOINT`, empty in production). There is no AWS SDK
+and no emulator-only code path. Cloud words stay inside `runtime/internal/drivers/aws`; nothing in Baori's core assumes
+AWS.
+
+B28 asks every driver to answer the capability questions in its own documentation before it is built. These are the
+AWS driver's answers. Every number about real AWS is an open item below, with the sandbox test that measures it; no
+emulator number is reported as a real-AWS result.
+
+## Capability questions
+
+### Database reach without standing network cost
+
+The run database is Aurora Serverless v2 for PostgreSQL, reached through the RDS Data API over HTTPS
+(`runtime/internal/store/dataapi`, unchanged). The function runs outside any VPC, so there is no NAT gateway, no VPC
+endpoint and no other network resource that costs money while idle. A NAT is used only if the A1 spike fails.
+
+### Database pause and wake time
+
+Aurora Serverless v2 pauses itself at zero capacity after the idle time set on the cluster, and resumes on the first
+Data API statement, which `store/dataapi` already waits for and retries. `Wake` invokes the live alias once, so the
+next statement resumes the database; `Sleep` removes every warm copy of the function and never touches the database.
+The real resume time is open item A2 below.
+
+### Front desk store
+
+The front desk is one DynamoDB table per environment (`runtime/internal/drivers/aws/frontdesk`), on-demand billing,
+keyed by scope and name. Every write is a conditional write, every read is strongly consistent and checked against the
+guard's clock, so an item is gone at its expiry whatever the table's TTL sweep lag. It passes the one conformance suite
+in `runtime/internal/store/conformance/frontdesk` unchanged, on the in-process fake and on the emulator.
+
+### Invocation ceiling and streaming
+
+A Lambda invocation lasts at most 15 minutes, the timeout the driver sets. Callers who wait follow B25: an answer
+within about 25 seconds in the same call, then a streaming address for one long answer through the function address of
+the live alias, created with `InvokeMode` `RESPONSE_STREAM` and IAM sign-in, up to the 15 minute ceiling. Work longer
+than that parks and continues in the next invocation (split rule 3).
+
+### WebSockets
+
+The environment has an API Gateway WebSocket API whose `$connect`, `$disconnect` and `$default` routes reach the live
+alias, on a `live` stage that deploys every change. Event bodies over 8192 bytes go as references (`stream.MaxInline`),
+under the API Gateway frame limit. The idle limit, the connection limit and the heartbeat that keeps a connection are
+open item A4 below; the broadcaster itself is workstream F's `drivers/aws/broadcast`.
+
+### One-time and repeating wakes
+
+Wakes are EventBridge Scheduler schedules in the environment's own schedule group, armed through
+`runtime/internal/wakes/eventbridge`: a one-time wake is an `at()` schedule that deletes itself after it fires, a
+repeating wake is a `cron()` schedule. Each schedule is named from its wake id, which the wakes package makes from the
+run or approval, so arming the same wake twice keeps one schedule. A one-time wake settles the store when it fires, so a
+late firing after its run finished does nothing. Every schedule invokes the live alias even while no copy runs, so the
+approval expiry, the agent schedules and the syncs fire with the runtime process stopped (proven on the emulator).
+
+### Queue
+
+The AWS driver has no queue in this change: SQS with dead-letter queues is out of scope (the scope cut ruled with the
+High Table), and every wake goes through the scheduler, whose retry policy keeps an undelivered wake for an hour with
+five retries. A queue is a later item.
+
+### Secret store
+
+Secrets Manager holds each environment's secrets under the path `baori/<environment>`. Attach creates the memory key
+once, as 32 random bytes in 64 hex digits, with an idempotency token derived from its id, so a retried attach never
+makes a second secret and never replaces the key. The guard reads secrets through `secrets.Source`
+(`runtime/internal/drivers/aws/secrets`), selected by `runtime/cmd/guard/storewire` on AWS. No value is logged, put in
+an error or returned.
+
+### Object store lifecycle
+
+Each environment has one S3 bucket, tagged, with the lifecycle rules the customer chose. With none chosen, unfinished
+uploads are dropped after 7 days and run folders under `runs/` move to infrequent access after 30 days; no object ever
+expires by default. The driver never deletes a bucket or an object. How long a rule takes to act on real S3 is open item
+A5 below.
+
+### Account concurrency limits and reserved capacity
+
+`ApplyScaling` caps the function's lanes with reserved concurrency and keeps `Reserved` copies of the live alias warm
+with provisioned concurrency; zero reserved lets every copy sleep. The account's concurrency limit is shared by every
+function in the region, so lanes are taken from it. The real account limit and how provisioned copies behave under load
+are open item A3 below.
+
+## How the methods behave
+
+| Method              | What the AWS driver does                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `VerifyAccess`      | Signs in through STS and simulates every needed action with IAM; the missing ones are listed. The root user holds `*`.   |
+| `CreateLocation`    | Creates the runtime role and the scheduler role for the account and region, tagged.                                      |
+| `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function outside any VPC, both APIs and the group. |
+| `Deploy`            | Checks the cosign signature with `imagesig` before any call, publishes the image as a version and points the live alias. |
+| `ApplyScaling`      | Lanes are reserved concurrency, `Reserved` is provisioned concurrency on the live alias, `MemoryMB` is the memory.       |
+| `Wake` / `Sleep`    | Invokes the live alias once / removes every warm copy.                                                                   |
+| `Schedule`          | Arms the wake in EventBridge Scheduler under its name; `Unschedule` deletes it, one already gone counting as deleted.    |
+| `Pause` / `Stop`    | `ErrNotSupported`: pausing one agent or run is a B7 control the runtime console applies in the run database.             |
+| `EmergencyStop`     | Caps the function at zero lanes and removes warm copies; nothing starts until scaling is applied again.                  |
+| `Health`            | Reads the function and its alias without invoking anything.                                                              |
+| `Metrics`           | Reads the function's memory and lanes cap without invoking anything.                                                     |
+| `EstimateCost`      | Works an estimate out from list prices and the scaling, always labelled `estimate`, with every assumption in its basis.  |
+| `Inventory`         | Lists every resource tagged `baori:managed` through the tagging API.                                                     |
+| `Remove`            | Deletes the schedules, both APIs and the function; keeps the bucket, the table, the memory key and the run database.     |
+
+Every call retries only throttling and server errors, with capped exponential backoff and full jitter
+(`runtime/internal/drivers/aws/call`), and every create is idempotent: an idempotency token where the service has one
+(Secrets Manager, the schedule group), a conditional write on DynamoDB, and a find-by-name or a conflict counted as
+created everywhere else. In a test run every client refuses any endpoint that is not localhost or a loopback address,
+so CI never reaches real AWS.
+
+## Deploy, pinned versions and rollback
+
+Each signed image becomes a published Lambda version whose description is its digest; publishing the same digest again
+gives the version it already has. Versions are never deleted, so a version a run pins is always kept and listed in
+`Release.Kept`. Rollback points the live alias at the newest earlier version a run still pins. `Remove` refuses with
+`ErrPinned` while a run pins a version, since the function's versions go with it.
+
+`baori deploy --target aws` runs `driver.ForDeploy` with the customer's own credentials, read from the source
+`--credentials` names (`env`, or `env:<PREFIX>`).
+
+## The layer 2 emulator
+
+Floci (MIT, free) answers every service the driver calls; MiniStack and LocalStack's paid plan were not needed
+(D-01M7YV94VJ81BS0JTBNG7HCRGZ). `docker/compose.aws.yaml` brings it up beside a local registry, merged with `-f`. The
+proofs behind the `dockerproofs` tag are acceptance 13 (a signed deploy behind the front door with the customer's own
+credentials, an unsigned image refused), the B9a wakes firing with the runtime process stopped, the front desk
+conformance suite and the shared driver suite. The emulator showed the scheduler fills only the literal
+`<aws.scheduler.scheduled-time>` attribute, so the wakes driver now writes it unescaped.
+
+## Open items: real-AWS numbers
+
+None of these is measured yet. Each has a sandbox test in `runtime/internal/drivers/aws/sandbox/`, built only under the
+`awssandbox` tag, which only a configured sandbox account runs; without `BAORI_AWS_SANDBOX_ACCOUNT` and
+`BAORI_AWS_SANDBOX_REGION` the test fails naming them. A4 and A8 cannot be measured yet (they need a WebSocket client
+and a streaming bootstrap), so their tests are in `open_test.go` under `awssandbox` and `awssandboxopen` together, and a
+sandbox run without `awssandboxopen` stays green. The sandbox tests never run locally, in the Docker proofs or in CI.
+
+| Item | Real-AWS number                                                                | Sandbox test                   |
+| ---- | ------------------------------------------------------------------------------ | ------------------------------ |
+| A1   | Cold start of the runtime image as a Lambda container, against the spike marks | `TestSandboxColdStart`         |
+| A2   | Aurora Serverless v2 resume time on the first Data API statement               | `TestSandboxAuroraResume`      |
+| A3   | Account concurrency limit, and provisioned copies under load                   | `TestSandboxConcurrency`       |
+| A4   | API Gateway WebSocket limits: idle time, connection time and frame size        | `TestSandboxWebSocketLimits`   |
+| A5   | S3 lifecycle timing: how long after the rule's day an object moves             | `TestSandboxLifecycleTiming`   |
+| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item              | `TestSandboxDynamoTTLLag`      |
+| A7   | EventBridge Scheduler lateness of an `at()` and a `cron()` schedule            | `TestSandboxSchedulerLateness` |
+| A8   | Response streaming through the function address up to the 15 minute ceiling    | `TestSandboxStreamingCeiling`  |

@@ -16,7 +16,7 @@ import (
 )
 
 func noSpread() func() float64 {
-	return func() float64 { return 0.5 }
+	return func() float64 { return 0 }
 }
 
 // recordingTransport records the idempotency key and body of every outbound call, fails the call at failAt, and answers
@@ -40,7 +40,7 @@ func (rt *recordingTransport) RoundTrip(req *http.Request) (*http.Response, erro
 		return nil, errors.New("the call was dropped")
 	}
 	idx := rt.n - 1
-	reply := "{}"
+	reply := `{"contract_version":"1"}`
 	if idx < len(rt.replies) {
 		reply = rt.replies[idx]
 	}
@@ -113,7 +113,7 @@ func TestAc17SyncBodyCarriesSeqAndHashes(t *testing.T) {
 // AC-16: Egret delivers the reconcile ask inside the sync reply over the outbound-only link, and the connector answers
 // with the signed documents it holds on its next outbound sync, opening no inbound connection.
 func TestAc16ReconcileAskRidesTheReply(t *testing.T) {
-	rt := &recordingTransport{replies: []string{`{"reconcile":true}`, `{}`}}
+	rt := &recordingTransport{replies: []string{`{"reconcile":true,"contract_version":"1"}`, `{"contract_version":"1"}`}}
 	conn := recordingConnector(t, rt)
 	conn.SetHeld(Held{DesiredToken: tokenDesired, SnapshotToken: tokenSnapshot})
 	if _, _, err := conn.Sync(context.Background(), okReport()); err != nil {
@@ -144,7 +144,7 @@ func TestAc25DropIsCaughtUpDistinctFromBackoff(t *testing.T) {
 	if conn.Outcome() != OutcomeBackoff {
 		t.Fatalf("a failed call was not a backoff: %v", conn.Outcome())
 	}
-	dropped := &recordingTransport{replies: []string{`{"dropped":true}`}}
+	dropped := &recordingTransport{replies: []string{`{"dropped":true,"contract_version":"1"}`}}
 	caughtUp := recordingConnector(t, dropped)
 	if _, _, err := caughtUp.Sync(context.Background(), okReport()); err != nil {
 		t.Fatalf("the catch-up sync failed: %v", err)
@@ -261,7 +261,7 @@ func TestAc9ServerPathUsesInsideAndTheClockSeam(t *testing.T) {
 func TestAc9SyncReportsAndRecordsLastSeen(t *testing.T) {
 	key := newKey(t)
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`{"interval_seconds":45}`))
+		_, _ = w.Write([]byte(`{"interval_seconds":45,"contract_version":"1"}`))
 	}))
 	defer server.Close()
 	clock := fixedClock{now: time.Unix(5000, 0)}

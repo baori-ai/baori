@@ -19,16 +19,24 @@
       "types": "./dist/explain.d.ts",
       "import": "./dist/explain.js"
     },
+    "./conformance": {
+      "types": "./dist/pinning/conformance.d.ts",
+      "import": "./dist/pinning/conformance.js"
+    },
     "./schema/*": "./schema/*",
     "./examples/*": "./examples/*",
     "./controls": {
       "types": "./dist/controls/table.d.ts",
       "import": "./dist/controls/table.js"
-    }
+    },
+    "./conformance/*": "./conformance/*",
+    "./schema-versions.json": "./schema-versions.json"
   },
   "files": [
     "dist",
     "schema",
+    "schema-versions.json",
+    "conformance",
     "examples",
     "README.md"
   ],

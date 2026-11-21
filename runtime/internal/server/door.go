@@ -32,7 +32,7 @@ func (s *Server) now() time.Time {
 func (s *Server) callOf(r *http.Request) door.Call {
 	return door.Call{
 		Bearer: door.Bearer(r.Header.Get("Authorization")), Loopback: fromLoopback(r), Now: s.now(),
-		Address: addressOf(r),
+		Address: addressOf(r), Agent: door.AgentCall(r.Context()),
 	}
 }
 
@@ -114,7 +114,7 @@ func (s *Server) answerStarted(
 		writeJSON(w, http.StatusOK, entrywait.Answer(run))
 		return
 	}
-	writeJSON(w, http.StatusAccepted, map[string]string{runIDKey: runID})
+	writeJSON(w, http.StatusAccepted, entrywait.Accepted(runID))
 }
 
 // writeStartError answers a failed start: on a webhook an input the agent refuses is 422 naming the field path only.

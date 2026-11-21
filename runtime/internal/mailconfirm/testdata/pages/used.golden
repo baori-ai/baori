@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Baori approval</title>
+    <link rel="stylesheet" href="/approve/style/tokens.css" />
+    <link rel="stylesheet" href="/approve/style/page.css" />
+  </head>
+  <body>
+    <main class="confirm" data-state="used">
+      <p class="runtime">Baori approval</p>
+      
+      <h1>This link has already been used. Open the approval in the console to see its answer.</h1>
+      
+    </main>
+  </body>
+</html>

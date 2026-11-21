@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -51,6 +51,13 @@ function dependenciesOf(folder: string): string[] {
   return Object.keys(dependencies ?? {})
 }
 
+/** The files a package publishes, as its package.json lists them, so an install holds what npm would put there. */
+function publishedOf(folder: string): string[] {
+  const text = readFileSync(join(folder, 'package.json'), 'utf8')
+  const { files } = JSON.parse(text) as { files?: string[] }
+  return (files ?? []).filter((part) => existsSync(join(folder, part)))
+}
+
 /** What an install of baori holds: itself, its contract, and every package they need, as real folders. */
 function install(modules: string): void {
   const baori = join(repo, 'packages/baori')
@@ -58,7 +65,7 @@ function install(modules: string): void {
   for (const part of ['bin', 'dist', 'package.json']) {
     cpSync(join(baori, part), join(modules, 'baori', part), { recursive: true })
   }
-  for (const part of ['dist', 'schema', 'package.json']) {
+  for (const part of [...publishedOf(contract), 'package.json']) {
     cpSync(join(contract, part), join(modules, '@baori/contract', part), { recursive: true })
   }
   const wanted = [...dependenciesOf(baori), ...dependenciesOf(contract), 'zod']

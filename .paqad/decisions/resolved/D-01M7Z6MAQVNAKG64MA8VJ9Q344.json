@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7Z6MAQVNAKG64MA8VJ9Q344",
+  "category": "architecture-path",
+  "title": "B27: connector and deploy check images in the cosign simple-signing format",
+  "context": "The deploy and connector image checks must accept what baori ship signs. Change 01M7YRSJ3006C4YRC6KKZX16VW.",
+  "options": [
+    {
+      "option_key": "cosign",
+      "label": "Verify the cosign simple-signing payload with imagesig, refusing unset key, tag-only, unsigned or wrong-key images",
+      "one_line_preview": "Verify the cosign simple-signing payload with imagesig, refusing unset key, tag-only, unsigned or wrong-key images",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "custom",
+      "label": "A Baori-only signature format",
+      "one_line_preview": "A Baori-only signature format",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "cosign",
+  "created_at": "2026-11-21T14:02:13.116Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 188,
+    "none_reason": "No earlier packet rules this question; the closest titles concern other choices."
+  },
+  "chosen": "cosign",
+  "rationale": "Auto-accepted under the owner's standing ruling (21 Nov 2026): cosign is the ruled signing tool (D-01M7VYHB4467MJ9GFMB01BS8KX), so checking its simple-signing payload means what baori ship signs is what deploy and the connector accept.",
+  "resolved_at": "2026-11-21T14:02:27.236Z",
+  "decision_id": "D-01M7Z6MAQVNAKG64MA8VJ9Q344",
+  "fingerprint": "sha256:376ee37621e2114467ac2373804ad2b02701e2c545a3ca283d9d9580f0d99dcd",
+  "question": "B27: connector and deploy check images in the cosign simple-signing format",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2027-02-19T14:02:13.116Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "cosign",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T14:02:27.236Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Auto-accepted under the owner's standing ruling (21 Nov 2026): cosign is the ruled signing tool (D-01M7VYHB4467MJ9GFMB01BS8KX), so checking its simple-signing payload means what baori ship signs is what deploy and the connector accept."
+  }
+}

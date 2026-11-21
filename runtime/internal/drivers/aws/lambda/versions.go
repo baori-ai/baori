@@ -1,0 +1,121 @@
+package lambda
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
+)
+
+// Version is one published version of the function and the image digest it was published for.
+type Version struct {
+	Version     string `json:"Version"`
+	Description string `json:"Description"`
+}
+
+// Release points the function at a new image and publishes it as a version described by the digest. Publishing the
+// same image again gives the version it already has, so a retried release makes one version.
+func (c Client) Release(ctx context.Context, name, imageURI, digest string) (string, error) {
+	versions, err := c.Versions(ctx, name)
+	if err != nil {
+		return "", err
+	}
+	for _, held := range versions {
+		if held.Description == digest && held.Version != "$LATEST" {
+			return held.Version, nil
+		}
+	}
+	if err := c.rest(ctx, http.MethodPut, functions+name+"/code", nil, map[string]any{"ImageUri": imageURI},
+		nil); err != nil {
+		return "", err
+	}
+	if _, err := c.Settled(ctx, name); err != nil {
+		return "", err
+	}
+	var published Version
+	err = c.rest(ctx, http.MethodPost, functions+name+"/versions", nil, map[string]string{"Description": digest},
+		&published)
+	return published.Version, err
+}
+
+// Versions lists the function's versions.
+func (c Client) Versions(ctx context.Context, name string) ([]Version, error) {
+	var listed struct {
+		Versions []Version `json:"Versions"`
+	}
+	err := c.rest(ctx, http.MethodGet, functions+name+"/versions", nil, nil, &listed)
+	return listed.Versions, err
+}
+
+// Point sets the live alias to the version, creating the alias the first time.
+func (c Client) Point(ctx context.Context, name, version string) error {
+	err := c.rest(ctx, http.MethodPost, functions+name+"/aliases", nil,
+		map[string]string{"Name": Alias, "FunctionVersion": version}, nil)
+	if !call.Is(err, conflict) {
+		return err
+	}
+	return c.rest(ctx, http.MethodPut, functions+name+"/aliases/"+Alias, nil,
+		map[string]string{"FunctionVersion": version}, nil)
+}
+
+// Pointed gives the version the live alias points at, or empty when there is no alias yet.
+func (c Client) Pointed(ctx context.Context, name string) (string, error) {
+	var alias struct {
+		Version string `json:"FunctionVersion"`
+	}
+	err := c.rest(ctx, http.MethodGet, functions+name+"/aliases/"+Alias, nil, nil, &alias)
+	if call.Is(err, notFound) || call.IsStatus(err, http.StatusNotFound) {
+		return "", nil
+	}
+	return alias.Version, err
+}
+
+// Address gives the function address of the live alias with response streaming, signed with IAM, creating it once.
+func (c Client) Address(ctx context.Context, name string) (string, error) {
+	path, query := "/2021-10-31/functions/"+name+"/url", url.Values{fieldQualifier: {Alias}}
+	var address struct {
+		URL  string `json:"FunctionUrl"`
+		Mode string `json:"InvokeMode"`
+	}
+	err := c.rest(ctx, http.MethodPost, path, query, map[string]string{
+		"AuthType":   "AWS_IAM",
+		"InvokeMode": "RESPONSE_STREAM",
+	}, &address)
+	if call.Is(err, conflict) {
+		err = c.rest(ctx, http.MethodGet, path, query, nil, &address)
+	}
+	return address.URL, err
+}
+
+// Allow lets a service invoke the live alias from the source ARN, once under the statement id.
+func (c Client) Allow(ctx context.Context, name, statement, principal, source string) error {
+	err := c.rest(ctx, http.MethodPost, functions+name+"/policy", url.Values{fieldQualifier: {Alias}}, map[string]string{
+		"StatementId": statement, fieldAction: "lambda:InvokeFunction", "Principal": principal, "SourceArn": source,
+	}, nil)
+	if call.Is(err, conflict) {
+		return nil
+	}
+	return err
+}
+
+// Invoke calls the live alias with the payload and gives its answer; an answer the function marked as an error fails.
+func (c Client) Invoke(ctx context.Context, name string, payload any) (json.RawMessage, error) {
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return nil, fmt.Errorf("writing the payload for %s: %w", name, err)
+	}
+	answer, err := c.Call.Do(ctx, call.Request{
+		Method: http.MethodPost, Path: functions + name + "/invocations",
+		Query: url.Values{fieldQualifier: {Alias}}, Body: body,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if failed := answer.Header.Get("X-Amz-Function-Error"); failed != "" {
+		return nil, fmt.Errorf("the function %s answered with an %s error", name, failed)
+	}
+	return answer.Body, nil
+}

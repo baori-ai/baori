@@ -32,7 +32,7 @@ func TestRuntimeImageServesAsALongRunningServer(t *testing.T) {
 	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", container).Run() }) //nolint:gosec // the container this test started
 	start := time.Now()
 	serveWithin(t, "http://127.0.0.1:"+port+"/api/agents", 30*time.Second)
-	logs := containerLogs(t, container)
+	logs := bootedBy(t, container, start.Add(30*time.Second))
 	if !strings.Contains(logs, "guard up=true") || !strings.Contains(logs, "worker up=true") {
 		t.Fatalf("the guard and worker did not both start in server mode; logs:\n%s", logs)
 	}
@@ -83,6 +83,25 @@ func served(url string) bool {
 	_, _ = io.Copy(io.Discard, answer.Body)
 	_ = answer.Body.Close()
 	return answer.StatusCode == http.StatusOK || answer.StatusCode == http.StatusUnauthorized
+}
+
+// bootedBy reads the container's logs once the bootstrap has written its one status line, which it writes only after
+// its own checks of the guard and the worker end, by the deadline given. The guard answering is not that signal: it
+// serves before the worker is up and before the bootstrap has said so.
+func bootedBy(t *testing.T, container string, deadline time.Time) string {
+	t.Helper()
+	tick := time.NewTicker(300 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		logs := containerLogs(t, container)
+		if strings.Contains(logs, "bootstrap: mode=") {
+			return logs
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the bootstrap never said both were up by %s; logs:\n%s", deadline.Format(time.RFC3339), logs)
+		}
+		<-tick.C
+	}
 }
 
 func containerLogs(t *testing.T, container string) string {

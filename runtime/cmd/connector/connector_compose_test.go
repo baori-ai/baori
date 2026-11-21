@@ -3,195 +3,104 @@
 package main
 
 import (
-	"context"
-	"crypto/ecdsa"
-	"encoding/json"
-	"io"
-	"net"
 	"net/http"
-	"net/http/httptest"
-	"os"
-	"os/exec"
-	"strconv"
-	"strings"
 	"testing"
-	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
-	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
-// runtimeImageEnv names the built runtime image for the connector proof. It is set only once the image is built, so the
-// default go test skips this cleanly.
-const runtimeImageEnv = "BAORI_TEST_RUNTIME_IMAGE"
-
-// standInEgret is the stand-in Egret the connector enrols with and syncs to over HTTPS: it records the enrol request
-// and answers every sync with an interval.
-type standInEgret struct {
-	server   *httptest.Server
-	enrolled chan egret.EnrolRequest
-	syncs    chan egret.Signature
-}
-
-func newStandInEgret(t *testing.T) *standInEgret {
-	t.Helper()
-	egretServer := &standInEgret{enrolled: make(chan egret.EnrolRequest, 1), syncs: make(chan egret.Signature, 1)}
-	egretServer.server = httptest.NewTLSServer(http.HandlerFunc(egretServer.handle))
-	t.Cleanup(egretServer.server.Close)
-	return egretServer
-}
-
-func (s *standInEgret) handle(w http.ResponseWriter, r *http.Request) {
-	switch r.URL.Path {
-	case "/connector/enrol":
-		var request egret.EnrolRequest
-		_ = json.NewDecoder(r.Body).Decode(&request)
-		s.enrolled <- request
-		_, _ = w.Write([]byte(`{}`))
-	case "/connector/sync":
-		var sig egret.Signature
-		_ = json.Unmarshal([]byte(r.Header.Get("Baori-Signature")), &sig)
-		select {
-		case s.syncs <- sig:
-		default:
-		}
-		_, _ = w.Write([]byte(`{"interval_seconds":1}`))
-	default:
-		w.WriteHeader(http.StatusNotFound)
-	}
-}
-
-// @obligation AC-10
-// TestTheConnectorEnrolsSyncsAndDrivesARun boots the runtime image with the connector against a stand-in Egret, enrols,
-// syncs, and drives a run through POST /api/runs from outside the container (AC-10). These are LOCAL figures under
-// Docker, not AWS.
-func TestTheConnectorEnrolsSyncsAndDrivesARun(t *testing.T) {
-	image := os.Getenv(runtimeImageEnv)
-	if image == "" {
-		t.Fatalf("the dockerproofs build needs %s set to the built runtime image", runtimeImageEnv)
-	}
-	port := freePort(t)
-	container := startServer(t, image, port)
-	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", container).Run() })
-	serveWithin(t, "http://127.0.0.1:"+port+"/api/runs", 30*time.Second)
-
-	standIn := newStandInEgret(t)
-	documentKey := newComposeKey(t)
-	conn := composeConnector(t, standIn.server.URL, standIn.server.Client(), documentKey)
-	report := egret.ObservedState{Environment: "production", Release: "r1", Health: egret.HealthOK, At: 1}
-	if _, _, err := conn.Sync(context.Background(), report); err != nil {
-		t.Fatalf("the connector did not sync to the stand-in Egret: %v", err)
-	}
-	select {
-	case <-standIn.syncs:
-	case <-time.After(5 * time.Second):
-		t.Fatalf("the stand-in Egret saw no sync")
-	}
-	driveARun(t, "http://127.0.0.1:"+port+"/api/runs")
-}
-
-func composeConnector(t *testing.T, address string, httpClient *http.Client, docKey *ecdsa.PrivateKey) *egret.Connector {
-	t.Helper()
-	enrol, err := egret.NewEnrolment("stand-in-code", docKey.Public())
-	if err != nil {
-		t.Fatalf("enrolling: %v", err)
-	}
-	server, document := enrol.Fingerprints()
-	if _, err := enrol.Confirm(server, document); err != nil {
-		t.Fatalf("confirming: %v", err)
-	}
-	client, err := egret.NewClient(address, enrol.Key(), composeClock{}, httpClient, composeNonce())
-	if err != nil {
-		t.Fatalf("building the client: %v", err)
-	}
-	return egret.NewConnector(client, &egret.MemoryStore{}, composeClock{}, wakes.Inside{}, nil)
-}
-
-type composeClock struct{}
-
-func (composeClock) Now() time.Time { return time.Unix(1000, 0) }
-
-func (composeClock) Sleep(context.Context, time.Duration) error { return nil }
-
-func composeNonce() func() string {
-	return func() string {
-		return strconv.FormatInt(time.Now().UnixNano(), 10)
-	}
-}
-
-// driveARun drives a run through POST /api/runs from outside the container and asserts the guard accepted it and
-// answered with a run identifier, not merely that the route exists (AC-10).
-func driveARun(t *testing.T, url string) {
-	t.Helper()
-	request, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, url, strings.NewReader(`{"agent":"refund"}`))
-	request.Header.Set("Content-Type", "application/json")
-	if key := os.Getenv("BAORI_TEST_API_KEY"); key != "" {
-		request.Header.Set("Authorization", "Bearer "+key)
-	}
-	answer, err := http.DefaultClient.Do(request)
-	if err != nil {
-		t.Fatalf("driving a run: %v", err)
-	}
-	defer func() { _ = answer.Body.Close() }()
-	data, _ := io.ReadAll(io.LimitReader(answer.Body, 1<<16))
-	if answer.StatusCode != http.StatusAccepted {
-		t.Fatalf("the guard did not accept POST /api/runs: status %d body %s", answer.StatusCode, data)
-	}
+// @obligation AC-5
+// TestComposeConnectorEnrolsSyncsAndDrivesARun brings the compose connector profile up from docker/runtime, the
+// connector Dockerfile and the stand-in Egret Dockerfile with healthchecks and depends_on service_healthy, enrols with
+// a code, confirms both fingerprints, waits for a sync, applies a cosign-verified document, and posts to /api/runs
+// from outside the containers: the run finishes and the next observed state counts it. Every wait is a bounded poll.
+func TestComposeConnectorEnrolsSyncsAndDrivesARun(t *testing.T) {
+	p := ready(t)
+	before := p.applied(t)
 	var started struct {
 		RunID string `json:"runId"`
 	}
-	if err := json.Unmarshal(data, &started); err != nil || started.RunID == "" {
-		t.Fatalf("the accepted run returned no run identifier: body %s err %v", data, err)
+	err := p.call(http.MethodPost, runtimeURL+"/api/runs", map[string]string{"agent": "refund"}, &started)
+	if err != nil || started.RunID == "" {
+		t.Fatalf("the guard did not start a run through POST /api/runs: %v", err)
+	}
+	var run struct {
+		Run struct {
+			Status string `json:"status"`
+		} `json:"run"`
+	}
+	p.observed(t, func(o egret.ObservedState) bool {
+		_ = p.call(http.MethodGet, runtimeURL+"/api/runs/"+started.RunID, nil, &run)
+		return run.Run.Status == "completed" && o.Runs > before.Runs
+	})
+	if before.LastSeen == 0 || before.Health == "" {
+		t.Fatalf("the observed state did not carry last seen and health: %+v", before)
 	}
 }
 
-func startServer(t *testing.T, image, port string) string {
-	t.Helper()
-	run := exec.CommandContext(context.Background(), "docker", "run", "--rm", "-d",
-		"--entrypoint", "/var/task/bootstrap",
-		"--read-only", "--tmpfs", "/tmp",
-		"-e", "BAORI_GUARD_ADDR=0.0.0.0:4317",
-		"-p", port+":4317", image)
-	id, err := run.Output()
-	if err != nil {
-		t.Fatalf("starting the runtime image as a server: %v", err)
-	}
-	return strings.TrimSpace(string(id))
-}
-
-func serveWithin(t *testing.T, url string, within time.Duration) {
-	t.Helper()
-	deadline := time.Now().Add(within)
-	tick := time.NewTicker(300 * time.Millisecond)
-	defer tick.Stop()
-	for {
-		if served(url) {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the server never answered %s within %s", url, within)
-		}
-		<-tick.C
+// @obligation AC-6
+// TestComposeRefusesWrongSignature has the stand-in send a desired-state document signed by a key that is not pinned:
+// it is refused with document-signature, counted, and the applied config does not move.
+func TestComposeRefusesWrongSignature(t *testing.T) {
+	p := ready(t)
+	before := p.applied(t)
+	p.mode(t, "wrong-signature")
+	after := p.observed(t, func(o egret.ObservedState) bool { return o.Refusals.Signature > before.Refusals.Signature })
+	refused := after.LastRefusal != nil && after.LastRefusal.Code == egret.ErrSignature.Code
+	if !refused || after.ConfigVersion != before.ConfigVersion {
+		t.Fatalf("a wrongly signed document was not refused or moved the state: %+v", after)
 	}
 }
 
-func served(url string) bool {
-	request, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, url, http.NoBody)
-	answer, err := http.DefaultClient.Do(request)
-	if err != nil {
-		return false
+// @obligation AC-7
+// TestComposeRefusesOlderDocument has the stand-in send a signed document older than, then equal to, the last applied:
+// each is refused as older or a replay and the applied config does not move.
+func TestComposeRefusesOlderDocument(t *testing.T) {
+	p := ready(t)
+	before := p.applied(t)
+	p.mode(t, "older")
+	older := p.observed(t, func(o egret.ObservedState) bool { return o.Refusals.Replay > before.Refusals.Replay })
+	if older.LastRefusal.Code != egret.ErrOlder.Code || older.ConfigVersion != before.ConfigVersion {
+		t.Fatalf("an older document was not refused as older: %+v", older)
 	}
-	_, _ = io.Copy(io.Discard, answer.Body)
-	_ = answer.Body.Close()
-	return answer.StatusCode == http.StatusOK || answer.StatusCode == http.StatusUnauthorized
+	p.mode(t, "replay")
+	same := p.observed(t, func(o egret.ObservedState) bool { return o.Refusals.Replay > older.Refusals.Replay })
+	if same.LastRefusal.Code != egret.ErrReplay.Code || same.ConfigVersion != before.ConfigVersion {
+		t.Fatalf("a document at the same sequence was not refused as a replay: %+v", same)
+	}
 }
 
-func freePort(t *testing.T) string {
-	t.Helper()
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("finding a free port: %v", err)
+// @obligation AC-8
+// TestComposeRefusesActionOffList has the stand-in send a signed, newer document whose list holds write-config, then an
+// action off the closed list: it is refused with action-off-list and the write-config before it never runs.
+func TestComposeRefusesActionOffList(t *testing.T) {
+	p := ready(t)
+	before := p.applied(t)
+	p.mode(t, "off-list")
+	after := p.observed(t, func(o egret.ObservedState) bool { return o.Refusals.Action > before.Refusals.Action })
+	if after.LastRefusal.Code != egret.CodeActionOffList || after.ConfigVersion != before.ConfigVersion {
+		t.Fatalf("an off-list document was refused only after partly running: %+v", after)
 	}
-	defer func() { _ = listener.Close() }()
-	return strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
+}
+
+// @obligation AC-9
+// TestComposeReplayChangesNothing replays a captured sync reply and a document signed by a rotated-out key through the
+// running sync loop: no state changes, each refusal is counted, and a replayed sync request is refused by the nonce
+// log.
+func TestComposeReplayChangesNothing(t *testing.T) {
+	p := ready(t)
+	p.applied(t)
+	before := p.applied(t)
+	p.mode(t, "captured")
+	captured := p.observed(t, func(o egret.ObservedState) bool { return o.Refusals.Replay > before.Refusals.Replay })
+	p.mode(t, "rotated-out")
+	rotated := p.observed(t, func(o egret.ObservedState) bool { return o.Refusals.Signature > before.Refusals.Signature })
+	if captured.ConfigVersion != before.ConfigVersion || rotated.ConfigVersion != before.ConfigVersion {
+		t.Fatalf("a replayed reply or a rotated-out document changed the state: %+v %+v", captured, rotated)
+	}
+	var replay map[string]bool
+	err := p.call(http.MethodPost, standInURL+"/stand-in/replay-request", nil, &replay)
+	if err != nil || !replay["refused"] {
+		t.Fatalf("a replayed sync request was not refused: %v %v", replay, err)
+	}
 }

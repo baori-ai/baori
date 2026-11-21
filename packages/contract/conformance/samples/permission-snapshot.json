@@ -1,0 +1,9 @@
+{
+  "environment": "env-prod-1",
+  "version": "s-9",
+  "grants": ["grant-refunds", "grant-crm-read"],
+  "iat": 1794999000,
+  "exp": 1795003600,
+  "nbf": 1794996400,
+  "contract_version": "1"
+}

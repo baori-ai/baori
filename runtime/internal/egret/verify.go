@@ -40,22 +40,27 @@ type claims struct {
 }
 
 // VerifyDocument checks a desired-state document or a permission snapshot: its signature against a pinned key, then its
-// time window and that its sequence number is newer than the last applied. It gives the payload and the number.
+// time window and that its sequence number is newer than the last applied, in that order. It gives the payload and the
+// number. Each refusal is ErrRefused under errors.Is and names its reason: ErrSignature, ErrShape, ErrWindow, ErrReplay
+// for the same number as the last applied and ErrOlder for a lower one.
 func VerifyDocument(pinned Pinned, token string, now time.Time, last Seq) ([]byte, Seq, error) {
 	payload, _, err := signing.VerifyJWT(token, pinned.lookup)
 	if err != nil {
-		return nil, 0, ErrRefused
+		return nil, 0, ErrSignature
 	}
 	var read claims
 	if err := json.Unmarshal(payload, &read); err != nil {
-		return nil, 0, ErrRefused
+		return nil, 0, ErrShape
 	}
 	if !read.Within(now) {
-		return nil, 0, ErrRefused
+		return nil, 0, ErrWindow
 	}
 	seq := SeqAt(time.Unix(read.IssuedAt, 0))
+	if seq == last {
+		return nil, 0, ErrReplay
+	}
 	if !seq.Newer(last) {
-		return nil, 0, ErrRefused
+		return nil, 0, ErrOlder
 	}
 	return payload, seq, nil
 }

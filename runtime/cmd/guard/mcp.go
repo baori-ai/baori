@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/connector/mail"
@@ -149,7 +150,9 @@ func runMCP(ctx context.Context, args []string, streams mcpStreams) error {
 // connectorOf builds, for a live guard, what calls the connector tools: the mcp tools, each connection held against
 // its pins at start, and the API description and package tools the executor expresses. The key is read here, from the
 // guard's environment, only when a call is made, never by the worker. On fakes nothing is built or reached.
-func connectorOf(ctx context.Context, s serving, table *connections.Table, tools *connections.Tools) engine.Connector {
+func connectorOf(
+	ctx context.Context, s serving, table *connections.Table, tools *connections.Tools, calls *framewire.Peers,
+) engine.Connector {
 	if s.options.mode != engine.ModeLive {
 		return nil
 	}
@@ -160,7 +163,7 @@ func connectorOf(ctx context.Context, s serving, table *connections.Table, tools
 	return &connector.Live{
 		MCP: connector.Pinned(ctx, source, tools), HTTP: &connector.Executor{Source: source, Tools: tools},
 		Mail: &mail.Executor{Source: source, Tools: tools}, Statements: &statements.Executor{Source: source, Tools: tools},
-		MySQL: &statements.MySQL{Source: source, Tools: tools},
+		MySQL: &statements.MySQL{Source: source, Tools: tools}, Peers: calls.Seam(table),
 	}
 }
 

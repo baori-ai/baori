@@ -15,7 +15,7 @@ import (
 var ErrBackoff = errors.New("egret did not accept this sync")
 
 // The intervals the sync loop keeps: a default when Egret names none, the fast interval while someone waits, the fast
-// window's length, the smallest and largest backoff, and the spread fraction a random jitter stays within.
+// window's length, the smallest and largest backoff, and the spread fraction a random jitter adds at most.
 const (
 	defaultInterval = time.Minute
 	fastInterval    = 5 * time.Second
@@ -73,6 +73,22 @@ func (c *Connector) SetHeld(held Held) {
 	c.held = held
 }
 
+// refresh reads back the marks and held documents the apply pipeline saved, so the next sync reports them.
+func (c *Connector) refresh() {
+	if c.store == nil {
+		return
+	}
+	state, err := c.store.Load()
+	if err != nil {
+		return
+	}
+	c.SetReport(SyncReport{
+		DesiredSeq: state.Desired.Seq, DesiredHash: state.Desired.Hash,
+		SnapshotSeq: state.Snapshot.Seq, SnapshotHash: state.Snapshot.Hash,
+	})
+	c.SetHeld(state.Held)
+}
+
 // Outcome reports the result of the last sync, so a drop caught up reads apart from a failed call backed off.
 func (c *Connector) Outcome() Outcome {
 	return c.outcome
@@ -84,7 +100,8 @@ func (c *Connector) BeginFast(now time.Time) {
 }
 
 // Next is the wait before the next sync after a reply: the fast interval while the fast window is open, otherwise the
-// interval the reply names or the default, each with a random spread. A reply resets the backoff.
+// interval the reply names or the default, each plus a random jitter, so the wait never falls below the interval and
+// many connectors restarting at once spread out. A reply resets the backoff.
 func (c *Connector) Next(reply Reply, now time.Time) time.Duration {
 	c.backoff = 0
 	if now.Before(c.fastUntil) {
@@ -97,8 +114,8 @@ func (c *Connector) Next(reply Reply, now time.Time) time.Duration {
 	return c.spread(base)
 }
 
-// Backoff is the wait after a failed sync: the backoff doubles each time within the ceiling, with a random spread. The
-// spread is taken before the max with any Retry-After the reply named, so the named Retry-After is a hard floor the
+// Backoff is the wait after a failed sync: the backoff doubles each time within the ceiling, plus a random jitter. The
+// jitter is taken before the max with any Retry-After the reply named, so the named Retry-After is a hard floor the
 // next call is never sent before.
 func (c *Connector) Backoff(reply Reply, now time.Time) time.Duration {
 	_ = now
@@ -115,12 +132,25 @@ func (c *Connector) Backoff(reply Reply, now time.Time) time.Duration {
 }
 
 func (c *Connector) spread(base time.Duration) time.Duration {
-	r := 0.5
-	if c.random != nil {
-		r = c.random()
+	return base + time.Duration(float64(base)*spread*c.draw())
+}
+
+func (c *Connector) draw() float64 {
+	if c.random == nil {
+		return 0.5
 	}
-	factor := 1 + spread*(2*r-1)
-	return time.Duration(float64(base) * factor)
+	return c.random()
+}
+
+// FirstWait is the random wait before the first sync after a start, up to the smallest backoff, so connectors that
+// restart together do not all call Egret in the same instant.
+func (c *Connector) FirstWait() time.Duration {
+	return time.Duration(float64(minBackoff) * c.draw())
+}
+
+// LastSeen is when Egret last accepted a sync, the zero time before the first.
+func (c *Connector) LastSeen() time.Time {
+	return c.lastSeen
 }
 
 // Health reports the connector's health from its last successful sync and the clock.
@@ -129,12 +159,13 @@ func (c *Connector) Health() Health {
 }
 
 // SyncBody is the body of one outbound sync: the observed state, the last applied sequence numbers and hashes every
-// sync reports, and the signed documents the connector supplies when a reconcile asks. It carries no inbound channel:
-// the connector is outbound only.
+// sync reports, the signed documents the connector supplies when a reconcile asks, and the contract version. It carries
+// no inbound channel: the connector is outbound only. It is the sync-call.json shape.
 type SyncBody struct {
-	Observed ObservedState `json:"observed"`
-	Report   SyncReport    `json:"report"`
-	Supplied *Supplied     `json:"supplied,omitempty"`
+	Observed        ObservedState `json:"observed"`
+	Report          SyncReport    `json:"report"`
+	Supplied        *Supplied     `json:"supplied,omitempty"`
+	ContractVersion string        `json:"contract_version"`
 }
 
 // Supplied is the signed documents the connector hands back on an outbound sync when a reconcile case asks for them.
@@ -195,7 +226,7 @@ func (c *Connector) encodeBody(report ObservedState) ([]byte, error) {
 	if err := report.Valid(); err != nil {
 		return nil, err
 	}
-	payload := SyncBody{Observed: report, Report: c.syncReport}
+	payload := SyncBody{Observed: report, Report: c.syncReport, ContractVersion: ContractVersion}
 	if c.reconcile {
 		desired, snapshot := c.held.Supply()
 		payload.Supplied = &Supplied{Desired: desired, Snapshot: snapshot}

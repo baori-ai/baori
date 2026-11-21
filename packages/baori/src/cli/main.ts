@@ -2,12 +2,16 @@ import '../compile/evaluate/resolve-hook.js'
 
 import { badCommand } from '../errors/cli.js'
 import { buildCommand } from './build-command.js'
+import type { SignImage, VerifyImage } from './build/image/cosign.js'
+import type { BuildImage } from './build/image/docker.js'
 import { acceptCommand, acceptedOf } from './connections/accept-command.js'
 import { connectCommand, connectFlagsOf } from './connections/connect-command.js'
 import { type Confirm, terminalConfirm } from './connections/confirm.js'
 import { recordCommand, recordedOf } from './connections/record-command.js'
 import { buildGuard, type GuardBuild } from './guard-process.js'
 import { devCommand } from './dev-command.js'
+import { deployCommand, type RunDeploy } from './deploy/deploy-command.js'
+import { deployFlagsOf } from './deploy/deploy-flags.js'
 import { doctorCommand } from './doctor/doctor-command.js'
 import { guardSignIns } from './doctor/doctor-signins.js'
 import { guardStore } from './doctor/doctor-store.js'
@@ -33,15 +37,28 @@ import { makeConnectorCommand, scaffoldOf } from './make/connector-command.js'
 import { withPackage } from './connections/into-package.js'
 import { makeKnowledgeCommand } from './make/knowledge-command.js'
 import { makeMemoryCommand } from './make/memory-command.js'
+import type { HandOver } from './ship/hand-over.js'
+import { shipCommand } from './ship/ship-command.js'
+import { shipFlagsOf } from './ship/ship-flags.js'
 import { storyCommand } from './story/story-command.js'
 import { subjectCommand, subjectFlagsOf } from './subject/subject-command.js'
 import { testCommand, testFlagsOf } from './test/test-command.js'
 
-/** The boundaries a test replaces: how the guard's binary is made, and the person at the terminal. */
+/**
+ * The boundaries a test replaces: how the guard's binary is made, the person at the terminal, and
+ * the tools ship and deploy reach through: the image build and cosign signing of build/image, the
+ * hand-over to Egret, the Go deploy command and the environment.
+ */
 export interface CliSeams {
   readonly buildGuard: (build: GuardBuild) => Promise<string>
   /** Gives the question a person answers at the terminal, or nothing when there is no terminal. */
   readonly terminal?: () => Confirm | undefined
+  readonly buildImage?: BuildImage
+  readonly signImage?: SignImage
+  readonly verifyImage?: VerifyImage
+  readonly handOver?: HandOver
+  readonly runDeploy?: RunDeploy
+  readonly env?: ((name: string) => string | undefined) | undefined
 }
 
 type Handler = (rest: readonly string[], io: Io, seams: CliSeams) => Promise<number> | number
@@ -90,6 +107,8 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],
   ['subject:show', (rest, io) => subjectCommand(subjectFlagsOf('show', rest), io)],
   ['subject:erase', (rest, io) => subjectCommand(subjectFlagsOf('erase', rest), io)],
+  ['ship', (rest, io, seams) => shipCommand(shipFlagsOf(rest), io, seams)],
+  ['deploy', (rest, io, seams) => deployCommand(deployFlagsOf(rest), io, seams)],
 ])
 
 async function dispatch(args: readonly string[], io: Io, seams: CliSeams): Promise<number> {

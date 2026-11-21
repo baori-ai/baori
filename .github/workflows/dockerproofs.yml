@@ -1,0 +1,35 @@
+name: dockerproofs
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dockerproofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: runtime/go.mod
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Install cosign for the image signing proof
+        uses: sigstore/cosign-installer@v3
+      - name: Every Docker proof, with the images built and the services up and down in the script
+        run: npm run test:dockerproofs
+      - name: Install WebKit for the browser cases
+        run: npx playwright install --with-deps webkit chromium
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: The WebKit cases of the view (sign-in attacks and the email confirm page)
+        run: node scripts/test-workspaces.mjs view

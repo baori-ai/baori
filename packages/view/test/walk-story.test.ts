@@ -5,7 +5,8 @@ import type { Browser, Page } from 'playwright'
 
 import { startDev, stopLeftovers, type Dev } from '../../../test/cli-harness.js'
 import { requireFreshBundle } from './bundle-support.js'
-import { axeViolations, openBrowser, play } from './walk-support.js'
+import { playSampled } from './story-page-support.js'
+import { axeViolations, openBrowser } from './walk-support.js'
 
 let browser: Browser
 let dev: Dev
@@ -29,7 +30,7 @@ after(async () => {
 })
 
 void test('a live story on the real page holds at the approval on the stage, not in the panel', async () => {
-  await play(page)
+  await playSampled(page)
   await page
     .locator('[data-stage-card]')
     .getByRole('button', { name: 'Approve', exact: true, disabled: false })

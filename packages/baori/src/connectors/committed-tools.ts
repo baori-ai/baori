@@ -1,5 +1,6 @@
 import type { Connections, ConnectorTools, PinnedTools } from '@baori/contract'
 
+import { agentTools } from './agent/agent-tools.js'
 import { capped, mcpTools, toolsTable } from './compile-tools.js'
 import { mcpConnections } from './mcp/check-pins.js'
 import { readPin } from './mcp/pin-file.js'
@@ -36,5 +37,6 @@ export function committedTools(
     capped(withPackageClasses(mcpTools(connections, pins), connections, packages), warn),
     capped(describedTools(root, connections), warn),
     packageTools(connections, packages),
+    agentTools(connections),
   )
 }

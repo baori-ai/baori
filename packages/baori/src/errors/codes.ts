@@ -4,6 +4,7 @@ import { signInCodes } from './config/signin.js'
 import { storeCodes } from './config/store.js'
 import { webhookCodes } from './config/webhooks.js'
 import { connectorCodes } from './connectors/codes.js'
+import { deployCodes } from './deploy/deploy-errors.js'
 import { keyCodes } from './keys.js'
 import { memoryCodes } from './memory/codes.js'
 import { workerCodes } from './worker.js'
@@ -127,6 +128,7 @@ export const catalogCodes: readonly [
   ...typeof storeCodes,
   ...typeof signInCodes,
   ...typeof keyCodes,
+  ...typeof deployCodes,
 ] = [
   ...declarationCodes,
   ...planCodes,
@@ -140,6 +142,7 @@ export const catalogCodes: readonly [
   ...storeCodes,
   ...signInCodes,
   ...keyCodes,
+  ...deployCodes,
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7Z0326703SRQY3RH9CPHGEE",
+  "category": "spec.change",
+  "title": "FR-7: the signed calls list rides the sync reply as an optional calls JWS",
+  "context": "E5 peers has no feeder. The calls list must arrive through the connector's synced documents. sync-reply.json is closed and has no field for it. The connector verifies it with the pinned document key, never older by iat, holds it while a reconcile case is open, and writes it atomically to a file the guard offers to peers.List, which verifies it again once per version.",
+  "options": [
+    {
+      "option_key": "calls-field",
+      "label": "Add an optional calls compact JWS to sync-reply.json and egret.Reply (additive, contract_version stays 1)",
+      "one_line_preview": "Add an optional calls compact JWS to sync-reply.json and egret.Reply (additive, contract_version stays 1)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "separate-fetch",
+      "label": "Guard fetches the list from a new Egret endpoint (needs Egret up, no endpoint exists)",
+      "one_line_preview": "Guard fetches the list from a new Egret endpoint (needs Egret up, no endpoint exists)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "desired-embed",
+      "label": "Embed the list inside desired-state.json (couples it to image releases)",
+      "one_line_preview": "Embed the list inside desired-state.json (couples it to image releases)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "calls-field",
+  "created_at": "2026-11-21T12:07:55.848Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 186,
+    "none_reason": "Earlier packets settle the list's signing and window claims, not how it is delivered to the runtime."
+  },
+  "chosen": "calls-field",
+  "rationale": "auto-accepted under the owner's standing ruling: additive optional field keeps contract 1, delivery rides the existing signed, pinned, never-older sync path, and works with Egret down from the last verified list",
+  "resolved_at": "2026-11-21T12:08:04.588Z",
+  "decision_id": "D-01M7Z0326703SRQY3RH9CPHGEE",
+  "fingerprint": "sha256:43166b1c04df50e346b3abedfb6f05f67dd00dee95e80bdea648c2a58df95455",
+  "question": "FR-7: the signed calls list rides the sync reply as an optional calls JWS",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2026-12-21T12:07:55.848Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "calls-field",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T12:08:04.588Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "auto-accepted under the owner's standing ruling: additive optional field keeps contract 1, delivery rides the existing signed, pinned, never-older sync path, and works with Egret down from the last verified list"
+  }
+}

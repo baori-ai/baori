@@ -1,3 +1,4 @@
+import { withEgretProofs } from './go-proofs/egret-proofs.js'
 import { laterProofs } from './guard-acceptance-proofs-later.js'
 
 /**
@@ -9,7 +10,7 @@ import { laterProofs } from './guard-acceptance-proofs-later.js'
  * hand and guard-acceptance.test.ts holds it equal to the tags. AC-20 has no Go test: it runs the gates.
  * AC-23's Go test cannot fail until the guard reads a secret; that weakness is recorded as debt.
  */
-export const provenBy: Record<string, string[]> = {
+export const provenBy: Record<string, string[]> = withEgretProofs({
   'AC-1': [
     'internal/plan/TestDecodeRefusesWhatTheContractDoesNotAllow',
     'internal/plan/TestDecodingAndEncodingTheExampleGivesTheSameJSON',
@@ -107,4 +108,4 @@ export const provenBy: Record<string, string[]> = {
     'internal/server/TestTheSameSettlementPostedTwiceGetsAConflictAndTheOtherWriteStaysUnknown',
   ],
   ...laterProofs,
-}
+})

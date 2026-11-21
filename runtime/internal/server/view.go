@@ -5,8 +5,11 @@ import (
 	"errors"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
+
+	"github.com/baori-ai/baori/runtime/internal/callers/console"
 )
 
 // The headers every page and asset answer carries. Self only, and the page cannot be framed: a framed page would post
@@ -23,6 +26,14 @@ const (
 // PanePath is the framed console pane: the one page a guard lets Egret's product origin frame, so the console can live
 // inside Egret's shell while every full page stays frame-ancestors none and X-Frame-Options DENY.
 const PanePath = "/console/pane"
+
+// The step-up prompt: the full page a guarded action sends a person to, and the address it reads the exact action of
+// a challenge from. A high-risk confirmation is always this full page, never the pane.
+const (
+	StepUpPath      = "/console/step-up"
+	StepUpChallenge = StepUpPath + "/challenge/{id}"
+	StepUpDone      = StepUpPath + "/done"
+)
 
 // paneBase is the content security policy of the pane, missing only its frame-ancestors source.
 const paneBase = "default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors "
@@ -117,6 +128,43 @@ func (s *Server) pane(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(http.StatusServiceUnavailable)
 	_, _ = w.Write([]byte(viewNotBuilt))
+}
+
+// mountStepUp serves the step-up prompt and the action of a challenge when the guard has a step-up gate.
+func (s *Server) mountStepUp(mux routeMux) {
+	if s.options.StepUp != nil {
+		mux.HandleFunc("GET "+StepUpPath, s.stepUpPage)
+		mux.HandleFunc("GET "+StepUpDone, s.stepUpPage)
+		mux.HandleFunc("GET "+StepUpChallenge, s.stepUpAction)
+	}
+}
+
+// stepUpPage serves the step-up prompt, and the page a step-up sign-in returns to, as a full page framed by nobody;
+// the returned page tells the console page that opened it how the step-up ended, by the challenge id alone.
+func (s *Server) stepUpPage(w http.ResponseWriter, r *http.Request) {
+	s.page(w, r)
+}
+
+// stepUpAction answers the exact action a challenge is bound to, to the person it was made for only, so the prompt
+// restates which secret, which approver change or which approval it confirms. It never answers a confirmation.
+func (s *Server) stepUpAction(w http.ResponseWriter, r *http.Request) {
+	setViewHeaders(w, "no-store")
+	person, signedIn := s.options.Console.Session(r)
+	record, err := s.options.StepUp.Bound(r.Context(), r.PathValue("id"))
+	if !signedIn || err != nil || record.Person != person.Name() {
+		writeSentence(w, http.StatusNotFound, "there is no such step-up challenge for you")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"kind": record.Kind, "target": record.Target, "expiresAt": record.ExpiresAt.UTC(), "used": record.Used,
+		"start": StepUpStart(r.PathValue("id")),
+	})
+}
+
+// StepUpStart is where the prompt sends a person to confirm a challenge: the console sign-in, asked to sign them in
+// again and bound to that one challenge.
+func StepUpStart(challenge string) string {
+	return console.StartPath + "?challenge=" + url.QueryEscape(challenge)
 }
 
 func (s *Server) asset(w http.ResponseWriter, r *http.Request) {

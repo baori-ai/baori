@@ -106,3 +106,31 @@ export const readMessage = (data: unknown): PaneMessage | undefined => {
 
 /** carriesSecret says a message would carry business content or a credential, so the channel must refuse it. */
 export const carriesSecret = (data: unknown): boolean => readMessage(data) === undefined
+
+/** What a framed pane can do in this browser: keep its own cookies, and offer a passkey. */
+export interface PaneAbilities {
+  readonly cookies: boolean
+  readonly passkeys: boolean
+}
+
+/**
+ * paneNeedsFullPage says sign-in or step-up cannot finish inside the frame, because the browser blocks the pane's
+ * cookies or offers no passkey there, as iPhone Safari and mail apps' browsers may, so the pane offers the full page.
+ */
+export const paneNeedsFullPage = (abilities: PaneAbilities): boolean =>
+  !abilities.cookies || !abilities.passkeys
+
+/** The words of the pane's offer to open the full page. */
+export const FULL_PAGE_WORDS = {
+  offer: 'This browser cannot sign you in inside Egret. Open the console in a new tab to continue.',
+  open: 'Open in a new tab',
+} as const
+
+/**
+ * fullPageAddress is the full page on the runtime's own origin that signs the person in and returns them to the same
+ * route afterwards. It carries a route only, never a credential.
+ */
+export const fullPageAddress = (route: string): string => {
+  const back = isRoute(route) ? route : '/'
+  return `/console/sign-in/start?return=${encodeURIComponent(back)}`
+}

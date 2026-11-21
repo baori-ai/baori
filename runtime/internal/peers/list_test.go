@@ -1,0 +1,206 @@
+package peers
+
+import (
+	"context"
+	"crypto/ecdsa"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// @obligation AC-94
+func TestFailClosedAndLastVerifiedList(t *testing.T) {
+	front := &counting{}
+	p := newPair(t, front, quiet())
+	p.callee.List = newList(t, p.egret, calleeEnv, &MemoryStore{})
+	reply, err := p.call(t, "k-1")
+	if err != nil || reply.Status != http.StatusServiceUnavailable || front.reached.Load() != 0 {
+		t.Fatalf("a callee with no verified list gave %d %s, %v", reply.Status, reply.Body, err)
+	}
+	if _, err := p.callee.List.Allow(callerEnv, refundEntry); !errors.Is(err, ErrNoList) {
+		t.Fatalf("an empty list allowed a call: %v", err)
+	}
+	p.callee.List = restartedWithEgretDown(t, p)
+	reply, err = p.call(t, "k-2")
+	if err != nil || reply.Status != http.StatusAccepted || front.reached.Load() != 1 {
+		t.Fatalf("the last verified list did not serve the call with Egret down: %d %s, %v", reply.Status, reply.Body, err)
+	}
+}
+
+// restartedWithEgretDown is a callee that verified a list, kept it on disk, restarted and cannot reach Egret.
+func restartedWithEgretDown(t *testing.T, p *pair) *List {
+	t.Helper()
+	kept := NewFileStore(filepath.Join(t.TempDir(), "calls-list.jws"))
+	first := newList(t, p.egret, calleeEnv, kept)
+	if err := first.Offer(signDoc(t, p.egret, grantDoc(3, &p.caller.Key.PublicKey, nil)), clock()); err != nil {
+		t.Fatal(err)
+	}
+	restarted := newList(t, p.egret, calleeEnv, kept)
+	egretDown := func() (string, error) { return "", errors.New("egret cannot be reached") }
+	if err := restarted.Refresh(egretDown, clock()); err == nil {
+		t.Fatal("a fetch from a stopped Egret gave no error")
+	}
+	if restarted.Seq() != 3 {
+		t.Fatalf("the restarted callee holds list %d, want the last verified 3", restarted.Seq())
+	}
+	return restarted
+}
+
+type refusal struct {
+	name  string
+	token string
+	want  error
+}
+
+func listRefusals(t *testing.T, egretKey *ecdsa.PrivateKey, caller *ecdsa.PublicKey) []refusal {
+	t.Helper()
+	signed := func(change func(*Document)) string {
+		doc := grantDoc(6, caller, nil)
+		change(&doc)
+		return signDoc(t, egretKey, doc)
+	}
+	key := func(raw string) func(*Document) {
+		return func(d *Document) { d.Entries[0].CallerKey = json.RawMessage(raw) }
+	}
+	return []refusal{
+		{"a bad signature", signDoc(t, newKey(t), grantDoc(6, caller, nil)), ErrBadList},
+		{"an older sequence", signed(func(d *Document) { d.Seq = 4 }), ErrOlder},
+		{"the same sequence", signed(func(d *Document) { d.Seq = 5; d.IssuedAt++ }), ErrOlder},
+		{"not a token", "not.a.token", ErrBadList},
+		{"another issuer", signed(func(d *Document) { d.Issuer = "https://other.example" }), ErrBadList},
+		{"another contract", signed(func(d *Document) { d.ContractVersion = "2" }), ErrBadList},
+		{"an expired list", signed(func(d *Document) { d.Expires = fixedUnix - 3600 }), ErrBadList},
+		{"a bad caller key", signed(key(`{"kty":"EC"}`)), ErrBadList},
+		{"a key that is not json", signed(key(`1`)), ErrBadList},
+		{"an RSA caller key", signed(key(`{"kty":"RSA","n":"AQAB","e":"AQAB"}`)), ErrBadList},
+		{"no caller", signed(func(d *Document) { d.Entries[0].CallerEnvironment = "" }), ErrBadList},
+	}
+}
+
+// @obligation AC-95
+func TestListRefusals(t *testing.T) {
+	egretKey, caller := newKey(t), newKey(t)
+	list := newList(t, egretKey, calleeEnv, &MemoryStore{})
+	if err := list.Offer(signDoc(t, egretKey, grantDoc(5, &caller.PublicKey, nil)), clock()); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range listRefusals(t, egretKey, &caller.PublicKey) {
+		if err := list.Offer(c.token, clock()); !errors.Is(err, c.want) {
+			t.Errorf("%s gave %v, want %v", c.name, err, c.want)
+		}
+	}
+	if list.Seq() != 5 {
+		t.Fatalf("a refused list replaced the verified one: %d", list.Seq())
+	}
+	if _, err := list.Allow(callerEnv, "other/entry"); !errors.Is(err, ErrNotListed) {
+		t.Fatalf("an entry off the list gave %v", err)
+	}
+	if _, found := list.KeyOf("nobody"); found {
+		t.Fatal("a key was found for an environment the list does not name")
+	}
+}
+
+// @obligation AC-98
+func TestVerifiedOncePerVersion(t *testing.T) {
+	egretKey, caller := newKey(t), newKey(t)
+	list := newList(t, egretKey, calleeEnv, &MemoryStore{})
+	token := signDoc(t, egretKey, grantDoc(1, &caller.PublicKey, nil))
+	for range 100 {
+		if err := list.Offer(token, clock()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := list.Allow(callerEnv, refundEntry); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if list.verified != 1 {
+		t.Fatalf("one list version was verified %d times", list.verified)
+	}
+	if err := list.Offer(signDoc(t, egretKey, grantDoc(2, &caller.PublicKey, nil)), clock()); err != nil {
+		t.Fatal(err)
+	}
+	if list.verified != 2 || list.Seq() != 2 {
+		t.Fatalf("a new version was verified %d times, seq %d", list.verified, list.Seq())
+	}
+}
+
+func TestListConfigAndStores(t *testing.T) {
+	if _, err := NewList(ListConfig{}); err == nil {
+		t.Fatal("a list with no config was built")
+	}
+	egretKey := newKey(t)
+	bad := newList(t, egretKey, calleeEnv, &MemoryStore{Token: "tampered.list.token"})
+	if bad.Seq() != 0 {
+		t.Fatal("a stored list that does not verify was used")
+	}
+	folder := t.TempDir()
+	missing := NewFileStore(filepath.Join(folder, "none", "calls-list.jws"))
+	if token, err := missing.Load(); token != "" || err != nil {
+		t.Fatalf("a missing file gave %q, %v", token, err)
+	}
+	if err := missing.Save("x"); err == nil {
+		t.Fatal("saving into a missing folder gave no error")
+	}
+	list := newList(t, egretKey, calleeEnv, missing)
+	if err := list.Offer(signDoc(t, egretKey, grantDoc(1, &newKey(t).PublicKey, nil)), clock()); err == nil {
+		t.Fatal("a list that could not be kept gave no error")
+	}
+	if err := os.Mkdir(filepath.Join(folder, "dir"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewFileStore(filepath.Join(folder, "dir")).Load(); err == nil {
+		t.Fatal("reading a folder as the list gave no error")
+	}
+	if err := NewFileStore(filepath.Join(folder, "dir")).Save("x"); err == nil {
+		t.Fatal("replacing a folder with the list gave no error")
+	}
+}
+
+// @obligation AC-95
+// TestAKeyOnlyLineNamesTheCalleeKeyAndAdmitsNothing proves the caller reads the callee key from the signed list
+// alone: a key-only line with no entries gives the callee key to check its replies against, admits no call from it,
+// and an environment the list does not name has no key, so a call to it is refused before it is sent.
+func TestAKeyOnlyLineNamesTheCalleeKeyAndAdmitsNothing(t *testing.T) {
+	egretKey, caller, callee := newKey(t), newKey(t), newKey(t)
+	list := newList(t, egretKey, callerEnv, &MemoryStore{})
+	if err := list.Offer(signDoc(t, egretKey, grantDoc(1, &caller.PublicKey, &callee.PublicKey)), clock()); err != nil {
+		t.Fatal(err)
+	}
+	if key, found := list.KeyOf(calleeEnv); !found || !key.Equal(&callee.PublicKey) {
+		t.Fatal("the key-only line did not name the callee key")
+	}
+	if _, err := list.Allow(calleeEnv, refundEntry); !errors.Is(err, ErrNotListed) {
+		t.Fatalf("a key-only line admitted a call: %v", err)
+	}
+	c := &Caller{Environment: callerEnv, Key: caller, Clock: clock, Nonce: nonces(), PeerKey: list.KeyOf}
+	_, err := c.Call(context.Background(), Peer{Environment: "unknown", Address: "https://unknown.example"},
+		refundEntry, []byte(`{}`), "k-1")
+	if !errors.Is(err, ErrNoPeer) {
+		t.Fatalf("a call to a callee the list names no key for gave %v", err)
+	}
+}
+
+// @obligation AC-93
+// TestMayCallIsTheCallersOwnCheck proves the caller reads the same signed list before a call leaves: with no list every
+// call is refused, and with one only the entries listed for this runtime as caller of that callee may be called.
+func TestMayCallIsTheCallersOwnCheck(t *testing.T) {
+	document, callerKey := newKey(t), newKey(t)
+	list := newList(t, document, callerEnv, &MemoryStore{})
+	if err := list.MayCall(calleeEnv, refundEntry); !errors.Is(err, ErrNoList) {
+		t.Fatalf("no list gave %v", err)
+	}
+	if err := list.Offer(signDoc(t, document, grantDoc(1, &callerKey.PublicKey, nil)), clock()); err != nil {
+		t.Fatal(err)
+	}
+	if err := list.MayCall(calleeEnv, "/"+refundEntry+"/"); err != nil {
+		t.Fatalf("a listed entry gave %v", err)
+	}
+	for callee, entry := range map[string]string{calleeEnv: "support/cancel", "other-production": refundEntry} {
+		if err := list.MayCall(callee, entry); !errors.Is(err, ErrNotCalling) {
+			t.Fatalf("%s %s gave %v", callee, entry, err)
+		}
+	}
+}

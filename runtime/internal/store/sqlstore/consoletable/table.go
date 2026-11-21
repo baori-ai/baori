@@ -8,6 +8,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -26,13 +28,19 @@ func Steps(nanos string) []string {
 		`CREATE INDEX IF NOT EXISTS console_sessions_absolute ON console_sessions (absolute_at)`,
 		`CREATE TABLE IF NOT EXISTS console_nonces (digest TEXT PRIMARY KEY, expires ` + nanos + ` NOT NULL)`,
 		`CREATE INDEX IF NOT EXISTS console_nonces_expires ON console_nonces (expires)`,
+		amrStep,
 	}
 }
+
+// amrStep keeps how each session's person signed in, beside the session row so a store already at this version takes
+// it without a new version: the table is made on first use as well, and a session kept before it reads an empty amr.
+const amrStep = `CREATE TABLE IF NOT EXISTS console_session_amr (digest TEXT PRIMARY KEY, amr TEXT NOT NULL)`
 
 // Down undoes the console tables. Nothing in them is the only copy, so the step down is never refused.
 func Down() []string {
 	return []string{
-		`DROP TABLE IF EXISTS console_nonces`, `DROP TABLE IF EXISTS console_sessions`,
+		`DROP TABLE IF EXISTS console_session_amr`, `DROP TABLE IF EXISTS console_nonces`,
+		`DROP TABLE IF EXISTS console_sessions`,
 		`DROP TABLE IF EXISTS console_pending`,
 	}
 }
@@ -45,7 +53,9 @@ type Dialect struct {
 
 // Table is the console store over one database.
 type Table struct {
-	d Dialect
+	d       Dialect
+	amrOnce sync.Once
+	amrErr  error
 }
 
 // New gives the console store over the database the dialect names.
@@ -93,21 +103,61 @@ func (t *Table) TakeConsolePending(digest string, now time.Time) (store.ConsoleP
 	return p, nil
 }
 
-// SaveConsoleSession keeps a console session, replacing any row of the same digest.
+// ensureAMR makes the amr table once per table on a store migrated before it existed.
+func (t *Table) ensureAMR() error {
+	t.amrOnce.Do(func() {
+		_, t.amrErr = t.exec(amrStep)
+	})
+	return t.amrErr
+}
+
+// write is one statement of a write made of several, with its arguments.
+type write struct {
+	query string
+	args  []any
+}
+
+// writeAll makes the amr table on a store migrated before it existed, then runs each statement in order, stopping at
+// the first that fails.
+func (t *Table) writeAll(writes ...write) error {
+	if err := t.ensureAMR(); err != nil {
+		return err
+	}
+	for _, w := range writes {
+		if _, err := t.exec(w.query, w.args...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// SaveConsoleSession keeps a console session and how its person signed in, replacing any row of the same digest, and
+// sweeps the amr rows whose session is gone.
 func (t *Table) SaveConsoleSession(s store.ConsoleSession) error {
-	_, err := t.exec(`INSERT INTO console_sessions
-		(digest, issuer, subject, environment, company, auth_time, idle_at, absolute_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (digest) DO UPDATE SET issuer = excluded.issuer,
-		subject = excluded.subject, environment = excluded.environment, company = excluded.company,
-		auth_time = excluded.auth_time, idle_at = excluded.idle_at, absolute_at = excluded.absolute_at`,
-		s.Digest, s.Issuer, s.Subject, s.Environment, s.Company, s.AuthTime.UnixNano(), s.IdleAt.UnixNano(),
-		s.AbsoluteAt.UnixNano())
-	return err
+	return t.writeAll(
+		write{query: `DELETE FROM console_session_amr WHERE digest NOT IN (SELECT digest FROM console_sessions)`},
+		write{query: `INSERT INTO console_session_amr (digest, amr) VALUES (?, ?) ON CONFLICT (digest)
+			DO UPDATE SET amr = excluded.amr`, args: []any{s.Digest, strings.Join(s.AMR, " ")}},
+		write{
+			query: `INSERT INTO console_sessions
+			(digest, issuer, subject, environment, company, auth_time, idle_at, absolute_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (digest) DO UPDATE SET issuer = excluded.issuer,
+			subject = excluded.subject, environment = excluded.environment, company = excluded.company,
+			auth_time = excluded.auth_time, idle_at = excluded.idle_at, absolute_at = excluded.absolute_at`,
+			args: []any{
+				s.Digest, s.Issuer, s.Subject, s.Environment, s.Company, s.AuthTime.UnixNano(), s.IdleAt.UnixNano(),
+				s.AbsoluteAt.UnixNano(),
+			},
+		},
+	)
 }
 
 // RenewConsoleSession moves a live session's idle bound, never past the absolute bound, in one conditional write, so
-// the idle bound always wins and an idle or over-age session is never given.
+// the idle bound always wins and an idle or over-age session is never given; how its person signed in is read beside.
 func (t *Table) RenewConsoleSession(digest string, now, idleAt time.Time) (store.ConsoleSession, error) {
+	if err := t.ensureAMR(); err != nil {
+		return store.ConsoleSession{}, err
+	}
 	s := store.ConsoleSession{Digest: digest}
 	var auth, idle, absolute int64
 	err := t.d.DB.QueryRowContext(context.Background(), t.d.Q(`UPDATE console_sessions
@@ -123,13 +173,30 @@ func (t *Table) RenewConsoleSession(digest string, now, idleAt time.Time) (store
 		return store.ConsoleSession{}, fmt.Errorf("reading a console session: %w", err)
 	}
 	s.AuthTime, s.IdleAt, s.AbsoluteAt = time.Unix(0, auth).UTC(), time.Unix(0, idle).UTC(), time.Unix(0, absolute).UTC()
-	return s, nil
+	s.AMR, err = t.amrOf(digest)
+	return s, err
 }
 
-// DropConsoleSession removes a session by its digest.
+// amrOf reads how a session's person signed in, empty for a session kept before amr was recorded.
+func (t *Table) amrOf(digest string) ([]string, error) {
+	var amr string
+	err := t.d.DB.QueryRowContext(context.Background(), t.d.Q(`SELECT amr FROM console_session_amr WHERE digest = ?`),
+		digest).Scan(&amr)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading a console session's sign-in method: %w", err)
+	}
+	return strings.Fields(amr), nil
+}
+
+// DropConsoleSession removes a session and how its person signed in by its digest.
 func (t *Table) DropConsoleSession(digest string) error {
-	_, err := t.exec(`DELETE FROM console_sessions WHERE digest = ?`, digest)
-	return err
+	return t.writeAll(
+		write{query: `DELETE FROM console_sessions WHERE digest = ?`, args: []any{digest}},
+		write{query: `DELETE FROM console_session_amr WHERE digest = ?`, args: []any{digest}},
+	)
 }
 
 // RecordConsoleNonce records a nonce's first use until it expires and says whether this was its first use, purging the

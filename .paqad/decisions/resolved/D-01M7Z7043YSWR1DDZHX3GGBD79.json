@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7Z7043YSWR1DDZHX3GGBD79",
+  "category": "architecture-path",
+  "title": "Part 3 route for a pinnable contract (21 Nov 2026, replaces D-01M7WS5T4Q9PM1JPT92MCNRVFZ)",
+  "context": "Egret needs a versioned contract it can pin now while the public release pipeline stays last. The owner was asked again on 21 Nov 2026.",
+  "options": [
+    {
+      "option_key": "tarballs",
+      "label": "Tagged tarballs of @baori/contract, @baori/view and @baori/tokens, built by one command and in CI, attached to a contract-v tag, no npm publish",
+      "one_line_preview": "Tagged tarballs of @baori/contract, @baori/view and @baori/tokens, built by one command and in CI, attached to a contract-v tag, no npm publish",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "git",
+      "label": "Git dependency only",
+      "one_line_preview": "Git dependency only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "registry",
+      "label": "Private registry",
+      "one_line_preview": "Private registry",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "tarballs",
+  "created_at": "2026-11-21T14:08:39.550Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 191,
+    "none_reason": "D-01M7WS5T4Q9PM1JPT92MCNRVFZ is the same question but the owner answered it differently in chat on 21 Nov 2026; the new answer replaces it."
+  },
+  "chosen": "tarballs",
+  "rationale": "Owner's own answer in chat on 21 Nov 2026 (Tagged tarballs, recommended); replaces D-01M7WS5T4Q9PM1JPT92MCNRVFZ (private registry, 20 Nov).",
+  "resolved_at": "2026-11-21T14:08:45.237Z",
+  "decision_id": "D-01M7Z7043YSWR1DDZHX3GGBD79",
+  "fingerprint": "sha256:7a0709a8093725af5d322cadec7636758c4415d84773a5e308fa05280c832130",
+  "question": "Part 3 route for a pinnable contract (21 Nov 2026, replaces D-01M7WS5T4Q9PM1JPT92MCNRVFZ)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2027-02-19T14:08:39.550Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "tarballs",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T14:08:45.237Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner's own answer in chat on 21 Nov 2026 (Tagged tarballs, recommended); replaces D-01M7WS5T4Q9PM1JPT92MCNRVFZ (private registry, 20 Nov)."
+  }
+}

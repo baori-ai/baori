@@ -16,5 +16,10 @@
     "../../../test/worker-harness.ts",
     "../../../test/worker-guard.ts"
   ],
-  "references": [{ "path": ".." }, { "path": "../../contract" }, { "path": "../../baori" }]
+  "references": [
+    { "path": ".." },
+    { "path": "../../contract" },
+    { "path": "../../baori" },
+    { "path": "../../stream-client" }
+  ]
 }

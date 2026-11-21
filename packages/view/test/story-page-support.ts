@@ -112,12 +112,25 @@ export const assertWide = async (page: Page, plan: Plan): Promise<void> => {
   assert.equal(await page.getByRole('region', { name: 'The ticket' }).count(), 0)
 }
 
-/** Presses Space on the empty page once an agent is chosen, which the rail marks as current. */
+/**
+ * The page chooses its first agent as soon as the agents are listed and moves to the first one with samples only once
+ * the plans arrive, so a Play before then starts an agent that has none. This waits for that move to land.
+ */
+const sampledAgentChosen = (target: Page, agent = 'refund'): Promise<void> =>
+  target
+    .getByRole('navigation', { name: 'Agents and runs' })
+    .locator('[aria-current="true"]', { hasText: agent })
+    .waitFor()
+
+/** Clicks Play once the agent with samples is chosen. */
+export const playSampled = async (target: Page): Promise<void> => {
+  await sampledAgentChosen(target)
+  await target.getByRole('button', { name: 'Play', exact: true }).click()
+}
+
+/** Presses Space on the empty page once the agent with samples is chosen, which the rail marks as current. */
 export const spaceToPlay = async (page: Page): Promise<void> => {
   await page.locator('[data-empty]').waitFor()
-  await page
-    .getByRole('navigation', { name: 'Agents and runs' })
-    .locator('[aria-current="true"]')
-    .waitFor()
+  await sampledAgentChosen(page)
   await page.keyboard.press('Space')
 }

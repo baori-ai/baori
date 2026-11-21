@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -67,6 +68,15 @@ func endpoints(smtpTLS, imapTLS string) connections.Mail {
 	}
 }
 
+// timeless drops the wall-clock time from each log line, so a test that reads the log for a protocol word such as
+// the SMTP reply 334 never matches the milliseconds of the moment the line was written.
+func timeless(groups []string, attr slog.Attr) slog.Attr {
+	if len(groups) == 0 && attr.Key == slog.TimeKey {
+		return slog.Attr{}
+	}
+	return attr
+}
+
 func newRig(t *testing.T, declared connections.Mail, script vendortest.MailScript) *rig {
 	t.Helper()
 	fixture := vendortest.NewMail(declared.SMTP.Port, script, mailHost)
@@ -93,7 +103,7 @@ func newRig(t *testing.T, declared connections.Mail, script vendortest.MailScrip
 	fence := connections.Fence{Resolver: resolver, Dial: fixture.Dial, Roots: fixture.Roots()}
 	source := connector.Source{
 		Table: table, Env: func(key string) string { return env[key] }, Fence: fence,
-		Logger: slog.New(slog.NewTextHandler(logs, nil)),
+		Logger: slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{ReplaceAttr: timeless})),
 	}
 	r := &rig{
 		t: t, fixture: fixture, table: table, tools: tools, logs: logs,
@@ -129,4 +139,17 @@ func stringOf(value any) string {
 	}
 	raw, _ := json.Marshal(value)
 	return string(raw)
+}
+
+func TestTheRigLogCarriesNoWallClockTimeForAProtocolWordToMatch(t *testing.T) {
+	script := vendortest.MailScript{
+		SMTP: vendortest.MailImplicit, IMAP: vendortest.MailImplicit, Tokens: []string{firstToken},
+	}
+	r := hostedRig(t, gmail, script, &custody{})
+	if _, err := sendOne(r); err != nil {
+		t.Fatal(err)
+	}
+	if said := r.logs.String(); said == "" || strings.Contains(said, slog.TimeKey+"=") {
+		t.Fatalf("want the rig's log written with no time, got %q", said)
+	}
 }
