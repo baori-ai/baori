@@ -1,19 +1,22 @@
 // Package console is the console's own sign-in: OpenID Connect authorization code with PKCE only, hosted by the guard
 // against the issuer config/signin.ts names for the console. It reuses the hosted sign-in's PKCE challenge and random
-// values, checks the ID token with callers.Verifier, and keeps a session behind an HttpOnly, Secure, SameSite cookie,
-// renewed at each sign-in. No code, verifier, token or session id is ever logged, recorded or part of an error.
+// values, checks the ID token with callers.Verifier, and keeps its pending flows and its sessions behind the
+// store.ConsoleSessions seam, each found by a hashed digest and never by its value, so a session survives a guard
+// restart. No code, verifier, token or session id is ever logged, recorded or part of an error.
 package console
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/signin"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // The paths of the console sign-in.
@@ -29,11 +32,8 @@ const (
 	stateCookie   = "baori_sign_in"
 )
 
-// The bounds: how long a started sign-in may take, and how long a session lasts.
-const (
-	pendingFor = 10 * time.Minute
-	sessionFor = 8 * time.Hour
-)
+// pendingFor is how long a started sign-in may take; the session bounds come from the console config.
+const pendingFor = 10 * time.Minute
 
 // The sizes of the random values, in bytes.
 const (
@@ -49,11 +49,13 @@ type Event struct {
 	Reason string
 }
 
-// Options wire the console sign-in: the console config, the verifier of its ID tokens, the guard's public address,
-// the fenced network to the token endpoint, the clock, the random source and where its events go.
+// Options wire the console sign-in: the console config, the verifier of its ID tokens, the durable console sessions,
+// the guard's public address, the fenced network to the token endpoint, the clock, the random source and where its
+// events go.
 type Options struct {
 	Console  callers.Console
 	Verifier *callers.Verifier
+	Sessions store.ConsoleSessions
 	Public   string
 	Network  http.RoundTripper
 	Now      func() time.Time
@@ -61,35 +63,24 @@ type Options struct {
 	Record   func(Event)
 }
 
-type pending struct {
-	nonce    string
-	verifier string
-	redirect string
-	back     string
-	expires  time.Time
-}
-
-type session struct {
-	person  callers.Person
-	expires time.Time
-}
-
-// Service is the console sign-in with its started sign-ins and its sessions, held in this process.
+// Service is the console sign-in over the store seam.
 type Service struct {
-	options  Options
-	mu       sync.Mutex
-	pending  map[string]pending
-	sessions map[string]session
+	options Options
 }
 
 // New returns the console sign-in.
 func New(options Options) *Service {
-	return &Service{options: options, pending: map[string]pending{}, sessions: map[string]session{}}
+	return &Service{options: options}
 }
 
 // Window is how long this console's sign-in vouches for a high-risk answer.
 func (s *Service) Window() time.Duration {
 	return s.options.Console.Issuer.Window()
+}
+
+// PaneOrigin is Egret's product origin, the one origin the framed console pane allows to frame it.
+func (s *Service) PaneOrigin() string {
+	return s.options.Console.PaneOrigin
 }
 
 // Redirect is the exact address to register with the issuer, from the public address only.
@@ -111,9 +102,16 @@ func (s *Service) record(kind, reason string) {
 	}
 }
 
+// digest is the hash a single-use value is found by, so the value itself is never kept.
+func digest(value string) string {
+	sum := sha256.Sum256([]byte(value))
+	return hex.EncodeToString(sum[:])
+}
+
 // start sends the browser to the issuer with a fresh state, nonce and S256 challenge, the state kept in a cookie
-// bound to this browser. With fresh=1 the issuer is asked to sign the person in again, for a re-confirmation, and a
-// return path brings the person back to the card they came from, whichever way the sign-in ends.
+// bound to this browser and the pending kept by the digest of that state. With fresh=1 the issuer is asked to sign the
+// person in again, for a re-confirmation, and a return path brings the person back to the card they came from,
+// whichever way the sign-in ends.
 func (s *Service) start(w http.ResponseWriter, r *http.Request) {
 	state, errState := signin.RandomText(s.options.Random, stateSize)
 	nonce, errNonce := signin.RandomText(s.options.Random, stateSize)
@@ -122,13 +120,14 @@ func (s *Service) start(w http.ResponseWriter, r *http.Request) {
 		s.refuse(w, "random")
 		return
 	}
-	s.mu.Lock()
-	s.prune()
-	s.pending[state] = pending{
-		nonce: nonce, verifier: verifier, redirect: s.Redirect(), back: backTo(r.URL.Query().Get("return")),
-		expires: s.options.Now().Add(pendingFor),
+	pending := store.ConsolePending{
+		Digest: digest(state), Nonce: nonce, Verifier: verifier, Redirect: s.Redirect(),
+		Back: backTo(r.URL.Query().Get("return")), ExpiresAt: s.options.Now().Add(pendingFor),
 	}
-	s.mu.Unlock()
+	if s.options.Sessions.SaveConsolePending(pending) != nil {
+		s.refuse(w, "store")
+		return
+	}
 	http.SetCookie(w, s.cookie(stateCookie, state, http.SameSiteLaxMode, pendingFor))
 	query := url.Values{
 		"response_type": {"code"}, "client_id": {s.options.Console.ClientID}, "redirect_uri": {s.Redirect()},
@@ -177,19 +176,5 @@ func (s *Service) cookie(name, value string, same http.SameSite, life time.Durat
 	return &http.Cookie{ //nolint:gosec // always HttpOnly and Secure, Lax only for the state
 		Name: name, Value: value, Path: "/", HttpOnly: true, Secure: true, SameSite: same,
 		MaxAge: int(life / time.Second),
-	}
-}
-
-func (s *Service) prune() {
-	now := s.options.Now()
-	for key, one := range s.pending {
-		if !now.Before(one.expires) {
-			delete(s.pending, key)
-		}
-	}
-	for key, one := range s.sessions {
-		if !now.Before(one.expires) {
-			delete(s.sessions, key)
-		}
 	}
 }

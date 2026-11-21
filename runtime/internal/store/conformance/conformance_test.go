@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/consoletable"
 )
 
 func opened(t *testing.T, path string) *embedded.Store {
@@ -47,14 +48,23 @@ func (f onFile) handle(path string) store.Store {
 	}
 	db.SetMaxOpenConns(1)
 	s, err := sqlstore.New(context.Background(), db, "file", sqlstore.Dialect{
-		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}},
+		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}},
 	})
 	if err != nil {
 		f.t.Fatalf("opening the store: %v", err)
 	}
 	f.t.Cleanup(func() { _ = db.Close() })
-	f.paths[s] = path
-	return s
+	console := consoletable.New(consoletable.Dialect{DB: db, Q: func(q string) string { return q }})
+	made := &fileStore{Store: s, Table: console}
+	f.paths[made] = path
+	return made
+}
+
+// fileStore is the shared SQL store beside the console store over one file handle, so it satisfies store.Store in the
+// conformance harness as the embedded and Postgres stores do.
+type fileStore struct {
+	*sqlstore.Store
+	*consoletable.Table
 }
 
 func (f onFile) fresh(t *testing.T) store.Store {
@@ -111,7 +121,7 @@ func TestAC36APostgresCheckIsSkippedWhenNoServerIsNamed(t *testing.T) {
 		t.Fatalf("the named server came back as %q", got)
 	}
 	t.Run("server not as needed", func(t *testing.T) {
-		SkipUnless(t, true, "kept")
+		SkipUnless(t, true, keptSeal)
 		SkipUnless(t, false, "the server has no vector extension")
 		t.Fatalf("a check whose server is not as needed ran on")
 	})

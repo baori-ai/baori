@@ -54,7 +54,7 @@ func newFixture(t *testing.T) fixture {
 	return fixture{key: key, verifier: &callers.Verifier{
 		Issuers: []callers.Issuer{
 			{
-				Name: "shop", URL: appIssuer, Audience: appAud, Person: personClaim, Kinds: []string{kindUser, kindClient},
+				Name: issuerShop, URL: appIssuer, Audience: appAud, Person: personClaim, Kinds: []string{kindUser, kindClient},
 				Entries: []string{supportEntry},
 			},
 			{Name: "partner", URL: partnerURL, Audience: appAud, Person: personClaim, Kinds: []string{kindUser}},
@@ -199,8 +199,12 @@ func TestAC24TheResourceMetadataNamesTheClientIssuersAndARefusalPointsAtIt(t *te
 
 func TestAC26TheConsoleIDTokenNeedsTheNonceAndTheClientAsAudience(t *testing.T) {
 	f := newFixture(t)
-	console := callers.Console{Issuer: f.verifier.Issuers[0], ClientID: consoleClient}
-	token := f.token(t, func(c map[string]any) { c["aud"], c["nonce"] = consoleClient, nonceOne })
+	console := callers.Console{
+		Issuer: f.verifier.Issuers[0], ClientID: consoleClient, Environment: envProd, Company: companyAcme,
+	}
+	token := f.token(t, func(c map[string]any) {
+		c["aud"], c["nonce"], c["environment"], c["company"] = consoleClient, nonceOne, envProd, companyAcme
+	})
 	if _, err := f.verifier.VerifyID(token, console, callers.IDCheck{Nonce: nonceOne, Now: at}); err != nil {
 		t.Fatalf("a good ID token: %v", err)
 	}

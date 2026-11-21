@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 type downNetwork struct{}
@@ -54,12 +56,11 @@ func TestAC26ASessionAndAStartedSignInLapseAndAreDropped(t *testing.T) {
 		t.Error("no cookie named a person")
 	}
 	request.AddCookie(session)
-	clock = clock.Add(sessionFor)
+	clock = clock.Add(8 * time.Hour)
 	if _, found := h.service.Session(request); found {
 		t.Error("a lapsed session still names its person")
 	}
-	h.started(t, StartPath)
-	if _, kept := h.service.pending[stale.Get("state")]; kept || len(h.service.sessions) != 0 {
-		t.Error("a lapsed sign-in or session was kept")
+	if _, err := h.sessions.TakeConsolePending(digest(stale.Get("state")), clock); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("a lapsed sign-in was kept: %v", err)
 	}
 }

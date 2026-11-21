@@ -220,7 +220,7 @@ type signedIn struct {
 
 // callersOf reads .baori/signin.json and builds one key set per issuer, each fetched only from its configured
 // address through a fence that reaches that one host. A config that cannot be read trusts no issuer and says so.
-func callersOf(s serving) signedIn {
+func callersOf(s serving, sessions store.ConsoleSessions) signedIn {
 	config, err := callers.Load(filepath.Join(filepath.Dir(s.options.entries), signInFile), s.env)
 	if err != nil {
 		s.logger.Warn("no issuer is trusted, as the sign-in config cannot be read: run baori build",
@@ -242,7 +242,8 @@ func callersOf(s serving) signedIn {
 	trusted := signedIn{verifier: verifier}
 	if config.Console != nil {
 		trusted.console = console.New(console.Options{
-			Console: *config.Console, Verifier: verifier, Public: consoleOf(s.options), Now: now, Random: rand.Reader,
+			Console: *config.Console, Verifier: verifier, Sessions: sessions, Public: consoleOf(s.options), Now: now,
+			Random:  rand.Reader,
 			Network: fenceTo("sign-in-console", config.Console.Token), Record: func(e console.Event) {
 				s.logger.Info("console sign-in", slog.String("kind", e.Kind), slog.String("issuer", e.Issuer),
 					slog.String("reason", e.Reason))
@@ -274,9 +275,17 @@ func (s serving) clockNow() func() time.Time {
 	return guardclock.Guard().Now
 }
 
+// paneOriginOf is Egret's product origin the console sign-in names, or none when the console is not configured.
+func paneOriginOf(signedIn *console.Service) string {
+	if signedIn == nil {
+		return ""
+	}
+	return signedIn.PaneOrigin()
+}
+
 // frontOf is the front door with the issuers it trusts, and the console sign-in beside it.
 func frontOf(s serving, held store.Store, fetch door.Fetcher) (*door.Door, *console.Service) {
-	trusted, front := callersOf(s), doorOf(s, held, fetch)
+	trusted, front := callersOf(s, held), doorOf(s, held, fetch)
 	front.Callers = trusted.verifier
 	return front, trusted.console
 }
