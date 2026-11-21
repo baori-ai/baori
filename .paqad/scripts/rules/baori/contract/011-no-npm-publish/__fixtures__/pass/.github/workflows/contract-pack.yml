@@ -1,0 +1,9 @@
+on:
+  push:
+    tags: ['contract-v*']
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm run contract:pack
+      - run: gh release upload "$GITHUB_REF_NAME" dist/contract-pack/*

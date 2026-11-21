@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/agent.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori agent manifest (agent.yaml)",
   "description": "What the agent is and what it may do. Written in YAML next to the agent's code, checked by code on every build. The manifest declares; the code is checked against it; the runtime refuses anything undeclared. Reads like a permission slip.",
   "type": "object",

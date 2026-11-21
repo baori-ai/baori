@@ -1,0 +1,5 @@
+/* The light theme: every light-dark() token of tokens.css takes its first value. */
+:root[data-theme='light'],
+.baori-theme-light {
+  color-scheme: light;
+}

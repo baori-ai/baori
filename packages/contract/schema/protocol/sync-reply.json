@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/protocol/sync-reply.json",
+  "title": "Sync reply",
+  "description": "What Egret answers a sync with.",
+  "type": "object",
+  "required": ["interval_seconds", "fast", "reconcile", "dropped", "contract_version"],
+  "additionalProperties": false,
+  "properties": {
+    "interval_seconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "fast": {
+      "type": "boolean"
+    },
+    "reconcile": {
+      "type": "boolean"
+    },
+    "dropped": {
+      "type": "boolean"
+    },
+    "desired": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+      "description": "The signed desired state, a compact JWS."
+    },
+    "snapshot": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+      "description": "The signed permission snapshot, a compact JWS."
+    },
+    "calls": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+      "description": "The signed who-may-call-whom list of calls between agents, a compact JWS shaped as calls-list.json."
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  }
+}

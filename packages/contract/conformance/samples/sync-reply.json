@@ -1,0 +1,9 @@
+{
+  "interval_seconds": 60,
+  "fast": false,
+  "reconcile": false,
+  "dropped": false,
+  "desired": "example-header.example-payload.example-signature",
+  "snapshot": "example-header.example-payload.example-signature",
+  "contract_version": "1"
+}

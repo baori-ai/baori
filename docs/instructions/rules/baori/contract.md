@@ -25,3 +25,4 @@ Rules for the five schemas (plan, agent, events, entries and keys) and their exa
 - Errors are read from the compiled function's .errors right after the call that produced them (never from a shared ajv.errors after ajv.validate), and are copied before any further validation. <!-- @rule RL-de96 discovered:rd-20261116-025342 -->
 - generate-types.ts keeps additionalProperties:false in the compile options. <!-- @rule RL-3202 discovered:rd-20261116-025342 -->
 - generate-types.ts passes format:false and leaves formatting of src/types.ts to the project formatter. <!-- @rule RL-151a discovered:rd-20261116-025342 -->
+- Contract artifacts are never published to the public npm registry: no workflow, script or package.json script runs `npm publish`, `pnpm publish`, `yarn publish` or `npm dist-tag`; @baori/contract, @baori/view and @baori/tokens ship only as tarballs on a `contract-v<version>` tag, pinned in pins.json. <!-- @rule RL-720d -->

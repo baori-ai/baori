@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/protocol/observed-state.json",
+  "title": "Observed state",
+  "description": "What the connector reports per environment: codes, numbers, identifiers and times alone, never a name of content or a payload.",
+  "type": "object",
+  "required": [
+    "environment",
+    "release",
+    "health",
+    "config_version",
+    "policy_version",
+    "cpu_millis",
+    "memory_megabytes",
+    "runs",
+    "approvals_asked",
+    "approvals_answered",
+    "guard_blocks",
+    "at",
+    "refusals",
+    "last_seen",
+    "contract_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "environment": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+    },
+    "release": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+    },
+    "health": {
+      "enum": ["", "ok", "stale", "unknown"]
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+    },
+    "policy_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+    },
+    "cpu_millis": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "memory_megabytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "runs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "approvals_asked": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "approvals_answered": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "guard_blocks": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "failure": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+    },
+    "at": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "When the state was read, seconds since the epoch."
+    },
+    "refusals": {
+      "$ref": "#/$defs/refusals"
+    },
+    "last_refusal": {
+      "$ref": "#/$defs/lastRefusal"
+    },
+    "last_seen": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "When the connector last synced successfully, seconds since the epoch."
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  },
+  "$defs": {
+    "refusals": {
+      "type": "object",
+      "required": ["document", "signature", "action", "replay"],
+      "additionalProperties": false,
+      "properties": {
+        "document": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "signature": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "action": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "replay": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "description": "How many documents the connector refused, by reason class."
+    },
+    "lastRefusal": {
+      "type": "object",
+      "required": ["code", "correlation_id", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+        },
+        "correlation_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "When the refusal happened, seconds since the epoch."
+        }
+      },
+      "description": "The last refusal: its reason class and correlation id, so a stalled sync is told apart from a refused one."
+    }
+  }
+}

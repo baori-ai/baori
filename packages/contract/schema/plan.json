@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/plan.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori plan",
   "description": "The compiled plan of one agent: what the runtime runs, what the living view draws. Produced by the build from the agent's classes, its flow and agent.yaml; never written by hand in a project. Every field here is something the runtime enforces or the view shows.",
   "type": "object",

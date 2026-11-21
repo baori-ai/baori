@@ -1,0 +1,6 @@
+on: push
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm publish --access public

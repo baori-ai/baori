@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/protocol/permission-snapshot.json",
+  "title": "Permission snapshot",
+  "description": "The JWS payload Egret signs to say which grants an environment holds.",
+  "type": "object",
+  "required": ["environment", "version", "grants", "iat", "contract_version"],
+  "additionalProperties": false,
+  "properties": {
+    "environment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string"
+    },
+    "grants": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Grant identifiers alone."
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Issue time, seconds since the epoch."
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Expiry of the signed document, seconds since the epoch (the JWS window)."
+    },
+    "nbf": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Not before, seconds since the epoch (the JWS window)."
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  }
+}

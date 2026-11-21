@@ -1,0 +1,21 @@
+{
+  "iss": "https://egret.example.com",
+  "seq": 7,
+  "iat": 1794999900,
+  "exp": 1795003600,
+  "nbf": 1794996400,
+  "entries": [
+    {
+      "caller_environment": "env-sales",
+      "caller_key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "_nK4t-JK5UXAP4-dDHRPqMVfTxu9hsP7WvHK2dA7fo0",
+        "y": "_YxeaOybCbun4-znHDD_uoSGbBnWhYCJd7VGtzrUJbE"
+      },
+      "callee_environment": "env-support",
+      "entries": ["open-ticket"]
+    }
+  ],
+  "contract_version": "1"
+}

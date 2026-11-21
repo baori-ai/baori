@@ -20,6 +20,7 @@ const FONTS = /^packages\/view\/public\/fonts\//;
 const IN_SCOPE = /^packages\/view\/(?:src|public)\/.*\.(ts|tsx|js|jsx|mjs|mts|cts|cjs|css|scss|sass|less|styl|html?|svg)$/;
 const STYLE_OR_MARKUP = /\.(css|scss|sass|less|styl|html?|svg)$/;
 const TOKENS = 'packages/view/src/tokens.css';
+const TOKENS_IMPORT = /@import\s+['"]@baori\/tokens\/([\w./-]+\.css)['"]/g;
 const KEBAB = '(?:-(?:webkit|moz|ms|o)-)?(?:transition|animation)(?:-duration|-delay|-timing-function)?';
 const CAMEL = '(?:[wW]ebkit|Moz|ms|O)?(?:[tT]ransition|[aA]nimation)(?:Duration|Delay|TimingFunction)?';
 const QUOTE = '[\'"`]';
@@ -36,7 +37,7 @@ const ARITHMETIC = /\b(?:calc|min|max|clamp)\(|[*/]/i;
 const MOTION_TOKEN = /(--(?:duration|ease)-[a-z0-9-]+)\s*:\s*([^;}]+)/g;
 const DURATION = /^\d*\.?\d+m?s$/;
 const EASING = /^(?:linear|ease(?:-in|-out|-in-out)?|step-start|step-end|cubic-bezier\(.*\)|steps\(.*\))$/;
-const FIX = 'Fix: use var(--duration-*) and var(--ease-*) from packages/view/src/tokens.css.';
+const FIX = 'Fix: use var(--duration-*) and var(--ease-*) from @baori/tokens (packages/tokens/src/tokens.css).';
 
 const lineAt = (text, index) => text.slice(0, index).split('\n').length;
 
@@ -44,6 +45,7 @@ function motionTokens() {
   let text;
   try {
     text = readFileSync(join(projectRoot, TOKENS), 'utf8');
+    for (const m of text.matchAll(TOKENS_IMPORT)) text += readFileSync(join(projectRoot, 'packages/tokens/src', m[1]), 'utf8');
   } catch (error) {
     process.stderr.write(`cannot read ${TOKENS}: ${error.message}\n`);
     process.exit(2);

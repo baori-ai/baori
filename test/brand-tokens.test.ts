@@ -22,7 +22,9 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
 // Prettier writes a hex in small letters and the brand doc in capitals; CSS reads both the same, so the test reads
 // capitals, and a value it plants is written as the doc writes it.
-const css = upperHex(read('packages/view/src/tokens.css'))
+const TOKENS_IMPORT = "@import '@baori/tokens/tokens.css';"
+const viewCss = read('packages/view/src/tokens.css')
+const css = upperHex(read('packages/tokens/src/tokens.css') + viewCss.replace(TOKENS_IMPORT, ''))
 const doc = read('docs/brand/baori.md')
 const page = read('packages/view/public/brand.html')
 const tokens = tokensIn(css)
@@ -301,4 +303,15 @@ void test('presenter mode: --duration-idle and --color-letterbox sit in tokens.c
   assert.match(doc, /^\| `--duration-idle` +\| 2000ms +\|/m)
   assert.match(doc, /^\| `--color-letterbox` +\| #000000 +\|/m)
   assert.deepEqual(docDrift(doc, css), [])
+})
+
+// @obligation AC-50
+void test('AC-50: packages/view imports the tokens from @baori/tokens and holds no copy of its own', () => {
+  assert.ok(viewCss.startsWith(`${TOKENS_IMPORT}\n`))
+  assert.equal(tokensIn(viewCss).size, 0)
+  const manifest = JSON.parse(read('packages/view/package.json')) as {
+    dependencies: Record<string, string>
+  }
+  assert.equal(manifest.dependencies['@baori/tokens'], '*')
+  assert.match(page, /href="\.\.\/\.\.\/tokens\/src\/tokens\.css"/)
 })
