@@ -104,7 +104,7 @@ func TestPusherPassesTheConformanceKit(t *testing.T) {
 	w := streamtest.NewWorld(t, driver)
 	streamtest.Conform(t, streamtest.Driver{
 		Name: driver.Name(), Every: driver.HeartbeatEvery(), Idle: driver.IdleLimit(), Clock: w.Clock,
-		Append: w.Append, Body: w.Body,
+		Append: w.Append, Body: w.Body, Handed: w.Handed,
 		Follow: func(tb testing.TB, runID string, from int) streamtest.Client {
 			tb.Helper()
 			c := &streamtest.Collector{From: int64(from)}

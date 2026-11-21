@@ -55,6 +55,7 @@ type World struct {
 	Hub   *events.Hub
 	Log   *Log
 	Clock *Clock
+	relay *relay.Relay
 }
 
 // NewWorld starts a relay to the broadcaster, stopped when the test ends.
@@ -68,6 +69,7 @@ func NewWorldOn(tb testing.TB, b stream.Broadcaster, hub *events.Hub, log *Log) 
 	tb.Helper()
 	w := &World{Hub: hub, Log: log, Clock: NewClock(time.UnixMilli(1793714400000))}
 	r := relay.New(relay.Options{Hub: w.Hub, Events: w.Log, Broadcast: b, Clock: w.Clock})
+	w.relay = r
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -79,6 +81,12 @@ func NewWorldOn(tb testing.TB, b stream.Broadcaster, hub *events.Hub, log *Log) 
 		<-done
 	})
 	return w
+}
+
+// Handed says the relay has handed on an event of the run to the broadcaster, so the run's heartbeat is timed from
+// a moment the test has not yet moved the clock past.
+func (w *World) Handed(runID string) bool {
+	return w.relay.Handed(runID)
 }
 
 // Append stores an event of a run and tells the hub, as the engine does.
