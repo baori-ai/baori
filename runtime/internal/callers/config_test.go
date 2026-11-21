@@ -15,7 +15,7 @@ const signInJSON = `{"format":1,"issuers":{
 "entries":["support"],"reconfirm":120},
 "unset":{"issuer":"UNSET_ISSUER","jwks":"UNSET_JWKS","kinds":["user"],"entries":["support"]}},
 "console":{"issuer":"shop","clientId":"CONSOLE_ID","clientSecret":"CONSOLE_CS","authorize":"AUTH_AT",
-"token":"EXCHANGE_AT"}}`
+"token":"EXCHANGE_AT","environment":"CONSOLE_ENV","company":"CONSOLE_CO"}}`
 
 func envOf(values map[string]string) func(string) string {
 	return func(key string) string { return values[key] }
@@ -25,7 +25,7 @@ func envOf(values map[string]string) func(string) string {
 var setEnv = map[string]string{
 	"SHOP_ISSUER": appIssuer, "SHOP_JWKS": "https://login.shop.example/keys", "SHOP_AUD": appAud,
 	"CONSOLE_ID": consoleClient, "CONSOLE_CS": "planted-console-secret", "AUTH_AT": "https://login.shop.example/a",
-	"EXCHANGE_AT": "https://login.shop.example/t",
+	"EXCHANGE_AT": "https://login.shop.example/t", "CONSOLE_ENV": envProd, "CONSOLE_CO": companyAcme,
 }
 
 func TestAC21TheSignInConfigReadsEachIssuerByEnvKeyAndLeavesAnUnsetOneOut(t *testing.T) {
@@ -41,7 +41,7 @@ func TestAC21TheSignInConfigReadsEachIssuerByEnvKeyAndLeavesAnUnsetOneOut(t *tes
 		t.Errorf("got %+v", shop)
 	}
 	if config.Console == nil || config.Console.ClientSecret != "planted-console-secret" ||
-		config.Console.Issuer.Name != "shop" {
+		config.Console.Issuer.Name != issuerShop {
 		t.Errorf("got console %+v", config.Console)
 	}
 }

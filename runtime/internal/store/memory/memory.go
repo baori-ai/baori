@@ -33,12 +33,14 @@ type Store struct {
 	leases    leaseBook
 	controls  controlBook
 	*SignIns
+	*Console
 }
 
 // New returns an empty store.
 func New() *Store {
 	return &Store{
 		SignIns:   NewSignIns(),
+		Console:   NewConsole(),
 		runs:      map[string]*runRecord{},
 		ops:       map[string]*store.Operation{},
 		claims:    map[string]string{},

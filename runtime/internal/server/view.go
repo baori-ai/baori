@@ -20,6 +20,13 @@ const (
 	cacheForever    = "public, max-age=31536000, immutable"
 )
 
+// PanePath is the framed console pane: the one page a guard lets Egret's product origin frame, so the console can live
+// inside Egret's shell while every full page stays frame-ancestors none and X-Frame-Options DENY.
+const PanePath = "/console/pane"
+
+// paneBase is the content security policy of the pane, missing only its frame-ancestors source.
+const paneBase = "default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors "
+
 // ViewFolder gives the bundle folder as a file system that refuses a symlink leaving it. The folder is opened for each
 // read, so a build that lands while the guard runs is seen.
 func ViewFolder(dir string) fs.FS {
@@ -84,6 +91,34 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(viewNotBuilt))
 }
 
+// setPaneHeaders is the pane's own headers: a content security policy whose frame-ancestors names only Egret's product
+// origin, or none when none is set, and no X-Frame-Options DENY so the one named origin may frame it; the full-page
+// headers are left untouched.
+func setPaneHeaders(w http.ResponseWriter, cache, origin string) {
+	source := "'none'"
+	if origin != "" {
+		source = origin
+	}
+	w.Header().Set("Content-Security-Policy", paneBase+source)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", cache)
+}
+
+// pane serves the built bundle in its framed form, letting only Egret's product origin frame it.
+func (s *Server) pane(w http.ResponseWriter, r *http.Request) {
+	if s.options.View != nil {
+		if data, info, err := s.readView(viewIndex); err == nil {
+			setPaneHeaders(w, cacheRevalidate, s.options.PaneOrigin)
+			http.ServeContent(w, r, viewIndex, info.ModTime(), bytes.NewReader(data))
+			return
+		}
+	}
+	setPaneHeaders(w, cacheRevalidate, s.options.PaneOrigin)
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(http.StatusServiceUnavailable)
+	_, _ = w.Write([]byte(viewNotBuilt))
+}
+
 func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimPrefix(r.URL.Path, "/")
 	if strings.HasSuffix(name, "/") || !fs.ValidPath(name) || s.options.View == nil {
@@ -95,16 +130,22 @@ func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// serveFile answers one regular file of the bundle, or writes nothing and says it could not.
-func (s *Server) serveFile(w http.ResponseWriter, r *http.Request, name, cache string) error {
+// readView reads one regular file of the bundle, or says it could not.
+func (s *Server) readView(name string) ([]byte, fs.FileInfo, error) {
 	info, err := fs.Stat(s.options.View, name)
-	if err != nil {
-		return errNoViewFile
-	}
-	if info.IsDir() {
-		return errNoViewFile
+	if err != nil || info.IsDir() {
+		return nil, nil, errNoViewFile
 	}
 	data, err := fs.ReadFile(s.options.View, name)
+	if err != nil {
+		return nil, nil, errNoViewFile
+	}
+	return data, info, nil
+}
+
+// serveFile answers one regular file of the bundle, or writes nothing and says it could not.
+func (s *Server) serveFile(w http.ResponseWriter, r *http.Request, name, cache string) error {
+	data, info, err := s.readView(name)
 	if err != nil {
 		return errNoViewFile
 	}

@@ -55,12 +55,21 @@ type Presented struct {
 
 type claims struct {
 	signing.Window
-	Issuer   string   `json:"iss"`
-	Audience audience `json:"aud"`
-	AuthTime int64    `json:"auth_time"`
-	ClientID string   `json:"client_id"`
-	Azp      string   `json:"azp"`
-	Nonce    string   `json:"nonce"`
+	Issuer      string   `json:"iss"`
+	Audience    audience `json:"aud"`
+	AuthTime    int64    `json:"auth_time"`
+	ClientID    string   `json:"client_id"`
+	Azp         string   `json:"azp"`
+	Nonce       string   `json:"nonce"`
+	Environment string   `json:"environment"`
+	Company     string   `json:"company"`
+	AMR         []string `json:"amr"`
+}
+
+// UserVerified says a sign-in carried user verification, the authentication method reference OpenID Connect writes as
+// uv, so a high-risk reconfirmation can refuse a sign-in that did not verify the person.
+func (c claims) userVerified() bool {
+	return slices.Contains(c.AMR, "uv")
 }
 
 type audience []string
@@ -94,28 +103,36 @@ func (v *Verifier) Verify(p Presented) (Person, error) {
 	return v.check(p.Token, issuer, check{kind: p.Kind, audience: want, now: p.Now})
 }
 
-// IDCheck is what an ID token from the console sign-in must say: the nonce sent with the sign-in, and the time.
+// IDCheck is what an ID token from the console sign-in must say: the nonce sent with the sign-in, the time, and
+// whether this is a high-risk reconfirmation that must carry user verification.
 type IDCheck struct {
-	Nonce string
-	Now   time.Time
+	Nonce     string
+	Now       time.Time
+	Reconfirm bool
 }
 
-// VerifyID checks the ID token of the console sign-in: the console's issuer, its client id as the audience, the nonce
-// sent with the sign-in, and a person.
+// VerifyID checks the ID token of the console sign-in: the console's issuer, its client id as the audience, exactly the
+// one environment and one company the console is for, the nonce sent with the sign-in, user verification on a
+// reconfirmation, and a person.
 func (v *Verifier) VerifyID(token string, console Console, want IDCheck) (Person, error) {
 	if want.Nonce == "" {
 		return Person{}, ErrRefused
 	}
 	return v.check(token, console.Issuer, check{
 		kind: KindUser, audience: console.ClientID, nonce: want.Nonce, now: want.Now,
+		environment: console.Environment, company: console.Company, reconfirm: want.Reconfirm, console: true,
 	})
 }
 
 type check struct {
-	kind     string
-	audience string
-	nonce    string
-	now      time.Time
+	kind        string
+	audience    string
+	nonce       string
+	now         time.Time
+	environment string
+	company     string
+	reconfirm   bool
+	console     bool
 }
 
 func (v *Verifier) check(token string, issuer Issuer, want check) (Person, error) {
@@ -140,8 +157,23 @@ func (v *Verifier) check(token string, issuer Issuer, want check) (Person, error
 }
 
 func (c claims) holds(issuer Issuer, want check) bool {
-	nonce := want.nonce == "" || c.Nonce == want.nonce
-	return c.Issuer == issuer.URL && slices.Contains(c.Audience, want.audience) && c.Within(want.now) && nonce
+	return c.Issuer == issuer.URL && slices.Contains(c.Audience, want.audience) && c.Within(want.now) &&
+		c.nonceHolds(want) && c.scopeHolds(want) && (!want.reconfirm || c.userVerified())
+}
+
+// nonceHolds says the ID-token nonce is the one the sign-in sent, when a nonce is wanted.
+func (c claims) nonceHolds(want check) bool {
+	return want.nonce == "" || c.Nonce == want.nonce
+}
+
+// scopeHolds says a console ID token names exactly the one environment and one company the console is for, and fails
+// closed when either the wanted scope or the token's is empty.
+func (c claims) scopeHolds(want check) bool {
+	if !want.console {
+		return true
+	}
+	return want.environment != "" && c.Environment == want.environment &&
+		want.company != "" && c.Company == want.company
 }
 
 func (p Person) named() bool {
