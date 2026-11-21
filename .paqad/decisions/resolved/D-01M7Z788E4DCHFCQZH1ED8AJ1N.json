@@ -1,0 +1,67 @@
+{
+  "id": "D-01M7Z788E4DCHFCQZH1ED8AJ1N",
+  "category": "architecture-path",
+  "title": "How a caller finds the callee's key to check a signed reply between agents",
+  "context": "The FR-7 calls list (calls-list.json) has a caller_key per line but no callee key. Workstream H read the callee key with List.KeyOf (the callee listed as a caller somewhere) or from keys Z would configure. Review asked for the owner's ruling. Egret repo is read only, so a contract field change is not ours alone.",
+  "options": [
+    {
+      "option_key": "list",
+      "label": "Only the Egret-signed list: the callee key is the caller_key of a line naming the callee as caller; Egret adds a key-only line (no entries) for a callee that never calls; no other source, a call to an unknown callee is refused before it is sent",
+      "one_line_preview": "Only the Egret-signed list: the callee key is the caller_key of a line naming the callee as caller; Egret adds a key-only line (no entries) for a callee that never calls; no other source, a call to an unknown callee is refused before it is sent",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "config",
+      "label": "Pin callee keys in a guard setting (environment to JWK) per caller",
+      "one_line_preview": "Pin callee keys in a guard setting (environment to JWK) per caller",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "both",
+      "label": "Signed list first, a pinned guard setting as fallback",
+      "one_line_preview": "Signed list first, a pinned guard setting as fallback",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "schema",
+      "label": "Add an optional callee_key to calls-list.json lines (contract change Egret must make)",
+      "one_line_preview": "Add an optional callee_key to calls-list.json lines (contract change Egret must make)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "list",
+  "created_at": "2026-11-21T14:13:06.117Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 194,
+    "none_reason": "The E5 list packet says the caller verifies the signed response but not where the callee key comes from; the agent-key packet is a different question."
+  },
+  "chosen": "list",
+  "rationale": "Under the owner's standing ruling: one trust root (the Egret-signed, never-older list), keys rotate with the list, no extra setting to keep in step (maintenance, cost), works with Egret down from the last verified list, and no contract change to the read-only Egret side. A key-only line (no entries) admits no call.",
+  "resolved_at": "2026-11-21T14:13:13.300Z",
+  "decision_id": "D-01M7Z788E4DCHFCQZH1ED8AJ1N",
+  "fingerprint": "sha256:c2ea832a259353db11bd0d3f1d1e25eba48d4cf126d6984de4762461a381e2b3",
+  "question": "How a caller finds the callee's key to check a signed reply between agents",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2027-02-19T14:13:06.117Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "list",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T14:13:13.300Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Under the owner's standing ruling: one trust root (the Egret-signed, never-older list), keys rotate with the list, no extra setting to keep in step (maintenance, cost), works with Egret down from the last verified list, and no contract change to the read-only Egret side. A key-only line (no entries) admits no call."
+  }
+}

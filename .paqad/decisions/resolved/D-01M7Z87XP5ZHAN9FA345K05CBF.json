@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7Z87XP5ZHAN9FA345K05CBF",
+  "category": "architecture-path",
+  "title": "E5 outbound: how an agent calls an agent in another runtime",
+  "context": "runtime/internal/peers can receive a signed call and peers.Call exists as a library, but no agent can make a call. The worker runs sealed user code with no network and holds no key; every outside call is made by the guard through connector.Live. Pick the smallest developer surface that keeps signing in the guard.",
+  "options": [
+    {
+      "option_key": "agent-connection",
+      "label": "A built-in connection driver agent in config/connections.ts (url, environment, entries); each entry compiles to a write tool <connection>/<entry>; a plan tool step calls it and the guard's connector.Live sends it through a peers seam with the step's operation id as the idempotency key",
+      "one_line_preview": "A built-in connection driver agent in config/connections.ts (url, environment, entries); each entry compiles to a write tool <connection>/<entry>; a plan tool step calls it and the guard's connector.Live sends it through a peers seam with the step's operation id as the idempotency key",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "guard-route",
+      "label": "A guard API route POST /api/peers/{environment}/{entry} the worker or any key holder posts to, the guard signs and forwards",
+      "one_line_preview": "A guard API route POST /api/peers/{environment}/{entry} the worker or any key holder posts to, the guard signs and forwards",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "step-kind",
+      "label": "A new plan step kind call that names a runtime and entry, compiled by the TS build and run by the engine",
+      "one_line_preview": "A new plan step kind call that names a runtime and entry, compiled by the TS build and run by the engine",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "agent-connection",
+  "created_at": "2026-11-21T14:30:23.686Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 194,
+    "none_reason": "The earlier E5 packets ruled the callee key source and the agent- key prefix, not how an agent makes an outbound call."
+  },
+  "chosen": "agent-connection",
+  "rationale": "Owner standing ruling: security (the worker stays sealed with no network and no key; the guard signs with its own key and reaches the callee only through the connection's exact fenced network), scalability and maintenance (reuses connector.Live, tool grants, the write exactly-once operation id as the idempotency key, and fakes; no new route or step kind), cost (one TS driver and one Go seam), usability (a callee is declared like any connection and called like any tool).",
+  "resolved_at": "2026-11-21T14:30:36.395Z",
+  "decision_id": "D-01M7Z87XP5ZHAN9FA345K05CBF",
+  "fingerprint": "sha256:8df3e599fca282e901f28816cc36771601923ed14805d431607c0b915a48e556",
+  "question": "E5 outbound: how an agent calls an agent in another runtime",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2027-02-19T14:30:23.686Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "agent-connection",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T14:30:36.395Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner standing ruling: security (the worker stays sealed with no network and no key; the guard signs with its own key and reaches the callee only through the connection's exact fenced network), scalability and maintenance (reuses connector.Live, tool grants, the write exactly-once operation id as the idempotency key, and fakes; no new route or step kind), cost (one TS driver and one Go seam), usability (a callee is declared like any connection and called like any tool)."
+  }
+}
