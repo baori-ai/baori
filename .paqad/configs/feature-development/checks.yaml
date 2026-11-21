@@ -28,6 +28,7 @@ commands:
     rules: npm run rules
     knip: npm run knip
     duplicates: npm run duplicates
+    dockerproofs: npm run test:dockerproofs
 
 # block stops the change when a check fails; warn records it and carries on.
 # on_failure: block

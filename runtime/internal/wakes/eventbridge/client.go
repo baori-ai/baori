@@ -99,12 +99,12 @@ func (c *Client) Cancel(ctx context.Context, wake wakes.Wake) error {
 }
 
 func (c *Client) arm(ctx context.Context, wake wakes.Wake, expression, zone, after string) error {
-	input, _ := json.Marshal(wakes.Payload{Kind: wake.Kind, Name: wake.Name, At: ScheduledTime, Step: wake.Step})
+	input := Input(wakes.Payload{Kind: wake.Kind, Name: wake.Name, At: ScheduledTime, Step: wake.Step})
 	body, _ := json.Marshal(schedule{
 		GroupName: c.settings.Group, ScheduleExpression: expression, ScheduleExpressionTimezone: zone,
 		FlexibleTimeWindow: window{Mode: windowOff}, ActionAfterCompletion: after, State: stateEnabled,
 		Target: target{
-			Arn: c.settings.TargetARN, RoleArn: c.settings.RoleARN, Input: string(input),
+			Arn: c.settings.TargetARN, RoleArn: c.settings.RoleARN, Input: input,
 			RetryPolicy: retryPolicy{MaximumEventAgeInSeconds: MaximumEventAge, MaximumRetryAttempts: MaximumRetries},
 		},
 	})
@@ -118,6 +118,16 @@ func (c *Client) arm(ctx context.Context, wake wakes.Wake, expression, zone, aft
 		return err
 	}
 	return &wakes.Refusal{Status: status, Code: code, Action: method + " " + schedulesPath + wake.Name}
+}
+
+// Input is the target input of a wake, with the context attribute written as it is, never escaped, since the
+// scheduler fills only the literal <aws.scheduler.scheduled-time>.
+func Input(payload wakes.Payload) string {
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	_ = encoder.Encode(payload)
+	return strings.TrimSpace(out.String())
 }
 
 func ok(status int) bool {

@@ -58,6 +58,15 @@ const builtIn: readonly Driver[] = [
   },
   webhookDriver,
   {
+    name: 'agent',
+    accepts: ['url', 'environment', 'entries'],
+    needs: [],
+    hosts: true,
+    secret: () => false,
+    fake: 'optional',
+    address: 'url',
+  },
+  {
     name: 'otlp',
     accepts: ['url', 'headers', 'hosts'],
     needs: ['url'],

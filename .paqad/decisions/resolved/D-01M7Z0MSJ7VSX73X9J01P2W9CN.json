@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7Z0MSJ7VSX73X9J01P2W9CN",
+  "category": "architecture-path",
+  "title": "Conformance kit tokens held as three parts so no line looks like a JWT",
+  "context": "RL-cdbf (no provider keys) flags the signed test vectors in packages/contract/conformance/kit.json and the sample sync documents. The kit vectors must stay real signatures under the kit's published test key; the samples only show the wire shape.",
+  "options": [
+    {
+      "option_key": "parts",
+      "label": "kit.json holds each case's token as token_parts [header, payload, signature], each runner joins them; samples carry obviously fake JWS strings",
+      "one_line_preview": "kit.json holds each case's token as token_parts [header, payload, signature], each runner joins them; samples carry obviously fake JWS strings",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "exempt",
+      "label": "Exempt packages/contract/conformance from the rule script",
+      "one_line_preview": "Exempt packages/contract/conformance from the rule script",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "marker",
+      "label": "Grind header bytes until the base64 contains a fake marker",
+      "one_line_preview": "Grind header bytes until the base64 contains a fake marker",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "parts",
+  "created_at": "2026-11-21T12:17:36.840Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 187,
+    "none_reason": "No earlier packet covers how test vectors meet the provider-key rule."
+  },
+  "chosen": "parts",
+  "rationale": "auto-accepted under the owner's standing ruling: keeps the scanner meaningful for the whole tree with no path exemption, the vectors stay real signatures and both runners stay one verdict",
+  "resolved_at": "2026-11-21T12:17:37.915Z",
+  "decision_id": "D-01M7Z0MSJ7VSX73X9J01P2W9CN",
+  "fingerprint": "sha256:4e1a735d2bb2a972871d9b3dafd979da712a9b19b9f04beb3ab56ea6b993a733",
+  "question": "Conformance kit tokens held as three parts so no line looks like a JWT",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2027-02-19T12:17:36.840Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "parts",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T12:17:37.915Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "auto-accepted under the owner's standing ruling: keeps the scanner meaningful for the whole tree with no path exemption, the vectors stay real signatures and both runners stay one verdict"
+  }
+}

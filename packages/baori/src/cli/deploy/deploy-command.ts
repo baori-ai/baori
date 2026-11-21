@@ -1,0 +1,128 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import {
+  deployKeyUnset,
+  deployNoTarget,
+  deployTagOnly,
+  deployUnsigned,
+  deployWrongKey,
+} from '../../errors/deploy/deploy-errors.js'
+import { cosignVerify, type VerifyImage } from '../build/image/cosign.js'
+import { runTool, type ToolResult } from '../build/image/run-tool.js'
+import { verifyBuilt } from '../build/image/sign.js'
+import type { Io } from '../io.js'
+import { answered, report, secretsOf } from './go-result.js'
+import { isPinned, signatureOf } from '../ship/simple-signing.js'
+import type { DeployFlags } from './deploy-flags.js'
+
+/** How the Go deploy command (runtime/cmd/deploy) is run: its arguments, giving its output. */
+export type RunDeploy = (args: readonly string[]) => Promise<ToolResult>
+
+const runtimeFolder = fileURLToPath(new URL('../../../../../runtime', import.meta.url))
+
+/** The real seam: go run ./cmd/deploy in Baori's runtime folder. */
+export const goDeploy: RunDeploy = (args) =>
+  runTool('go', { args: ['run', './cmd/deploy', ...args], cwd: runtimeFolder })
+
+/** The seams baori deploy runs through: the Go command, the cosign check and the environment. */
+export interface DeploySeams {
+  readonly runDeploy?: RunDeploy
+  readonly verifyImage?: VerifyImage
+  readonly env?: ((name: string) => string | undefined) | undefined
+}
+
+const readable = (path: string | undefined): string =>
+  path !== undefined && existsSync(path) ? readFileSync(path, 'utf8') : ''
+
+interface Checked {
+  readonly payload: string
+  readonly signature: string
+}
+
+async function checkImage(flags: DeployFlags, key: string, verify: VerifyImage): Promise<Checked> {
+  const image = String(flags.image)
+  if (!isPinned(image)) throw deployTagOnly(image)
+  const payload = readable(flags.payload)
+  const bundle = readable(flags.signature)
+  if (payload === '' || bundle === '') throw deployUnsigned(image)
+  try {
+    await verifyBuilt({
+      built: { tag: image, digest: payload, bytes: 0 },
+      keyPath: key,
+      signature: bundle,
+      verify,
+    })
+    return { payload: resolve(String(flags.payload)), signature: signatureOf(bundle) }
+  } catch {
+    throw deployWrongKey(image)
+  }
+}
+
+interface GoCall {
+  readonly flags: DeployFlags
+  readonly io: Io
+  readonly key: string
+  readonly signatureFile: string
+  readonly payload: string
+}
+
+function argsOf({ flags, io, key, signatureFile, payload }: GoCall): string[] {
+  const args = [
+    '--target',
+    String(flags.target),
+    '--key',
+    resolve(key),
+    '--environment',
+    flags.environment,
+  ]
+  args.push('--state', resolve(flags.state ?? join(io.cwd, '.baori', 'deploy', 'state.json')))
+  if (flags.company !== undefined) args.push('--company', flags.company)
+  if (flags.credentials !== undefined)
+    args.push('--credentials', `the environment variable ${flags.credentials}`)
+  if (flags.rollback) return [...args, '--rollback']
+  if (flags.estimate) return [...args, '--estimate']
+  return [
+    ...args,
+    '--image',
+    String(flags.image),
+    '--payload',
+    payload,
+    '--signature',
+    signatureFile,
+  ]
+}
+
+/**
+ * baori deploy: deploys a signed image to a target with the customer's own credentials, without
+ * Egret. It refuses before any change when no key is given, the image is named by tag only, or it
+ * is unsigned or signed with another key; the Go command checks the signature again. No secret is
+ * printed.
+ */
+export async function deployCommand(
+  flags: DeployFlags,
+  io: Io,
+  seams: DeploySeams = {},
+): Promise<number> {
+  if (flags.target === undefined) throw deployNoTarget()
+  if (flags.key === undefined) throw deployKeyUnset()
+  const key = flags.key
+  const checked =
+    flags.rollback || flags.estimate
+      ? { payload: '', signature: '' }
+      : await checkImage(flags, key, seams.verifyImage ?? cosignVerify)
+  const scratch = mkdtempSync(join(tmpdir(), 'baori-deploy-'))
+  try {
+    const signatureFile = join(scratch, 'signature')
+    writeFileSync(signatureFile, checked.signature)
+    const ran = await (seams.runDeploy ?? goDeploy)(
+      argsOf({ flags, io, key, signatureFile, payload: checked.payload }),
+    )
+    report(answered(ran, secretsOf(flags, seams)), flags, io)
+    return 0
+  } finally {
+    rmSync(scratch, { recursive: true, force: true })
+  }
+}

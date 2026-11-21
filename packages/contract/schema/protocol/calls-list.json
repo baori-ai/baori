@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/protocol/calls-list.json",
+  "title": "Calls list",
+  "description": "The signed who-may-call-whom list: which agent may call which entries of which other agent.",
+  "type": "object",
+  "required": ["iss", "seq", "iat", "entries", "contract_version"],
+  "additionalProperties": false,
+  "properties": {
+    "iss": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Expiry of the signed list, seconds since the epoch (the JWS window)."
+    },
+    "nbf": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Not before, seconds since the epoch (the JWS window)."
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["caller_environment", "caller_key", "callee_environment", "entries"],
+      "additionalProperties": false,
+      "properties": {
+        "caller_environment": {
+          "type": "string",
+          "minLength": 1
+        },
+        "caller_key": {
+          "type": "object",
+          "required": ["kty", "crv", "x", "y"],
+          "additionalProperties": false,
+          "properties": {
+            "kty": {
+              "const": "EC"
+            },
+            "crv": {
+              "const": "P-256"
+            },
+            "x": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            },
+            "y": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            }
+          },
+          "description": "A P-256 public JWK."
+        },
+        "callee_environment": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Entry names the caller may call."
+        }
+      }
+    }
+  }
+}

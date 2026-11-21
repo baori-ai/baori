@@ -191,6 +191,7 @@ void test('NFR-1: the view installs exactly the allowed packages and the lists a
   }
   assert.deepEqual(Object.keys(manifest.dependencies), [
     '@baori/contract',
+    '@baori/tokens',
     '@dagrejs/dagre',
     'react',
     'react-dom',

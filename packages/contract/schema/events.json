@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/events.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori event stream",
   "description": "One event per line, in the AG-UI format: the AG-UI event types keep their names and fields, so existing agent screens connect unchanged; Baori's own events are AG-UI CUSTOM events with a dotted name. Every event carries runId and a trace context. The stream drives the living view, the run page, the client SDK and the broadcast drivers. Every step event carries the step's title, so a log line reads as the flow does.",
   "type": "object",
@@ -31,6 +32,9 @@
     },
     "rawEvent": {
       "description": "AG-UI: the provider's original event, when there is one."
+    },
+    "ref": {
+      "$ref": "#/$defs/reference"
     }
   },
   "oneOf": [
@@ -72,6 +76,29 @@
     }
   ],
   "$defs": {
+    "reference": {
+      "type": "object",
+      "required": ["href", "bytes", "sha256", "mediaType"],
+      "additionalProperties": false,
+      "properties": {
+        "href": {
+          "type": "string",
+          "description": "Where the content is read: /api/runs/{runId}/refs/{sha256}, through the front door with the same run permission check as the event stream."
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "mediaType": {
+          "type": "string"
+        }
+      },
+      "description": "A reference to a large value: an event body over 8192 bytes travels as this reference, and an event carrying ref carries no inline large value."
+    },
     "trace": {
       "type": "object",
       "required": ["traceId", "spanId"],

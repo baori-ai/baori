@@ -27,6 +27,8 @@ const (
 	nameGuard     = "guard"
 	tokenDesired  = "desired-token"
 	tokenSnapshot = "snapshot-token"
+	tokenABC      = "a.b.c"
+	keyContract   = "contract_version"
 )
 
 type fixedClock struct {

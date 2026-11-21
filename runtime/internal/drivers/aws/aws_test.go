@@ -1,6 +1,8 @@
 package aws_test
 
 import (
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
@@ -38,5 +40,26 @@ func TestAC6ANilEnvReaderIsAnEmptyEndpoint(t *testing.T) {
 	}
 	if got := settings.EndpointFor("rds-data"); got != "https://rds-data.us-east-1.amazonaws.com" {
 		t.Fatalf("a nil reader reached %q", got)
+	}
+}
+
+// @obligation AC-67
+func TestEndpointMustBeLocalInTests(t *testing.T) {
+	for _, endpoint := range []string{
+		"", "https://lambda.eu-west-1.amazonaws.com", "http://10.0.0.8:4566", "ftp://[::1]",
+		"http://%zz",
+	} {
+		err := aws.Settings{Region: "eu-west-1", Endpoint: endpoint}.Guard()
+		if !errors.Is(err, aws.ErrNotLocal) {
+			t.Fatalf("a test run with the endpoint %q was let through: %v", endpoint, err)
+		}
+		if strings.Contains(err.Error(), "amazonaws") {
+			t.Fatalf("the refusal names the address it refused: %v", err)
+		}
+	}
+	for _, endpoint := range []string{sampleEndpoint, "http://127.0.0.1:14566", "https://[::1]:443"} {
+		if err := (aws.Settings{Endpoint: endpoint}).Guard(); err != nil {
+			t.Fatalf("the local endpoint %q was refused: %v", endpoint, err)
+		}
 	}
 }

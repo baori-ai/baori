@@ -17,6 +17,38 @@ import (
 // action off the list, a replay, an over-size body or an untrusted connector. It never says which part failed.
 var ErrRefused = errors.New("the connector refused this")
 
+// Refusal is a refusal with a named reason code. It is ErrRefused under errors.Is, and its text is the code alone, so a
+// person reads why without any value the refusal was about.
+type Refusal struct {
+	Code string
+}
+
+// Error gives the reason code.
+func (r Refusal) Error() string {
+	return r.Code
+}
+
+// Unwrap makes every named refusal an ErrRefused.
+func (r Refusal) Unwrap() error {
+	return ErrRefused
+}
+
+// The named refusals: a reply on another contract version, a document whose signature no pinned key made, one whose
+// claims do not read, one outside its time window, one equal to or older than the last applied, an enrolment code that
+// expired, was used, or was tried too often, and fingerprints that do not match the two a person confirmed.
+var (
+	ErrContractVersion     = Refusal{Code: "contract-version"}
+	ErrSignature           = Refusal{Code: "document-signature"}
+	ErrShape               = Refusal{Code: "document-shape"}
+	ErrWindow              = Refusal{Code: "document-window"}
+	ErrOlder               = Refusal{Code: "document-older"}
+	ErrReplay              = Refusal{Code: "document-replay"}
+	ErrCodeExpired         = Refusal{Code: "enrol-code-expired"}
+	ErrCodeUsed            = Refusal{Code: "enrol-code-used"}
+	ErrCodeRateLimited     = Refusal{Code: "enrol-rate-limited"}
+	ErrFingerprintMismatch = Refusal{Code: "fingerprint-mismatch"}
+)
+
 // Fingerprint is the SHA-256 of a public key's PKIX DER, as grouped lowercase hex for a person to read and confirm.
 func Fingerprint(public crypto.PublicKey) (string, error) {
 	der, err := x509.MarshalPKIXPublicKey(public)
@@ -59,10 +91,12 @@ type Enrolment struct {
 	documentFP string
 }
 
-// EnrolRequest is what the connector sends to Egret: the enrolment code and the server public key as PKIX DER base64.
+// EnrolRequest is what the connector sends to Egret: the enrolment code, the server public key as PKIX DER base64, and
+// the environment the code was issued for, which Egret's attempt limit counts by.
 type EnrolRequest struct {
-	Code      string `json:"code"`
-	PublicKey string `json:"public_key"`
+	Code        string `json:"code"`
+	PublicKey   string `json:"public_key"`
+	Environment string `json:"environment,omitempty"`
 }
 
 // NewEnrolment makes an ECDSA P-256 key pair on the server and computes the two fingerprints: the server key and

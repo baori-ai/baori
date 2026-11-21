@@ -38,6 +38,7 @@ const LATER = [
   '01M7SDBKYCKCMDCRE2N459BAF0',
   '01M7VWH7EW1E03516QC3JM3KQS',
   '01M7XNEFT9AVY1HTKAD9JWX7SH',
+  '01M7YRSJ3006C4YRC6KKZX16VW',
 ]
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
@@ -173,7 +174,7 @@ const codeLines = (file: string): number =>
 
 void test('AC-54: the files this change touched hold no code comment, no em dash, no Go file over 300 lines and no folder over its limit', () => {
   const from = base()
-  const files = git('diff', '--name-only', '--diff-filter=d', from, 'HEAD')
+  const files = git('diff', '--name-only', '--diff-filter=d', from)
     .out.split('\n')
     .filter((file) => file !== '' && existsSync(join(root, file)))
   assert.ok(files.length > 0, `this change touches no file since ${from}`)

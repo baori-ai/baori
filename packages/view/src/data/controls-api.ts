@@ -1,8 +1,10 @@
 import type { Controls, ControlState } from '@baori/contract'
 
 import type { Move } from '../state/controls/controls.js'
+import { confirmInBrowser } from '../components/stepup/step-up-confirm.js'
 import { caller, type Transport } from './api.js'
 import { KeyHold, keyHold } from './key-hold.js'
+import { stepUpTransport } from './stepup/step-up.js'
 
 /** A guard whose answer is not a controls answer, so the state stays unknown. */
 export const NOT_CONTROLS = 'The guard did not give the control state.'
@@ -50,4 +52,7 @@ export function createControlsApi(
 }
 
 export const guardControls = (): ControlsApi =>
-  createControlsApi((url, init) => fetch(url, init), keyHold())
+  createControlsApi(
+    stepUpTransport((url, init) => fetch(url, init), confirmInBrowser),
+    keyHold(),
+  )

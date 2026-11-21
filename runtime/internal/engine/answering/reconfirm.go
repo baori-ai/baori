@@ -23,7 +23,8 @@ const (
 var ErrReconfirm = errors.New("a high-risk approval needs you to sign in again in the console before you answer")
 
 // Risky is the one check a high-risk answer meets beside the slot check. A chat channel never answers one. In
-// live mode the console takes it only from a person whose sign-in is within the window; fakes keep the typed name.
+// live mode the console takes it from a person who redeemed a step-up confirmation bound to this answer; a guard with
+// no step-up gate still takes a sign-in within the window; fakes keep the typed name.
 type Risky struct {
 	Through  int
 	Live     bool
@@ -38,11 +39,24 @@ func (h Risky) Check(now time.Time) error {
 		return ErrHighRisk
 	case h.Through == ByKey && !h.Live:
 		return nil
-	case h.Through == BySignIn && Fresh(h.SignedIn, h.Window, now):
+	case h.Through == BySignIn && ActionConfirmed(h.SignedIn):
+		return nil
+	case h.Through == BySignIn && !actionBound(h.SignedIn) && Fresh(h.SignedIn, h.Window, now):
 		return nil
 	default:
 		return ErrReconfirm
 	}
+}
+
+// ActionConfirmed says the person redeemed a step-up confirmation bound to this one answer: the high-risk-approval
+// kind, the approval and the exact answer body, single use, so no recent sign-in stands in for it.
+func ActionConfirmed(person *callers.Person) bool {
+	return person != nil && !person.Confirmed.IsZero()
+}
+
+// actionBound says the person's answers are taken only with an action-bound confirmation, never on a window.
+func actionBound(person *callers.Person) bool {
+	return person != nil && person.ActionBound
 }
 
 // Fresh says whether a sign-in's auth time is within the window before now, both ends included. A zero window is the

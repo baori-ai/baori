@@ -54,7 +54,7 @@ func connectorLinkDocumentsRefused(t *testing.T, now time.Time) {
 	}
 	closed := egret.Executor{Registries: map[string]bool{"allowed": true}, Runner: nopRunner{}}
 	reports := closed.Apply(egret.DesiredState{Actions: []egret.Action{egret.Action("shell")}})
-	if reports[0].Code != egret.CodeActionRefused {
+	if reports[0].Code != egret.CodeActionOffList {
 		t.Fatalf("an unknown action was accepted")
 	}
 	images := egret.Executor{ImageKey: &doc.PublicKey, Runner: nopRunner{}}

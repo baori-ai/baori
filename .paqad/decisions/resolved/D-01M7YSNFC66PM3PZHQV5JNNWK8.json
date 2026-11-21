@@ -1,0 +1,48 @@
+{
+  "id": "D-01M7YSNFC66PM3PZHQV5JNNWK8",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new E5 who-may-call-whom list",
+  "context": "Chief architect: Must-level security finding, so the owner decides. It is best on security and maintenance (reuses the existing never-older and signing pieces) and fails closed. The performance point fits inside it: verify the list once per version and cache it on the callee, and calls between agents follow the same 25 s answer or 202 rule, so there is no per-call signature fetch and no hang.\n\nTarget: new E5 who-may-call-whom list\n- security-auditor: The list is signed by the Egret document key and obeys never-older; when Egret is down the callee uses the last verified list, and with no verified list it refuses every call; the callee checks caller signature, nonce and the list before reaching its front door, and the caller verifies the signed response.\n- performance-analyst: The signed list is verified once per version and cached on the callee, and a caller to another runtime follows the same 25s answer or 202 rule, so calls between agents add no per call signature fetch and never hang.\n\n[expert-conflict-fork:e047de82dfa55c6e]",
+  "options": [
+    {
+      "option_key": "the-list-is-signed-by-the-egret-document",
+      "label": "The list is signed by the Egret document key and obeys never-older; when Egret is down the callee uses the last verified list, and with no verified list it refuses every call; the callee checks caller signature, nonce and the list before reaching its front door, and the caller verifies the signed response. — security-auditor",
+      "one_line_preview": "The list is signed by the Egret document key and obeys never-older; when Egret is down the callee uses the last verified list, and with no verified list it refuses every call; the callee checks caller signature, nonce and the list before reaching its front door, and the caller verifies the signed response. — security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "the-signed-list-is-verified-once-per-ver",
+      "label": "The signed list is verified once per version and cached on the callee, and a caller to another runtime follows the same 25s answer or 202 rule, so calls between agents add no per call signature fetch and never hang. — performance-analyst",
+      "one_line_preview": "The signed list is verified once per version and cached on the callee, and a caller to another runtime follows the same 25s answer or 202 rule, so calls between agents add no per call signature fetch and never hang. — performance-analyst",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "the-list-is-signed-by-the-egret-document",
+  "created_at": "2026-11-21T10:15:39.142Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "chosen": "the-list-is-signed-by-the-egret-document",
+  "rationale": "Auto-accepted chief's recommendation under the owner's standing ruling (security first); the performance point is carried inside it: verify once per version and cache, 25s answer-or-202 rule.",
+  "resolved_at": "2026-11-21T10:16:11.058Z",
+  "decision_id": "D-01M7YSNFC66PM3PZHQV5JNNWK8",
+  "fingerprint": "sha256:cf70bbcb42e63b3e2d9155188a7fc56f5ee6e5fc5953758e993df08997cb365d",
+  "question": "Experts disagree on new E5 who-may-call-whom list",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2026-12-21T10:15:39.142Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "the-list-is-signed-by-the-egret-document",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T10:16:11.058Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Auto-accepted chief's recommendation under the owner's standing ruling (security first); the performance point is carried inside it: verify once per version and cache, 25s answer-or-202 rule."
+  }
+}

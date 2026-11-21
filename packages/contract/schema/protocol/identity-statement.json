@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/protocol/identity-statement.json",
+  "title": "Identity statement",
+  "description": "The JWS claims of the statement Egret signs when a person signs in to a runtime console.",
+  "type": "object",
+  "required": [
+    "iss",
+    "aud",
+    "sub",
+    "company",
+    "snapshot_version",
+    "auth_time",
+    "amr",
+    "nonce",
+    "attempt",
+    "iat",
+    "exp",
+    "contract_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "iss": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aud": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The environment id."
+    },
+    "sub": {
+      "type": "string",
+      "minLength": 1
+    },
+    "company": {
+      "type": "string",
+      "minLength": 1
+    },
+    "snapshot_version": {
+      "type": "string"
+    },
+    "auth_time": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "When the person signed in, seconds since the epoch."
+    },
+    "amr": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "description": "How the person signed in, passkey (webauthn) first."
+    },
+    "nonce": {
+      "type": "string",
+      "minLength": 1
+    },
+    "attempt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  }
+}

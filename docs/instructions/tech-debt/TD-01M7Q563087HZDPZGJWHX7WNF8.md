@@ -3,7 +3,7 @@ id: "TD-01M7Q563087HZDPZGJWHX7WNF8"
 title: "RL-0671: the B9a wakes are not yet proven in the layer 2 emulator"
 kind: "follow-up"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/wakes/eventbridge/client.go"
 found_in:
@@ -15,7 +15,7 @@ session: "54fd3b33-3a71-4d54-8c2f-a2d80a89245e"
 created_at: "2026-11-18T11:03:02.361Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Proven on the Floci layer 2 emulator by TestB9aWakesFireWithProcessStopped (runtime/internal/drivers/aws/emulator, dockerproofs): host, signing name, the literal scheduled-time attribute (fixed in wakes/eventbridge Input), a near at() and no checksum header."
 ---
 
 ## What

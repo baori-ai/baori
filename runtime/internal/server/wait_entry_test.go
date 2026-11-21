@@ -167,8 +167,8 @@ func TestTD01M75WA7RBAC36PastTheCapTheCallerGets202WithTheRunID(t *testing.T) {
 		strings.Contains(got.body, "output") {
 		t.Fatalf("got %d %s, want 202 with the run id", got.status, got.body)
 	}
-	if lengths := w.clock.lengths(); lengths[0] != 30*time.Second {
-		t.Errorf("the wait asked %v, want the default cap of 30 seconds", lengths)
+	if lengths := w.clock.lengths(); lengths[0] != 25*time.Second {
+		t.Errorf("the wait asked %v, want the default cap of 25 seconds", lengths)
 	}
 }
 

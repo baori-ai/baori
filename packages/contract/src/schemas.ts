@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs'
+
 import { toolSchemas } from './connectors.js'
+import type { VersionRecords } from './pinning/schema-versions.js'
+
+export * from './pinning/schema-versions.js'
 import { storeSchemas } from './stores.js'
 import { loadSchema as load, planSchema } from './validate.js'
 
@@ -60,3 +65,24 @@ export const schemaIds = {
   passage: 'https://baori.ai/schema/passage.json',
   knowledgeDriver: 'https://baori.ai/schema/knowledge-driver.json',
 } as const
+
+/** The contract version and sha256 of each pinned schema, as schema-versions.json records them. */
+export const schemaVersions: VersionRecords = JSON.parse(
+  readFileSync(new URL('../schema-versions.json', import.meta.url), 'utf8'),
+) as VersionRecords
+
+/** The connector-protocol schemas, each closed and at contract version 1, by file name without .json. */
+export const protocolNames: readonly string[] = [
+  'desired-state',
+  'permission-snapshot',
+  'sync-call',
+  'sync-reply',
+  'observed-state',
+  'identity-statement',
+  'confirmation',
+  'calls-list',
+]
+
+/** The raw connector-protocol schemas, by name. */
+export const protocolSchemas: Readonly<Record<string, Record<string, unknown>>> =
+  Object.fromEntries(protocolNames.map((name) => [name, load(`protocol/${name}.json`)]))

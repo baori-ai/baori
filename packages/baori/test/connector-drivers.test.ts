@@ -108,7 +108,7 @@ void test('an unknown driver names the built-in drivers that exist', async () =>
   const message = await refuses(compiled(`{ s3: { driver: 's3' } }`), 'connection-unknown-driver')
   assert.match(
     message,
-    /the built-in drivers are fakes, http, mcp, mysql, openapi, otlp, postgres and webhook\.$/,
+    /the built-in drivers are agent, fakes, http, mcp, mysql, openapi, otlp, postgres and webhook\.$/,
   )
 })
 
@@ -120,7 +120,7 @@ void test('doctor names the drivers that exist for a connection whose driver is 
   )
   assert.equal(
     health?.fix,
-    'Use one of the drivers fakes, http, mcp, mysql, openapi, otlp, postgres and webhook for s3 in config/connections.ts, ' +
+    'Use one of the drivers agent, fakes, http, mcp, mysql, openapi, otlp, postgres and webhook for s3 in config/connections.ts, ' +
       'then run baori build.',
   )
 })

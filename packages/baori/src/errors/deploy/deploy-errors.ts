@@ -1,0 +1,92 @@
+import { BuildError } from '../BuildError.js'
+
+/** The catalog entries of baori ship and baori deploy. */
+export const deployCodes = [
+  'ship-no-sign-key',
+  'ship-no-egret',
+  'ship-step-failed',
+  'deploy-no-target',
+  'deploy-key-unset',
+  'deploy-tag-only',
+  'deploy-unsigned',
+  'deploy-wrong-key',
+  'deploy-step-failed',
+] as const
+
+const shipUsage =
+  'baori ship --sign-key <cosign key> [--repository <registry/name>] [--environment <name>] [--dry-run]'
+const deployUsage =
+  'baori deploy --target server --image <repository@sha256:...> --payload <file> --signature <file> --key <public key>'
+
+export function shipNoSignKey(): BuildError {
+  return new BuildError(
+    'ship-no-sign-key',
+    `baori ship signs the image with your key, and no --sign-key was given. Run ${shipUsage}.`,
+  )
+}
+
+export function shipNoEgret(): BuildError {
+  return new BuildError(
+    'ship-no-egret',
+    'baori ship hands the release to Egret, and BAORI_EGRET_URL or BAORI_EGRET_KEY is not set. Set both, or run baori ship --dry-run to see what would be sent.',
+  )
+}
+
+/** A ship step that failed: which step, what it said, and how to recover. A rerun is safe. */
+export function shipStepFailed(step: string, said: string, recover: string): BuildError {
+  return new BuildError(
+    'ship-step-failed',
+    `baori ship stopped at the step "${step}": ${said}. ${recover} Running baori ship again is safe.`,
+  )
+}
+
+export function deployNoTarget(): BuildError {
+  return new BuildError(
+    'deploy-no-target',
+    `baori deploy needs a target, and none was given. Run ${deployUsage}.`,
+  )
+}
+
+export function deployKeyUnset(): BuildError {
+  return new BuildError(
+    'deploy-key-unset',
+    `baori deploy checks the image against your public key, and no --key was given. There is no default key. Run ${deployUsage}.`,
+  )
+}
+
+export function deployTagOnly(image: string): BuildError {
+  return new BuildError(
+    'deploy-tag-only',
+    `${image || 'The image'} is not named by digest, so it is refused. Name it repository@sha256:<64 hex>, as baori ship prints it.`,
+  )
+}
+
+export function deployUnsigned(image: string): BuildError {
+  return new BuildError(
+    'deploy-unsigned',
+    `${image} has no signed payload and signature, so it is refused before any change. Run baori ship to sign it with your key, then pass --payload and --signature.`,
+  )
+}
+
+export function deployWrongKey(image: string): BuildError {
+  return new BuildError(
+    'deploy-wrong-key',
+    `${image} is not signed with the key given by --key, so it is refused before any change. Give the public key beside the key that signed it, or sign it again.`,
+  )
+}
+
+/** A failed step of baori deploy: which step, its named code, what it said and how to recover. */
+export interface FailedStep {
+  readonly step: string
+  readonly code: string
+  readonly said: string
+  readonly recover: string
+}
+
+/** A deploy step that failed: which step, its named code, what it said and how to recover. */
+export function deployStepFailed({ step, code, said, recover }: FailedStep): BuildError {
+  return new BuildError(
+    'deploy-step-failed',
+    `baori deploy stopped at the step "${step}" (${code}): ${said}. ${recover}`,
+  )
+}

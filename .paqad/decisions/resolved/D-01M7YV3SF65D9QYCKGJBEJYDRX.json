@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7YV3SF65D9QYCKGJBEJYDRX",
+  "category": "spec.change",
+  "title": "FR-7: exp and nbf window claims in desired-state.json and permission-snapshot.json",
+  "context": "FR-7 freezes desired-state.json and permission-snapshot.json as closed schemas (additionalProperties false) naming iat but not exp or nbf. Today's egret.VerifyDocument refuses any document whose payload has no exp (signing.Window.Within needs exp != 0), and every signed document in the egret tests carries exp and nbf. So a real document either fails the closed schema or fails the connector: the conformance kit valid fixture cannot pass both, and Egret's simulator cannot sign a document that the schema accepts and the connector applies.",
+  "options": [
+    {
+      "option_key": "window",
+      "label": "Add optional exp and nbf (integer seconds, the signing.Window claims) to both schemas; every other field stays exactly as FR-7 lists",
+      "one_line_preview": "Add optional exp and nbf (integer seconds, the signing.Window claims) to both schemas; every other field stays exactly as FR-7 lists",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "strip",
+      "label": "Keep FR-7's lists exactly; runners and the Go check drop the JWS window claims exp and nbf before validating the payload",
+      "one_line_preview": "Keep FR-7's lists exactly; runners and the Go check drop the JWS window claims exp and nbf before validating the payload",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "require",
+      "label": "Add exp as required and nbf optional to both schemas",
+      "one_line_preview": "Add exp as required and nbf optional to both schemas",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "window",
+  "created_at": "2026-11-21T10:40:56.807Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 181,
+    "none_reason": "No earlier packet covers the window claims of the protocol schemas; the E3 packets cover rotation and observed-state fields only."
+  },
+  "chosen": "window",
+  "rationale": "Recommended option auto-accepted under the owner's standing ruling: additive, keeps the signing.Window claims checkable, no strip step to maintain.",
+  "resolved_at": "2026-11-21T10:42:47.842Z",
+  "decision_id": "D-01M7YV3SF65D9QYCKGJBEJYDRX",
+  "fingerprint": "sha256:b0b4b11a0b1b00030659ac5410af631b3982025effc1aa43d9e9202bba00ba7d",
+  "question": "FR-7: exp and nbf window claims in desired-state.json and permission-snapshot.json",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2026-12-21T10:40:56.807Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "window",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T10:42:47.842Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Recommended option auto-accepted under the owner's standing ruling: additive, keeps the signing.Window claims checkable, no strip step to maintain."
+  }
+}

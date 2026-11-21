@@ -24,3 +24,7 @@ The output check closes TD-01M6TWBSBBABJ0QAFQNSQB430F. A way in still answers 20
 ## Rating
 
 Re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.
+
+## Later
+
+21 November 2026: the default wait cap is now 25 s, not 30 s, by change 01M7YRSJ3006C4YRC6KKZX16VW (D-01M7Z6M95QY8N53KWF3T2KK9X1). The 60 s ceiling for server targets is unchanged. The closed history above stays as written.

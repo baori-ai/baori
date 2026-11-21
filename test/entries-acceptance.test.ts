@@ -160,13 +160,18 @@ void test('AC-11, AC-19: a signed Zendesk delivery starts refund, the approval h
   assert.equal(forged.status, 401)
   const first = await zendesk(body, 'inv-fixture-1')
   assert.equal(first.status, 202)
-  const { runId } = (await first.json()) as { runId: string }
+  const accepted = (await first.json()) as { runId: string }
+  const { runId } = accepted
+  assert.deepEqual(accepted, {
+    runId,
+    follow: { status: `/api/runs/${runId}`, events: `/api/runs/${runId}/events` },
+  })
   const events = await eventsUntil(`${view}/api/runs/${runId}/events`, asked)
   assert.deepEqual(events[0]?.actor, { kind: 'system', name: 'webhook:zendesk' })
   const retry = await zendesk(body, 'inv-fixture-1')
   assert.equal(retry.status, 202)
   assert.equal(retry.headers.get('idempotent-replayed'), 'true')
-  assert.deepEqual(await retry.json(), { runId })
+  assert.deepEqual(await retry.json(), accepted)
   const hooked = (await runs()).filter((row) => row.actor?.name === 'webhook:zendesk')
   assert.equal(hooked.length, 1)
   const answers = JSON.stringify(events) + (await forged.text()) + dev.lines().join('\n')

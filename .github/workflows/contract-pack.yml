@@ -1,0 +1,33 @@
+name: contract-pack
+
+on:
+  push:
+    tags:
+      - 'contract-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  contract-pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Pack the tarballs and pins.json for this tag
+        run: npm run contract:pack -- --tag "$GITHUB_REF_NAME"
+      - name: Attach the tarballs and pins.json to the tag's release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/contract-pack/* --verify-tag --title "$GITHUB_REF_NAME" --notes "Pinned by version and sha256 in pins.json."

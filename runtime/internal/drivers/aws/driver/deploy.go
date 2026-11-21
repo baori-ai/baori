@@ -1,0 +1,161 @@
+package driver
+
+import (
+	"context"
+	"fmt"
+	"slices"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/apigw"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
+	"github.com/baori-ai/baori/runtime/internal/imagesig"
+)
+
+// ErrScaling refuses scaling the driver will not apply.
+var ErrScaling = fmt.Errorf("%w: the scaling is refused", drivers.ErrNotSupported)
+
+func (d *Driver) functions(n names) lambda.Client {
+	return lambda.Client{Call: d.client(n.region, lambda.Service, lambda.Service)}
+}
+
+// Deploy checks the image's signature against the customer's key before any call, then releases it as a new version
+// of the function and points the live alias at it. Earlier versions are never removed, so every version a run pins
+// is kept and listed.
+func (d *Driver) Deploy(
+	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
+) (drivers.Release, error) {
+	if err := imagesig.CheckImage(d.cfg.Key, image.Repository, image.Digest, image.Payload, image.Signature); err != nil {
+		return drivers.Release{}, err
+	}
+	reference := image.Repository + "@" + image.Digest
+	n, err := namesOf(environment)
+	if err != nil {
+		return drivers.Release{}, err
+	}
+	functions := d.functions(n)
+	version, err := functions.Release(ctx, n.function(), reference, image.Digest)
+	if err != nil {
+		return drivers.Release{}, err
+	}
+	if err := functions.Point(ctx, n.function(), version); err != nil {
+		return drivers.Release{}, err
+	}
+	if err := d.allowDoors(ctx, n, functions); err != nil {
+		return drivers.Release{}, err
+	}
+	kept, err := d.kept(ctx, environment, functions, n, image.Digest)
+	return drivers.Release{Digest: image.Digest, Kept: kept}, err
+}
+
+func (d *Driver) allowDoors(ctx context.Context, n names, functions lambda.Client) error {
+	gateway := apigw.Client{Call: d.client(n.region, apigw.Service, apigw.Service)}
+	for _, door := range []struct{ name, protocol string }{{n.door(), apigw.HTTP}, {n.socket(), apigw.WebSocket}} {
+		api, found, err := gateway.Find(ctx, door.name, door.protocol)
+		if err != nil || !found {
+			return err
+		}
+		source := "arn:aws:execute-api:" + n.region + ":" + n.account + ":" + api.ID + "/*"
+		if err := functions.Allow(ctx, n.function(), "baori-"+api.ID, "apigateway.amazonaws.com", source); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// kept lists the earlier digests runs still pin that the function still holds as versions.
+func (d *Driver) kept(
+	ctx context.Context, environment drivers.EnvironmentRef, functions lambda.Client, n names, current string,
+) ([]string, error) {
+	pinned, err := d.cfg.Pinned(ctx, environment)
+	if err != nil || len(pinned) == 0 {
+		return []string{}, err
+	}
+	versions, err := functions.Versions(ctx, n.function())
+	if err != nil {
+		return nil, err
+	}
+	kept := []string{}
+	for _, held := range versions {
+		if held.Description != current && slices.Contains(pinned, held.Description) &&
+			!slices.Contains(kept, held.Description) {
+			kept = append(kept, held.Description)
+		}
+	}
+	return kept, nil
+}
+
+// ApplyScaling caps the lanes, sets the memory and keeps the reserved copies warm; a zero leaves that setting as it
+// is, except Reserved, where zero lets every copy sleep. SleepAfter is Lambda's own: a copy sleeps when idle.
+func (d *Driver) ApplyScaling(ctx context.Context, environment drivers.EnvironmentRef, scaling drivers.Scaling) error {
+	if err := checkScaling(scaling); err != nil {
+		return err
+	}
+	n, err := namesOf(environment)
+	if err != nil {
+		return err
+	}
+	functions := d.functions(n)
+	if scaling.Lanes > 0 {
+		if err := functions.Lanes(ctx, n.function(), scaling.Lanes); err != nil {
+			return err
+		}
+	}
+	if scaling.MemoryMB > 0 {
+		if err := functions.Memory(ctx, n.function(), scaling.MemoryMB); err != nil {
+			return err
+		}
+	}
+	return functions.Warm(ctx, n.function(), scaling.Reserved)
+}
+
+func checkScaling(scaling drivers.Scaling) error {
+	if scaling.Lanes < 0 || scaling.Reserved < 0 || scaling.MemoryMB < 0 ||
+		(scaling.Lanes > 0 && scaling.Reserved > scaling.Lanes) {
+		return fmt.Errorf("%w: lanes %d, reserved %d and memory %d MB must be zero or more, with no more reserved "+
+			"than lanes", ErrScaling, scaling.Lanes, scaling.Reserved, scaling.MemoryMB)
+	}
+	return nil
+}
+
+// Wake starts a copy of the live alias with a wake call; the run database resumes on the first statement it runs.
+func (d *Driver) Wake(ctx context.Context, environment drivers.EnvironmentRef) error {
+	n, err := namesOf(environment)
+	if err != nil {
+		return err
+	}
+	_, err = d.functions(n).Invoke(ctx, n.function(), map[string]string{"baori": "wake"})
+	return err
+}
+
+// Sleep removes every warm copy, so nothing runs until the next call.
+func (d *Driver) Sleep(ctx context.Context, environment drivers.EnvironmentRef) error {
+	n, err := namesOf(environment)
+	if err != nil {
+		return err
+	}
+	return d.functions(n).Warm(ctx, n.function(), 0)
+}
+
+// Pause of one agent or run is a B7 control the runtime console applies in the run database; the driver has no
+// cloud lever that narrow, so it answers ErrNotSupported and leaves the control to the console.
+func (d *Driver) Pause(context.Context, drivers.EnvironmentRef, drivers.Target) error {
+	return drivers.ErrNotSupported
+}
+
+// Stop of one agent or run is a B7 control the runtime console applies in the run database, as Pause is.
+func (d *Driver) Stop(context.Context, drivers.EnvironmentRef, drivers.Target) error {
+	return drivers.ErrNotSupported
+}
+
+// EmergencyStop caps the function at zero lanes, so no call, schedule or WebSocket message starts a copy until
+// scaling is applied again; a deploy leaves the cap in place.
+func (d *Driver) EmergencyStop(ctx context.Context, environment drivers.EnvironmentRef) error {
+	n, err := namesOf(environment)
+	if err != nil {
+		return err
+	}
+	if err := d.functions(n).Lanes(ctx, n.function(), 0); err != nil {
+		return err
+	}
+	return d.functions(n).Warm(ctx, n.function(), 0)
+}

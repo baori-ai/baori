@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7Z77PY7SR9PBMPQ4TPRTV92",
+  "category": "architecture-path",
+  "title": "How the front door knows a call between agents (agent- key names)",
+  "context": "Workstream H made any keys.json key whose name starts with agent- read as the agent caller kind. A key with that name used directly at the front door, or an existing key named agent-x, would also read as an agent call. Review asked for the owner's ruling.",
+  "options": [
+    {
+      "option_key": "reserve",
+      "label": "Reserve the agent- prefix: an agent- key passes the door only on a call the peers route landed in this process (in-process marker), and the peers route lands only with an agent- key; refused otherwise",
+      "one_line_preview": "Reserve the agent- prefix: an agent- key passes the door only on a call the peers route landed in this process (in-process marker), and the peers route lands only with an agent- key; refused otherwise",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "prefix",
+      "label": "Keep the agent- name prefix alone as the agent caller kind",
+      "one_line_preview": "Keep the agent- name prefix alone as the agent caller kind",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "field",
+      "label": "Add a kind field to keys.json keys (schema change) and drop the prefix",
+      "one_line_preview": "Add a kind field to keys.json keys (schema change) and drop the prefix",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "reserve",
+  "created_at": "2026-11-21T14:12:48.200Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 192,
+    "none_reason": "The earlier E5 packets settle the list's signing and delivery, not how the front door recognises the agent caller key."
+  },
+  "chosen": "reserve",
+  "rationale": "Under the owner's standing ruling (security, scalability, maintenance, cost, usability): reserving agent- keys for calls the peers route landed in-process means a leaked agent key value or an existing agent- key cannot pass the door directly as an agent call; no schema change, no extra config, a few lines in door and peers.",
+  "resolved_at": "2026-11-21T14:12:59.385Z",
+  "decision_id": "D-01M7Z77PY7SR9PBMPQ4TPRTV92",
+  "fingerprint": "sha256:3ae91830cf4c50bdf57259811f20de35b3bd128d4b6f6d3eef3401601d1a3ab1",
+  "question": "How the front door knows a call between agents (agent- key names)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2027-02-19T14:12:48.200Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "reserve",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T14:12:59.385Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Under the owner's standing ruling (security, scalability, maintenance, cost, usability): reserving agent- keys for calls the peers route landed in-process means a leaked agent key value or an existing agent- key cannot pass the door directly as an agent call; no schema change, no extra config, a few lines in door and peers."
+  }
+}

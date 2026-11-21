@@ -7,7 +7,8 @@
       "audience": "SHOP_AUDIENCE",
       "kinds": ["user", "client"],
       "entries": ["desk", "portal"],
-      "reconfirm": 300
+      "reconfirm": 300,
+      "kind": "oidc"
     },
     "partner": {
       "issuer": "PARTNER_ISSUER",

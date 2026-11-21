@@ -2,6 +2,7 @@ package egret
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -33,7 +34,7 @@ func TestAc2PostCarriesHeadersAndSignature(t *testing.T) {
 		seen = r.Header.Clone()
 		_, _ = io.ReadAll(r.Body)
 		w.Header().Set("Retry-After", "7")
-		_, _ = w.Write([]byte(`{"interval_seconds":30}`))
+		_, _ = w.Write([]byte(`{"interval_seconds":30,"contract_version":"1"}`))
 	}))
 	defer server.Close()
 	client, err := NewClient(server.URL, key, fixedClock{now: time.Unix(1000, 0)}, server.Client(), nonceSource())
@@ -108,5 +109,39 @@ func nonceSource() func() string {
 	return func() string {
 		n++
 		return "n" + strconv.Itoa(n)
+	}
+}
+
+// @obligation AC-12
+// TestReplyContractVersionMismatchRefused proves a sync reply on another contract version, or naming none, is refused
+// with the contract-version code and gives back no documents to apply, a reply whose documents are not strings is
+// refused, and a reply on this version carries both signed documents through.
+func TestReplyContractVersionMismatchRefused(t *testing.T) {
+	bodies := []string{
+		`{"interval_seconds":30,"desired":"a.b.c","snapshot":"d.e.f","contract_version":"2"}`,
+		`{"interval_seconds":30,"desired":"a.b.c"}`,
+		`{"desired":{"environment":"p"},"contract_version":"1"}`,
+		`{"interval_seconds":30,"desired":"a.b.c","snapshot":"d.e.f","contract_version":"1"}`,
+	}
+	n := 0
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(bodies[n]))
+		n++
+	}))
+	defer server.Close()
+	client, _ := NewClient(server.URL, newKey(t), fixedClock{now: time.Unix(1, 0)}, server.Client(), nonceSource())
+	call := Call{IdempotencyKey: "k", ContractVersion: ContractVersion, Body: []byte("{}")}
+	for i := 0; i < 2; i++ {
+		reply, err := client.Post(context.Background(), call, "/connector/sync")
+		if !errors.Is(err, ErrContractVersion) || err.Error() != "contract-version" || reply.Desired != "" {
+			t.Fatalf("reply %d on another contract version was not refused: %+v %v", i, reply, err)
+		}
+	}
+	if _, err := client.Post(context.Background(), call, "/connector/sync"); !errors.Is(err, ErrRefused) {
+		t.Fatalf("a reply whose document is not a string was read: %v", err)
+	}
+	reply, err := client.Post(context.Background(), call, "/connector/sync")
+	if err != nil || reply.Desired != tokenABC || reply.Snapshot != "d.e.f" {
+		t.Fatalf("a reply on this version did not carry its documents: %+v %v", reply, err)
 	}
 }

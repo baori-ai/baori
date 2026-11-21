@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { App } from './components/App.js'
+import { announceStepUp } from './components/stepup/step-up-confirm.js'
 import { Pane } from './components/panel/Pane.js'
 import { reportRootError } from './data/root-errors.js'
 import { tellFromPage } from './data/story-fetch.js'
@@ -36,7 +37,7 @@ const surface =
   )
 
 const root = document.getElementById('root')
-if (root !== null) {
+if (root !== null && !announceStepUp()) {
   createRoot(root, {
     onUncaughtError: reportRootError,
     onCaughtError: reportRootError,

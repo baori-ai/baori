@@ -1,0 +1,41 @@
+{
+  "observed": {
+    "environment": "env-prod-1",
+    "release": "r-42",
+    "health": "ok",
+    "config_version": "c-12",
+    "policy_version": "p-4",
+    "cpu_millis": 250,
+    "memory_megabytes": 512,
+    "runs": 31,
+    "approvals_asked": 4,
+    "approvals_answered": 3,
+    "guard_blocks": 1,
+    "failure": "image-refused",
+    "at": 1794999970,
+    "refusals": {
+      "document": 2,
+      "signature": 1,
+      "action": 1,
+      "replay": 0
+    },
+    "last_refusal": {
+      "code": "signature",
+      "correlation_id": "corr-01",
+      "at": 1794999700
+    },
+    "last_seen": 1794999970,
+    "contract_version": "1"
+  },
+  "report": {
+    "desired_seq": 1794999000000000000,
+    "desired_hash": "h-1",
+    "snapshot_seq": 1794999000000000000,
+    "snapshot_hash": "h-2"
+  },
+  "supplied": {
+    "desired": "example-header.example-payload.example-signature",
+    "snapshot": "example-header.example-payload.example-signature"
+  },
+  "contract_version": "1"
+}

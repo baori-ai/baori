@@ -22,14 +22,16 @@ func (fixedClock) Now() time.Time { return time.Date(2026, 11, 13, 12, 0, 0, 0, 
 
 func (fixedClock) Sleep(context.Context, time.Duration) error { return nil }
 
-func inProject(t *testing.T, ignore string) {
+func inProject(t *testing.T, ignore string) string {
 	t.Helper()
-	t.Chdir(t.TempDir())
+	dir := t.TempDir()
+	t.Chdir(dir)
 	if ignore != "" {
 		if err := os.WriteFile(".gitignore", []byte(ignore), 0o600); err != nil {
 			t.Fatalf("write: %v", err)
 		}
 	}
+	return dir
 }
 
 func servingOn(path string) serving {

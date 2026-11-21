@@ -137,10 +137,18 @@
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/tokens": {
+      "entry": ["test/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
+    "packages/stream-client": {
+      "entry": ["test/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
     "packages/view": {
       "entry": ["test/*.test.ts"],
       "project": ["src/**/*.{ts,tsx}", "test/**/*.ts"],
-      "ignoreDependencies": ["axe-core"]
+      "ignoreDependencies": ["axe-core", "@baori/tokens"]
     },
     "examples/acme-shop": {
       "entry": [

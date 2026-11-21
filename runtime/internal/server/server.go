@@ -9,14 +9,13 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
-	"net/netip"
 	"os"
-	"slices"
 	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
+	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/door"
@@ -29,7 +28,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/server/guarded"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/stream"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
@@ -90,6 +91,10 @@ type Options struct {
 	WaitLimit int
 	// Controls is Pause, Stop and Emergency stop and their API. Nil serves no controls.
 	Controls *controls.Service
+	// Broadcast publishes live updates beside the built-in SSE. Nil means the built-in SSE only.
+	Broadcast stream.Broadcaster
+	// StepUp is the step-up gate every guarded route meets for a console person. Nil guards nothing.
+	StepUp *stepup.Gate
 }
 
 // Server holds what the handlers need.
@@ -100,6 +105,50 @@ type Server struct {
 	tickets http.Handler
 	// callbacks takes the model providers' webhooks, at callback.Path<connection>.
 	callbacks http.Handler
+	// mounted is what Mount registered, in order, served by Handler before the front door.
+	mounted []mounted
+	// registered is told each pattern Handler serves, so a test can list every route. Nil tells nothing.
+	registered func(pattern string)
+}
+
+// Mount serves h at a Go 1.22 ServeMux pattern behind the same layers as every route. It is called before Handler, and
+// Handler panics when two mounts name the same pattern.
+func (s *Server) Mount(pattern string, h http.Handler) {
+	s.mounted = append(s.mounted, mounted{pattern: pattern, handler: h})
+}
+
+// FrontDoor is the front door that serves routed http addresses, wrapped in the protect, refuseLeaving and locked
+// layers every other route has, so a mounted handler can land a verified call on it.
+func (s *Server) FrontDoor() http.Handler {
+	return s.protect(refuseLeaving(s.locked(http.HandlerFunc(s.front))))
+}
+
+// Guard wraps the handler of a guarded route pattern with the step-up gate, so a console person confirms each guarded
+// action on it; a pattern not in the guarded table is wrapped as always a production change. Z wraps the deploy,
+// approver and cloud account routes it mounts the same way.
+func (s *Server) Guard(pattern string, h http.Handler) http.Handler {
+	route, found := guarded.Find(pattern)
+	if !found {
+		route = guarded.Route{Pattern: pattern, Kind: guarded.Always(stepup.KindProductionChange), Target: guarded.Path}
+	}
+	return guarded.Wrap(s.options.StepUp, route, consolePerson, h)
+}
+
+// GuardAs wraps a mounted handler with the step-up gate for one kind, every call on it a guarded action.
+func (s *Server) GuardAs(kind stepup.Kind, pattern string, h http.Handler) http.Handler {
+	route := guarded.Route{Pattern: pattern, Kind: guarded.Always(kind), Target: guarded.Path}
+	return guarded.Wrap(s.options.StepUp, route, consolePerson, h)
+}
+
+// consolePerson is the console person the door verified a call as, with when and how they signed in, or the name of
+// the key a call carries instead.
+func consolePerson(r *http.Request) (stepup.Signed, bool, string) {
+	who := callerOf(r)
+	person := who.verdict.Person
+	if person == nil {
+		return stepup.Signed{}, false, who.who()
+	}
+	return stepup.Signed{Person: person.Name(), AuthTime: person.AuthTime, AMR: person.AMR}, true, ""
 }
 
 // MountTickets serves the answers of slow tool tickets at /tickets/, public and rate limited per caller address.
@@ -134,13 +183,13 @@ func New(options Options) *Server {
 
 // Handler serves the API of design section 4.5.
 func (s *Server) Handler() http.Handler {
-	mux := http.NewServeMux()
+	mux := routeMux{ServeMux: http.NewServeMux(), registered: s.registered}
 	mux.HandleFunc("GET /{$}", s.page)
 	mux.HandleFunc("GET "+PanePath, s.pane)
 	mux.HandleFunc("GET /assets/", s.asset)
 	mux.HandleFunc("GET /api/agents", s.agents)
 	mux.HandleFunc("GET /api/agents/{agent}", s.agent)
-	mux.HandleFunc("POST /api/reload", s.reload)
+	mux.Handle(guarded.PatternReload, s.Guard(guarded.PatternReload, http.HandlerFunc(s.reload)))
 	mux.HandleFunc("GET /api/workers", s.workers)
 	mux.HandleFunc("GET /api/runs", s.runs)
 	mux.HandleFunc("POST /api/runs", s.startRun)
@@ -161,8 +210,26 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /webhooks/{connection}/answers", s.answers)
 	mux.HandleFunc("POST /api/channels/{connection}/press", s.press)
 	s.mounts(mux)
+	s.mountAll(mux)
 	mux.HandleFunc("/", s.front)
-	return s.protect(refuseLeaving(s.locked(mux)))
+	return s.protect(refuseLeaving(s.locked(mux.ServeMux)))
+}
+
+// routeMux is the mux Handler serves on, telling registered of each pattern it is given.
+type routeMux struct {
+	*http.ServeMux
+	registered func(pattern string)
+}
+
+func (m routeMux) Handle(pattern string, h http.Handler) {
+	if m.registered != nil {
+		m.registered(pattern)
+	}
+	m.ServeMux.Handle(pattern, h)
+}
+
+func (m routeMux) HandleFunc(pattern string, h func(http.ResponseWriter, *http.Request)) {
+	m.Handle(pattern, http.HandlerFunc(h))
 }
 
 // subscribe answers a sender's one-time subscribe check on a webhook path with its challenge as plain text, and every
@@ -204,58 +271,6 @@ func (s *Server) agents(w http.ResponseWriter, _ *http.Request) {
 		listing["reach"] = s.options.Reach
 	}
 	writeJSON(w, http.StatusOK, listing)
-}
-
-func (s *Server) outbox(w http.ResponseWriter, r *http.Request) {
-	all, err := s.options.Store.Outbox()
-	if err != nil {
-		s.writeError(w, r, err)
-		return
-	}
-	messages := slices.DeleteFunc(all, func(m store.Message) bool { return !s.mayRun(callerOf(r), m.RunID) })
-	writeJSON(w, http.StatusOK, map[string]any{"messages": messages})
-}
-
-type eventRequest struct {
-	Name    string `json:"name"`
-	Source  string `json:"source"`
-	RunID   string `json:"runId"`
-	Payload any    `json:"payload"`
-}
-
-func (s *Server) deliverEvent(w http.ResponseWriter, r *http.Request) {
-	if !fromLoopback(r) {
-		writeSentence(w, http.StatusForbidden, "outside events are accepted from this machine only")
-		return
-	}
-	var req eventRequest
-	if !decodeBody(w, r, &req) {
-		return
-	}
-	if req.Name == "" {
-		writeSentence(w, http.StatusBadRequest, "an event needs a name")
-		return
-	}
-	if req.RunID == "" && !callerOf(r).full() || req.RunID != "" && !s.guardRun(w, r, req.RunID) {
-		if req.RunID == "" {
-			writeSentence(w, http.StatusForbidden, door.NotForKey)
-		}
-		return
-	}
-	delivered, err := s.options.Engine.Deliver(engine.Delivery{
-		Event: req.Name, Source: req.Source, RunID: req.RunID, Payload: req.Payload,
-	})
-	if err != nil {
-		s.writeError(w, r, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, delivered)
-}
-
-// fromLoopback judges the connection itself; Host and X-Forwarded-For are for anyone to write.
-func fromLoopback(r *http.Request) bool {
-	address, err := netip.ParseAddrPort(r.RemoteAddr)
-	return err == nil && address.Addr().Unmap().IsLoopback()
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {

@@ -1,6 +1,7 @@
 import type { Connections, ConnectorTools, PinnedTools } from '@baori/contract'
 
 import { commandEnvironment, type Environment } from '../../config.js'
+import { agentTools } from '../../connectors/agent/agent-tools.js'
 import { capped, mcpTools, toolsTable } from '../../connectors/compile-tools.js'
 import { checkPins, mcpConnections } from '../../connectors/mcp/check-pins.js'
 import type { Marks } from '../../connectors/mcp/pin-diff.js'
@@ -57,7 +58,12 @@ export async function projectTools(
   const packaged = packageTools(connections, packages)
   const { warn = quiet } = seams
   const pinned = withPackageClasses(mcpTools(connections, pins.values()), connections, packages)
-  return toolsTable(capped(pinned, warn), capped(described, warn), packaged)
+  return toolsTable(
+    capped(pinned, warn),
+    capped(described, warn),
+    packaged,
+    agentTools(connections),
+  )
 }
 
 /** The pins of the project's mcp connections, checked against their servers when the build may. */

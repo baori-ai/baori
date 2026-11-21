@@ -52,7 +52,7 @@ const keywordCases = `[
 {"name":"ref","schema":{"$ref":"#/$defs/a","$defs":{"a":{"type":"string"}}},"pass":"a","fail":1},
 {"name":"true and false","schema":{"properties":{"a":true,"b":false}},"pass":{"a":1},"fail":{"b":1}},
 {"name":"annotations ignored","schema":{"title":"t","description":"d","default":1,"examples":[],"format":"x",
-  "dataClass":"personal","$schema":"s","type":"string"},"pass":"a","fail":1},
+  "dataClass":"personal","$schema":"s","x-baori-contract-version":"1.0.0","type":"string"},"pass":"a","fail":1},
 {"name":"untrusted beside dataClass","schema":{"properties":{"body":{"type":"string","dataClass":"personal",
   "untrusted":true},"id":{"type":"string","untrusted":false}}},"pass":{"body":"a","id":"b"},"fail":{"body":1}},
 {"name":"recursive ref","schema":{"properties":{"next":{"$ref":"#"},"v":{"type":"string"}}},

@@ -1,0 +1,160 @@
+// Package observe builds the connector's observed state from the guard (Egret build-brief section 36): the runs,
+// approvals asked and answered and guard blocks read from the guard's own API as numbers alone, the refusal counts by
+// class with the last refusal's reason code and correlation id, when Egret last saw the connector, and the config and
+// policy versions last applied. It also logs every refusal with its code and correlation id and serves the same
+// numbers on the connector's loopback health endpoint. No secret value and no content name is in any of them.
+package observe
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/apply"
+	"github.com/baori-ai/baori/runtime/internal/engine/seams"
+)
+
+// FailureGuard is the failure code an observed state carries when the guard's API did not answer.
+const FailureGuard = "guard-unreachable"
+
+// Refusals counts what the connector refused by class, keeps the last refusal, and logs each one with its reason code
+// and a fresh correlation id.
+type Refusals struct {
+	mu     sync.Mutex
+	counts egret.Refusals
+	last   *egret.LastRefusal
+	clock  seams.Clock
+	log    io.Writer
+	id     func() string
+}
+
+// NewRefusals returns an empty recorder over a clock, the log the lines go to, and a correlation id source; a nil
+// source draws random ids.
+func NewRefusals(clock seams.Clock, log io.Writer, id func() string) *Refusals {
+	if id == nil {
+		id = randomID
+	}
+	return &Refusals{clock: clock, log: log, id: id}
+}
+
+// Refused counts one refusal under its class, keeps it as the last refusal, and logs it.
+func (r *Refusals) Refused(class, code string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	switch class {
+	case apply.ClassSignature:
+		r.counts.Signature++
+	case apply.ClassAction:
+		r.counts.Action++
+	case apply.ClassReplay:
+		r.counts.Replay++
+	default:
+		r.counts.Document++
+	}
+	correlation := r.id()
+	r.last = &egret.LastRefusal{Code: code, CorrelationID: correlation, At: r.clock.Now().Unix()}
+	_, _ = fmt.Fprintf(r.log, "connector: refused class=%s code=%s correlation=%s\n", class, code, correlation)
+}
+
+// RefusedReply counts a refused sync reply, such as one on another contract version, as a document refusal.
+func (r *Refusals) RefusedReply(err error) {
+	code := egret.ErrShape.Code
+	var refusal egret.Refusal
+	if errors.As(err, &refusal) {
+		code = refusal.Code
+	}
+	r.Refused(apply.ClassDocument, code)
+}
+
+// Read gives the counts and the last refusal.
+func (r *Refusals) Read() (egret.Refusals, *egret.LastRefusal) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.last == nil {
+		return r.counts, nil
+	}
+	last := *r.last
+	return r.counts, &last
+}
+
+// Counts are the guard's numbers the observed state carries.
+type Counts struct {
+	Runs              int
+	ApprovalsAsked    int
+	ApprovalsAnswered int
+	GuardBlocks       int
+}
+
+// Guard gives the guard's numbers.
+type Guard interface {
+	Counts(ctx context.Context) (Counts, error)
+}
+
+// Observer builds each observed state over the guard, the refusal recorder and the desired state last applied, and
+// keeps the latest for the health endpoint.
+type Observer struct {
+	Guard    Guard
+	Refusals *Refusals
+	Current  func() egret.DesiredState
+	mu       sync.Mutex
+	latest   egret.ObservedState
+}
+
+// Observe fills a base observed state with the guard's numbers, the refusals, the last seen time and the applied
+// versions. A guard that does not answer leaves the numbers at zero and sets the guard-unreachable failure code.
+func (o *Observer) Observe(ctx context.Context, base egret.ObservedState, lastSeen time.Time) egret.ObservedState {
+	observed := base
+	if counts, err := o.Guard.Counts(ctx); err != nil {
+		observed.Failure = FailureGuard
+	} else {
+		observed.Runs, observed.GuardBlocks = counts.Runs, counts.GuardBlocks
+		observed.ApprovalsAsked, observed.ApprovalsAnswered = counts.ApprovalsAsked, counts.ApprovalsAnswered
+	}
+	if o.Current != nil {
+		current := o.Current()
+		observed.ConfigVersion, observed.PolicyVersion = current.ConfigVersion, current.PolicyVersion
+	}
+	observed.Refusals, observed.LastRefusal = o.Refusals.Read()
+	if !lastSeen.IsZero() {
+		observed.LastSeen = lastSeen.Unix()
+	}
+	observed.ContractVersion = egret.ContractVersion
+	o.mu.Lock()
+	o.latest = observed
+	o.mu.Unlock()
+	return observed
+}
+
+// HealthBody is what the health endpoint answers: the health code, when Egret last saw the connector, the refusal
+// counts and the last refusal.
+type HealthBody struct {
+	Health      string             `json:"health"`
+	LastSeen    int64              `json:"last_seen"`
+	Refusals    egret.Refusals     `json:"refusals"`
+	LastRefusal *egret.LastRefusal `json:"last_refusal,omitempty"`
+}
+
+// ServeHTTP answers the health endpoint from the latest observed state.
+func (o *Observer) ServeHTTP(w http.ResponseWriter, _ *http.Request) {
+	o.mu.Lock()
+	latest := o.latest
+	o.mu.Unlock()
+	body := HealthBody{Health: latest.Health, LastSeen: latest.LastSeen, Refusals: latest.Refusals}
+	body.LastRefusal = latest.LastRefusal
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(body)
+}
+
+func randomID() string {
+	raw := make([]byte, 8)
+	_, _ = rand.Read(raw)
+	return hex.EncodeToString(raw)
+}

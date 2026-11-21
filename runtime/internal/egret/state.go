@@ -25,27 +25,33 @@ type Mark struct {
 }
 
 // State is everything the connector keeps across restarts: its trust, the server signing key it made, the two
-// fingerprints, the last applied mark of the desired state and the permission snapshot independently, and the signed
-// documents it holds. It lives on durable storage, so a restart reads back the last applied marks and never re-accepts
-// an older document. The zero value is untrusted and holds nothing.
+// fingerprints, whether its enrol request was accepted, the last applied mark of the desired state and the permission
+// snapshot independently, the signed documents it holds, and whether a reconcile case is open. It lives on durable
+// storage, so a restart reads back the last applied marks and never re-accepts an older document. The zero value is
+// untrusted and holds nothing.
 type State struct {
 	Trust               Trust  `json:"trust"`
+	Enrolled            bool   `json:"enrolled"`
 	ServerKey           string `json:"server_key,omitempty"`
 	ServerFingerprint   string `json:"server_fingerprint"`
 	DocumentFingerprint string `json:"document_fingerprint"`
 	Desired             Mark   `json:"desired"`
 	Snapshot            Mark   `json:"snapshot"`
+	Calls               Mark   `json:"calls"`
 	Rotation            Seq    `json:"rotation"`
 	Held                Held   `json:"held"`
+	Reconciling         bool   `json:"reconciling"`
 }
 
-// Kind names one of the two independent document streams.
+// Kind names one of the independent document streams.
 type Kind int
 
-// The two document streams the connector tracks the last applied mark of.
+// The document streams the connector tracks the last applied mark of: the desired state, the permission snapshot and
+// the who-may-call-whom list of calls between agents.
 const (
 	DesiredStream Kind = iota
 	SnapshotStream
+	CallsStream
 )
 
 // Accepts says whether a document of a stream at a sequence number may be applied: the connector must be confirmed and
@@ -58,8 +64,12 @@ func (s State) Accepts(kind Kind, seq Seq) bool {
 }
 
 func (s State) mark(kind Kind) Mark {
-	if kind == SnapshotStream {
+	switch kind {
+	case SnapshotStream:
 		return s.Snapshot
+	case CallsStream:
+		return s.Calls
+	case DesiredStream:
 	}
 	return s.Desired
 }
@@ -67,11 +77,14 @@ func (s State) mark(kind Kind) Mark {
 // Applied returns the state with the mark of a stream advanced to a sequence number and hash.
 func (s State) Applied(kind Kind, seq Seq, hash string) State {
 	mark := Mark{Seq: seq, Hash: hash}
-	if kind == SnapshotStream {
+	switch kind {
+	case SnapshotStream:
 		s.Snapshot = mark
-		return s
+	case CallsStream:
+		s.Calls = mark
+	case DesiredStream:
+		s.Desired = mark
 	}
-	s.Desired = mark
 	return s
 }
 

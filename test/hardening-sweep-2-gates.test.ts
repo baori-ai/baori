@@ -109,7 +109,11 @@ void test('the tooling tests run the load-timed files alone, after every other f
   const script = read('scripts/test-tooling.mjs')
   const alone = /const ALONE = \[([^\]]*)\]/.exec(script)?.[1] ?? ''
   const files = [...alone.matchAll(/'([^']+)'/g)].map((found) => found[1] ?? '')
-  assert.deepEqual(files, ['test/guard-load-acceptance.test.ts', 'test/rules-runner.test.ts'])
+  assert.deepEqual(files, [
+    'test/guard-load-acceptance.test.ts',
+    'test/living-view-acceptance.test.ts',
+    'test/rules-runner.test.ts',
+  ])
   for (const file of files) assert.ok(existsSync(join(root, file)), file)
   assert.match(script, /'--test-concurrency=1', \.\.\.ALONE/)
 })

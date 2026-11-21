@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/protocol/sync-call.json",
+  "title": "Sync call",
+  "description": "The body of one outbound sync from the connector.",
+  "type": "object",
+  "required": ["observed", "report", "contract_version"],
+  "additionalProperties": false,
+  "properties": {
+    "observed": {
+      "$ref": "observed-state.json"
+    },
+    "report": {
+      "$ref": "#/$defs/report"
+    },
+    "supplied": {
+      "$ref": "#/$defs/supplied"
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  },
+  "$defs": {
+    "report": {
+      "type": "object",
+      "required": ["desired_seq", "desired_hash", "snapshot_seq", "snapshot_hash"],
+      "additionalProperties": false,
+      "properties": {
+        "desired_seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "desired_hash": {
+          "type": "string"
+        },
+        "snapshot_seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "snapshot_hash": {
+          "type": "string"
+        }
+      },
+      "description": "The sequence numbers and hashes of the last applied documents."
+    },
+    "supplied": {
+      "type": "object",
+      "required": ["desired", "snapshot"],
+      "additionalProperties": false,
+      "properties": {
+        "desired": {
+          "type": "string"
+        },
+        "snapshot": {
+          "type": "string"
+        }
+      },
+      "description": "The signed documents the connector hands back when a reconcile asks."
+    }
+  }
+}

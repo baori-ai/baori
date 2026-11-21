@@ -16,7 +16,9 @@ type ConsolePending struct {
 
 // ConsoleSession is a live console session, found by the digest of its single-use cookie value, never the value. It
 // names the person and scopes the session to one environment and one company, and carries a last-seen idle bound and
-// an absolute bound, both enforced on every read.
+// an absolute bound, both enforced on every read. AuthTime and AMR are when and how the person signed in, as the
+// identity statement said, kept so freshness is judged from them after a restart; a session kept before AMR was
+// recorded reads an empty AMR.
 type ConsoleSession struct {
 	Digest      string
 	Issuer      string
@@ -24,6 +26,7 @@ type ConsoleSession struct {
 	Environment string
 	Company     string
 	AuthTime    time.Time
+	AMR         []string
 	IdleAt      time.Time
 	AbsoluteAt  time.Time
 }

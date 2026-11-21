@@ -18,10 +18,15 @@ import (
 	"time"
 
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
+	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
+	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
+	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/door"
+	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/signin"
@@ -216,6 +221,7 @@ const fetchLimit = 1 << 20
 type signedIn struct {
 	verifier *callers.Verifier
 	console  *console.Service
+	gate     *stepup.Gate
 }
 
 // callersOf reads .baori/signin.json and builds one key set per issuer, each fetched only from its configured
@@ -241,14 +247,23 @@ func callersOf(s serving, sessions store.ConsoleSessions) signedIn {
 	}
 	trusted := signedIn{verifier: verifier}
 	if config.Console != nil {
-		trusted.console = console.New(console.Options{
-			Console: *config.Console, Verifier: verifier, Sessions: sessions, Public: consoleOf(s.options), Now: now,
-			Random:  rand.Reader,
-			Network: fenceTo("sign-in-console", config.Console.Token), Record: func(e console.Event) {
-				s.logger.Info("console sign-in", slog.String("kind", e.Kind), slog.String("issuer", e.Issuer),
-					slog.String("reason", e.Reason))
-			},
+		network := fenceTo("sign-in-console", config.Console.Token)
+		challenges, _ := framewire.Shared(keptStoreOf(s))
+		wired, err := framewire.NewSignIn(framewire.SignInInputs{
+			Console: *config.Console, Keys: sets[config.Console.Issuer.Name], Network: network, Env: s.env, Now: now,
+			Logger: s.logger, Challenges: challenges,
 		})
+		if err != nil {
+			s.logger.Warn("the console sign-in is off", slog.Any("error", err))
+			return trusted
+		}
+		options := console.Options{
+			Console: *config.Console, Verifier: verifier, Sessions: sessions, Public: consoleOf(s.options), Now: now,
+			Random: rand.Reader, Network: network, Record: recordSignIn(s.logger),
+		}
+		wired.Wire(&options)
+		trusted.console, trusted.gate = console.New(options), wired.Gate
+		wired.Bind(trusted.console)
 	}
 	return trusted
 }
@@ -284,8 +299,50 @@ func paneOriginOf(signedIn *console.Service) string {
 }
 
 // frontOf is the front door with the issuers it trusts, and the console sign-in beside it.
-func frontOf(s serving, held store.Store, fetch door.Fetcher) (*door.Door, *console.Service) {
+func frontOf(s serving, held store.Store, fetch door.Fetcher) (*door.Door, signedIn) {
 	trusted, front := callersOf(s, held), doorOf(s, held, fetch)
 	front.Callers = trusted.verifier
-	return front, trusted.console
+	return front, trusted
+}
+
+func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {
+	live, public, limiter := s.options.mode == engine.ModeLive, consoleOf(s.options), door.NewStoredLimiter(held)
+	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: limiter, Live: live, Public: public, Fetch: fetch}
+}
+
+// extraOf builds what the guard serves for Egret and the live-update drivers, each off when its settings are not set.
+func extraOf(
+	s serving, held store.Store, hub *events.Hub, e *engine.Engine, in signedIn, calls *framewire.Peers,
+) (framewire.Wired, error) {
+	_, spent := framewire.Shared(keptStoreOf(s))
+	return framewire.Build(framewire.Inputs{
+		Env: s.env, Now: s.clockNow(), Logger: s.logger, Store: held, Hub: hub, Answers: e,
+		People: approvers.File{Path: s.options.approvers}, Gate: in.gate, Spent: spent, Fence: fenceTo, Peers: calls,
+	})
+}
+
+// peersHeld reads the calls between agents once, for both the outbound seam and the inbound route. A broken setting
+// gives none here, so framewire.Build reads it again and stops the guard with its sentence.
+func peersHeld(s serving) *framewire.Peers {
+	held, err := framewire.NewPeers(framewire.Inputs{Env: s.env, Now: s.clockNow(), Logger: s.logger, Fence: fenceTo})
+	if err != nil {
+		return nil
+	}
+	return held
+}
+
+// keptStoreOf is the store the guard opened, before any wrapper, or none when it keeps nothing.
+func keptStoreOf(s serving) store.Store {
+	if s.kept == nil {
+		return nil
+	}
+	return s.kept.Store
+}
+
+// recordSignIn logs each console sign-in event by kind, issuer and reason.
+func recordSignIn(logger *slog.Logger) func(console.Event) {
+	return func(e console.Event) {
+		logger.Info("console sign-in", slog.String("kind", e.Kind), slog.String("issuer", e.Issuer),
+			slog.String("reason", e.Reason))
+	}
 }

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Baori approval</title>
+    <link rel="stylesheet" href="/approve/style/tokens.css" />
+    <link rel="stylesheet" href="/approve/style/page.css" />
+  </head>
+  <body>
+    <main class="confirm" data-state="answered">
+      <p class="runtime">Baori approval</p>
+      
+      <h1>Already answered by ann on 21 November 2026 at 09:30 UTC. Answer: Approved.</h1>
+      
+    </main>
+  </body>
+</html>

@@ -9,24 +9,11 @@ import { ESLint } from 'eslint'
 import { getFileInfo } from 'prettier'
 import { parse as parseYaml } from 'yaml'
 
+import { workspaces } from './tooling/workspaces.js'
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
 const tools = ['eslint', '@eslint/js', 'typescript-eslint', 'prettier', 'knip', 'jscpd', 'lefthook']
-const workspaces = [
-  'packages/contract',
-  'packages/baori',
-  ...'airtable calendly confluence email github gohighlevel google-drive google-workspace hubspot intercom jira linear mailchimp microsoft-365 mollie mysql notion perspective postgres s3 sharepoint shopify slack stripe teams telegram twilio whatsapp woocommerce zendesk'
-    .split(' ')
-    .map((name) => `packages/connector-${name}`),
-  'packages/memory-postgres',
-  'packages/knowledge-postgres',
-  'packages/model-anthropic',
-  'packages/model-compatible',
-  'packages/model-local',
-  'packages/model-openai',
-  'packages/view',
-  ...['acme-shop', 'lead-follow-up', 'support-triage'].map((name) => `examples/${name}`),
-]
 
 interface Manifest {
   devDependencies: Record<string, string>
@@ -152,7 +139,7 @@ void test('AC-6: the existing contract tests still pass', () => {
 void test('the build covers the workspaces that have source, the view last', () => {
   assert.equal(
     manifest().scripts.build,
-    'npm run build --workspace packages/contract && npm run build --workspace packages/baori && npm run build --workspace packages/view',
+    'npm run build --workspace packages/contract && npm run build --workspace packages/tokens && npm run build --workspace packages/stream-client && npm run build --workspace packages/baori && npm run build --workspace packages/view',
   )
 })
 

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/protocol/confirmation.json",
+  "title": "Confirmation",
+  "description": "The JWS claims of an action-bound confirmation: it approves one action once.",
+  "type": "object",
+  "required": [
+    "iss",
+    "aud",
+    "sub",
+    "challenge",
+    "action_digest",
+    "amr",
+    "auth_time",
+    "iat",
+    "exp",
+    "contract_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "iss": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aud": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The environment id."
+    },
+    "sub": {
+      "type": "string",
+      "minLength": 1
+    },
+    "challenge": {
+      "type": "string",
+      "minLength": 1
+    },
+    "action_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The digest of the exact action the confirmation approves."
+    },
+    "amr": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "description": "How the person signed in, passkey (webauthn) first."
+    },
+    "auth_time": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "When the person signed in, seconds since the epoch."
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  }
+}

@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-19T21:17:10.426Z
-rule_files_hash: sha256-e1122cb67133ba00fd96e15b8e7ef31b17c8bc60f66e5d04fcb00b8499c7f297
+generated_at: 2026-11-21T11:07:07.583Z
+rule_files_hash: sha256-689cd55974d8c3314329246f013a19d769cebd4bec5b1710b3ff742eee7bb10c
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -983,6 +983,20 @@ rules:
       kind: heuristic
     enforced_by: []
     scripts: []
+  - id: RL-720d
+    source: docs/instructions/rules/baori/contract.md
+    text: "Contract artifacts are never published to the public npm registry: no workflow, script or package.json script runs `npm publish`, `pnpm publish`, `yarn publish` or `npm dist-tag`; @baori/contract, @baori/view and @baori/tokens ship only as tarballs on a `contract-v<version>` tag, pinned in pins.json."
+    text_hash: afed6ec1c7fcc0978ceb333ccaaddad191a99db7ab0b330d3237189eb677a7d3
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/011-no-npm-publish.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-21T11:09:57.650Z
+        fixtures_passed: true
   - id: RL-65de
     source: docs/instructions/rules/baori/framework-surface.md
     text: The public API of `baori` is listed in `packages/baori/api.md`; a change to what the package exports changes that file in the same change.

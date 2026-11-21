@@ -77,6 +77,7 @@ func newCompiler() *compiler {
 		skipped: map[string]bool{
 			"$schema": true, "$id": true, "$defs": true, "title": true, "description": true, "default": true,
 			"examples": true, "format": true, "dataClass": true, "then": true, "else": true,
+			"x-baori-contract-version": true,
 		},
 	}
 }

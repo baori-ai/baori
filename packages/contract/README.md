@@ -10,6 +10,11 @@ The package is private to this repository for now. Installing at the root links 
 npm install
 ```
 
+Outside this repository it ships as a versioned tarball on the git tag `contract-v<version>`, pinned by version and
+sha256 in `pins.json` (`npm run contract:pack`), never on the public npm registry. The five schemas Egret reads carry
+`x-baori-contract-version`, recorded in `schema-versions.json`; the connector-protocol schemas live in
+`schema/protocol/` and the conformance kit in `conformance/`.
+
 ## Example
 
 ```ts

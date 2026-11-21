@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/callers"
@@ -22,13 +23,14 @@ const (
 	TooMany   = "Too many failed sign-ins from this address. Try again in %d seconds."
 )
 
-// Call is what the door is shown: the bearer, if any, whether the connection comes from this machine, and the
-// caller's address, which failed sign-ins are counted by.
+// Call is what the door is shown: the bearer, if any, whether the connection comes from this machine, the caller's
+// address, which failed sign-ins are counted by, and whether the peers route landed the call in this process.
 type Call struct {
 	Bearer   string
 	Loopback bool
 	Now      time.Time
 	Address  string
+	Agent    bool
 }
 
 // Verdict is the door's answer: a status of 0 lets the call through as the actor.
@@ -71,7 +73,8 @@ func refused(status int, sentence string) Verdict {
 }
 
 // Identify checks the bearer alone: the dev key in fakes mode from this machine, or a named key that has not expired.
-// The dev key is public, so a call from another machine never passes with it.
+// The dev key is public, so a call from another machine never passes with it. A key named with AgentPrefix passes only
+// on a call the peers route landed, and that route passes only with such a key.
 func (d *Door) Identify(call Call) Verdict {
 	if call.Bearer == "" {
 		return refused(http.StatusUnauthorized, NoKey)
@@ -83,7 +86,7 @@ func (d *Door) Identify(call Call) Verdict {
 		return Verdict{Actor: events.Actor{Kind: events.ActorDev}, Dev: true}
 	}
 	key, found, err := d.Keys.Lookup(call.Bearer, call.Now)
-	if err != nil || !found {
+	if err != nil || !found || strings.HasPrefix(key.Name, AgentPrefix) != call.Agent {
 		return refused(http.StatusUnauthorized, NoKey)
 	}
 	return Verdict{Actor: events.Actor{Kind: events.ActorKey, Name: key.Name}, Key: key}

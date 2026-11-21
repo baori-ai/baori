@@ -21,3 +21,12 @@ func Summarize(run store.Run, stream []events.Event) RunRow {
 func (s *Server) MayAgentAs(person callers.Person, agent string) bool {
 	return s.mayAgent(caller{verdict: door.Verdict{Actor: person.Actor(), Person: &person}}, agent)
 }
+
+// Patterns is every route pattern Handler registers, mounts included, in order.
+func (s *Server) Patterns() []string {
+	var patterns []string
+	s.registered = func(pattern string) { patterns = append(patterns, pattern) }
+	defer func() { s.registered = nil }()
+	s.Handler()
+	return patterns
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Baori approval</title>
+    <link rel="stylesheet" href="/approve/style/tokens.css" />
+    <link rel="stylesheet" href="/approve/style/page.css" />
+  </head>
+  <body>
+    <main class="confirm" data-state="{{.State}}">
+      <p class="runtime">Baori approval</p>
+      {{if eq .State "confirm"}}
+      <h1>{{.Text}}</h1>
+      <form method="post" action="{{.Action}}" class="answers">
+        <button type="submit" name="decision" value="approve">Approve</button>
+        <button type="submit" name="decision" value="reject">Reject</button>
+      </form>
+      {{else if eq .State "passkey"}}
+      <h1>{{.Text}}</h1>
+      <p class="restates">{{.Restates}}</p>
+      <p><a class="step" href="{{.PromptURL}}">Confirm with your passkey</a></p>
+      <form method="post" action="{{.Action}}" class="answers">
+        <input type="hidden" name="challenge" value="{{.Challenge}}" />
+        <input type="hidden" name="decision" value="{{.Decision}}" />
+        <button type="submit">I have confirmed</button>
+      </form>
+      {{else}}
+      <h1>{{.Text}}</h1>
+      {{end}}
+    </main>
+  </body>
+</html>

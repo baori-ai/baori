@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7YXBQK4QNGF8M8VCRBFJ899",
+  "category": "architecture-path",
+  "title": "E4: operator-key callers on step-up guarded routes",
+  "context": "Step-up asks a console person to confirm every always-asked kind. The CLI calls the same routes with an operator key, a machine credential with no sign-in to step up. Owner ruling: scalability and security first.",
+  "options": [
+    {
+      "option_key": "audit",
+      "label": "Keep operator keys working for the CLI as a separate machine credential with explicit permissions and revocation checked by the door, and audit every always-asked kind they perform by the key name",
+      "one_line_preview": "Keep operator keys working for the CLI as a separate machine credential with explicit permissions and revocation checked by the door, and audit every always-asked kind they perform by the key name",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "refuse",
+      "label": "Refuse operator keys on every always-asked kind, so only a stepped-up console person performs them",
+      "one_line_preview": "Refuse operator keys on every always-asked kind, so only a stepped-up console person performs them",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "audit",
+  "created_at": "2026-11-21T11:20:14.181Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 185,
+    "none_reason": "No earlier packet decides how machine credentials meet step-up; the earlier high-risk and token packets cover the console person only."
+  },
+  "chosen": "audit",
+  "rationale": "auto-accepted under the owner's standing ruling",
+  "resolved_at": "2026-11-21T11:20:22.288Z",
+  "decision_id": "D-01M7YXBQK4QNGF8M8VCRBFJ899",
+  "fingerprint": "sha256:ed7cd71ea0a34fee72a645bfe46eadecc3971d272558e182d9e9ef9bd31f1ba0",
+  "question": "E4: operator-key callers on step-up guarded routes",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2027-02-19T11:20:14.181Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "audit",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T11:20:22.288Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "auto-accepted under the owner's standing ruling"
+  }
+}

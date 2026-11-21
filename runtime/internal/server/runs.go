@@ -6,10 +6,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
+	"slices"
 
 	"github.com/baori-ai/baori/runtime/internal/door"
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/mcp"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -34,11 +38,42 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &req) {
 		return
 	}
+	req.waiting = s.callerWaits(r)
 	runID, started := s.startByKey(w, r, req)
 	if !started {
 		return
 	}
-	writeJSON(w, http.StatusAccepted, map[string]string{runIDKey: runID})
+	s.answerAccepted(w, r, runID)
+}
+
+// answerAccepted answers a started run: with how it ended when the caller asked to wait and it finished within the
+// cap, and otherwise 202 with the run id and its follow links, so no caller is left with an empty wait.
+func (s *Server) answerAccepted(w http.ResponseWriter, r *http.Request, runID string) {
+	if run, waited := s.waitFor(r, runID); waited {
+		writeJSON(w, http.StatusOK, entrywait.Answer(run))
+		return
+	}
+	writeJSON(w, http.StatusAccepted, entrywait.Accepted(runID))
+}
+
+// MayReadRun says whether the caller of a request may read a run, the check the event stream makes, for the
+// references, private channel auth and WebSocket tickets mounted beside it and the MCP task status. A request off
+// /api/, as an MCP one, is identified by the door here. An unknown run is refused.
+func (s *Server) MayReadRun(r *http.Request, runID string) bool {
+	_, readable := s.readable(r, runID)
+	return readable
+}
+
+func (s *Server) readable(r *http.Request, runID string) (store.Run, bool) {
+	who, found := r.Context().Value(callerKey{}).(caller)
+	if !found {
+		who = caller{verdict: s.options.Door.Identify(s.callOf(r))}
+	}
+	run, _, err := s.options.Store.LoadRun(runID)
+	if err != nil || !who.verdict.Passed() || !s.mayRead(who, run) {
+		return store.Run{}, false
+	}
+	return run, true
 }
 
 func (s *Server) readRun(w http.ResponseWriter, r *http.Request) {
@@ -101,12 +136,27 @@ func (s *Server) guardRead(w http.ResponseWriter, r *http.Request, runID string)
 
 // waitFor holds a caller of a way in that sent Prefer: wait until its run finishes, within the cap, and gives the
 // finished run. A webhook never waits: its vendor wants an answer at once.
+//
+// An MCP task status read gives the run as it stands at once, read from its status card on the front desk, or no run
+// when the caller may not read it.
 func (s *Server) waitFor(r *http.Request, runID string) (store.Run, bool) {
+	if mcp.Probing(r.Context()) {
+		return s.standing(r, runID), true
+	}
 	if !s.callerWaits(r) {
 		return store.Run{}, false
 	}
 	most, _ := s.waiter.Asked(r)
 	return s.waiter.Wait(r.Context(), runID, most)
+}
+
+func (s *Server) standing(r *http.Request, runID string) store.Run {
+	run, readable := s.readable(r, runID)
+	if !readable || s.waiter == nil {
+		return run
+	}
+	card, _ := s.waiter.Status(runID)
+	return card
 }
 
 // callerWaits says a caller of a way in sent Prefer: wait and will be held for its run; a webhook never is.
@@ -203,3 +253,55 @@ func (s *Server) keepNotes(w http.ResponseWriter, r *http.Request) {
 
 // notesCap is the largest NOTES.md the guard keeps.
 const notesCap = 1 << 20
+
+func (s *Server) outbox(w http.ResponseWriter, r *http.Request) {
+	all, err := s.options.Store.Outbox()
+	if err != nil {
+		s.writeError(w, r, err)
+		return
+	}
+	messages := slices.DeleteFunc(all, func(m store.Message) bool { return !s.mayRun(callerOf(r), m.RunID) })
+	writeJSON(w, http.StatusOK, map[string]any{"messages": messages})
+}
+
+type eventRequest struct {
+	Name    string `json:"name"`
+	Source  string `json:"source"`
+	RunID   string `json:"runId"`
+	Payload any    `json:"payload"`
+}
+
+func (s *Server) deliverEvent(w http.ResponseWriter, r *http.Request) {
+	if !fromLoopback(r) {
+		writeSentence(w, http.StatusForbidden, "outside events are accepted from this machine only")
+		return
+	}
+	var req eventRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	if req.Name == "" {
+		writeSentence(w, http.StatusBadRequest, "an event needs a name")
+		return
+	}
+	if req.RunID == "" && !callerOf(r).full() || req.RunID != "" && !s.guardRun(w, r, req.RunID) {
+		if req.RunID == "" {
+			writeSentence(w, http.StatusForbidden, door.NotForKey)
+		}
+		return
+	}
+	delivered, err := s.options.Engine.Deliver(engine.Delivery{
+		Event: req.Name, Source: req.Source, RunID: req.RunID, Payload: req.Payload,
+	})
+	if err != nil {
+		s.writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, delivered)
+}
+
+// fromLoopback judges the connection itself; Host and X-Forwarded-For are for anyone to write.
+func fromLoopback(r *http.Request) bool {
+	address, err := netip.ParseAddrPort(r.RemoteAddr)
+	return err == nil && address.Addr().Unmap().IsLoopback()
+}

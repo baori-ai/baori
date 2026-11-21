@@ -1,0 +1,14 @@
+{
+  "iss": "https://egret.example.com",
+  "aud": "env-prod-1",
+  "sub": "person-7",
+  "company": "company-3",
+  "snapshot_version": "s-9",
+  "auth_time": 1794999940,
+  "amr": ["webauthn"],
+  "nonce": "n-0a1b2c",
+  "attempt": "a-5d6e",
+  "iat": 1794999970,
+  "exp": 1795000270,
+  "contract_version": "1"
+}

@@ -93,6 +93,26 @@ func (g pgGuard) at(runID, status string) {
 	}
 }
 
+// letGo waits until the guard has freed the run's lease in the store, the sign that it has let go of the parked run.
+// A guard stopped before then leaves its lease standing, and the next guard may drive the run only once its term
+// lapses, so stopping on the waiting status alone races the store.
+func (g pgGuard) letGo(runID string) {
+	g.t.Helper()
+	db, err := sql.Open("pgx", g.dbURL)
+	if err != nil {
+		g.t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	if !eventually(func() bool {
+		held := 1
+		err := db.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM leases WHERE scope = $1 AND lkey = $2`,
+			store.LeaseRun, runID).Scan(&held)
+		return err == nil && held == 0
+	}) {
+		g.t.Fatalf("the guard never let go of run %s", runID)
+	}
+}
+
 // freshPostgres makes an isolated database on the engine the admin url names and drops it after the test.
 func freshPostgres(t *testing.T, admin string) string {
 	t.Helper()
@@ -142,8 +162,9 @@ func pgSlowGuard(t *testing.T, dbURL string, tickets chan<- workerwire.Ticket) p
 
 // Proves AC-1.
 // TestAC1AParkedRunIsResumedByAFreshPidDistinctProcess proves pass mark 1: a run parks on a slow tool and its process
-// exits, then a fresh pid-distinct process resumes it from its record in the Run database in Postgres and completes it
-// when the resume ticket is answered from outside. Two runs are driven so a second process never shares the first pid.
+// exits once it has let go of the run, then a fresh pid-distinct process resumes it from its record in the Run
+// database in Postgres and completes it when the resume ticket is answered from outside. Two runs are driven so a
+// second process never shares the first pid.
 func TestAC1AParkedRunIsResumedByAFreshPidDistinctProcess(t *testing.T) {
 	admin := os.Getenv("BAORI_STORE_POSTGRES_URL")
 	if os.Getenv(twoProcessEnv) == "" || admin == "" {
@@ -156,6 +177,7 @@ func TestAC1AParkedRunIsResumedByAFreshPidDistinctProcess(t *testing.T) {
 	runID := runIDOf(t, started)
 	guard.at(runID, store.RunWaiting)
 	ticket := <-tickets
+	guard.letGo(runID)
 	firstPid := first.Process.Pid
 	stop(t, first)
 	second := guard.serve()

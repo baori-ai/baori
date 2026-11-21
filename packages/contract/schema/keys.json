@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/keys.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori keys",
   "description": "The api keys of a project, kept in .baori/keys.json by baori key:create. Only a SHA-256 hash of each key is kept; the key itself is printed once and never stored.",
   "type": "object",
