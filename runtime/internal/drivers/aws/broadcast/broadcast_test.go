@@ -147,7 +147,7 @@ func TestAPIGatewayWebSocketPassesTheConformanceKit(t *testing.T) {
 	w := newWorld(t)
 	streamtest.Conform(t, streamtest.Driver{
 		Name: w.driver.Name(), Every: w.driver.HeartbeatEvery(), Idle: w.driver.IdleLimit(), Clock: w.Clock,
-		Append: w.Append, Body: w.Body, Follow: w.follow,
+		Append: w.Append, Body: w.Body, Follow: w.follow, Handed: w.Handed,
 	})
 	if w.api.unsigned != 0 {
 		t.Fatalf("%d posts were not signed for execute-api", w.api.unsigned)

@@ -193,6 +193,15 @@ func (r *Relay) moved(runID string, next int, kind string) {
 	}
 }
 
+// Handed says whether the relay has handed on an event of a run it still follows, so that run's heartbeat is timed
+// from the last event it handed on.
+func (r *Relay) Handed(runID string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	run := r.runs[runID]
+	return run != nil && run.next > 0
+}
+
 // flush forwards each run's gathered text as one batch and beats every run idle for a heartbeat interval.
 func (r *Relay) flush(ctx context.Context) {
 	now := r.options.Clock.Now()

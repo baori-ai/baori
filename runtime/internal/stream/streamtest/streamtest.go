@@ -32,6 +32,9 @@ type Driver struct {
 	Body   func(t testing.TB, href string) []byte
 	// Wait bounds each poll of the kit, Deadline when zero.
 	Wait time.Duration
+	// Handed says the driver has taken up a run's first event and times its heartbeat from it; the kit moves the
+	// clock only after. Nil when a client seeing the event already means so, as on SSE.
+	Handed func(runID string) bool
 }
 
 func (d Driver) within(tb testing.TB, what string, holds func() bool) {
@@ -90,6 +93,9 @@ func IdleStreamStaysOpen(tb testing.TB, d Driver) {
 	d.Append(tb, runID, events.Event{Type: events.TypeRunStarted})
 	client := d.Follow(tb, runID, 0)
 	d.within(tb, "the first event", func() bool { return len(client.Seen()) == 1 })
+	if d.Handed != nil {
+		d.within(tb, "the driver taking up the run", func() bool { return d.Handed(runID) })
+	}
 	step := min(d.Every/4, time.Minute)
 	for moved := time.Duration(0); moved <= d.Idle; moved += step {
 		d.within(tb, "a sleeper on the clock", func() bool { return d.Clock.Sleeping() > 0 })

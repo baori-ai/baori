@@ -41,13 +41,32 @@ func (f *fanout) Heartbeat(_ context.Context, run string) error {
 	return nil
 }
 
+// held is a fanout whose relay hands nothing on until the kit asks whether it took the run up, as a relay running
+// behind a loaded machine's test does.
+type held struct {
+	*fanout
+	open chan struct{}
+}
+
+func (h held) Publish(ctx context.Context, e stream.Event) error {
+	<-h.open
+	return h.fanout.Publish(ctx, e)
+}
+
 func driver(t *testing.T) streamtest.Driver {
 	t.Helper()
-	f := &fanout{subs: map[string][]*streamtest.Collector{}}
-	w := streamtest.NewWorld(t, f)
+	return driverOver(t, &fanout{subs: map[string][]*streamtest.Collector{}}, nil)
+}
+
+func driverOver(t *testing.T, f *fanout, b stream.Broadcaster) streamtest.Driver {
+	t.Helper()
+	if b == nil {
+		b = f
+	}
+	w := streamtest.NewWorld(t, b)
 	return streamtest.Driver{
 		Name: f.Name(), Every: f.HeartbeatEvery(), Idle: f.IdleLimit(), Clock: w.Clock, Append: w.Append,
-		Body: w.Body,
+		Body: w.Body, Handed: w.Handed,
 		Follow: func(tb testing.TB, runID string, from int) streamtest.Client {
 			tb.Helper()
 			c := &streamtest.Collector{From: int64(from)}
@@ -68,6 +87,18 @@ func TestTheKitPassesTheSmallestDriver(t *testing.T) {
 // @obligation AC-73
 func TestIdleStreamStaysOpen(t *testing.T) {
 	streamtest.IdleStreamStaysOpen(t, driver(t))
+}
+
+func TestTheIdleCaseWaitsForTheRelayToTakeUpTheRun(t *testing.T) {
+	f := &fanout{subs: map[string][]*streamtest.Collector{}}
+	h := held{fanout: f, open: make(chan struct{})}
+	d := driverOver(t, f, h)
+	handed, opened := d.Handed, sync.Once{}
+	d.Handed = func(runID string) bool {
+		opened.Do(func() { close(h.open) })
+		return handed(runID)
+	}
+	streamtest.IdleStreamStaysOpen(t, d)
 }
 
 func TestCollectorAndClock(t *testing.T) {
