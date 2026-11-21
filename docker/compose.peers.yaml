@@ -1,0 +1,71 @@
+# The E5 proof of calls between agents (remaining-build E5, AC-99): two runtimes, each with Egret's document key
+# pinned and the last verified who-may-call-whom list kept on disk, and no Egret running at all. The key set address
+# each names is never up, so a call can only be judged with the pinned key. Shop runs live: its agent's tool step on
+# the agent connection desk is sent by shop's own guard, signed with shop's key and checked against the list, to desk's
+# front door over HTTPS. The test terminates HTTPS in front of desk on port 4333, as a deployment's front door does,
+# with a certificate for example.com that shop trusts through BAORI_PEERS_ROOTS. The test lives under the dockerproofs
+# tag:
+#
+#   docker build -f docker/runtime/Dockerfile -t baori-runtime .
+#   cd runtime && go test -tags dockerproofs -run TestComposeCallsBetweenAgentsWithEgretStopped ./internal/peers/
+#
+# The test writes each runtime's folder (keys.json, the kept list and the runtime's signing key; for shop also its
+# connections, tools, plans, entries and the certificate it trusts) and names it in BAORI_TEST_PEERS_SHOP_DIR and
+# BAORI_TEST_PEERS_DESK_DIR.
+
+x-peers-runtime: &peers-runtime
+  image: ${BAORI_TEST_RUNTIME_IMAGE:-baori-runtime}
+  entrypoint: ['/var/task/bootstrap']
+  read_only: true
+  tmpfs:
+    - /tmp
+  healthcheck:
+    test: ['CMD', '/var/task/guard', 'version']
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  peers-shop:
+    <<: *peers-runtime
+    environment:
+      BAORI_GUARD_ADDR: '0.0.0.0:4317'
+      BAORI_GUARD_MODE: 'live'
+      BAORI_PEERS_ROOTS: '/var/lib/peers/roots.pem'
+      BAORI_ENVIRONMENT: 'shop-production'
+      BAORI_PEERS_LIST: '/var/lib/peers/calls-list.jws'
+      BAORI_PEERS_DOCUMENT_KEY: '${BAORI_TEST_PEERS_DOCUMENT_KEY:-}'
+      BAORI_PEERS_DOCUMENT_KID: 'document-1'
+      BAORI_PEERS_JWKS: 'https://egret-stopped.invalid/keys'
+      BAORI_PEERS_ISSUER: 'https://egret.example'
+      BAORI_PEERS_SIGNER_FILE: '/var/lib/peers/signer'
+      BAORI_PEERS_AGENT_KEY: '${BAORI_TEST_PEERS_AGENT_KEY:-}'
+    extra_hosts:
+      - 'example.com:host-gateway'
+    volumes:
+      - ${BAORI_TEST_PEERS_SHOP_DIR:-./runtime/connector-fixtures/keys}/plans:/var/task/plans:ro
+      - ${BAORI_TEST_PEERS_SHOP_DIR:-./runtime/connector-fixtures/keys}/entries.json:/var/task/entries.json:ro
+      - ${BAORI_TEST_PEERS_SHOP_DIR:-./runtime/connector-fixtures/keys}:/var/task/.baori:ro
+      - ${BAORI_TEST_PEERS_SHOP_DIR:-./runtime/connector-fixtures/keys}:/var/lib/peers:ro
+    ports:
+      - '4331:4317'
+
+  peers-desk:
+    <<: *peers-runtime
+    environment:
+      BAORI_GUARD_ADDR: '0.0.0.0:4317'
+      BAORI_ENVIRONMENT: 'desk-production'
+      BAORI_PEERS_LIST: '/var/lib/peers/calls-list.jws'
+      BAORI_PEERS_DOCUMENT_KEY: '${BAORI_TEST_PEERS_DOCUMENT_KEY:-}'
+      BAORI_PEERS_DOCUMENT_KID: 'document-1'
+      BAORI_PEERS_JWKS: 'https://egret-stopped.invalid/keys'
+      BAORI_PEERS_ISSUER: 'https://egret.example'
+      BAORI_PEERS_SIGNER_FILE: '/var/lib/peers/signer'
+      BAORI_PEERS_AGENT_KEY: '${BAORI_TEST_PEERS_AGENT_KEY:-}'
+    volumes:
+      - ./runtime/connector-fixtures/plans:/var/task/plans:ro
+      - ./runtime/connector-fixtures/entries.json:/var/task/entries.json:ro
+      - ${BAORI_TEST_PEERS_DESK_DIR:-./runtime/connector-fixtures/keys}:/var/task/.baori:ro
+      - ${BAORI_TEST_PEERS_DESK_DIR:-./runtime/connector-fixtures/keys}:/var/lib/peers:ro
+    ports:
+      - '4332:4317'
