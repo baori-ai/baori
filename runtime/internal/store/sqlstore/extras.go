@@ -11,6 +11,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/consoletable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/controltable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/desktable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/looptable"
@@ -209,29 +210,18 @@ const deskVersion = 11
 // loopVersion is the schema version that adds the loop checkpoints and their item results.
 const loopVersion = 12
 
+// consoleVersion is the schema version that adds the console sign-in's pending flows, sessions and used nonces.
+const consoleVersion = 13
+
 // downOf undoes a schema version, by the version it takes the store back from.
 func downOf(version int) ([]string, bool) {
-	switch version {
-	case 4:
-		return []string{`DROP TABLE IF EXISTS buckets`}, true
-	case 5:
-		return tokens.Down(), true
-	case 6:
-		return runsearch.Down(), true
-	case 7:
-		return ReReadDown(), true
-	case 8:
-		return spendtable.Down(), true
-	case claimVersion:
-		return claimtable.Down(), true
-	case controlVersion:
-		return controltable.Down(), true
-	case deskVersion:
-		return desktable.Down(), true
-	case loopVersion:
-		return looptable.Down(), true
+	downs := map[int][]string{
+		4: {`DROP TABLE IF EXISTS buckets`}, 5: tokens.Down(), 6: runsearch.Down(), 7: ReReadDown(),
+		8: spendtable.Down(), claimVersion: claimtable.Down(), controlVersion: controltable.Down(),
+		deskVersion: desktable.Down(), loopVersion: looptable.Down(), consoleVersion: consoletable.Down(),
 	}
-	return nil, false
+	down, ok := downs[version]
+	return down, ok
 }
 
 // StepDown takes the schema back one version, in one transaction, so a guard that knows only the version before can

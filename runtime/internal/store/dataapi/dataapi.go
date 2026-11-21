@@ -7,6 +7,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/consoletable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
 
@@ -18,6 +19,7 @@ const Name = "dataapi"
 type Store struct {
 	*sqlstore.Store
 	*tokens.SQL
+	*consoletable.Table
 	connection string
 }
 
@@ -37,7 +39,7 @@ func openWith(ctx context.Context, connection string, db *sql.DB) (*Store, error
 	if err != nil {
 		return nil, err
 	}
-	return &Store{Store: opened, SQL: sqlTokens, connection: connection}, nil
+	return &Store{Store: opened, SQL: sqlTokens, Table: postgres.Console(db), connection: connection}, nil
 }
 
 // Connection is the connection name the store was opened under.

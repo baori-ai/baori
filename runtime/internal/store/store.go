@@ -17,6 +17,7 @@ type Event = events.Event
 type Store interface {
 	Claims
 	Controls
+	ConsoleSessions
 	CreateRun(Run) error
 	UpdateRun(Run) error
 	Runs(status string) ([]Run, error)

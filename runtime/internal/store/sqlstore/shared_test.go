@@ -14,7 +14,15 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/controls"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/consoletable"
 )
+
+// shared is the bare shared SQL store beside the console store over the same handle, so it satisfies store.Store in
+// the conformance harness as the embedded and Postgres stores do.
+type shared struct {
+	*sqlstore.Store
+	*consoletable.Table
+}
 
 func rawOver(t *testing.T, path string) *sql.DB {
 	t.Helper()
@@ -27,7 +35,7 @@ func rawOver(t *testing.T, path string) *sql.DB {
 	return db
 }
 
-func hexScoped(t *testing.T) *sqlstore.Store {
+func hexScoped(t *testing.T) *shared {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "baori.db")
 	made, err := embedded.Open(context.Background(), path)
@@ -35,13 +43,14 @@ func hexScoped(t *testing.T) *sqlstore.Store {
 		t.Fatalf("open: %v", err)
 	}
 	_ = made.Close()
-	s, err := sqlstore.New(context.Background(), rawOver(t, path), "hex", sqlstore.Dialect{
-		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}, HexScopes: true,
+	db := rawOver(t, path)
+	s, err := sqlstore.New(context.Background(), db, "hex", sqlstore.Dialect{
+		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}, HexScopes: true,
 	})
 	if err != nil {
 		t.Fatalf("new: %v", err)
 	}
-	return s
+	return &shared{Store: s, Table: consoletable.New(consoletable.Dialect{DB: db, Q: func(q string) string { return q }})}
 }
 
 func TestTD01M75WA8BMARepeatScopeWithANULIsKeptAsHexWhereTextRefusesIt(t *testing.T) {

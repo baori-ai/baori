@@ -123,13 +123,26 @@ func (s *Server) signedInOr(r *http.Request, verdict door.Verdict) door.Verdict 
 	if !found {
 		return verdict
 	}
-	if r.Method != http.MethodGet && !s.options.Console.SameSite(r) {
-		return door.Verdict{Status: http.StatusForbidden, Sentence: CrossSite}
-	}
-	if r.Method == http.MethodGet && listing(r.URL.Path) && !s.mapped(&person) {
-		return door.Verdict{Status: http.StatusForbidden, Sentence: NotMapped}
+	if refusal, blocked := s.consoleRefusal(r, &person); blocked {
+		return refusal
 	}
 	return door.Verdict{Actor: person.Actor(), Person: &person}
+}
+
+// consoleRefusal re-reads the live permission snapshot per request and refuses a console session that fails closed: a
+// change from another site, a read a non-approver may not see, or a change by a person whose permission was removed.
+func (s *Server) consoleRefusal(r *http.Request, person *callers.Person) (door.Verdict, bool) {
+	write := r.Method != http.MethodGet
+	if write && !s.options.Console.SameSite(r) {
+		return door.Verdict{Status: http.StatusForbidden, Sentence: CrossSite}, true
+	}
+	if r.Method == http.MethodGet && listing(r.URL.Path) && !s.mapped(person) {
+		return door.Verdict{Status: http.StatusForbidden, Sentence: NotMapped}, true
+	}
+	if write && !s.mapped(person) {
+		return door.Verdict{Status: http.StatusForbidden, Sentence: NotApprover}, true
+	}
+	return door.Verdict{}, false
 }
 
 // NotMapped tells a signed-in person approvers.json does not map why the console lists nothing for them.
