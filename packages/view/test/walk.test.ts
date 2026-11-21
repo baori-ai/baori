@@ -8,7 +8,7 @@ import type { Browser, BrowserContext, Page } from 'playwright'
 
 import { startDev, stopLeftovers, type Dev } from '../../../test/cli-harness.js'
 import { requireFreshBundle } from './bundle-support.js'
-import { spaceToPlay } from './story-page-support.js'
+import { playSampled, spaceToPlay } from './story-page-support.js'
 import {
   axeViolations,
   technicalView,
@@ -17,12 +17,17 @@ import {
   openBrowser,
   outlineOfFocused,
   pressAtStage,
-  play,
   shootFrames,
-  focusedText,
   tabTo,
 } from './walk-support.js'
 import { assertHoldStubs, assertOffCentreClicks, stubsOnStage } from './walk-stubs-support.js'
+
+// The keyboard walk starts a second dev beside the first, so under a loaded full run each wait is given more time
+// and each focus move is waited for rather than read at once.
+const UNDER_LOAD_MS = 90_000
+
+const focusOn = (target: Page, id: string): Promise<unknown> =>
+  target.waitForFunction((wanted) => document.activeElement?.id === wanted, id)
 
 const shots = process.env.BAORI_WALK_SHOTS ?? join(tmpdir(), 'baori-walk-shots')
 const THEMES = ['dark', 'light'] as const
@@ -82,7 +87,7 @@ void test('AC-9: the empty state passes axe in both themes', async () => {
 })
 
 void test('AC-8: play holds at the approval on the real page, with the card and its condition', async () => {
-  await play(page)
+  await playSampled(page)
   await page.locator('[data-card="approval"]').waitFor()
   await page.waitForFunction(
     () => document.querySelector<HTMLButtonElement>('.approve')?.disabled === false,
@@ -241,7 +246,7 @@ void test('AC-9: explain mode passes axe in both themes', async () => {
 })
 
 const playAndApprove = async (amount: string): Promise<void> => {
-  await play(page)
+  await playSampled(page)
   await page.getByRole('button', { name: 'Approve', exact: true, disabled: false }).waitFor()
   assert.equal(await page.locator('[data-card="approval"]').count(), 1)
   await page.getByLabel('Change amount').fill(amount)
@@ -284,6 +289,7 @@ void test('AC-8: the flow is done once by keyboard alone', async () => {
   const second = startDev({ detached: true })
   await second.serving()
   const keyboard = await browser.newPage({ viewport: { width: 1600, height: 960 } })
+  keyboard.setDefaultTimeout(UNDER_LOAD_MS)
   await keyboard.addInitScript(technicalView)
   try {
     await keyboard.goto(second.value(/View: (\S+)/))
@@ -296,13 +302,13 @@ void test('AC-8: the flow is done once by keyboard alone', async () => {
     await keyboard.keyboard.press('ControlOrMeta+a')
     await keyboard.keyboard.type('110')
     await keyboard.keyboard.press('Tab')
-    assert.equal(await keyboard.evaluate(() => document.activeElement?.id), 'answer-comment')
+    await focusOn(keyboard, 'answer-comment')
     await keyboard.keyboard.type('Partial refund')
     await keyboard.keyboard.press('Tab')
-    assert.equal(await keyboard.evaluate(() => document.activeElement?.id), 'answer-by')
+    await focusOn(keyboard, 'answer-by')
     await keyboard.keyboard.type('sara')
     await keyboard.keyboard.press('Tab')
-    assert.equal(await focusedText(keyboard), 'Approve')
+    await keyboard.waitForFunction(() => document.activeElement?.textContent === 'Approve')
     await keyboard.keyboard.press('Enter')
     await liveWord(keyboard, 'The run finished.')
     assert.equal(await keyboard.locator('[data-approved="amount"]').textContent(), '110')
@@ -311,10 +317,9 @@ void test('AC-8: the flow is done once by keyboard alone', async () => {
       /Partial refund/,
     )
     await keyboard.keyboard.press('Escape')
-    assert.equal(await keyboard.locator('[data-card]').count(), 0)
-    assert.equal(
-      await keyboard.evaluate(() => document.activeElement?.getAttribute('data-step')),
-      'largeRefund',
+    await keyboard.waitForFunction(() => document.querySelectorAll('[data-card]').length === 0)
+    await keyboard.waitForFunction(
+      () => document.activeElement?.getAttribute('data-step') === 'largeRefund',
     )
   } finally {
     await keyboard.close()

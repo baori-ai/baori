@@ -19,16 +19,12 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
-	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
-	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
-	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/secrets"
 	"github.com/baori-ai/baori/runtime/internal/server"
-	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
@@ -210,10 +206,10 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	if err != nil {
 		return nil, nil, err
 	}
-	client := worker.New(s.options.worker)
+	client, held := worker.New(s.options.worker), peersHeld(s)
 	compiled.CheckWorker(ctx, client, s.options.worker, s.logger)
 	hub, tools := events.NewHub(), compiled.Tools(s.options.tools, s.options.mode == engine.ModeLive, s.logger)
-	memoryStore, live, book := storeOf(s), connectorOf(ctx, s, table, tools), bookOf(s)
+	memoryStore, live, book := storeOf(s), connectorOf(ctx, s, table, tools, held), bookOf(s)
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
 	folders := finishedErasures(ctx, s, runFolderOf(s, memoryStore, book), memoryStore)
 	e := engine.New(engine.Options{
@@ -221,46 +217,29 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book,
-		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize,
-		Slices: s.slices,
+		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize, Slices: s.slices,
 	})
-	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
+	plans, routes := server.NewPlans(os.DirFS(s.options.plans), e.Check), loadEntries(s)
 	p.controls.Effect(e.Effects())
-	routes := loadEntries(s)
-	if err := errors.Join(compiled.Reloaded(plans), refuseOpenRemote(s, routes)); err != nil {
+	front, trusted := frontOf(s, memoryStore, hintFetcher(live, tools))
+	extra, extraErr := extraOf(s, memoryStore, hub, e, trusted, held)
+	if err := errors.Join(compiled.Reloaded(plans), refuseOpenRemote(s, routes), extraErr); err != nil {
 		e.Close()
 		return nil, nil, err
 	}
-	front, signedIn := frontOf(s, memoryStore, hintFetcher(live, tools))
 	api := server.New(server.Options{
-		Entries: routes, Clock: s.clock, Env: s.env, Door: front, Console: signedIn, Approvers: people,
+		Entries: routes, Clock: s.clock, Env: s.env, Door: front, Console: trusted.console, Approvers: people,
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 		Answers:   cards.Desk(e, people), WaitCap: s.options.waitCap, Subjects: subjectsOf(s, memoryStore, p, folders, book),
-		PaneOrigin: paneOriginOf(signedIn), SignIns: signInRoutes(s, table), Controls: p.controls, Notes: folders,
+		PaneOrigin: paneOriginOf(trusted.console), SignIns: signInRoutes(s, table), Controls: p.controls, Notes: folders,
 		Syncs: withRuns(syncsOf(s, plans, p, sourcesOf(s, table, tools)), memoryStore, book, e),
-		Reach: reachOf(s, table, tools),
+		Reach: reachOf(s, table, tools), StepUp: trusted.gate, Broadcast: extra.Broadcast,
 	})
+	extra.Mount(api)
 	watchRoutes(s, routes)
 	return e, api, nil
-}
-
-func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {
-	live, public, limiter := s.options.mode == engine.ModeLive, consoleOf(s.options), door.NewStoredLimiter(held)
-	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: limiter, Live: live, Public: public, Fetch: fetch}
-}
-
-// loadEntries routes from the entries file, or routes nothing and says so in one sentence.
-func loadEntries(s serving) *entries.Source {
-	routes := entries.NewSource(s.options.entries)
-	table, err := routes.Read()
-	if err != nil {
-		s.logger.Warn("nothing is routed, as the entries file cannot be read: run baori build", slog.Any("error", err))
-		return routes
-	}
-	setEntries(routes, table, s)
-	return routes
 }
 
 // start checks where wakes are armed, opens the store, then wires the guard over it. serve and guard wake refuse
@@ -312,6 +291,7 @@ func serveChecked(ctx context.Context, listener net.Listener, s serving) error {
 	defer owner.Wait()
 	watching, stopWatching := context.WithCancel(ctx)
 	defer stopWatching()
+	owner.Go(func() { _ = api.Broadcasting(watching) })
 	if err := startTimers(watching, &owner, s, e, api); err != nil {
 		_ = listener.Close()
 		return err
@@ -336,10 +316,4 @@ func serveChecked(ctx context.Context, listener net.Listener, s serving) error {
 		return fmt.Errorf("guard serve: shutting down: %w", err)
 	}
 	return nil
-}
-
-// lanesOf is the lanes setting guard serve was given, checked by checkServe.
-func lanesOf(options serveOptions) slice.Lanes {
-	lanes, _ := compiled.Lanes(options.lanes)
-	return lanes
 }

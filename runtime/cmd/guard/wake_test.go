@@ -86,7 +86,7 @@ func slotAt(hour int) time.Time {
 
 func newWakeGuard(t *testing.T, plans map[string]string, routes string) *wakeGuard {
 	t.Helper()
-	inProject(t, "storage/\n")
+	dir := inProject(t, "storage/\n")
 	for name, text := range plans {
 		writeFile(t, filepath.Join(".baori/plans", name+".json"), text)
 	}
@@ -97,7 +97,7 @@ func newWakeGuard(t *testing.T, plans map[string]string, routes string) *wakeGua
 		t: t, clock: scheduler.NewManualClock(slotAt(9)), recorder: &wakestest.Recorder{}, logs: &lockedBuffer{},
 		options: serveOptions{
 			plans: ".baori/plans", entries: ".baori/entries.json", worker: worker.URL, mode: engine.ModeFakes,
-			store: embedded.DefaultPath, storeConfig: storeChoice, connections: connectionsFile,
+			store: filepath.Join(dir, embedded.DefaultPath), storeConfig: storeChoice, connections: connectionsFile,
 			approvers: ".baori/approvers.json", wakes: wakesEventBridge, waitCap: time.Second,
 		},
 	}
