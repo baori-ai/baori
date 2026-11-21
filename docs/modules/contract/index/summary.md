@@ -31,6 +31,13 @@ Every part of Baori agrees on three documents: the plan (what an agent will do),
 
 Runtime values are checked on one shared, cached Ajv, and a schema from outside the repo is refused before it is compiled when it is over 64 KiB, nests deeper than 32 levels or holds an unsafe pattern; see [validation](../features/validation/technical.md). The generated types are written with `format: false` and formatted once with the project's Prettier ([generated types](../features/generated-types/technical.md)).
 
+## Pinnable by Egret
+
+The five schemas Egret reads carry a version recorded with its sha256, the connector-protocol schemas and a
+conformance kit give Egret one source, and `npm run contract:pack` makes the tarballs a `contract-v<version>` tag
+carries, pinned in `pins.json`, with no public npm publish. See
+[the pinnable contract](../features/pinnable-contract/technical.md).
+
 ## Rules that govern it
 
 - A schema change ships with its example and its test in the same change; `src/types.ts` is generated, never edited (RL-097f).

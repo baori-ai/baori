@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7Z6M9YQS5WZ866XMVRAEBCN",
+  "category": "architecture-path",
+  "title": "E4/G: high-risk answers need an action-bound step-up confirmation",
+  "context": "With a step-up gate wired, should a high-risk approval answer need a fresh confirmation bound to that approval and exact answer body, or keep the 5-minute sign-in window? Change 01M7YRSJ3006C4YRC6KKZX16VW.",
+  "options": [
+    {
+      "option_key": "bound",
+      "label": "Redeemed high-risk-approval challenge bound to approval id and answer body hash; 5-minute window only for guards without a gate",
+      "one_line_preview": "Redeemed high-risk-approval challenge bound to approval id and answer body hash; 5-minute window only for guards without a gate",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "window",
+      "label": "Keep the 5-minute window",
+      "one_line_preview": "Keep the 5-minute window",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "bound",
+  "created_at": "2026-11-21T14:02:12.311Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 188,
+    "none_reason": "No earlier packet rules this question; the closest titles concern other choices."
+  },
+  "chosen": "bound",
+  "rationale": "Auto-accepted under the owner's standing ruling (21 Nov 2026): every always-asked action gets a fresh confirmation bound to that one action, so a confirmation for one approval cannot answer another.",
+  "resolved_at": "2026-11-21T14:02:26.287Z",
+  "decision_id": "D-01M7Z6M9YQS5WZ866XMVRAEBCN",
+  "fingerprint": "sha256:41d70a1d32eeaaa36fa8c42b9e161b617e33943892338add1664d11c992a86e7",
+  "question": "E4/G: high-risk answers need an action-bound step-up confirmation",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2027-02-19T14:02:12.311Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "bound",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T14:02:26.287Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Auto-accepted under the owner's standing ruling (21 Nov 2026): every always-asked action gets a fresh confirmation bound to that one action, so a confirmation for one approval cannot answer another."
+  }
+}

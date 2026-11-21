@@ -1,0 +1,58 @@
+{
+  "id": "D-01M7YVNVQY2WR18RH8DDQKZBGH",
+  "category": "spec.change",
+  "title": "FR-7: exp and nbf window claims in calls-list.json",
+  "context": "FR-7 freezes calls-list.json as a closed schema naming iss, seq, iat, entries and contract_version. Workstream H's peers.Document carries optional exp and nbf (the signing.Window claims) as every signed document does, the same gap D-01M7YV3SF65D9QYCKGJBEJYDRX resolved for desired-state and permission-snapshot.",
+  "options": [
+    {
+      "option_key": "window",
+      "label": "Add optional exp and nbf (integer seconds) to calls-list.json, as the window ruling did for the other signed documents",
+      "one_line_preview": "Add optional exp and nbf (integer seconds) to calls-list.json, as the window ruling did for the other signed documents",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "strip",
+      "label": "Keep FR-7's list; H drops exp and nbf from the list document",
+      "one_line_preview": "Keep FR-7's list; H drops exp and nbf from the list document",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "window",
+  "created_at": "2026-11-21T10:50:48.958Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 183
+  },
+  "suggestion": {
+    "earlier_id": "D-01M7YV3SF65D9QYCKGJBEJYDRX",
+    "option_key": "window",
+    "reason": "Same window-claim gap on another signed protocol document; the earlier reason (VerifyJWT callers need exp) still holds.",
+    "at": "2026-11-21T10:50:55.933Z"
+  },
+  "chosen": "window",
+  "rationale": "auto-accepted under the owner's standing ruling",
+  "resolved_at": "2026-11-21T10:50:56.186Z",
+  "decision_id": "D-01M7YVNVQY2WR18RH8DDQKZBGH",
+  "fingerprint": "sha256:34f619aa7cfdfa3dc89a97db82a004740a05eb5ada694094800f6171b3a7af44",
+  "question": "FR-7: exp and nbf window claims in calls-list.json",
+  "recommendation_reason": "Same window-claim gap on another signed protocol document; the earlier reason (VerifyJWT callers need exp) still holds.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2026-12-21T10:50:48.958Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "window",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T10:50:56.186Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "auto-accepted under the owner's standing ruling"
+  }
+}

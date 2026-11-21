@@ -1,0 +1,58 @@
+{
+  "id": "D-01M7YWZ6P3YCND15ZXBMMAXCRR",
+  "category": "spec.change",
+  "title": "AC-5: how the finished run shows in the next observed state",
+  "context": "AC-5 says the run id appears in the next observed state, but FR-7 observed-state.json is closed and carries counts only (runs), no run ids. Adding ids would break the frozen schema and INV-11 style numbers-only reporting.",
+  "options": [
+    {
+      "option_key": "count",
+      "label": "Prove it by the runs count rising past the value before the run, numbers only",
+      "one_line_preview": "Prove it by the runs count rising past the value before the run, numbers only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "ids",
+      "label": "Add a run id list to observed-state.json (spec.change on FR-7)",
+      "one_line_preview": "Add a run id list to observed-state.json (spec.change on FR-7)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "count",
+  "created_at": "2026-11-21T11:13:23.651Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 184
+  },
+  "suggestion": {
+    "earlier_id": "D-01M7WXXCJ3FSW4B4ZWH09Y18G6",
+    "option_key": "count",
+    "reason": "The earlier ruling holds every observed-state field to codes and numbers; a run id list would widen that boundary, so the count is the fit.",
+    "at": "2026-11-21T11:13:39.399Z"
+  },
+  "chosen": "count",
+  "rationale": "auto-accepted under the owner's standing ruling: numbers-only observed state (D-01M7WXXCJ3FSW4B4ZWH09Y18G6); the run is proven finished via GET /api/runs/{id} and counted in the next observed state",
+  "resolved_at": "2026-11-21T11:13:45.269Z",
+  "decision_id": "D-01M7YWZ6P3YCND15ZXBMMAXCRR",
+  "fingerprint": "sha256:6b911b4df559a3862d4cc97aaa4dcfe9aaf9c34f1ec6d37d38e9ac828aade7eb",
+  "question": "AC-5: how the finished run shows in the next observed state",
+  "recommendation_reason": "The earlier ruling holds every observed-state field to codes and numbers; a run id list would widen that boundary, so the count is the fit.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2026-12-21T11:13:23.651Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "count",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T11:13:45.269Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "auto-accepted under the owner's standing ruling: numbers-only observed state (D-01M7WXXCJ3FSW4B4ZWH09Y18G6); the run is proven finished via GET /api/runs/{id} and counted in the next observed state"
+  }
+}

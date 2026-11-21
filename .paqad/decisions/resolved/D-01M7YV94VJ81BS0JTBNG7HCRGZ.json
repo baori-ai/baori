@@ -1,0 +1,65 @@
+{
+  "id": "D-01M7YV94VJ81BS0JTBNG7HCRGZ",
+  "category": "architecture-path",
+  "title": "B29 layer 2 AWS emulator: Floci covers the whole AWS driver surface",
+  "context": "VERIFY on floci/floci 2.5.0 (MIT, free): Lambda container images run through the docker socket and answer invocations; API Gateway v2 HTTP quick-create routes /_aws/execute-api/<id>/ to the Lambda image; WebSocket APIs create; DynamoDB tables; S3 buckets; Secrets Manager CreateSecret honours ClientRequestToken; EventBridge Scheduler schedule groups and schedules fire at() (deleting itself) and cron() into a Lambda target, filling <aws.scheduler.scheduled-time> as RFC 3339 UTC, accepted with no checksum header. MiniStack and LocalStack Base are not needed.",
+  "options": [
+    {
+      "option_key": "floci",
+      "label": "Floci for every AWS service of the driver (Data API stays on local-data-api)",
+      "one_line_preview": "Floci for every AWS service of the driver (Data API stays on local-data-api)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "ministack",
+      "label": "MiniStack",
+      "one_line_preview": "MiniStack",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "localstack",
+      "label": "LocalStack paid Base",
+      "one_line_preview": "LocalStack paid Base",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "floci",
+  "created_at": "2026-11-21T10:43:52.306Z",
+  "status": "resolved",
+  "change": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 182
+  },
+  "suggestion": {
+    "earlier_id": "D-01M7TN49VYGQNS3BE6HVM4WAWW",
+    "option_key": "floci",
+    "reason": "The earlier ruling chose Floci first for the layer 2 surface with local-data-api only for the Postgres Data API; VERIFY now confirms Floci covers every service B29 needs, so that reason still holds.",
+    "at": "2026-11-21T10:44:00.915Z"
+  },
+  "chosen": "floci",
+  "rationale": "auto-accepted under the owner's standing ruling: Floci (MIT, free) verified for Lambda images, API Gateway HTTP and WebSocket, DynamoDB, S3, EventBridge Scheduler firing and Secrets Manager",
+  "resolved_at": "2026-11-21T10:44:01.230Z",
+  "decision_id": "D-01M7YV94VJ81BS0JTBNG7HCRGZ",
+  "fingerprint": "sha256:c2d3271cd8a8d042b019b5b0e932f4da1e98669cdea761ecb77cfe35419b569e",
+  "question": "B29 layer 2 AWS emulator: Floci covers the whole AWS driver surface",
+  "recommendation_reason": "The earlier ruling chose Floci first for the layer 2 surface with local-data-api only for the Postgres Data API; VERIFY now confirms Floci covers every service B29 needs, so that reason still holds.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7YRSJ3006C4YRC6KKZX16VW",
+  "ttl_until": "2027-02-19T10:43:52.306Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "floci",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T10:44:01.230Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "auto-accepted under the owner's standing ruling: Floci (MIT, free) verified for Lambda images, API Gateway HTTP and WebSocket, DynamoDB, S3, EventBridge Scheduler firing and Secrets Manager"
+  }
+}
