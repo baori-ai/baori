@@ -119,3 +119,28 @@ func TestTD01M6JRYSMHTheDevKeyFromAnotherMachineIsRefusedOnFakes(t *testing.T) {
 		t.Errorf("got %+v, want 401 with the no key sentence", got)
 	}
 }
+
+// @obligation AC-97
+// TestAgentKeysPassOnlyOnAMarkedCall proves the reserved agent- prefix: an agent- key passes only on a call the peers
+// route marked in this process, and a plain key never passes on a marked call.
+func TestAgentKeysPassOnlyOnAMarkedCall(t *testing.T) {
+	text := `{"keys":[` + keyLine(door.AgentPrefix+"peers", "agent-value", "support:*", "") + "," +
+		keyLine(deskName, deskKey, "support:*", "") + `]}`
+	path := filepath.Join(t.TempDir(), "keys.json")
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	d := &door.Door{Keys: keys.NewStore(path), Limiter: door.NewLimiter()}
+	cases := []struct {
+		bearer string
+		agent  bool
+		passes bool
+	}{
+		{"agent-value", true, true}, {"agent-value", false, false}, {deskKey, true, false}, {deskKey, false, true},
+	}
+	for _, c := range cases {
+		if got := d.Identify(door.Call{Bearer: c.bearer, Agent: c.agent, Now: moment()}).Passed(); got != c.passes {
+			t.Errorf("%s marked %v passed %v, want %v", c.bearer, c.agent, got, c.passes)
+		}
+	}
+}

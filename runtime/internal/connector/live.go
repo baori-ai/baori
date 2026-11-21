@@ -11,13 +11,15 @@ import (
 )
 
 // Live calls every connector tool a live guard runs: an mcp tool through its connection's client, and an API
-// description or package tool through the executor. Each call is made by the guard, never the worker.
+// description or package tool through the executor. Each call is made by the guard, never the worker. Peers calls the
+// entries of an agent connection in another runtime, signed with this runtime's key.
 type Live struct {
 	MCP        *Callers
 	HTTP       *Executor
 	Mail       Mailer
 	Statements Mailer
 	MySQL      Mailer
+	Peers      Mailer
 }
 
 // Mailer calls the tools of a connection whose transport is not https: the connector driver seam the mail transport,
@@ -76,13 +78,16 @@ func (l *Live) Expresses(tool connections.Tool) error {
 
 // seamOf is the transport seam that calls a tool instead of the https executor, or nil.
 func (l *Live) seamOf(tool connections.Tool) Mailer {
-	for _, seam := range []Mailer{l.Mail, l.Statements, l.MySQL} {
+	for _, seam := range []Mailer{l.Mail, l.Statements, l.MySQL, l.Peers} {
 		if seam != nil && seam.Handles(tool) {
 			return seam
 		}
 	}
 	return nil
 }
+
+// DriverAgent is the driver of a connection to an agent in another runtime, whose calls the guard signs and sends.
+const DriverAgent = "agent"
 
 // Callability is what the guard says of one API description or package tool: whether a live run calls it, the
 // hosts of its connection, or the one sentence a live run refuses it with.
@@ -120,7 +125,7 @@ func expresses(executor *Executor, tool connections.Tool) error {
 	if executor.Source.Table == nil {
 		return executor.Expresses(tool)
 	}
-	if held := executor.Source.Table.Connections[tool.Connection]; held.Mail != nil ||
+	if held := executor.Source.Table.Connections[tool.Connection]; held.Driver == DriverAgent || held.Mail != nil ||
 		((held.Postgres != nil || held.MySQL != nil) && tool.Statement != nil) {
 		return nil
 	}
