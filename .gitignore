@@ -28,3 +28,6 @@ packages/view/test-results/
 
 # A plain `go build ./cmd/guard` in runtime/ leaves this binary; never committed.
 /runtime/guard
+
+# A plain `go build ./cmd/connector` in runtime/ leaves this binary; never committed.
+/runtime/connector
