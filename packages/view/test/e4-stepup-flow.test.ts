@@ -66,9 +66,11 @@ void test('AC-37: the passkey is offered first, and a cancelled or missing passk
       await page.locator('[data-secret]').fill('sk_live_kept')
       await page.evaluate(`window.passkeyResult = '${result}'`)
       await page.getByRole('button', { name: 'Save STRIPE_KEY' }).click()
-      const buttons = prompt(page).getByRole('button')
-      assert.equal(await buttons.first().textContent(), STEP_UP_WORDS.passkey)
-      await buttons.first().click()
+      const passkey = prompt(page).getByRole('button', { name: STEP_UP_WORDS.passkey })
+      await passkey.waitFor()
+      const offered = await prompt(page).getByRole('button').allTextContents()
+      assert.equal(offered[0], STEP_UP_WORDS.passkey, 'the passkey is not offered first')
+      await passkey.click()
       const words =
         result === 'cancelled' ? STEP_UP_WORDS.passkeyFailed : STEP_UP_WORDS.passkeyMissing
       await prompt(page).getByRole('alert').filter({ hasText: words }).waitFor()
