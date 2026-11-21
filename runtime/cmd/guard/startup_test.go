@@ -155,11 +155,11 @@ func TestTheGuardLoadsTheToolsFileAndHoldsNoneWhenItCannotBeRead(t *testing.T) {
 
 func TestOnlyALiveGuardBuildsWhatCallsTheMcpConnections(t *testing.T) {
 	fakes := serving{options: serveOptions{mode: engine.ModeFakes}, logger: discard(), env: osEnv}
-	if connectorOf(t.Context(), fakes, nil, nil) != nil {
+	if connectorOf(t.Context(), fakes, nil, nil, nil) != nil {
 		t.Error("a guard on fakes must build nothing that reaches a server")
 	}
 	live := serving{options: serveOptions{mode: engine.ModeLive}, logger: discard(), env: osEnv}
-	if connectorOf(t.Context(), live, nil, nil) == nil {
+	if connectorOf(t.Context(), live, nil, nil, nil) == nil {
 		t.Error("a live guard must build its callers")
 	}
 }

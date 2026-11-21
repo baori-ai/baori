@@ -140,7 +140,7 @@ func TestAC20TheGuardHostsSignInLiveWithItsKeyAndADurableStoreOnly(t *testing.T)
 	if first == nil || signInsOf(s, table) != first || signInRoutes(s, table) == nil {
 		t.Fatal("a live guard with its key and store must host one sign-in")
 	}
-	if connectorOf(context.Background(), s, table, nil) == nil {
+	if connectorOf(context.Background(), s, table, nil, nil) == nil {
 		t.Fatal("a live guard with sign-ins must hold a connector that reads them")
 	}
 	if first.RedirectAddress() != "https://guard.example/sign-in/back" {

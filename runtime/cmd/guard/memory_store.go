@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/runfolder"
@@ -200,13 +201,16 @@ func withSecrets(s *serving) {
 	if environment == nil {
 		environment = osEnv
 	}
-	sources := []secrets.Source{}
-	if dir := cmp.Or(s.options.secrets, environment(secrets.DirEnv)); dir != "" {
-		sources = append(sources, secrets.Dir(dir))
-	}
 	now := time.Now
 	if s.clock != nil {
 		now = s.clock.Now
+	}
+	sources := []secrets.Source{}
+	if onAWS := storewire.AWSBackends(environment, now).Secrets; onAWS != nil {
+		sources = append(sources, onAWS)
+	}
+	if dir := cmp.Or(s.options.secrets, environment(secrets.DirEnv)); dir != "" {
+		sources = append(sources, secrets.Dir(dir))
 	}
 	audit := s.logger
 	if audit == nil {

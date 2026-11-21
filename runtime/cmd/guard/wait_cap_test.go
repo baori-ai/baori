@@ -6,10 +6,10 @@ import (
 	"time"
 )
 
-func TestTD01M75WA7RBAc36TheWaitCapIsThirtySecondsAndAnOperatorMayRaiseItToSixty(t *testing.T) {
+func TestTD01M75WA7RBAc36TheWaitCapIsTwentyFiveSecondsAndAnOperatorMayRaiseItToSixty(t *testing.T) {
 	parsed, err := parseServe(nil)
-	if err != nil || parsed.waitCap != 30*time.Second {
-		t.Fatalf("the default wait cap is %v with %v, want 30s", parsed.waitCap, err)
+	if err != nil || parsed.waitCap != 25*time.Second {
+		t.Fatalf("the default wait cap is %v with %v, want 25s", parsed.waitCap, err)
 	}
 	if parsed, err := parseServe([]string{"--wait-cap=60s"}); err != nil || parsed.waitCap != time.Minute {
 		t.Errorf("a cap of 60s gave %v with %v", parsed.waitCap, err)

@@ -20,3 +20,6 @@ docs/instructions/rules/coding/stacks/_shared/git.md
 
 # Scratch projects tests make and delete.
 **/test/__fixtures__/tmp-*
+
+# Signed bytes: a cosign signature covers this payload exactly, so it is never reformatted.
+runtime/internal/imagesig/testdata/

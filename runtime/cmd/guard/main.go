@@ -14,9 +14,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/controls/command"
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/registration"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -219,4 +222,22 @@ func samplesOf(folder string) fs.FS {
 		return nil
 	}
 	return os.DirFS(folder)
+}
+
+// loadEntries routes from the entries file, or routes nothing and says so in one sentence.
+func loadEntries(s serving) *entries.Source {
+	routes := entries.NewSource(s.options.entries)
+	table, err := routes.Read()
+	if err != nil {
+		s.logger.Warn("nothing is routed, as the entries file cannot be read: run baori build", slog.Any("error", err))
+		return routes
+	}
+	setEntries(routes, table, s)
+	return routes
+}
+
+// lanesOf is the lanes setting guard serve was given, checked by checkServe.
+func lanesOf(options serveOptions) slice.Lanes {
+	lanes, _ := compiled.Lanes(options.lanes)
+	return lanes
 }

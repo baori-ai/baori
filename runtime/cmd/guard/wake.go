@@ -12,6 +12,7 @@ import (
 	"time"
 
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
+	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -219,6 +220,13 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 // deskOf opens the front desk with the store: its front_desk table on the embedded file and Postgres, and a desk in
 // this process on --store memory.
 func deskOf(s serving, held store.Store) frontdesk.Desk {
+	env := s.env
+	if env == nil {
+		env = osEnv
+	}
+	if onAWS := storewire.AWSBackends(env, nowOf(s)).Desk; onAWS != nil {
+		return onAWS
+	}
 	if table, ok := held.(interface {
 		FrontDesk(now func() time.Time) *desktable.Table
 	}); ok {

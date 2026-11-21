@@ -1,5 +1,6 @@
 import type { Actor } from './actor.js'
 import type { BudgetPark } from './budget/park.js'
+import { withEntry, withItem } from './fold/fold.js'
 import type { NotebookLine, ShelfSearch, ShelfSync } from './notebook/reduce-memory.js'
 import type { StreamText } from './stream/text.js'
 export const stepStatuses = [
@@ -151,8 +152,8 @@ export function touchStep(
   }
   return {
     ...run,
-    steps: { ...run.steps, [ref.path]: change(base) },
-    order: known === undefined ? [...run.order, ref.path] : run.order,
+    steps: withEntry(run.steps, ref.path, change(base)),
+    order: known === undefined ? withItem(run.order, ref.path) : run.order,
   }
 }
 

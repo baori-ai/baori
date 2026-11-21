@@ -47,6 +47,8 @@
     "packages/model-compatible",
     "packages/model-local",
     "packages/model-openai",
+    "packages/tokens",
+    "packages/stream-client",
     "packages/view",
     "examples/acme-shop",
     "examples/lead-follow-up",
@@ -54,7 +56,7 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace examples/acme-shop",
-    "build": "npm run build --workspace packages/contract && npm run build --workspace packages/baori && npm run build --workspace packages/view",
+    "build": "npm run build --workspace packages/contract && npm run build --workspace packages/tokens && npm run build --workspace packages/stream-client && npm run build --workspace packages/baori && npm run build --workspace packages/view",
     "test": "npm run test --workspaces --if-present && npm run test:tooling && npm run test:go",
     "test:tooling": "node scripts/test-tooling.mjs",
     "test:tap": "NODE_OPTIONS=--test-reporter=tap npm test",
@@ -62,6 +64,7 @@
     "listing:add": "node scripts/listing.mjs add",
     "listing:check": "node scripts/listing.mjs check",
     "test:go": "cd runtime && node ../scripts/go-test-budget.mjs go test -race -covermode=atomic -coverprofile=coverage.out ./... && cd .. && node scripts/go-coverage-floor.mjs runtime/coverage.out runtime",
+    "test:dockerproofs": "node scripts/dockerproofs.mjs",
     "typecheck": "tsc -b",
     "rules": "node scripts/rules.mjs",
     "lint": "eslint .",
@@ -72,7 +75,8 @@
     "duplicates": "jscpd",
     "vulncheck": "cd runtime && \"$(go env GOPATH)/bin/govulncheck\" ./... && cd .. && osv-scanner scan source --lockfile package-lock.json",
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
-    "runtime:build": "cd runtime && go build -o bin/baori-guard ./cmd/guard"
+    "runtime:build": "cd runtime && go build -o bin/baori-guard ./cmd/guard",
+    "contract:pack": "node scripts/contract-pack.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

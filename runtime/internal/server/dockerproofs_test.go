@@ -4,13 +4,18 @@ package server_test
 
 import (
 	"context"
+	"crypto/rand"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/callers"
+	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
 const egretOrigin = "https://egret.example"
@@ -19,10 +24,40 @@ const egretOrigin = "https://egret.example"
 // reaches it over the network.
 func liveServer(t *testing.T) *httptest.Server {
 	t.Helper()
-	api := server.New(server.Options{View: viewFiles(), PaneOrigin: egretOrigin})
+	api := server.New(server.Options{View: viewFiles(), PaneOrigin: egretOrigin, Console: liveConsole()})
 	live := httptest.NewServer(api.Handler())
 	t.Cleanup(live.Close)
 	return live
+}
+
+// liveConsole is the console's own sign-in with Egret as its issuer, so the full-page start the pane falls back to is
+// served as a deployed guard serves it.
+func liveConsole() *console.Service {
+	issuer := callers.Issuer{Name: "egret", URL: egretOrigin, Person: "sub", Kinds: []string{"user"}}
+	return console.New(console.Options{
+		Console: callers.Console{
+			Issuer: issuer, ClientID: "console-client", Authorize: egretOrigin + "/console/sign-in",
+			Token: egretOrigin + "/api/console/exchange", Environment: "prod", Company: "acme",
+			Idle: time.Hour, Absolute: 8 * time.Hour,
+		},
+		Verifier: &callers.Verifier{Issuers: []callers.Issuer{issuer}}, Sessions: memory.NewConsole(),
+		Public: "https://guard.shop.example", Now: time.Now, Random: rand.Reader,
+	})
+}
+
+// liveStart is the full-page sign-in start, read without following the browser on to Egret.
+func liveStart(t *testing.T, base string) *http.Response {
+	t.Helper()
+	request, err := http.NewRequestWithContext(context.Background(), http.MethodGet, base+console.StartPath, http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	response, err := client.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return response
 }
 
 func liveGet(t *testing.T, base, path string) *http.Response {
@@ -45,10 +80,11 @@ func TestAC9IPhoneSafariWorksOrFallsBack(t *testing.T) {
 	live := liveServer(t)
 	pane := liveGet(t, live.URL, server.PanePath)
 	defer closeBody(pane)
-	start := liveGet(t, live.URL, "/console/sign-in/start")
+	start := liveStart(t, live.URL)
 	defer closeBody(start)
-	if pane.StatusCode != http.StatusOK || start.StatusCode == http.StatusNotFound {
-		t.Fatalf("pane %d and full-page start %d", pane.StatusCode, start.StatusCode)
+	if pane.StatusCode != http.StatusOK || start.StatusCode != http.StatusFound ||
+		!strings.HasPrefix(start.Header.Get("Location"), egretOrigin+"/console/sign-in?") {
+		t.Fatalf("pane %d and full-page start %d to %q", pane.StatusCode, start.StatusCode, start.Header.Get("Location"))
 	}
 }
 

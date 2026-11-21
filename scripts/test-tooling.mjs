@@ -6,7 +6,11 @@ import process from 'node:process'
 
 const TEST_LIMIT_MS = 600_000
 
-const ALONE = ['test/guard-load-acceptance.test.ts', 'test/rules-runner.test.ts']
+const ALONE = [
+  'test/guard-load-acceptance.test.ts',
+  'test/living-view-acceptance.test.ts',
+  'test/rules-runner.test.ts',
+]
 
 const root = join(import.meta.dirname, '..')
 const files = readdirSync(join(root, 'test'))

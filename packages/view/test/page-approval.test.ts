@@ -127,6 +127,9 @@ void test('AC-26: escape closes the panel, returns focus to the node, keeps it p
       'largeRefund',
     )
     assert.equal(answerPosts(guard.posts), 0)
+    await page.waitForFunction(
+      () => document.querySelector('.camera')?.getAnimations().length === 0,
+    )
     await page.locator('[data-step="largeRefund"]').click({ force: true })
     await page.locator('[data-card="approval"]').waitFor()
     assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H2')

@@ -17,15 +17,15 @@ void test(
 )
 
 void test(
-  'AC-36, TD-01M75WA7RBS44WP8S8SNSXDWXY: entry-returns-output-on-the-way-in, clamped to a cap of 30s by default and 60s at most',
+  'AC-36, TD-01M75WA7RBS44WP8S8SNSXDWXY: entry-returns-output-on-the-way-in, clamped to a cap of 25s by default and 60s at most',
   goProof(
     server('TestTD01M75WA7RBAC36EntryReturnsOutputOnTheWayIn'),
     server('TestTD01M75WA7RBAC36PastTheCapTheCallerGets202WithTheRunID'),
     server('TestTD01M75WA7RBAC36MCPToolsCallWaitsTheSameWay'),
-    wait('TestTD01M75WA7RBAc36TheCapIsThirtySecondsByDefaultAndSixtyAtMost'),
+    wait('TestTD01M75WA7RBAc36TheCapIsTwentyFiveSecondsByDefaultAndSixtyAtMost'),
     wait('TestTD01M75WA7RBAc36APreferWaitIsReadAndClampedNeverRefused'),
     wait('TestTD01M75WA7RBAc36AWaitPastItsTimeOrACallerGoneGivesNothing'),
-    'cmd/guard/TestTD01M75WA7RBAc36TheWaitCapIsThirtySecondsAndAnOperatorMayRaiseItToSixty',
+    'cmd/guard/TestTD01M75WA7RBAc36TheWaitCapIsTwentyFiveSecondsAndAnOperatorMayRaiseItToSixty',
   ),
 )
 
