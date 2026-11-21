@@ -1,0 +1,130 @@
+package broadcast
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/stream"
+	"github.com/baori-ai/baori/runtime/internal/stream/pages"
+)
+
+// The addresses the handlers are mounted at: where a caller asks a subscribe ticket over HTTPS, and where the
+// WebSocket API's integration posts each connection's route message, its connection id in ConnectionHeader.
+const (
+	TicketPattern    = "POST /api/streams/websocket/ticket"
+	MessagePattern   = "POST /api/streams/websocket/messages"
+	ConnectionHeader = "X-Baori-Connection-Id"
+	ticketLife       = 5 * time.Minute
+	errorKey         = "error"
+	actionSubscribe  = "subscribe"
+)
+
+// Allow says whether the caller of a request may read a run, the check the event stream makes.
+type Allow func(r *http.Request, runID string) bool
+
+// Ticket is a run's subscribe ticket: the run, when it expires, and the HMAC of both with the driver's secret.
+type Ticket struct {
+	Run     string `json:"runId"`
+	Expires int64  `json:"expires"`
+	Mac     string `json:"ticket"`
+}
+
+func (d *Driver) mac(run string, expires int64) string {
+	h := hmac.New(sha256.New, d.config.Secret)
+	h.Write([]byte(run + ":" + strconv.FormatInt(expires, 10)))
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// Tickets signs a subscribe ticket for a run, only for a caller with permission on that run.
+func (d *Driver) Tickets(allow Allow) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var asked struct {
+			Run string `json:"runId"`
+		}
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&asked) != nil || asked.Run == "" {
+			answer(w, http.StatusBadRequest, map[string]string{errorKey: "a ticket names the runId it subscribes to"})
+			return
+		}
+		if allow == nil || !allow(r, asked.Run) {
+			answer(w, http.StatusForbidden, map[string]string{errorKey: "this caller may not read this run"})
+			return
+		}
+		expires := d.config.Now().Add(ticketLife).Unix()
+		answer(w, http.StatusOK, Ticket{Run: asked.Run, Expires: expires, Mac: d.mac(asked.Run, expires)})
+	})
+}
+
+// Subscribe is a connection's route message: subscribe to a run from the seq after the last one shown, with its
+// ticket, or leave.
+type Subscribe struct {
+	Action string `json:"action"`
+	Ticket
+	From int `json:"from"`
+}
+
+// Messages takes the route messages of the WebSocket API. A subscribe with a valid ticket registers the connection
+// before it replays from the seq asked, in pages, so no event falls between; a duplicate the client drops by seq.
+func (d *Driver) Messages() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		connection := r.Header.Get(ConnectionHeader)
+		var m Subscribe
+		if connection == "" || json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&m) != nil {
+			answer(w, http.StatusBadRequest, map[string]string{errorKey: "a route message names its connection"})
+			return
+		}
+		if m.Action != actionSubscribe {
+			d.Forget(connection)
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if m.Expires < d.config.Now().Unix() || !hmac.Equal([]byte(m.Mac), []byte(d.mac(m.Run, m.Expires))) {
+			answer(w, http.StatusForbidden, map[string]string{errorKey: "the ticket is not valid for this run"})
+			return
+		}
+		d.subscribe(m.Run, connection)
+		if err := d.replay(r.Context(), connection, m.Run, max(m.From, 0)); err != nil {
+			answer(w, http.StatusBadGateway, map[string]string{errorKey: err.Error()})
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+}
+
+func (d *Driver) replay(ctx context.Context, connection, run string, from int) error {
+	for {
+		page, err := pages.Read(d.config.Events, run, from)
+		if err != nil {
+			return fmt.Errorf("broadcast: reading run %s: %w", run, err)
+		}
+		for _, e := range page {
+			body, _ := json.Marshal(e)
+			reduced, err := stream.Reduce(run, int64(e.Seq), body, d.config.Refs)
+			if err != nil {
+				return err
+			}
+			if err := d.postTo(ctx, connection, Message{
+				Run: run, Seq: int64(e.Seq), Type: e.Type,
+				Body: reduced,
+			}); err != nil {
+				return err
+			}
+			from = e.Seq + 1
+		}
+		if !pages.Full(page) {
+			return nil
+		}
+	}
+}
+
+func answer(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}

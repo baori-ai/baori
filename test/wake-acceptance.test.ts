@@ -13,7 +13,9 @@ const engine = 'internal/engine/'
 const wakes = 'internal/wakes/'
 const driver = 'internal/wakes/eventbridge/'
 const guard = 'cmd/guard/'
-const pinned = goProof(`${driver}TestAC88TheDriverIsProvenOnlyAgainstTheInProcessFake`)
+const pinned = goProof(
+  `${driver}TestAC88TheDriverIsProvenOnTheEmulatorAndItsUnitTestsStayInProcess`,
+)
 
 const proved = goProofsBy({
   'AC-29': [
@@ -127,11 +129,11 @@ void test(
   proved('AC-87'),
 )
 
-void test('AC-88: RL-0671 is open and the driver is proven only against the in-process fake', async () => {
+void test('AC-88: RL-0671 is closed by the emulator proof and the driver unit tests stay in process', async () => {
   const entry = debts().find((debt) => debt.title.startsWith('RL-0671: the B9a wakes'))
-  assert.equal(entry?.status, 'open')
+  assert.equal(entry?.status, 'closed')
   const overview = readFileSync(join(root, 'docs/instructions/tech-debt/overview.md'), 'utf8')
-  assert.match(overview, /RL-0671/)
+  assert.doesNotMatch(overview, /RL-0671: the B9a wakes/)
   await pinned()
 })
 
