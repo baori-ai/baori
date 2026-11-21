@@ -48,12 +48,8 @@ func (s *Server) answerApproval(w http.ResponseWriter, r *http.Request) {
 		writeSentence(w, http.StatusForbidden, AnswerHereOnly)
 		return
 	}
-	var req answerRequest
-	if !decodeBody(w, r, &req) {
-		return
-	}
-	if req.Decision != store.ApprovalApproved && req.Decision != store.ApprovalDeclined {
-		writeSentence(w, http.StatusBadRequest, "an answer's decision is approved or declined")
+	req, read := decodeAnswer(w, r)
+	if !read {
 		return
 	}
 	if req.By == "" {
@@ -254,4 +250,17 @@ func (s *Server) press(w http.ResponseWriter, r *http.Request) {
 	inner.Header, inner.Body = header, io.NopCloser(bytes.NewReader(body))
 	inner.SetPathValue("connection", connection)
 	s.answers(w, inner)
+}
+
+// decodeAnswer reads an answer's body and refuses a decision that is neither approved nor declined.
+func decodeAnswer(w http.ResponseWriter, r *http.Request) (answerRequest, bool) {
+	var req answerRequest
+	if !decodeBody(w, r, &req) {
+		return req, false
+	}
+	if req.Decision != store.ApprovalApproved && req.Decision != store.ApprovalDeclined {
+		writeSentence(w, http.StatusBadRequest, "an answer's decision is approved or declined")
+		return req, false
+	}
+	return req, true
 }

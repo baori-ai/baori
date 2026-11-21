@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Baori approval</title>
+    <link rel="stylesheet" href="/approve/style/tokens.css" />
+    <link rel="stylesheet" href="/approve/style/page.css" />
+  </head>
+  <body>
+    <main class="confirm" data-state="passkey">
+      <p class="runtime">Baori approval</p>
+      
+      <h1>This approval needs a fresh confirmation. Open this page in Safari or your browser to confirm with your passkey.</h1>
+      <p class="restates">Approve: Refund order 1042, run run-7.</p>
+      <p><a class="step" href="/console/step-up?challenge=CHALLENGE">Confirm with your passkey</a></p>
+      <form method="post" action="/approve/TOKEN/redeem" class="answers">
+        <input type="hidden" name="challenge" value="CHALLENGE" />
+        <input type="hidden" name="decision" value="approve" />
+        <button type="submit">I have confirmed</button>
+      </form>
+      
+    </main>
+  </body>
+</html>
