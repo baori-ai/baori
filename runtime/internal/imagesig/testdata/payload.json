@@ -1,0 +1,1 @@
+{"critical":{"identity":{"docker-reference":"registry.example.test/acme/agent"},"image":{"docker-manifest-digest":"sha256:ffded68611987b175a36b72eb0c89fad76316ecb220ca2527938851baa206e32"},"type":"cosign container image signature"},"optional":null}
