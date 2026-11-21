@@ -1,5 +1,6 @@
 // Package storewire holds what the guard wires around the store it keeps: the check that a store file is never
-// committed, the background fill of older runs, the trace export and the checkpoint book of loops.
+// committed, the background fill of older runs, the trace export, the checkpoint book of loops and, when the guard runs
+// on AWS, the DynamoDB front desk and the Secrets Manager source.
 package storewire
 
 import (
@@ -12,10 +13,17 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
+	awsdesk "github.com/baori-ai/baori/runtime/internal/drivers/aws/frontdesk"
+	awssecrets "github.com/baori-ai/baori/runtime/internal/drivers/aws/secrets"
+	"github.com/baori-ai/baori/runtime/internal/secrets"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
+	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/looptable"
 	"github.com/baori-ai/baori/runtime/internal/telemetry"
 )
@@ -115,4 +123,41 @@ func LoopsOf(held store.Store) checkpoints.Book {
 		return tables.Checkpoints()
 	}
 	return checkpoints.NewInside()
+}
+
+// The settings the AWS driver gives the function, which name the environment's own front desk table and secrets path.
+const (
+	KeyDeskTable   = "BAORI_FRONT_DESK_TABLE"
+	KeySecretsPath = "BAORI_SECRETS_PATH" //nolint:gosec // the name of an environment key, not a credential
+	keyRegion      = "AWS_REGION"
+	// KeyTarget names where the guard runs; only TargetAWS reaches the AWS backends, so no other guard calls AWS.
+	KeyTarget = "BAORI_TARGET"
+	TargetAWS = "aws"
+)
+
+// OnAWS is what the guard keeps when it runs on AWS: the front desk and the secrets source, each nil when the function
+// was not given its setting. The run database stays on store/dataapi, opened as today.
+type OnAWS struct {
+	Desk    frontdesk.Desk
+	Secrets secrets.Source
+}
+
+// AWSBackends picks the DynamoDB front desk and the Secrets Manager source from the settings the AWS driver gives the
+// function, every call signed with the function's own credentials through the one endpoint seam.
+func AWSBackends(env func(string) string, now func() time.Time) OnAWS {
+	if env(KeyTarget) != TargetAWS {
+		return OnAWS{}
+	}
+	region := env(keyRegion)
+	client := func(service string) *call.Client {
+		return &call.Client{Settings: aws.From(env, region), Host: service, Service: service, Credentials: env}
+	}
+	picked := OnAWS{}
+	if table := env(KeyDeskTable); table != "" {
+		picked.Desk = &awsdesk.Desk{Client: awsdesk.Client{Call: client(awsdesk.Service)}, Table: table, Now: now}
+	}
+	if path := env(KeySecretsPath); path != "" {
+		picked.Secrets = awssecrets.Source{Client: awssecrets.Client{Call: client(awssecrets.Service)}, Path: path}
+	}
+	return picked
 }

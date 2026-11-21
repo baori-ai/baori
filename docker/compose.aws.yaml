@@ -1,0 +1,28 @@
+# Section 11.2 layer 2 for B29, the AWS driver: an override file merged with -f, so docker/compose.yaml stays as it is.
+# Floci (MIT, free) answers every AWS service the driver calls: Lambda container images (run through the Docker
+# socket), API Gateway HTTP and WebSocket APIs, DynamoDB, S3, EventBridge Scheduler and Secrets Manager (VERIFY in
+# D-01M7YV94VJ81BS0JTBNG7HCRGZ). The Data API stays on local-data-api from docker/compose.yaml. A local registry holds
+# the signed test images, since a Lambda image is always pulled by digest. The image has no shell tools for a health
+# check; the tests poll /_floci/health with a bounded deadline instead.
+#
+#   docker build -f docker/runtime/Dockerfile -t baori-runtime .
+#   docker compose -f docker/compose.yaml -f docker/compose.aws.yaml up -d aws-emulator image-registry
+#   export BAORI_TEST_AWS_EMULATOR=http://127.0.0.1:4566 BAORI_TEST_IMAGE_REGISTRY=127.0.0.1:5055
+#   export BAORI_TEST_LAMBDA_IMAGE=baori-runtime
+#   cd runtime && go test -tags dockerproofs ./internal/drivers/aws/...
+#
+# The tests reach it only through BAORI_DRIVERS_AWS_ENDPOINT on a loopback address; every AWS client refuses any
+# other host in a test run, so CI never reaches real AWS.
+
+services:
+  aws-emulator:
+    image: floci/floci:latest
+    ports:
+      - '4566:4566'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  image-registry:
+    image: registry:2
+    ports:
+      - '5055:5000'

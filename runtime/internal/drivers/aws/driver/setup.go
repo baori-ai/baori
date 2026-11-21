@@ -1,0 +1,217 @@
+package driver
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/apigw"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/frontdesk"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/s3"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/secrets"
+)
+
+// The two roles a location holds: the one the function runs as, and the one the scheduler invokes it with.
+const (
+	RoleRuntime   = "runtime"
+	RoleScheduler = "scheduler"
+)
+
+// RootRights is the extra right the account's root user holds: every action, far beyond what the driver needs.
+const RootRights = "*"
+
+// Needed is every action the driver calls, the exact rights the customer's credentials need.
+func Needed() []string {
+	return []string{
+		"iam:CreateRole", "iam:GetRole", "iam:ListRoleTags", "iam:PutRolePolicy", "iam:PassRole",
+		"iam:SimulatePrincipalPolicy",
+		"lambda:CreateFunction", "lambda:GetFunction", "lambda:UpdateFunctionCode", "lambda:PublishVersion",
+		"lambda:ListVersionsByFunction", "lambda:CreateAlias", "lambda:UpdateAlias", "lambda:GetAlias",
+		"lambda:PutFunctionConcurrency", "lambda:DeleteFunctionConcurrency", "lambda:GetFunctionConcurrency",
+		"lambda:PutProvisionedConcurrencyConfig", "lambda:DeleteProvisionedConcurrencyConfig",
+		"lambda:UpdateFunctionConfiguration", "lambda:CreateFunctionUrlConfig", "lambda:GetFunctionUrlConfig",
+		"lambda:AddPermission", "lambda:InvokeFunction", "lambda:DeleteFunction", "lambda:TagResource",
+		"apigateway:GET", "apigateway:POST", "apigateway:DELETE", "s3:CreateBucket", "s3:PutBucketTagging",
+		"s3:PutLifecycleConfiguration", "s3:GetLifecycleConfiguration", "dynamodb:CreateTable",
+		"dynamodb:DescribeTable", "dynamodb:UpdateTimeToLive", "dynamodb:TagResource",
+		"secretsmanager:CreateSecret", "secretsmanager:DescribeSecret", "secretsmanager:TagResource",
+		"scheduler:CreateScheduleGroup", "scheduler:DeleteScheduleGroup", "scheduler:CreateSchedule",
+		"scheduler:UpdateSchedule", "scheduler:DeleteSchedule", "scheduler:TagResource", "tag:GetResources",
+	}
+}
+
+func (d *Driver) iam(region string) lambda.IAM {
+	identity := d.client(region, lambda.IAMService, lambda.IAMService)
+	identity.Global = lambda.IAMGlobal
+	return lambda.IAM{IAM: identity, STS: d.client(region, lambda.STSService, lambda.STSService)}
+}
+
+// roleOf turns the ARN a session signs in as into the ARN of its role, which the policy simulation reads.
+func roleOf(principal string) string {
+	head, rest, found := strings.Cut(principal, ":assumed-role/")
+	if !found {
+		return principal
+	}
+	name, _, _ := strings.Cut(rest, "/")
+	return strings.Replace(head, ":sts:", ":iam:", 1) + ":role/" + name
+}
+
+// VerifyAccess proves the credentials work and lists every needed action they are not allowed.
+func (d *Driver) VerifyAccess(ctx context.Context, credentials drivers.Credentials) (drivers.Access, error) {
+	read, err := call.Source(credentials.Source, d.cfg.Env)
+	if err != nil {
+		return drivers.Access{}, err
+	}
+	checking := *d
+	checking.credentials = read
+	region := d.cfg.Env("AWS_REGION")
+	if region == "" {
+		region = "us-east-1"
+	}
+	identity := checking.iam(region)
+	principal, err := identity.Caller(ctx)
+	if err != nil {
+		return drivers.Access{}, fmt.Errorf("the credentials from %s do not sign in: %w", credentials.Source, err)
+	}
+	if strings.HasSuffix(principal, ":root") {
+		return drivers.Access{Missing: []string{}, Extra: []string{RootRights}}, nil
+	}
+	missing, err := identity.Denied(ctx, roleOf(principal), Needed())
+	if err != nil {
+		return drivers.Access{}, err
+	}
+	return drivers.Access{Missing: missing, Extra: []string{}}, nil
+}
+
+func runtimePolicy(where place) string {
+	scope := where.region + ":" + where.account
+	return `{"Version":"2012-10-17","Statement":[` +
+		`{"Effect":"Allow","Action":["dynamodb:GetItem","dynamodb:PutItem","dynamodb:UpdateItem","dynamodb:DeleteItem"],` +
+		`"Resource":"arn:aws:dynamodb:` + scope + `:table/baori-*"},` +
+		`{"Effect":"Allow","Action":["s3:GetObject","s3:PutObject"],"Resource":"arn:aws:s3:::baori-*/*"},` +
+		`{"Effect":"Allow","Action":"secretsmanager:GetSecretValue","Resource":"arn:aws:secretsmanager:` + scope +
+		`:secret:baori/*"},{"Effect":"Allow","Action":["rds-data:*"],"Resource":"*"},` +
+		`{"Effect":"Allow","Action":["scheduler:CreateSchedule","scheduler:UpdateSchedule","scheduler:DeleteSchedule"],` +
+		`"Resource":"arn:aws:scheduler:` + scope + `:schedule/baori-*"},` +
+		`{"Effect":"Allow","Action":"iam:PassRole","Resource":"` + where.roleARN(RoleScheduler) + `"},` +
+		`{"Effect":"Allow","Action":["logs:CreateLogStream","logs:PutLogEvents"],"Resource":"*"}]}`
+}
+
+func schedulerPolicy(where place) string {
+	return `{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"lambda:InvokeFunction",` +
+		`"Resource":"arn:aws:lambda:` + where.region + ":" + where.account + `:function:baori-*"}]}`
+}
+
+// CreateLocation creates the location's two roles, the one the function runs as and the one the scheduler invokes
+// it with, each tagged, and names the location by its account and region.
+func (d *Driver) CreateLocation(ctx context.Context, location drivers.Location) (drivers.LocationRef, error) {
+	ref := drivers.LocationRef{ID: location.Account + ":" + location.Region}
+	where, err := placeOf(ref)
+	if err != nil {
+		return drivers.LocationRef{}, err
+	}
+	tags := tagsOf(names{place: where, env: "location"}, drivers.Environment{Tags: location.Tags})
+	delete(tags, TagEnvironment)
+	identity := d.iam(where.region)
+	if _, err := identity.Role(ctx, where.role(RoleRuntime), "lambda.amazonaws.com", runtimePolicy(where),
+		tags); err != nil {
+		return drivers.LocationRef{}, err
+	}
+	if _, err := identity.Role(ctx, where.role(RoleScheduler), "scheduler.amazonaws.com", schedulerPolicy(where),
+		tags); err != nil {
+		return drivers.LocationRef{}, err
+	}
+	return ref, nil
+}
+
+// AttachEnvironment creates the environment's object store with its lifecycle, its front desk table, its secrets path
+// with a memory key, its function outside any VPC, its front door and WebSocket API and its schedule group, all
+// tagged. Running it again makes nothing twice and never replaces the memory key.
+func (d *Driver) AttachEnvironment(
+	ctx context.Context, location drivers.LocationRef, environment drivers.Environment,
+) (drivers.EnvironmentRef, error) {
+	ref := drivers.EnvironmentRef{Location: location, ID: EnvironmentID(location, environment)}
+	n, err := namesOf(ref)
+	if err != nil {
+		return drivers.EnvironmentRef{}, err
+	}
+	located, err := d.iam(n.region).RoleTags(ctx, n.role(RoleRuntime))
+	if err != nil {
+		return drivers.EnvironmentRef{}, err
+	}
+	tags := tagsOf(n, environment)
+	for key, value := range located {
+		if _, set := tags[key]; !set {
+			tags[key] = value
+		}
+	}
+	for _, step := range []func(context.Context, names, map[string]string) error{
+		d.store, d.compute, d.doors, d.group,
+	} {
+		if err := step(ctx, n, tags); err != nil {
+			return drivers.EnvironmentRef{}, err
+		}
+	}
+	return ref, nil
+}
+
+func (d *Driver) store(ctx context.Context, n names, tags map[string]string) error {
+	bucket := s3.Client{Call: d.client(n.region, s3.Service, s3.Service)}
+	if err := bucket.CreateBucket(ctx, n.bucket(), tags, d.cfg.Lifecycle); err != nil {
+		return err
+	}
+	desk := frontdesk.Client{Call: d.client(n.region, frontdesk.Service, frontdesk.Service)}
+	if _, err := desk.CreateTable(ctx, n.table(), tags); err != nil {
+		return err
+	}
+	key, err := d.cfg.MemoryKey()
+	if err != nil {
+		return err
+	}
+	vault := secrets.Client{Call: d.client(n.region, secrets.Service, secrets.Service)}
+	_, err = vault.Create(ctx, secrets.MemoryKeyID(n.secrets()), key, tags)
+	return err
+}
+
+// Settings are the environment variables the function reads its own resources from.
+func Settings(n names) map[string]string {
+	return map[string]string{
+		"BAORI_FRONT_DESK_TABLE": n.table(), "BAORI_BUCKET": n.bucket(), "BAORI_SECRETS_PATH": n.secrets(),
+		"BAORI_WAKES_GROUP": n.group(), "BAORI_WAKES_TARGET_ARN": n.liveARN(),
+		"BAORI_WAKES_ROLE_ARN": n.roleARN(RoleScheduler), "BAORI_TARGET": "aws",
+	}
+}
+
+func (d *Driver) compute(ctx context.Context, n names, tags map[string]string) error {
+	functions := lambda.Client{Call: d.client(n.region, lambda.Service, lambda.Service)}
+	_, err := functions.Create(ctx, lambda.Spec{
+		Name: n.function(), ImageURI: d.cfg.BaseImage, Role: n.roleARN(RoleRuntime), Env: Settings(n), Tags: tags,
+	})
+	return err
+}
+
+func (d *Driver) doors(ctx context.Context, n names, tags map[string]string) error {
+	gateway := apigw.Client{Call: d.client(n.region, apigw.Service, apigw.Service)}
+	if _, err := gateway.FrontDoor(ctx, n.door(), n.liveARN(), tags); err != nil {
+		return err
+	}
+	_, err := gateway.Socket(ctx, n.socket(), n.liveARN(), tags)
+	return err
+}
+
+func (d *Driver) group(ctx context.Context, n names, tags map[string]string) error {
+	list := make([]map[string]string, 0, len(tags))
+	for key, value := range tags {
+		list = append(list, map[string]string{"Key": key, "Value": value})
+	}
+	err := d.client(n.region, "scheduler", "scheduler").REST(ctx, http.MethodPost, "/schedule-groups/"+n.group(), nil,
+		map[string]any{"ClientToken": secrets.Token(n.group()), "Tags": list}, nil)
+	if call.Is(err, "ConflictException") {
+		return nil
+	}
+	return err
+}

@@ -1,0 +1,173 @@
+package driver
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/apigw"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/frontdesk"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/secrets"
+)
+
+// The health codes.
+const (
+	HealthLive        = "live"
+	HealthNotDeployed = "not-deployed"
+	HealthMissing     = "missing"
+	HealthFailed      = "failed"
+)
+
+// Health reads the function and its live alias without invoking anything, so nothing wakes.
+func (d *Driver) Health(ctx context.Context, environment drivers.EnvironmentRef) (drivers.Health, error) {
+	n, err := namesOf(environment)
+	if err != nil {
+		return drivers.Health{}, err
+	}
+	functions := d.functions(n)
+	function, found, err := functions.Get(ctx, n.function())
+	if err != nil || !found {
+		return drivers.Health{Code: HealthMissing}, err
+	}
+	if function.State == "Failed" || function.Update == "Failed" {
+		return drivers.Health{Code: HealthFailed}, nil
+	}
+	version, err := functions.Pointed(ctx, n.function())
+	if err != nil {
+		return drivers.Health{}, err
+	}
+	if version == "" {
+		return drivers.Health{Code: HealthNotDeployed}, nil
+	}
+	return drivers.Health{Code: HealthLive, LastSeen: d.now()}, nil
+}
+
+// Metrics reads the function's settings as numbers, without invoking anything: its memory and its lanes cap, with
+// -1 for no cap.
+func (d *Driver) Metrics(ctx context.Context, environment drivers.EnvironmentRef) (drivers.Metrics, error) {
+	n, err := namesOf(environment)
+	if err != nil {
+		return nil, err
+	}
+	functions := d.functions(n)
+	function, found, err := functions.Get(ctx, n.function())
+	if err != nil || !found {
+		return drivers.Metrics{}, err
+	}
+	lanes, err := functions.LanesOf(ctx, n.function())
+	return drivers.Metrics{"memory_mb": float64(function.MemoryMB), "lanes": float64(lanes)}, err
+}
+
+// Inventory lists every resource of the location this driver tagged, by the tagging API.
+func (d *Driver) Inventory(ctx context.Context, location drivers.LocationRef) ([]drivers.Item, error) {
+	where, err := placeOf(location)
+	if err != nil {
+		return nil, err
+	}
+	tagging := d.client(where.region, "tagging", "tagging")
+	items := []drivers.Item{}
+	token := ""
+	for {
+		var page struct {
+			Token    string `json:"PaginationToken"`
+			Mappings []struct {
+				ARN  string              `json:"ResourceARN"`
+				Tags []map[string]string `json:"Tags"`
+			} `json:"ResourceTagMappingList"`
+		}
+		err := tagging.JSON(ctx, "1.1", "ResourceGroupsTaggingAPI_20170126.GetResources", map[string]any{
+			"TagFilters": []map[string]any{{"Key": TagManaged, "Values": []string{statusOK}}}, "PaginationToken": token,
+		}, &page)
+		if err != nil {
+			return nil, err
+		}
+		for _, mapping := range page.Mappings {
+			tags := map[string]string{}
+			for _, tag := range mapping.Tags {
+				tags[tag["Key"]] = tag["Value"]
+			}
+			items = append(items, drivers.Item{Kind: KindOf(mapping.ARN), ID: mapping.ARN, Tags: tags})
+		}
+		if token = page.Token; token == "" {
+			return items, nil
+		}
+	}
+}
+
+// KindOf is the kind of a resource from its ARN: the service and, where the ARN names one, the resource type.
+func KindOf(arn string) string {
+	parts := strings.SplitN(arn, ":", 6)
+	if len(parts) < 6 {
+		return "unknown"
+	}
+	resource := strings.TrimPrefix(parts[5], "/")
+	if at := strings.IndexAny(resource, ":/"); at > 0 {
+		return parts[2] + ":" + resource[:at]
+	}
+	return parts[2]
+}
+
+// Remove stops what runs (the schedules, the front door and WebSocket API, and the function) and keeps every piece of
+// data: the object store, the front desk table, the secrets path with the memory key and the run database. It refuses
+// while a run still pins a version, since the function's versions go with it.
+func (d *Driver) Remove(ctx context.Context, environment drivers.EnvironmentRef) (drivers.Removed, error) {
+	n, err := namesOf(environment)
+	if err != nil {
+		return drivers.Removed{}, err
+	}
+	pinned, err := d.cfg.Pinned(ctx, environment)
+	if err != nil {
+		return drivers.Removed{}, err
+	}
+	if len(pinned) > 0 {
+		return drivers.Removed{}, fmt.Errorf("%w: %s", drivers.ErrPinned, strings.Join(pinned, ", "))
+	}
+	stopped, err := d.stopAll(ctx, n)
+	if err != nil {
+		return drivers.Removed{}, err
+	}
+	vault := secrets.Client{Call: d.client(n.region, secrets.Service, secrets.Service)}
+	key, err := vault.ARN(ctx, secrets.MemoryKeyID(n.secrets()))
+	if err != nil {
+		return drivers.Removed{}, err
+	}
+	table, err := frontdesk.Client{Call: d.client(n.region, frontdesk.Service, frontdesk.Service)}.ARN(ctx, n.table())
+	if err != nil {
+		return drivers.Removed{}, err
+	}
+	return drivers.Removed{Stopped: stopped, KeptData: []drivers.Item{
+		{Kind: "s3", ID: "arn:aws:s3:::" + n.bucket()},
+		{Kind: "dynamodb:table", ID: table},
+		{Kind: "secretsmanager:secret", ID: key},
+	}}, nil
+}
+
+func (d *Driver) stopAll(ctx context.Context, n names) ([]drivers.Item, error) {
+	stopped := []drivers.Item{}
+	group := d.client(n.region, "scheduler", "scheduler")
+	err := group.REST(ctx, http.MethodDelete, "/schedule-groups/"+n.group(), url.Values{"clientToken": {n.group()}},
+		nil, nil)
+	if err != nil && !call.IsStatus(err, http.StatusNotFound) {
+		return nil, err
+	}
+	stopped = append(stopped, drivers.Item{Kind: "scheduler:schedule-group", ID: n.group()})
+	gateway := apigw.Client{Call: d.client(n.region, apigw.Service, apigw.Service)}
+	for _, door := range []struct{ name, protocol string }{{n.door(), apigw.HTTP}, {n.socket(), apigw.WebSocket}} {
+		api, found, err := gateway.Find(ctx, door.name, door.protocol)
+		if err == nil && found {
+			err = gateway.Delete(ctx, api.ID)
+			stopped = append(stopped, drivers.Item{Kind: "apigateway:api", ID: api.ID})
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	if err := d.functions(n).Delete(ctx, n.function()); err != nil {
+		return nil, err
+	}
+	return append(stopped, drivers.Item{Kind: "lambda:function", ID: n.functionARN()}), nil
+}
