@@ -75,16 +75,9 @@ func (s *Service) atRedirect(r *http.Request, started store.ConsolePending) bool
 }
 
 func (s *Service) finish(w http.ResponseWriter, r *http.Request, started store.ConsolePending) {
-	token, err := s.exchange(r.Context(), r.URL.Query().Get("code"), started)
-	if err != nil {
-		s.refuseTo(w, r, started, "exchange")
-		return
-	}
-	person, err := s.options.Verifier.VerifyID(token, s.options.Console, callers.IDCheck{
-		Nonce: started.Nonce, Now: s.options.Now(), Reconfirm: started.Back != "",
-	})
-	if err != nil {
-		s.refuseTo(w, r, started, "token")
+	person, reason := s.person(r.Context(), r.URL.Query().Get("code"), started)
+	if reason != "" {
+		s.refuseTo(w, r, started, reason)
 		return
 	}
 	if !s.firstUse(started.Nonce) {
@@ -101,12 +94,45 @@ func (s *Service) finish(w http.ResponseWriter, r *http.Request, started store.C
 		return
 	}
 	http.SetCookie(w, s.cookie(SessionCookie, id, http.SameSiteStrictMode, s.options.Console.Absolute))
-	s.record("signed-in", "")
+	if challenge, stepUp := challengeOf(started.Nonce); stepUp {
+		s.recordFor("stepped-up", "", person.Name())
+		http.Redirect(w, r, returning(started.Back, Reconfirmed)+"&challenge="+url.QueryEscape(challenge),
+			http.StatusSeeOther)
+		return
+	}
+	s.recordFor("signed-in", "", person.Name())
 	if started.Back != "" {
 		http.Redirect(w, r, returning(started.Back, Reconfirmed), http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// person trades the code for the verified person: through the issuer's own exchanger, or at the token endpoint with
+// the ID token checked, a step-up sign-in held as the confirmation of its challenge. It gives a reason word on refusal.
+func (s *Service) person(ctx context.Context, code string, started store.ConsolePending) (callers.Person, string) {
+	if s.options.Exchanger != nil {
+		person, err := s.options.Exchanger.Exchange(ctx, code, started)
+		if err != nil {
+			return callers.Person{}, "exchange"
+		}
+		return person, ""
+	}
+	token, err := s.exchange(ctx, code, started)
+	if err != nil {
+		return callers.Person{}, "exchange"
+	}
+	person, err := s.options.Verifier.VerifyID(token, s.options.Console, callers.IDCheck{
+		Nonce: started.Nonce, Now: s.options.Now(), Reconfirm: started.Back != "",
+	})
+	if err != nil {
+		return callers.Person{}, "token"
+	}
+	if challenge, stepUp := challengeOf(started.Nonce); stepUp &&
+		(s.options.Holder == nil || s.options.Holder.Hold(ctx, challenge, started.Nonce+" "+token) != nil) {
+		return callers.Person{}, "step-up"
+	}
+	return person, ""
 }
 
 // firstUse records an ID-token nonce's first use, retained for the whole absolute session, so a replayed statement is
@@ -127,6 +153,7 @@ func (s *Service) open(r *http.Request, id string, person callers.Person) bool {
 	return s.options.Sessions.SaveConsoleSession(store.ConsoleSession{
 		Digest: digest(id), Issuer: person.Issuer, Subject: person.Subject,
 		Environment: s.options.Console.Environment, Company: s.options.Console.Company, AuthTime: person.AuthTime,
+		AMR:    person.AMR,
 		IdleAt: now.Add(s.options.Console.Idle), AbsoluteAt: now.Add(s.options.Console.Absolute),
 	}) == nil
 }
@@ -195,7 +222,7 @@ func (s *Service) Session(r *http.Request) (callers.Person, bool) {
 		return callers.Person{}, false
 	}
 	return callers.Person{
-		Kind: callers.KindUser, Issuer: held.Issuer, Subject: held.Subject, AuthTime: held.AuthTime,
+		Kind: callers.KindUser, Issuer: held.Issuer, Subject: held.Subject, AuthTime: held.AuthTime, AMR: held.AMR,
 	}, true
 }
 

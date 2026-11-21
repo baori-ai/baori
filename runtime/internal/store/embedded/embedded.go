@@ -13,6 +13,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/consoletable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/gatetables"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
 
@@ -32,6 +33,7 @@ type Store struct {
 	*sqlstore.Store
 	*tokens.SQL
 	*consoletable.Table
+	gatetables.Tables
 	db   *sql.DB
 	path string
 	lock *os.File
@@ -79,8 +81,9 @@ func openWith(ctx context.Context, driver, path string, schema [][]string) (*Sto
 	}
 	return &Store{
 		Store: opened, SQL: tokens.New(db, false),
-		Table: consoletable.New(consoletable.Dialect{DB: db, Q: func(q string) string { return q }}),
-		db:    db, path: path, lock: held,
+		Table:  consoletable.New(consoletable.Dialect{DB: db, Q: func(q string) string { return q }}),
+		Tables: gatetables.New(db, func(q string) string { return q }, "INTEGER"),
+		db:     db, path: path, lock: held,
 	}, nil
 }
 

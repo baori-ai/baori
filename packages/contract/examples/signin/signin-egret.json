@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "issuers": {
+    "egret": {
+      "issuer": "EGRET_ISSUER",
+      "jwks": "EGRET_JWKS_URL",
+      "kinds": ["user"],
+      "entries": [],
+      "kind": "egret"
+    }
+  },
+  "console": {
+    "issuer": "egret",
+    "clientId": "EGRET_CLIENT_ID",
+    "authorize": "EGRET_AUTHORIZE_URL",
+    "token": "EGRET_TOKEN_URL",
+    "environment": "BAORI_ENVIRONMENT",
+    "company": "BAORI_COMPANY",
+    "paneOrigin": "EGRET_PANE_ORIGIN"
+  }
+}

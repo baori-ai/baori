@@ -25,6 +25,13 @@ const (
 	KindClient = "client"
 )
 
+// The issuer kinds: a generic OpenID Connect issuer, and Egret, the named issuer whose code is exchanged by a call
+// signed with the connector key and whose answer is an identity statement for one environment.
+const (
+	IssuerOIDC  = "oidc"
+	IssuerEgret = "egret"
+)
+
 // defaultPerson is the claim that names the person when an issuer names none.
 const defaultPerson = "sub"
 
@@ -48,6 +55,7 @@ type IssuerFile struct {
 	Kinds     []string `json:"kinds"`
 	Entries   []string `json:"entries"`
 	Reconfirm int      `json:"reconfirm,omitempty"`
+	Kind      string   `json:"kind,omitempty"`
 }
 
 // ConsoleFile is the console's own sign-in: the issuer it signs in with, env keys for the client and the endpoints,
@@ -75,6 +83,12 @@ type Issuer struct {
 	Kinds     []string
 	Entries   []string
 	Reconfirm time.Duration
+	Kind      string
+}
+
+// Egret says the issuer is Egret, the named issuer of the brief-37 exchange.
+func (i Issuer) Egret() bool {
+	return i.Kind == IssuerEgret
 }
 
 // DefaultReconfirm is how long a sign-in vouches for a high-risk answer when its issuer names no window.
@@ -154,7 +168,10 @@ func Parse(data []byte, env func(string) string) (Config, error) {
 func (f IssuerFile) read(name string, env func(string) string) (Issuer, bool) {
 	issuer := Issuer{
 		Name: name, URL: env(f.Issuer), JWKS: env(f.JWKS), Person: f.Person, Kinds: slices.Clone(f.Kinds),
-		Entries: slices.Clone(f.Entries), Reconfirm: time.Duration(f.Reconfirm) * time.Second,
+		Entries: slices.Clone(f.Entries), Reconfirm: time.Duration(f.Reconfirm) * time.Second, Kind: f.Kind,
+	}
+	if issuer.Kind == "" {
+		issuer.Kind = IssuerOIDC
 	}
 	if f.Audience != "" {
 		issuer.Audience = env(f.Audience)
@@ -162,7 +179,8 @@ func (f IssuerFile) read(name string, env func(string) string) (Issuer, bool) {
 	if issuer.Person == "" {
 		issuer.Person = defaultPerson
 	}
-	return issuer, issuer.URL != "" && strings.HasPrefix(issuer.JWKS, "https://")
+	known := issuer.Kind == IssuerOIDC || issuer.Kind == IssuerEgret
+	return issuer, known && issuer.URL != "" && strings.HasPrefix(issuer.JWKS, "https://")
 }
 
 func (f ConsoleFile) read(config Config, env func(string) string) (Console, error) {
@@ -176,6 +194,9 @@ func (f ConsoleFile) read(config Config, env func(string) string) (Console, erro
 		ClientSecret: envIf(env, f.ClientSecret), Environment: envIf(env, f.Environment),
 		Company: envIf(env, f.Company), PaneOrigin: envIf(env, f.PaneOrigin),
 		Idle: secondsOr(f.IdleSeconds, DefaultIdle), Absolute: secondsOr(f.AbsoluteSeconds, DefaultAbsolute),
+	}
+	if console.Issuer.Egret() && console.ClientID == "" {
+		console.ClientID = console.Environment
 	}
 	return console, console.valid()
 }

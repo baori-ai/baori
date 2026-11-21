@@ -13,6 +13,8 @@ export interface IssuerSpec {
   readonly kinds: readonly ('user' | 'client')[]
   readonly entries: readonly string[]
   readonly reconfirm?: number
+  /** oidc, the default, or egret: Egret as the named issuer of the console sign-in. */
+  readonly kind?: 'oidc' | 'egret'
 }
 
 /** The console's own sign-in, by OpenID Connect with PKCE against one listed user issuer. */
@@ -22,6 +24,9 @@ export interface ConsoleSpec {
   readonly clientSecret?: EnvRead
   readonly authorize: EnvRead
   readonly token: EnvRead
+  readonly environment?: EnvRead
+  readonly company?: EnvRead
+  readonly paneOrigin?: EnvRead
 }
 
 /** What config/signin.ts declares. */
@@ -32,7 +37,15 @@ export interface SignInSpec {
 
 const signInFile = 'config/signin.ts'
 const ISSUER_ENV = new Set(['issuer', 'jwks', 'audience'])
-const CONSOLE_ENV = new Set(['clientId', 'clientSecret', 'authorize', 'token'])
+const CONSOLE_ENV = new Set([
+  'clientId',
+  'clientSecret',
+  'authorize',
+  'token',
+  'environment',
+  'company',
+  'paneOrigin',
+])
 const recorded: unknown[] = []
 
 /**

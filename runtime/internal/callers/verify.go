@@ -18,13 +18,19 @@ var ErrRefused = errors.New("the token could not be verified")
 const MetadataPath = "/.well-known/oauth-protected-resource"
 
 // Person is who a verified token names: the kind it was checked as, the issuer's configured name, the subject, the
-// client for the client kind, and when the person last signed in, zero when the token does not say.
+// client for the client kind, when the person last signed in, zero when the token does not say, and how, as the
+// authentication method references the token names. ActionBound says a high-risk answer by this person is taken only
+// with a step-up confirmation bound to it, never on a recent sign-in, and Confirmed is when such a confirmation was
+// redeemed for the answer at hand, zero when none was.
 type Person struct {
-	Kind     string
-	Issuer   string
-	Subject  string
-	Client   string
-	AuthTime time.Time
+	Kind        string
+	Issuer      string
+	Subject     string
+	Client      string
+	AuthTime    time.Time
+	AMR         []string
+	ActionBound bool
+	Confirmed   time.Time
 }
 
 // Name is the person as the guard names it: the issuer's configured name and the subject joined by #.
@@ -146,7 +152,10 @@ func (v *Verifier) check(token string, issuer Issuer, want check) (Person, error
 		return Person{}, ErrRefused
 	}
 	subject, _ := fields[issuer.Person].(string)
-	person := Person{Kind: want.kind, Issuer: issuer.Name, Subject: subject, Client: clientOf(said, want.kind)}
+	person := Person{
+		Kind: want.kind, Issuer: issuer.Name, Subject: subject, Client: clientOf(said, want.kind),
+		AMR: slices.Clone(said.AMR),
+	}
 	if said.AuthTime > 0 {
 		person.AuthTime = time.Unix(said.AuthTime, 0)
 	}

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"mime"
 	"net"
 	"net/http"
@@ -11,12 +12,16 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
+	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
 	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
+	"github.com/baori-ai/baori/runtime/internal/mailconfirm"
+	"github.com/baori-ai/baori/runtime/internal/server/guarded"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
@@ -48,9 +53,9 @@ func (s *Server) protect(next http.Handler) http.Handler {
 }
 
 // mounts adds the routes a guard serves only when it is given what they need.
-func (s *Server) mounts(mux *http.ServeMux) {
+func (s *Server) mounts(mux routeMux) {
 	if s.options.Subjects != nil {
-		mux.Handle("POST /api/subjects/{action}", subjects.Handler(s.options.Subjects, ownerOf))
+		mux.Handle(guarded.PatternSubjects, s.Guard(guarded.PatternSubjects, subjects.Handler(s.options.Subjects, ownerOf)))
 	}
 	if s.options.Syncs != nil {
 		mux.Handle("POST /api/knowledge/sync/{step}",
@@ -58,10 +63,11 @@ func (s *Server) mounts(mux *http.ServeMux) {
 	}
 	if s.options.SignIns != nil {
 		mux.Handle(signInPrefix, s.options.SignIns.Handler())
-		mux.Handle(signin.OwnerPrefix, s.options.SignIns.Owner(ownerOf))
+		mux.Handle(signin.OwnerPrefix, s.Guard(guarded.PatternSignIn, s.options.SignIns.Owner(ownerOf)))
 	}
 	if s.options.Console != nil {
 		mux.Handle(console.Prefix, s.options.Console.Handler())
+		s.mountStepUp(mux)
 	}
 	if s.tickets != nil {
 		mux.Handle("POST "+tickets.Path, s.throttled(s.tickets))
@@ -71,12 +77,30 @@ func (s *Server) mounts(mux *http.ServeMux) {
 	}
 	if s.options.Controls != nil {
 		mux.Handle(controls.Path, s.options.Controls.Handler(controller))
-		mux.Handle(controls.Path+"/", s.options.Controls.Handler(controller))
+		mux.Handle(controls.Path+"/", s.Guard(guarded.PatternControls, s.options.Controls.Handler(controller)))
 	}
 	if s.options.Door.Callers != nil {
 		mux.HandleFunc("GET "+callers.MetadataPath, func(w http.ResponseWriter, _ *http.Request) {
 			writeJSON(w, http.StatusOK, s.options.Door.Callers.Metadata())
 		})
+	}
+}
+
+// mounted is one handler Mount was given.
+type mounted struct {
+	pattern string
+	handler http.Handler
+}
+
+// mountAll registers what Mount was given and panics on a pattern given twice.
+func (s *Server) mountAll(mux routeMux) {
+	seen := map[string]bool{}
+	for _, m := range s.mounted {
+		if seen[m.pattern] {
+			panic("server: the pattern " + m.pattern + " is mounted twice") //nolint:forbidigo // FR-3 freezes this panic
+		}
+		seen[m.pattern] = true
+		mux.Handle(m.pattern, m.handler)
 	}
 }
 
@@ -177,12 +201,12 @@ func addressOf(r *http.Request) string {
 // answerSignedIn takes a console answer from a signed-in person: the person must map to an approver by issuer and
 // subject, and the answer is recorded under that identity, verified, with the sign-in beside it.
 func (s *Server) answerSignedIn(w http.ResponseWriter, r *http.Request, person callers.Person) {
-	var req answerRequest
-	if !decodeBody(w, r, &req) {
+	stepUp, taken := s.stepUpAnswer(w, r, &person)
+	if !taken {
 		return
 	}
-	if req.Decision != store.ApprovalApproved && req.Decision != store.ApprovalDeclined {
-		writeSentence(w, http.StatusBadRequest, "an answer's decision is approved or declined")
+	req, read := decodeAnswer(w, r)
+	if !read {
 		return
 	}
 	who, found, err := s.options.Approvers.LookupUser(person.Issuer, person.Subject)
@@ -195,11 +219,35 @@ func (s *Server) answerSignedIn(w http.ResponseWriter, r *http.Request, person c
 			Decision: req.Decision, Change: req.Change, Comment: req.Comment, Via: "console", Revision: req.Revision,
 		},
 	})
+	if errors.Is(err, answering.ErrReconfirm) && stepUp.Bound() {
+		stepUp.Ask(w, r)
+		return
+	}
 	if err != nil {
 		s.writeError(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, approval)
+}
+
+// stepUpAnswer binds a console answer to its approval and body, redeems the challenge a retried answer carries, and
+// marks the person as confirmed for it, answering and saying false when the answer is refused.
+func (s *Server) stepUpAnswer(w http.ResponseWriter, r *http.Request, person *callers.Person) (guarded.Answer, bool) {
+	stepUp, err := guarded.NewAnswer(s.options.StepUp, r, r.PathValue("id"), person.Name())
+	if err != nil {
+		writeSentence(w, http.StatusBadRequest, "the answer could not be read")
+		return guarded.Answer{}, false
+	}
+	confirmed, refused := stepUp.Redeem(r)
+	if refused != nil {
+		stepup.Refuse(w, refused)
+		return guarded.Answer{}, false
+	}
+	if confirmed {
+		person.Confirmed = s.now()
+	}
+	person.ActionBound = stepUp.Bound()
+	return stepUp, true
 }
 
 // SignIns is the guard's hosted sign-in as a guard mounts it: the pages a person opens, and the owner's commands.
@@ -221,7 +269,7 @@ const signInPrefix = "/sign-in/"
 func requireJSON(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost && !isJSON(r.Header.Get("Content-Type")) && !isAnswer(r) && !isSignInForm(r) &&
-			!strings.HasPrefix(r.URL.Path, tickets.Path) {
+			!strings.HasPrefix(r.URL.Path, tickets.Path) && !mailconfirm.IsForm(r) {
 			writeSentence(w, http.StatusUnsupportedMediaType, "a POST must have the content type application/json")
 			return
 		}

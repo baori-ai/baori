@@ -74,6 +74,10 @@
           "minimum": 1,
           "maximum": 3600,
           "description": "How many seconds a sign-in counts as fresh for a high-risk answer, overriding the default."
+        },
+        "kind": {
+          "enum": ["oidc", "egret"],
+          "description": "The issuer kind: a generic OpenID Connect issuer (oidc, the default), or Egret, whose code the runtime exchanges by a call signed with the connector key and whose answer is an identity statement for one environment."
         }
       }
     },
@@ -96,6 +100,18 @@
         "token": {
           "$ref": "#/$defs/envKey",
           "description": "The env key holding the token endpoint."
+        },
+        "environment": {
+          "$ref": "#/$defs/envKey",
+          "description": "The env key holding the one environment the console sign-in is for, the audience of an Egret identity statement."
+        },
+        "company": {
+          "$ref": "#/$defs/envKey",
+          "description": "The env key holding the one company the console sign-in is for."
+        },
+        "paneOrigin": {
+          "$ref": "#/$defs/envKey",
+          "description": "The env key holding Egret's product origin, the one origin allowed to frame the console pane."
         }
       }
     }

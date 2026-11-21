@@ -152,3 +152,70 @@ func must(t *testing.T, err error) {
 		t.Fatalf("the store refused: %v", err)
 	}
 }
+
+func openAt(t *testing.T, path string, steps []string) (*sql.DB, *consoletable.Table) {
+	t.Helper()
+	db, err := sql.Open("sqlite", "file:"+path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(1)
+	t.Cleanup(func() { _ = db.Close() })
+	for _, statement := range steps {
+		if _, err := db.ExecContext(context.Background(), statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return db, consoletable.New(consoletable.Dialect{DB: db, Q: func(q string) string { return q }})
+}
+
+// @obligation AC-41
+func TestEgretSessionAMRSurvivesRestartAndOldStoresMigrate(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "old.db")
+	steps := consoletable.Steps("INTEGER")
+	db, old := openAt(t, path, steps[:len(steps)-1])
+	if _, err := db.ExecContext(context.Background(), `INSERT INTO console_sessions
+		(digest, issuer, subject, environment, company, auth_time, idle_at, absolute_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		"kept-before", "shop", "sam", "prod", "acme", noon().UnixNano(), noon().Add(time.Hour).UnixNano(),
+		noon().Add(8*time.Hour).UnixNano()); err != nil {
+		t.Fatal(err)
+	}
+	before, err := old.RenewConsoleSession("kept-before", noon(), noon().Add(time.Hour))
+	if err != nil || len(before.AMR) != 0 || before.Subject != "sam" {
+		t.Fatalf("a session kept before amr reads %+v, %v", before, err)
+	}
+	must(t, old.SaveConsoleSession(store.ConsoleSession{
+		Digest: digest, Issuer: "egret", Subject: "user-1", Environment: "prod", Company: "acme", AuthTime: noon(),
+		AMR: []string{"webauthn", "uv"}, IdleAt: noon().Add(time.Hour), AbsoluteAt: noon().Add(8 * time.Hour),
+	}))
+	_ = db.Close()
+	_, restarted := openAt(t, path, steps)
+	got, err := restarted.RenewConsoleSession(digest, noon().Add(time.Minute), noon().Add(time.Hour))
+	if err != nil || !got.AuthTime.Equal(noon()) || len(got.AMR) != 2 || got.AMR[0] != "webauthn" {
+		t.Fatalf("after a restart the session reads %+v, %v", got, err)
+	}
+	must(t, restarted.DropConsoleSession(digest))
+	if _, err := restarted.RenewConsoleSession(digest, noon(), noon().Add(time.Hour)); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("a dropped session was given, got %v", err)
+	}
+}
+
+func TestAMRReadFailsClosed(t *testing.T) {
+	db, c := openAt(t, filepath.Join(t.TempDir(), "amr.db"), consoletable.Steps("INTEGER"))
+	must(t, c.SaveConsoleSession(store.ConsoleSession{
+		Digest: digest, Issuer: "egret", Subject: "u", AuthTime: noon(), IdleAt: noon().Add(time.Hour),
+		AbsoluteAt: noon().Add(8 * time.Hour),
+	}))
+	if _, err := db.ExecContext(context.Background(), `DROP TABLE console_session_amr`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.RenewConsoleSession(digest, noon(), noon().Add(time.Hour)); err == nil {
+		t.Fatal("a missing amr table read as no method")
+	}
+	if err := c.DropConsoleSession(digest); err == nil {
+		t.Fatal("a drop with a missing amr table passed")
+	}
+	if err := c.SaveConsoleSession(store.ConsoleSession{Digest: "x"}); err == nil {
+		t.Fatal("a save with a missing amr table passed")
+	}
+}
