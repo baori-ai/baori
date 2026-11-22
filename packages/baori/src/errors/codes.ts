@@ -8,6 +8,9 @@ import { deployCodes } from './deploy/deploy-errors.js'
 import { keyCodes } from './keys.js'
 import { memoryCodes } from './memory/codes.js'
 import { workerCodes } from './worker.js'
+import { brainCodes } from '../brain/errors.js'
+import { learningCodes } from '../learning/errors.js'
+import { usageCodes } from '../usage/errors.js'
 
 /** The catalog entries that loading the project and an agent and building its plan raise. */
 export const declarationCodes = [
@@ -129,6 +132,9 @@ export const catalogCodes: readonly [
   ...typeof signInCodes,
   ...typeof keyCodes,
   ...typeof deployCodes,
+  ...typeof usageCodes,
+  ...typeof learningCodes,
+  ...typeof brainCodes,
 ] = [
   ...declarationCodes,
   ...planCodes,
@@ -143,6 +149,9 @@ export const catalogCodes: readonly [
   ...signInCodes,
   ...keyCodes,
   ...deployCodes,
+  ...usageCodes,
+  ...learningCodes,
+  ...brainCodes,
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

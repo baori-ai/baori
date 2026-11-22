@@ -22,6 +22,7 @@ import { acs } from './cases/catalog-acs.js'
 import { loopCases } from './cases/loop-error-cases.js'
 import { memoryCases } from './cases/memory-error-cases.js'
 import { memoryShapeCases } from './cases/memory-shape-cases.js'
+import { phaseHCases } from './cases/phase-h-error-cases.js'
 import { webhookCases } from './cases/webhook-error-cases.js'
 import { keyCases } from './key-error-cases.js'
 import { compile, refuses, rootOf, stepsOf } from './__fixtures__/compile.js'
@@ -194,6 +195,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ...memoryCases,
   ...loopCases,
   ...memoryShapeCases,
+  ...phaseHCases,
 ]
 
 for (const [code, what, run] of cases) {

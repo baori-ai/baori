@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -11,20 +12,29 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
+	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire/homes"
+	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/controls/command"
+	"github.com/baori-ai/baori/runtime/internal/door"
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/registration"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
+	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
 const version = "0.1.0"
@@ -240,4 +250,97 @@ func loadEntries(s serving) *entries.Source {
 func lanesOf(options serveOptions) slice.Lanes {
 	lanes, _ := compiled.Lanes(options.lanes)
 	return lanes
+}
+
+// phaseOf wires phase H over a durable store: the hooks layer, the inbox answers, the built-in baori tools and their
+// routes (phasehwire). A guard that keeps nothing durable runs without it.
+func phaseOf(
+	s serving, held store.Store, p engineParts, table *connections.Table, tools *connections.Tools, live engine.Connector,
+) (*phasehwire.Wired, error) {
+	tables := phasehwire.TablesOf(keptStoreOf(s))
+	if tables == nil {
+		return nil, nil
+	}
+	learned, brained, err := phasehwire.ReadSettings(filepath.Dir(s.options.connections))
+	usage, usageErr := homes.Read(filepath.Dir(s.options.connections))
+	in := phasehwire.Inputs{
+		Tables: tables, Store: held, Memory: p.memory, Knowledge: p.knowledge, Tools: tools,
+		People: approvers.File{Path: s.options.approvers}, Learning: learned, Brain: brained,
+		Usage: usage, Driver: homes.DriversOf(table), Tenant: tenantIn(s), Clock: s.clockNow(), IDs: freshSecret,
+		Env: s.env, Dev: s.options.dev,
+	}
+	if live != nil {
+		in.Live = live
+	}
+	if p.memory != nil {
+		in.MemoryRoot, in.Sealer = p.memory.Key, p.memory.Sealer
+	}
+	wired, wireErr := phasehwire.Wire(in)
+	return wired, errors.Join(err, usageErr, wireErr)
+}
+
+// liveOf is the engine's tool caller: the phase H router in front of the live connector, none on fakes.
+func liveOf(live engine.Connector, router phasehwire.Router) engine.Connector {
+	if live == nil {
+		return nil
+	}
+	return router
+}
+
+// partsOf reads the guard's secrets, its connections table and the parts the engine is built from.
+func partsOf(s *serving) (*connections.Table, engineParts, error) {
+	withSecrets(s)
+	table := compiled.Connections(s.options.connections, s.options.mode == engine.ModeLive, s.logger)
+	p, err := enginePartsOf(*s, table)
+	return table, p, err
+}
+
+// overPhase puts the phase H store, tools and router in front of the guard's own, when phase H is wired.
+func overPhase(
+	phase *phasehwire.Wired, held store.Store, tools *connections.Tools, live engine.Connector,
+) (store.Store, *connections.Tools, engine.Connector) {
+	if phase == nil {
+		return held, tools, live
+	}
+	return phase.Store, phase.Tools, liveOf(live, phase.Caller)
+}
+
+// phased gives the subjects service the parts of every version 14 table.
+func phased(service *subjects.Service, phase *phasehwire.Wired) *subjects.Service {
+	if phase != nil {
+		service.Parts = phase.Parts
+	}
+	return service
+}
+
+// mountRest mounts the sign-in extras and the phase H routes on the server, then watches the routes for a reload.
+func mountRest(s serving, api *server.Server, extra framewire.Wired, phase *phasehwire.Wired, front *door.Door,
+	routes *entries.Source, plans *server.Plans, e *engine.Engine,
+) {
+	extra.Mount(api)
+	if phase != nil {
+		phase.Serving(agentsOf(plans))
+		phase.Mount(api, mountingOf(s, front, routes, plans, e))
+	}
+	watchRoutes(s, routes)
+}
+
+func agentsOf(plans *server.Plans) func() []string {
+	return func() []string {
+		names := []string{}
+		for _, agent := range plans.Agents() {
+			names = append(names, agent.Agent)
+		}
+		return names
+	}
+}
+
+// mountingOf is what the phase H routes take from the guard: its webhook door and routes, its front desk, and its
+// engine and plans, which Momo's teach entry and every replay run on.
+func mountingOf(s serving, front *door.Door, routes *entries.Source, plans *server.Plans, e *engine.Engine,
+) phasehwire.Mounting {
+	return phasehwire.Mounting{
+		Receiver: front, Route: phasehwire.WebhookOf(routes.Table), Desk: deskIn(s), Env: s.env, Version: version,
+		Running: phasehwire.Running{Engine: e, Plans: plans.Lookup},
+	}
 }

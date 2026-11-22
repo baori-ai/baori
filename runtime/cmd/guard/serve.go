@@ -69,6 +69,8 @@ type serveOptions struct {
 	pageSize int
 	// lanes is how a for each loop's lanes run: policy, in-order or shuffled (section 7, B17).
 	lanes string
+	// dev is set only by baori dev: Momo's licence check allows it without a grant (licence.ModeDev).
+	dev bool
 	// agent and scaleInput are guard scale's: the agent to run, and its scale/<agent>.json.
 	agent      string
 	scaleInput string
@@ -99,7 +101,7 @@ func parseCommand(name string, args []string) (serveOptions, error) {
 		return options, fmt.Errorf(
 			"guard %s: %w, it takes --addr, --plans, --entries, --keys, --connections, --tools, --worker, --mode, --view, "+
 				"--samples, --models, --models-live, --spend, --approvers, --console, --store, --store-config, --wait-cap, "+
-				"--secrets, --page-size, --lanes, %s",
+				"--secrets, --page-size, --lanes, --dev, %s",
 			name, err, takes)
 	}
 	if flags.NArg() > 0 {
@@ -134,6 +136,7 @@ func serveFlags(flags *flag.FlagSet, options *serveOptions) {
 	flags.StringVar(&options.wakes, "wakes", wakesInside, "inside keeps time in the guard, eventbridge arms wakes outside")
 	flags.StringVar(&options.secrets, "secrets", "", "the folder of one file per secret, read before the environment")
 	flags.IntVar(&options.pageSize, "page-size", 0, "the most items in one page a loop reads, none when zero")
+	flags.BoolVar(&options.dev, "dev", false, "baori dev only: Momo runs without a licence grant, never on a remote guard")
 	flags.StringVar(&options.lanes, "lanes", slice.LanesPolicy,
 		"policy, in-order or shuffled: how each loops run their lanes")
 }
@@ -152,10 +155,21 @@ func checkServe(options serveOptions) error {
 	if _, err := compiled.Lanes(options.lanes); err != nil {
 		return fmt.Errorf("guard serve: %w", err)
 	}
+	if err := checkWakes(options); err != nil {
+		return err
+	}
+	return checkAddr(options)
+}
+
+// checkWakes refuses a --wakes that is not inside or eventbridge, and --dev beside --allow-remote or eventbridge.
+func checkWakes(options serveOptions) error {
 	if options.wakes != wakesInside && options.wakes != wakesEventBridge {
 		return fmt.Errorf("guard serve: --wakes is inside or eventbridge, found %q", options.wakes)
 	}
-	return checkAddr(options)
+	if options.dev && (options.allowRemote || options.wakes != wakesInside) {
+		return errors.New("guard serve: --dev is for baori dev on this machine, never with --allow-remote or --wakes")
+	}
+	return nil
 }
 
 func runServe(ctx context.Context, args []string) error {
@@ -200,9 +214,7 @@ type serving struct {
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
 func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error) {
-	withSecrets(&s)
-	table := compiled.Connections(s.options.connections, s.options.mode == engine.ModeLive, s.logger)
-	p, err := enginePartsOf(s, table)
+	table, p, err := partsOf(&s)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -210,20 +222,22 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	compiled.CheckWorker(ctx, client, s.options.worker, s.logger)
 	hub, tools := events.NewHub(), compiled.Tools(s.options.tools, s.options.mode == engine.ModeLive, s.logger)
 	memoryStore, live, book := storeOf(s), connectorOf(ctx, s, table, tools, held), bookOf(s)
+	phase, phaseErr := phaseOf(s, memoryStore, p, table, tools, live)
+	memoryStore, tools, live = overPhase(phase, memoryStore, tools, live)
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
 	folders := finishedErasures(ctx, s, runFolderOf(s, memoryStore, book), memoryStore)
-	e := engine.New(engine.Options{
+	e := engine.New(phase.Replays(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book,
 		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize, Slices: s.slices,
-	})
+	}))
 	plans, routes := server.NewPlans(os.DirFS(s.options.plans), e.Check), loadEntries(s)
 	p.controls.Effect(e.Effects())
 	front, trusted := frontOf(s, memoryStore, hintFetcher(live, tools))
 	extra, extraErr := extraOf(s, memoryStore, hub, e, trusted, held)
-	if err := errors.Join(compiled.Reloaded(plans), refuseOpenRemote(s, routes), extraErr); err != nil {
+	if err := errors.Join(compiled.Reloaded(plans), refuseOpenRemote(s, routes), extraErr, phaseErr); err != nil {
 		e.Close()
 		return nil, nil, err
 	}
@@ -232,13 +246,13 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
-		Answers:   cards.Desk(e, people), WaitCap: s.options.waitCap, Subjects: subjectsOf(s, memoryStore, p, folders, book),
+		Answers:   cards.Desk(e, people), WaitCap: s.options.waitCap,
+		Subjects:   phased(subjectsOf(s, memoryStore, p, folders, book), phase),
 		PaneOrigin: paneOriginOf(trusted.console), SignIns: signInRoutes(s, table), Controls: p.controls, Notes: folders,
 		Syncs: withRuns(syncsOf(s, plans, p, sourcesOf(s, table, tools)), memoryStore, book, e),
 		Reach: reachOf(s, table, tools), StepUp: trusted.gate, Broadcast: extra.Broadcast,
 	})
-	extra.Mount(api)
-	watchRoutes(s, routes)
+	mountRest(s, api, extra, phase, front, routes, plans, e)
 	return e, api, nil
 }
 

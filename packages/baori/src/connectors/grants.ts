@@ -1,6 +1,6 @@
 import type { AgentManifest, Connections, ConnectorTools } from '@baori/contract'
 
-import { connectorGrantUnknown } from '../errors/connectors/grants.js'
+import { connectorBuiltinCustomer, connectorGrantUnknown } from '../errors/connectors/grants.js'
 
 /** An agent's grants: its name, its agent.yaml and where that file is. */
 export interface Granting {
@@ -28,5 +28,26 @@ export function checkConnectorGrants(
     const known = Object.keys(tools.tools).filter((one) => one.startsWith(`${connection}/`))
     const { agent, file: manifest } = granting
     throw connectorGrantUnknown({ agent, manifest, name, connection, known })
+  }
+}
+
+/** The name and driver of the built-in connection the guard serves in-process. */
+const BUILT_IN = 'baori'
+
+/**
+ * Stops when a customer agent, one the project wrote rather than an installed module's, grants a
+ * tool of the built-in baori connection: those tools are Momo's and the Brain's only.
+ */
+export function checkBuiltInGrants(
+  granting: Granting,
+  connections: Connections,
+  moduleAgents: ReadonlySet<string> = new Set(),
+): void {
+  if (moduleAgents.has(granting.agent)) return
+  for (const name of Object.keys(granting.manifest.tools ?? {})) {
+    const [connection = ''] = name.split('/')
+    const driver = connections.connections[connection]?.driver
+    if (connection === BUILT_IN || driver === BUILT_IN)
+      throw connectorBuiltinCustomer(granting.agent, granting.file, name)
   }
 }
