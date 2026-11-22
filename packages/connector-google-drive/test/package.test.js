@@ -15,6 +15,10 @@ import {
 } from '../../../test/connectors/package-support.js'
 
 const { folder, spec, operationOf } = connectorPackage(import.meta.dirname)
+const withBody = (operation) => [
+  ...parametersAndAnswer(operation),
+  ...(operation.requestBody === undefined ? [] : ['body']),
+]
 const fileScope = 'https://www.googleapis.com/auth/drive.file'
 
 void test('AC-41: the connector suite, its source assertions included, passes on @baori/connector-google-drive', async () => {
@@ -86,7 +90,7 @@ void test('AC-9: Drive signs in through the hosted flow of the guard with its Pi
 })
 
 void test('every field of every tool has a data class, and no class names a field that is not there', () => {
-  assertFieldsClassed(connector, operationOf, parametersAndAnswer)
+  assertFieldsClassed(connector, operationOf, withBody)
 })
 
 void test('AC-10, AC-39: the fake lists two pages with a trashed file, downloads text and exports Workspace files', () => {

@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://baori.ai/schema/agent.json
+name: intake
+version: 1.0.0
+description: Files the happenings of the connected tools into the picture, in batches, every 15 minutes.
+status: built
+owner:
+  team: brain
+job: File every queued happening into the picture once, parking one that fails and counting each batch.
+risk: low
+entry: [schedule]
+connections: [baori:read, baori:write]
+
+tools:
+  baori/picture-take: read
+  baori/picture-file: write

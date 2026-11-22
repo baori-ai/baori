@@ -1,0 +1,14 @@
+# Journey: a person looks at the Business Brain's See board
+
+Actor: a person signed in to the runtime console. The Brain holds the picture of the business as data; the board only reads it.
+
+| Step | Where       | What happens                                                                                                                                                                  | Guarded by                                                                                      |
+| ---- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 1    | the runtime | `intake` files the queued happenings from connected tools, up to 5,000 a tick in pages of 500, and skips a tick when nothing is queued                                        | `runtime/internal/brain/picture/intake_test.go`                                                 |
+| 2    | the runtime | a thing held too long is flagged stuck once, and a happening with no agent to handle it is counted                                                                            | `runtime/internal/brain/rules/stuck_test.go`, `runtime/internal/brain/rules/unhandled_test.go`  |
+| 3    | the console | the board counts things by group, kind and state, lists the stuck things with their age and the unhandled happenings, and shows an empty picture as an empty state            | `runtime/internal/brain/board/board_test.go`, `packages/view/test/brain-board.test.tsx`         |
+| 4    | the console | a happening still queued shows as queued until `intake` files it, and a flagged join shows as a join flag                                                                     | `runtime/internal/brain/board/board_test.go`                                                    |
+| 5    | the console | the things list filters by group and hides personal key values                                                                                                                | `runtime/internal/brain/board/board_test.go`                                                    |
+| 6    | Egret       | Egret sees a status of codes and counts only: `thing-stuck`, `happening-unhandled`, `join-flagged`, `happening-queued` and `picture-unreadable`, never a thing or a happening | `runtime/internal/brain/board/status_test.go`, `runtime/internal/brain/rules/unhandled_test.go` |
+
+The board is JSON from `runtime/internal/brain/board/shapes.go` (`Board`, `ThingsPage`). The Brain's tools are `baori/picture-take`, `baori/picture-file` (the write, `intake` only), `baori/picture-read`, `baori/picture-stuck`, `baori/picture-unhandled` and `baori/picture-measures`; only an agent the Brain offers them to may call them (`runtime/internal/builtin/builtin_test.go`).

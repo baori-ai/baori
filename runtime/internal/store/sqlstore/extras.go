@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/consoletable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/controltable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/desktable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/learntable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/looptable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
@@ -213,12 +214,16 @@ const loopVersion = 12
 // consoleVersion is the schema version that adds the console sign-in's pending flows, sessions and used nonces.
 const consoleVersion = 13
 
+// learningVersion is the schema version that adds the run tenant, the entry versions, Momo's tables and the picture.
+const learningVersion = 14
+
 // downOf undoes a schema version, by the version it takes the store back from.
 func downOf(version int) ([]string, bool) {
 	downs := map[int][]string{
 		4: {`DROP TABLE IF EXISTS buckets`}, 5: tokens.Down(), 6: runsearch.Down(), 7: ReReadDown(),
 		8: spendtable.Down(), claimVersion: claimtable.Down(), controlVersion: controltable.Down(),
 		deskVersion: desktable.Down(), loopVersion: looptable.Down(), consoleVersion: consoletable.Down(),
+		learningVersion: learntable.Version14Down(),
 	}
 	down, ok := downs[version]
 	return down, ok
@@ -259,6 +264,8 @@ func refuseDown(ctx context.Context, tx *sql.Tx, version int, name string) error
 		return controltable.RefuseDown(ctx, tx, name)
 	case loopVersion:
 		return looptable.RefuseDown(ctx, tx, name)
+	case learningVersion:
+		return learntable.RefuseDown(ctx, tx, name)
 	}
 	return nil
 }
@@ -341,4 +348,10 @@ func (s *Store) TagSubject(runID, subject string) error {
 func (s *Store) RunsAbout(subject string) ([]store.Run, error) {
 	return s.runsOf(s.q(`SELECT r.doc, r.plan FROM runs r JOIN subjects t ON t.run_id = r.id WHERE t.subject = ?
 		ORDER BY r.ord`), subject)
+}
+
+// TableParts gives the database, the transaction runner and the placeholder rewriter of the store, so the version 14
+// table packages build their Dialect over it.
+func (s *Store) TableParts() (*sql.DB, func(context.Context, bool, func(*sql.Tx) error) error, func(string) string) {
+	return s.db, s.tx, s.q
 }

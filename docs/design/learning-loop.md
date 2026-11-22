@@ -368,3 +368,19 @@ Proposed in the design session, to keep that line clear: the switch says in one 
 9. How a refused or failed lesson is recorded so the same idea is not proposed again.
 10. The price of the module, and which subscriptions include it.
 11. Whether the learner's source is open or delivered as a built package only, and whether it can be used without Egret.
+
+### 19.1 Closed on 21 and 22 November 2026 (change 01M804BX743JSRJZK9P7MTRT0E)
+
+Questions 1, 2, 4 to 9 and 11 are ruled, and the hooks and Momo are built; the rulings and their packets are in section 12.3 of `docs/design/remaining-build.md` and in `docs/decisions-during-build.md` under 2026-11-22.
+
+1. The lesson id travels with the ticket (M-1, D-01M804FB1Z9REWXV6NAD9FN6W1).
+2. A connection that can store, list and update a document is a home for learned knowledge; memory stays in the run database (M-2, D-01M804FCE6AHGFYERX9PMWJH8H).
+3. Built before launch, at the end, with the hooks in Baori (Phase H).
+4. The defaults are weekly, a capped share of each agent's budget and all signals on (M-3, D-01M804FDX9N331RMSH0D4N6WVR).
+5. Runs that finished, passed checks and had no person step in (M-4, D-01M804FFBQB6H5DX2ZN93RT9B9).
+6. The console, beside approvals, and Egret shows counts only (M-5, D-01M804FGR2XCNG5E06N3PWY81Y).
+7. Settings rights in config (M-6, D-01M804FJ5YZ1DH3CQKXJ592RG0).
+8. A refused record with its reason (M-7, D-01M804FKJJG69MBADJ6E66HH8P).
+9. A built package, licence-checked, with the hooks open (M-9, D-01M804FPBCE57TP6NT4E6W2FSC).
+
+Still open: the trademark check on "Momo" (3, M-11, noted only) and the price and plans (10, M-8, deferred).

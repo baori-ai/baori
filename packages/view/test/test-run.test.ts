@@ -43,7 +43,7 @@ void test('AC-12: under the TAP NODE_OPTIONS the real script prints TAP and writ
     `import { test } from 'node:test'\nimport ${JSON.stringify(answer)}\ntest('one', () => {})\n`,
   )
   const part = runPart
-    .replace('test/*.test.ts', one)
+    .replace(/test\/\*\.test\.ts( test\/\*\.test\.tsx)?/, one)
     .replace('coverage.lcov', lcov)
     .replace(/ --test-coverage-(lines|branches|functions)=95/g, '')
   const { status, stdout, stderr } = underTap(part)

@@ -5,6 +5,7 @@ import type * as T from './types.js'
 export type { Checked, Problem } from './validate.js'
 export * from './connectors.js'
 export * from './stores.js'
+export * from './settings/settings.js'
 export * from './controls/controls.js'
 export * from './schemas.js'
 export { checkValue } from './check-value.js'
@@ -100,8 +101,7 @@ export const riskLevels = ['low', 'medium', 'high'] as const
 
 export { eventTypes } from './event-types.js'
 
-export { customEventNames } from './types.js'
-export type { ConditionCheck, CustomEventName } from './types.js'
+export { customEventNames, type ConditionCheck, type CustomEventName } from './types.js'
 
 function compileValidators() {
   return {

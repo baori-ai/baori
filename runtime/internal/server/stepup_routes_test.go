@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -107,11 +108,32 @@ func guardedPaths() map[string][]string {
 	}
 }
 
+// mountedGuarded is one call on every guarded route another package serves and the guard mounts through Guard.
+func mountedGuarded() map[string][]string {
+	return map[string][]string{
+		guarded.PatternLearnedUndo:    {"/api/learning/learned/entry-1/undo"},
+		guarded.PatternLearningSwitch: {"/api/learning/switch"},
+	}
+}
+
+// mountGuarded mounts each guarded route another package serves through Guard, as the guard's wiring does.
+func mountGuarded(api *server.Server) {
+	for pattern := range mountedGuarded() {
+		api.Mount(pattern, api.Guard(pattern, http.NotFoundHandler()))
+	}
+}
+
+// @obligation AC-8
 // @obligation AC-28
 func TestEveryGuardedRouteUsesTheGate(t *testing.T) {
 	s := newConsoleSite(t, gated(newGate()))
 	session := s.signIn()
+	mountGuarded(s.server)
+	web := httptest.NewServer(s.server.Handler())
+	t.Cleanup(web.Close)
+	s.url = web.URL
 	paths := guardedPaths()
+	maps.Copy(paths, mountedGuarded())
 	for _, route := range guarded.Routes() {
 		calls, listed := paths[route.Pattern]
 		if !listed {
@@ -193,6 +215,7 @@ func everyPattern(t *testing.T) []string {
 	})
 	s.server.MountTickets(http.NotFoundHandler())
 	s.server.MountCallbacks(http.NotFoundHandler())
+	mountGuarded(s.server)
 	for _, pattern := range []string{
 		refs.Pattern, pusher.AuthPattern, broadcast.TicketPattern, broadcast.MessagePattern, mailconfirm.Prefix,
 		peers.Pattern,

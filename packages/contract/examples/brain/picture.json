@@ -1,0 +1,72 @@
+{
+  "thing": {
+    "id": "thing-1",
+    "group": "customers",
+    "kind": "signup",
+    "keys": [
+      {
+        "tool": "stripe",
+        "name": "email",
+        "value": "hmac:3b1f",
+        "personal": true
+      },
+      {
+        "tool": "hubspot",
+        "name": "contact",
+        "value": "c_9",
+        "personal": false
+      }
+    ],
+    "state": "new",
+    "holder": {
+      "kind": "agent",
+      "name": "onboarding"
+    },
+    "since": "2026-11-16T12:00:00Z",
+    "next": "send the welcome",
+    "floor": "sales",
+    "dataClass": "personal",
+    "links": []
+  },
+  "happening": {
+    "id": "happening-1",
+    "tool": "stripe",
+    "sourceId": "evt_1",
+    "at": "2026-11-16T12:00:00Z",
+    "from": {
+      "kind": "tool",
+      "name": "stripe"
+    },
+    "what": "signed-up",
+    "touches": [
+      {
+        "kind": "signup",
+        "keys": [
+          {
+            "tool": "stripe",
+            "name": "email",
+            "value": "hmac:3b1f",
+            "personal": true
+          }
+        ],
+        "state": "new"
+      },
+      {
+        "kind": "invoice",
+        "keys": [
+          {
+            "tool": "stripe",
+            "name": "invoice",
+            "value": "in_1",
+            "personal": false
+          }
+        ],
+        "state": "open",
+        "holder": {
+          "kind": "nobody"
+        }
+      }
+    ],
+    "handler": "intake"
+  }
+}

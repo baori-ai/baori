@@ -135,7 +135,7 @@ func newGuard(t *testing.T, kept store.Store, f *fixture, desk frontdesk.Desk, o
 	e := engine.New(options)
 	t.Cleanup(e.Close)
 	hook := callback.Webhook{
-		Connection: connection, Secret: func() (string, error) { return hookSecret, nil }, Desk: desk,
+		Connection: connection, Tenant: "t1", Secret: func() (string, error) { return hookSecret, nil }, Desk: desk,
 		Provider: e.Callbacks(), Answer: e.AnswerCallback, Now: time.Now,
 		Logger: slog.New(slog.DiscardHandler),
 	}

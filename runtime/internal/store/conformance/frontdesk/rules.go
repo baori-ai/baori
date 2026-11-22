@@ -73,6 +73,24 @@ func refused(t suite.T, h Harness) {
 	check(t, !found, "an item with no expiry was stored")
 }
 
+// emptyTenant has every call name a key with no tenant: each is refused, and nothing is kept under the empty tenant.
+func emptyTenant(t suite.T, h Harness) {
+	d, _ := open(t, h)
+	ends := noon().Add(time.Hour)
+	k := key("", frontdesk.StatusCard, "run-1")
+	ctx := context.Background()
+	_, put := d.Put(ctx, frontdesk.Put{Item: item(k, `1`, ends), OnlyIfAbsent: true})
+	_, _, got := d.Get(ctx, k)
+	_, counted := d.Increment(ctx, k, 1, ends)
+	gone := d.Delete(ctx, k)
+	_, swapped := d.Swap(ctx, k, frontdesk.Match{Value: []byte(`1`), ExpiresAt: ends}, nil)
+	_, replaced := d.Swap(ctx, k, frontdesk.Match{Value: []byte(`1`), ExpiresAt: ends}, &frontdesk.Item{
+		Value: []byte(`2`), ExpiresAt: ends,
+	})
+	check(t, refusedAll(put, got, counted, gone, swapped, replaced),
+		"an empty tenant gave %v %v %v %v %v %v, want each refused", put, got, counted, gone, swapped, replaced)
+}
+
 func refusedAll(errs ...error) bool {
 	for _, err := range errs {
 		if !errors.Is(err, frontdesk.ErrRefused) {

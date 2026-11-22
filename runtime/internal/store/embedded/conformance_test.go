@@ -116,9 +116,9 @@ func TestAC6Version11StepsDownFreelyAndVersion10DataSurvives(t *testing.T) {
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	for range 3 {
+	for range 4 {
 		if err := s.StepDown(ctx); err != nil {
-			t.Fatalf("the step down of versions 13, 12 and 11 gave %v", err)
+			t.Fatalf("the step down of versions 14, 13, 12 and 11 gave %v", err)
 		}
 	}
 	if found, _ := s.Version(ctx); found != 10 {
@@ -155,8 +155,10 @@ func TestAC1Version12StepsDownOnlyWhenNoRunningRunHoldsACheckpoint(t *testing.T)
 	if err := s.Checkpoints().Save(ctx, cp, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.StepDown(ctx); err != nil {
-		t.Fatalf("the step down of the empty console version gave %v", err)
+	for range 2 {
+		if err := s.StepDown(ctx); err != nil {
+			t.Fatalf("the step down of the empty learning and console versions gave %v", err)
+		}
 	}
 	if err := s.StepDown(ctx); !errors.Is(err, looptable.ErrHoldsProgress) {
 		t.Fatalf("the step down over a running run's checkpoint gave %v", err)

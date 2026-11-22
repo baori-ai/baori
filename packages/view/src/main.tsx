@@ -18,6 +18,8 @@ import './styles/frames.css'
 import './styles/player.css'
 import './styles/shell.css'
 import './styles/panel.css'
+import './components/learning/learning.css'
+import './components/brain/brain.css'
 import './styles/notebook.css'
 
 const story = tellFromPage(document)

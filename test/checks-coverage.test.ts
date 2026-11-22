@@ -5,6 +5,14 @@ import { test } from 'node:test'
 
 import { parse } from 'yaml'
 
+import {
+  mappedPaths,
+  PHASE_H_BAORI_FOLDERS,
+  PHASE_H_GO_PACKAGES,
+  PHASE_H_WORKSPACES,
+  rootOf,
+} from './phase-h/packages.js'
+
 const root = join(import.meta.dirname, '..')
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
 
@@ -137,6 +145,42 @@ void test('AC-104: every new workspace and Go package is under knip, jscpd, rule
     assert.ok(
       !jscpd.ignore.some((pattern) => dir.startsWith(pattern.replace('/**', ''))),
       `jscpd leaves out ${dir}`,
+    )
+  }
+})
+
+/** @obligation AC-109 */
+void test('AC: phase H packages are covered by every gate', () => {
+  const knip = JSON.parse(read('knip.json')) as { workspaces: Record<string, unknown> }
+  const jscpd = JSON.parse(read('.jscpd.json')) as Jscpd
+  const pkg = JSON.parse(read('package.json')) as { workspaces: string[] }
+  const mapped = mappedPaths(read)
+  const covered = (dir: string): boolean =>
+    mapped.some((path) => dir === path || dir.startsWith(`${path}/`))
+  for (const workspace of PHASE_H_WORKSPACES) {
+    assert.ok(pkg.workspaces.includes(workspace), `${workspace} is not a workspace`)
+    assert.ok(knip.workspaces[workspace] !== undefined, `knip.json does not list ${workspace}`)
+    assert.ok(jscpd.path.includes(rootOf(workspace)), `jscpd does not read ${rootOf(workspace)}/`)
+    assert.ok(covered(workspace), `module-map.yml does not name ${workspace}`)
+  }
+  for (const dir of PHASE_H_BAORI_FOLDERS) {
+    assert.ok(existsSync(join(root, dir)), `${dir} does not exist`)
+    assert.ok(covered(dir), `module-map.yml does not cover ${dir}`)
+  }
+  const floor = read('scripts/go-coverage-floor.mjs')
+  assert.match(floor, /GO_COVERAGE_FLOOR = 95/)
+  assert.ok(!floor.includes("LEFT_OUT_DIRS = new Set(['runtime"), 'the floor leaves out runtime')
+  for (const dir of PHASE_H_GO_PACKAGES) {
+    assert.ok(existsSync(join(root, dir)), `${dir} does not exist`)
+    const sources = readdirSync(join(root, dir)).filter((name) => name.endsWith('.go'))
+    assert.ok(sources.length > 0, `${dir} holds no Go source`)
+    assert.ok(
+      !jscpd.ignore.some((pattern) => dir.startsWith(pattern.replace('/**', ''))),
+      `jscpd leaves out ${dir}`,
+    )
+    assert.ok(
+      mapped.some((path) => path !== 'runtime' && (dir === path || dir.startsWith(`${path}/`))),
+      `module-map.yml names no feature for ${dir}`,
     )
   }
 })

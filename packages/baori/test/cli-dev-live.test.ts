@@ -56,7 +56,7 @@ void test('AC-18: without --live the guard starts with the same arguments and en
   assert.equal(devLiveOf([]), false)
   assert.equal(devLiveOf(['--live']), true)
   assert.deepEqual(guardArgs(start, liveSpawn(undefined).flags), [
-    ...['serve', '--mode', 'fakes', '--addr', '127.0.0.1:0'],
+    ...['serve', '--mode', 'fakes', '--addr', '127.0.0.1:0', '--dev'],
     ...[
       '--plans',
       'p',
@@ -174,4 +174,10 @@ void test('AC-39: dev --live prints the guard answer for each granted tool at st
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+// @obligation AC-82
+void test('AC-82: baori dev starts the guard with --dev, the one place Momo runs without a licence grant', () => {
+  assert.ok(guardArgs(start, liveSpawn(undefined).flags).includes('--dev'))
+  assert.equal(guardArgs(start, []).filter((arg) => arg === '--dev').length, 1)
 })

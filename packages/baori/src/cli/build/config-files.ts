@@ -3,11 +3,15 @@ import { join } from 'node:path'
 
 import type { ConnectorTools, Models } from '@baori/contract'
 
+import { compileBrain } from '../../brain/define-brain.js'
 import type { ConfigCompiled } from '../../compile/config/child-main.js'
 import { configTypesText } from '../../connections/config-types.js'
 import { envExampleText } from '../../connections/env-example.js'
 import { toolsText } from '../../connectors/compile-tools.js'
+import { connectorPackages } from '../../connectors/package/registry.js'
 import { toolTypesText } from '../../connectors/tool-types.js'
+import { compileLearning } from '../../learning/define-learning.js'
+import { compileUsage } from '../../usage/define-usage.js'
 import { realFolder } from './plans-folder.js'
 import { writeWhole } from './write-whole.js'
 
@@ -25,6 +29,15 @@ export const storeFile = '.baori/store.json'
 
 /** The compiled models, beside the plans folder: the file the guard reads with --models-live. */
 export const modelsFile = '.baori/models.json'
+
+/** Where each knowledge set and memory live, beside the plans folder: the file the guard's homes read. */
+const usageFile = '.baori/usage.json'
+
+/** Momo's settings, beside the plans folder, from config/learning.ts. */
+const learningFile = '.baori/learning.json'
+
+/** The Brain's settings, beside the plans folder, from config/brain.ts. */
+const brainFile = '.baori/brain.json'
 
 /** The editor's types for connection names and env keys, beside the plans folder. */
 const configTypesFile = '.baori/config.d.ts'
@@ -46,9 +59,35 @@ function writeChanged(file: string, text: string): void {
   writeWhole(file, text)
 }
 
-/** Writes the connections, store, sign-in and approvers files, config.d.ts and .env.example, each only when its text changed. */
+const jsonText = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
+
+/** Writes a compiled file, or removes it when its config file declared nothing. */
+function writeOrRemove(file: string, compiled: unknown): void {
+  if (compiled === undefined) rmSync(file, { force: true })
+  else writeChanged(file, jsonText(compiled))
+}
+
+/**
+ * Writes .baori/usage.json every build, and .baori/learning.json and .baori/brain.json when
+ * config/learning.ts and config/brain.ts declare them, each only when its text changed.
+ */
+function writeLaterConfigFiles(root: string, compiled: ConfigCompiled): void {
+  const usage = compileUsage(compiled.usage, compiled.connections, connectorPackages(root))
+  writeChanged(join(root, usageFile), jsonText(usage))
+  const learning =
+    compiled.learning === undefined
+      ? undefined
+      : compileLearning(compiled.learning, compiled.connections)
+  writeOrRemove(join(root, learningFile), learning)
+  const brain =
+    compiled.brain === undefined ? undefined : compileBrain(compiled.brain, compiled.connections)
+  writeOrRemove(join(root, brainFile), brain)
+}
+
+/** Writes the connections, store, sign-in, approvers, usage, learning and Brain files, config.d.ts and .env.example, each only when its text changed. */
 export function writeConfigFiles(root: string, compiled: ConfigCompiled): void {
   realFolder(root, '.baori')
+  writeLaterConfigFiles(root, compiled)
   writeChanged(join(root, connectionsFile), `${JSON.stringify(compiled.connections, null, 2)}\n`)
   writeChanged(join(root, configTypesFile), configTypesText(compiled))
   writeChanged(join(root, envExampleFile), envExampleText(compiled.keys))

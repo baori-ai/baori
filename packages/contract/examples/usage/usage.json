@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "memory": { "home": "run-database" },
+  "knowledge": {
+    "refund-policy": { "home": "run-database" },
+    "playbooks": { "home": "docs-bucket", "folder": "learned/playbooks" }
+  }
+}

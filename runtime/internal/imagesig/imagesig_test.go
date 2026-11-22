@@ -21,6 +21,9 @@ import (
 // The fixtures were made with `cosign generate-key-pair` and signed by the TS signWith (cosignSign) path in
 // packages/baori/src/cli/build/image/cosign.ts, run offline: payload.json is a cosign simple-signing document naming
 // the digest in digest, payload.sig is the bundle's base64 signature, cosign.pub signed it and other.pub did not.
+// signedRepository is the docker-reference payload.json names.
+const signedRepository = "registry.example.test/acme/agent"
+
 type fixture struct {
 	key, other         *ecdsa.PublicKey
 	digest             string
@@ -99,10 +102,10 @@ func TestVerifyCosignFixtures(t *testing.T) {
 func TestParseRef(t *testing.T) {
 	digest := "sha256:" + strings.Repeat("ab", 32)
 	good := map[string]string{
-		"registry.example.test/acme/agent@" + digest:          "registry.example.test/acme/agent",
-		"localhost:5000/acme/agent:1.0@" + digest:             "localhost:5000/acme/agent",
-		"localhost:5000/acme/agent@" + digest:                 "localhost:5000/acme/agent",
-		"  registry.example.test/acme/agent:latest@" + digest: "registry.example.test/acme/agent",
+		signedRepository + "@" + digest:               signedRepository,
+		"localhost:5000/acme/agent:1.0@" + digest:     "localhost:5000/acme/agent",
+		"localhost:5000/acme/agent@" + digest:         "localhost:5000/acme/agent",
+		"  " + signedRepository + ":latest@" + digest: signedRepository,
 	}
 	for ref, want := range good {
 		repository, got, err := imagesig.ParseRef(ref)
@@ -161,11 +164,11 @@ func TestParseKeyRefusals(t *testing.T) {
 }
 
 // @obligation AC-14
-// TestCheckImageIsTheOneDeployCheck proves CheckImage refuses a missing key, a tag-only or empty digest and a wrong
-// key, and accepts the cosign-signed fixture named repository@digest.
+// TestCheckImageIsTheOneDeployCheck proves CheckImage refuses a missing key, a tag-only or empty digest, a wrong
+// key and a payload signed for another repository, and accepts the cosign-signed fixture named repository@digest.
 func TestCheckImageIsTheOneDeployCheck(t *testing.T) {
 	f := load(t)
-	repository := "registry.example/agent"
+	repository := signedRepository
 	if err := imagesig.CheckImage(f.key, repository, f.digest, f.payload, f.signature); err != nil {
 		t.Fatalf("the cosign-signed fixture was refused: %v", err)
 	}
@@ -183,6 +186,15 @@ func TestCheckImageIsTheOneDeployCheck(t *testing.T) {
 	for _, c := range cases {
 		if err := imagesig.CheckImage(c.key, repository, c.digest, f.payload, f.signature); !errors.Is(err, c.want) {
 			t.Errorf("%s: got %v, want %v", c.name, err, c.want)
+		}
+	}
+	if err := imagesig.CheckImage(f.key, repository+":v1", f.digest, f.payload, f.signature); err != nil {
+		t.Errorf("the signed repository under a tag was refused: %v", err)
+	}
+	for _, other := range []string{"registry.example.test/acme/other", "registry.example/agent"} {
+		if err := imagesig.CheckImage(f.key, other, f.digest, f.payload, f.signature); !errors.Is(err,
+			imagesig.ErrRepositoryMismatch) {
+			t.Errorf("a payload signed for %s was accepted for %s: %v", repository, other, err)
 		}
 	}
 }

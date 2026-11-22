@@ -151,7 +151,7 @@ void test('the guard is told loopback and fakes, and never --allow-remote', asyn
   await until(() => existsSync(seen), 'the arguments')
   assert.equal(
     readFileSync(seen, 'utf8').trim(),
-    'serve --mode fakes --addr 127.0.0.1:4242 --plans /plans --entries /e.json --keys /k.json --connections /c.json --tools /t.json --worker http://w --store /s.db --store-config /store.json',
+    'serve --mode fakes --addr 127.0.0.1:4242 --dev --plans /plans --entries /e.json --keys /k.json --connections /c.json --tools /t.json --worker http://w --store /s.db --store-config /store.json',
   )
   await guard.stop()
   await guard.stop()

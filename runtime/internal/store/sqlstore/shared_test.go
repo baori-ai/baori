@@ -45,7 +45,7 @@ func hexScoped(t *testing.T) *shared {
 	_ = made.Close()
 	db := rawOver(t, path)
 	s, err := sqlstore.New(context.Background(), db, "hex", sqlstore.Dialect{
-		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}, HexScopes: true,
+		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}, HexScopes: true,
 	})
 	if err != nil {
 		t.Fatalf("new: %v", err)

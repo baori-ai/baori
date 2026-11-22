@@ -1,0 +1,102 @@
+{
+  "signal": {
+    "agent": "refund",
+    "kind": "approver-changed",
+    "run": "run_01M80A",
+    "step": "decide",
+    "at": "2026-11-16T09:12:00Z"
+  },
+  "roleCount": { "role": "approver", "people": 3 },
+  "evidence": {
+    "reason": "approver-changed",
+    "rationale": "Approvers raised the refund on digital goods past 14 days in most runs this week.",
+    "runs": ["run_01M80A", "run_01M80B", "run_01M80C"],
+    "roles": [{ "role": "approver", "people": 3 }],
+    "data": { "runs": 3, "changed": 3, "share": 1 }
+  },
+  "lesson": {
+    "id": "L-01M8060G649MCC6D3P4213JQZP",
+    "agent": "refund",
+    "agentVersion": "1.4.0",
+    "kind": "knowledge",
+    "path": "data",
+    "text": "Digital goods are refunded in full up to 30 days after purchase.",
+    "target": "refund-policy",
+    "evidence": {
+      "reason": "approver-changed",
+      "rationale": "Approvers raised the refund on digital goods past 14 days in most runs this week.",
+      "runs": ["run_01M80A", "run_01M80B", "run_01M80C"],
+      "roles": [{ "role": "approver", "people": 3 }],
+      "data": { "runs": 3, "changed": 3, "share": 1 }
+    },
+    "expects": "works",
+    "confidence": 0.82,
+    "state": "proposed"
+  },
+  "proposalCard": {
+    "lesson": "L-01M8060G649MCC6D3P4213JQZP",
+    "agent": "refund",
+    "kind": "knowledge",
+    "path": "data",
+    "text": "Digital goods are refunded in full up to 30 days after purchase.",
+    "evidence": {
+      "reason": "approver-changed",
+      "rationale": "Approvers raised the refund on digital goods past 14 days in most runs this week.",
+      "runs": ["run_01M80A"],
+      "roles": [{ "role": "approver", "people": 3 }],
+      "data": { "runs": 3 }
+    },
+    "confidence": 0.82,
+    "proof": { "passed": true, "exposing": 1, "kept": 12, "diff": "refund: 0 -> 49.00" }
+  },
+  "refused": {
+    "lesson": "L-01M8060G649MCC6D3P4213JQZP",
+    "fingerprint": "sha256:9f2c",
+    "reason": "the policy is set by finance",
+    "at": "2026-11-17T10:00:00Z"
+  },
+  "brief": {
+    "lesson": "L-01M8060G649MCC6D3P4213JQZP",
+    "agent": "refund",
+    "agentVersion": "1.4.0",
+    "title": "Check the order date before the refund step",
+    "change": "Add a rule step that reads the order date before decide.",
+    "why": "Approvers corrected the refund amount on old orders.",
+    "evidence": {
+      "reason": "approver-changed",
+      "rationale": "Approvers corrected old orders.",
+      "runs": ["run_01M80A"],
+      "roles": [{ "role": "approver", "people": 2 }],
+      "data": { "runs": 2 }
+    },
+    "cases": [
+      {
+        "run": "run_01M80A",
+        "input": { "order": "ord_1" },
+        "answers": [{ "tool": "shop/get-order", "output": { "placed": "2026-10-01" } }],
+        "output": { "refund": 0 }
+      }
+    ],
+    "acceptance": ["An order older than 30 days is not refunded."],
+    "version": 1
+  },
+  "healthReport": {
+    "week": "2026-W47",
+    "partial": false,
+    "agents": [
+      {
+        "agent": "refund",
+        "works": 0.94,
+        "costs": 0.031,
+        "safe": 1,
+        "accepted": 2,
+        "refused": 1,
+        "notAnswered": 0,
+        "applied": 2,
+        "moved": [{ "measure": "works", "before": 0.88, "after": 0.94 }]
+      }
+    ],
+    "fleet": [{ "kind": "improve", "agents": ["refund"], "gain": 0.06 }],
+    "anomalies": [{ "agent": "support-triage", "measure": "costs", "value": 0.4, "median": 0.12 }]
+  }
+}

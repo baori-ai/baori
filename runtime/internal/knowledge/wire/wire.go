@@ -103,6 +103,18 @@ type PassageSource struct {
 	Link string `json:"link,omitempty"`
 }
 
+// Learning holds the hooks of the learning loop on a knowledge document or passage, the same fields as the memory
+// wire's: its state, its origin, and for a learned entry its lesson, evidence, approver and entry version. A document
+// with no block reads as origin run, state approved.
+type Learning struct {
+	State        string   `json:"state"`
+	Origin       string   `json:"origin"`
+	Lesson       string   `json:"lesson,omitempty"`
+	Evidence     []string `json:"evidence,omitempty"`
+	ApprovedBy   string   `json:"approvedBy,omitempty"`
+	EntryVersion int      `json:"entryVersion,omitempty"`
+}
+
 // Passage is one passage of a knowledge set, identified by its address and its document's version. Untrusted is
 // always true.
 type Passage struct {
@@ -115,6 +127,7 @@ type Passage struct {
 	Version   string        `json:"version"`
 	Score     *float64      `json:"score,omitempty"`
 	Untrusted bool          `json:"untrusted"`
+	Learning  *Learning     `json:"learning,omitempty"`
 }
 
 // Document is one document's passages as the guard cut them. Set, source, document and version are the replace key.
@@ -128,6 +141,7 @@ type Document struct {
 	Passages      []Passage   `json:"passages"`
 	Vectors       [][]float64 `json:"vectors,omitempty"`
 	Model         string      `json:"model,omitempty"`
+	Learning      *Learning   `json:"learning,omitempty"`
 }
 
 // DocumentRef is one stored document as listDocuments gives it.

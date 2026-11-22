@@ -27,6 +27,10 @@ const (
 	PatternControls = "/api/controls/"
 	PatternSignIn   = signInPrefix
 	signInPrefix    = "/api/sign-in/"
+	// PatternLearnedUndo writes a learned entry's previous version as a new version.
+	PatternLearnedUndo = "POST /api/learning/learned/{id}/undo"
+	// PatternLearningSwitch switches Momo on or off.
+	PatternLearningSwitch = "POST /api/learning/switch"
 )
 
 // Always is the kind of every call on a route.
@@ -69,6 +73,8 @@ func Routes() []Route {
 		{Pattern: PatternSubjects, Kind: subjectKind, Target: Path},
 		{Pattern: PatternControls, Kind: controlKind, Target: Path},
 		{Pattern: PatternSignIn, Kind: signInKind, Target: Path},
+		{Pattern: PatternLearnedUndo, Kind: Always(stepup.KindProductionChange), Target: Path},
+		{Pattern: PatternLearningSwitch, Kind: Always(stepup.KindProductionChange), Target: Path},
 	}
 }
 

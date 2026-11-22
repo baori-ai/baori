@@ -97,6 +97,19 @@ const (
 	NameKnowledgeSynced = "knowledge.synced"
 )
 
+// The custom event names of Momo and the Brain, each carrying ids, codes, counts and times only.
+const (
+	NameLessonProposed      = "lesson.proposed"
+	NameLessonAnswered      = "lesson.answered"
+	NameLessonApplied       = "lesson.applied"
+	NameLessonRewriteFailed = "lesson.rewrite_failed"
+	NameLessonTicketed      = "lesson.ticketed"
+	NameEntryUndone         = "entry.undone"
+	NamePictureFiled        = "picture.filed"
+	NameThingStuck          = "thing.stuck"
+	NameHappeningUnhandled  = "happening.unhandled"
+)
+
 // The keys of a model.text value besides its step.
 const (
 	KeyAttemptID = "attemptId"

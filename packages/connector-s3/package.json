@@ -58,6 +58,14 @@
       "kind": "key",
       "sigv4": "s3"
     },
+    "documentHome": {
+      "store": "put-object",
+      "list": "list-objects",
+      "update": {
+        "tool": "put-object",
+        "ifMatch": "etag"
+      }
+    },
     "tools": {
       "get-object": {
         "operation": "get-object",

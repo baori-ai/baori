@@ -192,6 +192,138 @@
           }
         }
       }
+    },
+    "/upload/drive/v3/files": {
+      "post": {
+        "operationId": "createFile",
+        "summary": "Creates one text file in a folder the person picked, from its name and text.",
+        "parameters": [
+          {
+            "name": "uploadType",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "multipart"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The file's name.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "parent",
+            "in": "query",
+            "required": true,
+            "description": "The id of the folder the file goes into.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "maxLength": 1048576,
+                "description": "The file's text, at most 1,048,576 characters."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The file was created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "The file's version, the precondition value of an update."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/upload/drive/v3/files/{fileId}": {
+      "patch": {
+        "operationId": "updateFile",
+        "summary": "Replaces one file's text only while its version is still the one the caller read.",
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uploadType",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "media"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "maxLength": 1048576,
+                "description": "The file's new text, at most 1,048,576 characters."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The file was replaced.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "The file's new version."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
