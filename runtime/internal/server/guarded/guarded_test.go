@@ -46,10 +46,12 @@ func serve(h http.Handler, method, path string) int {
 func TestEveryGuardTableRouteAsksAConsolePerson(t *testing.T) {
 	done := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	asked := map[string]string{
-		guarded.PatternReload:   "/api/reload",
-		guarded.PatternSubjects: "/api/subjects/erase",
-		guarded.PatternControls: "/api/controls/stop",
-		guarded.PatternSignIn:   "/api/sign-in/withdraw",
+		guarded.PatternReload:         "/api/reload",
+		guarded.PatternSubjects:       "/api/subjects/erase",
+		guarded.PatternControls:       "/api/controls/stop",
+		guarded.PatternSignIn:         "/api/sign-in/withdraw",
+		guarded.PatternLearnedUndo:    "/api/learning/learned/entry-1/undo",
+		guarded.PatternLearningSwitch: "/api/learning/switch",
 	}
 	for _, route := range guarded.Routes() {
 		path, listed := asked[route.Pattern]
@@ -147,5 +149,27 @@ func TestOperatorKeyActionsAreAuditedByTheKeyName(t *testing.T) {
 	if r.Who != "ops-cli" || r.Kind != stepup.KindSubjectErase || r.Target != "/api/subjects/erase" ||
 		r.Outcome != stepup.OutcomeKeyed || r.At.IsZero() {
 		t.Fatalf("the operator key record is %+v", r)
+	}
+}
+
+// @obligation AC-8
+// TestLearningRoutesNeedStepUp finds the undo of a learned entry and the Momo switch on the guarded table as
+// production changes, asked of a console person behind step-up.
+func TestLearningRoutesNeedStepUp(t *testing.T) {
+	done := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	for pattern, path := range map[string]string{
+		guarded.PatternLearnedUndo:    "/api/learning/learned/entry-1/undo",
+		guarded.PatternLearningSwitch: "/api/learning/switch",
+	} {
+		route, found := guarded.Find(pattern)
+		if !found {
+			t.Fatalf("%s is not on the guarded table", pattern)
+		}
+		kind, action := route.Kind(httptest.NewRequestWithContext(context.Background(), http.MethodPost, path, nil))
+		if !action || kind != stepup.KindProductionChange {
+			t.Errorf("%s is %q (%v), want a production change", pattern, kind, action)
+		}
+		expect(t, serve(guarded.Wrap(gate(), route, signedAs(person), done), http.MethodPost, path),
+			http.StatusUnauthorized, path+" without step-up")
 	}
 }

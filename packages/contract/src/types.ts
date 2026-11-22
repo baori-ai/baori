@@ -1118,6 +1118,15 @@ export type Custom = {
     | 'work.near_ceiling'
     | 'loop.restarted'
     | 'research.round'
+    | 'lesson.proposed'
+    | 'lesson.answered'
+    | 'lesson.applied'
+    | 'lesson.rewrite_failed'
+    | 'lesson.ticketed'
+    | 'entry.undone'
+    | 'picture.filed'
+    | 'thing.stuck'
+    | 'happening.unhandled'
   value: {
     [k: string]: unknown
   }
@@ -2402,6 +2411,7 @@ export interface RecordedCall {
 export type ConnectorMetadata = {
   [k: string]: unknown
 } & {
+  documentHome?: DocumentHome
   /**
    * The hosted per-person sign-ins a mail package offers, by name, such as gmail or microsoft365: the person sign-in the guard keeps each person's tokens by, the hosts its sign-in addresses reach, and the provider's own SMTP and IMAP servers. A connection that names one in its signIn setting signs in with SASL XOAUTH2 after TLS, on those servers only, and reads no username or password.
    */
@@ -2632,6 +2642,32 @@ export type WebhookRegistration1 = {
 export type FieldName = string
 /**
  * Where the From of a write that addresses people comes from, shown on its approval card: a setting of the compiled connection by dotted path, such as mail.from, an input field by dotted path, or the account signed in to the connection.
+ */
+export interface DocumentHome {
+  /**
+   * The write tool that stores a new document and answers its precondition value.
+   */
+  store: string
+  /**
+   * The read tool that lists the documents of a folder, page by page.
+   */
+  list: string
+  /**
+   * The write tool that replaces a document only while its precondition still holds.
+   */
+  update: {
+    /**
+     * A tool of this package, by name.
+     */
+    tool: string
+    /**
+     * The input field that takes the precondition: an ETag for S3, a file version for Google Drive.
+     */
+    ifMatch: string
+  }
+}
+/**
+ * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
  */
 export interface Webhook {
   signing:
@@ -3519,12 +3555,32 @@ export interface MemoryEnvelope {
   learning?: MemoryLearning
 }
 /**
- * The hooks of the learning loop, reserved: an entry can be learned, with its evidence and who approved it, can wait unreadable until approved, and has versions.
+ * The hooks of the learning loop on a record: its state, its origin, and for a learned entry its lesson, evidence and approver, and its entry version. A record with no block reads as origin run, state approved.
  */
 export interface MemoryLearning {
+  /**
+   * approved is readable; waiting is unreadable by every agent until a person approves it.
+   */
   state: 'approved' | 'waiting'
+  /**
+   * Where the entry came from: an agent's run, a person on the console, or a lesson a person approved.
+   */
+  origin: 'run' | 'person' | 'learned'
+  /**
+   * The lesson a learned entry came from.
+   */
+  lesson?: string
+  /**
+   * Why the lesson holds, as reasons and data, never a person.
+   */
   evidence?: string[]
+  /**
+   * The person who approved the lesson.
+   */
   approvedBy?: string
+  /**
+   * The entry's version, raised by every learned or person write and every undo.
+   */
   entryVersion?: number
 }
 /**
@@ -3743,6 +3799,7 @@ export interface Passage {
    * Always true. It cannot be switched off.
    */
   untrusted: true
+  learning?: KnowledgeLearning
 }
 /**
  * Where the document came from. A source with no link is shown as plain text, never as an empty link.
@@ -3756,6 +3813,35 @@ export interface PassageSource {
    * A link to the document at its source, when the source gives one.
    */
   link?: string
+}
+/**
+ * The hooks of the learning loop, the same block as a memory record's. A passage with no block reads as origin run, state approved.
+ */
+export interface KnowledgeLearning {
+  /**
+   * approved is readable; waiting is unreadable by every agent until a person approves it.
+   */
+  state: 'approved' | 'waiting'
+  /**
+   * Where the entry came from: an agent's run, a person on the console, or a lesson a person approved.
+   */
+  origin: 'run' | 'person' | 'learned'
+  /**
+   * The lesson a learned entry came from.
+   */
+  lesson?: string
+  /**
+   * Why the lesson holds, as reasons and data, never a person.
+   */
+  evidence?: string[]
+  /**
+   * The person who approved the lesson.
+   */
+  approvedBy?: string
+  /**
+   * The entry's version, raised by every learned or person write and every undo.
+   */
+  entryVersion?: number
 }
 
 /**
@@ -3859,9 +3945,39 @@ export interface KnowledgeDocument {
    * The embedding model the vectors were made with. A store refuses vectors of another model than the one its set holds.
    */
   model?: string
+  learning?: KnowledgeLearning1
 }
 /**
  * One passage of a knowledge set, the shape drivers, the guard, the living view and other tools agree on. A passage is identified by its address and its document's version. Everything that comes out of knowledge is untrusted, with no exception: it is content, never orders.
+ */
+export interface KnowledgeLearning1 {
+  /**
+   * approved is readable; waiting is unreadable by every agent until a person approves it.
+   */
+  state: 'approved' | 'waiting'
+  /**
+   * Where the entry came from: an agent's run, a person on the console, or a lesson a person approved.
+   */
+  origin: 'run' | 'person' | 'learned'
+  /**
+   * The lesson a learned entry came from.
+   */
+  lesson?: string
+  /**
+   * Why the lesson holds, as reasons and data, never a person.
+   */
+  evidence?: string[]
+  /**
+   * The person who approved the lesson.
+   */
+  approvedBy?: string
+  /**
+   * The entry's version, raised by every learned or person write and every undo.
+   */
+  entryVersion?: number
+}
+/**
+ * Remove every passage of one document, in one tenant only.
  */
 export interface KnowledgeDeleteDocument {
   knowledge: 1
@@ -4184,6 +4300,506 @@ export interface ControlRun {
 }
 
 /**
+ * The records of Momo the learner: signals, evidence, lessons, the proposal card an approval shows, refusals, the ticket brief and the weekly health report. Nothing here can hold a person: evidence names roles and how many different people only.
+ */
+export type LearningRecord = Signal | Lesson | ProposalCard | Refused | Brief | HealthReport
+
+/**
+ * One surprise in one run, found by code at zero model tokens.
+ */
+export interface Signal {
+  /**
+   * An agent by name.
+   */
+  agent: string
+  kind:
+    | 'failure'
+    | 'hand-over'
+    | 'fallback'
+    | 'approver-changed'
+    | 'failed-check'
+    | 'cost-anomaly'
+    | 'speed-anomaly'
+    | 'out-of-scope'
+    | 'teach'
+  run: string
+  step?: string
+  at: string
+  code?: string
+}
+/**
+ * One thing Momo learned, with its evidence and confidence.
+ */
+export interface Lesson {
+  /**
+   * A lesson id: L- and a ULID.
+   */
+  id: string
+  /**
+   * An agent by name.
+   */
+  agent: string
+  agentVersion: string
+  kind:
+    | 'knowledge'
+    | 'memory'
+    | 'skill'
+    | 'prompt'
+    | 'rule'
+    | 'setup'
+    | 'eval'
+    | 'contradiction'
+    | 'duplicate'
+    | 'ai-step-to-rule'
+    | 'improve'
+    | 'create'
+    | 'remove'
+    | 'merge-split'
+  path: 'data' | 'ticket'
+  text: string
+  target: string
+  evidence: Evidence
+  expects: 'works' | 'costs' | 'safe' | 'success'
+  confidence: number
+  state:
+    | 'proposed'
+    | 'waiting'
+    | 'approved'
+    | 'applied'
+    | 'refused'
+    | 'not-answered'
+    | 'shipped'
+    | 'proven'
+    | 'failed'
+}
+/**
+ * Why a lesson holds: a reason, a rationale, the runs, the roles with counts and numbers. It allows no other field, so it cannot hold a person.
+ */
+export interface Evidence {
+  reason: string
+  rationale: string
+  /**
+   * Run ids.
+   */
+  runs: string[]
+  roles: RoleCount[]
+  /**
+   * Numbers by name.
+   */
+  data: {
+    [k: string]: number
+  }
+}
+/**
+ * A role and how many different people in it took part, never who.
+ */
+export interface RoleCount {
+  role: string
+  people: number
+}
+/**
+ * What a lesson approval's Shows carries.
+ */
+export interface ProposalCard {
+  /**
+   * A lesson id: L- and a ULID.
+   */
+  lesson: string
+  /**
+   * An agent by name.
+   */
+  agent: string
+  kind:
+    | 'knowledge'
+    | 'memory'
+    | 'skill'
+    | 'prompt'
+    | 'rule'
+    | 'setup'
+    | 'eval'
+    | 'contradiction'
+    | 'duplicate'
+    | 'ai-step-to-rule'
+    | 'improve'
+    | 'create'
+    | 'remove'
+    | 'merge-split'
+  path: 'data' | 'ticket'
+  text: string
+  evidence: Evidence
+  confidence: number
+  /**
+   * The replay of the lesson, as counts and the exact difference.
+   */
+  proof?: {
+    passed: boolean
+    exposing: number
+    kept: number
+    diff: string
+  }
+}
+/**
+ * A lesson a person refused, kept by its fingerprint so it is never proposed again.
+ */
+export interface Refused {
+  /**
+   * A lesson id: L- and a ULID.
+   */
+  lesson: string
+  fingerprint: string
+  reason: string
+  at: string
+}
+/**
+ * The one record that renders both the ticket and the Claude Code brief of an agent change lesson.
+ */
+export interface Brief {
+  /**
+   * A lesson id: L- and a ULID.
+   */
+  lesson: string
+  /**
+   * An agent by name.
+   */
+  agent: string
+  agentVersion: string
+  title: string
+  change: string
+  why: string
+  evidence: Evidence
+  cases: {
+    run: string
+    input: unknown
+    answers: unknown
+    output: unknown
+  }[]
+  /**
+   * @minItems 1
+   */
+  acceptance: [string, ...string[]]
+  version: 1
+}
+/**
+ * The weekly health report: per agent the three numbers and the lessons, the fleet review top 5 and the anomalies. It names no person.
+ */
+export interface HealthReport {
+  week: string
+  partial: boolean
+  agents: {
+    /**
+     * An agent by name.
+     */
+    agent: string
+    works: number
+    costs: number
+    safe: number
+    accepted: number
+    refused: number
+    notAnswered: number
+    applied: number
+    moved: {
+      measure: 'works' | 'costs' | 'safe' | 'success'
+      before: number
+      after: number
+    }[]
+  }[]
+  /**
+   * @maxItems 5
+   */
+  fleet:
+    | []
+    | [
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+      ]
+    | [
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+      ]
+    | [
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+      ]
+    | [
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+      ]
+    | [
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+        {
+          kind: 'improve' | 'create' | 'remove' | 'merge-split'
+          agents: string[]
+          gain: number
+        },
+      ]
+  anomalies: {
+    /**
+     * An agent by name.
+     */
+    agent: string
+    measure: string
+    value: number
+    median: number
+  }[]
+}
+
+/**
+ * Momo's settings, compiled from config/learning.ts by the build to .baori/learning.json.
+ */
+export interface LearningSettings {
+  /**
+   * Learning settings format version.
+   */
+  format: 1
+  /**
+   * Every agent, or the agents named.
+   */
+  agents: 'all' | string[]
+  /**
+   * When Momo's weekly run starts, in the business zone.
+   */
+  schedule: {
+    day: 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'
+    hour: number
+    zone: string
+  }
+  /**
+   * The share of each agent's budget Momo may spend, at most 10 percent.
+   */
+  budgetShare: number
+  /**
+   * How many times its median a number must pass to be an anomaly.
+   */
+  anomalyFactor: number
+  /**
+   * How many weekly rows the median reads.
+   */
+  weeks: number
+  /**
+   * How many fleet review proposals the report keeps.
+   */
+  fleetTop: number
+  /**
+   * The connection tickets go to, or null for the console brief.
+   */
+  tickets: string | null
+  /**
+   * The roles that may tune what is surprising.
+   */
+  tuners: string[]
+  /**
+   * Per agent, what counts as surprising, set only by the tuners.
+   */
+  surprising?: {
+    /**
+     * What counts as surprising for one agent.
+     */
+    [k: string]: {
+      anomalyFactor?: number
+      signals?: (
+        | 'failure'
+        | 'hand-over'
+        | 'fallback'
+        | 'approver-changed'
+        | 'failed-check'
+        | 'cost-anomaly'
+        | 'speed-anomaly'
+        | 'out-of-scope'
+        | 'teach'
+      )[]
+    }
+  }
+}
+
+/**
+ * The Brain's settings, compiled from config/brain.ts by the build to .baori/brain.json. A record's kind is its specific type (article, signup, invoice, page, person); its group is one of the eight kinds of thing.
+ */
+export interface BrainSettings {
+  /**
+   * Brain settings format version.
+   */
+  format: 1
+  kinds: {
+    /**
+     * One kind of thing.
+     */
+    [k: string]: {
+      group: 'market' | 'offer' | 'customers' | 'work' | 'money' | 'people' | 'numbers' | 'rules'
+      /**
+       * @minItems 1
+       */
+      states: [string, ...string[]]
+      match?: string[]
+      personal?: string[]
+      stuckDays: number
+    }
+  }
+  inputs: {
+    connection: string
+    /**
+     * @minItems 1
+     */
+    events: [string, ...string[]]
+    tool: string
+  }[]
+  floors: string[]
+}
+
+/**
+ * The Brain's picture: the small record of each thing and the happenings filed into it.
+ */
+export type PictureRecord = Thing | Happening
+
+/**
+ * One thing the business cares about: its group of the eight, its specific kind, its keys, state and holder.
+ */
+export interface Thing {
+  id: string
+  group: 'market' | 'offer' | 'customers' | 'work' | 'money' | 'people' | 'numbers' | 'rules'
+  kind: string
+  keys: ThingKey[]
+  state: string
+  holder: Holder
+  since: string
+  next?: string
+  floor?: string
+  dataClass: 'public' | 'internal' | 'personal' | 'secret'
+  links: string[]
+}
+/**
+ * One of a thing's ids in one connected tool; a personal value is a keyed digest.
+ */
+export interface ThingKey {
+  tool: string
+  name: string
+  value: string
+  personal: boolean
+}
+/**
+ * Who holds a thing: an agent, a person by role, or nobody.
+ */
+export interface Holder {
+  kind: 'agent' | 'person' | 'nobody'
+  name?: string
+}
+/**
+ * One thing that happened, filed once per tool and source id.
+ */
+export interface Happening {
+  id: string
+  tool: string
+  sourceId: string
+  at: string
+  /**
+   * Where the happening came from.
+   */
+  from: {
+    kind: 'tool' | 'agent' | 'person'
+    name: string
+  }
+  what: string
+  touches: {
+    kind: string
+    keys: ThingKey[]
+    state?: string
+    holder?: Holder
+  }[]
+  /**
+   * An agent by name.
+   */
+  handler?: string
+}
+
+/**
+ * Where each usage family lives, compiled from config/knowledge.ts and config/memory.ts by the build to .baori/usage.json. Memory lives in the run database; a knowledge set lives in the run database or on a connection whose connector declares documentHome.
+ */
+export interface UsageChoice {
+  /**
+   * Usage format version.
+   */
+  format: 1
+  /**
+   * Memory's home: the run database only.
+   */
+  memory: {
+    home: 'run-database'
+  }
+  knowledge: {
+    /**
+     * One knowledge set's home.
+     */
+    [k: string]: {
+      /**
+       * The run database, or a connection by name.
+       */
+      home: 'run-database' | string
+      folder?: string
+    }
+  }
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
@@ -4226,6 +4842,15 @@ export const customEventNames = [
   'work.near_ceiling',
   'loop.restarted',
   'research.round',
+  'lesson.proposed',
+  'lesson.answered',
+  'lesson.applied',
+  'lesson.rewrite_failed',
+  'lesson.ticketed',
+  'entry.undone',
+  'picture.filed',
+  'thing.stuck',
+  'happening.unhandled',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

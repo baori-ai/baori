@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/schema"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/desktable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/looptable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runtenant"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
@@ -260,4 +261,35 @@ func columnsOf(ctx context.Context, tx *sql.Tx, table string) ([]string, error) 
 		return nil, fmt.Errorf("reading the columns of %s: %w", table, err)
 	}
 	return columns, nil
+}
+
+// keptTenant gives a run that names no tenant the tenant its record was created under, so an update never moves a run
+// to another tenant and its record and its row agree.
+func (s *Store) keptTenant(tx *sql.Tx, run *store.Run) error {
+	if run.Tenant != "" {
+		return nil
+	}
+	var doc string
+	err := tx.QueryRowContext(s.ctx(), s.q(`SELECT doc FROM runs WHERE id = ?`), run.ID).Scan(&doc)
+	if errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("run %s: %w", run.ID, store.ErrNotFound)
+	}
+	if err != nil {
+		return fmt.Errorf("%w: reading the tenant of run %s: %w", ErrWrite, run.ID, err)
+	}
+	var kept struct {
+		Tenant string `json:"tenant"`
+	}
+	_ = json.Unmarshal([]byte(doc), &kept)
+	run.Tenant = tenantOf(kept.Tenant)
+	return nil
+}
+
+// tenantOf is the tenant a run is kept and read under: its own, or the default tenant when it names none, as a run
+// kept before version 14 reads.
+func tenantOf(tenant string) string {
+	if tenant == "" {
+		return runtenant.Default
+	}
+	return tenant
 }

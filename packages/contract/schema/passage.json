@@ -56,6 +56,10 @@
     "untrusted": {
       "const": true,
       "description": "Always true. It cannot be switched off."
+    },
+    "learning": {
+      "$ref": "#/$defs/knowledgeLearning",
+      "description": "The hooks of the learning loop, the same block as a memory record's. A passage with no block reads as origin run, state approved."
     }
   },
   "$defs": {
@@ -75,6 +79,57 @@
           "minLength": 1,
           "description": "A link to the document at its source, when the source gives one."
         }
+      }
+    },
+    "knowledgeLearning": {
+      "type": "object",
+      "required": ["state", "origin"],
+      "additionalProperties": false,
+      "description": "The hooks of the learning loop on a knowledge document or passage: its state, its origin, and for a learned entry its lesson, evidence and approver, and its entry version.",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": ["approved", "waiting"],
+          "description": "approved is readable; waiting is unreadable by every agent until a person approves it."
+        },
+        "origin": {
+          "type": "string",
+          "enum": ["run", "person", "learned"],
+          "description": "Where the entry came from: an agent's run, a person on the console, or a lesson a person approved."
+        },
+        "lesson": {
+          "type": "string",
+          "pattern": "^L-[0-9A-HJKMNP-TV-Z]{26}$",
+          "description": "The lesson a learned entry came from."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Why the lesson holds, as reasons and data, never a person."
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The person who approved the lesson."
+        },
+        "entryVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The entry's version, raised by every learned or person write and every undo."
+        }
+      },
+      "if": {
+        "properties": {
+          "origin": {
+            "const": "learned"
+          }
+        },
+        "required": ["origin"]
+      },
+      "then": {
+        "required": ["lesson", "evidence", "approvedBy"]
       }
     }
   }

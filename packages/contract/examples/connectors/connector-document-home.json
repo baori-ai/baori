@@ -1,0 +1,53 @@
+{
+  "driver": "objects",
+  "kind": "connector",
+  "env": ["OBJECTS_TOKEN"],
+  "hosts": ["objects.example"],
+  "scopes": ["objects:write"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "version": "1",
+  "suite": 3,
+  "baori": ">=0.1.0",
+  "documentHome": {
+    "store": "put-object",
+    "list": "list-objects",
+    "update": {
+      "tool": "replace-object",
+      "ifMatch": "ifMatch"
+    }
+  },
+  "tools": {
+    "put-object": {
+      "operation": "putObject",
+      "access": "write",
+      "scopes": ["objects:write"],
+      "fields": {
+        "key": "public",
+        "body": "internal",
+        "etag": "public"
+      }
+    },
+    "list-objects": {
+      "operation": "listObjects",
+      "access": "read",
+      "scopes": ["objects:write"],
+      "fields": {
+        "prefix": "public",
+        "objects": "internal",
+        "next": "public"
+      }
+    },
+    "replace-object": {
+      "operation": "replaceObject",
+      "access": "write",
+      "scopes": ["objects:write"],
+      "fields": {
+        "key": "public",
+        "body": "internal",
+        "ifMatch": "public",
+        "etag": "public"
+      }
+    }
+  }
+}

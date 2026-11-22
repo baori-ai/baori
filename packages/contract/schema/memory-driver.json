@@ -135,27 +135,53 @@
     },
     "memoryLearning": {
       "type": "object",
-      "required": ["state"],
+      "required": ["state", "origin"],
       "additionalProperties": false,
-      "description": "The hooks of the learning loop, reserved: an entry can be learned, with its evidence and who approved it, can wait unreadable until approved, and has versions.",
+      "description": "The hooks of the learning loop on a record: its state, its origin, and for a learned entry its lesson, evidence and approver, and its entry version. A record with no block reads as origin run, state approved.",
       "properties": {
         "state": {
           "type": "string",
-          "enum": ["approved", "waiting"]
+          "enum": ["approved", "waiting"],
+          "description": "approved is readable; waiting is unreadable by every agent until a person approves it."
+        },
+        "origin": {
+          "type": "string",
+          "enum": ["run", "person", "learned"],
+          "description": "Where the entry came from: an agent's run, a person on the console, or a lesson a person approved."
+        },
+        "lesson": {
+          "type": "string",
+          "pattern": "^L-[0-9A-HJKMNP-TV-Z]{26}$",
+          "description": "The lesson a learned entry came from."
         },
         "evidence": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Why the lesson holds, as reasons and data, never a person."
         },
         "approvedBy": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1,
+          "description": "The person who approved the lesson."
         },
         "entryVersion": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "description": "The entry's version, raised by every learned or person write and every undo."
         }
+      },
+      "if": {
+        "properties": {
+          "origin": {
+            "const": "learned"
+          }
+        },
+        "required": ["origin"]
+      },
+      "then": {
+        "required": ["lesson", "evidence", "approvedBy"]
       }
     },
     "memoryBody": {

@@ -101,6 +101,11 @@ const memoryWire = await one('memory-driver.json', 'MemoryWire')
 const passage = await one('passage.json', 'Passage')
 const knowledgeWire = await one('knowledge-driver.json', 'KnowledgeWire')
 const controls = await one('controls.json', 'Controls')
+const learning = await one('learning.json', 'LearningRecord')
+const learningSettings = await one('learning-settings.json', 'LearningSettings')
+const brainSettings = await one('brain.json', 'BrainSettings')
+const picture = await one('picture.json', 'PictureRecord')
+const usage = await one('usage.json', 'UsageChoice')
 
 const seen = new Set<string>()
 function dedupe(src: string): string {
@@ -116,49 +121,35 @@ function dedupe(src: string): string {
     .join('\n')
 }
 
+const parts = [
+  plan,
+  agent,
+  events,
+  entries,
+  keys,
+  connections,
+  models,
+  tools,
+  pinned,
+  recorded,
+  connector,
+  verified,
+  approvers,
+  storeChoice,
+  signIn,
+  memoryWire,
+  passage,
+  knowledgeWire,
+  controls,
+  learning,
+  learningSettings,
+  brainSettings,
+  picture,
+  usage,
+]
+
 // The generator does not format (RL-151a): the whole file is formatted once, with the project's own Prettier config.
 const text =
-  header +
-  dedupe(plan) +
-  '\n' +
-  dedupe(agent) +
-  '\n' +
-  dedupe(events) +
-  '\n' +
-  dedupe(entries) +
-  '\n' +
-  dedupe(keys) +
-  '\n' +
-  dedupe(connections) +
-  '\n' +
-  dedupe(models) +
-  '\n' +
-  dedupe(tools) +
-  '\n' +
-  dedupe(pinned) +
-  '\n' +
-  dedupe(recorded) +
-  '\n' +
-  dedupe(connector) +
-  '\n' +
-  dedupe(verified) +
-  '\n' +
-  dedupe(approvers) +
-  '\n' +
-  dedupe(storeChoice) +
-  '\n' +
-  dedupe(signIn) +
-  '\n' +
-  dedupe(memoryWire) +
-  '\n' +
-  dedupe(passage) +
-  '\n' +
-  dedupe(knowledgeWire) +
-  '\n' +
-  dedupe(controls) +
-  '\n' +
-  customEvents() +
-  '\n' +
-  controlTableConst()
+  header + parts.map(dedupe).join('\n') + '\n' + customEvents() + '\n' + controlTableConst()
 writeFileSync(out, await format(text, { ...(await resolveConfig(out)), filepath: out }))
 console.log(`wrote ${out}`)

@@ -49,9 +49,14 @@
     { "path": "packages/view" },
     { "path": "packages/view/test" },
     { "path": "packages/view/scripts" },
+    { "path": "packages/momo" },
+    { "path": "packages/momo/test" },
+    { "path": "packages/brain" },
+    { "path": "packages/brain/test" },
     { "path": "examples/acme-shop" },
     { "path": "examples/lead-follow-up" },
     { "path": "examples/support-triage" },
+    { "path": "examples/pilot-brain" },
     { "path": "test" }
   ]
 }

@@ -8,8 +8,8 @@
     "sha256": "b2069036cd5c336f062bbc0d7a2ccf5edd0b1c1473352bc31df107345d3254cf"
   },
   "events.json": {
-    "version": "1.0.0",
-    "sha256": "ba9bd26077fff878bf8f6b2a30825ee2f8b256f6113dbeec5611dac0e7fbd617"
+    "version": "1.1.0",
+    "sha256": "eca30972846d4f970fede8afd6d5385f8f8f647858f4b17279a8b8a174fdea1d"
   },
   "entries.json": {
     "version": "1.0.0",
