@@ -5,7 +5,7 @@ import type { SignImage, VerifyImage } from './cosign.js'
 import { agentDockerfile } from './dockerfile.js'
 import type { BuildImage, ImageBuilt } from './docker.js'
 import { findModelArtifacts } from './model-weights.js'
-import { publicKeyOf, signBuilt, verifyBuilt, type Signed } from './sign.js'
+import { publicKeyOf, signBuilt, verifySigned, type Signed } from './sign.js'
 import { imageSizeWarning } from './size.js'
 
 /** What building an agent image needs: where, what to call it, and the seams it runs through. */
@@ -36,7 +36,7 @@ async function selfCheck(
   if (options.signKey === undefined || options.verify === undefined) return
   const keyPath = publicKeyOf(options.signKey)
   if (!existsSync(keyPath)) return
-  await verifyBuilt({ built, keyPath, signature: signed.signature, verify: options.verify })
+  await verifySigned({ tag: built.tag, signed, keyPath, verify: options.verify })
 }
 
 async function signedWhenAsked(
