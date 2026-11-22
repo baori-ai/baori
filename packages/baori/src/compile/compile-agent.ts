@@ -9,8 +9,8 @@ import {
   type Plan,
 } from '@baori/contract'
 
-import { committedTools } from '../connectors/committed-tools.js'
-import { checkConnectorGrants } from '../connectors/grants.js'
+import { committedToolsOf } from '../connectors/builtin/builtin-tools.js'
+import { checkBuiltInGrants, checkConnectorGrants } from '../connectors/grants.js'
 
 import { invalidPlan } from '../errors/flow.js'
 import { runConfig } from './config/run-config.js'
@@ -70,12 +70,13 @@ async function configOf(options: CompileOptions): Promise<[Connections, BaoriCon
 export async function compileWithWarnings(options: CompileOptions): Promise<Compiled> {
   const [connections, config] = await configOf(options)
   const project = await loadProject(options.root, connections, config)
-  const tools = options.tools ?? committedTools(project.root, connections)
+  const tools = options.tools ?? committedToolsOf(project, connections)
   const granting = {
     agent: options.agent,
     file: project.manifestFile(options.agent),
     manifest: project.manifest(options.agent),
   }
+  checkBuiltInGrants(granting, connections, project.readOnlyAgents)
   checkConnectorGrants(granting, connections, tools)
   checkOwnGrants(project, options.agent)
   const file = resolve(project.root, options.module ?? project.classFile(options.agent))

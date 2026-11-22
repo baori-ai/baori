@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import {
@@ -49,6 +49,8 @@ export interface Project {
   readonly storeHome: (kind: StoreKind, name: string) => StoreHome | undefined
   /** A tool's file and its this.connection() calls, or undefined for a key with no sure file. */
   readonly connectionCalls: (tool: string) => (ConnectionCalls & { file: string }) | undefined
+  /** The agents of the module packages baori.config.ts names, loaded read only. */
+  readonly readOnlyAgents?: ReadonlySet<string>
 }
 
 /** The connections of a project with no config/. */
@@ -63,6 +65,63 @@ function manifestOf(root: string, file: string): AgentManifest {
   return checked.value
 }
 
+/** Whether a folder holds a package; a folder the sealed child may not read holds none it can use. */
+function holdsPackage(folder: string): boolean {
+  try {
+    return existsSync(join(folder, 'package.json'))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ERR_ACCESS_DENIED') return false
+    throw error
+  }
+}
+
+/** The folder of an installed package, found in node_modules from the project upwards. */
+export function packageFolder(root: string, name: string): string {
+  for (let at = root; ; at = dirname(at)) {
+    const folder = join(at, 'node_modules', name)
+    if (holdsPackage(folder)) return folder
+    if (dirname(at) === at) {
+      throw new Error(
+        `baori.config.ts names the module ${name} in modules, which is not installed. Run npm install ${name}.`,
+      )
+    }
+  }
+}
+
+/** The agents under app/ of each module package, each home relative to the project. */
+function moduleAgents(root: string, modules: readonly string[]): Map<string, AgentHome> {
+  const found = new Map<string, AgentHome>()
+  for (const name of modules) {
+    const folder = packageFolder(root, name)
+    for (const [agent, home] of scanLayout(folder).agents) {
+      found.set(agent, { ...home, dir: relative(root, join(folder, home.dir)) })
+    }
+  }
+  return found
+}
+
+/** Reads an agent's home, refusing an agent with no agent.yaml. */
+const homeReader =
+  (agents: ReadonlyMap<string, AgentHome>) =>
+  (agent: string): AgentHome => {
+    const home = agents.get(agent)
+    if (home === undefined) throw missingManifest(agent)
+    return home
+  }
+
+/** The project's own agents over the module agents, and the module agents it does not override. */
+function agentsWithModules(
+  dir: string,
+  own: ReadonlyMap<string, AgentHome>,
+  modules: readonly string[],
+): { agents: Map<string, AgentHome>; readOnlyAgents: Set<string> } {
+  const found = moduleAgents(dir, modules)
+  return {
+    agents: new Map([...found, ...own]),
+    readOnlyAgents: new Set([...found.keys()].filter((agent) => !own.has(agent))),
+  }
+}
+
 /**
  * Scans app/ and gives a reader for each agent.yaml. baori.config.ts is never imported here: the
  * sealed config child reads it, and its config export comes in as data.
@@ -73,12 +132,10 @@ export function loadProject(
   config: BaoriConfig = {},
 ): Promise<Project> {
   const dir = resolve(root)
-  const { agents, toolFiles, toolFileOf, fakeFiles } = scanLayout(dir)
-  const homeOf = (agent: string): AgentHome => {
-    const home = agents.get(agent)
-    if (home === undefined) throw missingManifest(agent)
-    return home
-  }
+  const own = scanLayout(dir)
+  const { toolFiles, toolFileOf, fakeFiles } = own
+  const { agents, readOnlyAgents } = agentsWithModules(dir, own.agents, config.modules ?? [])
+  const homeOf = homeReader(agents)
   const manifestFile = (agent: string): string => manifestFileOf(homeOf(agent))
   const stores = storeFilesOf(filesUnderApp(dir))
   const cache = new Map<string, AgentManifest>()
@@ -105,6 +162,7 @@ export function loadProject(
       if (file === undefined) return undefined
       return { file, ...connectionCalls(readFileSync(join(dir, file), 'utf8')) }
     },
+    ...(readOnlyAgents.size > 0 && { readOnlyAgents }),
   })
 }
 

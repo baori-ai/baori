@@ -50,3 +50,16 @@ export function connectorGrantUnknown(grant: StrayGrant): BuildError {
       'tool, it is gone from the pinned list: remove the line under tools:, or fix the name.',
   )
 }
+
+/** A customer agent's agent.yaml that grants a tool of the built-in baori connection. */
+export function connectorBuiltinCustomer(
+  agent: string,
+  manifest: string,
+  name: string,
+): BuildError {
+  return new BuildError(
+    'connector-builtin-customer',
+    `${manifest} grants ${agent} the tool ${name} of the built-in baori connection, but only the agents of ` +
+      'an installed Baori module (Momo, the Brain) may use it. Remove the line under tools:.',
+  )
+}

@@ -12,10 +12,19 @@ export interface CompileWarning {
 const sections = ['tools', 'steps', 'agents'] as const
 type Section = (typeof sections)[number]
 
+/** The connector read tool a loop reads its items from, which the loop uses as a tool step does. */
+function loopSource(step: Step): string | undefined {
+  return (step.kind === 'each' || step.kind === 'reduce') && typeof step.tool === 'string'
+    ? step.tool
+    : undefined
+}
+
 function usesOf(plan: Plan): Record<Section, Set<string>> {
   const uses = { tools: new Set<string>(), steps: new Set<string>(), agents: new Set<string>() }
   walkPlan(plan, (step) => {
     if (step.kind === 'tool') uses.tools.add(step.tool)
+    const source = loopSource(step)
+    if (source !== undefined) uses.tools.add(source)
     if (step.kind === 'ai') uses.steps.add(step.step)
     if (step.kind === 'agent') uses.agents.add(step.agent)
   })
@@ -34,6 +43,8 @@ function grantsUsed(steps: readonly Step[], used = new Set<string>()): Set<strin
     if (step.kind === 'tool' && step.connection !== undefined) {
       used.add(`${step.connection}:${step.access}`)
     }
+    const source = loopSource(step)
+    if (source !== undefined) used.add(`${source.split('/')[0] ?? ''}:read`)
     if ('steps' in step && Array.isArray(step.steps)) grantsUsed(step.steps, used)
     if (step.orUse !== undefined) grantsUsed([step.orUse], used)
   }

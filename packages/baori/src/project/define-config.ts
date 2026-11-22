@@ -6,6 +6,8 @@ interface MemoryRetention {
 /** baori.config.ts: the project's identity and wiring. Connections live in config/connections.ts. */
 export interface BaoriConfig {
   readonly namespace?: string
+  /** The module packages whose agents the project loads read only, such as @baori/momo. */
+  readonly modules?: readonly string[]
   /** Retention per memory by its grant name, such as customer-notes, overriding the class's keepDays. */
   readonly memory?: Readonly<Record<string, MemoryRetention>>
   /** What baori dev --live reaches. Off by default: connector tools stay on fakes. */
