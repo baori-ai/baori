@@ -16,8 +16,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
-// Signer signs images the way baori ship does: a cosign simple-signing payload naming the digest, and an ECDSA P-256
-// signature over its SHA-256 in base64 ASN.1 DER.
+// Signer signs images the way baori build and baori ship do: the one cosign simple-signing payload naming the digest,
+// byte for byte, and an ECDSA P-256 signature over its SHA-256 in base64 ASN.1 DER.
 type Signer struct {
 	key *ecdsa.PrivateKey
 }

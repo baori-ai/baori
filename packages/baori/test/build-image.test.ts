@@ -7,6 +7,9 @@ import { test } from 'node:test'
 import { buildAgentImage } from '../src/cli/build/image/build-image.js'
 import type { VerifyImage } from '../src/cli/build/image/cosign.js'
 import type { BuildImage, ImageBuilt } from '../src/cli/build/image/docker.js'
+import { payloadOf } from '../src/cli/ship/simple-signing.js'
+
+const bundleOf = (signature: string): string => JSON.stringify({ base64Signature: signature })
 
 const scratch = (): string => mkdtempSync(join(tmpdir(), 'baori-image-'))
 
@@ -66,18 +69,20 @@ void test('an oversize image warns but does not fail', async () => {
   assert.match(warning, /over the 500 MB limit/)
 })
 
-void test('a sign key signs the built digest through the seam', async () => {
+void test('a sign key signs the simple-signing payload of the built digest through the seam', async () => {
   const root = scratch()
   const seam = fakeBuild(100 * 1024 * 1024)
   const result = await buildAgentImage({
     ...base(root, seam.build),
     signKey: '/keys/cosign.key',
-    sign: ({ digest, keyPath }) => Promise.resolve(`sig(${digest},${keyPath})`),
+    sign: ({ digest, keyPath }) => Promise.resolve(bundleOf(`sig(${digest},${keyPath})`)),
   })
   const { signed } = result
   assert.ok(signed)
+  const payload = payloadOf('agent', 'sha256:abc')
   assert.equal(signed.digest, 'sha256:abc')
-  assert.equal(signed.signature, 'sig(sha256:abc,/keys/cosign.key)')
+  assert.equal(signed.payload, payload)
+  assert.equal(signed.signature, `sig(${payload},/keys/cosign.key)`)
 })
 
 void test('after signing it self-checks the signature with the public key when present', async () => {
@@ -94,7 +99,7 @@ void test('after signing it self-checks the signature with the public key when p
   await buildAgentImage({
     ...base(root, fakeBuild(1024).build),
     signKey,
-    sign: ({ digest }) => Promise.resolve(`sig:${digest}`),
+    sign: ({ digest }) => Promise.resolve(bundleOf(`sig:${digest}`)),
     verify,
   })
   assert.equal(verifiedWith, join(keyDir, 'cosign.pub'))
