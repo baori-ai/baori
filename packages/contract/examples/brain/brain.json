@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "kinds": {
+    "signup": {
+      "group": "customers",
+      "states": ["new", "active", "gone"],
+      "match": ["email"],
+      "personal": ["email"],
+      "stuckDays": 7
+    },
+    "invoice": {
+      "group": "money",
+      "states": ["open", "paid"],
+      "stuckDays": 3
+    },
+    "article": {
+      "group": "market",
+      "states": ["draft", "published"],
+      "stuckDays": 14
+    },
+    "offer-page": {
+      "group": "offer",
+      "states": ["live"],
+      "stuckDays": 30
+    },
+    "task": {
+      "group": "work",
+      "states": ["open", "done"],
+      "stuckDays": 2
+    },
+    "teammate": {
+      "group": "people",
+      "states": ["active"],
+      "stuckDays": 30
+    },
+    "weekly-number": {
+      "group": "numbers",
+      "states": ["counted"],
+      "stuckDays": 7
+    },
+    "policy": {
+      "group": "rules",
+      "states": ["in-force"],
+      "stuckDays": 90
+    }
+  },
+  "inputs": [
+    {
+      "connection": "stripe",
+      "events": ["customer.created"],
+      "tool": "stripe"
+    }
+  ],
+  "floors": ["sales"]
+}

@@ -85,9 +85,13 @@ type Subject struct {
 	SubjectDigest string `json:"subjectDigest"`
 }
 
-// Learning holds the reserved hooks of the learning loop on a record.
+// Learning holds the hooks of the learning loop on a record: its state, its origin (run, person or learned), and
+// for a learned entry its lesson, evidence and approver, and its entry version. A record with no block reads as
+// origin run, state approved.
 type Learning struct {
 	State        string   `json:"state"`
+	Origin       string   `json:"origin"`
+	Lesson       string   `json:"lesson,omitempty"`
 	Evidence     []string `json:"evidence,omitempty"`
 	ApprovedBy   string   `json:"approvedBy,omitempty"`
 	EntryVersion int      `json:"entryVersion,omitempty"`

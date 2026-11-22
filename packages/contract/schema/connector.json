@@ -7,6 +7,7 @@
   "required": ["driver", "kind", "env", "hosts", "scopes", "suite", "baori", "tools"],
   "additionalProperties": false,
   "properties": {
+    "documentHome": { "$ref": "#/$defs/documentHome" },
     "mailSignIn": {
       "type": "object",
       "description": "The hosted per-person sign-ins a mail package offers, by name, such as gmail or microsoft365: the person sign-in the guard keeps each person's tokens by, the hosts its sign-in addresses reach, and the provider's own SMTP and IMAP servers. A connection that names one in its signIn setting signs in with SASL XOAUTH2 after TLS, on those servers only, and reads no username or password.",
@@ -313,6 +314,44 @@
     }
   ],
   "$defs": {
+    "documentHome": {
+      "type": "object",
+      "required": ["store", "list", "update"],
+      "additionalProperties": false,
+      "description": "The document home ability: the package can be the home of a knowledge set's learned entries. It names the write tool that stores a new document, the read tool that lists a folder's documents and the write tool that updates one only while it is unchanged. Names only; the guard calls the tools.",
+      "properties": {
+        "store": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64,
+          "description": "The write tool that stores a new document and answers its precondition value."
+        },
+        "list": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64,
+          "description": "The read tool that lists the documents of a folder, page by page."
+        },
+        "update": {
+          "type": "object",
+          "required": ["tool", "ifMatch"],
+          "additionalProperties": false,
+          "description": "The write tool that replaces a document only while its precondition still holds.",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "maxLength": 64,
+              "description": "A tool of this package, by name."
+            },
+            "ifMatch": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The input field that takes the precondition: an ETag for S3, a file version for Google Drive."
+            }
+          }
+        }
+      }
+    },
     "addresses": {
       "type": "object",
       "description": "Who a write addresses: each input field that names people it sends to or invites, by its dotted path through objects and lists, with the role the approval card names it by: to, cc, bcc, replyTo or invitees. An empty object says the write addresses nobody.",

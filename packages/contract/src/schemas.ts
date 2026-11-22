@@ -4,6 +4,7 @@ import { toolSchemas } from './connectors.js'
 import type { VersionRecords } from './pinning/schema-versions.js'
 
 export * from './pinning/schema-versions.js'
+import { settingsSchemas } from './settings/settings.js'
 import { storeSchemas } from './stores.js'
 import { loadSchema as load, planSchema } from './validate.js'
 
@@ -28,6 +29,11 @@ export const schemas: {
   readonly store: Record<string, unknown>
   readonly signIn: Record<string, unknown>
   readonly controls: Record<string, unknown>
+  readonly learning: Record<string, unknown>
+  readonly learningSettings: Record<string, unknown>
+  readonly brain: Record<string, unknown>
+  readonly picture: Record<string, unknown>
+  readonly usage: Record<string, unknown>
 } = {
   plan: planSchema,
   agent: load('agent.json'),
@@ -42,6 +48,7 @@ export const schemas: {
   controls: load('controls.json'),
   ...toolSchemas,
   ...storeSchemas,
+  ...settingsSchemas,
 } as const
 
 export const schemaIds = {
@@ -64,6 +71,11 @@ export const schemaIds = {
   memoryDriver: 'https://baori.ai/schema/memory-driver.json',
   passage: 'https://baori.ai/schema/passage.json',
   knowledgeDriver: 'https://baori.ai/schema/knowledge-driver.json',
+  learning: 'https://baori.ai/schema/learning.json',
+  learningSettings: 'https://baori.ai/schema/learning-settings.json',
+  brain: 'https://baori.ai/schema/brain.json',
+  picture: 'https://baori.ai/schema/picture.json',
+  usage: 'https://baori.ai/schema/usage.json',
 } as const
 
 /** The contract version and sha256 of each pinned schema, as schema-versions.json records them. */

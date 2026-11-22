@@ -6,6 +6,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/consoletable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/controltable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/desktable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/learntable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/looptable"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/spendtable"
@@ -24,7 +25,7 @@ func WindBack(version int) ([]string, bool) {
 		},
 		4: {`DROP TABLE buckets`}, 5: tokens.Down(), 6: runsearch.Down(), 7: sqlstore.ReReadDown(),
 		8: spendtable.Down(), 9: claimtable.Down(), 10: controltable.Down(), 11: desktable.Down(),
-		12: looptable.Down(), 13: consoletable.Down(),
+		12: looptable.Down(), 13: consoletable.Down(), 14: learntable.Version14Down(),
 	}
 	way, known := ways[version]
 	return way, known

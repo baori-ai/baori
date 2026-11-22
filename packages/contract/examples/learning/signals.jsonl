@@ -1,0 +1,9 @@
+{"agent": "refund", "kind": "failure", "run": "run_0", "step": "decide", "at": "2026-11-16T09:12:00Z"}
+{"agent": "refund", "kind": "hand-over", "run": "run_1", "step": "decide", "at": "2026-11-16T09:12:00Z"}
+{"agent": "refund", "kind": "fallback", "run": "run_2", "step": "decide", "at": "2026-11-16T09:12:00Z"}
+{"agent": "refund", "kind": "approver-changed", "run": "run_3", "step": "decide", "at": "2026-11-16T09:12:00Z"}
+{"agent": "refund", "kind": "failed-check", "run": "run_4", "step": "decide", "at": "2026-11-16T09:12:00Z"}
+{"agent": "refund", "kind": "cost-anomaly", "run": "run_5", "step": "decide", "at": "2026-11-16T09:12:00Z"}
+{"agent": "refund", "kind": "speed-anomaly", "run": "run_6", "step": "decide", "at": "2026-11-16T09:12:00Z"}
+{"agent": "refund", "kind": "out-of-scope", "run": "run_7", "step": "decide", "at": "2026-11-16T09:12:00Z"}
+{"agent": "refund", "kind": "teach", "run": "run_8", "step": "decide", "at": "2026-11-16T09:12:00Z"}

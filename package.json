@@ -50,9 +50,12 @@
     "packages/tokens",
     "packages/stream-client",
     "packages/view",
+    "packages/momo",
+    "packages/brain",
     "examples/acme-shop",
     "examples/lead-follow-up",
-    "examples/support-triage"
+    "examples/support-triage",
+    "examples/pilot-brain"
   ],
   "scripts": {
     "dev": "npm run dev --workspace examples/acme-shop",

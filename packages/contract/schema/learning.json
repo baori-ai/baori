@@ -1,0 +1,554 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/learning.json",
+  "title": "Baori learning records",
+  "description": "The records of Momo the learner: signals, evidence, lessons, the proposal card an approval shows, refusals, the ticket brief and the weekly health report. Nothing here can hold a person: evidence names roles and how many different people only.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/signal"
+    },
+    {
+      "$ref": "#/$defs/lesson"
+    },
+    {
+      "$ref": "#/$defs/proposalCard"
+    },
+    {
+      "$ref": "#/$defs/refused"
+    },
+    {
+      "$ref": "#/$defs/brief"
+    },
+    {
+      "$ref": "#/$defs/healthReport"
+    }
+  ],
+  "$defs": {
+    "signal": {
+      "type": "object",
+      "required": ["agent", "kind", "run", "at"],
+      "additionalProperties": false,
+      "description": "One surprise in one run, found by code at zero model tokens.",
+      "properties": {
+        "agent": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64,
+          "description": "An agent by name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "failure",
+            "hand-over",
+            "fallback",
+            "approver-changed",
+            "failed-check",
+            "cost-anomaly",
+            "speed-anomaly",
+            "out-of-scope",
+            "teach"
+          ]
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "step": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "roleCount": {
+      "type": "object",
+      "required": ["role", "people"],
+      "additionalProperties": false,
+      "description": "A role and how many different people in it took part, never who.",
+      "properties": {
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "people": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["reason", "rationale", "runs", "roles", "data"],
+      "additionalProperties": false,
+      "description": "Why a lesson holds: a reason, a rationale, the runs, the roles with counts and numbers. It allows no other field, so it cannot hold a person.",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Run ids."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/roleCount"
+          }
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Numbers by name."
+        }
+      }
+    },
+    "lesson": {
+      "type": "object",
+      "required": [
+        "id",
+        "agent",
+        "agentVersion",
+        "kind",
+        "path",
+        "text",
+        "target",
+        "evidence",
+        "expects",
+        "confidence",
+        "state"
+      ],
+      "additionalProperties": false,
+      "description": "One thing Momo learned, with its evidence and confidence.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^L-[0-9A-HJKMNP-TV-Z]{26}$",
+          "description": "A lesson id: L- and a ULID."
+        },
+        "agent": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64,
+          "description": "An agent by name."
+        },
+        "agentVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "knowledge",
+            "memory",
+            "skill",
+            "prompt",
+            "rule",
+            "setup",
+            "eval",
+            "contradiction",
+            "duplicate",
+            "ai-step-to-rule",
+            "improve",
+            "create",
+            "remove",
+            "merge-split"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "enum": ["data", "ticket"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "expects": {
+          "type": "string",
+          "enum": ["works", "costs", "safe", "success"]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "waiting",
+            "approved",
+            "applied",
+            "refused",
+            "not-answered",
+            "shipped",
+            "proven",
+            "failed"
+          ]
+        }
+      }
+    },
+    "proposalCard": {
+      "type": "object",
+      "required": ["lesson", "agent", "kind", "path", "text", "evidence", "confidence"],
+      "additionalProperties": false,
+      "description": "What a lesson approval's Shows carries.",
+      "properties": {
+        "lesson": {
+          "type": "string",
+          "pattern": "^L-[0-9A-HJKMNP-TV-Z]{26}$",
+          "description": "A lesson id: L- and a ULID."
+        },
+        "agent": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64,
+          "description": "An agent by name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "knowledge",
+            "memory",
+            "skill",
+            "prompt",
+            "rule",
+            "setup",
+            "eval",
+            "contradiction",
+            "duplicate",
+            "ai-step-to-rule",
+            "improve",
+            "create",
+            "remove",
+            "merge-split"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "enum": ["data", "ticket"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "proof": {
+          "type": "object",
+          "required": ["passed", "exposing", "kept", "diff"],
+          "additionalProperties": false,
+          "description": "The replay of the lesson, as counts and the exact difference.",
+          "properties": {
+            "passed": {
+              "type": "boolean"
+            },
+            "exposing": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "kept": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "diff": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "refused": {
+      "type": "object",
+      "required": ["lesson", "fingerprint", "reason", "at"],
+      "additionalProperties": false,
+      "description": "A lesson a person refused, kept by its fingerprint so it is never proposed again.",
+      "properties": {
+        "lesson": {
+          "type": "string",
+          "pattern": "^L-[0-9A-HJKMNP-TV-Z]{26}$",
+          "description": "A lesson id: L- and a ULID."
+        },
+        "fingerprint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "brief": {
+      "type": "object",
+      "required": [
+        "lesson",
+        "agent",
+        "agentVersion",
+        "title",
+        "change",
+        "why",
+        "evidence",
+        "cases",
+        "acceptance",
+        "version"
+      ],
+      "additionalProperties": false,
+      "description": "The one record that renders both the ticket and the Claude Code brief of an agent change lesson.",
+      "properties": {
+        "lesson": {
+          "type": "string",
+          "pattern": "^L-[0-9A-HJKMNP-TV-Z]{26}$",
+          "description": "A lesson id: L- and a ULID."
+        },
+        "agent": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64,
+          "description": "An agent by name."
+        },
+        "agentVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "change": {
+          "type": "string",
+          "minLength": 1
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["run", "input", "answers", "output"],
+            "additionalProperties": false,
+            "description": "One kept case: the run's input, its recorded tool answers and its output, ready as a test case.",
+            "properties": {
+              "run": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "input": {},
+              "answers": {},
+              "output": {}
+            }
+          }
+        },
+        "acceptance": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "version": {
+          "const": 1
+        }
+      }
+    },
+    "healthReport": {
+      "type": "object",
+      "required": ["week", "partial", "agents", "fleet", "anomalies"],
+      "additionalProperties": false,
+      "description": "The weekly health report: per agent the three numbers and the lessons, the fleet review top 5 and the anomalies. It names no person.",
+      "properties": {
+        "week": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "agent",
+              "works",
+              "costs",
+              "safe",
+              "accepted",
+              "refused",
+              "notAnswered",
+              "applied",
+              "moved"
+            ],
+            "additionalProperties": false,
+            "description": "One agent's week.",
+            "properties": {
+              "agent": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "maxLength": 64,
+                "description": "An agent by name."
+              },
+              "works": {
+                "type": "number"
+              },
+              "costs": {
+                "type": "number"
+              },
+              "safe": {
+                "type": "number"
+              },
+              "accepted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "refused": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "notAnswered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "applied": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "moved": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["measure", "before", "after"],
+                  "additionalProperties": false,
+                  "description": "A measure an applied lesson moved.",
+                  "properties": {
+                    "measure": {
+                      "type": "string",
+                      "enum": ["works", "costs", "safe", "success"]
+                    },
+                    "before": {
+                      "type": "number"
+                    },
+                    "after": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fleet": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": ["kind", "agents", "gain"],
+            "additionalProperties": false,
+            "description": "One fleet review proposal.",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["improve", "create", "remove", "merge-split"]
+              },
+              "agents": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "maxLength": 64,
+                  "description": "An agent by name."
+                }
+              },
+              "gain": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "anomalies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["agent", "measure", "value", "median"],
+            "additionalProperties": false,
+            "description": "A number past the anomaly factor times its median.",
+            "properties": {
+              "agent": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "maxLength": 64,
+                "description": "An agent by name."
+              },
+              "measure": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "value": {
+                "type": "number"
+              },
+              "median": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

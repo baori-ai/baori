@@ -16,15 +16,23 @@ func (s *Store) ctx() context.Context {
 	return context.Background()
 }
 
-// CreateRun records a new run; of two under one id exactly one is kept.
+// CreateRun records a new run under its tenant, the default tenant when it names none; of two under one id exactly
+// one is kept.
 func (s *Store) CreateRun(run store.Run) error {
+	run.Tenant = tenantOf(run.Tenant)
 	doc, err := s.encodeRun(run)
 	if err != nil {
 		return err
 	}
+	insert, args := `INSERT INTO runs (id, status, created, doc, plan) VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO NOTHING`, []any{run.ID, run.Status, nanos(run.Created), doc, string(run.Plan)}
+	if s.Current() >= learningVersion {
+		insert = `INSERT INTO runs (id, status, created, doc, plan, tenant) VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO NOTHING`
+		args = append(args, run.Tenant)
+	}
 	return s.tx(s.ctx(), false, func(tx *sql.Tx) error {
-		result, err := tx.ExecContext(s.ctx(), s.q(`INSERT INTO runs (id, status, created, doc, plan) VALUES (?, ?, ?, ?, ?)
-			ON CONFLICT (id) DO NOTHING`), run.ID, run.Status, nanos(run.Created), doc, string(run.Plan))
+		result, err := tx.ExecContext(s.ctx(), s.q(insert), args...)
 		return created(result, err, "run", run.ID)
 	})
 }
@@ -49,13 +57,17 @@ func changed(result sql.Result, err error, kind, id string) error {
 	return nil
 }
 
-// UpdateRun replaces a run's record.
+// UpdateRun replaces a run's record. The tenant it was created under stays: an update never moves a run to another
+// tenant.
 func (s *Store) UpdateRun(run store.Run) error {
-	doc, err := s.encodeRun(run)
-	if err != nil {
-		return err
-	}
 	return s.tx(s.ctx(), false, func(tx *sql.Tx) error {
+		if err := s.keptTenant(tx, &run); err != nil {
+			return err
+		}
+		doc, err := s.encodeRun(run)
+		if err != nil {
+			return err
+		}
 		result, err := tx.ExecContext(s.ctx(), s.q(`UPDATE runs SET status = ?, doc = ?, plan = ? WHERE id = ?`),
 			run.Status, doc, string(run.Plan), run.ID)
 		return changed(result, err, "run", run.ID)
@@ -227,6 +239,7 @@ func (s *Store) runOf(doc, plan string) (store.Run, error) {
 		return found.Run, err
 	}
 	run := found.Run
+	run.Tenant = tenantOf(run.Tenant)
 	if plan != "" {
 		run.Plan = json.RawMessage(plan)
 	}
