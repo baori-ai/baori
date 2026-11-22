@@ -241,7 +241,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:2405f8d14716dddbf66e59af5bdd39c8f37142a561477fbcc6832b279ba36f67",
+      "content": "sha256:f8b9bedeb44b576602ad76ac30cf8e21cbf75e50ebebedb7e84a2027a8ede31d",
       "suite": 3,
       "result": "pass",
       "hosts": ["oauth2.googleapis.com", "www.googleapis.com"],
@@ -257,6 +257,14 @@
         },
         "list-files": {
           "access": "read",
+          "scopes": ["drive.file"]
+        },
+        "create-file": {
+          "access": "write",
+          "scopes": ["drive.file"]
+        },
+        "update-file": {
+          "access": "write",
           "scopes": ["drive.file"]
         }
       }
@@ -670,7 +678,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:df65ae8c9f15a504ff196999054e78af9e43ab55c0f539a96c7fa5cb05581fc8",
+      "content": "sha256:0a77f0a94af94db36b7a17aee75feb4f6babfd9dc28776f02e086bff3eaa7589",
       "suite": 3,
       "result": "pass",
       "hosts": [],
