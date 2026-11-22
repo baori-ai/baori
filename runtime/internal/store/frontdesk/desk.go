@@ -27,7 +27,7 @@ const (
 	Exists Outcome = "exists"
 )
 
-// ErrRefused marks an item the desk will not keep: a kind off the list, no expiry, or a value over the cap.
+// ErrRefused marks an item the desk will not keep: no tenant, a kind off the list, no expiry, or a value over the cap.
 var ErrRefused = errors.New("the front desk refuses the item")
 
 // ErrUnreachable marks a desk that could not be read or written; a caller fails closed on it.
@@ -87,8 +87,12 @@ func CheckSwap(key Key, next *Item) error {
 	return CheckPut(Put{Item: Item{Key: key, Value: next.Value, ExpiresAt: next.ExpiresAt}})
 }
 
-// Check refuses a key whose kind is off the list.
+// Check refuses a key with no tenant, a kind off the list or no name, before any backend is called, so no item is ever
+// kept under an empty tenant where two tenants' items under one name would meet.
 func Check(key Key) error {
+	if key.Tenant == "" {
+		return fmt.Errorf("%w: an item needs a tenant", ErrRefused)
+	}
 	if !key.Kind.Known() {
 		return fmt.Errorf("%w: the kind %q is not one the front desk keeps", ErrRefused, key.Kind)
 	}

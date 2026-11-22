@@ -58,7 +58,7 @@ func noon() time.Time {
 
 func runOf(id string, at time.Time) store.Run {
 	return store.Run{
-		ID: id, Agent: agentName, ThreadID: "th_" + id, Mode: "fakes", Status: store.RunRunning,
+		ID: id, Agent: agentName, Tenant: tenantA, ThreadID: "th_" + id, Mode: "fakes", Status: store.RunRunning,
 		Input: map[string]any{amountField: 40.0, "order": orderID}, Plan: json.RawMessage(`{"agent":agentName}`),
 		TraceID: "tr", RootSpan: "sp", Created: at, Actor: events.Actor{Kind: "user", Name: "ann"},
 	}

@@ -59,6 +59,8 @@ type kept struct {
 	desk      frontdesk.Desk
 	cards     *frontdesk.Cards
 	loops     checkpoints.Book
+	// tenant is the environment's tenant: every run the guard creates and every front desk key it writes carry it.
+	tenant string
 	// sealer seals what the store keeps of a run, its input and its working files; nil keeps them in clear.
 	sealer runfolder.Sealer
 }
@@ -242,7 +244,9 @@ func startSlowTools(s serving, e *engine.Engine, api *server.Server) error {
 		minter = scale.MintTold{Minter: minter, Told: s.minted}
 	}
 	e.UseSlowTools(minter, leases)
-	checked := tickets.Checked{Host: controlledHost{e, e.Effects()}, Desk: deskIn(s), Now: s.clock.Now}
+	checked := tickets.Checked{
+		Host: controlledHost{e, e.Effects()}, Desk: deskIn(s), Tenant: tenantIn(s), Now: s.clock.Now,
+	}
 	api.MountTickets(tickets.HandlerUnder(checked, keys, s.clock.Now, s.logger))
 	if e.Callbacks().Models != nil {
 		api.MountCallbacks(modelWebhooks(s, e))
@@ -265,6 +269,11 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 	if err != nil {
 		return kept{}, err
 	}
+	tenant, err := storewire.TenantOf(envOf(*s))
+	if err != nil {
+		_ = opened.Close()
+		return kept{}, err
+	}
 	storewire.FillRuns(ctx, s.logger, opened.Store)
 	opened.desk = deskOf(*s, opened.Store)
 	opened.loops = storewire.LoopsOf(opened.Store)
@@ -272,7 +281,8 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 		opened.loops = s.checkpointed(opened.loops)
 	}
 	opened.Store = storewire.Exporting(s.env, s.logger, table, opened.Store, connections.Fence{})
-	opened.cards = &frontdesk.Cards{Desk: opened.desk, Now: nowOf(*s), Logger: s.logger}
+	opened.tenant = tenant
+	opened.cards = &frontdesk.Cards{Desk: opened.desk, Tenant: tenant, Now: nowOf(*s), Logger: s.logger}
 	s.kept = &opened
 	s.logger.Info("the guard keeps its runs in a store", slog.String("store", opened.kind), slog.String("at", opened.name))
 	if opened.kind == storeMemory {
@@ -344,5 +354,5 @@ func storeOf(s serving) store.Store {
 	if s.kept == nil {
 		return memory.New()
 	}
-	return s.kept.cards.Wrap(s.kept.Store)
+	return s.kept.cards.Wrap(storewire.Tenanted(s.kept.Store, s.kept.tenant))
 }
