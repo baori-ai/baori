@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://baori.ai/schema/agent.json
+name: watch
+version: 1.0.0
+description: Applies the stuck rule and the no-agent rule to the picture once a day, reading only.
+status: built
+owner:
+  team: brain
+job: Find the held things waiting past their kind's stuck age and count the happenings no agent handles.
+risk: low
+entry: [schedule]
+connections: [baori:read]
+
+tools:
+  baori/picture-stuck: read
+  baori/picture-unhandled: read

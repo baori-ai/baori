@@ -1,0 +1,4 @@
+.baori/
+.env
+storage/
+node_modules/
