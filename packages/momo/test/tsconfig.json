@@ -1,0 +1,11 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "../..",
+    "types": ["node"]
+  },
+  "include": ["**/*.ts", "../app/**/*.ts", "../../baori/test/config-support.ts"],
+  "exclude": ["**/tmp-*"],
+  "references": [{ "path": ".." }, { "path": "../../baori" }]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "@baori/momo",
+  "version": "0.1.0",
+  "description": "Momo the learner: a Baori module whose agent reads finished runs through the built-in baori connection and proposes lessons for a person to approve.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./baori-tools.json": "./baori-tools.json"
+  },
+  "files": [
+    "dist",
+    "app",
+    "baori-tools.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsx --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' --test-coverage-include='app/**' test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.0",
+    "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "zod": "*"
+  }
+}
