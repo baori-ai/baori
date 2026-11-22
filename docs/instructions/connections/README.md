@@ -1,6 +1,6 @@
 # Connections and config: how a tool reaches a system
 
-A driver is code that knows how to talk to a kind of system. A connection is one named, configured instance of a driver, with the names of the keys it needs. A usage names a connection: today the only usage is a tool, which declares the one connection it reaches. Connections are the only layer that holds credentials, and the build never writes a credential down, only the names of the env keys a connection reads.
+A driver is code that knows how to talk to a kind of system. A connection is one named, configured instance of a driver, with the names of the keys it needs. A usage names a connection: a tool declares the one connection it reaches, storage names its connection in `config/store.ts`, and memory and knowledge name theirs in `config/memory.ts` and `config/knowledge.ts` (see Usage: where memory and knowledge live). Connections are the only layer that holds credentials, and the build never writes a credential down, only the names of the env keys a connection reads.
 
 ## Declaring connections
 
@@ -107,9 +107,15 @@ export default defineConfig({ namespace: 'acme' })
 
 A `connections` block left in `baori.config.ts`, or a `tools` list left on a connection, stops the build with a sentence saying what to move where.
 
+## Usage: where memory and knowledge live
+
+A knowledge set's home is the run database unless `config/knowledge.ts` (`defineKnowledgeHomes`) names a connection whose connector declares `documentHome` (store, list, update a document; the S3 and Google Drive packages do). Memory has `config/memory.ts` (`defineMemoryHomes`) and stays in the run database. `baori build` refuses a name `config/connections.ts` does not hold (`usage-unknown-connection`), a connection with no `documentHome` (`usage-no-document-home`), and any home for memory but the run database (`usage-memory-home`), and writes the choice to `.baori/usage.json`.
+
+The guard writes each learned entry as one document in the set's folder only, carrying its reason, data and approver. An update checks the version it read (S3 ETag, Drive file version), and a changed document is a named conflict, never a retry loop. A search of a home that cannot be reached fails with a named error and answers nothing, and a waiting entry is never in an answer. The guard checks the version itself rather than sending `If-Match` (see [TD-01M80CEYERA7100SZK1R6HK5B4](../tech-debt/TD-01M80CEYERA7100SZK1R6HK5B4.md)). The proofs are `TestAHomeWritesOneDocumentAndRefusesAStaleUpdate`, `TestAnUnreachableHomeFailsSearchWithANamedError` and `TestWaitingEntriesStayHiddenOnAConnectionHome`.
+
 ## Journeys
 
 - Add a connection: declare it in `config/connections.ts` with `env()` for its key, run `baori build` (the key appears in `.env.example` under the connection's name), set the key in `.env`, grant it in `agent.yaml`, declare it on the tool, and run `baori doctor` until its row is green.
 - Migrate connections: move each connection from `baori.config.ts` to `config/connections.ts`, drop its tools list, add `static readonly connection` to each tool that used it and the grant to each agent, and build.
 
-The Anthropic model driver is built: a connection with `driver: 'anthropic'` serves [models](../models/README.md). Later work, each a tech-debt item: the usage families ([TD-01M70H53JG3PHFSRKF1N0XNM0T](../tech-debt/TD-01M70H53JG3PHFSRKF1N0XNM0T.md)), connection dots on the living view ([TD-01M70H548W7G7P6ARKD2EFTNX0](../tech-debt/TD-01M70H548W7G7P6ARKD2EFTNX0.md)), live egress beyond the host list ([TD-01M70H54Z36AZN3H3CT0Z9SHPJ](../tech-debt/TD-01M70H54Z36AZN3H3CT0Z9SHPJ.md)) and a live-mode refusal in `baori dev` ([TD-01M70H55N7S53CZ5KQ5CHD0QBT](../tech-debt/TD-01M70H55N7S53CZ5KQ5CHD0QBT.md)).
+The Anthropic model driver is built: a connection with `driver: 'anthropic'` serves [models](../models/README.md). Later work, each a tech-debt item: the cache usage family ([TD-01M80CEWXFV5D3FV9RJSGKD7N2](../tech-debt/TD-01M80CEWXFV5D3FV9RJSGKD7N2.md)), connection dots on the living view ([TD-01M70H548W7G7P6ARKD2EFTNX0](../tech-debt/TD-01M70H548W7G7P6ARKD2EFTNX0.md)), live egress beyond the host list ([TD-01M70H54Z36AZN3H3CT0Z9SHPJ](../tech-debt/TD-01M70H54Z36AZN3H3CT0Z9SHPJ.md)) and a live-mode refusal in `baori dev` ([TD-01M70H55N7S53CZ5KQ5CHD0QBT](../tech-debt/TD-01M70H55N7S53CZ5KQ5CHD0QBT.md)).

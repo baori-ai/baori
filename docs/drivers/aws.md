@@ -39,6 +39,14 @@ keyed by scope and name. Every write is a conditional write, every read is stron
 guard's clock, so an item is gone at its expiry whatever the table's TTL sweep lag. It passes the one conformance suite
 in `runtime/internal/store/conformance/frontdesk` unchanged, on the in-process fake and on the emulator.
 
+An item whose expiry has passed but which the sweep has not removed reads as absent, a put with only-if-absent writes
+over it and an increment starts again from zero, so the sweep lag never shows an expired item
+(`TestExpiredButUnsweptItemsAreAbsent` on the emulator). Every key carries its tenant: the desk refuses a key with an
+empty tenant before any call, on DynamoDB, in the process and in the run database, and the guard scopes every wake
+claim, repeat and status card under the run's tenant, read from `BAORI_TENANT` and `default` when unset
+(`TestOnAWSDeskItemsCarryTheRunTenant` on the emulator). Two tenants with an item of the same kind and name each read
+only their own (`TestTenantsNeverMeetOnTheDynamoDesk`).
+
 ### Invocation ceiling and streaming
 
 A Lambda invocation lasts at most 15 minutes, the timeout the driver sets. Callers who wait follow B25: an answer
@@ -152,3 +160,12 @@ sandbox run without `awssandboxopen` stays green. The sandbox tests never run lo
 | A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item              | `TestSandboxDynamoTTLLag`      |
 | A7   | EventBridge Scheduler lateness of an `at()` and a `cron()` schedule            | `TestSandboxSchedulerLateness` |
 | A8   | Response streaming through the function address up to the 15 minute ceiling    | `TestSandboxStreamingCeiling`  |
+
+A6 is measured by `TestSandboxDynamoTTLLag`: it writes three items that expire a minute later, polls every minute
+until the table's sweep removes each one, and prints each item's lag in seconds after its expiry and the largest. It
+passes only when every item is removed within the 48 hours AWS states for its sweep and the desk never returned an item
+at or after its expiry. Run it with `go test -tags awssandbox -timeout 49h`. The lag decides nothing: correctness
+stays on the item's own expiry, which the desk checks on every read. Measured on AWS: not yet, no sandbox account has
+run it (TD-01M80CEXNXVWV4EV8KP4B9Z06P, D-01M80CBH4J09MYD2MRJ2XPSC8W); the number goes in this row and in O3 of
+`docs/design/remaining-build.md`. A dry run on the Floci emulator passed with a largest lag of 60 seconds, one poll, which is the emulator's
+sweep, not AWS's.

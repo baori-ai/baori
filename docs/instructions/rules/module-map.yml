@@ -107,6 +107,42 @@ modules:
         source_paths:
           - runtime/internal/signin
           - runtime/internal/store/tokens
+      - name: Hooks
+        slug: hooks
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - runtime/internal/hooks
+      - name: Learning and Momo
+        slug: learning
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - runtime/internal/learning
+          - runtime/internal/approvers
+          - runtime/internal/store/sqlstore/learntable
+          - runtime/internal/store/sqlstore/versiontable
+          - runtime/internal/store/sqlstore/runtenant
+          - packages/baori/src/learning
+      - name: The Brain picture
+        slug: brain-picture
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - runtime/internal/brain
+          - runtime/internal/builtin
+          - runtime/internal/store/sqlstore/picturetable
+          - packages/baori/src/brain
+      - name: Wiring the phase H parts
+        slug: phase-h-wiring
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - runtime/cmd/guard/phasehwire
   - name: The Egret control-plane connector
     slug: egret
     auto_update_module_name: false
@@ -177,6 +213,14 @@ modules:
         confidence: medium
         source_paths:
           - runtime/internal/engine/knowledgestep
+      - name: Where a connection keeps its documents
+        slug: homes
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - runtime/internal/knowledge/home
+          - packages/baori/src/usage
   - name: The living view
     slug: living-view
     auto_update_module_name: false
@@ -212,6 +256,33 @@ modules:
     confidence: medium
     source_paths:
       - examples/support-triage
+    evidence: {}
+    features: []
+  - name: Momo (the learner)
+    slug: momo
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - packages/momo
+    evidence: {}
+    features: []
+  - name: The Brain
+    slug: brain
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - packages/brain
+    evidence: {}
+    features: []
+  - name: The Brain pilot (the example)
+    slug: pilot-brain
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - examples/pilot-brain
     evidence: {}
     features: []
   - name: Connectors
