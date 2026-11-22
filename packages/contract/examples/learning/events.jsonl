@@ -1,0 +1,9 @@
+{"type":"CUSTOM","timestamp":1763283600000,"runId":"run_momo","seq":1,"name":"lesson.proposed","value":{"lesson":"L-01M8060G649MCC6D3P4213JQZP","agent":"refund","kind":"knowledge"}}
+{"type":"CUSTOM","timestamp":1763283601000,"runId":"run_momo","seq":2,"name":"lesson.answered","value":{"lesson":"L-01M8060G649MCC6D3P4213JQZP","outcome":"approved"}}
+{"type":"CUSTOM","timestamp":1763283602000,"runId":"run_momo","seq":3,"name":"lesson.applied","value":{"lesson":"L-01M8060G649MCC6D3P4213JQZP","placed":[{"lesson":"L-01M8060G649MCC6D3P4213JQZP","entry":"YWNtZQBrbm93bGVkZ2U","version":4}]}}
+{"type":"CUSTOM","timestamp":1763283603000,"runId":"run_momo","seq":4,"name":"lesson.rewrite_failed","value":{"lesson":"L-01M8060G649MCC6D3P4213JQZP","check":"approved-lesson-findable"}}
+{"type":"CUSTOM","timestamp":1763283604000,"runId":"run_momo","seq":5,"name":"lesson.ticketed","value":{"lesson":"L-01M8060G649MCC6D3P4213JQZP","ticket":"BAO-12"}}
+{"type":"CUSTOM","timestamp":1763283605000,"runId":"run_momo","seq":6,"name":"entry.undone","value":{"entry":"YWNtZQBrbm93bGVkZ2U","version":5}}
+{"type":"CUSTOM","timestamp":1763283606000,"runId":"run_intake","seq":1,"name":"picture.filed","value":{"happening":"happening-1","things":1,"created":1,"linked":0}}
+{"type":"CUSTOM","timestamp":1763283607000,"runId":"run_watch","seq":1,"name":"thing.stuck","value":{"thing":"thing-1","kind":"signup","days":7}}
+{"type":"CUSTOM","timestamp":1763283608000,"runId":"run_watch","seq":2,"name":"happening.unhandled","value":{"kind":"signup","what":"signed-up"}}

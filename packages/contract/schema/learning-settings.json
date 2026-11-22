@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/learning-settings.json",
+  "title": "Baori learning settings",
+  "description": "Momo's settings, compiled from config/learning.ts by the build to .baori/learning.json.",
+  "type": "object",
+  "required": [
+    "format",
+    "agents",
+    "schedule",
+    "budgetShare",
+    "anomalyFactor",
+    "weeks",
+    "fleetTop",
+    "tickets",
+    "tuners"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "Learning settings format version."
+    },
+    "agents": {
+      "description": "Every agent, or the agents named.",
+      "anyOf": [
+        {
+          "const": "all"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "maxLength": 64,
+            "description": "An agent by name."
+          }
+        }
+      ]
+    },
+    "schedule": {
+      "type": "object",
+      "required": ["day", "hour", "zone"],
+      "additionalProperties": false,
+      "description": "When Momo's weekly run starts, in the business zone.",
+      "properties": {
+        "day": {
+          "type": "string",
+          "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
+          "default": "monday"
+        },
+        "hour": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23,
+          "default": 9
+        },
+        "zone": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "budgetShare": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 0.1,
+      "default": 0.1,
+      "description": "The share of each agent's budget Momo may spend, at most 10 percent."
+    },
+    "anomalyFactor": {
+      "type": "number",
+      "exclusiveMinimum": 1,
+      "default": 2,
+      "description": "How many times its median a number must pass to be an anomaly."
+    },
+    "weeks": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 4,
+      "description": "How many weekly rows the median reads."
+    },
+    "fleetTop": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 5,
+      "description": "How many fleet review proposals the report keeps."
+    },
+    "tickets": {
+      "description": "The connection tickets go to, or null for the console brief.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tuners": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "description": "The roles that may tune what is surprising."
+    },
+    "surprising": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "description": "What counts as surprising for one agent.",
+        "properties": {
+          "anomalyFactor": {
+            "type": "number",
+            "exclusiveMinimum": 1
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "failure",
+                "hand-over",
+                "fallback",
+                "approver-changed",
+                "failed-check",
+                "cost-anomaly",
+                "speed-anomaly",
+                "out-of-scope",
+                "teach"
+              ]
+            }
+          }
+        }
+      },
+      "description": "Per agent, what counts as surprising, set only by the tuners."
+    }
+  }
+}

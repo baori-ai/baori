@@ -31,6 +31,17 @@ export const send = (response: ServerResponse, { status, body }: Scripted): void
   response.end(JSON.stringify(body))
 }
 
+const emptyBoard = {
+  empty: true,
+  groups: [],
+  kinds: [],
+  stuck: [],
+  stuckAll: 0,
+  unhandled: [],
+  joinFlags: 0,
+  queued: 0,
+}
+
 /** The guard's answer to a read: the lists it holds, a search when one is scripted, or the run. */
 export const answerOf = (
   options: FakeOptions,
@@ -58,6 +69,8 @@ export const answerOf = (
     '/api/approvals': { approvals: lists.approvals },
     '/api/parked': { parked: lists.parked },
     '/api/runs/codes': { codes: options.codes ?? [] },
+    '/api/learning/learned': { entries: [], cursor: '' },
+    '/api/brain/board': emptyBoard,
     '/api/controls': { state: { action: 'none', revision: 0 }, table: controlTable },
   }
   return (

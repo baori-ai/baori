@@ -56,8 +56,10 @@ const (
 
 // Run is one execution of a plan, pinned to the plan and the worker generation it started on.
 type Run struct {
-	ID       string          `json:"id"`
-	Agent    string          `json:"agent"`
+	ID    string `json:"id"`
+	Agent string `json:"agent"`
+	// Tenant is the tenant the run belongs to; a run created without one is kept as the default tenant.
+	Tenant   string          `json:"tenant"`
 	ThreadID string          `json:"threadId"`
 	Mode     string          `json:"mode"`
 	Status   string          `json:"status"`

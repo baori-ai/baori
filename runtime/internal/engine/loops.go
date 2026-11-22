@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/builtin"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
@@ -358,3 +359,8 @@ func (r *runner) approvalsBinding(writePath string) []string {
 }
 
 func parentPath(path string) string { return planpath.Parent(path) }
+
+// builtinCaller is the run a built-in baori tool is called for: its tenant, its agent and its id.
+func (r *runner) builtinCaller() builtin.Caller {
+	return builtin.Caller{Tenant: r.run.Tenant, Agent: r.top.Agent, Run: r.run.ID}
+}

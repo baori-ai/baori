@@ -43,6 +43,24 @@ export {
 } from './connections/define-connections.js'
 export { defineStore, type StoreSpec } from './store/define-store.js'
 export {
+  defineKnowledgeHomes,
+  defineMemoryHomes,
+  type KnowledgeHome,
+  type MemoryHome,
+} from './usage/define-usage.js'
+export {
+  defineLearning,
+  type LearningSpec,
+  type SurprisingSpec,
+} from './learning/define-learning.js'
+export {
+  defineBrain,
+  type BrainSpec,
+  type Group,
+  type InputSpec,
+  type KindSpec,
+} from './brain/define-brain.js'
+export {
   defineSignIn,
   type ConsoleSpec,
   type IssuerSpec,

@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "agents": "all",
+  "schedule": { "day": "monday", "hour": 9, "zone": "Europe/London" },
+  "budgetShare": 0.1,
+  "anomalyFactor": 2,
+  "weeks": 4,
+  "fleetTop": 5,
+  "tickets": "jira",
+  "tuners": ["owner"],
+  "surprising": { "refund": { "anomalyFactor": 3, "signals": ["failure", "hand-over"] } }
+}

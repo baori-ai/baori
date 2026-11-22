@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -15,13 +16,19 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/hooks"
+	"github.com/baori-ai/baori/runtime/internal/hooks/hookscheck"
 	knowledgefake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
 	kwire "github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	memwire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	storememory "github.com/baori-ai/baori/runtime/internal/store/memory"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/versiontable"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
@@ -179,5 +186,119 @@ func (k kept) assertErasedAndMarked(t *testing.T) {
 	counted, _ := k.documents.Count(context.Background(), kwire.Scope{Tenant: memory.DefaultTenant})
 	if counted.Documents != 0 {
 		t.Fatalf("the subject's documents stay: %+v", counted)
+	}
+}
+
+// partStores are the run database and the hooks layer over it that hold a person's entries, waiting ones and
+// versions.
+func partStores(t *testing.T) (*hooks.Hooked, *sqlstore.Store, *subjects.Service) {
+	t.Helper()
+	opened, err := embedded.Open(context.Background(), filepath.Join(t.TempDir(), "baori.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = opened.Close() })
+	s := opened.Store
+	versions := versiontable.Of(s)
+	layer := hooks.New(s.Memory("run-database"), s.Knowledge("run-database"), versions, nowOf)
+	service := &subjects.Service{
+		Store:     storememory.New(),
+		Memory:    &memorystep.Store{Driver: layer.MemoryDriver(), Key: hookscheck.Key()},
+		Knowledge: &knowledgestep.Store{Driver: layer.KnowledgeDriver()},
+		Now:       nowOf,
+		Parts:     []hooks.SubjectPart{versiontable.Part{Versions: versions}},
+	}
+	return layer, s, service
+}
+
+// @obligation AC-39
+// TestErasureCoversVersionsAndWaitingEntries erases a person holding an approved learned entry with earlier versions
+// and a waiting entry: no row of the person remains in entry_versions or among the waiting entries, and an undo of
+// either is refused with ErrErased.
+func TestErasureCoversVersionsAndWaitingEntries(t *testing.T) {
+	ctx := context.Background()
+	layer, s, service := partStores(t)
+	approved, waiting := personEntries(t, layer)
+	shown, err := service.Show(ctx, subjects.Asked{Kind: hookscheck.Customer, ID: c42})
+	if err != nil || len(shown.Records) != 1 || len(shown.Parts[versiontable.PartName]) != 3 {
+		t.Fatalf("before the erase the subject showed %+v (%v)", shown, err)
+	}
+	erased, err := service.Erase(ctx, subjects.Asked{Kind: hookscheck.Customer, ID: c42})
+	if err != nil || erased.Records != 2 || erased.Parts[versiontable.PartName] != 3 {
+		t.Fatalf("the erase gave %+v (%v)", erased, err)
+	}
+	nothingLeft(t, s, approved)
+	for _, key := range []memwire.Key{approved, waiting} {
+		if _, err := layer.Undo(ctx, hooks.MemoryRef(key), "ops-lead"); !errors.Is(err, hooks.ErrErased) {
+			t.Errorf("the undo of an erased entry gave %v, want ErrErased", err)
+		}
+	}
+}
+
+// personEntries writes an approved learned entry twice and a waiting one about the person.
+func personEntries(t *testing.T, layer *hooks.Hooked) (memwire.Key, memwire.Key) {
+	t.Helper()
+	approved, waiting := hookscheck.KeyOf(c42), hookscheck.KeyOf(c42)
+	waiting.Memory = "customer-plans"
+	for _, put := range []memwire.Put{{Key: approved}, {Key: approved, Expected: 1}, {Key: waiting}} {
+		state := map[bool]string{true: hooks.StateWaiting, false: hooks.StateApproved}[put.Key == waiting]
+		put.Body = hookscheck.Body("note")
+		result, err := layer.Put(context.Background(), put, hookscheck.Learned(state))
+		if err != nil || result.Version != put.Expected+1 {
+			t.Fatalf("the put gave %+v (%v)", result, err)
+		}
+	}
+	return approved, waiting
+}
+
+// nothingLeft holds the run database to no version row of the person and no record but the do-not-remember marker.
+func nothingLeft(t *testing.T, s *sqlstore.Store, key memwire.Key) {
+	t.Helper()
+	ctx := context.Background()
+	left, err := s.Memory("run-database").ListSubject(ctx, memwire.Subject{
+		Tenant: key.Tenant, SubjectKind: key.SubjectKind, SubjectDigest: key.SubjectDigest,
+	})
+	if err != nil || len(left) != 1 || left[0].Key.Memory != memory.MarkerMemory {
+		t.Errorf("after the erase the records %+v remain (%v)", left, err)
+	}
+	db, _, q := s.TableParts()
+	var rows int
+	err = db.QueryRowContext(ctx, q(`SELECT COUNT(*) FROM entry_versions WHERE subject_digest = ?`),
+		key.SubjectDigest).Scan(&rows)
+	if err != nil || rows != 0 {
+		t.Errorf("after the erase %d version rows remain (%v)", rows, err)
+	}
+}
+
+// brokenPart is a part that fails to show or erase.
+type brokenPart struct{}
+
+var errBroken = errors.New("the part is down")
+
+func (brokenPart) Name() string { return "broken part" }
+
+func (brokenPart) Show(context.Context, string, string, string) ([]map[string]any, error) {
+	return nil, errBroken
+}
+
+func (brokenPart) Erase(context.Context, string, string, string) (int, error) { return 0, errBroken }
+
+// TestAPartThatFailsFailsShowAndErase carries a part's failure out of subject:show and subject:erase.
+func TestAPartThatFailsFailsShowAndErase(t *testing.T) {
+	_, _, service := partStores(t)
+	service.Parts = append(service.Parts, brokenPart{})
+	asked := subjects.Asked{Kind: hookscheck.Customer, ID: c42}
+	if _, err := service.Show(context.Background(), asked); !errors.Is(err, errBroken) {
+		t.Errorf("show over a broken part gave %v", err)
+	}
+	if _, err := service.Erase(context.Background(), asked); !errors.Is(err, errBroken) {
+		t.Errorf("erase over a broken part gave %v", err)
+	}
+}
+
+// TestPartsAreToldTheAskedID gives a part the asked id beside the memory digest, and no id outside a show or erase.
+func TestPartsAreToldTheAskedID(t *testing.T) {
+	if _, ok := subjects.AskedID(context.Background()); ok {
+		t.Fatal("a bare context carried an asked id")
 	}
 }

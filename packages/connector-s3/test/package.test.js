@@ -85,3 +85,17 @@ void test('AC-43: the README records the facts with their sources and date, the 
 void test('the package runs nothing on install and is private', () => {
   support.assertInstallsNothing(folder)
 })
+
+// @obligation AC-28
+void test('AC-28: the package declares documentHome naming its own tools, and update takes the etag', () => {
+  const home = connector.documentHome
+  assert.deepEqual(home, {
+    store: 'put-object',
+    list: 'list-objects',
+    update: { tool: 'put-object', ifMatch: 'etag' },
+  })
+  assert.equal(connector.tools[home.store].access, 'write')
+  assert.equal(connector.tools[home.list].access, 'read')
+  assert.equal(connector.tools[home.update.tool].access, 'write')
+  assert.ok(home.update.ifMatch in connector.tools[home.update.tool].fields)
+})

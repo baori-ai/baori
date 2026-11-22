@@ -91,6 +91,8 @@ const builtIn: readonly Driver[] = [
     secret: (setting) => setting === 'dsn',
     fake: 'optional',
   },
+  /** The built-in baori connection the guard serves in-process for Momo and the Brain agents. */
+  { name: 'baori', accepts: [], needs: [], hosts: false, secret: () => false, fake: 'optional' },
 ]
 
 const builtInNames = builtIn.map((driver) => driver.name).sort()

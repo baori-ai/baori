@@ -2,6 +2,7 @@ import type { Connections, ConnectorTools, PinnedTools } from '@baori/contract'
 
 import { commandEnvironment, type Environment } from '../../config.js'
 import { agentTools } from '../../connectors/agent/agent-tools.js'
+import { builtinTools } from '../../connectors/builtin/builtin-tools.js'
 import { capped, mcpTools, toolsTable } from '../../connectors/compile-tools.js'
 import { checkPins, mcpConnections } from '../../connectors/mcp/check-pins.js'
 import type { Marks } from '../../connectors/mcp/pin-diff.js'
@@ -63,6 +64,7 @@ export async function projectTools(
     capped(described, warn),
     packaged,
     agentTools(connections),
+    builtinTools(project.root, connections, project.config.modules ?? []),
   )
 }
 

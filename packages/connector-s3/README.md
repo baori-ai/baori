@@ -79,6 +79,10 @@ Each tool has its own operation and its input holds only its own fields.
 - `list-objects` is ListObjectsV2 with a prefix, at most 1000 keys, which is also S3's own most ("Returns some or all (up to 1,000) of the objects"), answered as S3's XML.
 - `put-object` sends at most 1,048,576 characters of text with `x-amz-content-sha256` and `x-amz-checksum-sha256`, which S3 checks before it stores the object ([PutObject](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html), [checking object integrity](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html)). A PUT of the same key and body is idempotent by nature, but the put is still sent once and never retried: a retry could overwrite a newer object another writer stored in between, since S3 keeps the last object written.
 
+## Document home
+
+The package declares `documentHome`: `put-object` stores a new document, `list-objects` lists a folder and `put-object` again updates one, with its ETag as the precondition. A knowledge set names a connection of this package in `config/knowledge.ts` to keep its learned entries as documents under a folder of the bucket. The guard reads the object's ETag from `list-objects` right before it puts, under its own write lock for the set, and refuses the update when the ETag is not the one the caller read. Unconfirmed: S3 conditional writes (`If-Match`, `If-None-Match`) are not sent live, because the guard sends no request headers, so an update by another writer in the instant between the check and the put is not caught.
+
 ## Object keys
 
 A key is at most 1,024 bytes ([object keys](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-keys.html)). S3 accepts keys holding `../`, so the package and the guard refuse them before any call: a key that starts with a slash, holds a dot or dot-dot segment, an empty segment, a backslash, a percent sign or an encoded dot, slash or backslash, or a control character, or that names another bucket's `s3:` or `arn:` address.

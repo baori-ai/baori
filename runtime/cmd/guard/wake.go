@@ -22,6 +22,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/desktable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runtenant"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/wakes/eventbridge"
 )
@@ -220,11 +221,7 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 // deskOf opens the front desk with the store: its front_desk table on the embedded file and Postgres, and a desk in
 // this process on --store memory.
 func deskOf(s serving, held store.Store) frontdesk.Desk {
-	env := s.env
-	if env == nil {
-		env = osEnv
-	}
-	if onAWS := storewire.AWSBackends(env, nowOf(s)).Desk; onAWS != nil {
+	if onAWS := storewire.AWSBackends(envOf(s), nowOf(s)).Desk; onAWS != nil {
 		return onAWS
 	}
 	if table, ok := held.(interface {
@@ -233,6 +230,23 @@ func deskOf(s serving, held store.Store) frontdesk.Desk {
 		return table.FrontDesk(nowOf(s))
 	}
 	return frontdesk.NewInside(nowOf(s))
+}
+
+// envOf is the guard's environment, the process's own when it is told none.
+func envOf(s serving) func(string) string {
+	if s.env == nil {
+		return osEnv
+	}
+	return s.env
+}
+
+// tenantIn is the environment's tenant serve kept, or the default tenant when no store was kept, as tests that wire
+// the guard do; never empty, so no front desk key is ever scoped under an empty tenant.
+func tenantIn(s serving) string {
+	if s.kept == nil || s.kept.tenant == "" {
+		return runtenant.Default
+	}
+	return s.kept.tenant
 }
 
 // nowOf is the clock the guard reads, the system clock when it is told none.
@@ -259,7 +273,7 @@ func modelWebhooks(s serving, e *engine.Engine) http.Handler {
 		connection := r.PathValue("connection")
 		name := callback.SecretName(connection)
 		callback.Webhook{
-			Connection: connection, Desk: deskIn(s), Provider: e.Callbacks(), Answer: e.AnswerCallback,
+			Connection: connection, Tenant: tenantIn(s), Desk: deskIn(s), Provider: e.Callbacks(), Answer: e.AnswerCallback,
 			Verdict: e.Effects().TicketVerdict, Now: nowOf(s), Logger: s.logger,
 			Secret: func() (string, error) {
 				if secret := s.env(name); secret != "" {

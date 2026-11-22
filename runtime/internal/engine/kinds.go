@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/baori-ai/baori/runtime/internal/builtin"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
@@ -116,7 +117,8 @@ func (r *runner) call(a at) grant.Call {
 
 func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
 	if r.e.options.Mode == ModeLive && grant.IsConnector(a.step) {
-		return r.call(a).Send(connector.WithActor(connector.WithOperation(ctx, t.operation), r.run.Actor))
+		acting := connector.WithActor(connector.WithOperation(ctx, t.operation), r.run.Actor)
+		return r.call(a).Send(builtin.WithCaller(acting, r.builtinCaller()))
 	}
 	return r.worker().Execute(ctx, wire.ExecuteRequest{
 		Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Input: a.input, Context: a.frame.scope.Snapshot(),

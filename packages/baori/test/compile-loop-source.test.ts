@@ -60,7 +60,7 @@ void test('AC-5: a loop over a write tool, or over a tool agent.yaml does not gr
   const ungranted = await built({
     tools: ['tracker/create-issue: write'],
     connections: ['tracker:write'],
-    steps: `${createStep}.each('found', tool('tracker/search-issues'), () => [])`,
+    steps: `${createStep}.as('first').each('found', tool('tracker/search-issues'), () => [step(tool('tracker/create-issue'))])`,
   })
   assert.notEqual(ungranted.ran.code, 0)
   assert.match(
@@ -75,4 +75,13 @@ void test('AC-5: a loop over a tool the project wrote stops the build, as only a
     'loop-list-not-list',
   )
   assert.match(message, /FindOrder is not a connector tool, and a loop reads only those/)
+})
+
+void test('AC: a tool used only as the source of a loop is not reported unused, with its grant', async () => {
+  const { ran } = await built({
+    ...both,
+    steps: `${createStep}.as('first').each('found', tool('tracker/search-issues'), () => [step(tool('tracker/create-issue'))])`,
+  })
+  assert.equal(ran.code, 0, ran.err)
+  assert.match(ran.out, /ticket: no module, \d+ steps?, 0 warnings/)
 })

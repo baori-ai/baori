@@ -1,0 +1,534 @@
+{
+  "tools": {
+    "picture-take": {
+      "source": "package",
+      "access": "read",
+      "description": "Takes one page of the happenings queued to be filed, oldest first, up to the intake limit.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "happenings",
+          "next"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "happenings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "tool",
+                "sourceId",
+                "at",
+                "from",
+                "what",
+                "touches"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "tool": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "sourceId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "from": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "name"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  }
+                },
+                "what": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "touches": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "handler": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            }
+          },
+          "next": {
+            "type": "string"
+          }
+        }
+      },
+      "hash": "sha256:7ae024fd6b0b3cd22506d61dc15999b3413bd571a96138a956e7c50a0587afcd",
+      "pages": {
+        "bookmark": "cursor",
+        "next": "next",
+        "items": "happenings",
+        "id": "id",
+        "size": "limit"
+      }
+    },
+    "picture-file": {
+      "source": "package",
+      "access": "write",
+      "description": "Files one happening into the picture once per tool and source id; a happening that cannot be filed is parked with its error.",
+      "input": {
+        "type": "object",
+        "required": [
+          "happening"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "happening": {
+            "type": "object",
+            "required": [
+              "id",
+              "tool",
+              "sourceId",
+              "at",
+              "from",
+              "what",
+              "touches"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "tool": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "sourceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "from": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "name"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "what": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "touches": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "handler": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "filed",
+              "duplicate",
+              "failed"
+            ]
+          },
+          "things": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "linked": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "hash": "sha256:26e31f92a5db66c88a953841f8f4309f103435f2fbacc387034f3b17334ef800"
+    },
+    "picture-read": {
+      "source": "package",
+      "access": "read",
+      "description": "Reads one page of things of the picture, by group, kind and state.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "type": "string",
+            "enum": [
+              "market",
+              "offer",
+              "customers",
+              "work",
+              "money",
+              "people",
+              "numbers",
+              "rules"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "things",
+          "next"
+        ],
+        "properties": {
+          "things": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "next": {
+            "type": "string"
+          }
+        }
+      },
+      "hash": "sha256:706ebd739a6247ccf08fc995f81092616b9c2791d7d082800da4ddd7b02ba322"
+    },
+    "picture-stuck": {
+      "source": "package",
+      "access": "read",
+      "description": "Gives the held things that have waited at least their kind stuck age, with their age in days.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "stuck"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "stuck": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind",
+                "group",
+                "state",
+                "days"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "group": {
+                  "type": "string",
+                  "enum": [
+                    "market",
+                    "offer",
+                    "customers",
+                    "work",
+                    "money",
+                    "people",
+                    "numbers",
+                    "rules"
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "days": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "hash": "sha256:156370198be322de2218e489e745dbdba47b359c347ffb9343cc3d8f9d66a087"
+    },
+    "picture-unhandled": {
+      "source": "package",
+      "access": "read",
+      "description": "Gives the happenings no agent handles, counted by kind and what.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "unhandled"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "unhandled": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "what",
+                "count"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "what": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "hash": "sha256:0615dfde9dced7366d3c82f72bade01f80cfcb60a57fbfdb9ea8453d057d78f6"
+    },
+    "picture-measures": {
+      "source": "package",
+      "access": "read",
+      "description": "Gives the picture in counts by group, kind and state, with the stuck, unhandled, queued and join flag counts.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "groups",
+          "kinds",
+          "stuck",
+          "unhandled",
+          "queued",
+          "joinFlags"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "group",
+                "count"
+              ],
+              "properties": {
+                "group": {
+                  "type": "string",
+                  "enum": [
+                    "market",
+                    "offer",
+                    "customers",
+                    "work",
+                    "money",
+                    "people",
+                    "numbers",
+                    "rules"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "group",
+                "count",
+                "states"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "group": {
+                  "type": "string",
+                  "enum": [
+                    "market",
+                    "offer",
+                    "customers",
+                    "work",
+                    "money",
+                    "people",
+                    "numbers",
+                    "rules"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "states": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "state",
+                      "count"
+                    ],
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "stuck": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unhandled": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "queued": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "joinFlags": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "hash": "sha256:b425f25781aa8e82f1441a37e7e08a4664f2e7d6e30c0ca1182d42634bb12d6c"
+    }
+  }
+}

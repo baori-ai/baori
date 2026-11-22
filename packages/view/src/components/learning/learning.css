@@ -1,0 +1,58 @@
+.lesson-evidence,
+.learned {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.lesson-evidence-title,
+.learned-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display-bold);
+  margin: 0;
+}
+
+.lesson-list,
+.learned-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.learned-rows {
+  gap: var(--space-4);
+  list-style: none;
+  padding: 0;
+}
+
+.learned-entry {
+  border-block-start: var(--border-thin) solid var(--color-muted);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+}
+
+.learned-entry-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.learned-actions,
+.learned-problem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.learned-actions button:focus-visible,
+.learned-problem button:focus-visible {
+  outline: var(--border-thin) solid var(--color-accent);
+  outline-offset: var(--space-1);
+}

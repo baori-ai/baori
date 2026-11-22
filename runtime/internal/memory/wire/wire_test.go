@@ -95,7 +95,7 @@ func record() wire.Record {
 				Written: written, Run: "run_1", Agent: "refund", AgentVersion: "1.0.0",
 				Trust: map[string]string{"contacts": wire.TrustTrusted, email: wire.TrustUntrusted},
 				Ops:   []string{"op_1"}, Dates: map[string][]time.Time{"topics": {written}}, Sealed: []string{email},
-				Learning: &wire.Learning{State: "waiting"},
+				Learning: &wire.Learning{State: "waiting", Origin: "run"},
 			},
 		},
 	}

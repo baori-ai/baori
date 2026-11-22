@@ -1,9 +1,10 @@
 import type { SignInConfig } from '@baori/contract'
 
 import type { ApproverSpecs } from '../../approvers/define-approvers.js'
+import { pickHomesAndSettings, type HomesAndSettings } from './homes-and-settings.js'
 
-/** The approvers, the store and the sign-in a config file declared, the last declaration kept. */
-export interface Picked {
+/** The approvers, the store, the sign-in, the homes and the settings a config file declared, the last declaration kept. */
+export interface Picked extends HomesAndSettings {
   readonly approvers?: ApproverSpecs
   readonly store?: unknown
   readonly signIn?: SignInConfig
@@ -18,5 +19,6 @@ export const pick = (earlier: Picked, loaded: Picked): Picked => {
     ...(approvers && { approvers }),
     ...(store !== undefined && { store }),
     ...(signIn && { signIn }),
+    ...pickHomesAndSettings(earlier, loaded),
   }
 }

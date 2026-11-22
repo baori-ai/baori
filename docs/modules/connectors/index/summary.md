@@ -61,3 +61,7 @@ Each of the nineteen packages with a webhook declares how its vendor is told whe
 ## Pages and source search (Phase C)
 
 A connector read tool can declare how it gives its pages; the Airtable, Drive and Workspace list tools and the Notion and file change lists declare them, and the guard reads every paged tool through one bookmarked reader, so a loop or a knowledge sync can take its items from it. The Drive and Notion packages declare a source search, so a knowledge set can be asked at its source.
+
+## Document homes (change 01M804BX743JSRJZK9P7MTRT0E)
+
+A connector package may declare `documentHome`: the write tool that stores a new document, the read tool that lists a folder's documents, and the write tool that updates one only while it is unchanged, with the input field that takes the precondition. `packages/connector-s3` (an ETag) and `packages/connector-google-drive` (a file version) declare it (`AC-28: S3 and Google Drive declare documentHome`); a package whose `documentHome` names the wrong tools is no home (`AC-23`). A knowledge set may live on such a connection; see [Knowledge](../../knowledge/index/summary.md).

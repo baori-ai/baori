@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/usage.json",
+  "title": "Baori usage",
+  "description": "Where each usage family lives, compiled from config/knowledge.ts and config/memory.ts by the build to .baori/usage.json. Memory lives in the run database; a knowledge set lives in the run database or on a connection whose connector declares documentHome.",
+  "type": "object",
+  "required": ["format", "memory", "knowledge"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "Usage format version."
+    },
+    "memory": {
+      "type": "object",
+      "required": ["home"],
+      "additionalProperties": false,
+      "description": "Memory's home: the run database only.",
+      "properties": {
+        "home": {
+          "const": "run-database"
+        }
+      }
+    },
+    "knowledge": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["home"],
+        "additionalProperties": false,
+        "description": "One knowledge set's home.",
+        "properties": {
+          "home": {
+            "anyOf": [
+              {
+                "const": "run-database"
+              },
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "maxLength": 64
+              }
+            ],
+            "description": "The run database, or a connection by name."
+          },
+          "folder": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

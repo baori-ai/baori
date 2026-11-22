@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/picture.json",
+  "title": "Baori picture",
+  "description": "The Brain's picture: the small record of each thing and the happenings filed into it.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/thing"
+    },
+    {
+      "$ref": "#/$defs/happening"
+    }
+  ],
+  "$defs": {
+    "thingKey": {
+      "type": "object",
+      "required": ["tool", "name", "value", "personal"],
+      "additionalProperties": false,
+      "description": "One of a thing's ids in one connected tool; a personal value is a keyed digest.",
+      "properties": {
+        "tool": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "personal": {
+          "type": "boolean"
+        }
+      }
+    },
+    "holder": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "description": "Who holds a thing: an agent, a person by role, or nobody.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["agent", "person", "nobody"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "thing": {
+      "type": "object",
+      "required": ["id", "group", "kind", "keys", "state", "holder", "since", "dataClass", "links"],
+      "additionalProperties": false,
+      "description": "One thing the business cares about: its group of the eight, its specific kind, its keys, state and holder.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "group": {
+          "type": "string",
+          "enum": ["market", "offer", "customers", "work", "money", "people", "numbers", "rules"]
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/thingKey"
+          }
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "holder": {
+          "$ref": "#/$defs/holder"
+        },
+        "since": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "next": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "floor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "dataClass": {
+          "type": "string",
+          "enum": ["public", "internal", "personal", "secret"]
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    "happening": {
+      "type": "object",
+      "required": ["id", "tool", "sourceId", "at", "from", "what", "touches"],
+      "additionalProperties": false,
+      "description": "One thing that happened, filed once per tool and source id.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "tool": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "from": {
+          "type": "object",
+          "required": ["kind", "name"],
+          "additionalProperties": false,
+          "description": "Where the happening came from.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["tool", "agent", "person"]
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "what": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "touches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind", "keys"],
+            "additionalProperties": false,
+            "description": "What the happening says about one thing.",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "keys": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/thingKey"
+                }
+              },
+              "state": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "holder": {
+                "$ref": "#/$defs/holder"
+              }
+            }
+          }
+        },
+        "handler": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64,
+          "description": "An agent by name."
+        }
+      }
+    }
+  }
+}

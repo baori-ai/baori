@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { realClock } from '../data/clock.js'
 import { api, useApp } from '../hooks/use-app.js'
 import { KeyForm } from './key/KeyForm.js'
+import { RailExtra } from './rail/RailExtra.js'
 import { Rail } from './Rail.js'
 import { useRunSearch } from './rail/use-run-search.js'
 import { SidePanel } from './panel/SidePanel.js'
@@ -32,6 +33,7 @@ export const App = (): ReactElement => {
         }}
         agent={state.agent}
         runId={state.runId}
+        extra={<RailExtra />}
       />
       <Workspace model={model} />
       {state.panel === undefined ? null : (

@@ -1,6 +1,7 @@
 // Package imagesig is the one check of an image signature: a cosign simple-signing payload naming the image digest,
-// signed with ECDSA P-256 over SHA-256 by the customer's key. The payload and signature travel with the image, so
-// nothing here reaches a registry. The connector and every driver call this verifier.
+// signed with ECDSA P-256 over SHA-256 by the customer's key. It is the one format baori build and baori ship sign and
+// the document cosign stores beside an image in a registry, so one check serves them all. The payload and signature
+// travel with the image, so nothing here reaches a registry. The connector and every driver call this verifier.
 package imagesig
 
 import (
@@ -32,10 +33,15 @@ var (
 	ErrTagOnly = errors.New("imagesig: the image is named by tag only, not by digest")
 	// ErrNoKey refuses a check when no trusted key is configured.
 	ErrNoKey = errors.New("imagesig: no trusted key is configured")
+	// ErrRepositoryMismatch refuses a payload whose docker-reference names another repository than the image's.
+	ErrRepositoryMismatch = errors.New("imagesig: the signed payload names another repository")
 )
 
 type simpleSigning struct {
 	Critical struct {
+		Identity struct {
+			Reference string `json:"docker-reference"`
+		} `json:"identity"`
 		Image struct {
 			Digest string `json:"docker-manifest-digest"`
 		} `json:"image"`
@@ -83,7 +89,8 @@ func ParseRef(ref string) (repository, digest string, err error) {
 }
 
 // CheckImage is the one image check every deploy path runs: a trusted key must be set, the image must be named
-// repository@sha256:<64 hex>, and the payload and signature must verify against key for that digest.
+// repository@sha256:<64 hex>, the payload and signature must verify against key for that digest, and a payload that
+// names a docker-reference must name the image's repository, any tag aside.
 func CheckImage(key *ecdsa.PublicKey, repository, digest string, payload, signature []byte) error {
 	if key == nil {
 		return ErrNoKey
@@ -92,37 +99,59 @@ func CheckImage(key *ecdsa.PublicKey, repository, digest string, payload, signat
 	if digest != "" {
 		ref += "@" + digest
 	}
-	if _, _, err := ParseRef(ref); err != nil {
+	name, _, err := ParseRef(ref)
+	if err != nil {
 		return err
 	}
-	return Verify(key, digest, payload, signature)
+	document, err := verified(key, digest, payload, signature)
+	if err != nil {
+		return err
+	}
+	if signed := document.Critical.Identity.Reference; signed != "" && repositoryOf(signed) != name {
+		return fmt.Errorf("%w: signed for %s, deploying %s", ErrRepositoryMismatch, signed, name)
+	}
+	return nil
+}
+
+// repositoryOf is a docker-reference without its tag or digest.
+func repositoryOf(reference string) string {
+	name, _, _ := strings.Cut(reference, "@")
+	if slash := strings.LastIndex(name, "/"); strings.LastIndex(name, ":") > slash {
+		name = name[:strings.LastIndex(name, ":")]
+	}
+	return name
 }
 
 // Verify checks that payload is a cosign simple-signing document naming digest and that signature, raw or base64
 // ASN.1 DER, is ECDSA P-256 over SHA-256 of payload by key.
 func Verify(key *ecdsa.PublicKey, digest string, payload, signature []byte) error {
+	_, err := verified(key, digest, payload, signature)
+	return err
+}
+
+func verified(key *ecdsa.PublicKey, digest string, payload, signature []byte) (simpleSigning, error) {
+	var document simpleSigning
 	if key == nil {
-		return ErrNoKey
+		return document, ErrNoKey
 	}
 	if len(payload) == 0 || len(signature) == 0 {
-		return ErrUnsigned
+		return document, ErrUnsigned
 	}
-	var document simpleSigning
 	if err := json.Unmarshal(payload, &document); err != nil {
-		return fmt.Errorf("%w: %w", ErrTampered, err)
+		return document, fmt.Errorf("%w: %w", ErrTampered, err)
 	}
 	signed := document.Critical.Image.Digest
 	if document.Critical.Type != SimpleSigningType || !validDigest(signed) {
-		return ErrTampered
+		return document, ErrTampered
 	}
 	if !validDigest(digest) || signed != digest {
-		return fmt.Errorf("%w: signed %s, deploying %q", ErrDigestMismatch, signed, digest)
+		return document, fmt.Errorf("%w: signed %s, deploying %q", ErrDigestMismatch, signed, digest)
 	}
 	sum := sha256.Sum256(payload)
 	if !ecdsa.VerifyASN1(key, sum[:], derOf(signature)) {
-		return ErrWrongKey
+		return document, ErrWrongKey
 	}
-	return nil
+	return document, nil
 }
 
 func derOf(signature []byte) []byte {

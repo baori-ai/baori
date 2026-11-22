@@ -43,7 +43,7 @@ func TestAC2ABackendThatKeepsNothingFailsEveryCheck(t *testing.T) {
 			return careless{}
 		}})
 	})
-	if len(found) != 10 {
+	if len(found) != 11 {
 		t.Fatalf("the suite found %d failures, want one per check: %v", len(found), found)
 	}
 }

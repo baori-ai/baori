@@ -95,6 +95,14 @@
       },
       "server": "https://www.googleapis.com"
     },
+    "documentHome": {
+      "store": "create-file",
+      "list": "list-files",
+      "update": {
+        "tool": "update-file",
+        "ifMatch": "version"
+      }
+    },
     "tools": {
       "download-file": {
         "operation": "downloadFile",
@@ -148,6 +156,41 @@
           "items": "files",
           "id": "id",
           "size": "pageSize"
+        }
+      },
+      "create-file": {
+        "operation": "createFile",
+        "access": "write",
+        "scopes": [
+          "drive.file"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "uploadType": "public",
+          "name": "internal",
+          "parent": "internal",
+          "body": "personal",
+          "id": "internal",
+          "version": "internal"
+        }
+      },
+      "update-file": {
+        "operation": "updateFile",
+        "access": "write",
+        "scopes": [
+          "drive.file"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "fileId": "internal",
+          "uploadType": "public",
+          "body": "personal",
+          "id": "internal",
+          "version": "internal"
         }
       }
     }

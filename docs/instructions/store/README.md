@@ -107,6 +107,31 @@ Version 12 adds two tables on the embedded file and on Postgres: `loop_checkpoin
 - `--store memory` keeps the checkpoints in the process.
 - Version 12 steps down only while no running run holds a checkpoint: `StepDown` refuses with a sentence otherwise, as the checkpoint is the only copy of how far the loop got, and with none it drops the two tables.
 
+## Console sign-in (version 13)
+
+Version 13 adds the console's sign-in tables on the embedded file and on Postgres: `console_pending`, one row per sign-in flow by the digest of its state, with its nonce, verifier, redirect and expiry; `console_sessions`, one row per session by digest with its issuer, subject, environment, company, sign-in time and its idle and absolute bounds; `console_nonces`, the ID-token nonces already used, by digest with an expiry; and `console_session_amr`, how each session's person signed in. Each table is swept through its expiry index.
+
+- A flow, a session and a nonce are each keyed by a digest, never by the token itself.
+- Version 13 steps down freely: nothing in these tables is the only copy, so `StepDown` drops the four tables with no refusal, and a person signs in again.
+
+## Learning, versions and the picture (version 14)
+
+Version 14 is one step on the embedded file, on Postgres and on the RDS Data API store (which takes the Postgres list). It adds seventeen tables, an index set and one column, in three halves.
+
+**The run tenant.** `runs.tenant` (`TEXT NOT NULL DEFAULT 'default'`) gives a run its tenant. The guard reads it from `BAORI_TENANT` and `default` when unset, and scopes every wake claim, repeat and status card of the front desk under it (D-01M809MZE1QQCSR2WJHTJ3WZC2). A run kept before version 14 reads as `default`. The proof is `TestRunsKeepTheirTenant` on both stores.
+
+**Entry versions.** `entry_versions` keeps one row per version of a memory record or a knowledge document: tenant, family (`memory` or `knowledge`), set, entry, version, body, origin, state, time, and, when they apply, the run, agent, writer, lesson, approver and evidence, with an index on tenant, subject kind and subject digest so a subject's versions can be shown and erased. Only the last 10 versions of an entry stay (`TestTheLastTenVersionsAreKept`). `knowledge_documents` gains nullable columns for the learning block: origin, state, lesson, approver, evidence and entry version. A null state means approved, so every document written before version 14 stays readable (`TestDocumentsBeforeVersion14StayReadable`). A waiting entry is unreadable on every read path and an erased subject never comes back (`TestAWaitingEntryIsUnreadableOnEveryReadPath`, `TestAnErasedSubjectNeverComesBack`).
+
+**Momo's tables.** `learning_lessons` (one row per lesson, with a unique index that allows one open proposal per tenant and fingerprint), `learning_refused`, `learning_cases` (kept good cases and exposing cases), `learning_tickets` (pending, created, shipped), `learning_switches` (an agent, or `*` for every agent, with who set it), `learning_numbers` (an agent's weekly row), `learning_cursors` (where each agent's last scan stopped, and the weekly health report as `report:<week>`, D-01M80ARNB8C2E9JP3SE4DEVWHX) and `learning_teach`.
+
+**The picture.** `brain_things` (with a partial index for the stuck rule), `brain_keys` (unique by tenant, tool, name and value; personal values are keyed digests, never the value), `brain_links` (`belongs-to` or `same-as`), `brain_happenings` (unique by tenant, tool and source id), `brain_touches`, `brain_waiting`, `brain_unhandled` and `brain_flags` (`stuck` or `join`). Happenings follow the run record retention sweep (D-01M805G9W4HNPPPQZS0BA54WVN).
+
+- Every table holds the tenant, and a read or a write names it.
+- Subject erasure reaches every version 14 table, the entry versions and waiting entries included (`TestErasureCoversEveryVersion14Table`, `TestErasureCoversVersionsAndWaitingEntries`).
+- The migration runs again from the start without error on both stores (`TestVersion14MigratesBothStoresAndReruns`).
+- Version 14 steps down only while it holds nothing: `StepDown` refuses with "version 14 holds learned entries, lessons, tickets or happenings; nothing was dropped" while any of the seventeen tables, or a learned knowledge document, has a row, because these rows are the only copy of what was learned (`TestVersion14StepDownRefusesWhileRowsExist`). With none, it drops the tables and goes back to version 13, and forward again.
+- The Data API store passes the same version 14 suite behind the `dockerproofs` tag (`TestDataAPIConformanceCoversVersion14`).
+
 ## Memory
 
 In fakes mode, `baori dev` keeps remembered customers for the session only, so it forgets them on restart. In live mode with `BAORI_MEMORY_KEY` set, memory records live in the store and survive a restart. Personal fields are sealed before the store sees them, and the memory key is never written under `storage/`. Losing the memory key makes the stored personal fields unreadable.

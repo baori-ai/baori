@@ -28,7 +28,7 @@ func TestAC57AnUnsignedOrWronglySignedCallbackIsRefusedAndTheRunDatabaseIsNotRea
 		f := newFixture()
 		answered := 0
 		hook := callback.Webhook{
-			Connection: connection, Secret: func() (string, error) { return hookSecret, nil },
+			Connection: connection, Tenant: "t1", Secret: func() (string, error) { return hookSecret, nil },
 			Desk: frontdesk.NewInside(time.Now), Provider: callback.Provider{Models: modelsOf(f)}, Now: time.Now,
 			Answer: func(tickets.Ref, any) (bool, error) {
 				answered++
@@ -94,7 +94,7 @@ func TestFR59ADeliveryThatCannotBeTakenIsRetriedAndOneOfAnotherKindIsAcknowledge
 	desk := frontdesk.NewInside(time.Now)
 	failing := errors.New("the run database is down")
 	hook := callback.Webhook{
-		Connection: connection, Secret: func() (string, error) { return hookSecret, nil }, Desk: desk,
+		Connection: connection, Tenant: "t1", Secret: func() (string, error) { return hookSecret, nil }, Desk: desk,
 		Provider: callback.Provider{Models: modelsOf(f), Steps: stepsOf(func(string, string) (store.StepResult, error) {
 			return store.StepResult{Status: events.StatusWaiting, Output: map[string]any{
 				callback.KeyResponse: "resp_9", "connection": connection,
@@ -113,6 +113,8 @@ func TestFR59ADeliveryThatCannotBeTakenIsRetriedAndOneOfAnotherKindIsAcknowledge
 	g.hook.Secret = func() (string, error) { return "", errors.New("unreadable") }
 	expect(t, "an unreadable secret", g.deliver("evt_2", "resp_9", time.Now(), hookSecret), http.StatusServiceUnavailable)
 	expect(t, "the secret name", callback.SecretName("open-ai"), "OPEN_AI_WEBHOOK_SECRET")
-	_, seen, err := desk.Get(context.Background(), frontdesk.Key{Kind: frontdesk.WebhookDedup, Name: "model:openai:evt_1"})
+	_, seen, err := desk.Get(context.Background(), frontdesk.Key{
+		Tenant: "t1", Kind: frontdesk.WebhookDedup, Name: "model:openai:evt_1",
+	})
 	expect(t, "the retried delivery marked seen", seen && err == nil, true)
 }

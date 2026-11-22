@@ -32,6 +32,8 @@ const mostBody = 1 << 20
 // first answer wins. The event body is never taken as the answer.
 type Webhook struct {
 	Connection string
+	// Tenant is the tenant the de-duplication mark is kept under on the desk, the guard's own.
+	Tenant string
 	// Secret reads the connection's webhook signing secret, by name, through the secrets reader.
 	Secret   func() (string, error)
 	Desk     frontdesk.Desk
@@ -94,7 +96,7 @@ func (h Webhook) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if h.stopped(w) {
 		return
 	}
-	key := frontdesk.Key{Kind: frontdesk.WebhookDedup, Name: "model:" + h.Connection + ":" + delivery.ID}
+	key := frontdesk.Key{Tenant: h.Tenant, Kind: frontdesk.WebhookDedup, Name: "model:" + h.Connection + ":" + delivery.ID}
 	outcome, err := h.Desk.Put(r.Context(), frontdesk.Put{
 		Item: frontdesk.Item{Key: key, Value: []byte(`1`), ExpiresAt: h.Now().Add(Kept)}, OnlyIfAbsent: true,
 	})

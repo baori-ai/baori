@@ -1,6 +1,6 @@
 # @baori/connector-google-drive
 
-The Google Drive connector for Baori. It feeds a knowledge set from the Drive files a person picks. It is data and holds no call code: the `baori` block of its `package.json` declares the hosts, the sign-in and the source; `openapi.json` describes the three operations; `fake.js` answers each on fakes. It never reads a key.
+The Google Drive connector for Baori. It feeds a knowledge set from the Drive files a person picks. It is data and holds no call code: the `baori` block of its `package.json` declares the hosts, the sign-in and the source; `openapi.json` describes the five operations; `fake.js` answers each on fakes. It never reads a key.
 
 - The hosts the guard may reach: `oauth2.googleapis.com`, to renew the access token, and `www.googleapis.com`, to list and read files.
 - Sign-in: the person signs in once with their own Google account on the guard's sign-in page, opened by `baori connect drive`, asking for `https://www.googleapis.com/auth/drive.file` and no other scope. Google gives a refresh token on that first consent; the guard alone keeps it, sealed in its store, and renews a short-lived access token from it a minute before expiry. No token reaches the worker, an event, a log or a report.
@@ -20,7 +20,14 @@ The guard hosts the sign-in and the Picker. After the sign-in, its page offers "
 | `google-drive/download-file` | read   | Downloads one file as it is (`alt=media`).                                                       |
 | `google-drive/export-file`   | read   | Exports one Google Doc, Sheet or Slides file as text.                                            |
 
-The guard calls these three tools live only as the set's source; an agent grant does not reach them live.
+| `google-drive/create-file` | write | Creates one text file in a folder, for a knowledge set's document home. |
+| `google-drive/update-file` | write | Replaces one file's text and answers its new version. |
+
+The guard calls the three read tools live only as the set's source; an agent grant does not reach them live. The two write tools are the document home of a knowledge set, below.
+
+## Document home
+
+The package declares `documentHome`: `create-file` stores a new document, `list-files` lists the files and `update-file` replaces one, with the file `version` as the precondition. A knowledge set names a connection of this package in `config/knowledge.ts` to keep its learned entries as files. The guard reads the file's version from `list-files` right before it updates, under its own write lock for the set, and refuses the update when the version is not the one the caller read. Unconfirmed: the create call sends the name and folder as query values with a text body where Drive's own call uses a multipart body, and an update by another writer in the instant between the check and the update is not caught. Both are proven on fakes only; confirm them against a real Drive folder before a project homes a set here.
 
 ## How a sync reads Drive
 

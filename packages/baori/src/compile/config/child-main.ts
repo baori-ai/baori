@@ -12,6 +12,7 @@ import {
 import { takeApprovers, type ApproverSpecs } from '../../approvers/define-approvers.js'
 import { takeStore } from '../../store/define-store.js'
 import { takeSignIn } from '../../signin/define-signin.js'
+import { takeHomesAndSettings, type HomesAndSettings } from './homes-and-settings.js'
 import { keysOf } from './keys-of.js'
 import { pick, type Picked } from './pick.js'
 import { projectConfigFile, readProjectConfig } from './project-config.js'
@@ -42,7 +43,7 @@ export interface KeyOwners {
 }
 
 /** The compiled config: the connections file and every env key named in config/. */
-export interface ConfigCompiled {
+export interface ConfigCompiled extends HomesAndSettings {
   readonly connections: Connections
   readonly keys: readonly KeyOwners[]
   readonly models?: ModelSpecs
@@ -78,7 +79,7 @@ const MODELS = 'config/models.ts'
 const holdsConnections = (file: string): boolean =>
   file === 'config/connections.ts' || file.startsWith(FOLDER)
 
-interface Loaded {
+interface Loaded extends HomesAndSettings {
   readonly declared: Declared[]
   readonly others: readonly [string, string][]
   readonly models?: ModelSpecs
@@ -94,6 +95,7 @@ async function loadOne(root: string, file: string): Promise<Loaded> {
   const approvers = takeApprovers(file)
   const store = takeStore(file)
   const signIn = takeSignIn(file)
+  const declaredHere = takeHomesAndSettings(file)
   const reads = takeReads().map(({ key }): [string, string] => [key, file])
   if (models.length > 0 && file !== MODELS) throw modelsOutsideFile(file)
   if (!holdsConnections(file)) {
@@ -106,6 +108,7 @@ async function loadOne(root: string, file: string): Promise<Loaded> {
       ...(approvers && { approvers }),
       ...(store !== undefined && { store }),
       ...(signIn && { signIn }),
+      ...declaredHere,
     }
   }
   const entries = calls.flatMap((call) => Object.entries(call))
