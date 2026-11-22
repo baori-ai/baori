@@ -27,7 +27,14 @@ const pages = [
 
 const listed = (id) => {
   const { name, mimeType, trashed = false } = files[id]
-  return { id, name, mimeType, trashed, modifiedTime: '2026-11-01T09:00:00.000Z', version: '7' }
+  return {
+    id,
+    name,
+    mimeType,
+    trashed,
+    modifiedTime: '2026-11-01T09:00:00.000Z',
+    version: versionOf(id),
+  }
 }
 
 const native = (mimeType) => mimeType.startsWith('application/vnd.google-apps.')
@@ -50,7 +57,31 @@ const searched = (q) => {
   )
 }
 
+const versions = new Map()
+const versionOf = (id) => versions.get(id) ?? '7'
+function createFile(input) {
+  const id = `file-new-${Object.keys(files).length}`
+  files[id] = {
+    name: input?.name ?? 'untitled',
+    mimeType: markdown,
+    text: String(input?.body ?? ''),
+  }
+  versions.set(id, '1')
+  return { id, name: files[id].name, version: '1' }
+}
+
+function updateFile(input) {
+  const id = input?.fileId ?? 'file-unnamed'
+  files[id] ??= { name: id, mimeType: markdown, text: '' }
+  files[id].text = String(input?.body ?? '')
+  const next = String(Number(versionOf(id)) + 1)
+  versions.set(id, next)
+  return { id, version: next }
+}
+
 export default {
+  'create-file': createFile,
+  'update-file': updateFile,
   'list-files': (input) =>
     typeof input?.q === 'string'
       ? { files: searched(input.q).map(listed) }
