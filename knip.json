@@ -146,8 +146,8 @@
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "packages/view": {
-      "entry": ["test/*.test.ts"],
-      "project": ["src/**/*.{ts,tsx}", "test/**/*.ts"],
+      "entry": ["test/*.test.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"],
       "ignoreDependencies": ["axe-core", "@baori/tokens"]
     },
     "examples/acme-shop": {
@@ -198,6 +198,23 @@
         "@baori/connector-zendesk",
         "@baori/model-anthropic"
       ]
+    },
+    "packages/momo": {
+      "entry": [
+        "app/*/agents/*/*.ts",
+        "app/*/approvals/*.ts",
+        "app/*/schemas/*.ts",
+        "test/*.test.ts"
+      ],
+      "project": ["src/**/*.ts", "app/**/*.ts", "test/**/*.ts"]
+    },
+    "packages/brain": {
+      "entry": ["app/*/agents/*/*.ts", "app/*/steps/*.ts", "app/*/*.ts", "test/*.test.ts"],
+      "project": ["src/**/*.ts", "app/**/*.ts", "test/**/*.ts"]
+    },
+    "examples/pilot-brain": {
+      "entry": ["baori.config.ts", "config/**/*.ts", "entries/*.ts"],
+      "project": ["**/*.ts"]
     }
   },
   "ignoreIssues": {
