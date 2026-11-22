@@ -14,5 +14,9 @@ export const workspaces = [
   'packages/tokens',
   'packages/stream-client',
   'packages/view',
-  ...['acme-shop', 'lead-follow-up', 'support-triage'].map((name) => `examples/${name}`),
+  'packages/momo',
+  'packages/brain',
+  ...['acme-shop', 'lead-follow-up', 'support-triage', 'pilot-brain'].map(
+    (name) => `examples/${name}`,
+  ),
 ]

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -41,13 +41,38 @@ const STUB =
   'export const mock={timers:{enable(){},tick(){},reset(){}}};' +
   'export const afterEach=()=>{};export const test=()=>{' +
   'globalThis.counted=(globalThis.counted??0)+1;return Promise.resolve()}'
+/**
+ * The child processes a counted file sees: only a node child that runs no tests starts, as a config
+ * file is read in one; every other run (go test, go build, golangci-lint, npx, a node --test run)
+ * answers at once with nothing, so a file that starts its runs when it is imported starts no second
+ * copy of them beside the suite.
+ */
+const NO_RUNS =
+  "data:text/javascript,import * as real from 'node:child_process';import { EventEmitter } from 'node:events';" +
+  "const held=(f,a)=>!((f==='node'||f===process.execPath)&&!(Array.isArray(a[0])&&a[0].includes('--test')));" +
+  "const none={status:0,signal:null,stdout:'',stderr:'',output:[null,'',''],pid:0};" +
+  'const ended=()=>{const k=new EventEmitter();k.stdout=new EventEmitter();k.stderr=new EventEmitter();' +
+  'k.stdout.setEncoding=()=>k.stdout;k.stderr.setEncoding=()=>k.stderr;k.kill=()=>true;k.pid=0;' +
+  "setImmediate(()=>{k.emit('exit',0,null);k.emit('close',0,null)});return k};" +
+  "const answered=(a)=>{const cb=a.findLast((x)=>typeof x==='function');const k=ended();" +
+  "if(cb)setImmediate(()=>cb(null,'',''));return k};" +
+  'export const spawnSync=(f,...a)=>held(f,a)?none:real.spawnSync(f,...a);' +
+  "export const execFileSync=(f,...a)=>held(f,a)?'':real.execFileSync(f,...a);" +
+  'export const execFile=(f,...a)=>held(f,a)?answered(a):real.execFile(f,...a);' +
+  "const custom=Symbol.for('nodejs.util.promisify.custom');const own=real.execFile[custom];" +
+  "execFile[custom]=(f,...a)=>held(f,a)?Promise.resolve({stdout:'',stderr:''}):own(f,...a);" +
+  'export const spawn=(f,...a)=>held(f,a)?ended():real.spawn(f,...a);' +
+  'export const execSync=real.execSync;export const exec=real.exec;export const fork=real.fork;' +
+  'export default {...real,spawnSync,execFileSync,execFile,spawn}'
 const COUNTER =
   "data:text/javascript,import { registerHooks } from 'node:module';" +
   "process.on('exit',()=>process.stdout.write('COUNT '+(globalThis.counted??0)));" +
-  `registerHooks({resolve(s,c,n){return s==='node:test'?{url:${JSON.stringify(STUB)},` +
-  'shortCircuit:true}:n(s,c)}})'
+  'const own=(c)=>{const p=c.parentURL??"";return p.startsWith("file:")&&!p.includes("/node_modules/")};' +
+  `registerHooks({resolve(s,c,n){if(s==='node:test')return{url:${JSON.stringify(STUB)},shortCircuit:true};` +
+  `if((s==='node:child_process'||s==='child_process')&&own(c))return{url:${JSON.stringify(NO_RUNS)},` +
+  'shortCircuit:true};return n(s,c)}})'
 
-/** How many tests the files of a test script's own glob register, none of them run. */
+/** How many tests the files of a test script's own glob register, none of them run and no test, build or lint run started. */
 const registered = (cwd: string, script: string): number => {
   const scripts = (
     JSON.parse(readFileSync(join(root, cwd, 'package.json'), 'utf8')) as {
@@ -81,6 +106,23 @@ for (const [cwd, script, before] of suites) {
     assert.ok(registered(cwd, script) >= before)
   })
 }
+
+const RUNS_AT_IMPORT =
+  "import { execFileSync } from 'node:child_process'\nimport { test } from 'node:test'\n" +
+  "if (execFileSync('go', ['env', 'GOVERSION'], { encoding: 'utf8' }) === '') test('no go run', () => {})\n" +
+  "const read = execFileSync(process.execPath, ['-e', 'process.stdout.write(String(1))'], { encoding: 'utf8' })\n" +
+  "if (read === '1') test('a node child that runs no tests still answers', () => {})\n"
+
+void test('AC-21: counting a file that starts a Go run when imported starts none, and a node read still runs', () => {
+  const fixture = mkdtempSync(join(root, 'test/__fixtures__/tmp-'))
+  try {
+    writeFileSync(join(fixture, 'package.json'), '{"scripts":{"test":"node --test runs.test.mjs"}}')
+    writeFileSync(join(fixture, 'runs.test.mjs'), RUNS_AT_IMPORT)
+    assert.equal(registered(relative(root, fixture), 'test'), 2)
+  } finally {
+    rmSync(fixture, { recursive: true, force: true })
+  }
+})
 
 void test('AC-21: the Go suite has at least the 459 test functions of main', () => {
   const output = execFileSync('go', ['test', '-list', '.*', './...'], {
