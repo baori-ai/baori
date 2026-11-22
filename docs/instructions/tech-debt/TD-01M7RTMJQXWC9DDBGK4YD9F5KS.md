@@ -3,7 +3,7 @@ id: "TD-01M7RTMJQXWC9DDBGK4YD9F5KS"
 title: "Runs carry no tenant, so front desk scopes use an empty tenant in the guard wiring"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/store/frontdesk/cards.go"
 found_in:
@@ -15,7 +15,7 @@ session: "cfedf89c-df15-49cf-8ac5-eeee3895c3ce"
 created_at: "2026-11-19T02:37:11.754Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by change 01M804BX743JSRJZK9P7MTRT0E (D-01M8057SVG31F9YWNNRWK96S6D, D-01M809MZE1QQCSR2WJHTJ3WZC2). A run carries its tenant (runs.tenant of schema version 14, BAORI_TENANT, default default), every desk refuses a key with an empty tenant, and the guard scopes wake claims, repeats and status cards under the run's tenant (TestOnAWSDeskItemsCarryTheRunTenant)."
 ---
 
 ## What

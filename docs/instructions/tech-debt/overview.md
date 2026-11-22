@@ -1,10 +1,12 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M80CEYERA7100SZK1R6HK5B4](TD-01M80CEYERA7100SZK1R6HK5B4.md) (debt, low): Home updates on S3 and Drive are checked by the guard, not by If-Match
+- [TD-01M80CEXNXVWV4EV8KP4B9Z06P](TD-01M80CEXNXVWV4EV8KP4B9Z06P.md) (gap, low): O3: DynamoDB expiry lag not yet measured on real AWS
+- [TD-01M80CEWXFV5D3FV9RJSGKD7N2](TD-01M80CEWXFV5D3FV9RJSGKD7N2.md) (follow-up, low): Cache usage family has no config file and no consumer
 - [TD-01M7XZVPB5YB8G9CWRTAEXJV66](TD-01M7XZVPB5YB8G9CWRTAEXJV66.md) (debt, low): Pre-push hook clone test fails inside a git worktree (core.hooksPath is absolute)
 - [TD-01M7SXQT2PFBD1QXCE230HNHQR](TD-01M7SXQT2PFBD1QXCE230HNHQR.md) (debt, medium): Acceptance 4 at 10,000 items misses NFR-4: each item's worker call carries the whole context
 - [TD-01M7SPTS2H19VBTB82ZB636FMC](TD-01M7SPTS2H19VBTB82ZB636FMC.md) (gap, low): Erasure does not yet reach ticket checks and short answers on the front desk
 - [TD-01M7SPH5Z51RBBJM3D516VZR2N](TD-01M7SPH5Z51RBBJM3D516VZR2N.md) (gap, low): SharePoint has no source search yet: its search sits in an OData path
 - [TD-01M7RTMKES728NFX6W0BXQD37J](TD-01M7RTMKES728NFX6W0BXQD37J.md) (gap, medium): Only top-level steps split for time; groups must split before the Lambda driver relies on rule 3
-- [TD-01M7RTMJQXWC9DDBGK4YD9F5KS](TD-01M7RTMJQXWC9DDBGK4YD9F5KS.md) (gap, medium): Runs carry no tenant, so front desk scopes use an empty tenant in the guard wiring
 - [TD-01M7RS62V0HXST65C8S28V0B4V](TD-01M7RS62V0HXST65C8S28V0B4V.md) (gap, medium): Subject show and erase miss records digested under the previous memory key after a rotation and restart
 - [TD-01M7RJKX75YT0FHAH0CJG0KV90](TD-01M7RJKX75YT0FHAH0CJG0KV90.md) (debt, medium): Parallel branches run in one process until the Lambda driver splits them into their own invocations
 - [TD-01M7RFM0T6WGD74KVFCPTW6GGD](TD-01M7RFM0T6WGD74KVFCPTW6GGD.md) (bug, medium): The rules-map test and the rule scripts can time out under full-suite load
@@ -56,7 +58,6 @@
 - [TD-01M70H56BQ0Y937888N77NGT7G](TD-01M70H56BQ0Y937888N77NGT7G.md) (follow-up, low): The refund manifest's PAYMENTS_KEY secret names a host no connection lists
 - [TD-01M70H55N7S53CZ5KQ5CHD0QBT](TD-01M70H55N7S53CZ5KQ5CHD0QBT.md) (follow-up, low): baori dev does not refuse to start in live mode on a grey granted connection
 - [TD-01M70H548W7G7P6ARKD2EFTNX0](TD-01M70H548W7G7P6ARKD2EFTNX0.md) (follow-up, low): The living view draws no connection dots
-- [TD-01M70H53JG3PHFSRKF1N0XNM0T](TD-01M70H53JG3PHFSRKF1N0XNM0T.md) (follow-up, low): Usage families that name a connection: storage, memory, knowledge, cache
 - [TD-01M6X5XEZYAD08VERY0FTEV4XQ](TD-01M6X5XEZYAD08VERY0FTEV4XQ.md) (follow-up, low): The journey drawing's start says A ticket arrives for every agent
 - [TD-01M6TWBSY4YGEJG4XGJFJ6G73G](TD-01M6TWBSY4YGEJG4XGJFJ6G73G.md) (follow-up, low): Schedule catch-up for times missed while the guard was down
 - [TD-01M6TWBQJR2E8PGXCV2PM511YJ](TD-01M6TWBQJR2E8PGXCV2PM511YJ.md) (follow-up, low): Chat and intent routing as a way in
@@ -115,13 +116,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 112 open, 117 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 113 open, 119 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 13   |
-| low      | 99   |
+| medium   | 12   |
+| low      | 101  |
 
 ## Re-rated as features
 

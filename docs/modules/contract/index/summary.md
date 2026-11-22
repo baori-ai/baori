@@ -67,3 +67,7 @@ It is in [tech debt](../../../instructions/tech-debt/README.md).
 ## Phase C additions
 
 The plan schema adds the `each` and `reduce` loop steps (an item key and a closed reduce start value), the research step with its caps and deadline, and the fast time profile for tests; the connector and tools schemas add declared pages and source search; the events schema adds the loop, checkpoint, run folder and research events, with coverage examples in `examples/coverage`.
+
+## Contract 1.1.0 (change 01M804BX743JSRJZK9P7MTRT0E)
+
+`schema-versions.json` moves the contract to 1.1.0. `connector.json` adds the optional `documentHome` block (`store`, `list`, `update.tool`, `update.ifMatch`; names only, the guard calls the tools). `events.json` adds the learning events `lesson.proposed`, `lesson.ticketed`, `lesson.answered`, `lesson.applied` and `lesson.rewrite_failed` (underscore, D-01M8097PFHPHTQBHH12YMGEZBG) and the picture event `picture.filed`. `passage.json`, `memory-driver.json` and `knowledge-driver.json` carry the learning block of an entry (origin, state, lesson, approver, evidence). The schemas and the generated types change together.

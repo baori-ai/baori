@@ -1,0 +1,29 @@
+# Learning
+
+**State:** built: the learning hooks (free, in Baori) and Momo, the learner (paid, a built package). **Code:** `runtime/internal/hooks` (the hooks layer over memory and knowledge), `runtime/internal/learning` (signals, cases, lessons, fleet review, apply, rewrite, replay, inbox, brief, tickets, health, licence, switch), `runtime/internal/knowledge/home` (a connection as the home of a knowledge set), `runtime/internal/approvers` (the `approve-lessons` right), `packages/momo` (Momo as a Baori agent) and `packages/view/src/components/learning` (the learned list and the lesson evidence). The design is [the learning loop](../../../design/learning-loop.md) and Phase H of [the remaining build](../../../design/remaining-build.md). The store tables are in [the store instructions](../../../instructions/store/README.md), section Learning, versions and the picture (version 14).
+
+## What it is for
+
+Memory and knowledge entries can be learned: an entry records where it came from (a run, a person or learned), the lesson's evidence and who approved it. A learned entry can be waiting, and no agent can read a waiting entry until a person approves it. Entries have versions, and one step of undo needs a fresh step-up confirmation. Momo reads each agent's finished runs, turns surprises into lessons with their evidence, and a person approves each one in the console's one approval inbox. A lesson that changes what an agent knows goes live at once when the checks pass; a lesson that changes the agent leaves only as a ticket with a brief. Nothing applies itself, and a lesson never names or ranks a person.
+
+## What exists today
+
+| Part                          | Where it is proven                                                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Origin, waiting, versions     | `runtime/internal/hooks/waiting_test.go`, `runtime/internal/store/sqlstore/versiontable/versions_test.go` |
+| A connection as a home        | `runtime/internal/knowledge/home/home_test.go`                                                            |
+| Signals, cases, fleet review  | `runtime/internal/learning/signals/signals_test.go`, `runtime/internal/learning/fleet/review_test.go`     |
+| The inbox and who may answer  | `runtime/internal/learning/inbox/inbox_test.go`, `runtime/internal/approvers/lessons_test.go`             |
+| Apply, rewrite guards, replay | `runtime/internal/learning/apply/apply_test.go`, `runtime/internal/learning/rewrite/summary_test.go`      |
+| Tickets                       | `runtime/internal/learning/tickets/tickets_test.go`                                                       |
+| Weekly health report, switch  | `runtime/internal/learning/health/health_test.go`, `runtime/internal/learning/switch/switch_test.go`      |
+
+The journey is [Momo proposes a lesson and a person answers it](../../../site-map/journeys/momo-proposals.md).
+
+## Where it meets the other modules
+
+- [The knowledge module](../../knowledge/index/summary.md) holds the sets a learned entry is written into; the home of a set is the run database unless `config/knowledge.ts` names a connection that declares `documentHome`.
+- [The guard](../../guard/index/summary.md) holds the run database, the front door, step-up and the approval inbox that carries proposals.
+- [The Business Brain](../../brain/index/summary.md) tells Momo which agent is missing, by the count of happenings no agent handles.
+
+Deferred: Momo's price and plans (M-8). Open: the trademark check on "Momo" before any public use (M-11).

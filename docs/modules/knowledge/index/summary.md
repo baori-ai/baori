@@ -24,3 +24,7 @@ A knowledge set is the one name an agent searches: `.search(Policies).for(questi
 ## Phase C changes
 
 Each `knowledge:sync` is recorded as a run with its own budget line, and the report prints its run id. The sync reads a source page by page, one item per document, checkpoints its documents and resumes from its bookmark after a restart; a run another part of the guard owns is handed to it when found running. A set can be asked at its sources from the knowledge step, reading only what matched (declared on the Drive and Notion packages).
+
+## Where a set's learned entries live (change 01M804BX743JSRJZK9P7MTRT0E)
+
+A knowledge set's home is the run database unless config/knowledge.ts names a connection whose connector declares documentHome (store, list, update a document). baori build refuses a name config/connections.ts does not hold (usage-unknown-connection), a connection with no documentHome (usage-no-document-home), and any home for memory but the run database (usage-memory-home). The guard writes each learned entry as one document in the set's folder only, carrying its reason, data and approver; an update checks the version it read (S3 ETag, Drive file version) and a changed document is a named conflict, never a retry loop. A search of a home that cannot be reached fails with a named error and answers nothing; a waiting entry is never in an answer. Proofs: `TestALearnedDocumentLivesInItsHome`, `TestAHomeWritesOneDocumentAndRefusesAStaleUpdate`, `TestAHomeThatCannotBeReachedFailsWithNothing`, `TestAWaitingEntryIsUnreadableOnEveryReadPath`.
