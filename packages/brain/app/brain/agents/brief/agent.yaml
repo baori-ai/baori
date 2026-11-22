@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://baori.ai/schema/agent.json
+name: brief
+version: 1.0.0
+description: Writes the weekly brief of the picture, with its measures, what is stuck and what no agent handles, reading only.
+status: built
+owner:
+  team: brain
+job: Write one brief a week from the picture's measures and problems, naming no person.
+risk: low
+entry: [schedule]
+connections: [baori:read]
+
+tools:
+  baori/picture-measures: read
+  baori/picture-stuck: read
+  baori/picture-unhandled: read
