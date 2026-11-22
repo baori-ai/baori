@@ -6,7 +6,6 @@ import {
   bound,
   expired,
   noted,
-  refOf,
   refused,
   requested,
   skipped,
@@ -14,6 +13,15 @@ import {
   stringOf,
   type Value,
 } from './reduce-approval.js'
+import {
+  agentFinished,
+  blocked,
+  fallbackUsed,
+  gateStopped,
+  notified,
+  waited,
+  written,
+} from './events/step-events.js'
 import { controlApplied } from './controls/control-applied.js'
 import { answered as budgetAnswered, answerOf, parkOf } from './budget/park.js'
 import { memoryLine, searched, synced } from './notebook/reduce-memory.js'
@@ -23,67 +31,6 @@ import { attemptEnded, modelMode, textArrived } from './stream/text.js'
 type CustomName = (Event & { readonly type: 'CUSTOM' })['name']
 
 const stated = (value: Value): string => firstLine(stringOf(value, 'reason') ?? '')
-
-const gateStopped = stepEvent((value) => (step) => {
-  const action = (value.action ?? {}) as Value
-  return {
-    ...step,
-    sentence: firstLine(stringOf(action, 'reason') ?? stringOf(action, 'to') ?? ''),
-  }
-})
-
-const fallbackUsed = stepEvent((value) => (step) => {
-  const fallback = refOf(value, 'fallback')
-  const error = stringOf(value, 'error')
-  return fallback === undefined
-    ? step
-    : {
-        ...step,
-        fallback: {
-          path: fallback.path,
-          ...(error === undefined ? {} : { error: firstLine(error) }),
-        },
-      }
-})
-
-const blocked = stepEvent((value) => (step) => ({ ...step, sentence: stated(value) }))
-
-const written = stepEvent((value) => (step) => {
-  const operationId = stringOf(value, 'operationId')
-  const outcome = stringOf(value, 'outcome')
-  return {
-    ...step,
-    write: {
-      ...(operationId === undefined ? {} : { operationId }),
-      ...(outcome === undefined ? {} : { outcome }),
-    },
-  }
-})
-
-const notified = stepEvent((value) => (step) => {
-  const channel = stringOf(value, 'channel')
-  const to = stringOf(value, 'to')
-  const preview = stringOf(value, 'preview')
-  return {
-    ...step,
-    notify: {
-      ...(channel === undefined ? {} : { channel }),
-      ...(to === undefined ? {} : { to }),
-      ...(preview === undefined ? {} : { preview }),
-    },
-  }
-})
-
-const waited = (ended: boolean) =>
-  stepEvent((value) => (step) => {
-    const span = stringOf(value, 'for')
-    return { ...step, wait: { ...(span === undefined ? {} : { for: span }), ended } }
-  })
-
-const agentFinished = stepEvent((value) => (step) => {
-  const outcome = stringOf(value, 'outcome')
-  return outcome === undefined ? step : { ...step, agentOutcome: outcome }
-})
 
 const parked = (run: RunState, value: Value): RunState =>
   value.reason === 'budget'
@@ -164,4 +111,13 @@ export const customHandlers: Handlers = {
   'work.near_ceiling': same,
   'loop.restarted': same,
   'research.round': same,
+  'lesson.proposed': same,
+  'lesson.answered': same,
+  'lesson.applied': same,
+  'lesson.rewrite_failed': same,
+  'lesson.ticketed': same,
+  'entry.undone': same,
+  'picture.filed': same,
+  'thing.stuck': same,
+  'happening.unhandled': same,
 }

@@ -14,6 +14,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
+	"github.com/baori-ai/baori/runtime/internal/hooks"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/runfolder"
@@ -39,6 +40,9 @@ type Service struct {
 	Now   func() time.Time
 	// Audit is the log every show and erase writes its audit record to. Nil writes to the default logger.
 	Audit *slog.Logger
+	// Parts are the other places a person's data lives (entry versions, kept cases, the picture), shown and erased
+	// after the service's own records.
+	Parts []hooks.SubjectPart
 }
 
 // Asked names a subject by its kind and its id, as the application knows it.
@@ -80,6 +84,8 @@ type Shown struct {
 	Records       []Record `json:"records"`
 	Runs          []Run    `json:"runs"`
 	DoNotRemember bool     `json:"doNotRemember"`
+	// Parts is what each other place a person's data lives holds about the subject, by the part's name.
+	Parts map[string][]map[string]any `json:"parts,omitempty"`
 }
 
 // Erased is what an erase removed.
@@ -91,6 +97,8 @@ type Erased struct {
 	Passages int    `json:"passages"`
 	// Files is how many run folder files were removed; each INDEX.md was written again from its erased record.
 	Files int `json:"files"`
+	// Parts is how many rows each other place a person's data lives erased, by the part's name.
+	Parts map[string]int `json:"parts,omitempty"`
 	// Pending lists the live runs whose record and folder are erased when each ends.
 	Pending []string `json:"pending,omitempty"`
 }
@@ -135,15 +143,83 @@ func (s *Service) Show(ctx context.Context, asked Asked) (Shown, error) {
 	for _, run := range runs {
 		shown.Runs = append(shown.Runs, Run{ID: run.ID, Agent: run.Agent, Status: run.Status, Created: run.Created})
 	}
+	shown.Parts, err = s.showParts(withAsked(ctx, asked.ID), subject)
+	return shown, err
+}
+
+type askedKey struct{}
+
+func withAsked(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, askedKey{}, id)
+}
+
+// AskedID gives the id of the subject a part is shown or erased for, as a part whose rows are keyed by its own digest
+// of the id needs it beside the memory digest (the Brain picture keys personal values per tenant).
+func AskedID(ctx context.Context) (string, bool) {
+	id, ok := ctx.Value(askedKey{}).(string)
+	return id, ok && id != ""
+}
+
+// showParts gives what each part holds about the subject, after the service's own records.
+func (s *Service) showParts(ctx context.Context, subject wire.Subject) (map[string][]map[string]any, error) {
+	if len(s.Parts) == 0 {
+		return nil, nil
+	}
+	shown := map[string][]map[string]any{}
+	for _, part := range s.Parts {
+		rows, err := part.Show(ctx, subject.Tenant, subject.SubjectKind, subject.SubjectDigest)
+		if err != nil {
+			return nil, fmt.Errorf("the %s could not show the subject: %w", part.Name(), err)
+		}
+		shown[part.Name()] = rows
+	}
 	return shown, nil
 }
 
+// eraseParts erases the subject from each part, after the service's own records.
+func (s *Service) eraseParts(ctx context.Context, subject wire.Subject, erased *Erased) error {
+	for _, part := range s.Parts {
+		removed, err := part.Erase(ctx, subject.Tenant, subject.SubjectKind, subject.SubjectDigest)
+		if err != nil {
+			return fmt.Errorf("the %s could not erase the subject: %w", part.Name(), err)
+		}
+		if erased.Parts == nil {
+			erased.Parts = map[string]int{}
+		}
+		erased.Parts[part.Name()] = removed
+	}
+	return nil
+}
+
+// records gives the subject's memory records as subject:show shows them: a waiting entry of the learning hooks is
+// left out by the hooks' one readability predicate, and erase removes it all the same.
 func (s *Service) records(ctx context.Context, subject wire.Subject) ([]Record, error) {
+	found, err := s.kept(ctx, subject)
+	if err != nil {
+		return nil, err
+	}
+	records := []Record{}
+	for _, record := range found {
+		if hooks.Readable(record.learning) {
+			records = append(records, record.Record)
+		}
+	}
+	return records, nil
+}
+
+// keptRecord is one memory record about the subject with its learning block.
+type keptRecord struct {
+	Record
+	learning *wire.Learning
+}
+
+// kept gives every memory record about the subject, waiting ones included, its personal fields opened.
+func (s *Service) kept(ctx context.Context, subject wire.Subject) ([]keptRecord, error) {
 	found, err := s.Memory.Driver.ListSubject(ctx, subject)
 	if err != nil {
 		return nil, fmt.Errorf("the memory store could not list the subject: %w", err)
 	}
-	records := []Record{}
+	records := []keptRecord{}
 	for _, record := range found {
 		if record.Key.Memory == memory.MarkerMemory {
 			continue
@@ -158,10 +234,10 @@ func (s *Service) records(ctx context.Context, subject wire.Subject) ([]Record, 
 		for name, label := range body.Envelope.Trust {
 			trust[name] = label
 		}
-		records = append(records, Record{
+		records = append(records, keptRecord{Record: Record{
 			Memory: record.Key.Memory, Fields: body.Fields, Trust: trust, Written: body.Envelope.Written,
 			Run: body.Envelope.Run, Agent: body.Envelope.Agent,
-		})
+		}, learning: body.Envelope.Learning})
 	}
 	return records, nil
 }
@@ -174,14 +250,9 @@ func (s *Service) Erase(ctx context.Context, asked Asked) (Erased, error) {
 		return Erased{}, err
 	}
 	erased := Erased{Kind: subject.SubjectKind, Digest: subject.SubjectDigest}
-	records, err := s.records(ctx, subject)
-	if err != nil {
+	if erased.Records, err = s.eraseRecords(ctx, subject); err != nil {
 		return Erased{}, err
 	}
-	if _, err := s.Memory.Driver.DeleteSubject(ctx, subject); err != nil {
-		return Erased{}, fmt.Errorf("the memory store could not erase the subject: %w", err)
-	}
-	erased.Records = len(records)
 	runs, err := s.Store.RunsAbout(tagOf(subject))
 	if err != nil {
 		return Erased{}, err
@@ -192,14 +263,45 @@ func (s *Service) Erase(ctx context.Context, asked Asked) (Erased, error) {
 		}
 	}
 	erased.Runs = len(runs) - len(erased.Pending)
-	if s.Knowledge != nil && s.Knowledge.Driver != nil {
-		removed, err := s.Knowledge.Driver.DeleteSubject(ctx, subject.Tenant, subject.SubjectKind, subject.SubjectDigest)
-		if err != nil {
-			return Erased{}, fmt.Errorf("the knowledge store could not erase the subject: %w", err)
-		}
-		erased.Passages = removed
+	if erased.Passages, err = s.eraseDocuments(ctx, subject); err != nil {
+		return Erased{}, err
+	}
+	if err := s.eraseParts(withAsked(ctx, asked.ID), subject, &erased); err != nil {
+		return Erased{}, err
 	}
 	return erased, memory.Mark(ctx, s.Memory.Driver, subject, s.now())
+}
+
+// eraseRecords removes every memory record about the subject, waiting ones included, once each can be opened, and
+// says how many it removed, the do-not-remember marker of an earlier erase not counted.
+func (s *Service) eraseRecords(ctx context.Context, subject wire.Subject) (int, error) {
+	if _, err := s.kept(ctx, subject); err != nil {
+		return 0, err
+	}
+	marked, err := memory.Marked(ctx, s.Memory.Driver, subject)
+	if err != nil {
+		return 0, err
+	}
+	removed, err := s.Memory.Driver.DeleteSubject(ctx, subject)
+	if err != nil {
+		return 0, fmt.Errorf("the memory store could not erase the subject: %w", err)
+	}
+	if marked {
+		removed--
+	}
+	return removed, nil
+}
+
+// eraseDocuments removes the subject's knowledge documents and says how many passages went with them.
+func (s *Service) eraseDocuments(ctx context.Context, subject wire.Subject) (int, error) {
+	if s.Knowledge == nil || s.Knowledge.Driver == nil {
+		return 0, nil
+	}
+	removed, err := s.Knowledge.Driver.DeleteSubject(ctx, subject.Tenant, subject.SubjectKind, subject.SubjectDigest)
+	if err != nil {
+		return 0, fmt.Errorf("the knowledge store could not erase the subject: %w", err)
+	}
+	return removed, nil
 }
 
 // eraseRun erases a run's record, with its front desk items, and its folder; a live run is held until it ends.

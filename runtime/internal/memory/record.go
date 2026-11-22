@@ -68,12 +68,22 @@ func Recall(body wire.Body, found bool, shape Shape) map[string]any {
 	return fields
 }
 
-// stamped is the envelope after a write: when, which run and which agent version last wrote the record.
+// The provenance an agent's write carries, the same words as the hooks layer's OriginRun and StateApproved: an agent
+// writes in the open, so its record is readable.
+const (
+	OriginRun     = "run"
+	StateApproved = "approved"
+)
+
+// stamped is the envelope after a write: when, which run and which agent version last wrote the record, and its
+// provenance, origin run, so a learned entry or a person's correction an agent writes over no longer claims either.
 func stamped(envelope wire.Envelope, by Writer) wire.Envelope {
 	envelope.Written = by.Now.UTC()
 	envelope.Run = by.Run
 	envelope.Agent = by.Agent
 	envelope.AgentVersion = by.AgentVersion
+	envelope.WrittenBy = ""
+	envelope.Learning = &wire.Learning{State: StateApproved, Origin: OriginRun}
 	if envelope.Trust == nil {
 		envelope.Trust = map[string]string{}
 	}

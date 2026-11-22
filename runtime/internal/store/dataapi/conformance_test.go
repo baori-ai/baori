@@ -7,13 +7,20 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"os"
 	"testing"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
+	"github.com/baori-ai/baori/runtime/internal/brain"
+	"github.com/baori-ai/baori/runtime/internal/brain/braintest"
+	"github.com/baori-ai/baori/runtime/internal/hooks/hookscheck"
 	knowledgeconformance "github.com/baori-ai/baori/runtime/internal/knowledge/conformance"
 	knowledgewire "github.com/baori-ai/baori/runtime/internal/knowledge/wire"
+	"github.com/baori-ai/baori/runtime/internal/learning"
+	"github.com/baori-ai/baori/runtime/internal/learning/learningtest"
 	memoryconformance "github.com/baori-ai/baori/runtime/internal/memory/conformance"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -22,6 +29,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/loops"
 	"github.com/baori-ai/baori/runtime/internal/store/dataapi"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/learntable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/picturetable"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/versiontable"
 )
 
 // The gates for the layer-2 emulator run: the Data API endpoint the section 11.2 compose exposes, and a direct
@@ -177,5 +187,111 @@ func TestAC2TheLoopAndCheckpointTablesPassTheCheckpointSuite(t *testing.T) {
 		s := openOn(t, endpoint, freshDatabase(t, admin))
 		t.Cleanup(func() { _ = s.Close() })
 		return s.Checkpoints()
+	}})
+}
+
+// @obligation AC-3
+// TestDataAPIConformanceCoversVersion14 opens the Data API store on an empty database and finds it at version 14
+// through the Postgres steps list with every version 14 table, then finds its step down refused while a lesson is
+// kept and taken when nothing is. The versiontable, learntable and picturetable suites join this test as their run
+// database implementations land.
+func TestDataAPIConformanceCoversVersion14(t *testing.T) {
+	endpoint, admin := emulator(t)
+	s := openOn(t, endpoint, freshDatabase(t, admin))
+	defer func() { _ = s.Close() }()
+	ctx := context.Background()
+	if found, err := s.Version(ctx); err != nil || found != 14 {
+		t.Fatalf("the Data API store reached version %d (%v), want 14", found, err)
+	}
+	db, _, _ := s.TableParts()
+	for _, table := range learntable.Version14Tables() {
+		var rows int
+		if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM `+table).Scan(&rows); err != nil || rows != 0 {
+			t.Errorf("the version 14 table %s reads %d rows (%v)", table, rows, err)
+		}
+	}
+	if _, err := db.ExecContext(ctx, `INSERT INTO learning_switches VALUES ('t', '*', 1, 'owner', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.StepDown(ctx); !errors.Is(err, learntable.ErrHoldsLearning) {
+		t.Fatalf("a step down over a kept switch gave %v", err)
+	}
+	if _, err := db.ExecContext(ctx, `DELETE FROM learning_switches`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.StepDown(ctx); err != nil {
+		t.Fatalf("an empty version 14 was not stepped down: %v", err)
+	}
+	if found, _ := s.Version(ctx); found != 13 {
+		t.Errorf("the step down left version %d, want 13", found)
+	}
+}
+
+// @obligation AC-31
+// TestDataAPIHidesWaitingEntries runs the hooks layer over the Data API store's memory records, knowledge passages
+// and entry versions: a waiting memory entry and a waiting knowledge entry are absent from every read path, undo writes
+// the previous version as a new one, and a lost race leaves no undo target.
+func TestDataAPIHidesWaitingEntries(t *testing.T) {
+	endpoint, admin := emulator(t)
+	h := hookscheck.Harness{Fresh: func(t *testing.T) hookscheck.Stores {
+		t.Helper()
+		s := openOn(t, endpoint, freshDatabase(t, admin))
+		t.Cleanup(func() { _ = s.Close() })
+		return hookscheck.Stores{
+			Memory: s.Memory("run-database"), Knowledge: s.Knowledge("run-database"), Versions: versiontable.Of(s),
+		}
+	}}
+	t.Run("waiting", func(t *testing.T) { hookscheck.HidesWaiting(t, h) })
+	t.Run("undo", func(t *testing.T) { hookscheck.Undoes(t, h) })
+	t.Run("lost race", func(t *testing.T) { hookscheck.LostRace(t, h) })
+}
+
+func learningTables(t *testing.T, endpoint string, admin *sql.DB) learntable.Dialect {
+	t.Helper()
+	s := openOn(t, endpoint, freshDatabase(t, admin))
+	t.Cleanup(func() { _ = s.Close() })
+	db, tx, q := s.TableParts()
+	return learntable.Dialect{DB: db, Tx: tx, Q: q}
+}
+
+func stoppedClock() time.Time { return time.Date(2026, 11, 23, 9, 0, 0, 0, time.UTC) }
+
+// @obligation AC-62
+// @obligation AC-63
+// @obligation AC-83
+// TestDataAPIPassesTheLearningSuites runs the lesson, case and switch rules every learning store keeps over the Data
+// API store's version 14 tables.
+func TestDataAPIPassesTheLearningSuites(t *testing.T) {
+	endpoint, admin := emulator(t)
+	t.Run("lessons", func(t *testing.T) {
+		learningtest.Run(t, learningtest.Harness{Lessons: func(t *testing.T) learning.LessonStore {
+			t.Helper()
+			return learntable.NewLessons(learningTables(t, endpoint, admin))
+		}})
+	})
+	t.Run("cases", func(t *testing.T) {
+		learningtest.Run(t, learningtest.Harness{Cases: func(t *testing.T) learning.CaseStore {
+			t.Helper()
+			return learntable.Cases{D: learningTables(t, endpoint, admin), Now: stoppedClock}
+		}})
+	})
+	t.Run("switches", func(t *testing.T) {
+		learningtest.Run(t, learningtest.Harness{Switches: func(t *testing.T) learning.Switches {
+			t.Helper()
+			return learntable.Switches{D: learningTables(t, endpoint, admin)}
+		}})
+	})
+}
+
+// @obligation AC-90
+// TestDataAPIPassesThePictureSuite runs the one picture suite over the Data API store's picture tables.
+func TestDataAPIPassesThePictureSuite(t *testing.T) {
+	endpoint, admin := emulator(t)
+	braintest.Run(t, braintest.Harness{Fresh: func(t *testing.T, settings brain.Settings) brain.Picture {
+		t.Helper()
+		s := openOn(t, endpoint, freshDatabase(t, admin))
+		t.Cleanup(func() { _ = s.Close() })
+		db, tx, q := s.TableParts()
+		return picturetable.New(picturetable.Dialect{DB: db, Tx: tx, Q: q}, settings, nil, nil)
 	}})
 }
