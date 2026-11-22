@@ -12,6 +12,8 @@ import (
 	desk "github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 )
 
+// @obligation AC-12
+// TestDynamoFrontDeskConformance runs the one suite on the DynamoDB desk, its case empty_tenant_is_refused included.
 // @obligation AC-64
 func TestDynamoFrontDeskConformance(t *testing.T) {
 	deskconformance.Run(t, deskconformance.Harness{Fresh: func(t *testing.T, now func() time.Time) desk.Desk {

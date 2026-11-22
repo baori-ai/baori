@@ -179,8 +179,26 @@ func TestSandboxLifecycleTiming(t *testing.T) {
 	t.Logf("A5 lifecycle rule written at %s; the nightly run records when timing/ objects go", time.Now().UTC())
 }
 
-// A6: the DynamoDB TTL lag, how long after its expiry the sweep removes an item, polled for at most 48 hours across
-// nightly runs; one run records the item and its expiry.
+// The A6 measure: how many items it writes, how often it polls and how long AWS states its sweep may take.
+const (
+	ttlItems     = 3
+	ttlPoll      = time.Minute
+	ttlThreshold = 48 * time.Hour
+)
+
+// ttlProbe is one item the lag test watches: its key, its ends time and when the sweep was seen to remove it.
+type ttlProbe struct {
+	key     desk.Key
+	ends    time.Time
+	removed time.Time
+}
+
+// @obligation AC-10
+// A6: the DynamoDB TTL lag. TestSandboxDynamoTTLLag writes ttlItems items that expire a minute later, then polls
+// every ttlPoll until the table's sweep has removed each one, and prints each item's lag in seconds after its ends
+// time and the largest, the number item A6 of docs/drivers/aws.md records. It passes only when every item was removed
+// within ttlThreshold, the 48 hours AWS states for its sweep, and the desk's own Get never returned an item at or
+// after its ends time while the row was still there. Run it with go test -timeout 49h; it stops at the test deadline.
 func TestSandboxDynamoTTLLag(t *testing.T) {
 	s := configured(t)
 	client := frontdesk.Client{Call: s.client(frontdesk.Service)}
@@ -188,16 +206,89 @@ func TestSandboxDynamoTTLLag(t *testing.T) {
 	if _, err := client.CreateTable(t.Context(), table, map[string]string{sandboxTag: nightly}); err != nil {
 		t.Fatal(err)
 	}
-	ends := time.Now().Add(time.Minute)
-	d := &frontdesk.Desk{Client: client, Table: table, Now: time.Now}
-	key := desk.Key{Tenant: "sandbox", Kind: desk.StatusCard, Name: ends.Format(time.RFC3339)}
-	if _, err := d.Put(t.Context(), desk.Put{Item: desk.Item{
-		Key: key, Value: json.RawMessage(`{}`),
-		ExpiresAt: ends,
-	}}); err != nil {
-		t.Fatal(err)
+	written := time.Now()
+	live := &frontdesk.Desk{Client: client, Table: table, Now: time.Now}
+	raw := &frontdesk.Desk{Client: client, Table: table, Now: func() time.Time { return written }}
+	probes := writeProbes(t, live, written)
+	deadline := written.Add(ttlThreshold + time.Minute)
+	if until, ok := t.Deadline(); ok && until.Add(-time.Minute).Before(deadline) {
+		deadline = until.Add(-time.Minute)
 	}
-	t.Logf("A6 item %s expires at %s; the nightly run records when the sweep removed it", key.Name, ends.UTC())
+	ticker := time.NewTicker(ttlPoll)
+	defer ticker.Stop()
+	for !allRemoved(probes) && time.Now().Before(deadline) {
+		<-ticker.C
+		checkProbes(t, live, raw, probes)
+	}
+	reportLag(t, probes)
+}
+
+func writeProbes(t *testing.T, d *frontdesk.Desk, written time.Time) []*ttlProbe {
+	t.Helper()
+	probes := make([]*ttlProbe, 0, ttlItems)
+	for i := range ttlItems {
+		ends := written.Add(time.Minute + time.Duration(i)*time.Second)
+		key := desk.Key{Tenant: "sandbox", Kind: desk.StatusCard, Name: ends.UTC().Format(time.RFC3339Nano)}
+		item := desk.Item{Key: key, Value: json.RawMessage(`{}`), ExpiresAt: ends}
+		if _, err := d.Put(t.Context(), desk.Put{Item: item}); err != nil {
+			t.Fatal(err)
+		}
+		probes = append(probes, &ttlProbe{key: key, ends: ends})
+	}
+	return probes
+}
+
+func allRemoved(probes []*ttlProbe) bool {
+	for _, p := range probes {
+		if p.removed.IsZero() {
+			return false
+		}
+	}
+	return true
+}
+
+// checkProbes reads each item still there twice: through the desk as the guard does, which must read nothing once
+// its ends time has passed, and through a desk whose clock stays at the write, which sees the row until the sweep
+// removes it.
+func checkProbes(t *testing.T, live, raw *frontdesk.Desk, probes []*ttlProbe) {
+	t.Helper()
+	for _, p := range probes {
+		if !p.removed.IsZero() {
+			continue
+		}
+		now := time.Now()
+		_, shown, err := live.Get(t.Context(), p.key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if shown && !now.Before(p.ends) {
+			t.Errorf("A6 the desk read %s at %s, after its ends time %s", p.key.Name, now.UTC(), p.ends.UTC())
+		}
+		_, there, err := raw.Get(t.Context(), p.key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !there {
+			p.removed = now
+		}
+	}
+}
+
+func reportLag(t *testing.T, probes []*ttlProbe) {
+	t.Helper()
+	largest := time.Duration(0)
+	for _, p := range probes {
+		if p.removed.IsZero() {
+			t.Errorf("A6 item %s, ends %s, was not removed within %s", p.key.Name, p.ends.UTC(), ttlThreshold)
+			continue
+		}
+		lag := p.removed.Sub(p.ends)
+		largest = max(largest, lag)
+		t.Logf("A6 item %s ends %s, removed by %s: lag %.0f seconds", p.key.Name, p.ends.UTC(),
+			p.removed.UTC(), lag.Seconds())
+	}
+	t.Logf("A6 measured DynamoDB TTL lag: at most %.0f seconds over %d items, polled every %s, so to within one "+
+		"poll (threshold %s)", largest.Seconds(), len(probes), ttlPoll, ttlThreshold)
 }
 
 // A7: the scheduler's lateness, how long after its at() time a one-time wake reaches the function.

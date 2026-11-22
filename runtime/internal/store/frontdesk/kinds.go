@@ -18,11 +18,14 @@ const (
 	RateLimit Kind = "rate-limit"
 	// ShortAnswer is a short answer kept for a caller who waits.
 	ShortAnswer Kind = "short-answer"
+	// KindBrainQueue is the per-tenant counter of happenings queued for the Brain, which intake reads before it
+	// opens the run database.
+	KindBrainQueue Kind = "brain-queue"
 )
 
 // Kinds lists every kind the desk keeps.
 func Kinds() []Kind {
-	return []Kind{ApprovalCopy, StatusCard, TicketCheck, WebhookDedup, WakeClaim, RateLimit, ShortAnswer}
+	return []Kind{ApprovalCopy, StatusCard, TicketCheck, WebhookDedup, WakeClaim, RateLimit, ShortAnswer, KindBrainQueue}
 }
 
 // Known says whether the kind is on the list.
