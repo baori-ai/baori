@@ -48,6 +48,21 @@ func documentOf(set, source, id, text string) wire.Document {
 	}
 }
 
+// learned gives a document and its passages a learned entry's learning block, which a driver stores as it is.
+func learned(document wire.Document) wire.Document {
+	block := func() *wire.Learning {
+		return &wire.Learning{
+			State: "waiting", Origin: "learned", Lesson: "L-01M80000000000000000000001",
+			Evidence: []string{"three runs failed the same way"}, ApprovedBy: "ops-lead", EntryVersion: 1,
+		}
+	}
+	document.Learning = block()
+	for at := range document.Passages {
+		document.Passages[at].Learning = block()
+	}
+	return document
+}
+
 func about(document wire.Document, digest string) wire.Document {
 	document.SubjectKind, document.SubjectDigest = kind, digest
 	return document
@@ -113,7 +128,7 @@ func driverAll(t suite.T, h Harness) {
 
 func whole(t suite.T, d wire.Driver) {
 	t.Helper()
-	document := documentOf(policies, "folder", "refunds.md", "digital goods get a refund within 14 days")
+	document := learned(documentOf(policies, "folder", "refunds.md", "digital goods get a refund within 14 days"))
 	stored(t, d, tenantA, document)
 	found := words(t, d, tenantA, policies, "refund", "")
 	if len(found) != 1 {

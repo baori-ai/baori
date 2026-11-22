@@ -3,6 +3,7 @@ package sqlstore
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -55,9 +56,12 @@ func (k *Knowledge) StoreDocument(ctx context.Context, tenant string, document w
 func (k *Knowledge) insert(ctx context.Context, tx *sql.Tx, tenant string, document wire.Document) error {
 	var id int64
 	err := tx.QueryRowContext(ctx, k.s.q(`INSERT INTO knowledge_documents
-		(tenant, kset, source, document, version, kind, digest) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`),
-		tenant, document.Set, document.Source, document.Document, document.Version, document.SubjectKind,
-		document.SubjectDigest).Scan(&id)
+		(tenant, kset, source, document, version, kind, digest, origin, state, lesson, approved_by, evidence,
+		entry_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`),
+		append([]any{
+			tenant, document.Set, document.Source, document.Document, document.Version, document.SubjectKind,
+			document.SubjectDigest,
+		}, learnedColumns(document.Learning)...)...).Scan(&id)
 	if err != nil {
 		return writeErr(err)
 	}
@@ -86,6 +90,23 @@ func (k *Knowledge) insert(ctx context.Context, tx *sql.Tx, tenant string, docum
 		}
 	}
 	return nil
+}
+
+// learnedColumns are the version 14 columns of a document's learning block, every one NULL for a document with none,
+// which reads as approved. The evidence is kept as its JSON list; a list of strings always encodes.
+func learnedColumns(l *wire.Learning) []any {
+	if l == nil {
+		return []any{nil, nil, nil, nil, nil, nil}
+	}
+	evidence, _ := json.Marshal(l.Evidence)
+	return []any{l.Origin, l.State, nullText(l.Lesson), nullText(l.ApprovedBy), string(evidence), l.EntryVersion}
+}
+
+func nullText(text string) any {
+	if text == "" {
+		return nil
+	}
+	return text
 }
 
 // removeIn deletes the documents a filter names inside a transaction and says how many passages went with them.

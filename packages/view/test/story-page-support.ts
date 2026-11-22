@@ -130,7 +130,7 @@ export const playSampled = async (target: Page): Promise<void> => {
 
 /** Presses Space on the empty page once the agent with samples is chosen, which the rail marks as current. */
 export const spaceToPlay = async (page: Page): Promise<void> => {
-  await page.locator('[data-empty]').waitFor()
+  await page.locator('[data-empty="yes"]').waitFor()
   await sampledAgentChosen(page)
   await page.keyboard.press('Space')
 }

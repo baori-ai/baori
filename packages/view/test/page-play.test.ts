@@ -28,7 +28,7 @@ void test('AC-23: play pressed twice starts one run', async () => {
       button.click()
       button.click()
     })
-    await page.waitForFunction(() => document.querySelector('[data-empty]') === null)
+    await page.waitForFunction(() => document.querySelector('[data-empty="yes"]') === null)
     assert.equal(startedRuns(guard), 1)
   } finally {
     await done()
@@ -43,7 +43,7 @@ void test('AC-23: escape with no panel open does nothing and space on no control
     assert.equal(startedRuns(guard), 0)
     assert.equal(await page.getByRole('complementary', { name: 'Step detail' }).count(), 0)
     await page.keyboard.press('Space')
-    await page.waitForFunction(() => document.querySelector('[data-empty]') === null)
+    await page.waitForFunction(() => document.querySelector('[data-empty="yes"]') === null)
     assert.equal(startedRuns(guard), 1)
   } finally {
     await done()
@@ -73,7 +73,7 @@ void test('FR-11: Play uses the samples the guard holds now, though the plan dig
     onStart: () => ({ status: 400, body: { error: 'stop here' } }),
   })
   try {
-    await page.locator('[data-empty]').waitFor()
+    await page.locator('[data-empty="yes"]').waitFor()
     guard.set({ samples: [{ id: 'NEW-T-3' }] })
     await playButton(page).click()
     await page.locator('[data-notice]:not([data-controls] *)').waitFor()

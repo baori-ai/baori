@@ -45,10 +45,15 @@ func keyOf(tenant, memoryName, digest string) wire.Key {
 	return wire.Key{Tenant: tenant, Memory: memoryName, SubjectKind: kind, SubjectDigest: digest}
 }
 
+// bodyOf is a record body whose envelope carries a learned entry's learning block, so every check also holds a driver
+// to storing the hooks of the learning loop as they are.
 func bodyOf(topic string) wire.Body {
 	return wire.Body{Fields: map[string]any{topicField: topic}, Envelope: wire.Envelope{
 		Written: noonOf(), Run: "run_1", Agent: agentName, Trust: map[string]string{topicField: wire.TrustTrusted},
-		Ops: []string{"op-1"},
+		Ops: []string{"op-1"}, Learning: &wire.Learning{
+			State: "waiting", Origin: "learned", Lesson: "L-01M80000000000000000000001",
+			Evidence: []string{"three runs failed the same way"}, ApprovedBy: "ops-lead", EntryVersion: 1,
+		},
 	}}
 }
 

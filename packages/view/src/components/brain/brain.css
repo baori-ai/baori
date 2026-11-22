@@ -1,0 +1,109 @@
+/* The See board: one column that fits 320 CSS px, longer words wrapping, nothing wider than the screen. */
+.brain-page {
+  box-sizing: border-box;
+  color: var(--color-text);
+  display: grid;
+  font-family: var(--font-ui);
+  gap: var(--space-5);
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  padding: var(--space-4);
+}
+
+.brain-section {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.brain-heading {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display-bold);
+  margin: 0;
+}
+
+.brain-subheading {
+  font-size: var(--text-base);
+  font-weight: var(--weight-ui-strong);
+  margin: 0;
+}
+
+.brain-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  list-style: none;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.brain-list {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.brain-card {
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: var(--space-3);
+}
+
+.brain-figure {
+  font-family: var(--font-data);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-data-medium);
+}
+
+.brain-muted {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+.brain-row {
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: var(--space-3);
+}
+
+.brain-kind {
+  font-weight: var(--weight-ui-strong);
+}
+
+/* A status label: its tone colour with a solid border, so it reads without colour too. */
+.brain-label {
+  border: var(--border-thick) solid currentcolor;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-ui-strong);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+}
+
+.brain-label-ok {
+  color: var(--color-accent);
+}
+
+.brain-label-attention {
+  color: var(--color-attention);
+}
+
+.brain-label-danger {
+  color: var(--color-danger);
+}

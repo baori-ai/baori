@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/baori-ai/baori/runtime/internal/hooks"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 )
 
@@ -27,8 +28,10 @@ func stopWords() map[string]bool {
 }
 
 // Rank scores each passage by how much of the question it covers, its address and text read as words, and gives the
-// passages that fit well enough, best first (6.6 point 3). Ties go to the passage that names the words more often.
+// passages that fit well enough, best first (6.6 point 3). Ties go to the passage that names the words more often. A
+// waiting passage is taken out before any ranking, by the hooks' one readability predicate.
 func Rank(question string, passages []wire.Passage) []wire.Passage {
+	passages = Readable(passages)
 	asked := distinct(words(question))
 	if len(asked) == 0 {
 		return nil
@@ -64,6 +67,17 @@ func Rank(question string, passages []wire.Passage) []wire.Passage {
 		ranked = append(ranked, entry.passage)
 	}
 	return ranked
+}
+
+// Readable gives the passages an agent may read: the waiting ones of the learning hooks taken out.
+func Readable(passages []wire.Passage) []wire.Passage {
+	readable := make([]wire.Passage, 0, len(passages))
+	for _, passage := range passages {
+		if hooks.ReadablePassage(passage) {
+			readable = append(readable, passage)
+		}
+	}
+	return readable
 }
 
 func compareDesc(a, b float64) int {

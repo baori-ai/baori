@@ -14,8 +14,10 @@ const fusion = 60
 const MinNear = 0.3
 
 // Combine joins the words list and the meaning list, each best first, by rank: a passage in both counts in both, and
-// one found by meaning alone is kept when it is near enough the question (6.6 point 3).
+// one found by meaning alone is kept when it is near enough the question (6.6 point 3). Waiting passages are taken
+// out of both lists first.
 func Combine(byWords, byMeaning []wire.Passage) []wire.Passage {
+	byWords, byMeaning = Readable(byWords), Readable(byMeaning)
 	type joined struct {
 		passage wire.Passage
 		score   float64

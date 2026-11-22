@@ -77,7 +77,7 @@ after(async () => {
 void test('AC-10: the diagram is drawn in under one second of navigation time', async () => {
   await page.goto(view)
   await page.getByRole('group', { name: 'The living diagram of this agent' }).waitFor()
-  await page.locator('[data-empty]').waitFor()
+  await page.locator('[data-empty="yes"]').waitFor()
   const spent = await page.evaluate(() => performance.now())
   assert.ok(spent < 1000, `it took ${String(spent)} ms`)
 })
