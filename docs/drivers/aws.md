@@ -13,6 +13,17 @@ endpoint seam `runtime/internal/drivers/aws` (`BAORI_DRIVERS_AWS_ENDPOINT`, empt
 and no emulator-only code path. Cloud words stay inside `runtime/internal/drivers/aws`; nothing in Baori's core assumes
 AWS.
 
+A service with one global host, IAM at `https://iam.amazonaws.com`, accepts a request only when it is signed for
+us-east-1, whatever region the customer deploys to. So when the endpoint seam is empty, the call client in
+`runtime/internal/drivers/aws/call` signs a request to a global host for us-east-1. It decides the host and the signing
+region from one check, so the two cannot disagree. A client that reaches the emulator through the seam, and every
+regional client, signs for the customer's region. A refused call names the service and the region it was signed for.
+Real AWS found this. On 23 November 2026, the first sandbox run in eu-west-3 failed creating the location's IAM role
+with `403 SignatureDoesNotMatch`, because IAM requests were signed for eu-west-3. The emulator never checks the signing
+region, so `TestAC1AGlobalIAMRequestWithNoSeamIsSignedForUSEast1` and its neighbours in `call_internal_test.go` hold
+the credential scope instead. The aws-cn and aws-us-gov partitions sign their own global IAM hosts for other regions
+and are not supported yet. A deploy there is refused by AWS ([TD-01M851NF4HMEQX1NSNB1GGY9JN](../instructions/tech-debt/TD-01M851NF4HMEQX1NSNB1GGY9JN.md)).
+
 B28 asks every driver to answer the capability questions in its own documentation before it is built. These are the
 AWS driver's answers. Every number about real AWS is an open item below, with the sandbox test that measures it; no
 emulator number is reported as a real-AWS result.
