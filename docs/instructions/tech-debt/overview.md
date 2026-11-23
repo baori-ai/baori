@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M851NF4HMEQX1NSNB1GGY9JN](TD-01M851NF4HMEQX1NSNB1GGY9JN.md) (gap, low): The AWS driver signs global hosts for us-east-1 only, so aws-cn and aws-us-gov are not supported
 - [TD-01M80CEYERA7100SZK1R6HK5B4](TD-01M80CEYERA7100SZK1R6HK5B4.md) (debt, low): Home updates on S3 and Drive are checked by the guard, not by If-Match
 - [TD-01M80CEXNXVWV4EV8KP4B9Z06P](TD-01M80CEXNXVWV4EV8KP4B9Z06P.md) (gap, low): O3: DynamoDB expiry lag not yet measured on real AWS
 - [TD-01M80CEWXFV5D3FV9RJSGKD7N2](TD-01M80CEWXFV5D3FV9RJSGKD7N2.md) (follow-up, low): Cache usage family has no config file and no consumer
