@@ -87,11 +87,11 @@ func TestAC2ATimeRidesAsTextAndNullReadsBackAsNil(t *testing.T) {
 
 func TestAC3CodeOfIsUnknownWhenTheBodyNamesNoType(t *testing.T) {
 	for _, data := range []string{`not json`, `{}`, `{"__type":""}`} {
-		if got := codeOf([]byte(data)); got != "unknown" {
+		if got := codeOf("", []byte(data)); got != unknownCode {
 			t.Fatalf("%q read as %q", data, got)
 		}
 	}
-	if got := codeOf([]byte(`{"__type":"svc#DatabaseResumingException"}`)); got != resumeType {
+	if got := codeOf("", []byte(`{"__type":"svc#DatabaseResumingException"}`)); got != resumeType {
 		t.Fatalf("a namespaced type read as %q", got)
 	}
 }
