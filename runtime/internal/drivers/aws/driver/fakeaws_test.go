@@ -35,6 +35,8 @@ type fakeAWS struct {
 	root      bool
 	// policies maps a role to the inline policy document last written to it.
 	policies map[string]string
+	// page is how many APIs one list answer holds before it gives a next token; zero holds them all.
+	page int
 }
 
 type function struct {
