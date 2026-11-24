@@ -1,4 +1,7 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M875G0NJ4FDS2CZB4QDSV2WV](TD-01M875G0NJ4FDS2CZB4QDSV2WV.md) (debt, medium): Scoped policy lets its holder mint an admin baori- role (no permissions boundary on CreateRole/PutRolePolicy)
+- [TD-01M87576FMQ5Y9MSPS83WAYSVV](TD-01M87576FMQ5Y9MSPS83WAYSVV.md) (gap, medium): AWS CLI call and output shapes in scripts/aws-sandbox are unverified against the real CLI
+- [TD-01M87575NDM1X6HTZKMG1Z54BZ](TD-01M87575NDM1X6HTZKMG1Z54BZ.md) (follow-up, medium): Run the sandbox tooling once against real AWS (AC-24): setup, tests, sweep, teardown
 - [TD-01M86KPMBNW6K0SY0ANKCMPVJ5](TD-01M86KPMBNW6K0SY0ANKCMPVJ5.md) (gap, low): The base image must be in the customer's own account; sharing one from a Baori account is not supported
 - [TD-01M851NF4HMEQX1NSNB1GGY9JN](TD-01M851NF4HMEQX1NSNB1GGY9JN.md) (gap, low): The AWS driver signs global hosts for us-east-1 only, so aws-cn and aws-us-gov are not supported
 - [TD-01M80CEYERA7100SZK1R6HK5B4](TD-01M80CEYERA7100SZK1R6HK5B4.md) (debt, low): Home updates on S3 and Drive are checked by the guard, not by If-Match

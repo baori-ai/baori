@@ -82,3 +82,28 @@ The steps are the same: a role that holds exactly `Needed()` and nothing else, a
 Serverless v2 cluster for A2, a signed image in the account's own ECR, and the environment variables the tests name
 when they are missing. Wait 6 to 9 minutes after changing the role before running, since a new right took that long to
 reach API Gateway.
+
+[`scripts/aws-sandbox.mjs`](../../scripts/aws-sandbox.mjs) now makes all of that, tagged `baori:sandbox=nightly`, with
+the deployer named `sandbox-deployer` and holding the generated scoped policy. Setup and teardown create and delete
+IAM users, roles and policies, the Aurora cluster, the ECR repository and the budget, so they need administrator
+credentials in the sandbox account (`AdministratorAccess` or the like); the tests and the sweep do not, and run as the
+two sandbox roles. A person runs, in this order:
+
+1. `node scripts/aws-sandbox.mjs setup --account <account> --alert-email <address> --dry-run` and reads the plan.
+2. The same with `--yes` instead of `--dry-run`, with administrator credentials (add `--github-repo <owner>/<repo>`
+   for the manual workflow).
+3. Wait 6 to 9 minutes for the new IAM rights to reach every service.
+4. `set -a; . ~/.baori-sandbox/env; set +a` (or `node scripts/aws-sandbox.mjs env`), as the deployer role.
+5. From `runtime/`, as the deployer role:
+
+   ```sh
+   go test -tags awssandbox -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness)$' ./internal/drivers/aws/sandbox/
+   ```
+
+6. `node scripts/aws-sandbox.mjs sweep --account <account> --yes` as the `sandbox-sweeper` role.
+7. `node scripts/aws-sandbox.mjs teardown --account <account> --yes`, with administrator credentials again.
+
+On a new account the cost allocation tag `baori:sandbox` cannot be activated until AWS has seen it on a resource,
+which can take up to 24 hours. Setup then warns and carries on; until the tag is active the budget's tag filter matches
+nothing, so the budget reads zero. Run setup again the next day, or activate the tag under Billing, Cost allocation
+tags.
