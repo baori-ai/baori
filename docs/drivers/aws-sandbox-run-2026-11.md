@@ -203,3 +203,6 @@ deployed to the sandbox yet, so each is proven on the fakes and the emulator onl
 - **Scheduler wakes reach the guard.** A wake in the shape the wakes driver writes is handed to the guard's
   `guard wake` command with the invocation's time left; a wake the guard does not handle is `Baori.WakeFailed`, so the
   scheduler retries it. With the front door and WebSockets fixed, this closes TD-01M87HTKWDEX570Y91D63Y8EPY.
+- **`baori deploy --target aws` works from the CLI.** `--credentials` passes through as `env` or `env:<PREFIX>`,
+  `--account` and `--region` exist and reach the Go command, and `--state` with `--target aws` is refused by name
+  (TD-01M87HTMACH6NQG3H7T7JRXY6X).

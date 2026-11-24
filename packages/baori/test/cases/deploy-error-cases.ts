@@ -98,4 +98,26 @@ export const deployCases: readonly (readonly [CatalogCode, string, () => Promise
           }),
       }),
   ],
+  [
+    'deploy-aws-state',
+    'baori deploy --target aws with --state',
+    (): Promise<unknown> =>
+      deployCommand(
+        flags({
+          target: 'aws',
+          key: 'k.pub',
+          estimate: true,
+          account: '1',
+          region: 'r',
+          state: 's',
+        }),
+        io,
+      ),
+  ],
+  [
+    'deploy-flag-for-target',
+    'baori deploy --target aws with no --account',
+    (): Promise<unknown> =>
+      deployCommand(flags({ target: 'aws', key: 'k.pub', estimate: true, region: 'r' }), io),
+  ],
 ]
