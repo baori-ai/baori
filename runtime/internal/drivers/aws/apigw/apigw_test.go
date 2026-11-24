@@ -19,6 +19,10 @@ type fakeGateway struct {
 	routes []string
 	stages int
 	fail   string
+	// page is how many APIs one list answer holds before it gives a next token; zero holds them all.
+	page int
+	// tokens are the next tokens the lists were asked for, in order.
+	tokens []string
 }
 
 func (f *fakeGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -35,7 +39,7 @@ func (f *fakeGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	switch key {
 	case "GET apis":
-		_ = json.NewEncoder(w).Encode(map[string]any{"items": f.apis})
+		_ = json.NewEncoder(w).Encode(f.list(r.URL.Query().Get("nextToken")))
 	case "POST apis":
 		api := apigw.API{
 			ID: "id" + strconv.Itoa(len(f.apis)), Name: in["name"].(string),
@@ -52,6 +56,21 @@ func (f *fakeGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "DELETE api":
 		w.WriteHeader(http.StatusNotFound)
 	}
+}
+
+// list answers one page of the APIs from the offset the token names.
+func (f *fakeGateway) list(token string) map[string]any {
+	f.tokens = append(f.tokens, token)
+	from, _ := strconv.Atoi(token)
+	if f.page == 0 {
+		return map[string]any{"items": f.apis[from:]}
+	}
+	to := min(from+f.page, len(f.apis))
+	answer := map[string]any{"items": f.apis[from:to]}
+	if to < len(f.apis) {
+		answer["nextToken"] = strconv.Itoa(to)
+	}
+	return answer
 }
 
 func client(t *testing.T) (*fakeGateway, apigw.Client) {
@@ -94,5 +113,34 @@ func TestARefusedStepFailsTheSocket(t *testing.T) {
 		if socketErr == nil && doorErr == nil {
 			t.Fatalf("a refused %s went unnoticed", failing)
 		}
+	}
+}
+
+func TestFindReadsEveryPageOfTheAPIs(t *testing.T) {
+	fake, c := client(t)
+	fake.page = 2
+	for _, name := range []string{"a", "b", "c", "d", "e"} {
+		fake.apis = append(fake.apis, apigw.API{ID: "id-" + name, Name: name, Protocol: apigw.HTTP})
+	}
+	cases := []struct {
+		name, find string
+		found      bool
+		tokens     []string
+	}{
+		{name: "an API on the last page", find: "e", found: true, tokens: []string{"", "2", "4"}},
+		{name: "an API on the first page", find: "a", found: true, tokens: []string{""}},
+		{name: "an API on no page", find: "z", found: false, tokens: []string{"", "2", "4"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			fake.tokens = nil
+			api, found, err := c.Find(context.Background(), tc.find, apigw.HTTP)
+			if err != nil || found != tc.found || (found && api.ID != "id-"+tc.find) {
+				t.Fatalf("got %+v %v %v, want found %v", api, found, err, tc.found)
+			}
+			if strings.Join(fake.tokens, ",") != strings.Join(tc.tokens, ",") {
+				t.Fatalf("the lists asked for tokens %q, want %q", fake.tokens, tc.tokens)
+			}
+		})
 	}
 }
