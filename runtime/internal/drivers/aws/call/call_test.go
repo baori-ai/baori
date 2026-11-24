@@ -129,6 +129,19 @@ func TestErrorCodesAreReadFromTheHeaderJSONOrXML(t *testing.T) {
 	}
 }
 
+func TestAC4ASignatureMismatchIsSentOnceAndNamesTheServiceAndSigningRegion(t *testing.T) {
+	client, calls, _ := serve(t, answer{status: 403, body: `<ErrorResponse><Error><Code>SignatureDoesNotMatch</Code>` +
+		`</Error></ErrorResponse>`})
+	_, err := client.Do(context.Background(), call.Request{Method: http.MethodPost, Path: "/"})
+	if !call.Is(err, "SignatureDoesNotMatch") || call.Retried(err) || calls.Load() != 1 {
+		t.Fatalf("a signature mismatch gave %v after %d calls", err, calls.Load())
+	}
+	want := "the AWS call POST / to lambda signed for " + testRegion + " was refused with 403 SignatureDoesNotMatch"
+	if err.Error() != want {
+		t.Fatalf("the refusal reads %q", err)
+	}
+}
+
 func TestAnUnreachedServiceIsRetriedAndNamesNoValue(t *testing.T) {
 	client := &call.Client{
 		Settings: aws.Settings{Endpoint: "http://127.0.0.1:1"}, Host: "s3", Service: "s3",
