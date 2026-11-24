@@ -69,9 +69,9 @@ func (t *transport) refusal(answer reply) error {
 }
 
 // codeOf is the error code an answer names: the X-Amzn-Errortype header first, as real AWS sends it, else the __type
-// of its body, as local-data-api sends it. Either is cut at the first ":" and keeps the part after the last "#", so
-// "DatabaseResumingException:http://internal.amazon.com/coral/..." and "com.amazon.rds#DatabaseResumingException"
-// both read as DatabaseResumingException. An answer that names neither reads as unknown.
+// of its body, as the local emulator sends it. Either is cut at the first ":" and keeps the part after the last "#",
+// so a header naming the code then a colon and AWS's namespace, and a body type of "com.amazon.rds#" and the code,
+// both read as the bare code. An answer that names neither reads as unknown.
 func codeOf(header string, body []byte) string {
 	found := header
 	if found == "" {
