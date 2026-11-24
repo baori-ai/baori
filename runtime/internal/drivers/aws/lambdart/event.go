@@ -28,8 +28,15 @@ type requestContext struct {
 	HTTP       httpContext `json:"http"`
 	Authorizer *authorizer `json:"authorizer"`
 	// EventType and ConnectionID are set only on an API Gateway WebSocket route event, which has no version.
-	EventType    string `json:"eventType"`
-	ConnectionID string `json:"connectionId"`
+	EventType    string   `json:"eventType"`
+	ConnectionID string   `json:"connectionId"`
+	RouteKey     string   `json:"routeKey"`
+	Identity     identity `json:"identity"`
+}
+
+// identity is where a WebSocket route event names the caller's address.
+type identity struct {
+	SourceIP string `json:"sourceIp"`
 }
 
 type httpContext struct {
@@ -57,6 +64,13 @@ func (e event) functionAddress() bool {
 func (e event) frontDoor() bool {
 	return e.Version == "2.0" && strings.Contains(e.Context.DomainName, ".execute-api.") &&
 		e.Context.HTTP.Method != "" && e.Context.EventType == ""
+}
+
+// socket says whether the event is an API Gateway WebSocket route event: no version, an execute-api domain, an event
+// type, a route key and a connection id.
+func (e event) socket() bool {
+	return e.Version == "" && strings.Contains(e.Context.DomainName, ".execute-api.") && e.Context.EventType != "" &&
+		e.Context.RouteKey != "" && e.Context.ConnectionID != ""
 }
 
 // forwarded says whether the proxy forwards a header. It never forwards the hop-by-hop headers, which belong to the

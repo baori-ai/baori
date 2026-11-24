@@ -197,3 +197,6 @@ deployed to the sandbox yet, so each is proven on the fakes and the emulator onl
   domain) to the guard under the function address's header, key and caller-address rules, so `POST /api/runs`
   without a key gets the guard's 401. An event no handler knows is an invocation error (`Baori.UnknownEvent`); only
   the driver's warm-up ping keeps the fixed answer.
+- **WebSocket connections are answered.** `$connect` gets 200, `$default` reaches the broadcaster's message route
+  with the connection id from the event, and `$disconnect` gets 200, so API Gateway no longer refuses every connection
+  with 502 (TD-01M86VNJ400XH15GRSK9YDB4FV). A4 is ready to measure again.

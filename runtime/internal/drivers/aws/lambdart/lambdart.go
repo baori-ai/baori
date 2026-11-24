@@ -3,9 +3,10 @@
 // URL event signed with IAM) is sent to the guard on the loopback, and the guard's answer is streamed back with the
 // Runtime API's streaming response protocol, so one long answer can last until Lambda's 15 minute ceiling. A request
 // through the API Gateway HTTP front door is sent to the guard under the same header, key and caller-address rules and
-// answered buffered, since an HTTP API does not stream. The driver's own warm-up ping gets the image's fixed answer.
-// An invocation of any other kind is answered on the Runtime API's error path, never with the fixed answer. It uses
-// the standard library alone.
+// answered buffered, since an HTTP API does not stream. A WebSocket API route event is answered for $connect and
+// $disconnect, and a $default message is posted to the guard's broadcaster. The driver's own warm-up ping gets the
+// image's fixed answer. An invocation of any other kind is answered on the Runtime API's error path, never with the
+// fixed answer. It uses the standard library alone.
 package lambdart
 
 import (
@@ -91,6 +92,8 @@ func (l Loop) Once(ctx context.Context) error {
 		return l.stream(ctx, next)
 	case kindFrontDoor:
 		return l.frontDoor(ctx, next)
+	case kindSocket:
+		return l.socket(ctx, next)
 	case kindPing:
 		return l.post(ctx, next.id, "/response", jsonType, l.Fallback, nil)
 	case kindUnknown:
@@ -106,6 +109,7 @@ const (
 	kindUnknown kind = iota
 	kindFunctionAddress
 	kindFrontDoor
+	kindSocket
 	kindPing
 )
 
@@ -131,6 +135,8 @@ func (next invoked) kind() kind {
 		return kindFunctionAddress
 	case next.event.frontDoor():
 		return kindFrontDoor
+	case next.event.socket() && routed(next.event.Context.RouteKey):
+		return kindSocket
 	case len(next.keys) == 1 && string(next.keys["baori"]) == ping:
 		return kindPing
 	}

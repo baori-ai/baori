@@ -32,7 +32,7 @@ func doorEvent(t *testing.T, method, path string, change func(map[string]any)) s
 		e["rawPath"], e["rawQueryString"] = path, ""
 		e["headers"] = map[string]string{"content-type": jsonType}
 		e["requestContext"] = map[string]any{
-			"domainName": "abc123.execute-api.eu-west-3.amazonaws.com", "routeKey": "$default",
+			fieldDomain: "abc123.execute-api.eu-west-3.amazonaws.com", "routeKey": "$default",
 			"http": map[string]string{fieldMethod: method, fieldSource: sourceIP},
 		}
 		if change != nil {
@@ -166,7 +166,7 @@ func TestFrontDoorAC4AC5AnUnknownEventPayload10AndAnEmptyBodyGetBaoriUnknownEven
 			delete(e["requestContext"].(map[string]any), "authorizer")
 		}),
 		"a payload 2.0 request from a domain that is not execute-api": doorEvent(t, "GET", "/", func(e map[string]any) {
-			e["requestContext"].(map[string]any)["domainName"] = "elsewhere.example.com"
+			e["requestContext"].(map[string]any)[fieldDomain] = "elsewhere.example.com"
 		}),
 		"a ping with more in it": `{"baori":"wake","also":1}`,
 	}
