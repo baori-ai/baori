@@ -49,8 +49,12 @@ message naming the instance. local-data-api puts the code in the body's `__type`
 proofs did not catch that the store read only the body: on 23 November 2026 in eu-west-3 `TestSandboxAuroraResume`
 failed after 3.4 seconds with `refused a statement with status 400 (unknown)`. The store now reads the header first,
 cut at the first `:` and keeping the part after the last `#`, and falls back to the body's `__type`. It retries only
-an exact `DatabaseResumingException`, with backoff from one second up to eight, inside a 35 second budget, and gives
-`ErrResuming` once the budget is spent. Every other answer is refused at once, naming the connection, the status and
+an exact `DatabaseResumingException`, with backoff from one second up to eight, inside the resume budget, and gives
+`ErrResuming` once the budget is spent. The budget is 60 seconds unless the dataapi connection in
+`config/connections.ts` sets `resumeBudgetSeconds`, a positive whole number of seconds with no upper bound (the Lambda
+function timeout caps the wait); the guard refuses any other value when it starts, naming the connection and the
+setting. Real resumes took 15.9, 18.7, 19.8 and 32.7 seconds; the last, a fresh cluster's first resume, came within
+2.3 seconds of the earlier 35 second budget, so the owner raised the default and made it configurable. Every other answer is refused at once, naming the connection, the status and
 the code, never the message. `TestTheRealAWSResumingAnswerIsRetriedUntilTheStatementRunsOnce` and
 `TestTheRealAWSResumingAnswerPastTheBudgetGivesErrResuming` feed the captured answer word for word.
 
@@ -348,16 +352,16 @@ runs; without `BAORI_AWS_SANDBOX_ACCOUNT` and `BAORI_AWS_SANDBOX_REGION` the tes
 deploys also needs `BAORI_AWS_BASE_IMAGE`. A4 and A8 are ready to measure (see "Measuring A4" and the A8 paragraph below), and no
 open item is left under `awssandboxopen`. The sandbox tests never run locally, in the Docker proofs or in CI.
 
-| Item | Real-AWS number                                                                                                                                        | Sandbox test                   |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 1.03 and 1.06 s for a prepared version; 65 to 85 ms warm | `TestSandboxColdStart`         |
-| A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9 s, 18.7 s, 19.8 s and 32.7 s in four runs, against a 35 s budget                | `TestSandboxAuroraResume`      |
-| A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                                                               | `TestSandboxConcurrency`       |
-| A4   | API Gateway WebSocket limits: ready to measure once run again; the first run's 502 at `$connect` is fixed, the bootstrap now answers the route events  | `TestSandboxWebSocketLimits`   |
-| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown                                      | `TestSandboxLifecycleTiming`   |
-| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item; owed, a run waits up to 49 hours                                                    | `TestSandboxDynamoTTLLag`      |
-| A7   | EventBridge Scheduler lateness: 21 s, 26 s and 43 s for three `at()` schedules; `cron()` still owed                                                    | `TestSandboxSchedulerLateness` |
-| A8   | Response streaming through the function address up to the 15 minute ceiling: ready to measure, owed (see below)                                        | `TestSandboxStreamingCeiling`  |
+| Item | Real-AWS number                                                                                                                                                        | Sandbox test                   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 1.03 and 1.06 s for a prepared version; 65 to 85 ms warm                 | `TestSandboxColdStart`         |
+| A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9 s, 18.7 s, 19.8 s and 32.7 s in four runs; budget 60 s by default, set by `resumeBudgetSeconds` | `TestSandboxAuroraResume`      |
+| A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                                                                               | `TestSandboxConcurrency`       |
+| A4   | API Gateway WebSocket limits: ready to measure once run again; the first run's 502 at `$connect` is fixed, the bootstrap now answers the route events                  | `TestSandboxWebSocketLimits`   |
+| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown                                                      | `TestSandboxLifecycleTiming`   |
+| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item; owed, a run waits up to 49 hours                                                                    | `TestSandboxDynamoTTLLag`      |
+| A7   | EventBridge Scheduler lateness: 21 s, 26 s and 43 s for three `at()` schedules; `cron()` still owed                                                                    | `TestSandboxSchedulerLateness` |
+| A8   | Response streaming through the function address up to the 15 minute ceiling: ready to measure, owed (see below)                                                        | `TestSandboxStreamingCeiling`  |
 
 A1, A3, A5 and A7 were run on 24 November 2026 in eu-west-3 as `baori-deployer`, holding exactly `Needed()` plus its
 harness-only policy, each once, after the fixes in "The rights the customer grants" above:
@@ -398,7 +402,7 @@ A2 is measured by `TestSandboxAuroraResume`: it opens the Data API store on a pa
 first statement took to resume and answer. Measured on AWS on 24 November 2026 in eu-west-3, one run: 18.7 seconds
 from a paused cluster (cluster `baori-sandbox`, instance `baori-sandbox-1`, minimum capacity 0, auto-pause after 300
 seconds) to the store opened and answering, with the store retrying `DatabaseResumingException` read from the header.
-That is inside the 35 second budget, so the budget stays. The first run, on 23 November 2026, found the header bug
+That was inside the 35 second budget of the time; a later 32.7 second resume led the owner to raise the default to 60 seconds and make it configurable. The first run, on 23 November 2026, found the header bug
 above instead of a number. To measure again, wait until CloudWatch `ServerlessDatabaseCapacity` for the instance
 `baori-sandbox-1` reads 0, then run `go test -tags awssandbox -run TestSandboxAuroraResume ./internal/drivers/aws/sandbox/`
 from `runtime/` with `BAORI_AWS_SANDBOX_CLUSTER_ARN` and `BAORI_AWS_SANDBOX_SECRET_ARN` set. A resume longer than 35
