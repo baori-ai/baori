@@ -27,3 +27,9 @@ are tested only against a fake CLI runner. Nobody has yet run setup with adminis
 `TestSandbox*` tests as `sandbox-deployer`, the sweep as `sandbox-sweeper` and teardown once against a real sandbox
 account (AC-24). Do that run, wait 6 to 9 minutes after setup, and record the result in
 `docs/drivers/aws-sandbox-run-2026-11.md`.
+
+## Progress, 24 November 2026
+
+Setup ran with administrator credentials (three workarounds, in TD-01M87576FMQ5Y9MSPS83WAYSVV), and the sandbox tests
+ran as `sandbox-deployer`: A1, A2, A3, A5 and A7 passed and A4 found TD-01M86VNJ400XH15GRSK9YDB4FV. The sweep as
+`sandbox-sweeper` and teardown have not run yet; the sandbox is kept for the nightly workflow.
