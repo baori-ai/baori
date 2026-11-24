@@ -126,7 +126,12 @@ export const main = (args, deps) => {
   }
   checkAccount(inputs, deps.runner)
   const { steps, after } = confirmedPlan(inputs, deps)
-  execute(steps, { runner: deps.runner, kinds: kindsFor(inputs), log: deps.out })
+  execute(steps, {
+    runner: deps.runner,
+    kinds: kindsFor(inputs),
+    log: deps.out,
+    ...(deps.sleep === undefined ? {} : { now: deps.now, sleep: deps.sleep }),
+  })
   deps.out(after)
   return 0
 }

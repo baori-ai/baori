@@ -14,6 +14,8 @@ export const LOG_PREFIX = '/aws/lambda/baori-'
 export const DEPLOYER = 'sandbox-deployer'
 export const SWEEPER = 'sandbox-sweeper'
 export const OPERATOR = 'baori-sandbox-operator'
+/** What every name the sandbox gives a resource starts with. */
+export const SANDBOX_PREFIX = 'baori-sandbox'
 export const POLICIES = {
   needed: 'baori-needed',
   harness: 'baori-sandbox-harness',
