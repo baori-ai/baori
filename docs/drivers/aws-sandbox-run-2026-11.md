@@ -121,6 +121,41 @@ Aurora cluster (paused between runs), the ECR repository with the signed image, 
 yet, so the test environments' tables, buckets, secrets and log groups are still in the account, tagged
 `baori:sandbox=nightly`.
 
+## Further real-AWS testing, 24 November 2026 (late evening)
+
+To find as many faults as possible in one pass, the shared suites and the customer's deploy command were run against
+the same sandbox.
+
+| What ran                                                            | As                 | Result                                                                                                                             |
+| ------------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| The front desk conformance suite on real DynamoDB                   | administrator      | Passed in 90 s                                                                                                                     |
+| The store conformance suite on the real RDS Data API and Aurora     | administrator      | Passed in full; each fresh store takes 13 to 15 s to open, since its migrations run through the Data API                           |
+| `go run ./cmd/deploy --target aws` (deploy, deploy again, estimate) | `sandbox-deployer` | Deployed; the second deploy took 5.4 s and repeated nothing; `--rollback` refused correctly with one release                       |
+| `baori deploy --target aws` (the CLI)                               | `sandbox-deployer` | Cannot deploy: TD-01M87HTMACH6NQG3H7T7JRXY6X                                                                                       |
+| Calls to the deployed front door                                    | none               | Every path answered 200 with the image's fixed body, `POST /api/runs` without a key included: TD-01M87HTKWDEX570Y91D63Y8EPY        |
+| `node scripts/aws-sandbox.mjs sweep`                                | `sandbox-sweeper`  | Deleted the finished environments' tables, buckets and secrets and set their log retention; it skips data younger than `--min-age` |
+
+The suites ran through temporary adapter tests that were not committed (TD-01M87HTNKK4EHXD9PHTH5VQF41). A first run of
+the store suite failed in every test because the adapter left the Data API endpoint empty; the guard derives it from
+the region (`cmd/guard/store_dataapi.go`), so that was the adapter's fault, not the store's. Later failures were the
+administrator's console session expiring mid-run (`ExpiredTokenException`), and every such test passed when run again.
+
+The faults found, each recorded as a tech-debt item:
+
+- **The front door, the WebSocket API and the wakes never reach the guard on Lambda** (high,
+  TD-01M87HTKWDEX570Y91D63Y8EPY). `lambdart` proxies only IAM-signed function address requests; everything else gets
+  the fixed 200 answer. A deployed app serves no API through its public address and runs nothing when a wake fires.
+- **`baori deploy --target aws` cannot deploy from the CLI** (high, TD-01M87HTMACH6NQG3H7T7JRXY6X): it rewrites
+  `--credentials env` as "the environment variable env", has no `--account` or `--region`, and ignores `--state` for
+  AWS without saying so.
+- **Two image signature formats** (medium, TD-01M87HTMR7E7NW8XV6ZTKWDP0T): the CLI wants a cosign bundle, the
+  sandbox tooling and `imagesig` a plain signature, and the CLI reports any verification failure as a wrong key.
+- **The deploy estimate prices every region at us-east-1 rates** and prints an unrounded float (low,
+  TD-01M87HTN6ACA9V37RCN3RD8VRE).
+
+The environment the deploy command made (`baori-zzgo-production-*`) was removed by hand afterwards, there being no
+remove command for a customer to run, and the sweep then deleted its data.
+
 ## Running it again
 
 The steps are the same: a role that holds exactly `Needed()` and nothing else, a separate harness-only policy, a paused
