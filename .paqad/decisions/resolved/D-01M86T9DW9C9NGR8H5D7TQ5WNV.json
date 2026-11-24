@@ -1,0 +1,53 @@
+{
+  "id": "D-01M86T9DW9C9NGR8H5D7TQ5WNV",
+  "category": "architecture-path",
+  "title": "Where the streaming Lambda bootstrap code lives",
+  "context": "docker/runtime/bootstrap.go is built as its own throwaway module (go mod init bootstrap) with no tests. A8 needs Layer 1 tests against a fake Runtime API.",
+  "options": [
+    {
+      "option_key": "runtime-package",
+      "label": "Move it into the runtime module: runtime/internal/drivers/aws/lambdart (the Runtime API loop and streaming writer) and runtime/cmd/bootstrap; the Dockerfile builds ./cmd/bootstrap; tests run with the runtime suite",
+      "one_line_preview": "Move it into the runtime module: runtime/internal/drivers/aws/lambdart (the Runtime API loop and streaming writer) and runtime/cmd/bootstrap; the Dockerfile builds ./cmd/bootstrap; tests run with the runtime suite",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "docker-module",
+      "label": "Keep it in docker/runtime as its own module with a go.mod and tests there, outside the runtime suite",
+      "one_line_preview": "Keep it in docker/runtime as its own module with a go.mod and tests there, outside the runtime suite",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "runtime-package",
+  "created_at": "2026-11-24T13:00:28.425Z",
+  "status": "resolved",
+  "change": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 166,
+    "none_reason": "No earlier question covers the Lambda streaming bootstrap or the function address"
+  },
+  "chosen": "runtime-package",
+  "rationale": "Owner picked: tests run with the runtime suite",
+  "resolved_at": "2026-11-24T13:02:50.262Z",
+  "decision_id": "D-01M86T9DW9C9NGR8H5D7TQ5WNV",
+  "fingerprint": "sha256:eccd3e66fdae808493090d29c726dbf8b998f26b35eb64efe21ecf88b5fdfa6d",
+  "question": "Where the streaming Lambda bootstrap code lives",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "ttl_until": "2027-02-22T13:00:28.425Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "runtime-package",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T13:02:50.262Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked: tests run with the runtime suite"
+  }
+}

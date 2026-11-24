@@ -1,0 +1,65 @@
+{
+  "id": "D-01M86WHEG09PJBN5JC269FGJ3S",
+  "category": "spec.contradiction",
+  "title": "What the A8 test streams, now that a run's event stream needs a key and a real run",
+  "context": "D-01M86T9G0B8V6SAEK1ZT8CGP5E assumed GET /api/runs/{id}/events for an unknown run stays open. Checked on a local guard: it answers 404 even locally with the dev key, and 401 through the proxy, because a proxied caller is remote and needs a real key. The sandbox image has no plans and no keys.",
+  "options": [
+    {
+      "option_key": "operator-run",
+      "label": "The test takes a guard key and the id of a waiting run from the sandbox settings and follows that run's event stream; the sandbox image must be built with a plan that waits and a keys file (documented, owed with A8)",
+      "one_line_preview": "The test takes a guard key and the id of a waiting run from the sandbox settings and follows that run's event stream; the sandbox image must be built with a plan that waits and a keys file (documented, owed with A8)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "probe-route",
+      "label": "Add a bootstrap probe route, answered by the bootstrap and only on the function address, that writes a line every 10 seconds; IAM sign-in only",
+      "one_line_preview": "Add a bootstrap probe route, answered by the bootstrap and only on the function address, that writes a line every 10 seconds; IAM sign-in only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "log-only",
+      "label": "Keep the test as plumbing: it logs whatever the guard answers and how the stream ends; the 15 minute measurement stays owed as tech debt",
+      "one_line_preview": "Keep the test as plumbing: it logs whatever the guard answers and how the stream ends; the 15 minute measurement stays owed as tech debt",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "operator-run",
+  "created_at": "2026-11-24T13:39:48.352Z",
+  "status": "resolved",
+  "change": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 174
+  },
+  "suggestion": {
+    "earlier_id": "D-01M86T9G0B8V6SAEK1ZT8CGP5E",
+    "option_key": "operator-run",
+    "reason": "The earlier answer chose to stream a real run's events with no new production route; operator-run keeps that intent and supplies the missing key and run",
+    "at": "2026-11-24T13:39:53.775Z"
+  },
+  "chosen": "operator-run",
+  "rationale": "Owner picked: keeps the no-new-route intent",
+  "resolved_at": "2026-11-24T16:03:00.768Z",
+  "decision_id": "D-01M86WHEG09PJBN5JC269FGJ3S",
+  "fingerprint": "sha256:cb37eeedab025d93929538e4c72effeb90292b3e790e7df6b65b1915db3de27d",
+  "question": "What the A8 test streams, now that a run's event stream needs a key and a real run",
+  "recommendation_reason": "The earlier answer chose to stream a real run's events with no new production route; operator-run keeps that intent and supplies the missing key and run",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "ttl_until": "2026-12-01T13:39:48.352Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "operator-run",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T16:03:00.768Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked: keeps the no-new-route intent"
+  }
+}
