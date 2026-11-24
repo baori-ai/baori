@@ -23,6 +23,17 @@ const (
 
 const answerLimit = 1 << 24
 
+// headerErrorType is the header real AWS names an error code in, such as
+// DatabaseResumingException:http://internal.amazon.com/coral/com.amazon.rdsdataservice/.
+const headerErrorType = "X-Amzn-Errortype"
+
+// reply is one Data API answer: its status, the error type header and the body.
+type reply struct {
+	status    int
+	errorType string
+	body      []byte
+}
+
 // transport signs and sends one Data API request, and holds the configuration every request reads.
 type transport struct{ cfg Config }
 
@@ -123,20 +134,20 @@ func (t *transport) read(ctx context.Context, path string, body []byte, out any)
 	return nil
 }
 
-// post signs and sends one request and gives back its status and body, naming only the connection on a failure.
-func (t *transport) post(ctx context.Context, path string, body []byte) (int, []byte, error) {
+// post signs and sends one request and gives back its answer, naming only the connection on a failure.
+func (t *transport) post(ctx context.Context, path string, body []byte) (reply, error) {
 	request, err := t.request(ctx, path, body)
 	if err != nil {
-		return 0, nil, err
+		return reply{}, err
 	}
 	answer, err := t.cfg.Client.Do(request)
 	if err != nil {
-		return 0, nil, fmt.Errorf("%w: the Data API store %s did not answer; check the cluster and the endpoint in "+
+		return reply{}, fmt.Errorf("%w: the Data API store %s did not answer; check the cluster and the endpoint in "+
 			"the environment", ErrUnreachable, t.cfg.Database)
 	}
 	defer func() { _ = answer.Body.Close() }()
 	data, _ := io.ReadAll(io.LimitReader(answer.Body, answerLimit))
-	return answer.StatusCode, data, nil
+	return reply{status: answer.StatusCode, errorType: answer.Header.Get(headerErrorType), body: data}, nil
 }
 
 func (t *transport) request(ctx context.Context, path string, body []byte) (*http.Request, error) {

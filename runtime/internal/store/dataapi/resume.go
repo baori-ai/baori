@@ -10,8 +10,11 @@ import (
 	"time"
 )
 
-// resumeType is the __type the Data API returns while an Aurora Serverless cluster resumes from a pause.
+// resumeType is the error code the Data API returns while an Aurora Serverless cluster resumes from a pause.
 const resumeType = "DatabaseResumingException"
+
+// unknownCode is the code an answer reads as when neither its error type header nor its body names one.
+const unknownCode = "unknown"
 
 // The retry of a resuming cluster: exponential backoff on a roughly 35 second budget. It is retry-safe only because
 // the Data API cancels the statement before it runs, so no write is applied twice.
@@ -32,14 +35,14 @@ func (t *transport) call(ctx context.Context, path string, body []byte) ([]byte,
 	wait := resumeInitial
 	deadline := t.cfg.Clock.Now().Add(resumeBudget)
 	for {
-		status, data, err := t.post(ctx, path, body)
+		answer, err := t.post(ctx, path, body)
 		if err != nil {
 			return nil, err
 		}
-		if status == http.StatusOK {
-			return data, nil
+		if answer.status == http.StatusOK {
+			return answer.body, nil
 		}
-		if status == http.StatusBadRequest && resuming(data) {
+		if resuming(answer) {
 			if !t.cfg.Clock.Now().Before(deadline) {
 				return nil, fmt.Errorf("%w: %s", ErrResuming, t.cfg.Database)
 			}
@@ -49,28 +52,40 @@ func (t *transport) call(ctx context.Context, path string, body []byte) ([]byte,
 			wait = min(2*wait, resumeCeiling)
 			continue
 		}
-		return nil, t.refusal(status, data)
+		return nil, t.refusal(answer)
 	}
 }
 
-// resuming says whether an answer is the resuming error, from the __type of its body.
-func resuming(data []byte) bool {
-	return strings.Contains(codeOf(data), resumeType)
+// resuming says whether an answer is the resuming error: a 400 whose code is exactly DatabaseResumingException.
+func resuming(answer reply) bool {
+	return answer.status == http.StatusBadRequest && codeOf(answer.errorType, answer.body) == resumeType
 }
 
-// refusal names the connection, the status and the error code, never the endpoint or a secret.
-func (t *transport) refusal(status int, data []byte) error {
-	return fmt.Errorf("the Data API store %s refused a statement with status %d (%s)", t.cfg.Database, status,
-		codeOf(data))
+// refusal names the connection, the status and the error code, never the endpoint, a secret or the answer's message,
+// which names the Aurora instance.
+func (t *transport) refusal(answer reply) error {
+	return fmt.Errorf("the Data API store %s refused a statement with status %d (%s)", t.cfg.Database, answer.status,
+		codeOf(answer.errorType, answer.body))
 }
 
-// codeOf is the error code an answer names in the __type of its body, without its namespace prefix.
-func codeOf(data []byte) string {
-	var answer struct {
-		Type string `json:"__type"`
+// codeOf is the error code an answer names: the X-Amzn-Errortype header first, as real AWS sends it, else the __type
+// of its body, as local-data-api sends it. Either is cut at the first ":" and keeps the part after the last "#", so
+// "DatabaseResumingException:http://internal.amazon.com/coral/..." and "com.amazon.rds#DatabaseResumingException"
+// both read as DatabaseResumingException. An answer that names neither reads as unknown.
+func codeOf(header string, body []byte) string {
+	found := header
+	if found == "" {
+		var answer struct {
+			Type string `json:"__type"`
+		}
+		if json.Unmarshal(body, &answer) == nil {
+			found = answer.Type
+		}
 	}
-	if json.Unmarshal(data, &answer) != nil || answer.Type == "" {
-		return "unknown"
+	found, _, _ = strings.Cut(found, ":")
+	found = found[strings.LastIndex(found, "#")+1:]
+	if found == "" {
+		return unknownCode
 	}
-	return answer.Type[strings.LastIndex(answer.Type, "#")+1:]
+	return found
 }
