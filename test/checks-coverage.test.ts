@@ -233,23 +233,36 @@ void test('AC-105: a failing Docker proof is named again after the services are 
   assert.match(runner, /and go test said:/u, 'a failing Go proof does not carry what go test said')
 })
 
-void test('AC-105: the real-AWS sandbox tests build only under awssandbox, and A4 and A8 only beside awssandboxopen', () => {
+void test('AC-105: the real-AWS sandbox tests build only under awssandbox, and A4 and A8 are measured there', () => {
   const folder = 'runtime/internal/drivers/aws/sandbox'
   for (const name of readdirSync(join(root, folder)).filter((file) => file.endsWith('_test.go'))) {
-    assert.match(
-      read(join(folder, name)),
-      /^\/\/go:build awssandbox\b/,
-      `${name} builds without awssandbox`,
-    )
+    const text = read(join(folder, name))
+    if (/configured\(t\b/.test(text)) {
+      assert.match(
+        text,
+        /^\/\/go:build awssandbox\b/,
+        `${name} reaches real AWS without awssandbox`,
+      )
+    }
   }
   const open = read(join(folder, 'open_test.go'))
   assert.match(open, /^\/\/go:build awssandbox && awssandboxopen$/m)
-  for (const item of ['A4', 'A8']) {
+  for (const [item, file, name] of [
+    ['A4', 'websocket_test.go', 'TestSandboxWebSocketLimits'],
+    ['A8', 'streaming_test.go', 'TestSandboxStreamingCeiling'],
+  ] as const) {
+    const measured = read(join(folder, file))
     assert.match(
-      open,
-      new RegExp(`t\\.Fatal\\("${item} is open`),
-      `${item} is not recorded as open`,
+      measured,
+      /^\/\/go:build awssandbox$/m,
+      `${item} does not build under awssandbox alone`,
     )
+    assert.match(
+      measured,
+      new RegExp(`func ${name}\\(t \\*testing\\.T\\)`),
+      `${item} has no ${name}`,
+    )
+    assert.doesNotMatch(open, new RegExp(name), `${item} is still in open_test.go`)
     assert.match(
       read('docs/drivers/aws.md'),
       new RegExp(`\\| ${item} +\\|`),

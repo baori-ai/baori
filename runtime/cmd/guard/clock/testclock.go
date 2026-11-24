@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/keys"
+	"github.com/baori-ai/baori/runtime/internal/proxied"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 )
 
@@ -26,7 +27,7 @@ type settable interface {
 
 func loopback(r *http.Request) bool {
 	address, err := netip.ParseAddrPort(r.RemoteAddr)
-	return err == nil && address.Addr().Unmap().IsLoopback()
+	return err == nil && address.Addr().Unmap().IsLoopback() && !proxied.Marked(r)
 }
 
 // localHost says the Host a request names is this machine, as the API's own check asks.

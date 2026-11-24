@@ -1,0 +1,53 @@
+{
+  "id": "D-01M86TVDYM1E059JQ956A1QYY9",
+  "category": "spec.change",
+  "title": "What a caller sees when a streamed answer is cut off",
+  "context": "Callers of a function address never see Lambda's error trailers, so a cut-off stream looks like a normal end unless something says otherwise.",
+  "options": [
+    {
+      "option_key": "end-event",
+      "label": "The bootstrap writes nothing extra; callers tell an end by the run's own terminal event in the event stream, and the docs say so",
+      "one_line_preview": "The bootstrap writes nothing extra; callers tell an end by the run's own terminal event in the event stream, and the docs say so",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "bootstrap-line",
+      "label": "The bootstrap writes a final SSE comment on a guard failure before the trailers",
+      "one_line_preview": "The bootstrap writes a final SSE comment on a guard failure before the trailers",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "end-event",
+  "created_at": "2026-11-24T13:10:18.325Z",
+  "status": "resolved",
+  "change": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 170,
+    "none_reason": "No earlier question covers the function address or the streaming proxy"
+  },
+  "chosen": "end-event",
+  "rationale": "Owner picked",
+  "resolved_at": "2026-11-24T13:18:36.716Z",
+  "decision_id": "D-01M86TVDYM1E059JQ956A1QYY9",
+  "fingerprint": "sha256:a40f591f461f37adffbcdbc01a34ff5f7c05377b38327658cfd46e4164ebda00",
+  "question": "What a caller sees when a streamed answer is cut off",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "ttl_until": "2026-12-24T13:10:18.325Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "end-event",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T13:18:36.716Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked"
+  }
+}

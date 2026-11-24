@@ -105,14 +105,22 @@ func (p proof) setUp(t *testing.T, signer *drivertest.Signer, base string) (*dri
 	if err != nil {
 		t.Fatalf("CreateLocation: %v", err)
 	}
-	environment, err := made.AttachEnvironment(t.Context(), location, drivers.Environment{
-		Name: "production", Company: "acme" + suffix(),
-	})
-	if err != nil {
+	wanted := drivers.Environment{Name: "production", Company: "acme" + suffix()}
+	environment := drivers.EnvironmentRef{Location: location, ID: driver.EnvironmentID(location, wanted)}
+	t.Cleanup(func() { removeAtEnd(t, made, environment) })
+	if _, err := made.AttachEnvironment(t.Context(), location, wanted); err != nil {
 		t.Fatalf("AttachEnvironment: %v", err)
 	}
-	t.Cleanup(func() { _, _ = made.Remove(context.Background(), environment) })
 	return made, environment
+}
+
+// removeAtEnd removes the environment when the test ends, registered before the attach so a part-way attach is
+// removed too, and fails the test when Remove leaves a running piece.
+func removeAtEnd(t *testing.T, made *driver.Driver, environment drivers.EnvironmentRef) {
+	t.Helper()
+	if _, err := made.Remove(context.Background(), environment); err != nil {
+		t.Errorf("removing %s at the end of the proof: %v", environment.ID, err)
+	}
 }
 
 func (p proof) client(service string) *call.Client {

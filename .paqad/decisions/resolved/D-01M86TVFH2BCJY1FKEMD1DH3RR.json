@@ -1,0 +1,53 @@
+{
+  "id": "D-01M86TVFH2BCJY1FKEMD1DH3RR",
+  "category": "spec.change",
+  "title": "Who may open the streamed answer",
+  "context": "The function address uses AWS_IAM; with no resource policy only identities in the customer's own account holding lambda:InvokeFunctionUrl can open it.",
+  "options": [
+    {
+      "option_key": "own-account",
+      "label": "Own account only: no resource policy is added",
+      "one_line_preview": "Own account only: no resource policy is added",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "named-accounts",
+      "label": "Also accounts the customer names, through a resource policy",
+      "one_line_preview": "Also accounts the customer names, through a resource policy",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "own-account",
+  "created_at": "2026-11-24T13:10:19.938Z",
+  "status": "resolved",
+  "change": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 170,
+    "none_reason": "No earlier question covers the function address or the streaming proxy"
+  },
+  "chosen": "own-account",
+  "rationale": "Owner picked",
+  "resolved_at": "2026-11-24T13:18:39.458Z",
+  "decision_id": "D-01M86TVFH2BCJY1FKEMD1DH3RR",
+  "fingerprint": "sha256:93efb32499bf841119b93c36e940532b22c8f4664b13028b4dcc028a071c4b3c",
+  "question": "Who may open the streamed answer",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "ttl_until": "2026-12-24T13:10:19.938Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "own-account",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T13:18:39.458Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked"
+  }
+}

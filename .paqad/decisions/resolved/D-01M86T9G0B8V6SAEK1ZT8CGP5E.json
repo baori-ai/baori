@@ -1,0 +1,53 @@
+{
+  "id": "D-01M86T9G0B8V6SAEK1ZT8CGP5E",
+  "category": "architecture-path",
+  "title": "What the A8 sandbox test streams for 15 minutes",
+  "context": "TestSandboxStreamingCeiling needs a response that lasts as long as Lambda allows. The image has no plans; the guard's GET /api/runs/{id}/events for a run with no events stays open, sending a heartbeat every 5 minutes.",
+  "options": [
+    {
+      "option_key": "event-stream",
+      "label": "Follow a run's event stream through the function address; log the prelude, every heartbeat and when and how the stream ends; no new production route",
+      "one_line_preview": "Follow a run's event stream through the function address; log the prelude, every heartbeat and when and how the stream ends; no new production route",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "probe-route",
+      "label": "Add a bootstrap probe route that writes a line every 10 seconds, for finer timing, behind IAM sign-in",
+      "one_line_preview": "Add a bootstrap probe route that writes a line every 10 seconds, for finer timing, behind IAM sign-in",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "event-stream",
+  "created_at": "2026-11-24T13:00:30.603Z",
+  "status": "resolved",
+  "change": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 166,
+    "none_reason": "No earlier question covers the Lambda streaming bootstrap or the function address"
+  },
+  "chosen": "event-stream",
+  "rationale": "Owner picked: no new production route",
+  "resolved_at": "2026-11-24T13:02:52.244Z",
+  "decision_id": "D-01M86T9G0B8V6SAEK1ZT8CGP5E",
+  "fingerprint": "sha256:a30ac353555f4bf1e054bf319802b6018f4f1ccfb6554fc34cb21dca98124a4e",
+  "question": "What the A8 sandbox test streams for 15 minutes",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "ttl_until": "2027-02-22T13:00:30.603Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "event-stream",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T13:02:52.244Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked: no new production route"
+  }
+}

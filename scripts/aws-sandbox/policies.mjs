@@ -61,7 +61,8 @@ export const trustPolicy = (account, githubRepo) => {
   return document(operator, github)
 }
 
-/** The rights only the test harness needs: the one cluster's Data API, its one secret and the account settings. */
+/** The rights only the test harness needs: the one cluster's Data API, its one secret, the account settings and the
+ * function addresses of the baori- functions. */
 export const harnessPolicy = (inputs, secretArn) =>
   document(
     allow(
@@ -77,6 +78,11 @@ export const harnessPolicy = (inputs, secretArn) =>
     ),
     allow('ClusterSecret', 'secretsmanager:GetSecretValue', secretArn),
     allow('AccountSettings', 'lambda:GetAccountSettings', '*'),
+    allow(
+      'FunctionAddress',
+      'lambda:InvokeFunctionUrl',
+      `arn:aws:lambda:${inputs.region}:${inputs.account}:function:${PREFIX}*`,
+    ),
   )
 
 /**

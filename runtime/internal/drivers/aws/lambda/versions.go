@@ -73,20 +73,34 @@ func (c Client) Pointed(ctx context.Context, name string) (string, error) {
 	return alias.Version, err
 }
 
-// Address gives the function address of the live alias with response streaming, signed with IAM, creating it once.
+// The settings the function address of the live alias always has: only callers signed with IAM, answers streamed.
+const (
+	authIAM   = "AWS_IAM"
+	streaming = "RESPONSE_STREAM"
+)
+
+// Address gives the function address of the live alias with response streaming, signed with IAM, creating it once. An
+// address that already exists with another sign-in or another invoke mode is set back to IAM and streaming, never
+// reused as it is.
 func (c Client) Address(ctx context.Context, name string) (string, error) {
 	path, query := "/2021-10-31/functions/"+name+"/url", url.Values{fieldQualifier: {Alias}}
+	settings := map[string]string{"AuthType": authIAM, "InvokeMode": streaming}
 	var address struct {
 		URL  string `json:"FunctionUrl"`
+		Auth string `json:"AuthType"`
 		Mode string `json:"InvokeMode"`
 	}
-	err := c.rest(ctx, http.MethodPost, path, query, map[string]string{
-		"AuthType":   "AWS_IAM",
-		"InvokeMode": "RESPONSE_STREAM",
-	}, &address)
-	if call.Is(err, conflict) {
-		err = c.rest(ctx, http.MethodGet, path, query, nil, &address)
+	err := c.rest(ctx, http.MethodPost, path, query, settings, &address)
+	if !call.Is(err, conflict) {
+		return address.URL, err
 	}
+	if err := c.rest(ctx, http.MethodGet, path, query, nil, &address); err != nil {
+		return "", err
+	}
+	if address.Auth == authIAM && address.Mode == streaming {
+		return address.URL, nil
+	}
+	err = c.rest(ctx, http.MethodPut, path, query, settings, &address)
 	return address.URL, err
 }
 
