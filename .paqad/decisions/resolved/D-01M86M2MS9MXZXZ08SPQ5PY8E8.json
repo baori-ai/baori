@@ -1,0 +1,53 @@
+{
+  "id": "D-01M86M2MS9MXZXZ08SPQ5PY8E8",
+  "category": "spec.change",
+  "title": "Send a client token on every schedule create, update and delete",
+  "context": "The real-AWS re-run of TestSandboxSchedulerLateness as baori-deployer got 400 ValidationException 'ClientToken cannot be empty.' on CreateSchedule and DeleteSchedule: the wakes client in runtime/internal/wakes/eventbridge sends no ClientToken, which the AWS SDKs fill in automatically and the emulator never checks. A7 cannot be measured without a fix, and no wake can be armed on real AWS.",
+  "options": [
+    {
+      "option_key": "fix-here",
+      "label": "Fix it in this PR: send a ClientToken derived from the request (body ClientToken on create and update, clientToken query on delete), so a retry reuses it; add a test",
+      "one_line_preview": "Fix it in this PR: send a ClientToken derived from the request (body ClientToken on create and update, clientToken query on delete), so a retry reuses it; add a test",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "follow-up",
+      "label": "Record it as a follow-up and leave A7 owed",
+      "one_line_preview": "Record it as a follow-up and leave A7 owed",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fix-here",
+  "created_at": "2026-11-24T11:11:54.665Z",
+  "status": "resolved",
+  "change": "01M86JKPY30HTEEDNZ0ED4J9YA",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 165,
+    "none_reason": "No earlier answer covers the scheduler client token; D-01M7Q28NPBSMC5FXM199JGCS6F set the B9a wake seam, not request fields."
+  },
+  "chosen": "fix-here",
+  "rationale": "The chief architect's recommended option under the owner's standing instruction: without it no wake arms on real AWS, the fix is local to the wakes client, and a token derived from the request keeps retries idempotent.",
+  "resolved_at": "2026-11-24T11:11:55.748Z",
+  "decision_id": "D-01M86M2MS9MXZXZ08SPQ5PY8E8",
+  "fingerprint": "sha256:1042cfb32e47347858e7596762d5ff9094853396179e673cd8d93afc5d25add9",
+  "question": "Send a client token on every schedule create, update and delete",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86JKPY30HTEEDNZ0ED4J9YA",
+  "ttl_until": "2026-12-24T11:11:54.665Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fix-here",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T11:11:55.748Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The chief architect's recommended option under the owner's standing instruction: without it no wake arms on real AWS, the fix is local to the wakes client, and a token derived from the request keeps retries idempotent."
+  }
+}

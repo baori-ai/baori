@@ -3,6 +3,8 @@ package eventbridge
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -35,6 +37,8 @@ const (
 	answerBodyLimit   = 1 << 16
 	schedulesPath     = "/schedules/"
 	groupNameQuery    = "groupName"
+	clientTokenQuery  = "clientToken"
+	tokenBytes        = 16
 	stateEnabled      = "ENABLED"
 	windowOff         = "OFF"
 	zoneUTC           = "UTC"
@@ -61,6 +65,7 @@ type window struct {
 
 // schedule is every field a create or an update sends, since an update resets a field it leaves out.
 type schedule struct {
+	ClientToken                string `json:"ClientToken"`
 	GroupName                  string `json:"GroupName"`
 	ScheduleExpression         string `json:"ScheduleExpression"`
 	ScheduleExpressionTimezone string `json:"ScheduleExpressionTimezone"`
@@ -100,14 +105,14 @@ func (c *Client) Cancel(ctx context.Context, wake wakes.Wake) error {
 
 func (c *Client) arm(ctx context.Context, wake wakes.Wake, expression, zone, after string) error {
 	input := Input(wakes.Payload{Kind: wake.Kind, Name: wake.Name, At: ScheduledTime, Step: wake.Step})
-	body, _ := json.Marshal(schedule{
+	body := &schedule{
 		GroupName: c.settings.Group, ScheduleExpression: expression, ScheduleExpressionTimezone: zone,
 		FlexibleTimeWindow: window{Mode: windowOff}, ActionAfterCompletion: after, State: stateEnabled,
 		Target: target{
 			Arn: c.settings.TargetARN, RoleArn: c.settings.RoleARN, Input: input,
 			RetryPolicy: retryPolicy{MaximumEventAgeInSeconds: MaximumEventAge, MaximumRetryAttempts: MaximumRetries},
 		},
-	})
+	}
 	method := http.MethodPost
 	status, code, err := c.send(ctx, method, wake.Name, body)
 	if err == nil && status == statusConflict {
@@ -139,10 +144,21 @@ func retried(status int) bool {
 }
 
 // send makes a request in up to three attempts, retrying a throttle, a server error or the network with a backoff.
-func (c *Client) send(ctx context.Context, method, name string, body []byte) (int, string, error) {
+// Each call carries a fresh client token, which the scheduler requires, and its retries carry the same one, so a
+// retried request is applied once while a later call with the same body is applied again.
+func (c *Client) send(ctx context.Context, method, name string, in *schedule) (int, string, error) {
+	token, err := clientToken()
+	if err != nil {
+		return 0, "", err
+	}
+	var body []byte
+	if in != nil {
+		in.ClientToken = token
+		body, _ = json.Marshal(in) //nolint:gosec // ClientToken is an idempotency token, not a credential
+	}
 	wait := requestBackoff
 	for attempt := 1; ; attempt++ {
-		status, code, err := c.sendOnce(ctx, method, name, body)
+		status, code, err := c.sendOnce(ctx, method, name, token, body)
 		if (err == nil && !retried(status)) || attempt == requestAttempts || ctx.Err() != nil {
 			return status, code, err
 		}
@@ -153,8 +169,8 @@ func (c *Client) send(ctx context.Context, method, name string, body []byte) (in
 	}
 }
 
-func (c *Client) sendOnce(ctx context.Context, method, name string, body []byte) (int, string, error) {
-	request, err := c.request(ctx, method, name, body)
+func (c *Client) sendOnce(ctx context.Context, method, name, token string, body []byte) (int, string, error) {
+	request, err := c.request(ctx, method, name, token, body)
 	if err != nil {
 		return 0, "", err
 	}
@@ -168,11 +184,11 @@ func (c *Client) sendOnce(ctx context.Context, method, name string, body []byte)
 	return answer.StatusCode, codeOf(answer.Header.Get(headerErrorType), data), nil
 }
 
-func (c *Client) request(ctx context.Context, method, name string, body []byte) (*http.Request, error) {
+func (c *Client) request(ctx context.Context, method, name, token string, body []byte) (*http.Request, error) {
 	address := *c.base
 	address.Path = strings.TrimSuffix(address.Path, "/") + schedulesPath + name
 	if method == http.MethodDelete {
-		address.RawQuery = groupNameQuery + "=" + sigv4.Encode(c.settings.Group)
+		address.RawQuery = clientTokenQuery + "=" + token + "&" + groupNameQuery + "=" + sigv4.Encode(c.settings.Group)
 	}
 	request, err := http.NewRequestWithContext(ctx, method, address.String(), bytes.NewReader(body))
 	if err != nil {
@@ -208,4 +224,13 @@ func codeOf(header string, body []byte) string {
 		return ""
 	}
 	return answer.Type[strings.LastIndex(answer.Type, "#")+1:]
+}
+
+// clientToken is a fresh random token for one create, update or delete.
+func clientToken() (string, error) {
+	raw := make([]byte, tokenBytes)
+	if _, err := rand.Read(raw); err != nil {
+		return "", fmt.Errorf("making a client token: %w", err)
+	}
+	return hex.EncodeToString(raw), nil
 }
