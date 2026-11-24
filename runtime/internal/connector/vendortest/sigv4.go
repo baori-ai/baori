@@ -63,7 +63,7 @@ func (v SigV4) scoped(seen Seen) (sigv4.Parsed, time.Time, error) {
 }
 
 // signedHeaders reads each header the signature names from the request, and refuses one that is missing, a host
-// left out, or an x-amz header sent and not signed.
+// left out, or an x-amz or content-md5 header sent and not signed, which S3 refuses as HeadersNotSigned.
 func signedHeaders(seen Seen, names []string) (map[string]string, bool) {
 	headers := map[string]string{}
 	for _, name := range names {
@@ -78,7 +78,7 @@ func signedHeaders(seen Seen, names []string) (map[string]string, bool) {
 	}
 	for name := range seen.Header {
 		lower := strings.ToLower(name)
-		if _, signed := headers[lower]; strings.HasPrefix(lower, "x-amz-") && !signed {
+		if _, signed := headers[lower]; (strings.HasPrefix(lower, "x-amz-") || lower == "content-md5") && !signed {
 			return nil, false
 		}
 	}
