@@ -1,0 +1,53 @@
+{
+  "id": "D-01M86KA59G899306063KX5TA2J",
+  "category": "spec.change",
+  "title": "Wait for the front desk table before its TTL is set",
+  "context": "The real-AWS re-run as baori-deployer got past both fixed bugs, then DynamoDB answered UpdateTimeToLive with 400 ResourceNotFoundException: frontdesk.Client.CreateTable sets the TTL straight after CreateTable while the table is still CREATING. The emulator answers at once, so no local test caught it. The re-run the request asks for cannot finish without a fix.",
+  "options": [
+    {
+      "option_key": "fix-here",
+      "label": "Fix it in this PR: wait on the client's clock, bounded, until the table leaves CREATING, then set the TTL; add a test",
+      "one_line_preview": "Fix it in this PR: wait on the client's clock, bounded, until the table leaves CREATING, then set the TTL; add a test",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "follow-up",
+      "label": "Record it as a follow-up and leave A1, A3 and A7 owed",
+      "one_line_preview": "Record it as a follow-up and leave A1, A3 and A7 owed",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fix-here",
+  "created_at": "2026-11-24T10:58:32.368Z",
+  "status": "resolved",
+  "change": "01M86JKPY30HTEEDNZ0ED4J9YA",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 163,
+    "none_reason": "No earlier answer is about waiting for a DynamoDB table before its TTL; the nearest titles concern the AWS emulator choice and B9a wakes."
+  },
+  "chosen": "fix-here",
+  "rationale": "The chief architect's recommended option under the owner's standing instruction (pick every recommended option for maintenance, scale, cost, security, usability): the re-run the request asks for cannot finish without it, the fix is small and local to frontdesk.CreateTable, and a bounded wait on the client's clock follows the Lambda Settled pattern.",
+  "resolved_at": "2026-11-24T10:58:39.984Z",
+  "decision_id": "D-01M86KA59G899306063KX5TA2J",
+  "fingerprint": "sha256:538f697b61c6a3ec6eec7f15418a5948bb653188bbd466b32a8d7867233f65bc",
+  "question": "Wait for the front desk table before its TTL is set",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86JKPY30HTEEDNZ0ED4J9YA",
+  "ttl_until": "2026-12-24T10:58:32.368Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fix-here",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T10:58:39.984Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The chief architect's recommended option under the owner's standing instruction (pick every recommended option for maintenance, scale, cost, security, usability): the re-run the request asks for cannot finish without it, the fix is small and local to frontdesk.CreateTable, and a bounded wait on the client's clock follows the Lambda Settled pattern."
+  }
+}

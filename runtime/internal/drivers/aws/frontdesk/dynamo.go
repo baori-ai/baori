@@ -6,10 +6,12 @@ package frontdesk
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
+	"github.com/baori-ai/baori/runtime/internal/scheduler"
 )
 
 // Service is the signing name and host of DynamoDB.
@@ -25,6 +27,9 @@ const (
 	conditional    = "ConditionalCheckFailedException"
 	inUse          = "ResourceInUseException"
 	notFound       = "ResourceNotFoundException"
+	statusCreating = "CREATING"
+	waitRounds     = 60
+	waitStep       = time.Second
 )
 
 // The attributes an item keeps: the scope and name keys, the value, the count, the expiry in nanoseconds and the
@@ -116,7 +121,7 @@ func (c Client) CreateTable(ctx context.Context, table string, tags map[string]s
 	if err != nil && !call.Is(err, inUse) {
 		return "", err
 	}
-	arn, err := c.ARN(ctx, table)
+	arn, err := c.active(ctx, table)
 	if err != nil {
 		return "", err
 	}
@@ -129,15 +134,41 @@ func (c Client) CreateTable(ctx context.Context, table string, tags map[string]s
 	return arn, nil
 }
 
+// active waits, on the client's clock and a bounded number of rounds, until the table has left CREATING, and gives its
+// ARN. DynamoDB refuses UpdateTimeToLive on a table still being created with ResourceNotFoundException.
+func (c Client) active(ctx context.Context, table string) (string, error) {
+	clock := c.Call.Clock
+	if clock == nil {
+		clock = scheduler.SystemClock{}
+	}
+	for range waitRounds {
+		arn, status, err := c.describe(ctx, table)
+		if err != nil || status != statusCreating {
+			return arn, err
+		}
+		if err := clock.Sleep(ctx, waitStep); err != nil {
+			return "", err
+		}
+	}
+	return "", fmt.Errorf("the table %s was still being created after %d checks", table, waitRounds)
+}
+
 // ARN reads the table's ARN.
 func (c Client) ARN(ctx context.Context, table string) (string, error) {
+	arn, _, err := c.describe(ctx, table)
+	return arn, err
+}
+
+// describe reads the table's ARN and status.
+func (c Client) describe(ctx context.Context, table string) (arn, status string, err error) {
 	var described struct {
 		Table struct {
-			TableArn string `json:"TableArn"`
+			TableArn    string `json:"TableArn"`
+			TableStatus string `json:"TableStatus"`
 		} `json:"Table"`
 	}
-	err := c.do(ctx, "DescribeTable", map[string]string{fieldTable: table}, &described)
-	return described.Table.TableArn, err
+	err = c.do(ctx, "DescribeTable", map[string]string{fieldTable: table}, &described)
+	return described.Table.TableArn, described.Table.TableStatus, err
 }
 
 // TTL reads the attribute the table's time to live sweeps on, or empty when it is off.
