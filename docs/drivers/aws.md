@@ -43,6 +43,17 @@ Data API statement, which `store/dataapi` already waits for and retries. `Wake` 
 next statement resumes the database; `Sleep` removes every warm copy of the function and never touches the database.
 The real resume time is open item A2 below.
 
+While the database resumes, real AWS answers a statement with status 400, the code in the `x-amzn-ErrorType` header
+(`DatabaseResumingException:http://internal.amazon.com/coral/com.amazon.rdsdataservice/`) and a body that holds only a
+message naming the instance. local-data-api puts the code in the body's `__type` instead, which is why the Docker
+proofs did not catch that the store read only the body: on 23 November 2026 in eu-west-3 `TestSandboxAuroraResume`
+failed after 3.4 seconds with `refused a statement with status 400 (unknown)`. The store now reads the header first,
+cut at the first `:` and keeping the part after the last `#`, and falls back to the body's `__type`. It retries only
+an exact `DatabaseResumingException`, with backoff from one second up to eight, inside a 35 second budget, and gives
+`ErrResuming` once the budget is spent. Every other answer is refused at once, naming the connection, the status and
+the code, never the message. `TestTheRealAWSResumingAnswerIsRetriedUntilTheStatementRunsOnce` and
+`TestTheRealAWSResumingAnswerPastTheBudgetGivesErrResuming` feed the captured answer word for word.
+
 ### Front desk store
 
 The front desk is one DynamoDB table per environment (`runtime/internal/drivers/aws/frontdesk`), on-demand billing,
@@ -180,3 +191,12 @@ stays on the item's own expiry, which the desk checks on every read. Measured on
 run it (TD-01M80CEXNXVWV4EV8KP4B9Z06P, D-01M80CBH4J09MYD2MRJ2XPSC8W); the number goes in this row and in O3 of
 `docs/design/remaining-build.md`. A dry run on the Floci emulator passed with a largest lag of 60 seconds, one poll, which is the emulator's
 sweep, not AWS's.
+
+A2 is measured by `TestSandboxAuroraResume`: it opens the Data API store on a paused cluster and logs how long the
+first statement took to resume and answer. Measured on AWS: not yet. The first run, on 23 November 2026, found the
+header bug above instead of a number, and the re-run after the fix is owed because the sandbox session had expired. To
+re-run it, wait until CloudWatch `ServerlessDatabaseCapacity` for `baori-sandbox-1` reads 0 (the cluster pauses after
+300 idle seconds), then run `go test -tags awssandbox -run TestSandboxAuroraResume ./internal/drivers/aws/sandbox/`
+from `runtime/` with `BAORI_AWS_SANDBOX_CLUSTER_ARN` and `BAORI_AWS_SANDBOX_SECRET_ARN` set. The number goes in this row
+and in O8 of `docs/design/remaining-build.md`. If the resume takes longer than the 35 second budget, the budget is set
+to the measured time plus a margin in a later change; until then it stays 35 seconds.
