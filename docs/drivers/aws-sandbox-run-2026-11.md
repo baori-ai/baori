@@ -47,8 +47,7 @@ EventBridge Scheduler requires. [The AWS driver](aws.md) describes each fix.
 ## The final run, 24 November 2026
 
 The deployer held exactly the 53 actions `Needed()` returned on `main` at commit 0d0d160d. Run from `runtime/` with
-`go test -tags awssandbox -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness)$'
-./internal/drivers/aws/sandbox/`, with `BAORI_AWS_BASE_IMAGE` set to the signed sandbox image.
+`go test -tags awssandbox -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness)/drivers/aws/sandbox/`, with `BAORI_AWS_BASE_IMAGE` set to the signed sandbox image.
 
 | Item | Test                           | Result                                                                                                          |
 | ---- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
@@ -180,7 +179,7 @@ two sandbox roles. A person runs, in this order:
 5. From `runtime/`, as the deployer role:
 
    ```sh
-   go test -tags awssandbox -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness)$' ./internal/drivers/aws/sandbox/
+   go test -tags awssandbox -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness|FrontDeskConformance|StoreConformance)$' ./internal/drivers/aws/sandbox/
    ```
 
 6. `node scripts/aws-sandbox.mjs sweep --account <account> --yes` as the `sandbox-sweeper` role.
@@ -221,3 +220,10 @@ Invalid principal` for about a minute, printing the attempts and the wait; `--ca
   image build's golang and amazonlinux stages only; signing writes a bundle, which cosign 3.1 accepts offline; and
   teardown deletes an unassigned virtual MFA device named with the sandbox prefix, leaving any assigned device or one
   it did not name (TD-01M87576FMQ5Y9MSPS83WAYSVV).
+- **The real-AWS suite runs are kept, and sandbox names are unique.** `TestSandboxFrontDeskConformance` (a DynamoDB table
+  per test) and `TestSandboxStoreConformance` (a database per test, made and dropped through `execute-statement` on
+  the `postgres` database, the store opened on the endpoint the region gives) are committed under the `awssandbox` tag
+  and join the nightly list; each table and database is removed in `t.Cleanup`, even when the test fails.
+  `drivertest.Run` is left out: its setup counts every change and output through seams a real deploy does not have. The
+  sandbox company name now carries a random suffix after the time to the second, so two `go test` processes no longer
+  collide on one bucket (TD-01M87HTNKK4EHXD9PHTH5VQF41).
