@@ -25,6 +25,7 @@ func TestAC1NeededHoldsEveryRightTheDriverCallsAndNoOther(t *testing.T) {
 		{"Lambda adds its own pull statement as the caller", "ecr:SetRepositoryPolicy", true},
 		{"a stage is created with tags", "apigateway:TagResource", true},
 		{"the role and its policy are created", "iam:CreateRole", true},
+		{"a function address set wrong is set back to IAM and streaming", "lambda:UpdateFunctionUrlConfig", true},
 		{"only the A3 sandbox test reads account settings", "lambda:GetAccountSettings", false},
 		{"no alias is deleted", "lambda:DeleteAlias", false},
 		{"no function address is deleted", "lambda:DeleteFunctionUrlConfig", false},

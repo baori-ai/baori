@@ -73,8 +73,34 @@ only their own (`TestTenantsNeverMeetOnTheDynamoDesk`).
 
 A Lambda invocation lasts at most 15 minutes, the timeout the driver sets. Callers who wait follow B25: an answer
 within about 25 seconds in the same call, then a streaming address for one long answer through the function address of
-the live alias, created with `InvokeMode` `RESPONSE_STREAM` and IAM sign-in, up to the 15 minute ceiling. Work longer
-than that parks and continues in the next invocation (split rule 3).
+the live alias, up to the 15 minute ceiling. Work longer than that parks and continues in the next invocation (split
+rule 3).
+
+Every `Deploy` gives the live alias its function address with `InvokeMode` `RESPONSE_STREAM` and `AuthType` `AWS_IAM`.
+An address already there with another sign-in or invoke mode is set back to those, never reused as it is, and no
+deploy adds a resource policy for it, so only identities of the customer's own account that hold
+`lambda:InvokeFunctionUrl` can open it (`TestAC10EveryDeployLeavesTheLiveAliasItsStreamingAddressSignedWithIAMAndOpensItToNobodyElse`).
+
+The image's bootstrap (`runtime/cmd/bootstrap`, with the Runtime API loop in `runtime/internal/drivers/aws/lambdart`)
+sends a function address request (payload 2.0 from a `lambda-url` domain with an IAM caller) to the guard on the
+loopback and streams the guard's answer back with the Runtime API's streaming response protocol: one chunked answer in
+`streaming` mode, a JSON prelude with the guard's status, headers and cookies, eight NUL bytes, then the body as it
+comes. Every other invocation (the front door, the WebSocket API, the scheduler, a wake) gets the image's fixed answer
+as before. The proxy drops the caller's AWS signature and hop-by-hop headers; a caller sends its guard key as
+`Baori-Authorization: Bearer <key>`, which the bootstrap hands to the guard as `Authorization`. It sets
+`Baori-Caller-Address` to the caller's source address, and the guard treats a loopback call carrying it as a remote
+caller, counted under that address (`runtime/internal/proxied`), so no caller of the address gets the powers of a
+caller on the guard's own machine. A request path that does not start with `/` is refused, so no request leaves the
+machine. Any other proxy an operator puts on the guard's loopback must set or remove `Baori-Caller-Address` itself,
+since a client there could otherwise choose the address it is counted under.
+
+A stream that fails after its first byte ends with Lambda's error trailers, a fixed type and sentence only, never the
+guard's own error text. The bootstrap ends a stream cleanly 2 seconds before the invocation's deadline and once it
+reaches 20 MiB, both with those trailers. A caller of a function address does not see the trailers, so an answer is
+complete only when the run's own terminal event arrived; a stream that ends without it was cut off. AWS documents a
+size limit and a bandwidth limit for streamed responses; the real figures and how a stream ends at the ceiling are
+open item A8. A fake Runtime API that refuses what Lambda refuses holds the protocol
+(`runtime/internal/drivers/aws/lambdart`); it was written from AWS's documentation, not checked against real Lambda.
 
 ### WebSockets
 
@@ -164,7 +190,7 @@ gives the version it already has. Versions are never deleted, so a version a run
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | IAM              | `iam:CreateRole`, `iam:TagRole`, `iam:GetRole`, `iam:ListRoleTags`, `iam:PutRolePolicy`, `iam:PassRole`, `iam:SimulatePrincipalPolicy`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ECR              | `ecr:BatchGetImage`, `ecr:GetDownloadUrlForLayer`, `ecr:GetRepositoryPolicy`, `ecr:SetRepositoryPolicy`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Lambda           | `lambda:CreateFunction`, `lambda:GetFunction`, `lambda:UpdateFunctionCode`, `lambda:PublishVersion`, `lambda:ListVersionsByFunction`, `lambda:CreateAlias`, `lambda:UpdateAlias`, `lambda:GetAlias`, `lambda:PutFunctionConcurrency`, `lambda:DeleteFunctionConcurrency`, `lambda:GetFunctionConcurrency`, `lambda:PutProvisionedConcurrencyConfig`, `lambda:DeleteProvisionedConcurrencyConfig`, `lambda:UpdateFunctionConfiguration`, `lambda:CreateFunctionUrlConfig`, `lambda:GetFunctionUrlConfig`, `lambda:AddPermission`, `lambda:InvokeFunction`, `lambda:DeleteFunction`, `lambda:TagResource` |
+| Lambda           | `lambda:CreateFunction`, `lambda:GetFunction`, `lambda:UpdateFunctionCode`, `lambda:PublishVersion`, `lambda:ListVersionsByFunction`, `lambda:CreateAlias`, `lambda:UpdateAlias`, `lambda:GetAlias`, `lambda:PutFunctionConcurrency`, `lambda:DeleteFunctionConcurrency`, `lambda:GetFunctionConcurrency`, `lambda:PutProvisionedConcurrencyConfig`, `lambda:DeleteProvisionedConcurrencyConfig`, `lambda:UpdateFunctionConfiguration`, `lambda:CreateFunctionUrlConfig`, `lambda:GetFunctionUrlConfig`, `lambda:UpdateFunctionUrlConfig`, `lambda:AddPermission`, `lambda:InvokeFunction`, `lambda:DeleteFunction`, `lambda:TagResource` |
 | API Gateway      | `apigateway:GET`, `apigateway:POST`, `apigateway:DELETE`, `apigateway:TagResource`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | S3               | `s3:CreateBucket`, `s3:PutBucketTagging`, `s3:PutLifecycleConfiguration`, `s3:GetLifecycleConfiguration`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | DynamoDB         | `dynamodb:CreateTable`, `dynamodb:DescribeTable`, `dynamodb:UpdateTimeToLive`, `dynamodb:TagResource`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -198,8 +224,9 @@ the schedules named `baori-*`, passing the scheduler role, and `logs:CreateLogGr
 `logs:PutLogEvents` only on the log groups `/aws/lambda/baori-*` and their streams. It holds no ECR right: Lambda pulls
 the image with the deployer's rights, not the function's.
 
-The sandbox tests need one right beyond `Needed()`: `TestSandboxConcurrency` reads the account's concurrency limit with
-`lambda:GetAccountSettings`. The sandbox role `baori-deployer` holds it in a separate harness-only policy, so its
+The sandbox tests need two rights beyond `Needed()`: `TestSandboxConcurrency` reads the account's concurrency limit with
+`lambda:GetAccountSettings`, and `TestSandboxStreamingCeiling` opens the function address with
+`lambda:InvokeFunctionUrl`. The sandbox role `baori-deployer` holds them in a separate harness-only policy, so its
 `baori-needed` policy stays exactly `Needed()`.
 
 Real AWS found all of this. On 24 November 2026 the sandbox run in eu-west-3, as `baori-deployer` holding exactly the
@@ -232,9 +259,8 @@ conformance suite and the shared driver suite. The emulator showed the scheduler
 A1, A2, A3 and the `at()` half of A7 are measured. Each item has a sandbox test in
 `runtime/internal/drivers/aws/sandbox/`, built only under the `awssandbox` tag, which only a configured sandbox account
 runs; without `BAORI_AWS_SANDBOX_ACCOUNT` and `BAORI_AWS_SANDBOX_REGION` the test fails naming them, and a test that
-deploys also needs `BAORI_AWS_BASE_IMAGE`. A4 and A8 cannot be measured yet (they need a WebSocket client
-and a streaming bootstrap), so their tests are in `open_test.go` under `awssandbox` and `awssandboxopen` together, and a
-sandbox run without `awssandboxopen` stays green. The sandbox tests never run locally, in the Docker proofs or in CI.
+deploys also needs `BAORI_AWS_BASE_IMAGE`. A4 cannot be measured yet (it needs a WebSocket client), so its test is in
+`open_test.go` under `awssandbox` and `awssandboxopen` together, and a sandbox run without `awssandboxopen` stays green. The sandbox tests never run locally, in the Docker proofs or in CI.
 
 | Item | Real-AWS number                                                                                                        | Sandbox test                   |
 | ---- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
@@ -245,7 +271,7 @@ sandbox run without `awssandboxopen` stays green. The sandbox tests never run lo
 | A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown     | `TestSandboxLifecycleTiming`   |
 | A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item                                                      | `TestSandboxDynamoTTLLag`      |
 | A7   | EventBridge Scheduler lateness: about 21 s and 26 s for two `at()` schedules; `cron()` still owed                      | `TestSandboxSchedulerLateness` |
-| A8   | Response streaming through the function address up to the 15 minute ceiling                                            | `TestSandboxStreamingCeiling`  |
+| A8   | Response streaming through the function address up to the 15 minute ceiling: ready to measure, owed (see below)       | `TestSandboxStreamingCeiling`  |
 
 A1, A3, A5 and A7 were run on 24 November 2026 in eu-west-3 as `baori-deployer`, holding exactly `Needed()` plus its
 harness-only policy, each once, after the fixes in "The rights the customer grants" above:
@@ -290,3 +316,14 @@ above instead of a number. To measure again, wait until CloudWatch `ServerlessDa
 `baori-sandbox-1` reads 0, then run `go test -tags awssandbox -run TestSandboxAuroraResume ./internal/drivers/aws/sandbox/`
 from `runtime/` with `BAORI_AWS_SANDBOX_CLUSTER_ARN` and `BAORI_AWS_SANDBOX_SECRET_ARN` set. A resume longer than 35
 seconds would set the budget to the measured time plus a margin in a later change.
+
+A8 is measured by `TestSandboxStreamingCeiling` (`sandbox/streaming_test.go`, `awssandbox` alone). It deploys as the
+other sandbox tests do, caps the function at one copy so the run and its stream meet in the same guard, starts a run of
+a waiting agent through the signed function address and follows that run's event stream for as long as Lambda allows.
+It logs the time to the first byte, each piece with its offset, the bytes, the elapsed time and how the stream ended:
+cleanly, cut mid-chunk, or with an error. The stock image holds no plans and no keys, and the guard answers an unknown
+run with 404 and a caller of the address with no key with 401, so the image the sandbox deploys must be built with a
+plan whose run waits (for an approval, say) and a keys file. Set `BAORI_AWS_SANDBOX_STREAM_KEY` to a key in that file,
+`BAORI_AWS_SANDBOX_STREAM_AGENT` to the waiting agent and, when it needs one, `BAORI_AWS_SANDBOX_STREAM_INPUT` to its
+input as JSON, and run it with `go test -tags awssandbox -timeout 30m -run TestSandboxStreamingCeiling`. Measured on
+AWS: not yet, no sandbox account has run it since the bootstrap could stream.

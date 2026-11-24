@@ -21,6 +21,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/mailconfirm"
+	"github.com/baori-ai/baori/runtime/internal/proxied"
 	"github.com/baori-ai/baori/runtime/internal/server/guarded"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -189,8 +190,12 @@ func (s *Server) mapped(person *callers.Person) bool {
 	return err == nil && found
 }
 
-// addressOf is the caller's address as the connection shows it, without the port.
+// addressOf is the caller's address as the connection shows it, without the port, or the address a proxy on this
+// machine named for it.
 func addressOf(r *http.Request) string {
+	if caller, named := proxied.Caller(r); named {
+		return caller.String()
+	}
 	address, err := netip.ParseAddrPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr

@@ -8,6 +8,12 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
 )
 
+// The function address calls the tests answer.
+const (
+	postURL = "POST /2021-10-31/functions/f/url"
+	getURL  = "GET /2021-10-31/functions/f/url"
+)
+
 //nolint:gocognit,gocyclo,funlen // one scenario, read top to bottom
 func TestTheLeversOfAFunction(t *testing.T) {
 	fake, client := serve(t, map[string][]reply{
@@ -23,10 +29,10 @@ func TestTheLeversOfAFunction(t *testing.T) {
 			{status: 200, body: `{"FunctionVersion":"4"}`},
 			{status: 404, body: bodyNotFound},
 		},
-		"POST /2021-10-31/functions/f/url": {{status: 409, body: bodyConflict}},
-		"GET /2021-10-31/functions/f/url": {{
+		postURL: {{status: 409, body: bodyConflict}},
+		getURL: {{
 			status: 200,
-			body:   `{"FunctionUrl":"https://f.lambda-url","InvokeMode":"RESPONSE_STREAM"}`,
+			body:   `{"FunctionUrl":"https://f.lambda-url","AuthType":"AWS_IAM","InvokeMode":"RESPONSE_STREAM"}`,
 		}},
 		"POST " + fn + "/policy": {{status: 409, body: bodyConflict}},
 		"POST " + fn + "/invocations": {{status: 200, body: `{"ok":true}`}, {
@@ -99,5 +105,42 @@ func TestLeversReportRefusals(t *testing.T) {
 		if err == nil {
 			t.Fatal("a refused lever went unnoticed")
 		}
+	}
+}
+
+// @obligation AC-10
+func TestAC10AFunctionAddressSetWrongIsSetBackToIAMAndStreaming(t *testing.T) {
+	for name, held := range map[string]string{
+		"open to anyone": `{"FunctionUrl":"https://f.lambda-url","AuthType":"NONE","InvokeMode":"RESPONSE_STREAM"}`,
+		"buffered":       `{"FunctionUrl":"https://f.lambda-url","AuthType":"AWS_IAM","InvokeMode":"BUFFERED"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			fake, client := serve(t, map[string][]reply{
+				postURL: {{status: 409, body: bodyConflict}},
+				getURL:  {{status: 200, body: held}},
+				"PUT /2021-10-31/functions/f/url": {{
+					status: 200, body: `{"FunctionUrl":"https://f.lambda-url","AuthType":"AWS_IAM","InvokeMode":"RESPONSE_STREAM"}`,
+				}},
+			})
+			address, err := lambda.Client{Call: client}.Address(context.Background(), "f")
+			if err != nil || address != "https://f.lambda-url" {
+				t.Fatalf("the address is %q %v", address, err)
+			}
+			put := fake.bodies["PUT /2021-10-31/functions/f/url"]
+			if len(put) != 1 || !strings.Contains(put[0], `"AuthType":"AWS_IAM"`) ||
+				!strings.Contains(put[0], `"InvokeMode":"RESPONSE_STREAM"`) {
+				t.Fatalf("the address was set back with %v", put)
+			}
+		})
+	}
+}
+
+func TestAFunctionAddressThatCannotBeReadIsAnError(t *testing.T) {
+	_, client := serve(t, map[string][]reply{
+		postURL: {{status: 409, body: bodyConflict}},
+		getURL:  {{status: 404, body: bodyNotFound}},
+	})
+	if _, err := (lambda.Client{Call: client}).Address(context.Background(), "f"); err == nil {
+		t.Fatal("an address that could not be read gave no error")
 	}
 }

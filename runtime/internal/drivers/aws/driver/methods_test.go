@@ -228,3 +228,25 @@ func TestTheRootUserHoldsEveryRightBeyondTheNeed(t *testing.T) {
 		t.Fatalf("the root user's access is %+v %v", access, err)
 	}
 }
+
+// @obligation AC-10
+func TestAC10EveryDeployLeavesTheLiveAliasItsStreamingAddressSignedWithIAMAndOpensItToNobodyElse(t *testing.T) {
+	fake, h, ref := deployed(t)
+	held := fake.functions[envID()]
+	if held.address["AuthType"] != "AWS_IAM" || held.address["InvokeMode"] != "RESPONSE_STREAM" {
+		t.Fatalf("the first deploy left the address %v", held.address)
+	}
+	held.address["AuthType"], held.address["InvokeMode"] = "NONE", "BUFFERED"
+	if _, err := h.driver.Deploy(context.Background(), ref,
+		h.trusted.Image(t, "registry.example/acme/agent", drivertest.Digest(2))); err != nil {
+		t.Fatal(err)
+	}
+	if held.address["AuthType"] != "AWS_IAM" || held.address["InvokeMode"] != "RESPONSE_STREAM" {
+		t.Fatalf("a deploy kept an address set wrong: %v", held.address)
+	}
+	for _, statement := range fake.permissions {
+		if statement["Action"] == "lambda:InvokeFunctionUrl" || statement["Principal"] == "*" {
+			t.Fatalf("a deploy opened the function to others: %v", statement)
+		}
+	}
+}

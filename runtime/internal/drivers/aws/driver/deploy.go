@@ -19,8 +19,8 @@ func (d *Driver) functions(n names) lambda.Client {
 }
 
 // Deploy checks the image's signature against the customer's key before any call, then releases it as a new version
-// of the function and points the live alias at it. Earlier versions are never removed, so every version a run pins
-// is kept and listed.
+// of the function, points the live alias at it and makes sure the alias has its streaming function address. Earlier
+// versions are never removed, so every version a run pins is kept and listed.
 func (d *Driver) Deploy(
 	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
 ) (drivers.Release, error) {
@@ -38,6 +38,9 @@ func (d *Driver) Deploy(
 		return drivers.Release{}, err
 	}
 	if err := functions.Point(ctx, n.function(), version); err != nil {
+		return drivers.Release{}, err
+	}
+	if _, err := functions.Address(ctx, n.function()); err != nil {
 		return drivers.Release{}, err
 	}
 	if err := d.allowDoors(ctx, n, functions); err != nil {

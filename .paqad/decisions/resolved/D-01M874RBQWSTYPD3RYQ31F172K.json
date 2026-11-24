@@ -1,0 +1,53 @@
+{
+  "id": "D-01M874RBQWSTYPD3RYQ31F172K",
+  "category": "architecture-path",
+  "title": "How a caller of the function address presents its guard key",
+  "context": "With IAM sign-in the Authorization header holds the caller's AWS signature, which the proxy drops. The guard reads its key only from Authorization: Bearer, so no caller of the address can present a guard key and every keyed route answers 401.",
+  "options": [
+    {
+      "option_key": "baori-auth-header",
+      "label": "The caller sends its key as Baori-Authorization: Bearer <key> (signed with the rest); the bootstrap moves it to Authorization for the guard and drops the AWS signature as now",
+      "one_line_preview": "The caller sends its key as Baori-Authorization: Bearer <key> (signed with the rest); the bootstrap moves it to Authorization for the guard and drops the AWS signature as now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "bearer-if-not-sigv4",
+      "label": "The bootstrap forwards Authorization when it is a Bearer key and drops it only when it is an AWS signature; callers must sign with query-string SigV4, which the function address may not accept",
+      "one_line_preview": "The bootstrap forwards Authorization when it is a Bearer key and drops it only when it is an AWS signature; callers must sign with query-string SigV4, which the function address may not accept",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "baori-auth-header",
+  "created_at": "2026-11-24T16:03:23.516Z",
+  "status": "resolved",
+  "change": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "No earlier question covers keys through the function address"
+  },
+  "chosen": "baori-auth-header",
+  "rationale": "Owner picked",
+  "resolved_at": "2026-11-24T16:32:37.666Z",
+  "decision_id": "D-01M874RBQWSTYPD3RYQ31F172K",
+  "fingerprint": "sha256:1a6756c6bc153475af66ee0ec6791e4c54b986523d0259861003a4d1c51aa8aa",
+  "question": "How a caller of the function address presents its guard key",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "ttl_until": "2027-02-22T16:03:23.516Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "baori-auth-header",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T16:32:37.666Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked"
+  }
+}

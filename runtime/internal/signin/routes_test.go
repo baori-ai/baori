@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
+	"github.com/baori-ai/baori/runtime/internal/proxied"
 )
 
 func (r *rig) serve(method, target string, form url.Values) (served, string) {
@@ -127,6 +128,21 @@ func TestAC46ThePagesAreRateLimitedPerTenantAndSource(t *testing.T) {
 	}
 	if source(&http.Request{RemoteAddr: "no-port"}) != "no-port" || origin("%zz") != "" {
 		t.Fatal("an odd source or address must still be read")
+	}
+}
+
+func TestEachCallerAProxyNamesIsCountedUnderItsOwnAddress(t *testing.T) {
+	proxiedFrom := func(caller string) *http.Request {
+		r := &http.Request{RemoteAddr: "127.0.0.1:50000", Header: http.Header{}}
+		r.Header.Set(proxied.Header, caller)
+		return r
+	}
+	if source(proxiedFrom("203.0.113.7")) != "203.0.113.7" || source(proxiedFrom("198.51.100.9")) != "198.51.100.9" {
+		t.Fatal("two callers a proxy named shared one bucket")
+	}
+	remote := &http.Request{RemoteAddr: "192.0.2.10:40000", Header: http.Header{proxied.Header: {"198.51.100.9"}}}
+	if source(remote) != "192.0.2.10" {
+		t.Fatal("a remote connection chose its own bucket by naming a caller")
 	}
 }
 

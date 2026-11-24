@@ -1,7 +1,7 @@
 # The Baori runtime image: one image on public.ecr.aws/lambda/provided:al2023 holding the Go guard and the pinned Node
-# worker. One entry (bootstrap) runs it two ways: as a Lambda image under the Runtime Interface Emulator (the default
-# CMD, how Phase A proved it), and as a long-running server when the entrypoint is overridden to run bootstrap directly
-# with AWS_LAMBDA_RUNTIME_API unset (how Egret's compose file runs it). Build from the repo root:
+# worker. One entry (bootstrap, runtime/cmd/bootstrap) runs it two ways: as a Lambda image (the default CMD), where it
+# streams a function address request's answer from the guard, and as a long-running server when the entrypoint is
+# overridden to run bootstrap directly with AWS_LAMBDA_RUNTIME_API unset (how Egret's compose file runs it). Build from the repo root:
 #   docker build -f docker/runtime/Dockerfile -t baori-runtime .
 
 FROM golang:1.26-bookworm AS build
@@ -9,9 +9,8 @@ WORKDIR /src/runtime
 COPY runtime/go.mod runtime/go.sum ./
 RUN go mod download
 COPY runtime ./
-RUN CGO_ENABLED=0 GOOS=linux go build -o /out/guard ./cmd/guard
-COPY docker/runtime/bootstrap.go /src/bootstrap/bootstrap.go
-RUN cd /src/bootstrap && go mod init bootstrap && CGO_ENABLED=0 GOOS=linux go build -o /out/bootstrap .
+RUN CGO_ENABLED=0 GOOS=linux go build -o /out/guard ./cmd/guard && \
+    CGO_ENABLED=0 GOOS=linux go build -o /out/bootstrap ./cmd/bootstrap
 
 # A pinned Node runtime, copied in from Amazon Linux 2023 so its glibc matches the Lambda base exactly. Node and its
 # shared libraries are staged together so the multi-stage copy carries everything the runtime needs.
