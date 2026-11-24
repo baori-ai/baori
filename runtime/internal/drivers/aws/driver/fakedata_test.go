@@ -18,10 +18,12 @@ func (f *fakeAWS) data(operation string, r *http.Request, in map[string]any, bod
 		return http.StatusOK, map[string]any{}, true
 	case opDescribeTable:
 		name, _ := in["TableName"].(string)
-		return http.StatusOK, map[string]any{"Table": map[string]any{
-			"TableArn": "arn:aws:dynamodb:eu-west-1:123456789012:table/" + name,
-		}}, true
-	case "CreateSecret":
+		arn := "arn:aws:dynamodb:eu-west-1:123456789012:table/" + name
+		if _, there := f.tagged[arn]; !there {
+			return http.StatusBadRequest, errorCode("ResourceNotFoundException"), true
+		}
+		return http.StatusOK, map[string]any{"Table": map[string]any{"TableArn": arn}}, true
+	case opCreateSecret:
 		name, _ := in["Name"].(string)
 		if _, there := f.secrets[name]; there {
 			return http.StatusBadRequest, errorCode("ResourceExistsException"), true
@@ -54,6 +56,9 @@ func (f *fakeAWS) data(operation string, r *http.Request, in map[string]any, bod
 		return http.StatusOK, "", true
 	case opDescribeSecret:
 		name, _ := in["SecretId"].(string)
+		if _, there := f.secrets[name]; !there {
+			return http.StatusBadRequest, errorCode("ResourceNotFoundException"), true
+		}
 		return http.StatusOK, map[string]string{"ARN": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:" + name}, true
 	}
 	return 0, nil, false

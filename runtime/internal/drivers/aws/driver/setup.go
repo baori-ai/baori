@@ -140,7 +140,9 @@ func (d *Driver) CreateLocation(ctx context.Context, location drivers.Location) 
 
 // AttachEnvironment creates the environment's object store with its lifecycle, its front desk table, its secrets path
 // with a memory key, its function outside any VPC, its front door and WebSocket API and its schedule group, all
-// tagged. Running it again makes nothing twice and never replaces the memory key.
+// tagged. Running it again makes nothing twice and never replaces the memory key. When a step fails it gives the
+// environment's reference with the error and undoes nothing, since a re-run attach may be on a working environment:
+// Remove on that reference stops whatever the attach made.
 func (d *Driver) AttachEnvironment(
 	ctx context.Context, location drivers.LocationRef, environment drivers.Environment,
 ) (drivers.EnvironmentRef, error) {
@@ -151,7 +153,7 @@ func (d *Driver) AttachEnvironment(
 	}
 	located, err := d.iam(n.region).RoleTags(ctx, n.role(RoleRuntime))
 	if err != nil {
-		return drivers.EnvironmentRef{}, err
+		return ref, err
 	}
 	tags := tagsOf(n, environment)
 	for key, value := range located {
@@ -163,7 +165,7 @@ func (d *Driver) AttachEnvironment(
 		d.store, d.compute, d.doors, d.group,
 	} {
 		if err := step(ctx, n, tags); err != nil {
-			return drivers.EnvironmentRef{}, err
+			return ref, err
 		}
 	}
 	return ref, nil

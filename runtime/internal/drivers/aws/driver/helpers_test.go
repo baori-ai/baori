@@ -9,6 +9,7 @@ const (
 	source           = "env:ACME_"
 	opListAPIs       = "GET v2 apis"
 	opDescribeSecret = "DescribeSecret"
+	opCreateSecret   = "CreateSecret"
 	opCaller         = "GetCallerIdentity"
 	opSimulate       = "SimulatePrincipalPolicy"
 	opRoleTags       = "ListRoleTags"
