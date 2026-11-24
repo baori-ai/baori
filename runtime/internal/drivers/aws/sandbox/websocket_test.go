@@ -23,8 +23,10 @@ const (
 	frameHigh       = 256 << 10
 	frameStep       = 256
 	frameSettle     = 5 * time.Second
-	socketSuffix    = "-socket" // the driver names an environment's WebSocket API <environment id>-socket
 )
+
+// socketSuffix ends the name the driver gives an environment's WebSocket API: <environment id>-socket.
+const socketSuffix = "-socket"
 
 // A4: the API Gateway WebSocket limits. TestSandboxWebSocketLimits deploys an environment, finds its WebSocket API
 // and, at once, watches one idle connection, keeps a second alive with a message every broadcast.Heartbeat, and

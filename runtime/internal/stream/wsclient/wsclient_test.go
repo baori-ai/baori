@@ -101,7 +101,7 @@ func readOne(t *testing.T, conn *wsclient.Conn) wsclient.Frame {
 
 func TestEveryFrameSizeArrivesMaskedAndWholeOverPlainAndSecureConnections(t *testing.T) {
 	for _, secure := range []bool{false, true} {
-		masked := make(chan bool, 16)
+		masked := make(chan bool, 1)
 		conn := dial(t, server(t, secure, "", echo(masked)), "/socket?stage=live")
 		for _, size := range []int{10, 300, 70000} {
 			sent := bytes.Repeat([]byte("a"), size)
@@ -117,7 +117,7 @@ func TestEveryFrameSizeArrivesMaskedAndWholeOverPlainAndSecureConnections(t *tes
 }
 
 func TestAPingIsAnsweredWithAPong(t *testing.T) {
-	masked := make(chan bool, 4)
+	masked := make(chan bool, 1)
 	conn := dial(t, server(t, false, "", echo(masked)), "")
 	if err := conn.Ping([]byte("are you there")); err != nil {
 		t.Fatal(err)
@@ -291,7 +291,7 @@ func TestAFrameCutShortIsAnError(t *testing.T) {
 }
 
 func TestAWriteOnAClosedConnectionFailsNamingTheSize(t *testing.T) {
-	masked := make(chan bool, 4)
+	masked := make(chan bool, 1)
 	conn := dial(t, server(t, false, "", echo(masked)), "")
 	_ = conn.Close()
 	if err := conn.WriteText([]byte("late")); err == nil || !strings.Contains(err.Error(), "4 byte") {
