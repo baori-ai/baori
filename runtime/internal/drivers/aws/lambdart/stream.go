@@ -23,6 +23,7 @@ const (
 	errSizeLimit
 	errUnknownEvent
 	errBufferedLimit
+	errWakeFailed
 )
 
 // report is the error type and sentence of a failure, as the Runtime API is told it.
@@ -43,6 +44,8 @@ func (f failure) report() report {
 		return report{"Baori.UnknownEvent", "The runtime does not know this kind of invocation."}
 	case errBufferedLimit:
 		return report{"Baori.SizeLimit", "The answer is larger than a buffered answer may hold."}
+	case errWakeFailed:
+		return report{"Baori.WakeFailed", "The guard did not handle the wake."}
 	case errStreamBroken:
 	}
 	return report{"Baori.StreamBroken", "The answer stopped before it was complete."}

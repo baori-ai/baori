@@ -4,9 +4,10 @@
 // Runtime API's streaming response protocol, so one long answer can last until Lambda's 15 minute ceiling. A request
 // through the API Gateway HTTP front door is sent to the guard under the same header, key and caller-address rules and
 // answered buffered, since an HTTP API does not stream. A WebSocket API route event is answered for $connect and
-// $disconnect, and a $default message is posted to the guard's broadcaster. The driver's own warm-up ping gets the
-// image's fixed answer. An invocation of any other kind is answered on the Runtime API's error path, never with the
-// fixed answer. It uses the standard library alone.
+// $disconnect, and a $default message is posted to the guard's broadcaster. A scheduler wake is handed to the guard's
+// wake handler through the Wake seam. The driver's own warm-up ping gets the image's fixed answer. An invocation of
+// any other kind is answered on the Runtime API's error path, never with the fixed answer. It uses the standard
+// library alone.
 package lambdart
 
 import (
@@ -66,6 +67,8 @@ type Loop struct {
 	Margin    time.Duration
 	MaxStream int64
 	Logf      func(format string, args ...any)
+	// Wake hands a scheduler wake to the guard's wake handler; nil reports every wake as failed.
+	Wake WakeFunc
 }
 
 // Run answers invocations until the context ends. A Runtime API that cannot be reached is tried again after a pause.
@@ -94,6 +97,8 @@ func (l Loop) Once(ctx context.Context) error {
 		return l.frontDoor(ctx, next)
 	case kindSocket:
 		return l.socket(ctx, next)
+	case kindWake:
+		return l.runWake(ctx, next)
 	case kindPing:
 		return l.post(ctx, next.id, "/response", jsonType, l.Fallback, nil)
 	case kindUnknown:
@@ -110,6 +115,7 @@ const (
 	kindFunctionAddress
 	kindFrontDoor
 	kindSocket
+	kindWake
 	kindPing
 )
 
@@ -123,6 +129,7 @@ type invoked struct {
 	deadline time.Time
 	event    event
 	keys     map[string]json.RawMessage
+	raw      []byte
 }
 
 // kind sorts the invocation by its shape. A function address request and a front door request both carry payload
@@ -137,6 +144,8 @@ func (next invoked) kind() kind {
 		return kindFrontDoor
 	case next.event.socket() && routed(next.event.Context.RouteKey):
 		return kindSocket
+	case next.wake():
+		return kindWake
 	case len(next.keys) == 1 && string(next.keys["baori"]) == ping:
 		return kindPing
 	}
@@ -169,7 +178,7 @@ func (l Loop) next(ctx context.Context) (invoked, error) {
 	if err != nil {
 		return invoked{}, fmt.Errorf("reading the next invocation: %w", err)
 	}
-	next := invoked{id: resp.Header.Get(headerRequestID)}
+	next := invoked{id: resp.Header.Get(headerRequestID), raw: body}
 	if next.id == "" {
 		return invoked{}, errors.New("the Runtime API gave an invocation with no request id")
 	}

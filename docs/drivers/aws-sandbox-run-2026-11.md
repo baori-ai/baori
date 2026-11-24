@@ -200,3 +200,6 @@ deployed to the sandbox yet, so each is proven on the fakes and the emulator onl
 - **WebSocket connections are answered.** `$connect` gets 200, `$default` reaches the broadcaster's message route
   with the connection id from the event, and `$disconnect` gets 200, so API Gateway no longer refuses every connection
   with 502 (TD-01M86VNJ400XH15GRSK9YDB4FV). A4 is ready to measure again.
+- **Scheduler wakes reach the guard.** A wake in the shape the wakes driver writes is handed to the guard's
+  `guard wake` command with the invocation's time left; a wake the guard does not handle is `Baori.WakeFailed`, so the
+  scheduler retries it. With the front door and WebSockets fixed, this closes TD-01M87HTKWDEX570Y91D63Y8EPY.
