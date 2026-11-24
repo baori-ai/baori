@@ -192,7 +192,7 @@ void test('AC-104: the contract pack job and the schema version guard are each g
   assert.ok(existsSync(join(root, 'packages/contract/test/schema-version-guard.test.ts')))
 })
 
-void test('AC-105: the Docker proofs run in their own CI job mapped in the checks stage, awssandbox never runs', () => {
+void test('AC-105: the Docker proofs run in their own CI job mapped in the checks stage, and awssandbox runs in no automatic workflow, script or check, only in the manual-only sandbox workflow', () => {
   const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> }
   assert.equal(pkg.scripts['test:dockerproofs'], 'node scripts/dockerproofs.mjs')
   const script = read('scripts/dockerproofs.mjs')
@@ -207,11 +207,13 @@ void test('AC-105: the Docker proofs run in their own CI job mapped in the check
     ranByChecks().includes('npm run test:dockerproofs'),
     'the checks stage does not run the proofs',
   )
-  const everywhere = [
-    ...Object.values(workflows()),
-    ...Object.values(pkg.scripts),
-    ...ranByChecks(),
-  ]
+  const { 'aws-sandbox-nightly.yml': manual = '', ...automatic } = workflows()
+  assert.match(
+    manual,
+    /^on:\n {2}workflow_dispatch:\n(?: {2}#.*\n)*\n/mu,
+    'the sandbox workflow is not manual-only',
+  )
+  const everywhere = [...Object.values(automatic), ...Object.values(pkg.scripts), ...ranByChecks()]
   for (const text of everywhere) {
     assert.doesNotMatch(
       text,

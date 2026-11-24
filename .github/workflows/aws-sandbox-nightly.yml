@@ -1,0 +1,87 @@
+name: aws-sandbox-nightly
+
+# The layer 3 run of the AWS driver against the sandbox account, as the least-privileged sandbox-deployer role that
+# holds exactly the generated scoped policy plus the harness-only policy, then the sweep as sandbox-sweeper. It runs
+# only when started by hand until the owner turns the schedule on. The account comes from
+# node scripts/aws-sandbox.mjs setup --github-repo <owner>/<repo>; see docs/drivers/aws-sandbox-run-2026-11.md.
+# A4 and A8 (open_test.go) are not run here: they stay open items until their tests exist.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '17 2 * * *'
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: aws-sandbox
+  cancel-in-progress: false
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      BAORI_AWS_SANDBOX_ACCOUNT: ${{ vars.BAORI_AWS_SANDBOX_ACCOUNT }}
+      BAORI_AWS_SANDBOX_REGION: ${{ vars.BAORI_AWS_SANDBOX_REGION }}
+      BAORI_AWS_SANDBOX_IMAGE: ${{ vars.BAORI_AWS_SANDBOX_IMAGE }}
+      BAORI_AWS_BASE_IMAGE: ${{ vars.BAORI_AWS_SANDBOX_IMAGE }}
+      BAORI_AWS_SANDBOX_CLUSTER_ARN: ${{ vars.BAORI_AWS_SANDBOX_CLUSTER_ARN }}
+      BAORI_AWS_SANDBOX_SECRET_ARN: ${{ vars.BAORI_AWS_SANDBOX_SECRET_ARN }}
+      BAORI_AWS_SANDBOX_PAYLOAD: ${{ runner.temp }}/payload.json
+      BAORI_AWS_SANDBOX_SIGNATURE: ${{ runner.temp }}/payload.sig
+      BAORI_AWS_SANDBOX_KEY: ${{ runner.temp }}/cosign.pub
+    steps:
+      - name: Guard on the deployer role variable
+        id: guard
+        env:
+          ROLE: ${{ vars.BAORI_AWS_SANDBOX_DEPLOYER_ROLE_ARN }}
+        run: |
+          if [ -z "$ROLE" ]; then
+            echo "::notice::BAORI_AWS_SANDBOX_DEPLOYER_ROLE_ARN is empty: the sandbox account is not set up, nothing runs"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.guard.outputs.ready == 'true'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.guard.outputs.ready == 'true'
+        with:
+          go-version-file: runtime/go.mod
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.guard.outputs.ready == 'true'
+        with:
+          node-version: 25
+      - name: Assume the deployer role
+        if: steps.guard.outputs.ready == 'true'
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.BAORI_AWS_SANDBOX_DEPLOYER_ROLE_ARN }}
+          aws-region: ${{ vars.BAORI_AWS_SANDBOX_REGION }}
+          role-duration-seconds: 7200
+      - name: Write the signed image's payload, signature and public key
+        if: steps.guard.outputs.ready == 'true'
+        env:
+          PAYLOAD: ${{ vars.BAORI_AWS_SANDBOX_PAYLOAD }}
+          SIGNATURE: ${{ vars.BAORI_AWS_SANDBOX_SIGNATURE }}
+          PUBLIC_KEY: ${{ vars.BAORI_AWS_SANDBOX_PUBLIC_KEY }}
+        run: |
+          printf '%s' "$PAYLOAD" > "$BAORI_AWS_SANDBOX_PAYLOAD"
+          printf '%s' "$SIGNATURE" > "$BAORI_AWS_SANDBOX_SIGNATURE"
+          printf '%s\n' "$PUBLIC_KEY" > "$BAORI_AWS_SANDBOX_KEY"
+      - name: The sandbox tests as the deployer
+        if: steps.guard.outputs.ready == 'true'
+        working-directory: runtime
+        run: go test -tags awssandbox -timeout 60m -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness)$' ./internal/drivers/aws/sandbox/
+      - name: Assume the sweeper role
+        if: always() && steps.guard.outputs.ready == 'true'
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.BAORI_AWS_SANDBOX_SWEEPER_ROLE_ARN }}
+          aws-region: ${{ vars.BAORI_AWS_SANDBOX_REGION }}
+          role-duration-seconds: 3600
+      - name: Sweep the finished environments as the sweeper
+        if: always() && steps.guard.outputs.ready == 'true'
+        run: node scripts/aws-sandbox.mjs sweep --yes --account "$BAORI_AWS_SANDBOX_ACCOUNT" --region "$BAORI_AWS_SANDBOX_REGION"

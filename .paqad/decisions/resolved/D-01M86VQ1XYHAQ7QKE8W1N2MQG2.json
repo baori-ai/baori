@@ -1,0 +1,60 @@
+{
+  "id": "D-01M86VQ1XYHAQ7QKE8W1N2MQG2",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new ScopedPolicy generator in runtime/internal/drivers/aws/driver",
+  "context": "Chief architect: Includes a must-level security finding, so the owner decides, though the claims agree in substance. The QA claim pins the exact resource for every action and the exact PassedToService principals, so it implies every rule of the security claim (no iam: on *, PassRole conditioned, Simulate on the deployer ARN, ecr: on the repository only) and is the stricter test.\n\nTarget: new ScopedPolicy generator in runtime/internal/drivers/aws/driver\n- security-auditor: No iam: action is ever granted on Resource \"*\"; iam:PassRole appears only with the iam:PassedToService condition; iam:SimulatePrincipalPolicy only on the deployer ARN parameter; ecr: actions only on the repository ARN; the test fails if any of these is violated, not just if an action is missing or duplicated.\n- qa-engineer: Given the generated policy, then iam:SimulatePrincipalPolicy sits alone on the deployer ARN parameter, the other six iam: actions on role/baori-*, iam:PassRole carries a StringEquals iam:PassedToService condition with exactly lambda and scheduler service principals, the four ecr: actions on the repository ARN only, and every other action (including tag:GetResources) on *; proof_type unit, asserting resources per action, not just presence.\n\n[expert-conflict-fork:02cb2b6771408dc2]",
+  "options": [
+    {
+      "option_key": "no-iam-action-is-ever-granted-on-resourc",
+      "label": "No iam: action is ever granted on Resource \"*\"; iam:PassRole appears only with the iam:PassedToService condition; iam:SimulatePrincipalPolicy only on the deployer ARN parameter; ecr: actions only on the repository ARN; the test fails if any of these is violated, not just if an action is missing or duplicated. — security-auditor",
+      "one_line_preview": "No iam: action is ever granted on Resource \"*\"; iam:PassRole appears only with the iam:PassedToService condition; iam:SimulatePrincipalPolicy only on the deployer ARN parameter; ecr: actions only on the repository ARN; the test fails if any of these is violated, not just if an action is missing or duplicated. — security-auditor",
+      "trade_off": "Easy maintenance: rule-style checks survive new non-IAM actions without test edits Security: forbids the dangerous shapes but does not pin PassedToService values Cost effectiveness: cheap unit test Usability: failures name a broken rule",
+      "quality_notes": {
+        "easy_maintenance": "rule-style checks survive new non-IAM actions without test edits",
+        "security": "forbids the dangerous shapes but does not pin PassedToService values",
+        "cost_effectiveness": "cheap unit test",
+        "usability": "failures name a broken rule"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "given-the-generated-policy-then-iam-simu",
+      "label": "Given the generated policy, then iam:SimulatePrincipalPolicy sits alone on the deployer ARN parameter, the other six iam: actions on role/baori-*, iam:PassRole carries a StringEquals iam:PassedToService condition with exactly lambda and scheduler service principals, the four ecr: actions on the repository ARN only, and every other action (including tag:GetResources) on *; proof_type unit, asserting resources per action, not just presence. — qa-engineer",
+      "one_line_preview": "Given the generated policy, then iam:SimulatePrincipalPolicy sits alone on the deployer ARN parameter, the other six iam: actions on role/baori-*, iam:PassRole carries a StringEquals iam:PassedToService condition with exactly lambda and scheduler service principals, the four ecr: actions on the repository ARN only, and every other action (including tag:GetResources) on *; proof_type unit, asserting resources per action, not just presence. — qa-engineer",
+      "trade_off": "Easy maintenance: exact table needs an edit when Needed() grows, which is the intended alarm Security: strongest: every action's resource and the PassRole principals are pinned Cost effectiveness: cheap unit test Usability: failures name the exact action and resource",
+      "quality_notes": {
+        "easy_maintenance": "exact table needs an edit when Needed() grows, which is the intended alarm",
+        "security": "strongest: every action's resource and the PassRole principals are pinned",
+        "cost_effectiveness": "cheap unit test",
+        "usability": "failures name the exact action and resource"
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "given-the-generated-policy-then-iam-simu",
+  "created_at": "2026-11-24T13:25:23.518Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M86T7BGD1PGDYK8K05FR9XGP",
+  "chosen": "given-the-generated-policy-then-iam-simu",
+  "rationale": "Owner picked exact resources",
+  "resolved_at": "2026-11-24T13:27:07.010Z",
+  "decision_id": "D-01M86VQ1XYHAQ7QKE8W1N2MQG2",
+  "fingerprint": "sha256:154565d83f234d9f670befba2ee37e7e408d92a2363e2d6869c8f5cd078586fe",
+  "question": "Experts disagree on new ScopedPolicy generator in runtime/internal/drivers/aws/driver",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M86T7BGD1PGDYK8K05FR9XGP",
+  "ttl_until": "2026-12-24T13:25:23.518Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "given-the-generated-policy-then-iam-simu",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T13:27:07.010Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked exact resources"
+  }
+}
