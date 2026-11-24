@@ -355,7 +355,7 @@ open item is left under `awssandboxopen`. The sandbox tests never run locally, i
 | A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                                                               | `TestSandboxConcurrency`       |
 | A4   | API Gateway WebSocket limits: ready to measure once run again; the first run's 502 at `$connect` is fixed, the bootstrap now answers the route events  | `TestSandboxWebSocketLimits`   |
 | A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown                                      | `TestSandboxLifecycleTiming`   |
-| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item                                                                                      | `TestSandboxDynamoTTLLag`      |
+| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item; owed, a run waits up to 49 hours                                                    | `TestSandboxDynamoTTLLag`      |
 | A7   | EventBridge Scheduler lateness: 21 s, 26 s and 43 s for three `at()` schedules; `cron()` still owed                                                    | `TestSandboxSchedulerLateness` |
 | A8   | Response streaming through the function address up to the 15 minute ceiling: ready to measure, owed (see below)                                        | `TestSandboxStreamingCeiling`  |
 
