@@ -58,17 +58,15 @@ func TestAC5EveryScheduleCallCarriesItsOwnClientToken(t *testing.T) {
 		}
 		tokens = append(tokens, token)
 	}
-	// 0 and 1 are the throttled create and its retry, 2 the create's conflict, 3 the update, 4 the delete, 5 the
-	// create after it.
 	for _, tc := range []struct {
 		name       string
 		a, b       int
 		wantSameAs bool
 	}{
-		{"a retry reuses its token", 0, 1, true},
-		{"the update after a conflict has its own token", 2, 3, false},
-		{"a second arm has its own token", 1, 2, false},
-		{"arming again after a cancel has its own token", 0, 5, false},
+		{"request 1 retries the throttled request 0 with its token", 0, 1, true},
+		{"the update 3 after the conflict 2 has its own token", 2, 3, false},
+		{"the second arm 2 has a token of its own", 1, 2, false},
+		{"the arm 5 after the cancel 4 has a token of its own", 0, 5, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := tokens[tc.a] == tokens[tc.b]; got != tc.wantSameAs {
