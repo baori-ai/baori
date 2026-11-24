@@ -166,7 +166,7 @@ conformance suite and the shared driver suite. The emulator showed the scheduler
 
 ## Open items: real-AWS numbers
 
-None of these is measured yet. Each has a sandbox test in `runtime/internal/drivers/aws/sandbox/`, built only under the
+Only A2 is measured so far. Each has a sandbox test in `runtime/internal/drivers/aws/sandbox/`, built only under the
 `awssandbox` tag, which only a configured sandbox account runs; without `BAORI_AWS_SANDBOX_ACCOUNT` and
 `BAORI_AWS_SANDBOX_REGION` the test fails naming them. A4 and A8 cannot be measured yet (they need a WebSocket client
 and a streaming bootstrap), so their tests are in `open_test.go` under `awssandbox` and `awssandboxopen` together, and a
@@ -175,7 +175,7 @@ sandbox run without `awssandboxopen` stays green. The sandbox tests never run lo
 | Item | Real-AWS number                                                                | Sandbox test                   |
 | ---- | ------------------------------------------------------------------------------ | ------------------------------ |
 | A1   | Cold start of the runtime image as a Lambda container, against the spike marks | `TestSandboxColdStart`         |
-| A2   | Aurora Serverless v2 resume time on the first Data API statement               | `TestSandboxAuroraResume`      |
+| A2   | Aurora Serverless v2 resume time on the first Data API statement: 18.7 s       | `TestSandboxAuroraResume`      |
 | A3   | Account concurrency limit, and provisioned copies under load                   | `TestSandboxConcurrency`       |
 | A4   | API Gateway WebSocket limits: idle time, connection time and frame size        | `TestSandboxWebSocketLimits`   |
 | A5   | S3 lifecycle timing: how long after the rule's day an object moves             | `TestSandboxLifecycleTiming`   |
@@ -193,10 +193,11 @@ run it (TD-01M80CEXNXVWV4EV8KP4B9Z06P, D-01M80CBH4J09MYD2MRJ2XPSC8W); the number
 sweep, not AWS's.
 
 A2 is measured by `TestSandboxAuroraResume`: it opens the Data API store on a paused cluster and logs how long the
-first statement took to resume and answer. Measured on AWS: not yet. The first run, on 23 November 2026, found the
-header bug above instead of a number, and the re-run after the fix is owed because the sandbox session had expired. To
-re-run it, wait until CloudWatch `ServerlessDatabaseCapacity` for `baori-sandbox-1` reads 0 (the cluster pauses after
-300 idle seconds), then run `go test -tags awssandbox -run TestSandboxAuroraResume ./internal/drivers/aws/sandbox/`
-from `runtime/` with `BAORI_AWS_SANDBOX_CLUSTER_ARN` and `BAORI_AWS_SANDBOX_SECRET_ARN` set. The number goes in this row
-and in O8 of `docs/design/remaining-build.md`. If the resume takes longer than the 35 second budget, the budget is set
-to the measured time plus a margin in a later change; until then it stays 35 seconds.
+first statement took to resume and answer. Measured on AWS on 24 November 2026 in eu-west-3, one run: 18.7 seconds
+from a paused cluster (cluster `baori-sandbox`, instance `baori-sandbox-1`, minimum capacity 0, auto-pause after 300
+seconds) to the store opened and answering, with the store retrying `DatabaseResumingException` read from the header.
+That is inside the 35 second budget, so the budget stays. The first run, on 23 November 2026, found the header bug
+above instead of a number. To measure again, wait until CloudWatch `ServerlessDatabaseCapacity` for the instance
+`baori-sandbox-1` reads 0, then run `go test -tags awssandbox -run TestSandboxAuroraResume ./internal/drivers/aws/sandbox/`
+from `runtime/` with `BAORI_AWS_SANDBOX_CLUSTER_ARN` and `BAORI_AWS_SANDBOX_SECRET_ARN` set. A resume longer than 35
+seconds would set the budget to the measured time plus a margin in a later change.
