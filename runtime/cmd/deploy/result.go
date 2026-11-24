@@ -58,10 +58,16 @@ type EstimateOut struct {
 	Line     string   `json:"line"`
 }
 
+// estimateOf is the estimate as deploy prints it: the line names the label, the figure to the cent and the first line
+// of its basis, which says what prices it was worked out from (on AWS, the us-east-1 list prices, whatever the region).
 func estimateOf(e drivers.Estimate) *EstimateOut {
+	priced := ""
+	if len(e.Basis) > 0 {
+		priced = "; " + e.Basis[0]
+	}
 	return &EstimateOut{
 		Label: e.Label, Currency: e.Currency, Monthly: e.Monthly, Basis: e.Basis,
-		Line: fmt.Sprintf("%s: %.2f %s a month (%s)", e.Label, e.Monthly, e.Currency, e.Label),
+		Line: fmt.Sprintf("%s: %.2f %s a month%s (%s)", e.Label, e.Monthly, e.Currency, priced, e.Label),
 	}
 }
 
