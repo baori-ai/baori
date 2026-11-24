@@ -86,7 +86,8 @@ sends a function address request (payload 2.0 from a `lambda-url` domain with an
 loopback and streams the guard's answer back with the Runtime API's streaming response protocol: one chunked answer in
 `streaming` mode, a JSON prelude with the guard's status, headers and cookies, eight NUL bytes, then the body as it
 comes. Every other invocation (the front door, the WebSocket API, the scheduler, a wake) gets the image's fixed answer
-as before. The proxy drops the caller's AWS signature and hop-by-hop headers; a caller sends its guard key as
+as before. On real AWS that means the front door answers every request 200 without reaching the guard
+(TD-01M87HTKWDEX570Y91D63Y8EPY). The proxy drops the caller's AWS signature and hop-by-hop headers; a caller sends its guard key as
 `Baori-Authorization: Bearer <key>`, which the bootstrap hands to the guard as `Authorization`. It sets
 `Baori-Caller-Address` to the caller's source address, and the guard treats a loopback call carrying it as a remote
 caller, counted under that address (`runtime/internal/proxied`), so no caller of the address gets the powers of a
