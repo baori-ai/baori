@@ -297,7 +297,13 @@ func reportLag(t *testing.T, probes []*ttlProbe) {
 		"poll (threshold %s)", largest.Seconds(), len(probes), ttlPoll, ttlThreshold)
 }
 
-// A7: the scheduler's lateness, how long after its at() time a one-time wake reaches the function.
+// latenessWindow is how long past its at() time A7 keeps the environment, so the wake can fire before Remove deletes
+// its schedule group.
+const latenessWindow = 3 * time.Minute
+
+// A7: the scheduler's lateness, how long after its at() time a one-time wake reaches the function. Nothing else
+// invokes the function, so the first START line after at() in its log group is the delivery; the test keeps the
+// environment until latenessWindow past at(), then names the log group to read it from.
 func TestSandboxSchedulerLateness(t *testing.T) {
 	s := configured(t, deploying()...)
 	made, environment := s.deployed(t)
@@ -308,5 +314,11 @@ func TestSandboxSchedulerLateness(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("A7 at() armed for %s; the function's log gives the delivery time", at)
+	select {
+	case <-t.Context().Done():
+		t.Fatal("the test ended before the wake could fire")
+	case <-time.After(time.Until(at.Add(latenessWindow))):
+	}
+	t.Logf("A7 at() armed for %s; the first START after it in log group /aws/lambda/%s is the delivery", at,
+		environment.ID)
 }
