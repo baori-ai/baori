@@ -1,0 +1,60 @@
+{
+  "id": "D-01M86TVD3QRY02DJCA2Q22YNDV",
+  "category": "spec.change",
+  "title": "What Deploy does with an existing function address set wrong",
+  "context": "Client.Address reads back an existing address on conflict without checking it. It could be public (AuthType NONE) or buffered.",
+  "options": [
+    {
+      "option_key": "fix-all",
+      "label": "Correct both settings to AWS_IAM and RESPONSE_STREAM and carry on; adds lambda:UpdateFunctionUrlConfig",
+      "one_line_preview": "Correct both settings to AWS_IAM and RESPONSE_STREAM and carry on; adds lambda:UpdateFunctionUrlConfig",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fix-mode-fail-public",
+      "label": "Correct the streaming mode; fail the deploy if the address is public",
+      "one_line_preview": "Correct the streaming mode; fail the deploy if the address is public",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fail-any",
+      "label": "Fail the deploy on any wrong setting",
+      "one_line_preview": "Fail the deploy on any wrong setting",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fix-all",
+  "created_at": "2026-11-24T13:10:17.463Z",
+  "status": "resolved",
+  "change": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 170,
+    "none_reason": "No earlier question covers the function address or the streaming proxy"
+  },
+  "chosen": "fix-all",
+  "rationale": "Owner picked",
+  "resolved_at": "2026-11-24T13:18:35.370Z",
+  "decision_id": "D-01M86TVD3QRY02DJCA2Q22YNDV",
+  "fingerprint": "sha256:41b996b0d1c338ae65f8789197571730b06adeb7a9f5a32274eb2ad8da339e4c",
+  "question": "What Deploy does with an existing function address set wrong",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "ttl_until": "2026-12-24T13:10:17.463Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fix-all",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T13:18:35.370Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked"
+  }
+}

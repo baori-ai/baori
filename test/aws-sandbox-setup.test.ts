@@ -86,7 +86,10 @@ void test('AC-4: the deployer holds exactly the awspolicy output and the harness
     `arn:aws:rds:eu-west-3:${ACCOUNT}:cluster:baori-sandbox`,
   ])
   assert.deepEqual(resourceOf('secretsmanager:'), ['{{secretArn}}'])
-  assert.deepEqual(resourceOf('lambda:'), ['*'])
+  assert.deepEqual(resourceOf('lambda:'), [
+    '*',
+    `arn:aws:lambda:eu-west-3:${ACCOUNT}:function:baori-*`,
+  ])
 })
 
 void test('AC-5: a GitHub repository is trusted only on its main branch, aud and sub pinned', async () => {

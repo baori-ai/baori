@@ -13,7 +13,7 @@ import (
 
 func TestARefusedStepFailsTheAttach(t *testing.T) {
 	for _, failing := range []string{
-		"PUT bucket ", "CreateTable", "CreateSecret", "POST 2015-03-31 functions",
+		"PUT bucket ", "CreateTable", opCreateSecret, "POST 2015-03-31 functions",
 		opListAPIs, "POST schedule-groups", opRoleTags, "PutRolePolicy",
 	} {
 		fake := newFakeAWS(t)
@@ -49,22 +49,16 @@ func TestAMemoryKeyThatCannotBeMadeFailsTheAttach(t *testing.T) {
 	}
 }
 
-func TestRemoveRefusesWhilePinnedAndReportsARefusedStep(t *testing.T) {
+func TestRemoveRefusesWhilePinnedAndStopsNothing(t *testing.T) {
 	fake, h, ref := deployed(t)
 	ctx := context.Background()
 	h.pinned[drivertest.Digest(1)] = true
 	if _, err := h.driver.Remove(ctx, ref); !errors.Is(err, drivers.ErrPinned) {
 		t.Fatalf("a remove under a pinned version gave %v", err)
 	}
-	h.pinned[drivertest.Digest(1)] = false
-	for _, failing := range []string{
-		"DELETE schedule-groups", opListAPIs, "DELETE v2 apis",
-		"DELETE 2015-03-31 functions", opDescribeSecret, opDescribeTable,
-	} {
-		fake.answers[failing] = []int{http.StatusForbidden}
-		if _, err := h.driver.Remove(ctx, ref); err == nil {
-			t.Fatalf("a refused %s went unnoticed", failing)
-		}
+	if fake.functions[ref.ID] == nil || len(fake.apis) != 2 || fake.calls["DELETE schedule-groups"] != 0 {
+		t.Fatalf("a refused remove stopped something: function %v, %d APIs, %d group deletes",
+			fake.functions[ref.ID] != nil, len(fake.apis), fake.calls["DELETE schedule-groups"])
 	}
 	failing := newHarness(t, fake.url, h.trusted, nil)
 	failing.driver = mustPinErr(t, fake.url)

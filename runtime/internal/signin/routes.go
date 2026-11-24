@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/proxied"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -49,7 +50,12 @@ func (l *limiter) allow(key string, now time.Time) bool {
 	return held.count <= pageLimit
 }
 
+// source is the address a page request is counted under: the caller a proxy on the guard's own machine named, else
+// the connection's address.
 func source(r *http.Request) string {
+	if caller, named := proxied.Caller(r); named {
+		return caller.String()
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr

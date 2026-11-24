@@ -1,0 +1,53 @@
+{
+  "id": "D-01M86TVERAPV80MSHKJACDW0BK",
+  "category": "spec.change",
+  "title": "Shared sign-in attempt limit behind the proxy",
+  "context": "Behind the proxy every caller reaches the guard from 127.0.0.1, so the ticket throttle counts all callers in one bucket.",
+  "options": [
+    {
+      "option_key": "follow-up",
+      "label": "Record it as tech debt and fix it in a later change",
+      "one_line_preview": "Record it as tech debt and fix it in a later change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "this-change",
+      "label": "Forward the caller's source address and key the throttle on it in this change",
+      "one_line_preview": "Forward the caller's source address and key the throttle on it in this change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "follow-up",
+  "created_at": "2026-11-24T13:10:19.146Z",
+  "status": "resolved",
+  "change": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 170,
+    "none_reason": "No earlier question covers the function address or the streaming proxy"
+  },
+  "chosen": "this-change",
+  "rationale": "Owner picked: in this change",
+  "resolved_at": "2026-11-24T13:18:38.117Z",
+  "decision_id": "D-01M86TVERAPV80MSHKJACDW0BK",
+  "fingerprint": "sha256:ce5b17b40c6b22498d19d40b3a935f8eead624d101ef54c2a9872a147ae2c23c",
+  "question": "Shared sign-in attempt limit behind the proxy",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "ttl_until": "2026-12-24T13:10:19.146Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "this-change",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T13:18:38.117Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked: in this change"
+  }
+}

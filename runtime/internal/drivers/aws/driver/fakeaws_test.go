@@ -35,10 +35,16 @@ type fakeAWS struct {
 	root      bool
 	// policies maps a role to the inline policy document last written to it.
 	policies map[string]string
+	// permissions are the statements added to the functions' resource policies, in order.
+	permissions []map[string]any
+	// page is how many APIs one list answer holds before it gives a next token; zero holds them all.
+	page int
 }
 
 type function struct {
-	config   map[string]any
+	config map[string]any
+	// address is the function address of the live alias: its qualifier, sign-in and invoke mode.
+	address  map[string]string
 	versions []map[string]string
 	alias    string
 	lanes    *int
@@ -129,7 +135,7 @@ func (f *fakeAWS) answer(operation string, r *http.Request, body []byte) (int, a
 		return http.StatusNotFound, errorCode("ResourceNotFoundException")
 	}
 	for _, handler := range []func(string, *http.Request, map[string]any, []byte) (int, any, bool){
-		f.identity, f.lambda, f.lambdaVersions, f.gateway, f.data, f.schedule,
+		f.identity, f.lambda, f.lambdaVersions, f.functionAddress, f.gateway, f.data, f.schedule,
 	} {
 		if status, answer, done := handler(operation, r, in, body); done {
 			return status, answer

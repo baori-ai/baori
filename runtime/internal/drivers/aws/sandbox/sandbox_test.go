@@ -87,14 +87,12 @@ func (s sandbox) deployed(t *testing.T) (*driver.Driver, drivers.EnvironmentRef)
 	if err != nil {
 		t.Fatal(err)
 	}
-	environment, err := made.AttachEnvironment(ctx, location, drivers.Environment{
-		Name:    "sandbox",
-		Company: "baori-" + time.Now().UTC().Format("0102150405"),
-	})
-	if err != nil {
+	wanted := drivers.Environment{Name: "sandbox", Company: "baori-" + time.Now().UTC().Format("0102150405")}
+	environment := drivers.EnvironmentRef{Location: location, ID: driver.EnvironmentID(location, wanted)}
+	t.Cleanup(func() { removeAtEnd(t, made, environment) })
+	if _, err := made.AttachEnvironment(ctx, location, wanted); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _, _ = made.Remove(context.Background(), environment) })
 	if _, err := made.Deploy(ctx, environment, drivers.ImageRef{
 		Repository: repository, Digest: digest,
 		Payload: mustRead(t, os.Getenv(keyPayload)), Signature: mustRead(t, os.Getenv(keySignature)),
@@ -102,6 +100,15 @@ func (s sandbox) deployed(t *testing.T) (*driver.Driver, drivers.EnvironmentRef)
 		t.Fatal(err)
 	}
 	return made, environment
+}
+
+// removeAtEnd removes the environment when the test ends, registered before the attach so a part-way attach is
+// removed too, and fails the test when Remove leaves a running piece.
+func removeAtEnd(t *testing.T, made *driver.Driver, environment drivers.EnvironmentRef) {
+	t.Helper()
+	if _, err := made.Remove(context.Background(), environment); err != nil {
+		t.Errorf("removing %s at the end of the test: %v", environment.ID, err)
+	}
 }
 
 func mustRead(t *testing.T, path string) []byte {

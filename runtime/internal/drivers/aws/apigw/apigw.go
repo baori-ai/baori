@@ -6,6 +6,7 @@ package apigw
 import (
 	"context"
 	"net/http"
+	"net/url"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 )
@@ -45,20 +46,30 @@ func (c Client) rest(ctx context.Context, method, path string, in, out any) erro
 	return c.Call.REST(ctx, method, path, nil, in, out)
 }
 
-// Find gives the API with the name and protocol, and whether it is there.
+// Find gives the API with the name and protocol, and whether it is there, reading every page of the account's APIs.
 func (c Client) Find(ctx context.Context, name, protocol string) (API, bool, error) {
-	var listed struct {
-		Items []API `json:"items"`
-	}
-	if err := c.rest(ctx, http.MethodGet, apis, nil, &listed); err != nil {
-		return API{}, false, err
-	}
-	for _, api := range listed.Items {
-		if api.Name == name && api.Protocol == protocol {
-			return api, true, nil
+	token := ""
+	for {
+		var listed struct {
+			Items []API  `json:"items"`
+			Next  string `json:"nextToken"`
+		}
+		var query url.Values
+		if token != "" {
+			query = url.Values{"nextToken": {token}}
+		}
+		if err := c.Call.REST(ctx, http.MethodGet, apis, query, nil, &listed); err != nil {
+			return API{}, false, err
+		}
+		for _, api := range listed.Items {
+			if api.Name == name && api.Protocol == protocol {
+				return api, true, nil
+			}
+		}
+		if token = listed.Next; token == "" {
+			return API{}, false, nil
 		}
 	}
-	return API{}, false, nil
 }
 
 // FrontDoor gives the HTTP API that proxies every call to the function, creating it with its default route and

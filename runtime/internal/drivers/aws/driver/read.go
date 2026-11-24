@@ -2,6 +2,7 @@ package driver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -111,9 +112,15 @@ func KindOf(arn string) string {
 	return parts[2]
 }
 
+// ErrNotStopped says Remove could not stop every running piece; the error names each piece and why. Running Remove
+// again stops what is left, since a piece already gone counts as stopped.
+var ErrNotStopped = errors.New("the AWS environment was not fully removed")
+
 // Remove stops what runs (the schedules, the front door and WebSocket API, and the function) and keeps every piece of
-// data: the object store, the front desk table, the secrets path with the memory key and the run database. It refuses
-// while a run still pins a version, since the function's versions go with it.
+// data: the object store, the front desk table, the secrets path with the memory key and the run database. It tries
+// every piece even when one fails, and then returns what it stopped and kept with an error matching ErrNotStopped that
+// names each piece it could not stop. It refuses, touching nothing, while a run still pins a version, since the
+// function's versions go with it. It also cleans up after an attach that failed part way.
 func (d *Driver) Remove(ctx context.Context, environment drivers.EnvironmentRef) (drivers.Removed, error) {
 	n, err := namesOf(environment)
 	if err != nil {
@@ -126,48 +133,71 @@ func (d *Driver) Remove(ctx context.Context, environment drivers.EnvironmentRef)
 	if len(pinned) > 0 {
 		return drivers.Removed{}, fmt.Errorf("%w: %s", drivers.ErrPinned, strings.Join(pinned, ", "))
 	}
-	stopped, err := d.stopAll(ctx, n)
-	if err != nil {
-		return drivers.Removed{}, err
+	stopped, failed := d.stopAll(ctx, n)
+	kept, keptErr := d.keptData(ctx, n)
+	removed := drivers.Removed{Stopped: stopped, KeptData: kept}
+	if len(failed) > 0 {
+		return removed, fmt.Errorf("%w: %s: %w", ErrNotStopped, n.env, errors.Join(append(failed, keptErr)...))
+	}
+	return removed, keptErr
+}
+
+// keptData lists the data Remove keeps: the object store, and the front desk table and memory key that exist. A table
+// or key an attach never made is not listed.
+func (d *Driver) keptData(ctx context.Context, n names) ([]drivers.Item, error) {
+	kept := []drivers.Item{{Kind: "s3", ID: "arn:aws:s3:::" + n.bucket()}}
+	table, err := frontdesk.Client{Call: d.client(n.region, frontdesk.Service, frontdesk.Service)}.ARN(ctx, n.table())
+	switch {
+	case err == nil:
+		kept = append(kept, drivers.Item{Kind: "dynamodb:table", ID: table})
+	case !missing(err):
+		return kept, err
 	}
 	vault := secrets.Client{Call: d.client(n.region, secrets.Service, secrets.Service)}
 	key, err := vault.ARN(ctx, secrets.MemoryKeyID(n.secrets()))
-	if err != nil {
-		return drivers.Removed{}, err
+	switch {
+	case err == nil:
+		kept = append(kept, drivers.Item{Kind: "secretsmanager:secret", ID: key})
+	case !missing(err):
+		return kept, err
 	}
-	table, err := frontdesk.Client{Call: d.client(n.region, frontdesk.Service, frontdesk.Service)}.ARN(ctx, n.table())
-	if err != nil {
-		return drivers.Removed{}, err
-	}
-	return drivers.Removed{Stopped: stopped, KeptData: []drivers.Item{
-		{Kind: "s3", ID: "arn:aws:s3:::" + n.bucket()},
-		{Kind: "dynamodb:table", ID: table},
-		{Kind: "secretsmanager:secret", ID: key},
-	}}, nil
+	return kept, nil
 }
 
-func (d *Driver) stopAll(ctx context.Context, n names) ([]drivers.Item, error) {
-	stopped := []drivers.Item{}
+// missing says AWS answered that the resource is not there.
+func missing(err error) bool {
+	return call.Is(err, "ResourceNotFoundException") || call.IsStatus(err, http.StatusNotFound)
+}
+
+// stopAll stops every running piece it can find, carrying on past a failure, and gives what it stopped and one error
+// per piece it could not stop, each naming the piece.
+func (d *Driver) stopAll(ctx context.Context, n names) ([]drivers.Item, []error) {
+	stopped, failed := []drivers.Item{}, []error{}
+	note := func(item drivers.Item, err error) {
+		if err != nil {
+			failed = append(failed, fmt.Errorf("stopping %s %s: %w", item.Kind, item.ID, err))
+			return
+		}
+		stopped = append(stopped, item)
+	}
 	group := d.client(n.region, "scheduler", "scheduler")
 	err := group.REST(ctx, http.MethodDelete, "/schedule-groups/"+n.group(), url.Values{"clientToken": {n.group()}},
 		nil, nil)
-	if err != nil && !call.IsStatus(err, http.StatusNotFound) {
-		return nil, err
+	if call.IsStatus(err, http.StatusNotFound) {
+		err = nil
 	}
-	stopped = append(stopped, drivers.Item{Kind: "scheduler:schedule-group", ID: n.group()})
+	note(drivers.Item{Kind: "scheduler:schedule-group", ID: n.group()}, err)
 	gateway := apigw.Client{Call: d.client(n.region, apigw.Service, apigw.Service)}
 	for _, door := range []struct{ name, protocol string }{{n.door(), apigw.HTTP}, {n.socket(), apigw.WebSocket}} {
 		api, found, err := gateway.Find(ctx, door.name, door.protocol)
-		if err == nil && found {
-			err = gateway.Delete(ctx, api.ID)
-			stopped = append(stopped, drivers.Item{Kind: "apigateway:api", ID: api.ID})
-		}
 		if err != nil {
-			return nil, err
+			note(drivers.Item{Kind: "apigateway:api", ID: door.name}, err)
+			continue
+		}
+		if found {
+			note(drivers.Item{Kind: "apigateway:api", ID: api.ID}, gateway.Delete(ctx, api.ID))
 		}
 	}
-	if err := d.functions(n).Delete(ctx, n.function()); err != nil {
-		return nil, err
-	}
-	return append(stopped, drivers.Item{Kind: "lambda:function", ID: n.functionARN()}), nil
+	note(drivers.Item{Kind: "lambda:function", ID: n.functionARN()}, d.functions(n).Delete(ctx, n.function()))
+	return stopped, failed
 }
