@@ -126,7 +126,7 @@ are open item A3 below.
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `VerifyAccess`      | Signs in through STS and simulates every needed action with IAM; the missing ones are listed. The root user holds `*`.   |
 | `CreateLocation`    | Creates the runtime role and the scheduler role for the account and region, tagged.                                      |
-| `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function outside any VPC, both APIs and the group. |
+| `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function, both APIs and the group; see below.      |
 | `Deploy`            | Checks the cosign signature with `imagesig` before any call, publishes the image as a version and points the live alias. |
 | `ApplyScaling`      | Lanes are reserved concurrency, `Reserved` is provisioned concurrency on the live alias, `MemoryMB` is the memory.       |
 | `Wake` / `Sleep`    | Invokes the live alias once / removes every warm copy.                                                                   |
@@ -137,7 +137,7 @@ are open item A3 below.
 | `Metrics`           | Reads the function's memory and lanes cap without invoking anything.                                                     |
 | `EstimateCost`      | Works an estimate out from list prices and the scaling, always labelled `estimate`, with every assumption in its basis.  |
 | `Inventory`         | Lists every resource tagged `baori:managed` through the tagging API.                                                     |
-| `Remove`            | Deletes the schedules, both APIs and the function; keeps the bucket, the table, the memory key and the run database.     |
+| `Remove`            | Deletes the group, both APIs and the function, trying each even when one fails; keeps every piece of data.               |
 
 Every call retries only throttling and server errors, with capped exponential backoff and full jitter
 (`runtime/internal/drivers/aws/call`), and every create is idempotent: an idempotency token where the service has one
@@ -151,6 +151,30 @@ Each signed image becomes a published Lambda version whose description is its di
 gives the version it already has. Versions are never deleted, so a version a run pins is always kept and listed in
 `Release.Kept`. Rollback points the live alias at the newest earlier version a run still pins. `Remove` refuses with
 `ErrPinned` while a run pins a version, since the function's versions go with it.
+
+## Remove and an attach that fails part way
+
+`Remove` tries every running piece, the schedule group, the front door, the WebSocket API and the function, even when
+one of them fails. It then gives what it stopped and the data it kept, and an error matching `driver.ErrNotStopped`
+that names each piece it could not stop and why. A piece already gone counts as stopped, so running `Remove` again
+finishes what a failure left. It keeps the bucket, the desk table, the memory key and the run database, lists as kept
+only the table and memory key that exist, and refuses with `ErrPinned`, touching nothing, while a run pins a version.
+Finding an API by name reads every page of the account's APIs, so an account with many environments loses none.
+
+`AttachEnvironment` undoes nothing when a step fails: an attach run again on a working environment must never tear it
+down. It gives the environment's reference with the error instead, and `Remove` on that reference stops whatever the
+attach made. The sandbox and emulator tests register their `Remove` before attaching and fail when it leaves a piece.
+
+This is why the real-AWS sandbox run of 24 November 2026 left the function and both APIs of
+`baori-baori-112411-sandbox-df176ac9` and `baori-baori-112411-sandbox-905ddcb7`, and no schedule group. Those two
+environments were attached in the 11:00 UTC hour (their names keep the month, day and hour), before
+`apigateway:TagResource` was added to `Needed()`. The attach made the function and both APIs, API Gateway refused the
+tagged WebSocket stage, and the attach returned before its last step, the schedule group. The test then failed before it
+registered its cleanup, so `Remove` never ran. A `Remove` error would not have shown either, since the cleanup discarded
+it, and `Remove` stopped at the first piece it could not stop. `TestRemoveCarriesOnPastARefusedPieceAndNamesEachOne`,
+`TestRemoveRunAgainFinishesWhatARefusalLeft`, `TestRemoveCleansUpAnAttachThatFailedPartWay` and
+`TestRemoveFindsTheAPIsOnALaterPage` prove each path on the layer 1 fake, and
+`TestRemoveCleansUpAPartWayAttachOnTheEmulatorAndRunsAgain` proves a part-way attach removed twice on Floci.
 
 `baori deploy --target aws` runs `driver.ForDeploy` with the customer's own credentials, read from the source
 `--credentials` names (`env`, or `env:<PREFIX>`).
@@ -224,7 +248,7 @@ Floci (MIT, free) answers every service the driver calls; MiniStack and LocalSta
 (D-01M7YV94VJ81BS0JTBNG7HCRGZ). `docker/compose.aws.yaml` brings it up beside a local registry, merged with `-f`. The
 proofs behind the `dockerproofs` tag are acceptance 13 (a signed deploy behind the front door with the customer's own
 credentials, an unsigned image refused), the B9a wakes firing with the runtime process stopped, the front desk
-conformance suite and the shared driver suite. The emulator showed the scheduler fills only the literal
+conformance suite, the shared driver suite and a part-way attach that `Remove` cleans up. The emulator showed the scheduler fills only the literal
 `<aws.scheduler.scheduled-time>` attribute, so the wakes driver now writes it unescaped.
 
 ## Open items: real-AWS numbers
@@ -236,16 +260,16 @@ deploys also needs `BAORI_AWS_BASE_IMAGE`. A4 is ready to measure (see "Measurin
 yet (it needs a streaming bootstrap), so its test is in `open_test.go` under `awssandbox` and `awssandboxopen` together,
 and a sandbox run without `awssandboxopen` stays green. The sandbox tests never run locally, in the Docker proofs or in CI.
 
-| Item | Real-AWS number                                                                                                        | Sandbox test                   |
-| ---- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Item | Real-AWS number                                                                                                                               | Sandbox test                   |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
 | A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 1.06 s for a prepared version; 77 to 85 ms warm | `TestSandboxColdStart`         |
-| A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9 s, 18.7 s and 19.8 s in three runs             | `TestSandboxAuroraResume`      |
-| A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                               | `TestSandboxConcurrency`       |
-| A4   | API Gateway WebSocket limits: idle time, connection time and frame size; ready to measure, not yet run                 | `TestSandboxWebSocketLimits`   |
-| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown     | `TestSandboxLifecycleTiming`   |
-| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item                                                      | `TestSandboxDynamoTTLLag`      |
-| A7   | EventBridge Scheduler lateness: about 21 s and 26 s for two `at()` schedules; `cron()` still owed                      | `TestSandboxSchedulerLateness` |
-| A8   | Response streaming through the function address up to the 15 minute ceiling                                            | `TestSandboxStreamingCeiling`  |
+| A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9 s, 18.7 s and 19.8 s in three runs                                     | `TestSandboxAuroraResume`      |
+| A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                                                      | `TestSandboxConcurrency`       |
+| A4   | API Gateway WebSocket limits: idle time, connection time and frame size; ready to measure, not yet run                                        | `TestSandboxWebSocketLimits`   |
+| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown                             | `TestSandboxLifecycleTiming`   |
+| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item                                                                             | `TestSandboxDynamoTTLLag`      |
+| A7   | EventBridge Scheduler lateness: about 21 s and 26 s for two `at()` schedules; `cron()` still owed                                             | `TestSandboxSchedulerLateness` |
+| A8   | Response streaming through the function address up to the 15 minute ceiling                                                                   | `TestSandboxStreamingCeiling`  |
 
 A1, A3, A5 and A7 were run on 24 November 2026 in eu-west-3 as `baori-deployer`, holding exactly `Needed()` plus its
 harness-only policy, each once, after the fixes in "The rights the customer grants" above:
@@ -267,6 +291,7 @@ All five measurable tests were then run again the same day, as `baori-deployer` 
 already prepared, A2 19.8 s, A3 400 unreserved, A5 the rule written, A7 26 s late. The account was torn down
 afterwards. [The sandbox run record](aws-sandbox-run-2026-11.md) gives the setup, every run, the bugs each found and
 the pull request that fixed it, and the teardown.
+
 - A7, `TestSandboxSchedulerLateness`: a one-time wake armed for `at(2026-11-24T11:16:06)` reached the function at
   11:16:27.6 UTC (Lambda's START line, after an init of 260 ms), about 21 s late. One sample; the lateness of a
   `cron()` schedule is still owed. The test keeps the environment three minutes past the wake and names the log group

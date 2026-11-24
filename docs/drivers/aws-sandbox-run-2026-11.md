@@ -14,31 +14,31 @@ The few rights only the test harness needs sat in a separate policy, so the cust
 
 ## The account
 
-| Piece                  | What it was                                                                                                                      |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Account and region     | A sandbox account (302263044092), eu-west-3, not in an AWS Organization                                                         |
-| Operator               | IAM user `baori-sandbox-operator`, one access key, allowed only to assume `baori-deployer`                                      |
-| Deployer               | IAM role `baori-deployer`, trust limited to the operator, sessions of at most 12 hours                                          |
-| Customer's rights      | Inline policy `baori-needed`: exactly `Needed()` on `*` (47 actions on 23 November, 53 after pull request 64)                   |
-| Harness-only rights    | Inline policy `test-harness-only`: `rds-data` on the test cluster, `secretsmanager:GetSecretValue` on its secret, `lambda:GetAccountSettings` |
-| Database               | Aurora PostgreSQL 17.9 Serverless v2 cluster `baori-sandbox`, minimum 0 and maximum 2 capacity units, auto-pause after 300 s, Data API on |
-| Image                  | The runtime image built from `docker/runtime/Dockerfile`, pushed to ECR repository `baori-sandbox` (immutable tags), amd64       |
-| Image signature        | A cosign simple-signing payload for the image digest, signed with a sandbox ECDSA P-256 key the tests trust                      |
-| Cost guard             | AWS budget `baori-sandbox`, 30 USD a month, on the tag `baori:sandbox=nightly`                                                   |
+| Piece               | What it was                                                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account and region  | A sandbox account (302263044092), eu-west-3, not in an AWS Organization                                                                       |
+| Operator            | IAM user `baori-sandbox-operator`, one access key, allowed only to assume `baori-deployer`                                                    |
+| Deployer            | IAM role `baori-deployer`, trust limited to the operator, sessions of at most 12 hours                                                        |
+| Customer's rights   | Inline policy `baori-needed`: exactly `Needed()` on `*` (47 actions on 23 November, 53 after pull request 64)                                 |
+| Harness-only rights | Inline policy `test-harness-only`: `rds-data` on the test cluster, `secretsmanager:GetSecretValue` on its secret, `lambda:GetAccountSettings` |
+| Database            | Aurora PostgreSQL 17.9 Serverless v2 cluster `baori-sandbox`, minimum 0 and maximum 2 capacity units, auto-pause after 300 s, Data API on     |
+| Image               | The runtime image built from `docker/runtime/Dockerfile`, pushed to ECR repository `baori-sandbox` (immutable tags), amd64                    |
+| Image signature     | A cosign simple-signing payload for the image digest, signed with a sandbox ECDSA P-256 key the tests trust                                   |
+| Cost guard          | AWS budget `baori-sandbox`, 30 USD a month, on the tag `baori:sandbox=nightly`                                                                |
 
 Every resource the run made carried the tag `baori:sandbox=nightly`.
 
 ## What each run found
 
-| When          | Test                                         | Result                                                                                                                       | Fixed by        |
-| ------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| 23 November   | `TestSandboxColdStart`                       | IAM answered `403 SignatureDoesNotMatch`: requests to the global IAM host were signed for eu-west-3, not us-east-1           | Pull request 62 |
-| 23 November   | `TestSandboxAuroraResume`, cluster awake     | Passed in 12.3 s                                                                                                             |                 |
-| 23 November   | `TestSandboxAuroraResume`, cluster paused    | Failed after 3.4 s: AWS names `DatabaseResumingException` in the `x-amzn-ErrorType` header and the store read only the body | Pull request 63 |
-| 24 November   | `TestSandboxAuroraResume`, cluster paused    | Passed in 15.9 s, the store retrying until the cluster answered                                                              |                 |
-| 24 November   | `TestSandboxColdStart`                       | IAM refused CreateRole: `Needed()` lacked `iam:TagRole`, which tagging a role on create requires                            | Pull request 64 |
-| 24 November   | `TestSandboxLifecycleTiming`                 | S3 refused every bucket write with `HeadersNotSigned content-md5`: the signer sent Content-MD5 without signing it            | Pull request 64 |
-| 24 November   | All five measurable tests, after 64 merged   | All passed as `baori-deployer`, and CloudTrail held no refused call from the role                                            |                 |
+| When        | Test                                       | Result                                                                                                                      | Fixed by        |
+| ----------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 23 November | `TestSandboxColdStart`                     | IAM answered `403 SignatureDoesNotMatch`: requests to the global IAM host were signed for eu-west-3, not us-east-1          | Pull request 62 |
+| 23 November | `TestSandboxAuroraResume`, cluster awake   | Passed in 12.3 s                                                                                                            |                 |
+| 23 November | `TestSandboxAuroraResume`, cluster paused  | Failed after 3.4 s: AWS names `DatabaseResumingException` in the `x-amzn-ErrorType` header and the store read only the body | Pull request 63 |
+| 24 November | `TestSandboxAuroraResume`, cluster paused  | Passed in 15.9 s, the store retrying until the cluster answered                                                             |                 |
+| 24 November | `TestSandboxColdStart`                     | IAM refused CreateRole: `Needed()` lacked `iam:TagRole`, which tagging a role on create requires                            | Pull request 64 |
+| 24 November | `TestSandboxLifecycleTiming`               | S3 refused every bucket write with `HeadersNotSigned content-md5`: the signer sent Content-MD5 without signing it           | Pull request 64 |
+| 24 November | All five measurable tests, after 64 merged | All passed as `baori-deployer`, and CloudTrail held no refused call from the role                                           |                 |
 
 Pull request 64 also fixed what the deploy found once it got further: the ECR repository policy rights Lambda needs,
 `apigateway:TagResource`, a table's time to live set while the table was still being created, and the client token
@@ -54,8 +54,8 @@ The deployer held exactly the 53 actions `Needed()` returned on `main` at commit
 | ---- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | A1   | `TestSandboxColdStart`         | Passed. Cold start 1.06 s, warm 85 ms                                                                           |
 | A2   | `TestSandboxAuroraResume`      | Passed. 19.8 s from a paused cluster to the store answering                                                     |
-| A3   | `TestSandboxConcurrency`       | Passed. Account limit 400, all unreserved; one provisioned copy was accepted in 372 ms                         |
-| A5   | `TestSandboxLifecycleTiming`   | Passed. The bucket, its tags and its one-day expiry rule were written as the deployer                          |
+| A3   | `TestSandboxConcurrency`       | Passed. Account limit 400, all unreserved; one provisioned copy was accepted in 372 ms                          |
+| A5   | `TestSandboxLifecycleTiming`   | Passed. The bucket, its tags and its one-day expiry rule were written as the deployer                           |
 | A7   | `TestSandboxSchedulerLateness` | Passed. A wake armed for 12:23:02.2 UTC reached the function at 12:23:28.2 UTC (Lambda's START line), 26 s late |
 
 The A1 cold start differs from the 12.6 s of the earlier run the same day. That run timed the first call of a freshly
