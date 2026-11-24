@@ -109,3 +109,46 @@ func TestAnIncrementThatKeepsLosingItsRaceStops(t *testing.T) {
 		t.Fatal("the time to live seconds do not round up")
 	}
 }
+
+// countingClock counts the waits it is asked for and returns at once, so a wait is proven without sleeping.
+type countingClock struct{ slept int }
+
+func (*countingClock) Now() time.Time { return time.Unix(0, 0) }
+
+func (c *countingClock) Sleep(context.Context, time.Duration) error {
+	c.slept++
+	return nil
+}
+
+// TestATableStillBeingCreatedIsWaitedForBeforeItsTimeToLive covers the real-AWS refusal: DynamoDB answers
+// UpdateTimeToLive with ResourceNotFoundException while a new table is CREATING, so CreateTable waits on the
+// client's clock until the table has left CREATING, and gives up after a bounded number of checks.
+func TestATableStillBeingCreatedIsWaitedForBeforeItsTimeToLive(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		creating  int
+		wantSlept int
+		wantErr   bool
+	}{
+		{"active at once", 0, 0, false},
+		{"creating for three reads", 3, 3, false},
+		{"creating past the bound", waitRounds + 1, waitRounds, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fake, client := newFake(t)
+			clock := &countingClock{}
+			client.Call.Clock = clock
+			fake.creating = tc.creating
+			arn, err := client.CreateTable(context.Background(), "t", nil)
+			if gotErr := err != nil; gotErr != tc.wantErr {
+				t.Fatalf("error: got %v, want an error %v", err, tc.wantErr)
+			}
+			if clock.slept != tc.wantSlept {
+				t.Fatalf("waits: got %d, want %d", clock.slept, tc.wantSlept)
+			}
+			if !tc.wantErr && (arn != "arn:table/t" || fake.ttl != AttrTTL) {
+				t.Fatalf("got arn %q and time to live %q, want arn:table/t and %s", arn, fake.ttl, AttrTTL)
+			}
+		})
+	}
+}

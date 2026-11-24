@@ -6,12 +6,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/s3"
+	"github.com/baori-ai/baori/runtime/internal/sigv4"
 )
 
 type fakeS3 struct {
@@ -39,6 +41,11 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == http.MethodPut && r.Header.Get("Content-MD5") == "" && len(body) > 0 {
 		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if !md5Signed(r) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`<Error><Code>AccessDenied</Code><HeadersNotSigned>content-md5</HeadersNotSigned></Error>`))
 		return
 	}
 	f.answer(w, r.Method, part, bucket, string(body))
@@ -141,5 +148,27 @@ func TestTheHomeRegionSendsNoLocationAndRefusalsAreReported(t *testing.T) {
 	fake.fail, fake.badXML = "", true
 	if _, err := c.Lifecycle(ctx, "b"); err == nil {
 		t.Fatal("a lifecycle that is not XML was read")
+	}
+}
+
+// md5Signed answers as real S3 does: a request that carries Content-MD5 must name it in its SignedHeaders.
+func md5Signed(r *http.Request) bool {
+	if r.Header.Get("Content-MD5") == "" {
+		return true
+	}
+	parsed, err := sigv4.Parse(r.Header.Get("Authorization"))
+	return err == nil && slices.Contains(parsed.Headers, "content-md5")
+}
+
+// TestAC4EveryBucketWriteSignsItsContentMD5 creates a bucket outside us-east-1, so the location, the tags and the
+// lifecycle each carry a body and a Content-MD5, against a fake that refuses an unsigned one as real S3 did.
+func TestAC4EveryBucketWriteSignsItsContentMD5(t *testing.T) {
+	fake, c := client(t, "eu-west-3")
+	if err := c.CreateBucket(context.Background(), "env1-data", map[string]string{"baori:managed": "true"},
+		s3.DefaultRules()); err != nil {
+		t.Fatalf("got %v, want the bucket created with every write signed", err)
+	}
+	if got, want := len(fake.created), 1; got != want {
+		t.Fatalf("buckets created: got %d, want %d", got, want)
 	}
 }

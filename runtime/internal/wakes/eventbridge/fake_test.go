@@ -62,6 +62,10 @@ func (f *fake) serve(w http.ResponseWriter, r *http.Request) {
 		write(w, http.StatusForbidden, "InvalidSignatureException")
 		return
 	}
+	if !tokened(r.Method, r.URL.Query().Get("clientToken"), body) {
+		write(w, http.StatusBadRequest, "ValidationException")
+		return
+	}
 	if len(f.script) > 0 {
 		next := f.script[0]
 		f.script = f.script[1:]
@@ -146,4 +150,17 @@ func driver(t *testing.T, f *fake) (*eventbridge.Client, *clock) {
 		t.Fatal(err)
 	}
 	return client, at
+}
+
+// tokened answers as real EventBridge Scheduler does: a create, update or delete without a client token is refused
+// with "ClientToken cannot be empty.".
+func tokened(method, query string, body []byte) bool {
+	if method == http.MethodDelete {
+		return query != ""
+	}
+	var in struct {
+		ClientToken string `json:"ClientToken"`
+	}
+	_ = json.Unmarshal(body, &in)
+	return in.ClientToken != ""
 }

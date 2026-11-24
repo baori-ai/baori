@@ -24,18 +24,23 @@ const (
 // RootRights is the extra right the account's root user holds: every action, far beyond what the driver needs.
 const RootRights = "*"
 
-// Needed is every action the driver calls, the exact rights the customer's credentials need.
+// Needed is every action the driver calls, the exact rights the customer's credentials need. A create that sends
+// tags also needs its service's tag right (iam:TagRole for CreateRole). When it creates or updates a function from an
+// image, Lambda checks the caller's ECR pull rights and, with the caller's repository policy rights, adds the
+// statement that lets Lambda itself read the image.
 func Needed() []string {
 	return []string{
-		"iam:CreateRole", "iam:GetRole", "iam:ListRoleTags", "iam:PutRolePolicy", "iam:PassRole",
-		"iam:SimulatePrincipalPolicy",
+		"iam:CreateRole", "iam:TagRole", "iam:GetRole", "iam:ListRoleTags", "iam:PutRolePolicy", "iam:PassRole",
+		"iam:SimulatePrincipalPolicy", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:GetRepositoryPolicy",
+		"ecr:SetRepositoryPolicy",
 		"lambda:CreateFunction", "lambda:GetFunction", "lambda:UpdateFunctionCode", "lambda:PublishVersion",
 		"lambda:ListVersionsByFunction", "lambda:CreateAlias", "lambda:UpdateAlias", "lambda:GetAlias",
 		"lambda:PutFunctionConcurrency", "lambda:DeleteFunctionConcurrency", "lambda:GetFunctionConcurrency",
 		"lambda:PutProvisionedConcurrencyConfig", "lambda:DeleteProvisionedConcurrencyConfig",
 		"lambda:UpdateFunctionConfiguration", "lambda:CreateFunctionUrlConfig", "lambda:GetFunctionUrlConfig",
 		"lambda:AddPermission", "lambda:InvokeFunction", "lambda:DeleteFunction", "lambda:TagResource",
-		"apigateway:GET", "apigateway:POST", "apigateway:DELETE", "s3:CreateBucket", "s3:PutBucketTagging",
+		"apigateway:GET", "apigateway:POST", "apigateway:DELETE", "apigateway:TagResource",
+		"s3:CreateBucket", "s3:PutBucketTagging",
 		"s3:PutLifecycleConfiguration", "s3:GetLifecycleConfiguration", "dynamodb:CreateTable",
 		"dynamodb:DescribeTable", "dynamodb:UpdateTimeToLive", "dynamodb:TagResource",
 		"secretsmanager:CreateSecret", "secretsmanager:DescribeSecret", "secretsmanager:TagResource",
@@ -87,8 +92,11 @@ func (d *Driver) VerifyAccess(ctx context.Context, credentials drivers.Credentia
 	return drivers.Access{Missing: missing, Extra: []string{}}, nil
 }
 
+// runtimePolicy is the inline policy of the role the function runs as. Its logs statement covers only the log
+// groups Lambda writes the location's functions to, every one named baori-, and lets the function create its own.
 func runtimePolicy(where place) string {
 	scope := where.region + ":" + where.account
+	logGroups := "arn:aws:logs:" + scope + ":log-group:/aws/lambda/baori-*"
 	return `{"Version":"2012-10-17","Statement":[` +
 		`{"Effect":"Allow","Action":["dynamodb:GetItem","dynamodb:PutItem","dynamodb:UpdateItem","dynamodb:DeleteItem"],` +
 		`"Resource":"arn:aws:dynamodb:` + scope + `:table/baori-*"},` +
@@ -98,7 +106,8 @@ func runtimePolicy(where place) string {
 		`{"Effect":"Allow","Action":["scheduler:CreateSchedule","scheduler:UpdateSchedule","scheduler:DeleteSchedule"],` +
 		`"Resource":"arn:aws:scheduler:` + scope + `:schedule/baori-*"},` +
 		`{"Effect":"Allow","Action":"iam:PassRole","Resource":"` + where.roleARN(RoleScheduler) + `"},` +
-		`{"Effect":"Allow","Action":["logs:CreateLogStream","logs:PutLogEvents"],"Resource":"*"}]}`
+		`{"Effect":"Allow","Action":["logs:CreateLogGroup","logs:CreateLogStream","logs:PutLogEvents"],` +
+		`"Resource":["` + logGroups + `","` + logGroups + `:*"]}]}`
 }
 
 func schedulerPolicy(where place) string {

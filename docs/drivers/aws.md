@@ -155,6 +155,69 @@ gives the version it already has. Versions are never deleted, so a version a run
 `baori deploy --target aws` runs `driver.ForDeploy` with the customer's own credentials, read from the source
 `--credentials` names (`env`, or `env:<PREFIX>`).
 
+## The rights the customer grants
+
+`driver.Needed()` in `runtime/internal/drivers/aws/driver/setup.go` is every AWS action the driver calls, and
+`VerifyAccess` simulates exactly that list. A customer's credentials need these rights and no others:
+
+| Service          | Rights                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IAM              | `iam:CreateRole`, `iam:TagRole`, `iam:GetRole`, `iam:ListRoleTags`, `iam:PutRolePolicy`, `iam:PassRole`, `iam:SimulatePrincipalPolicy`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ECR              | `ecr:BatchGetImage`, `ecr:GetDownloadUrlForLayer`, `ecr:GetRepositoryPolicy`, `ecr:SetRepositoryPolicy`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Lambda           | `lambda:CreateFunction`, `lambda:GetFunction`, `lambda:UpdateFunctionCode`, `lambda:PublishVersion`, `lambda:ListVersionsByFunction`, `lambda:CreateAlias`, `lambda:UpdateAlias`, `lambda:GetAlias`, `lambda:PutFunctionConcurrency`, `lambda:DeleteFunctionConcurrency`, `lambda:GetFunctionConcurrency`, `lambda:PutProvisionedConcurrencyConfig`, `lambda:DeleteProvisionedConcurrencyConfig`, `lambda:UpdateFunctionConfiguration`, `lambda:CreateFunctionUrlConfig`, `lambda:GetFunctionUrlConfig`, `lambda:AddPermission`, `lambda:InvokeFunction`, `lambda:DeleteFunction`, `lambda:TagResource` |
+| API Gateway      | `apigateway:GET`, `apigateway:POST`, `apigateway:DELETE`, `apigateway:TagResource`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| S3               | `s3:CreateBucket`, `s3:PutBucketTagging`, `s3:PutLifecycleConfiguration`, `s3:GetLifecycleConfiguration`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| DynamoDB         | `dynamodb:CreateTable`, `dynamodb:DescribeTable`, `dynamodb:UpdateTimeToLive`, `dynamodb:TagResource`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Secrets Manager  | `secretsmanager:CreateSecret`, `secretsmanager:DescribeSecret`, `secretsmanager:TagResource`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Scheduler        | `scheduler:CreateScheduleGroup`, `scheduler:DeleteScheduleGroup`, `scheduler:CreateSchedule`, `scheduler:UpdateSchedule`, `scheduler:DeleteSchedule`, `scheduler:TagResource`                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Resource tagging | `tag:GetResources`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+
+Some rights are checked by AWS on the driver's behalf rather than called by name:
+
+- A create that sends tags also needs its service's tag right. That is why the list holds `iam:TagRole` (the two roles
+  are created with tags), `apigateway:TagResource` (the WebSocket stage is created with tags; `apigateway:POST` does
+  not cover it) and the `TagResource` right of Lambda, DynamoDB, Secrets Manager and the scheduler.
+- Lambda checks the caller's ECR pull rights when it creates or updates a function from an image, and with
+  `ecr:GetRepositoryPolicy` and `ecr:SetRepositoryPolicy` it adds the statement that lets Lambda itself read the image
+  to the repository's policy. Without them AWS answers CreateFunction with "Lambda does not have permission to access
+  the ECR image".
+
+`Needed()` lists actions, not resources. Granting it on every resource would let the deployer create any role, give it
+any inline policy and pass it, which is a path to an administrator. So grant the IAM rights only on
+`arn:aws:iam::<account>:role/baori-*`, limit `iam:PassRole` with the condition `iam:PassedToService` to
+`lambda.amazonaws.com` and `scheduler.amazonaws.com`, and grant the four ECR rights only on the base image's
+repository.
+
+The base image (`BAORI_AWS_BASE_IMAGE`) must be in an ECR repository in the customer's own account, in the region the
+customer deploys to. Sharing one base image from a Baori-owned account with many customer accounts is not supported yet
+([TD-01M86KPMBNW6K0SY0ANKCMPVJ5](../instructions/tech-debt/TD-01M86KPMBNW6K0SY0ANKCMPVJ5.md)).
+
+The role the function runs as (`runtimePolicy`) holds what the running function calls: item reads and writes on the
+`baori-*` tables, object reads and writes in the `baori-*` buckets, reading the secrets under `baori/`, the Data API,
+the schedules named `baori-*`, passing the scheduler role, and `logs:CreateLogGroup`, `logs:CreateLogStream` and
+`logs:PutLogEvents` only on the log groups `/aws/lambda/baori-*` and their streams. It holds no ECR right: Lambda pulls
+the image with the deployer's rights, not the function's.
+
+The sandbox tests need one right beyond `Needed()`: `TestSandboxConcurrency` reads the account's concurrency limit with
+`lambda:GetAccountSettings`. The sandbox role `baori-deployer` holds it in a separate harness-only policy, so its
+`baori-needed` policy stays exactly `Needed()`.
+
+Real AWS found all of this. On 24 November 2026 the sandbox run in eu-west-3, as `baori-deployer` holding exactly the
+old `Needed()`, was refused one step at a time: IAM refused CreateRole without `iam:TagRole`; S3 refused every bucket
+write with `HeadersNotSigned content-md5`, because `sigv4.SignHTTP` sent Content-MD5 without signing it (it now signs
+content-md5 beside host, content-type and the x-amz headers, and still signs no header the transport may rewrite);
+DynamoDB refused the table's time to live with `ResourceNotFoundException` while the table was still being created (the
+front desk now waits until the table has left CREATING); Lambda refused CreateFunction without the repository policy
+rights; API Gateway refused the tagged stage without `apigateway:TagResource`; and EventBridge Scheduler refused every
+schedule create and delete with "ClientToken cannot be empty." (the wakes client now sends a fresh client token with
+each call and reuses it only for that call's retries, so arming a wake again after a cancel is applied, not replayed).
+The emulator checks none of these, so `TestAC1NeededHoldsEveryRightTheDriverCallsAndNoOther`,
+`TestAC3ContentMD5IsSignedWhenItIsSentAndOnlyThen`, `TestAC4EveryBucketWriteSignsItsContentMD5`,
+`TestATableStillBeingCreatedIsWaitedForBeforeItsTimeToLive` and `TestAC5EveryScheduleCallCarriesItsOwnClientToken`
+hold them instead, and the S3 and scheduler test fakes refuse an unsigned Content-MD5 and a missing client token as
+real AWS does. A right added to `baori-deployer` reached API Gateway only after about 6 to 9 minutes, although IAM's
+policy simulation allowed it at once, so wait that long before re-running after changing the role.
+
 ## The layer 2 emulator
 
 Floci (MIT, free) answers every service the driver calls; MiniStack and LocalStack's paid plan were not needed
@@ -166,22 +229,41 @@ conformance suite and the shared driver suite. The emulator showed the scheduler
 
 ## Open items: real-AWS numbers
 
-Only A2 is measured so far. Each has a sandbox test in `runtime/internal/drivers/aws/sandbox/`, built only under the
-`awssandbox` tag, which only a configured sandbox account runs; without `BAORI_AWS_SANDBOX_ACCOUNT` and
-`BAORI_AWS_SANDBOX_REGION` the test fails naming them. A4 and A8 cannot be measured yet (they need a WebSocket client
+A1, A2, A3 and the `at()` half of A7 are measured. Each item has a sandbox test in
+`runtime/internal/drivers/aws/sandbox/`, built only under the `awssandbox` tag, which only a configured sandbox account
+runs; without `BAORI_AWS_SANDBOX_ACCOUNT` and `BAORI_AWS_SANDBOX_REGION` the test fails naming them, and a test that
+deploys also needs `BAORI_AWS_BASE_IMAGE`. A4 and A8 cannot be measured yet (they need a WebSocket client
 and a streaming bootstrap), so their tests are in `open_test.go` under `awssandbox` and `awssandboxopen` together, and a
 sandbox run without `awssandboxopen` stays green. The sandbox tests never run locally, in the Docker proofs or in CI.
 
-| Item | Real-AWS number                                                                | Sandbox test                   |
-| ---- | ------------------------------------------------------------------------------ | ------------------------------ |
-| A1   | Cold start of the runtime image as a Lambda container, against the spike marks | `TestSandboxColdStart`         |
-| A2   | Aurora Serverless v2 resume time on the first Data API statement: 18.7 s       | `TestSandboxAuroraResume`      |
-| A3   | Account concurrency limit, and provisioned copies under load                   | `TestSandboxConcurrency`       |
-| A4   | API Gateway WebSocket limits: idle time, connection time and frame size        | `TestSandboxWebSocketLimits`   |
-| A5   | S3 lifecycle timing: how long after the rule's day an object moves             | `TestSandboxLifecycleTiming`   |
-| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item              | `TestSandboxDynamoTTLLag`      |
-| A7   | EventBridge Scheduler lateness of an `at()` and a `cron()` schedule            | `TestSandboxSchedulerLateness` |
-| A8   | Response streaming through the function address up to the 15 minute ceiling    | `TestSandboxStreamingCeiling`  |
+| Item | Real-AWS number                                                                                                        | Sandbox test                   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 77 ms warm               | `TestSandboxColdStart`         |
+| A2   | Aurora Serverless v2 resume time on the first Data API statement: 18.7 s                                               | `TestSandboxAuroraResume`      |
+| A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                               | `TestSandboxConcurrency`       |
+| A4   | API Gateway WebSocket limits: idle time, connection time and frame size                                                | `TestSandboxWebSocketLimits`   |
+| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, an object is due to go from 26 November 2026 | `TestSandboxLifecycleTiming`   |
+| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item                                                      | `TestSandboxDynamoTTLLag`      |
+| A7   | EventBridge Scheduler lateness: about 21 s for one `at()` schedule; `cron()` still owed                                | `TestSandboxSchedulerLateness` |
+| A8   | Response streaming through the function address up to the 15 minute ceiling                                            | `TestSandboxStreamingCeiling`  |
+
+A1, A3, A5 and A7 were run on 24 November 2026 in eu-west-3 as `baori-deployer`, holding exactly `Needed()` plus its
+harness-only policy, each once, after the fixes in "The rights the customer grants" above:
+
+- A1, `TestSandboxColdStart`: the first call of a freshly published version took 12.6 s, and the next call 77 ms. A
+  later cold start of the same image, in the A7 run, logged an init of 260 ms, so most of the 12.6 s is Lambda
+  preparing a new image version on its first call, not the runtime starting.
+- A3, `TestSandboxConcurrency`: the account's concurrency limit reads 400, all of it unreserved. Asking for one
+  provisioned copy on the live alias was answered in 243 ms; that is the request, not the copy being ready, and how
+  provisioned copies behave under load is still owed.
+- A5, `TestSandboxLifecycleTiming`: the bucket, its tags and its one-day expiry rule on `timing/` were written as the
+  deployer, which the unsigned Content-MD5 had blocked. The test writes no object, so on 24 November 2026 at 11:19 UTC
+  the object `timing/a5-probe.txt` was put in `baori-sandbox-lifecycle-<account>` by hand; S3 states it may expire from
+  26 November 2026 00:00 UTC. When it is actually gone is the A5 number, still owed.
+- A7, `TestSandboxSchedulerLateness`: a one-time wake armed for `at(2026-11-24T11:16:06)` reached the function at
+  11:16:27.6 UTC (Lambda's START line, after an init of 260 ms), about 21 s late. One sample; the lateness of a
+  `cron()` schedule is still owed. The test keeps the environment three minutes past the wake and names the log group
+  to read the delivery from, since nothing else invokes the function.
 
 A6 is measured by `TestSandboxDynamoTTLLag`: it writes three items that expire a minute later, polls every minute
 until the table's sweep removes each one, and prints each item's lag in seconds after its expiry and the largest. It

@@ -66,7 +66,8 @@ func TestAC87OnceRepeatAndCancelAreSignedRequestsOfTheRightShape(t *testing.T) {
 		"repeat zone":     {second["ScheduleExpressionTimezone"], "Europe/Amsterdam"},
 		"repeat after":    {second["ActionAfterCompletion"], "NONE"},
 		"cancel": {
-			seen[2].Method + " " + seen[2].Path + "?" + seen[2].Query, "DELETE /schedules/" + once.Name + "?groupName=" + group,
+			seen[2].Method + " " + seen[2].Path + "?groupName=" + queryOf(t, seen[2].Query).Get("groupName"),
+			"DELETE /schedules/" + once.Name + "?groupName=" + group,
 		},
 		"service":      {strings.Contains(seen[0].Header.Get("Authorization"), "/eu-west-1/scheduler/aws4_request"), true},
 		"token":        {seen[0].Header.Get("X-Amz-Security-Token"), tokenValue},
