@@ -37,6 +37,8 @@ type fakeAWS struct {
 	policies map[string]string
 	// permissions are the statements added to the functions' resource policies, in order.
 	permissions []map[string]any
+	// page is how many APIs one list answer holds before it gives a next token; zero holds them all.
+	page int
 }
 
 type function struct {

@@ -1,7 +1,9 @@
 package driver_test
 
 import (
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -140,14 +142,29 @@ func (f *fakeAWS) addressOf(held *function) map[string]string {
 	}
 }
 
+// listAPIs answers one page of the APIs, in id order, from the offset the token names.
+func (f *fakeAWS) listAPIs(token string) map[string]any {
+	ids := slices.Sorted(maps.Keys(f.apis))
+	from, _ := strconv.Atoi(token)
+	to := len(ids)
+	if f.page > 0 {
+		to = min(from+f.page, len(ids))
+	}
+	items := []map[string]any{}
+	for _, id := range ids[from:to] {
+		items = append(items, f.apis[id])
+	}
+	answer := map[string]any{"items": items}
+	if to < len(ids) {
+		answer["nextToken"] = strconv.Itoa(to)
+	}
+	return answer
+}
+
 func (f *fakeAWS) gateway(operation string, r *http.Request, in map[string]any, _ []byte) (int, any, bool) {
 	switch operation {
 	case opListAPIs:
-		items := []map[string]any{}
-		for _, api := range f.apis {
-			items = append(items, api)
-		}
-		return http.StatusOK, map[string]any{"items": items}, true
+		return http.StatusOK, f.listAPIs(r.URL.Query().Get("nextToken")), true
 	case "POST v2 apis":
 		id := f.id()
 		api := map[string]any{
