@@ -173,22 +173,22 @@ are open item A3 below.
 
 ## How the methods behave
 
-| Method              | What the AWS driver does                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `VerifyAccess`      | Signs in through STS and simulates every needed action with IAM; the missing ones are listed. The root user holds `*`.   |
-| `CreateLocation`    | Creates the runtime role and the scheduler role for the account and region, tagged.                                      |
-| `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function, both APIs and the group; see below.      |
-| `Deploy`            | Checks the cosign signature with `imagesig` before any call, publishes the image as a version and points the live alias. |
-| `ApplyScaling`      | Lanes are reserved concurrency, `Reserved` is provisioned concurrency on the live alias, `MemoryMB` is the memory.       |
-| `Wake` / `Sleep`    | Invokes the live alias once / removes every warm copy.                                                                   |
-| `Schedule`          | Arms the wake in EventBridge Scheduler under its name; `Unschedule` deletes it, one already gone counting as deleted.    |
-| `Pause` / `Stop`    | `ErrNotSupported`: pausing one agent or run is a B7 control the runtime console applies in the run database.             |
-| `EmergencyStop`     | Caps the function at zero lanes and removes warm copies; nothing starts until scaling is applied again.                  |
-| `Health`            | Reads the function and its alias without invoking anything.                                                              |
-| `Metrics`           | Reads the function's memory and lanes cap without invoking anything.                                                     |
-| `EstimateCost`      | Works an estimate out from list prices and the scaling, always labelled `estimate`, with every assumption in its basis.  |
-| `Inventory`         | Lists every resource tagged `baori:managed` through the tagging API.                                                     |
-| `Remove`            | Deletes the group, both APIs and the function, trying each even when one fails; keeps every piece of data.               |
+| Method              | What the AWS driver does                                                                                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VerifyAccess`      | Signs in through STS and simulates every needed action with IAM; the missing ones are listed. The root user holds `*`.                                                                                                    |
+| `CreateLocation`    | Creates the runtime role and the scheduler role for the account and region, tagged.                                                                                                                                       |
+| `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function, both APIs and the group; see below.                                                                                                       |
+| `Deploy`            | Checks the cosign signature with `imagesig` before any call, publishes the image as a version and points the live alias.                                                                                                  |
+| `ApplyScaling`      | Lanes are reserved concurrency, `Reserved` is provisioned concurrency on the live alias, `MemoryMB` is the memory.                                                                                                        |
+| `Wake` / `Sleep`    | Invokes the live alias once / removes every warm copy.                                                                                                                                                                    |
+| `Schedule`          | Arms the wake in EventBridge Scheduler under its name; `Unschedule` deletes it, one already gone counting as deleted.                                                                                                     |
+| `Pause` / `Stop`    | `ErrNotSupported`: pausing one agent or run is a B7 control the runtime console applies in the run database.                                                                                                              |
+| `EmergencyStop`     | Caps the function at zero lanes and removes warm copies; nothing starts until scaling is applied again.                                                                                                                   |
+| `Health`            | Reads the function and its alias without invoking anything.                                                                                                                                                               |
+| `Metrics`           | Reads the function's memory and lanes cap without invoking anything.                                                                                                                                                      |
+| `EstimateCost`      | Works an estimate out from the us-east-1 list prices, whatever the region, and the scaling, always labelled `estimate`, rounded to the cent, with every assumption in its basis; deploy's estimate line names the prices. |
+| `Inventory`         | Lists every resource tagged `baori:managed` through the tagging API.                                                                                                                                                      |
+| `Remove`            | Deletes the group, both APIs and the function, trying each even when one fails; keeps every piece of data.                                                                                                                |
 
 Every call retries only throttling and server errors, with capped exponential backoff and full jitter
 (`runtime/internal/drivers/aws/call`), and every create is idempotent: an idempotency token where the service has one

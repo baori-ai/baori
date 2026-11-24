@@ -210,3 +210,6 @@ deployed to the sandbox yet, so each is proven on the fakes and the emulator onl
   `imagesig` and the sandbox setup, which now signs with `sign-blob --bundle` and so works on cosign 3.1 without
   `--new-bundle-format=false`; a plain base64 signature made earlier still verifies. A failed check names the check
   (TD-01M87HTMR7E7NW8XV6ZTKWDP0T).
+- **The estimate says whose prices it uses, rounded.** Every region is still priced at the us-east-1 list prices, and
+  the estimate line now says so; the monthly figure is rounded to the cent in the estimate itself, so the JSON reads
+  3.6, not 3.6033399999999998 (TD-01M87HTN6ACA9V37RCN3RD8VRE).

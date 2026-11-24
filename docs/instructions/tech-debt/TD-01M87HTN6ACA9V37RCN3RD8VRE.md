@@ -3,7 +3,7 @@ id: "TD-01M87HTN6ACA9V37RCN3RD8VRE"
 title: "The AWS deploy estimate prices every region at us-east-1 rates and prints an unrounded float"
 kind: "bug"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "runtime/cmd/deploy/act.go"
 found_in:
@@ -15,7 +15,7 @@ session: "56293b89-2446-4c00-8fb2-d8013d46aa72"
 created_at: "2026-11-24T19:51:50.169Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "the estimate keeps us-east-1 list prices and its line says so; the monthly figure is rounded to the cent in the estimate itself (fix 6 of fix/real-aws-sandbox-faults)"
 ---
 
 ## What
