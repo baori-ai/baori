@@ -16,7 +16,8 @@
 
 services:
   aws-emulator:
-    image: floci/floci:latest
+    # Pinned: Deploy creates the streaming function address, so the proofs need a Floci that answers it.
+    image: floci/floci:2.5.0@sha256:a0fbf944d7f338cc0856f1ef83831ea749ff2be71956eb7a7fce08fc21458e19
     ports:
       - '4566:4566'
     volumes:

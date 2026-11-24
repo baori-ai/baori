@@ -95,11 +95,49 @@ func (f *fakeAWS) lambdaVersions(operation string, r *http.Request, in map[strin
 			return http.StatusNotFound, errorCode("ResourceNotFoundException"), true
 		}
 		return http.StatusOK, map[string]string{"FunctionVersion": held.alias}, true
-	case "POST 2015-03-31 functions policy", "PUT 2019-09-30 functions provisioned-concurrency",
+	case "POST 2015-03-31 functions policy":
+		f.permissions = append(f.permissions, in)
+		return http.StatusOK, map[string]any{}, true
+	case "PUT 2019-09-30 functions provisioned-concurrency",
 		"DELETE 2019-09-30 functions provisioned-concurrency", "POST 2015-03-31 functions invocations":
 		return http.StatusOK, map[string]any{}, true
 	}
 	return 0, nil, false
+}
+
+// functionAddress answers the function URL calls on the live alias: a create conflicts with one already there, a read
+// gives it and an update changes its sign-in and invoke mode.
+func (f *fakeAWS) functionAddress(operation string, r *http.Request, in map[string]any, _ []byte) (int, any, bool) {
+	if !strings.HasSuffix(operation, " 2021-10-31 functions url") {
+		return 0, nil, false
+	}
+	held := f.functions[last(r, 1)]
+	if r.URL.Query().Get("Qualifier") != "live" {
+		return http.StatusBadRequest, errorCode("InvalidParameterValueException"), true
+	}
+	switch r.Method {
+	case http.MethodPost:
+		if held.address != nil {
+			return http.StatusConflict, errorCode("ResourceConflictException"), true
+		}
+		held.address = map[string]string{}
+	case http.MethodGet:
+		if held.address == nil {
+			return http.StatusNotFound, errorCode("ResourceNotFoundException"), true
+		}
+		return http.StatusOK, f.addressOf(held), true
+	}
+	for _, field := range []string{"AuthType", "InvokeMode"} {
+		held.address[field], _ = in[field].(string)
+	}
+	return http.StatusOK, f.addressOf(held), true
+}
+
+func (f *fakeAWS) addressOf(held *function) map[string]string {
+	return map[string]string{
+		"FunctionUrl": "https://abc.lambda-url.eu-west-1.on.aws/", "AuthType": held.address["AuthType"],
+		"InvokeMode": held.address["InvokeMode"],
+	}
 }
 
 func (f *fakeAWS) gateway(operation string, r *http.Request, in map[string]any, _ []byte) (int, any, bool) {
