@@ -4,6 +4,8 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  deployAwsState,
+  deployFlagForTarget,
   deployKeyUnset,
   deployNoTarget,
   deployTagOnly,
@@ -69,6 +71,31 @@ interface GoCall {
   readonly payload: string
 }
 
+/** The flags only --target aws reads. */
+const awsOnly = ['account', 'region'] as const
+
+/**
+ * Refuses, before anything is signed, checked or sent, the flags the target cannot take: --state
+ * with aws, which keeps no local file; --account or --region missing for aws, or given to another
+ * target.
+ */
+function checkTargetFlags(flags: DeployFlags): void {
+  const target = String(flags.target)
+  if (target === 'aws') {
+    if (flags.state !== undefined) throw deployAwsState()
+    for (const flag of awsOnly)
+      if (flags[flag] === undefined) throw deployFlagForTarget(flag, target, true)
+    return
+  }
+  for (const flag of awsOnly)
+    if (flags[flag] !== undefined) throw deployFlagForTarget(flag, target, false)
+}
+
+/**
+ * The Go deploy command's arguments (runtime/cmd/deploy), per target: --credentials goes through
+ * unchanged, as a reference (env or env:<PREFIX> for aws), never a value; --account and --region
+ * for aws; --state for server alone.
+ */
 function argsOf({ flags, io, key, signatureFile, payload }: GoCall): string[] {
   const args = [
     '--target',
@@ -78,10 +105,11 @@ function argsOf({ flags, io, key, signatureFile, payload }: GoCall): string[] {
     '--environment',
     flags.environment,
   ]
-  args.push('--state', resolve(flags.state ?? join(io.cwd, '.baori', 'deploy', 'state.json')))
+  if (flags.target === 'aws')
+    args.push('--account', String(flags.account), '--region', String(flags.region))
+  else args.push('--state', resolve(flags.state ?? join(io.cwd, '.baori', 'deploy', 'state.json')))
   if (flags.company !== undefined) args.push('--company', flags.company)
-  if (flags.credentials !== undefined)
-    args.push('--credentials', `the environment variable ${flags.credentials}`)
+  if (flags.credentials !== undefined) args.push('--credentials', flags.credentials)
   if (flags.rollback) return [...args, '--rollback']
   if (flags.estimate) return [...args, '--estimate']
   return [
@@ -108,6 +136,7 @@ export async function deployCommand(
 ): Promise<number> {
   if (flags.target === undefined) throw deployNoTarget()
   if (flags.key === undefined) throw deployKeyUnset()
+  checkTargetFlags(flags)
   const key = flags.key
   const checked =
     flags.rollback || flags.estimate

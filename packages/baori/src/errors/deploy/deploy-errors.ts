@@ -11,6 +11,8 @@ export const deployCodes = [
   'deploy-unsigned',
   'deploy-wrong-key',
   'deploy-step-failed',
+  'deploy-aws-state',
+  'deploy-flag-for-target',
 ] as const
 
 const shipUsage =
@@ -88,5 +90,24 @@ export function deployStepFailed({ step, code, said, recover }: FailedStep): Bui
   return new BuildError(
     'deploy-step-failed',
     `baori deploy stopped at the step "${step}" (${code}): ${said}. ${recover}`,
+  )
+}
+
+/** --state given with --target aws: AWS keeps what deploy made in the account, never in a local file. */
+export function deployAwsState(): BuildError {
+  return new BuildError(
+    'deploy-aws-state',
+    'baori deploy --target aws keeps no local state file: what it made lives in your AWS account, tagged with the environment. Drop --state, which only --target server reads.',
+  )
+}
+
+/** A flag the target needs is missing, or a flag was given to a target that does not read it. */
+export function deployFlagForTarget(flag: string, target: string, needed: boolean): BuildError {
+  const said = needed
+    ? `baori deploy --target ${target} needs --${flag}, and none was given.`
+    : `baori deploy --target ${target} does not read --${flag}, so it is refused rather than dropped.`
+  return new BuildError(
+    'deploy-flag-for-target',
+    `${said} Run baori deploy --target aws --credentials env|env:<PREFIX> --account <id> --region <name>, or --target server without them.`,
   )
 }

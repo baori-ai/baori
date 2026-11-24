@@ -39,12 +39,25 @@ export function report(result: GoResult, flags: DeployFlags, io: Io): void {
   for (const kept of result.kept ?? []) io.out(`kept for pinned runs: ${kept}`)
 }
 
+/** The AWS keys a credentials reference of env or env:<PREFIX> names. */
+const awsKeys = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN']
+
+/**
+ * The secret values deploy must never print: the AWS keys env or env:<PREFIX> names, or the one
+ * variable another reference names, and the Egret key.
+ */
 export function secretsOf(flags: DeployFlags, seams: DeploySeams): (string | undefined)[] {
   const env = seams.env ?? readEnvironment
-  return [
-    flags.credentials === undefined ? undefined : env(flags.credentials),
-    env('BAORI_EGRET_KEY'),
-  ]
+  const source = flags.credentials
+  const prefix =
+    source === 'env' ? '' : source?.startsWith('env:') === true ? source.slice(4) : undefined
+  const credentials =
+    source === undefined
+      ? []
+      : prefix === undefined
+        ? [env(source)]
+        : awsKeys.map((key) => env(prefix + key))
+  return [...credentials, env('BAORI_EGRET_KEY')]
 }
 
 /** The Go command's answer, or the failed step it names, with every secret hidden. */

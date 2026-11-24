@@ -228,7 +228,20 @@ it, and `Remove` stopped at the first piece it could not stop. `TestRemoveCarrie
 `TestRemoveCleansUpAPartWayAttachOnTheEmulatorAndRunsAgain` proves a part-way attach removed twice on Floci.
 
 `baori deploy --target aws` runs `driver.ForDeploy` with the customer's own credentials, read from the source
-`--credentials` names (`env`, or `env:<PREFIX>`).
+`--credentials` names (`env`, or `env:<PREFIX>`):
+
+```sh
+baori deploy --target aws --credentials env:<PREFIX> --account <12-digit id> --region <name> \
+  --image <repository@sha256:...> --payload <file> --signature <bundle> --key <public key>
+```
+
+The CLI builds the Go command's argument list per target in one function (`argsOf` in
+`packages/baori/src/cli/deploy/deploy-command.ts`): `--credentials` goes through unchanged as a reference, never a value,
+and `--account` and `--region` reach `runtime/cmd/deploy` as given. Before anything is checked or run, it refuses
+`--target aws` without `--account` or `--region`, and either flag with another target (`deploy-flag-for-target`), and
+`--state` with `--target aws` (`deploy-aws-state`): AWS keeps what deploy made in the account, tagged with the
+environment, never in a local file. `packages/baori/test/cli-deploy-aws-args.test.ts` runs the built list through the Go
+command's own flag parser.
 
 ## The rights the customer grants
 
