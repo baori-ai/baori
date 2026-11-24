@@ -32,6 +32,8 @@ const (
 	headerErrorType = "X-Amzn-Errortype"
 	requestTimeout  = 30 * time.Second
 	answerLimit     = 4 << 20
+	// globalRegion is the region AWS accepts a request to a service's one global host signed for, such as IAM's.
+	globalRegion = "us-east-1"
 )
 
 // Client sends signed requests to one AWS service.
@@ -50,7 +52,8 @@ type Client struct {
 	Clock scheduler.Clock
 	// Retry is the backoff; the zero value is the default.
 	Retry Retry
-	// Global is the address of a service that has one global host, such as IAM, used when the seam is empty.
+	// Global is the address of a service that has one global host, such as IAM, used when the seam is empty. A request
+	// to it is signed for us-east-1, the only region AWS accepts there, whatever Settings.Region says.
 	Global string
 }
 
@@ -72,10 +75,24 @@ type Answer struct {
 
 // Base is the address the client reaches: the seam's endpoint, the service's global host, or the regional host.
 func (c *Client) Base() string {
-	if c.Global != "" && c.Settings.Endpoint == "" {
+	if c.usesGlobal() {
 		return c.Global
 	}
 	return c.Settings.EndpointFor(c.Host)
+}
+
+// usesGlobal says whether the client reaches its service's global host: Global is set and the seam is empty. The host
+// and the signing region both come from it, so they never disagree.
+func (c *Client) usesGlobal() bool {
+	return c.Global != "" && c.Settings.Endpoint == ""
+}
+
+// signingRegion is the region a request is signed for: us-east-1 on a global host, else the client's own region.
+func (c *Client) signingRegion() string {
+	if c.usesGlobal() {
+		return globalRegion
+	}
+	return c.Settings.Region
 }
 
 // Do sends the request, retrying throttling and server errors only, and gives a refusal as an *Error.
@@ -113,14 +130,14 @@ func (c *Client) once(ctx context.Context, request Request) (Answer, error) {
 	}
 	answer, err := client.Do(built)
 	if err != nil {
-		return Answer{}, &Error{Action: action(request), Network: true}
+		return Answer{}, &Error{Action: action(request), Network: true, Service: c.Service, Region: c.signingRegion()}
 	}
 	defer func() { _ = answer.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(answer.Body, answerLimit))
 	if answer.StatusCode < http.StatusOK || answer.StatusCode >= http.StatusMultipleChoices {
 		return Answer{}, &Error{
 			Status: answer.StatusCode, Code: codeOf(answer.Header.Get(headerErrorType), body),
-			Action: action(request),
+			Action: action(request), Service: c.Service, Region: c.signingRegion(),
 		}
 	}
 	return Answer{Status: answer.StatusCode, Header: answer.Header, Body: body}, nil
@@ -152,7 +169,7 @@ func (c *Client) build(ctx context.Context, request Request) (*http.Request, err
 		built.Header.Set(headerToken, token)
 	}
 	_, err = sigv4.SignHTTP(built, sigv4.Scope{
-		AccessKey: read(KeyAccess), Secret: read(KeySecret), Region: c.Settings.Region, Service: c.Service,
+		AccessKey: read(KeyAccess), Secret: read(KeySecret), Region: c.signingRegion(), Service: c.Service,
 		Time: c.clock().Now(), NoChecksum: c.Service != "s3",
 	})
 	if err != nil {

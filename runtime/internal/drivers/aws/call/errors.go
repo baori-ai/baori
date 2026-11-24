@@ -12,19 +12,26 @@ import (
 	"time"
 )
 
-// Error is a refused or unreached call: the status, the AWS error code and the action, never a value sent.
+// Error is a refused or unreached call: the status, the AWS error code, the action, the service and the region the
+// request was signed for, never a value sent.
 type Error struct {
 	Status  int
 	Code    string
 	Action  string
 	Network bool
+	Service string
+	Region  string
 }
 
 func (e *Error) Error() string {
-	if e.Network {
-		return "the AWS call " + strings.TrimSpace(e.Action) + " did not reach the service"
+	call := "the AWS call " + strings.TrimSpace(e.Action)
+	if e.Service != "" {
+		call += " to " + e.Service + " signed for " + e.Region
 	}
-	return fmt.Sprintf("the AWS call %s was refused with %d %s", strings.TrimSpace(e.Action), e.Status, e.Code)
+	if e.Network {
+		return call + " did not reach the service"
+	}
+	return fmt.Sprintf("%s was refused with %d %s", call, e.Status, e.Code)
 }
 
 // throttles are the error codes AWS services answer a throttled call with, whatever its status.
