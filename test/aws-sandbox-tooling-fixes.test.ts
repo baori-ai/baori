@@ -1,0 +1,210 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+
+import type { Inputs, Step } from './aws-sandbox/harness.js'
+import { ACCOUNT, flag, inputsFor, load, root } from './aws-sandbox/harness.js'
+
+// The three real-AWS failures of the sandbox tooling's first run, and the virtual MFA device teardown left behind
+// (TD-01M87576FMQ5Y9MSPS83WAYSVV), on the fake runner and an injected clock.
+
+interface RetryStep extends Step {
+  readonly retry?: { readonly pauseMs: number; readonly deadlineMs: number }
+}
+interface Result {
+  readonly status: number
+  readonly stdout?: string
+  readonly stderr?: string
+}
+type Runner = (argv: string[]) => Result
+interface ExecuteDeps {
+  readonly runner: Runner
+  readonly kinds: Record<string, unknown>
+  readonly log: (line: string) => void
+  readonly now: () => number
+  readonly sleep: (ms: number) => void
+}
+
+const { execute } = await load<{ execute: (steps: Step[], deps: ExecuteDeps) => object }>(
+  'aws-sandbox/execute.mjs',
+)
+const { planSetup } = await load<{ planSetup: (inputs: Inputs) => RetryStep[] }>(
+  'aws-sandbox/setup.mjs',
+)
+const { kindsFor } = await load<{
+  kindsFor: (inputs: Inputs) => Record<string, (step: Step, runner: Runner) => void>
+}>('aws-sandbox/kinds.mjs')
+const { planTeardown } = await load<{ planTeardown: (inputs: Inputs) => Step[] }>(
+  'aws-sandbox/teardown.mjs',
+)
+
+const setupArgs = ['setup', '--account', ACCOUNT, '--alert-email', 'ops@example.com']
+const invalidPrincipal =
+  'An error occurred (MalformedPolicyDocument) when calling the CreateRole operation: Invalid principal in policy'
+
+async function createRole(): Promise<RetryStep> {
+  const step = planSetup(await inputsFor(setupArgs)).find((one) => one.argv?.[2] === 'create-role')
+  assert.ok(step !== undefined)
+  return step
+}
+
+/** Runs the create-role step on a fake clock that a pause moves on, refusing as answers says, call by call. */
+function run(
+  step: RetryStep,
+  answers: readonly string[],
+): { error: Error | undefined; calls: number; log: string[]; slept: number } {
+  let clock = 0
+  let calls = 0
+  let slept = 0
+  const log: string[] = []
+  const runner: Runner = () => {
+    const answer = answers[Math.min(calls, answers.length - 1)] ?? ''
+    calls += 1
+    return answer === '' ? { status: 0, stdout: '{}' } : { status: 254, stderr: answer }
+  }
+  try {
+    execute([step], {
+      runner,
+      kinds: {},
+      log: (line) => log.push(line),
+      now: () => clock,
+      sleep: (ms) => {
+        slept += 1
+        clock += ms
+      },
+    })
+    return { error: undefined, calls, log, slept }
+  } catch (error) {
+    return { error: error as Error, calls, log, slept }
+  }
+}
+
+// @obligation AC-41
+// @obligation AC-42
+void test('AC-41 AC-42: create-role refused with Invalid principal is retried on the fake clock, and the attempts and wait are printed', async () => {
+  const step = await createRole()
+  const passed = run(step, [invalidPrincipal, invalidPrincipal, ''])
+  assert.equal(passed.error, undefined)
+  assert.equal(passed.calls, 3)
+  assert.equal(passed.slept, 2)
+  assert.ok(passed.log.some((line) => line.includes('accepted on attempt 3 after 10 s of waiting')))
+  const forever = run(step, [invalidPrincipal])
+  assert.ok(forever.error?.message.includes('Invalid principal') === true)
+  assert.ok(
+    step.retry !== undefined && step.retry.deadlineMs <= 120_000,
+    'the retry is not bounded',
+  )
+  assert.equal(forever.calls, Math.floor(step.retry.deadlineMs / step.retry.pauseMs) + 1)
+  assert.match(forever.error.message, /Gave up after \d+ attempts and \d+ s of waiting/u)
+})
+
+// @obligation AC-43
+void test('AC-43: when the retry runs out, the message names IAM propagation and a clean re-run after teardown', async () => {
+  const { error } = run(await createRole(), [invalidPrincipal])
+  assert.match(error?.message ?? '', /IAM had not yet propagated/u)
+  assert.match(error?.message ?? '', /a re-run after teardown starts clean/u)
+})
+
+// @obligation AC-44
+void test('AC-44: any other IAM refusal stops setup at once with the AWS error', async () => {
+  const other =
+    'An error occurred (MalformedPolicyDocument) when calling the CreateRole operation: Syntax errors in policy'
+  const { error, calls, slept } = run(await createRole(), [other, ''])
+  assert.equal(calls, 1)
+  assert.equal(slept, 0)
+  assert.ok(error?.message.includes('Syntax errors in policy') === true)
+})
+
+// @obligation AC-45
+void test('AC-45: --ca-file passes its folder as the extra-ca build context, and a missing file is refused before building', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'baori-ca-'))
+  try {
+    const ca = join(folder, 'proxy.pem')
+    writeFileSync(ca, '-----BEGIN CERTIFICATE-----\nfake\n-----END CERTIFICATE-----\n')
+    const build = planSetup(await inputsFor([...setupArgs, '--ca-file', ca])).find(
+      (step) => step.argv?.[1] === 'buildx',
+    )
+    assert.equal(flag(build ?? { resource: '' }, '--build-context'), `extra-ca=${folder}`)
+    assert.equal(flag(build ?? { resource: '' }, '--build-arg'), 'EXTRA_CA_FILE=proxy.pem')
+    const plain = planSetup(await inputsFor(setupArgs)).find((step) => step.argv?.[1] === 'buildx')
+    assert.equal(plain?.argv?.includes('--build-context'), false)
+    await assert.rejects(
+      inputsFor([...setupArgs, '--ca-file', join(folder, 'none.pem')]),
+      /--ca-file .* is not a file/u,
+    )
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+/** The Dockerfile's stages, each with its FROM line and body. */
+function stages(): { from: string; body: string }[] {
+  const text = readFileSync(join(root, 'docker/runtime/Dockerfile'), 'utf8')
+  return text
+    .split(/^(?=FROM )/mu)
+    .filter((part) => part.startsWith('FROM '))
+    .map((part) => ({ from: part.split('\n')[0] ?? '', body: part }))
+}
+
+// @obligation AC-46
+void test('AC-46: the extra CA is used only in the golang and amazonlinux build stages and nothing of it reaches the runtime image', () => {
+  const all = stages()
+  const final = all.at(-1)
+  assert.ok(final?.from.startsWith('FROM public.ecr.aws/lambda/provided') === true, final?.from)
+  const empty = all.find((stage) => stage.from.trim() === 'FROM scratch AS extra-ca')
+  assert.ok(empty !== undefined, 'without --ca-file, extra-ca is an empty stage')
+  assert.equal(
+    empty.body.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('#')).length,
+    1,
+  )
+  const using = all.filter((stage) => stage.body.includes('from=extra-ca'))
+  assert.deepEqual(
+    using.map((stage) => stage.from.split(' ')[1]),
+    ['golang:1.26-bookworm', 'amazonlinux:2023'],
+  )
+  for (const stage of using) assert.match(stage.body, /--mount=type=bind,from=extra-ca/u)
+  assert.ok(
+    !/extra-ca|EXTRA_CA|ca-certificates|ca-trust|\/etc\/pki|\/etc\/ssl/u.test(final.body),
+    final.body,
+  )
+  for (const copy of final.body.split('\n').filter((line) => line.startsWith('COPY --from='))) {
+    assert.ok(!/extra-ca|pki|ssl|certificates/u.test(copy), copy)
+  }
+})
+
+const mfaRunner =
+  (devices: object[], deleted: string[]): Runner =>
+  (argv) => {
+    if (argv[2] === 'list-virtual-mfa-devices') {
+      assert.ok(argv.includes('Unassigned'))
+      return { status: 0, stdout: JSON.stringify({ VirtualMFADevices: devices }) }
+    }
+    if (argv[2] === 'delete-virtual-mfa-device')
+      deleted.push(argv[argv.indexOf('--serial-number') + 1] ?? '')
+    return { status: 0, stdout: '{}' }
+  }
+
+async function clearMfa(devices: object[]): Promise<string[]> {
+  const inputs = await inputsFor(['teardown', '--account', ACCOUNT])
+  const step = planTeardown(inputs).find((one) => one.kind === 'clear-unassigned-mfa')
+  assert.ok(step !== undefined)
+  const deleted: string[] = []
+  kindsFor(inputs)['clear-unassigned-mfa']?.(step, mfaRunner(devices, deleted))
+  return deleted
+}
+
+// @obligation AC-47
+// @obligation AC-48
+void test('AC-47 AC-48: teardown deletes the unassigned virtual MFA device the sandbox left, and nothing assigned or not its own', async () => {
+  const left = `arn:aws:iam::${ACCOUNT}:mfa/baori-sandbox-operator`
+  const assigned = `arn:aws:iam::${ACCOUNT}:mfa/baori-sandbox-operator-phone`
+  const someone = `arn:aws:iam::${ACCOUNT}:mfa/alice-phone`
+  const deleted = await clearMfa([
+    { SerialNumber: left },
+    { SerialNumber: assigned, User: { UserName: 'baori-sandbox-operator' } },
+    { SerialNumber: someone },
+  ])
+  assert.deepEqual(deleted, [left])
+})

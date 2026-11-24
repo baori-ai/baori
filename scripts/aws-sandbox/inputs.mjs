@@ -1,5 +1,6 @@
 // The checked inputs of node scripts/aws-sandbox.mjs: every value is matched against a strict pattern before any plan
 // is made, and the key folder and the env file must sit outside the repository.
+import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -30,6 +31,7 @@ const OPTIONS = {
   'image-tag': { type: 'string', default: 'sandbox' },
   'key-dir': { type: 'string' },
   'env-file': { type: 'string' },
+  'ca-file': { type: 'string' },
   'min-age': { type: 'string', default: '1h' },
   'log-retention-days': { type: 'string', default: '3' },
   'dry-run': { type: 'boolean', default: false },
@@ -54,6 +56,18 @@ const outside = (root, name, path) => {
   if (!isAbsolute(inside) && !inside.startsWith('..')) {
     fail(`--${name} ${full} is inside the repository; keep it outside`)
   }
+  return full
+}
+
+/**
+ * The extra CA a TLS-inspecting proxy needs, as a PEM file the image build trusts in its build stages alone; a path
+ * that is not a file is refused before anything is built.
+ */
+const caFileOf = (path) => {
+  if (path === undefined) return undefined
+  const full = resolve(path)
+  const file = statSync(full, { throwIfNoEntry: false })?.isFile() === true
+  if (!file) fail(`--ca-file ${full} is not a file; give the PEM file of the proxy's CA`)
   return full
 }
 
@@ -91,6 +105,7 @@ export const inputsOf = (args, root, home = homedir()) => {
     imageTag: values['image-tag'],
     keyDir: outside(root, 'key-dir', values['key-dir'] ?? join(folder, 'keys')),
     envFile: outside(root, 'env-file', values['env-file'] ?? join(folder, 'env')),
+    caFile: caFileOf(values['ca-file']),
     minAgeMs: ageMs(values['min-age']),
     retentionDays: Number(values['log-retention-days']),
     dryRun: values['dry-run'],

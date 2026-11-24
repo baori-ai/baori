@@ -172,6 +172,9 @@ two sandbox roles. A person runs, in this order:
 1. `node scripts/aws-sandbox.mjs setup --account <account> --alert-email <address> --dry-run` and reads the plan.
 2. The same with `--yes` instead of `--dry-run`, with administrator credentials (add `--github-repo <owner>/<repo>`
    for the manual workflow).
+   Behind a TLS-inspecting proxy, add `--ca-file <proxy CA PEM>`: the image build trusts it in its build stages
+   alone, never in the runtime image. If IAM still refuses the deployer role's trust policy with `Invalid principal`
+   while the new operator user propagates, setup tries `create-role` again for about a minute and prints each attempt.
 3. Wait 6 to 9 minutes for the new IAM rights to reach every service.
 4. `set -a; . ~/.baori-sandbox/env; set +a` (or `node scripts/aws-sandbox.mjs env`), as the deployer role.
 5. From `runtime/`, as the deployer role:
@@ -213,3 +216,8 @@ deployed to the sandbox yet, so each is proven on the fakes and the emulator onl
 - **The estimate says whose prices it uses, rounded.** Every region is still priced at the us-east-1 list prices, and
   the estimate line now says so; the monthly figure is rounded to the cent in the estimate itself, so the JSON reads
   3.6, not 3.6033399999999998 (TD-01M87HTN6ACA9V37RCN3RD8VRE).
+- **The tooling's three first-run failures are fixed.** Setup retries `iam create-role` on `MalformedPolicyDocument:
+Invalid principal` for about a minute, printing the attempts and the wait; `--ca-file` adds a proxy's CA to the
+  image build's golang and amazonlinux stages only; signing writes a bundle, which cosign 3.1 accepts offline; and
+  teardown deletes an unassigned virtual MFA device named with the sandbox prefix, leaving any assigned device or one
+  it did not name (TD-01M87576FMQ5Y9MSPS83WAYSVV).

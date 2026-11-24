@@ -1,6 +1,6 @@
 // The image half of the setup plan: the immutable ECR repository, the amd64 build and push of the runtime image and
 // its offline cosign simple-signing, with the private key kept in the key folder outside the repository.
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 
 import { REPOSITORY, registry, repositoryUri, tagArg } from './names.mjs'
 import { aws } from './setup-iam.mjs'
@@ -27,9 +27,26 @@ export const repositorySteps = (inputs, state) => {
   ])
 }
 
+/**
+ * With --ca-file, the file's folder becomes the extra-ca build context and its name the EXTRA_CA_FILE build argument:
+ * the Dockerfile trusts it in the golang and amazonlinux build stages alone, never in the runtime image.
+ */
+const caArgs = (inputs) =>
+  inputs.caFile === undefined
+    ? []
+    : [
+        '--build-context',
+        `extra-ca=${dirname(inputs.caFile)}`,
+        '--build-arg',
+        `EXTRA_CA_FILE=${basename(inputs.caFile)}`,
+      ]
+
 const pushSteps = (inputs) => {
   const tagged = `${repositoryUri(inputs)}:${inputs.imageTag}`
-  const build = ['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--provenance=false']
+  const build = [
+    ...['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--provenance=false'],
+    ...caArgs(inputs),
+  ]
   const login = ['docker', 'login', '--username', 'AWS', '--password-stdin', registry(inputs)]
   return [
     {

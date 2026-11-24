@@ -2,7 +2,6 @@
 - [TD-01M88GCXZ9Q57DQG6J1SAF66VR](TD-01M88GCXZ9Q57DQG6J1SAF66VR.md) (gap, high): Scheduler wakes on Lambda always fail: the image's guard runs on --store memory, which guard wake refuses
 - [TD-01M87HTNKK4EHXD9PHTH5VQF41](TD-01M87HTNKK4EHXD9PHTH5VQF41.md) (follow-up, medium): Keep the real-AWS front desk and Data API suite runs, and make sandbox names unique per process
 - [TD-01M875G0NJ4FDS2CZB4QDSV2WV](TD-01M875G0NJ4FDS2CZB4QDSV2WV.md) (debt, medium): Scoped policy lets its holder mint an admin baori- role (no permissions boundary on CreateRole/PutRolePolicy)
-- [TD-01M87576FMQ5Y9MSPS83WAYSVV](TD-01M87576FMQ5Y9MSPS83WAYSVV.md) (gap, medium): AWS CLI call and output shapes in scripts/aws-sandbox are unverified against the real CLI
 - [TD-01M87575NDM1X6HTZKMG1Z54BZ](TD-01M87575NDM1X6HTZKMG1Z54BZ.md) (follow-up, medium): Run the sandbox tooling once against real AWS (AC-24): setup, tests, sweep, teardown
 - [TD-01M86KPMBNW6K0SY0ANKCMPVJ5](TD-01M86KPMBNW6K0SY0ANKCMPVJ5.md) (gap, low): The base image must be in the customer's own account; sharing one from a Baori account is not supported
 - [TD-01M851NF4HMEQX1NSNB1GGY9JN](TD-01M851NF4HMEQX1NSNB1GGY9JN.md) (gap, low): The AWS driver signs global hosts for us-east-1 only, so aws-cn and aws-us-gov are not supported
@@ -123,12 +122,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 120 open, 125 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 119 open, 126 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 1    |
-| medium   | 16   |
+| medium   | 15   |
 | low      | 103  |
 
 ## Re-rated as features
