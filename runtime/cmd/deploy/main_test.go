@@ -302,3 +302,16 @@ func TestAnUnnamedFailureStillNamesAStep(t *testing.T) {
 		t.Errorf("a refusal reads %q", got)
 	}
 }
+
+// @obligation AC-33
+// Covers AC-33
+func TestAC33ASignatureThatIsNoBundleAndNoSignatureIsNamedUnreadableNotAWrongKey(t *testing.T) {
+	b := newBench(t)
+	good := b.signed(t, b.trusted, 1)
+	args := append([]string{keyFlag, filepath.Join(b.dir, "cosign.pub")}, good[:4]...)
+	args = append(args, "--signature", b.file(t, "unreadable", []byte(`{"messageSignature":{}}`)))
+	result, code, _ := b.run(t, b.args(args...))
+	if code != exitRefused || result.Code != CodeSignatureUnreadable || result.Step != StepImage {
+		t.Fatalf("got %d %+v, want refused at the image step with %s", code, result, CodeSignatureUnreadable)
+	}
+}

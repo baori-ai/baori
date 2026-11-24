@@ -3,7 +3,7 @@ id: "TD-01M87HTMR7E7NW8XV6ZTKWDP0T"
 title: "Two image signature formats, and deploy reports any verification failure as a wrong key"
 kind: "bug"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "packages/baori/src/cli/deploy/deploy-command.ts"
 found_in:
@@ -15,7 +15,7 @@ session: "56293b89-2446-4c00-8fb2-d8013d46aa72"
 created_at: "2026-11-24T19:51:49.718Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "the cosign bundle is the one format for build, ship, deploy, imagesig and the sandbox setup; imagesig still reads a plain base64 signature made earlier; checkImage names the failed check and keeps deploy-wrong-key for a real key mismatch (fix 5 of fix/real-aws-sandbox-faults)"
 ---
 
 ## What

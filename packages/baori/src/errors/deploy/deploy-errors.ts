@@ -13,6 +13,9 @@ export const deployCodes = [
   'deploy-step-failed',
   'deploy-aws-state',
   'deploy-flag-for-target',
+  'deploy-signature-unreadable',
+  'deploy-payload-digest',
+  'deploy-cosign-failed',
 ] as const
 
 const shipUsage =
@@ -109,5 +112,29 @@ export function deployFlagForTarget(flag: string, target: string, needed: boolea
   return new BuildError(
     'deploy-flag-for-target',
     `${said} Run baori deploy --target aws --credentials env|env:<PREFIX> --account <id> --region <name>, or --target server without them.`,
+  )
+}
+
+/** The signature file is neither a cosign bundle holding a signature nor a base64 signature. */
+export function deploySignatureUnreadable(image: string): BuildError {
+  return new BuildError(
+    'deploy-signature-unreadable',
+    `The signature given for ${image} is neither a cosign bundle nor a base64 signature, so it is refused before any change. Give --signature the bundle baori ship wrote.`,
+  )
+}
+
+/** The signed payload does not name the image's digest. */
+export function deployPayloadDigest(image: string): BuildError {
+  return new BuildError(
+    'deploy-payload-digest',
+    `The payload given for ${image} does not name its digest, so it is refused before any change. Give --payload the payload baori ship wrote for this image.`,
+  )
+}
+
+/** cosign could not be run, or failed for a reason other than the signature. */
+export function deployCosignFailed(said: string): BuildError {
+  return new BuildError(
+    'deploy-cosign-failed',
+    `baori deploy checks the signature with cosign, and cosign did not run to an answer: ${said}. Install cosign 3 or check that it runs, then run baori deploy again.`,
   )
 }

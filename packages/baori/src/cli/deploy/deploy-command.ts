@@ -5,16 +5,18 @@ import { fileURLToPath } from 'node:url'
 
 import {
   deployAwsState,
+  deployCosignFailed,
   deployFlagForTarget,
   deployKeyUnset,
   deployNoTarget,
+  deployPayloadDigest,
+  deploySignatureUnreadable,
   deployTagOnly,
   deployUnsigned,
   deployWrongKey,
 } from '../../errors/deploy/deploy-errors.js'
-import { cosignVerify, type VerifyImage } from '../build/image/cosign.js'
+import { cosignVerify, type SignatureForm, type VerifyImage } from '../build/image/cosign.js'
 import { runTool, type ToolResult } from '../build/image/run-tool.js'
-import { verifyBuilt } from '../build/image/sign.js'
 import type { Io } from '../io.js'
 import { answered, report, secretsOf } from './go-result.js'
 import { isPinned, signatureOf } from '../ship/simple-signing.js'
@@ -44,23 +46,60 @@ interface Checked {
   readonly signature: string
 }
 
+/** The digest the simple-signing payload names, or undefined when it is not such a payload. */
+function signedDigest(payload: string): string | undefined {
+  try {
+    const parsed = JSON.parse(payload) as {
+      critical?: { image?: { 'docker-manifest-digest'?: unknown } }
+    }
+    const digest = parsed.critical?.image?.['docker-manifest-digest']
+    return typeof digest === 'string' ? digest : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The form of the signature file: the cosign bundle baori ship writes, or a plain base64 signature
+ * made before the bundle became the one format; undefined when it is neither.
+ */
+function formOf(signature: string): SignatureForm | undefined {
+  const trimmed = signature.trim()
+  if (trimmed.startsWith('{')) {
+    try {
+      signatureOf(trimmed)
+      return 'bundle'
+    } catch {
+      return undefined
+    }
+  }
+  return /^[A-Za-z0-9+/]+={0,2}$/u.test(trimmed) ? 'base64' : undefined
+}
+
+/**
+ * Checks the image before any change, naming the check that failed: the payload must name the
+ * image's digest, the signature must be a bundle or a base64 signature, cosign must run, and only a
+ * verify that ran and said no is a wrong key. The signature goes to the Go command as it was given,
+ * for imagesig to read.
+ */
 async function checkImage(flags: DeployFlags, key: string, verify: VerifyImage): Promise<Checked> {
   const image = String(flags.image)
   if (!isPinned(image)) throw deployTagOnly(image)
   const payload = readable(flags.payload)
-  const bundle = readable(flags.signature)
-  if (payload === '' || bundle === '') throw deployUnsigned(image)
+  const signature = readable(flags.signature)
+  if (payload === '' || signature === '') throw deployUnsigned(image)
+  if (signedDigest(payload) !== image.slice(image.indexOf('@') + 1))
+    throw deployPayloadDigest(image)
+  const form = formOf(signature)
+  if (form === undefined) throw deploySignatureUnreadable(image)
+  let verified: boolean
   try {
-    await verifyBuilt({
-      built: { tag: image, digest: payload, bytes: 0 },
-      keyPath: key,
-      signature: bundle,
-      verify,
-    })
-    return { payload: resolve(String(flags.payload)), signature: signatureOf(bundle) }
-  } catch {
-    throw deployWrongKey(image)
+    verified = await verify({ digest: payload, keyPath: key, signature, form })
+  } catch (error) {
+    throw deployCosignFailed(error instanceof Error ? error.message : String(error))
   }
+  if (!verified) throw deployWrongKey(image)
+  return { payload: resolve(String(flags.payload)), signature: signature.trim() }
 }
 
 interface GoCall {
