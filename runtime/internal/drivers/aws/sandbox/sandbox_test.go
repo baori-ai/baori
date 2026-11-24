@@ -35,6 +35,12 @@ const (
 	nightly      = "nightly"
 )
 
+// deploying names every setting a test that attaches and deploys an environment needs, the base image the function
+// holds before its first signed deploy among them.
+func deploying() []string {
+	return []string{keyImage, keyPayload, keySignature, keyPublic, driver.KeyBaseImage}
+}
+
 type sandbox struct {
 	account, region string
 }
@@ -109,7 +115,7 @@ func mustRead(t *testing.T, path string) []byte {
 
 // A1: the cold start of the runtime image, the first invocation after every warm copy is removed.
 func TestSandboxColdStart(t *testing.T) {
-	s := configured(t, keyImage, keyPayload, keySignature, keyPublic)
+	s := configured(t, deploying()...)
 	made, environment := s.deployed(t)
 	if err := made.Sleep(t.Context(), environment); err != nil {
 		t.Fatal(err)
@@ -143,7 +149,7 @@ func TestSandboxAuroraResume(t *testing.T) {
 
 // A3: the account concurrency limit, read from Lambda's account settings, and a provisioned copy taking effect.
 func TestSandboxConcurrency(t *testing.T) {
-	s := configured(t, keyImage, keyPayload, keySignature, keyPublic)
+	s := configured(t, deploying()...)
 	var settings struct {
 		Limits struct {
 			Concurrent int `json:"ConcurrentExecutions"`
@@ -293,7 +299,7 @@ func reportLag(t *testing.T, probes []*ttlProbe) {
 
 // A7: the scheduler's lateness, how long after its at() time a one-time wake reaches the function.
 func TestSandboxSchedulerLateness(t *testing.T) {
-	s := configured(t, keyImage, keyPayload, keySignature, keyPublic)
+	s := configured(t, deploying()...)
 	made, environment := s.deployed(t)
 	at := time.Now().Add(2 * time.Minute).UTC()
 	if err := made.Schedule(t.Context(), environment, drivers.Wake{

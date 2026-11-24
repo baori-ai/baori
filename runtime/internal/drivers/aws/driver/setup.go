@@ -25,12 +25,14 @@ const (
 const RootRights = "*"
 
 // Needed is every action the driver calls, the exact rights the customer's credentials need. A create that sends
-// tags also needs its service's tag right (iam:TagRole for CreateRole), and Lambda checks the caller's ECR pull
-// rights when it creates or updates a function from an image.
+// tags also needs its service's tag right (iam:TagRole for CreateRole). When it creates or updates a function from an
+// image, Lambda checks the caller's ECR pull rights and, with the caller's repository policy rights, adds the
+// statement that lets Lambda itself read the image.
 func Needed() []string {
 	return []string{
 		"iam:CreateRole", "iam:TagRole", "iam:GetRole", "iam:ListRoleTags", "iam:PutRolePolicy", "iam:PassRole",
-		"iam:SimulatePrincipalPolicy", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer",
+		"iam:SimulatePrincipalPolicy", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:GetRepositoryPolicy",
+		"ecr:SetRepositoryPolicy",
 		"lambda:CreateFunction", "lambda:GetFunction", "lambda:UpdateFunctionCode", "lambda:PublishVersion",
 		"lambda:ListVersionsByFunction", "lambda:CreateAlias", "lambda:UpdateAlias", "lambda:GetAlias",
 		"lambda:PutFunctionConcurrency", "lambda:DeleteFunctionConcurrency", "lambda:GetFunctionConcurrency",
