@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -70,7 +70,7 @@ void test('AC-18: dispatches queue, and the job outlives the go test timeout', (
   const run = /-run '([^']+)'/u.exec(tests?.run ?? '')?.[1]
   assert.equal(
     run,
-    'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness)$',
+    'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness|FrontDeskConformance|StoreConformance)$',
   )
 })
 
@@ -98,4 +98,34 @@ void test('AC-18: the sweep runs always, as the sweeper role, and no step touche
   assert.match(role?.if ?? '', /always\(\)/u)
   assert.equal(role?.with?.['role-to-assume'], '${{ vars.BAORI_AWS_SANDBOX_SWEEPER_ROLE_ARN }}')
   assert.doesNotMatch(text, /cosign\.key|PRIVATE|COSIGN_PASSWORD|sign-blob|docker build/u)
+})
+
+// @obligation AC-51
+void test('AC-51: the real-AWS front desk and store suites are in the nightly list and in no pull request job', () => {
+  const tests = job.steps.find((step) => step.run?.startsWith('go test') === true)
+  for (const name of ['FrontDeskConformance', 'StoreConformance']) {
+    assert.ok(tests?.run?.includes(name) === true, `the nightly job does not run ${name}`)
+  }
+  const folder = join(root, '.github/workflows')
+  for (const file of readdirSync(folder)) {
+    const text = readFileSync(join(folder, file), 'utf8')
+    if (!text.includes('pull_request')) continue
+    assert.ok(
+      !/awssandbox|TestSandbox/u.test(text),
+      `${file} runs a real-AWS suite on a pull request`,
+    )
+  }
+})
+
+// @obligation AC-52
+void test('AC-52: the real-AWS suites build only under the awssandbox tag, and the name helper is unit-tested untagged', () => {
+  const folder = join(root, 'runtime/internal/drivers/aws/sandbox')
+  const suites = readFileSync(join(folder, 'suites_test.go'), 'utf8')
+  assert.ok(suites.startsWith('//go:build awssandbox\n'))
+  for (const name of ['TestSandboxFrontDeskConformance', 'TestSandboxStoreConformance']) {
+    assert.ok(suites.includes(`func ${name}(`), name)
+  }
+  for (const file of ['names_test.go', 'names_unit_test.go']) {
+    assert.ok(!readFileSync(join(folder, file), 'utf8').startsWith('//go:build'), file)
+  }
 })

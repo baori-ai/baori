@@ -4,6 +4,7 @@ package sandbox_test
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"os"
 	"strings"
@@ -87,7 +88,7 @@ func (s sandbox) deployed(t *testing.T) (*driver.Driver, drivers.EnvironmentRef)
 	if err != nil {
 		t.Fatal(err)
 	}
-	wanted := drivers.Environment{Name: "sandbox", Company: "baori-" + time.Now().UTC().Format("0102150405")}
+	wanted := drivers.Environment{Name: "sandbox", Company: companyName(time.Now(), rand.Reader)}
 	environment := drivers.EnvironmentRef{Location: location, ID: driver.EnvironmentID(location, wanted)}
 	t.Cleanup(func() { removeAtEnd(t, made, environment) })
 	if _, err := made.AttachEnvironment(ctx, location, wanted); err != nil {
