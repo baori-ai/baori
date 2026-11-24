@@ -33,6 +33,8 @@ type fakeAWS struct {
 	lost      map[string]int
 	lifecycle map[string]string
 	root      bool
+	// policies maps a role to the inline policy document last written to it.
+	policies map[string]string
 }
 
 type function struct {
@@ -49,7 +51,7 @@ func newFakeAWS(t *testing.T) *fakeAWS {
 		roles: map[string]map[string]string{}, functions: map[string]*function{}, apis: map[string]map[string]any{},
 		tagged: map[string]map[string]string{}, secrets: map[string]string{}, schedules: map[string]map[string]any{},
 		groups: map[string]int{}, answers: map[string][]int{}, calls: map[string]int{}, lost: map[string]int{},
-		lifecycle: map[string]string{},
+		lifecycle: map[string]string{}, policies: map[string]string{},
 	}
 	server := httptest.NewServer(fake)
 	t.Cleanup(server.Close)
@@ -178,6 +180,7 @@ func (f *fakeAWS) identity(operation string, _ *http.Request, _ map[string]any, 
 		}
 		return http.StatusOK, `<R><ListRoleTagsResult><Tags>` + out.String() + `</Tags></ListRoleTagsResult></R>`, true
 	case "PutRolePolicy":
+		f.policies[name] = form.Get("PolicyDocument")
 		return http.StatusOK, `<R/>`, true
 	}
 	return 0, nil, false

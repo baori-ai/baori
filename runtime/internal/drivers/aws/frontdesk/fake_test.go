@@ -26,6 +26,8 @@ type fakeDynamo struct {
 	fail   map[string]int
 	tables map[string]bool
 	stuck  bool
+	// creating is how many more reads see a new table as CREATING, during which its TTL cannot be set.
+	creating int
 }
 
 type request struct {
@@ -78,8 +80,15 @@ func (f *fakeDynamo) answer(operation string, in request) (any, string) {
 		f.tables[in.TableName] = true
 		return nil, ""
 	case "DescribeTable":
-		return map[string]any{"Table": map[string]string{"TableArn": "arn:table/" + in.TableName}}, ""
+		status := "ACTIVE"
+		if f.creating > 0 {
+			status, f.creating = statusCreating, f.creating-1
+		}
+		return map[string]any{"Table": map[string]string{"TableArn": "arn:table/" + in.TableName, "TableStatus": status}}, ""
 	case "UpdateTimeToLive":
+		if f.creating > 0 {
+			return nil, notFound
+		}
 		if f.ttl != "" {
 			return nil, "ValidationException"
 		}

@@ -1,0 +1,53 @@
+{
+  "id": "D-01M86KFB5K2R4BV8464NS2YKRF",
+  "category": "spec.change",
+  "title": "Let Lambda read the base image's repository on the deployer's behalf",
+  "context": "The real-AWS re-run as baori-deployer reached CreateFunction, which AWS refused with 403: Lambda does not have permission to access the ECR image. The sandbox repository has no policy. The Lambda guide lists ecr:GetRepositoryPolicy and ecr:SetRepositoryPolicy beside BatchGetImage and GetDownloadUrlForLayer for the user or role that creates an image function: with them Lambda adds its own pull statement to the repository policy. This is Lambda's service access, not the runtime role (INV-2 is not reopened).",
+  "options": [
+    {
+      "option_key": "add-to-needed",
+      "label": "Add ecr:GetRepositoryPolicy and ecr:SetRepositoryPolicy to Needed(), and scope all four ECR rights in the docs to the base image's repository",
+      "one_line_preview": "Add ecr:GetRepositoryPolicy and ecr:SetRepositoryPolicy to Needed(), and scope all four ECR rights in the docs to the base image's repository",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "document-only",
+      "label": "Keep Needed() as it is and document a repository policy the customer writes by hand for lambda.amazonaws.com",
+      "one_line_preview": "Keep Needed() as it is and document a repository policy the customer writes by hand for lambda.amazonaws.com",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "add-to-needed",
+  "created_at": "2026-11-24T11:01:22.227Z",
+  "status": "resolved",
+  "change": "01M86JKPY30HTEEDNZ0ED4J9YA",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 164,
+    "none_reason": "No earlier answer covers ECR repository policy rights for Lambda; D-01M86KA59G899306063KX5TA2J is about the DynamoDB table wait."
+  },
+  "chosen": "add-to-needed",
+  "rationale": "The chief architect's recommended option under the owner's standing instruction: AWS documents these rights for the function's creator, Lambda then adds its own pull statement so the customer has no manual repository step (usability, maintenance), and the docs scope all four ECR rights to the base image's repository (security).",
+  "resolved_at": "2026-11-24T11:01:28.888Z",
+  "decision_id": "D-01M86KFB5K2R4BV8464NS2YKRF",
+  "fingerprint": "sha256:0037d909e614c3fd19ccacd346b6e5622edbb917fd834c7a58e2b754238736d7",
+  "question": "Let Lambda read the base image's repository on the deployer's behalf",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86JKPY30HTEEDNZ0ED4J9YA",
+  "ttl_until": "2026-12-24T11:01:22.227Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "add-to-needed",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T11:01:28.888Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The chief architect's recommended option under the owner's standing instruction: AWS documents these rights for the function's creator, Lambda then adds its own pull statement so the customer has no manual repository step (usability, maintenance), and the docs scope all four ECR rights to the base image's repository (security)."
+  }
+}
