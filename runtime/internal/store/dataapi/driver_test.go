@@ -45,6 +45,9 @@ type fakeAPI struct {
 	refuseType string
 	badJSON    bool
 	lastRow    []parameter
+	// realLeft answers that many calls the way real AWS does: the code in the error type header, a message-only body.
+	realLeft int
+	realType string
 }
 
 func (f *fakeAPI) handler() http.Handler {
@@ -53,6 +56,13 @@ func (f *fakeAPI) handler() http.Handler {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		f.paths = append(f.paths, r.URL.Path)
+		if f.realLeft > 0 {
+			f.realLeft--
+			w.Header().Set(headerErrorType, f.realType)
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(realAWSMessage))
+			return
+		}
 		if f.resumeLeft > 0 {
 			f.resumeLeft--
 			w.WriteHeader(http.StatusBadRequest)
