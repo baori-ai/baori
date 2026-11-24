@@ -114,7 +114,14 @@ open item A8. A fake Runtime API that refuses what Lambda refuses holds the prot
 The environment has an API Gateway WebSocket API whose `$connect`, `$disconnect` and `$default` routes reach the live
 alias, on a `live` stage that deploys every change. Event bodies over 8192 bytes go as references (`stream.MaxInline`),
 under the API Gateway frame limit. The idle limit, the connection limit and the heartbeat that keeps a connection are
-open item A4 below, which real AWS cannot measure yet (TD-01M86VNJ400XH15GRSK9YDB4FV); the broadcaster itself is workstream F's `drivers/aws/broadcast`.
+open item A4 below; the broadcaster itself is workstream F's `drivers/aws/broadcast`. The image's bootstrap
+(`lambdart`) answers the route events: `$connect` gets 200 without calling the guard, since the subscribe message
+carries the run's ticket the guard checks; `$default` posts the message body (decoded when API Gateway sent it base64)
+to the guard's `/api/streams/websocket/messages` with `X-Baori-Connection-Id` set from the event's
+`requestContext.connectionId` alone, never a value the client wrote, and answers the guard's status, or 502 when the
+guard cannot be reached; `$disconnect` gets 200 and forwards nothing, since API Gateway delivers it only best effort and
+the broadcaster forgets a connection when posting to it says it is gone. The path and the header are one contract in
+`runtime/internal/drivers/aws/socketroute`, which both sides read. Any other route key is an unknown event.
 
 ### One-time and repeating wakes
 
@@ -314,7 +321,7 @@ open item is left under `awssandboxopen`. The sandbox tests never run locally, i
 | A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 1.03 and 1.06 s for a prepared version; 65 to 85 ms warm | `TestSandboxColdStart`         |
 | A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9 s, 18.7 s, 19.8 s and 32.7 s in four runs, against a 35 s budget                | `TestSandboxAuroraResume`      |
 | A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                                                               | `TestSandboxConcurrency`       |
-| A4   | API Gateway WebSocket limits: not measurable yet, real API Gateway refuses every connection with 502 (TD-01M86VNJ400XH15GRSK9YDB4FV)                   | `TestSandboxWebSocketLimits`   |
+| A4   | API Gateway WebSocket limits: ready to measure once run again; the first run's 502 at `$connect` is fixed, the bootstrap now answers the route events  | `TestSandboxWebSocketLimits`   |
 | A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown                                      | `TestSandboxLifecycleTiming`   |
 | A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item                                                                                      | `TestSandboxDynamoTTLLag`      |
 | A7   | EventBridge Scheduler lateness: 21 s, 26 s and 43 s for three `at()` schedules; `cron()` still owed                                                    | `TestSandboxSchedulerLateness` |
@@ -400,6 +407,6 @@ close, 32 KiB frame), in the normal Go test run. The `dockerproofs` test
 `TestA4ProbesRunAgainstADeployedEnvironmentsWebSocketAPI` deploys an environment on Floci and runs the probes through
 the emulator's `/ws/<api>/<stage>` address: the connection is accepted, the idle and kept-alive connections were still
 open at 3 and 4 seconds and every frame up to 256 KiB was taken: Floci enforced no limit within those bounds. Only
-real AWS can show the three numbers, and whether the stage accepts `$connect` at all: the runtime image answers every
-Lambda invocation with a body that has no `statusCode`, and if API Gateway refuses the connection for it, the test
-fails at its first dial naming the status, which is then the A4 finding (TD-01M86VNJ400XH15GRSK9YDB4FV).
+real AWS can show the three numbers. The first real run failed at its first dial with 502, since the runtime image
+answered `$connect` with a body that had no `statusCode`; the bootstrap now answers each route event, so the next run
+can measure them.

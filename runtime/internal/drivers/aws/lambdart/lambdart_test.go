@@ -23,6 +23,8 @@ const (
 	fieldMethod = "method"
 	// fieldSource is where payload 2.0 names the caller's address.
 	fieldSource = "sourceIp"
+	// fieldDomain is where payload 2.0 and a WebSocket event name the domain called.
+	fieldDomain = "domainName"
 )
 
 // urlEvent is a function URL request in payload format 2.0, signed with IAM.
@@ -32,7 +34,7 @@ func urlEvent(t *testing.T, change func(map[string]any)) string {
 		"version": "2.0", "rawPath": "/api/runs/run_1/events", "rawQueryString": "from=0",
 		"headers": map[string]string{"accept": "text/event-stream"},
 		"requestContext": map[string]any{
-			"domainName": "abc123.lambda-url.eu-west-3.on.aws",
+			fieldDomain:  "abc123.lambda-url.eu-west-3.on.aws",
 			"http":       map[string]string{fieldMethod: "GET", fieldSource: sourceIP},
 			"authorizer": map[string]any{"iam": map[string]string{"accountId": "123456789012"}},
 		},
