@@ -1,4 +1,9 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M87HTNKK4EHXD9PHTH5VQF41](TD-01M87HTNKK4EHXD9PHTH5VQF41.md) (follow-up, medium): Keep the real-AWS front desk and Data API suite runs, and make sandbox names unique per process
+- [TD-01M87HTN6ACA9V37RCN3RD8VRE](TD-01M87HTN6ACA9V37RCN3RD8VRE.md) (bug, low): The AWS deploy estimate prices every region at us-east-1 rates and prints an unrounded float
+- [TD-01M87HTMR7E7NW8XV6ZTKWDP0T](TD-01M87HTMR7E7NW8XV6ZTKWDP0T.md) (bug, medium): Two image signature formats, and deploy reports any verification failure as a wrong key
+- [TD-01M87HTMACH6NQG3H7T7JRXY6X](TD-01M87HTMACH6NQG3H7T7JRXY6X.md) (bug, high): baori deploy --target aws cannot deploy from the CLI: credentials rewritten, no account or region
+- [TD-01M87HTKWDEX570Y91D63Y8EPY](TD-01M87HTKWDEX570Y91D63Y8EPY.md) (gap, high): The front door, WebSocket API and wakes never reach the guard on Lambda
 - [TD-01M875G0NJ4FDS2CZB4QDSV2WV](TD-01M875G0NJ4FDS2CZB4QDSV2WV.md) (debt, medium): Scoped policy lets its holder mint an admin baori- role (no permissions boundary on CreateRole/PutRolePolicy)
 - [TD-01M87576FMQ5Y9MSPS83WAYSVV](TD-01M87576FMQ5Y9MSPS83WAYSVV.md) (gap, medium): AWS CLI call and output shapes in scripts/aws-sandbox are unverified against the real CLI
 - [TD-01M87575NDM1X6HTZKMG1Z54BZ](TD-01M87575NDM1X6HTZKMG1Z54BZ.md) (follow-up, medium): Run the sandbox tooling once against real AWS (AC-24): setup, tests, sweep, teardown
@@ -122,13 +127,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 113 open, 119 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 124 open, 120 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
-| high     | 0    |
-| medium   | 12   |
-| low      | 101  |
+| high     | 2    |
+| medium   | 18   |
+| low      | 104  |
 
 ## Re-rated as features
 
