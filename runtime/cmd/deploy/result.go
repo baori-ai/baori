@@ -21,9 +21,11 @@ const (
 	CodeWrongKey       = "deploy-wrong-key"
 	CodeDigestMismatch = "deploy-digest-mismatch"
 	CodeTampered       = "deploy-tampered"
-	CodeNoEngine       = "deploy-no-engine"
-	CodeAccess         = "deploy-access-missing"
-	CodeFailed         = "deploy-failed"
+	// CodeSignatureUnreadable names a signature that is neither a cosign bundle nor an ECDSA signature.
+	CodeSignatureUnreadable = "deploy-signature-unreadable"
+	CodeNoEngine            = "deploy-no-engine"
+	CodeAccess              = "deploy-access-missing"
+	CodeFailed              = "deploy-failed"
 )
 
 // The steps a deploy goes through, named in every failure.
@@ -88,6 +90,8 @@ func imageRefusal(err error) *refusal {
 		{imagesig.ErrWrongKey, CodeWrongKey, "Give --key the public key beside the key that signed the image, or " +
 			"sign it again with your key."},
 		{imagesig.ErrDigestMismatch, CodeDigestMismatch, resign},
+		{imagesig.ErrSignatureUnreadable, CodeSignatureUnreadable, "Give --signature the cosign bundle baori ship " +
+			"wrote, or a base64 signature made before the bundle."},
 	}
 	for _, c := range codes {
 		if errors.Is(err, c.is) {

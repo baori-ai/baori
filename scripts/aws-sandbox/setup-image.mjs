@@ -11,7 +11,7 @@ export const keyFiles = ({ keyDir }) => ({
   privateKey: join(keyDir, 'cosign.key'),
   publicKey: join(keyDir, 'cosign.pub'),
   payload: join(keyDir, 'payload.json'),
-  signature: join(keyDir, 'payload.sig'),
+  signature: join(keyDir, 'payload.bundle'),
 })
 
 /** The image by digest, once the push is read back. */
@@ -60,7 +60,11 @@ export const imageSteps = (inputs, state) => {
   ]
 }
 
-/** cosign signs offline: no signing config, no transparency log; the private key never leaves the key folder. */
+/**
+ * cosign signs offline: no signing config, no transparency log; the private key never leaves the key folder. It
+ * writes a cosign bundle, the one signature format baori ship, baori deploy and imagesig read, and the form cosign
+ * 3.1 writes offline without --new-bundle-format=false.
+ */
 export const signingSteps = (inputs, state) => {
   const files = keyFiles(inputs)
   const offline = ['--use-signing-config=false', '--tlog-upload=false']
@@ -80,7 +84,7 @@ export const signingSteps = (inputs, state) => {
     {
       resource: 'payload signature',
       argv: ['cosign', 'sign-blob', '--yes', '--key', files.privateKey, ...offline].concat([
-        '--output-signature',
+        '--bundle',
         files.signature,
         files.payload,
       ]),

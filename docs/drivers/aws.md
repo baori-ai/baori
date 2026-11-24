@@ -243,6 +243,14 @@ and `--account` and `--region` reach `runtime/cmd/deploy` as given. Before anyth
 environment, never in a local file. `packages/baori/test/cli-deploy-aws-args.test.ts` runs the built list through the Go
 command's own flag parser.
 
+The signature is one format everywhere: the cosign sign-blob bundle, cosign 3's default, which `baori ship` writes,
+`baori deploy` passes to the Go command as given and the sandbox setup writes as `payload.bundle`. `imagesig` is the one
+reader: it parses a bundle (the newer `messageSignature` or the older `base64Signature` form) and falls back to a plain
+base64 signature only when the input is not JSON, so an image signed before the bundle still deploys without signing it
+again. The key or certificate a bundle carries is never read; only the pinned `--key` can make a signature pass. A
+failed check names itself: `deploy-signature-unreadable`, `deploy-payload-digest`, `deploy-cosign-failed`, and
+`deploy-wrong-key` only when cosign ran and the signature was made by another key.
+
 ## The rights the customer grants
 
 `driver.Needed()` in `runtime/internal/drivers/aws/driver/setup.go` is every AWS action the driver calls, and

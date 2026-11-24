@@ -1,7 +1,10 @@
 // Package imagesig is the one check of an image signature: a cosign simple-signing payload naming the image digest,
 // signed with ECDSA P-256 over SHA-256 by the customer's key. It is the one format baori build and baori ship sign and
-// the document cosign stores beside an image in a registry, so one check serves them all. The payload and signature
-// travel with the image, so nothing here reaches a registry. The connector and every driver call this verifier.
+// the document cosign stores beside an image in a registry, so one check serves them all. The signature is read in
+// one place, here: a cosign sign-blob bundle (cosign 3's default, in the newer messageSignature or the older
+// base64Signature form) or, for images signed before the bundle became the one format, a plain base64 signature. The
+// payload and signature travel with the image, so nothing here reaches a registry. The connector and every driver call
+// this verifier.
 package imagesig
 
 import (
@@ -9,11 +12,13 @@ import (
 	"crypto/elliptic"
 	"crypto/sha256"
 	"crypto/x509"
+	"encoding/asn1"
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"math/big"
 	"strings"
 )
 
@@ -33,6 +38,9 @@ var (
 	ErrTagOnly = errors.New("imagesig: the image is named by tag only, not by digest")
 	// ErrNoKey refuses a check when no trusted key is configured.
 	ErrNoKey = errors.New("imagesig: no trusted key is configured")
+	// ErrSignatureUnreadable refuses a signature that is neither a cosign bundle holding a signature nor an ECDSA
+	// signature, raw or base64; a bundle that parses is never read again as base64.
+	ErrSignatureUnreadable = errors.New("imagesig: the signature is not a cosign bundle or an ECDSA signature")
 	// ErrRepositoryMismatch refuses a payload whose docker-reference names another repository than the image's.
 	ErrRepositoryMismatch = errors.New("imagesig: the signed payload names another repository")
 )
@@ -122,8 +130,8 @@ func repositoryOf(reference string) string {
 	return name
 }
 
-// Verify checks that payload is a cosign simple-signing document naming digest and that signature, raw or base64
-// ASN.1 DER, is ECDSA P-256 over SHA-256 of payload by key.
+// Verify checks that payload is a cosign simple-signing document naming digest and that signature, a cosign bundle or
+// raw or base64 ASN.1 DER, is ECDSA P-256 over SHA-256 of payload by key.
 func Verify(key *ecdsa.PublicKey, digest string, payload, signature []byte) error {
 	_, err := verified(key, digest, payload, signature)
 	return err
@@ -147,19 +155,71 @@ func verified(key *ecdsa.PublicKey, digest string, payload, signature []byte) (s
 	if !validDigest(digest) || signed != digest {
 		return document, fmt.Errorf("%w: signed %s, deploying %q", ErrDigestMismatch, signed, digest)
 	}
-	sum := sha256.Sum256(payload)
-	if !ecdsa.VerifyASN1(key, sum[:], derOf(signature)) {
-		return document, ErrWrongKey
-	}
-	return document, nil
+	return document, signedBy(key, payload, signature)
 }
 
-func derOf(signature []byte) []byte {
-	decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(signature)))
+// signedBy checks that the signature over the payload was made by key: ErrSignatureUnreadable when it cannot be read,
+// ErrWrongKey only when it reads and another key made it.
+func signedBy(key *ecdsa.PublicKey, payload, signature []byte) error {
+	der, err := derOf(signature)
 	if err != nil {
-		return signature
+		return err
 	}
-	return decoded
+	sum := sha256.Sum256(payload)
+	if !ecdsa.VerifyASN1(key, sum[:], der) {
+		return ErrWrongKey
+	}
+	return nil
+}
+
+// bundle is the part of a cosign sign-blob bundle the check reads: the signature alone. The key or certificate a
+// bundle carries in its verificationMaterial is never read, so only the pinned key can make a signature pass.
+type bundle struct {
+	Base64Signature  *string `json:"base64Signature"`
+	MessageSignature *struct {
+		Signature string `json:"signature"`
+	} `json:"messageSignature"`
+}
+
+// bundled gives the signature a cosign bundle holds, in the newer messageSignature or the older base64Signature form.
+func bundled(raw []byte) ([]byte, error) {
+	var b bundle
+	inner := ""
+	if json.Unmarshal(raw, &b) == nil {
+		switch {
+		case b.MessageSignature != nil:
+			inner = b.MessageSignature.Signature
+		case b.Base64Signature != nil:
+			inner = *b.Base64Signature
+		}
+	}
+	decoded, err := base64.StdEncoding.DecodeString(inner)
+	if inner == "" || err != nil {
+		return nil, fmt.Errorf("%w: the bundle holds no base64 signature", ErrSignatureUnreadable)
+	}
+	return decoded, nil
+}
+
+// derOf gives the ASN.1 DER signature: from a cosign bundle when the signature is JSON, from base64 or as it is
+// otherwise. A JSON value that is not a bundle holding a base64 signature, or bytes that are not an ECDSA signature,
+// are ErrSignatureUnreadable.
+func derOf(signature []byte) ([]byte, error) {
+	trimmed := strings.TrimSpace(string(signature))
+	der := signature
+	if json.Valid([]byte(trimmed)) {
+		inner, err := bundled([]byte(trimmed))
+		if err != nil {
+			return nil, err
+		}
+		der = inner
+	} else if decoded, err := base64.StdEncoding.DecodeString(trimmed); err == nil {
+		der = decoded
+	}
+	var parts struct{ R, S *big.Int }
+	if rest, err := asn1.Unmarshal(der, &parts); err != nil || len(rest) > 0 {
+		return nil, fmt.Errorf("%w: it is not an ASN.1 ECDSA signature", ErrSignatureUnreadable)
+	}
+	return der, nil
 }
 
 func validDigest(digest string) bool {

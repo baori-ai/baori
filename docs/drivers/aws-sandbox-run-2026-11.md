@@ -206,3 +206,7 @@ deployed to the sandbox yet, so each is proven on the fakes and the emulator onl
 - **`baori deploy --target aws` works from the CLI.** `--credentials` passes through as `env` or `env:<PREFIX>`,
   `--account` and `--region` exist and reach the Go command, and `--state` with `--target aws` is refused by name
   (TD-01M87HTMACH6NQG3H7T7JRXY6X).
+- **One signature format, and an honest error.** The cosign bundle is the one format for build, ship, deploy,
+  `imagesig` and the sandbox setup, which now signs with `sign-blob --bundle` and so works on cosign 3.1 without
+  `--new-bundle-format=false`; a plain base64 signature made earlier still verifies. A failed check names the check
+  (TD-01M87HTMR7E7NW8XV6ZTKWDP0T).
