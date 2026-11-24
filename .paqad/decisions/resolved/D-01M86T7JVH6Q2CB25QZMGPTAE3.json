@@ -1,0 +1,53 @@
+{
+  "id": "D-01M86T7JVH6Q2CB25QZMGPTAE3",
+  "category": "create-vs-reuse",
+  "title": "WebSocket client for the A4 sandbox test",
+  "context": "drivers/aws/broadcast has no client: it posts to connections through the management API. The only Go WebSocket client is wsClient in internal/stream/pusher/pusher_dockerproofs_test.go (dockerproofs tag, plain ws:// only, 16-bit frame lengths, no ping or close). A4 needs wss:// to API Gateway, pings, close detection and frames up to 256 KiB.",
+  "options": [
+    {
+      "option_key": "shared",
+      "label": "Move the Pusher proof's client into one shared standard-library package, grown to TLS, ping and close, used by both tests",
+      "one_line_preview": "Move the Pusher proof's client into one shared standard-library package, grown to TLS, ping and close, used by both tests",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "sandbox-only",
+      "label": "Write a second small client inside the sandbox test package and leave the Pusher proof's as it is",
+      "one_line_preview": "Write a second small client inside the sandbox test package and leave the Pusher proof's as it is",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "shared",
+  "created_at": "2026-11-24T12:59:27.985Z",
+  "status": "resolved",
+  "change": "01M86T77Y4GVG6RBJD4GCV7DH5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 166,
+    "none_reason": "No earlier question is about a WebSocket client; the one create-vs-reuse title is generic and older than the streams work."
+  },
+  "chosen": "shared",
+  "rationale": "Owner picked one shared standard-library client used by the Pusher proof and the A4 sandbox test",
+  "resolved_at": "2026-11-24T13:01:40.837Z",
+  "decision_id": "D-01M86T7JVH6Q2CB25QZMGPTAE3",
+  "fingerprint": "sha256:9572871c5940b1b6634104c24d676e3f97ce2a47472a84323112504b6f96f11a",
+  "question": "WebSocket client for the A4 sandbox test",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86T77Y4GVG6RBJD4GCV7DH5",
+  "ttl_until": "2026-12-24T12:59:27.985Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "shared",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T13:01:40.837Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked one shared standard-library client used by the Pusher proof and the A4 sandbox test"
+  }
+}

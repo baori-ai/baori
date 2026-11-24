@@ -81,7 +81,7 @@ than that parks and continues in the next invocation (split rule 3).
 The environment has an API Gateway WebSocket API whose `$connect`, `$disconnect` and `$default` routes reach the live
 alias, on a `live` stage that deploys every change. Event bodies over 8192 bytes go as references (`stream.MaxInline`),
 under the API Gateway frame limit. The idle limit, the connection limit and the heartbeat that keeps a connection are
-open item A4 below; the broadcaster itself is workstream F's `drivers/aws/broadcast`.
+open item A4 below, ready to measure; the broadcaster itself is workstream F's `drivers/aws/broadcast`.
 
 ### One-time and repeating wakes
 
@@ -232,16 +232,16 @@ conformance suite and the shared driver suite. The emulator showed the scheduler
 A1, A2, A3 and the `at()` half of A7 are measured. Each item has a sandbox test in
 `runtime/internal/drivers/aws/sandbox/`, built only under the `awssandbox` tag, which only a configured sandbox account
 runs; without `BAORI_AWS_SANDBOX_ACCOUNT` and `BAORI_AWS_SANDBOX_REGION` the test fails naming them, and a test that
-deploys also needs `BAORI_AWS_BASE_IMAGE`. A4 and A8 cannot be measured yet (they need a WebSocket client
-and a streaming bootstrap), so their tests are in `open_test.go` under `awssandbox` and `awssandboxopen` together, and a
-sandbox run without `awssandboxopen` stays green. The sandbox tests never run locally, in the Docker proofs or in CI.
+deploys also needs `BAORI_AWS_BASE_IMAGE`. A4 is ready to measure (see "Measuring A4" below). A8 cannot be measured
+yet (it needs a streaming bootstrap), so its test is in `open_test.go` under `awssandbox` and `awssandboxopen` together,
+and a sandbox run without `awssandboxopen` stays green. The sandbox tests never run locally, in the Docker proofs or in CI.
 
 | Item | Real-AWS number                                                                                                        | Sandbox test                   |
 | ---- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
 | A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 1.06 s for a prepared version; 77 to 85 ms warm | `TestSandboxColdStart`         |
 | A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9 s, 18.7 s and 19.8 s in three runs             | `TestSandboxAuroraResume`      |
 | A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                               | `TestSandboxConcurrency`       |
-| A4   | API Gateway WebSocket limits: idle time, connection time and frame size                                                | `TestSandboxWebSocketLimits`   |
+| A4   | API Gateway WebSocket limits: idle time, connection time and frame size; ready to measure, not yet run                 | `TestSandboxWebSocketLimits`   |
 | A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown     | `TestSandboxLifecycleTiming`   |
 | A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item                                                      | `TestSandboxDynamoTTLLag`      |
 | A7   | EventBridge Scheduler lateness: about 21 s and 26 s for two `at()` schedules; `cron()` still owed                      | `TestSandboxSchedulerLateness` |
@@ -290,3 +290,30 @@ above instead of a number. To measure again, wait until CloudWatch `ServerlessDa
 `baori-sandbox-1` reads 0, then run `go test -tags awssandbox -run TestSandboxAuroraResume ./internal/drivers/aws/sandbox/`
 from `runtime/` with `BAORI_AWS_SANDBOX_CLUSTER_ARN` and `BAORI_AWS_SANDBOX_SECRET_ARN` set. A resume longer than 35
 seconds would set the budget to the measured time plus a margin in a later change.
+
+### Measuring A4
+
+A4 is measured by `TestSandboxWebSocketLimits`, under the `awssandbox` tag alone. It deploys an environment with the
+same helper as A1, A3 and A7, finds the environment's WebSocket API (`<environment id>-socket`, stage `live`) and runs
+three probes at once over `runtime/internal/stream/wsclient`, the standard-library WebSocket client the Pusher proof
+also uses:
+
+- the idle time: one connection that sends nothing, watched until API Gateway closes it or 15 minutes pass;
+- the connection time: one connection that sends `{"action":"keepalive"}` every 5 minutes (`broadcast.Heartbeat`),
+  watched until API Gateway closes it or 2 hours 10 minutes pass;
+- the largest frame: on a fresh connection per probe, a binary search from 1 KiB to 256 KiB, to within 256 bytes, for
+  the largest single text frame after which the stage still answers a ping.
+
+It logs one `A4 real-AWS` line per number, with the close code; a watch still open at its ceiling is logged as a lower
+bound. Run it from `runtime/` with `go test -tags awssandbox -timeout 3h -run TestSandboxWebSocketLimits
+./internal/drivers/aws/sandbox/`. Measured on AWS: not yet, no sandbox account has run it.
+
+What is proven without AWS: the client (TLS, ping, pong, close codes, 7, 16 and 64 bit frame lengths) against fake
+servers, and the probes on fake time against a fake stage with the documented limits (10 minute idle close, 2 hour
+close, 32 KiB frame), in the normal Go test run. The `dockerproofs` test
+`TestA4ProbesRunAgainstADeployedEnvironmentsWebSocketAPI` deploys an environment on Floci and runs the probes through
+the emulator's `/ws/<api>/<stage>` address: the connection is accepted, the idle and kept-alive connections were still
+open at 3 and 4 seconds and every frame up to 256 KiB was taken: Floci enforced no limit within those bounds. Only
+real AWS can show the three numbers, and whether the stage accepts `$connect` at all: the runtime image answers every
+Lambda invocation with a body that has no `statusCode`, and if API Gateway refuses the connection for it, the test
+fails at its first dial naming the status, which is then the A4 finding (TD-01M86VNJ400XH15GRSK9YDB4FV).

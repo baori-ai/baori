@@ -3,16 +3,8 @@
 package pusher_test
 
 import (
-	"bufio"
 	"context"
-	"crypto/rand"
-	"encoding/base64"
-	"encoding/binary"
 	"encoding/json"
-	"io"
-	"net"
-	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -20,58 +12,29 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/stream"
 	"github.com/baori-ai/baori/runtime/internal/stream/pusher"
+	"github.com/baori-ai/baori/runtime/internal/stream/wsclient"
 )
 
-// wsClient is the smallest WebSocket client the proof needs: text frames out, masked, and text frames in.
+// wsClient is the shared WebSocket client with the proof's helpers: JSON text frames out and Pusher frames in.
 type wsClient struct {
-	conn   net.Conn
-	reader *bufio.Reader
+	conn *wsclient.Conn
 }
 
 func dial(t *testing.T, base, key string) *wsClient {
 	t.Helper()
-	address, err := url.Parse(base)
-	if err != nil {
-		t.Fatal(err)
-	}
-	dialer := net.Dialer{Timeout: 5 * time.Second}
-	conn, err := dialer.DialContext(t.Context(), "tcp", address.Host)
+	address := "ws" + strings.TrimPrefix(base, "http") + "/app/" + key + "?protocol=7&client=baori-proof&version=1"
+	conn, err := wsclient.Dial(t.Context(), address, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = conn.Close() })
-	nonce := make([]byte, 16)
-	_, _ = rand.Read(nonce)
-	_, err = io.WriteString(conn, "GET /app/"+key+"?protocol=7&client=baori-proof&version=1 HTTP/1.1\r\nHost: "+
-		address.Host+"\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"+
-		"Sec-WebSocket-Key: "+base64.StdEncoding.EncodeToString(nonce)+"\r\n\r\n")
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := &wsClient{conn: conn, reader: bufio.NewReader(conn)}
-	response, err := http.ReadResponse(s.reader, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = response.Body.Close()
-	if response.StatusCode != http.StatusSwitchingProtocols {
-		t.Fatalf("the upgrade answered %d", response.StatusCode)
-	}
-	return s
+	return &wsClient{conn: conn}
 }
 
 func (s *wsClient) send(t *testing.T, v any) {
 	t.Helper()
 	data, _ := json.Marshal(v)
-	size := uint16(min(len(data), 0xffff))
-	frame := []byte{0x81, 0x80 | 126}
-	frame = binary.BigEndian.AppendUint16(frame, size)
-	mask := []byte{1, 2, 3, 4}
-	frame = append(frame, mask...)
-	for i, b := range data {
-		frame = append(frame, b^mask[i%4])
-	}
-	if _, err := s.conn.Write(frame); err != nil {
+	if err := s.conn.WriteText(data); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -85,27 +48,12 @@ type wire struct {
 func (s *wsClient) read(t *testing.T) wire {
 	t.Helper()
 	_ = s.conn.SetReadDeadline(time.Now().Add(10 * time.Second))
-	head := make([]byte, 2)
-	if _, err := io.ReadFull(s.reader, head); err != nil {
-		t.Fatal(err)
-	}
-	size := uint64(head[1] & 0x7f)
-	switch size {
-	case 126:
-		long := make([]byte, 2)
-		_, _ = io.ReadFull(s.reader, long)
-		size = uint64(binary.BigEndian.Uint16(long))
-	case 127:
-		long := make([]byte, 8)
-		_, _ = io.ReadFull(s.reader, long)
-		size = binary.BigEndian.Uint64(long)
-	}
-	payload := make([]byte, size)
-	if _, err := io.ReadFull(s.reader, payload); err != nil {
+	frame, err := s.conn.Read()
+	if err != nil {
 		t.Fatal(err)
 	}
 	var w wire
-	_ = json.Unmarshal(payload, &w)
+	_ = json.Unmarshal(frame.Data, &w)
 	return w
 }
 
