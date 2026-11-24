@@ -1,0 +1,53 @@
+{
+  "id": "D-01M876E2V082QS325HAT9A1ZM4",
+  "category": "spec.change",
+  "title": "Sweeper role read-only rights beyond FR-9",
+  "context": "Review found logs:DescribeLogGroups is checked against log-group:* and the age check needs creation times; sweeper needs read-only DescribeLogGroups on the account's log groups, dynamodb:DescribeTable, secretsmanager:DescribeSecret on baori-* data and s3:ListAllMyBuckets. Delete rights unchanged.",
+  "options": [
+    {
+      "option_key": "allow",
+      "label": "Allow the read-only rights; update FR-9 and AC-15",
+      "one_line_preview": "Allow the read-only rights; update FR-9 and AC-15",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "strict",
+      "label": "Keep FR-9 strict; sweeper owed",
+      "one_line_preview": "Keep FR-9 strict; sweeper owed",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "allow",
+  "created_at": "2026-11-24T16:32:43.872Z",
+  "status": "resolved",
+  "change": "01M86T7BGD1PGDYK8K05FR9XGP",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 170,
+    "none_reason": "New question about sweeper read rights; no earlier answer covers it"
+  },
+  "chosen": "allow",
+  "rationale": "Owner chose Allow reads in chat",
+  "resolved_at": "2026-11-24T16:32:49.846Z",
+  "decision_id": "D-01M876E2V082QS325HAT9A1ZM4",
+  "fingerprint": "sha256:bb7ba708216b74ccb1ff5c828a708df56ec06beae70841a4cd811f0a38f0c4dd",
+  "question": "Sweeper role read-only rights beyond FR-9",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86T7BGD1PGDYK8K05FR9XGP",
+  "ttl_until": "2026-12-24T16:32:43.872Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "allow",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T16:32:49.846Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose Allow reads in chat"
+  }
+}

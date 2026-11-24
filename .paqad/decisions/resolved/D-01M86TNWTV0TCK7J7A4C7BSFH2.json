@@ -1,0 +1,60 @@
+{
+  "id": "D-01M86TNWTV0TCK7J7A4C7BSFH2",
+  "category": "spec.contradiction",
+  "title": "Scoped AWS policy: where iam:SimulatePrincipalPolicy is granted and what the deployer is named",
+  "context": "docs/drivers/aws.md (rights section, ~line 186) tells customers to grant every IAM right only on arn:aws:iam::<account>:role/baori-*. VerifyAccess simulates the CALLER's own principal (driver/setup.go:59-66 roleOf, :88 Denied), so under that scoping SimulatePrincipalPolicy is denied for any caller that is not a role named baori-* (an IAM user, or a role named otherwise), and cmd/deploy/act.go:28 refuses the deploy. The brief's fix is to name the sandbox deployer baori-deployer, but then the same baori-* grant of iam:PutRolePolicy lets the deployer rewrite its own inline policy (direct self-escalation). The generator ScopedPolicy and the customer doc must pick one shape.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Keep aws.md as is: all IAM rights on role/baori-*; the deployer must be a role named baori-* (sandbox baori-deployer); document that it can rewrite its own policy",
+      "one_line_preview": "Keep aws.md as is: all IAM rights on role/baori-*; the deployer must be a role named baori-* (sandbox baori-deployer); document that it can rewrite its own policy",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Put iam:SimulatePrincipalPolicy in its own statement on the deployer's own ARN (a generator parameter); every other IAM right stays on role/baori-*; the sandbox deployer and sweeper roles are named outside baori-* (e.g. sandbox-deployer, sandbox-sweeper); update the aws.md rights paragraph to say so",
+      "one_line_preview": "Put iam:SimulatePrincipalPolicy in its own statement on the deployer's own ARN (a generator parameter); every other IAM right stays on role/baori-*; the sandbox deployer and sweeper roles are named outside baori-* (e.g. sandbox-deployer, sandbox-sweeper); update the aws.md rights paragraph to say so",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "As b but Simulate on arn:aws:iam::<account>:role/* (no deployer parameter), deployer still named outside baori-*",
+      "one_line_preview": "As b but Simulate on arn:aws:iam::<account>:role/* (no deployer parameter), deployer still named outside baori-*",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "b",
+  "created_at": "2026-11-24T13:07:16.955Z",
+  "status": "resolved",
+  "change": "01M86T7BGD1PGDYK8K05FR9XGP",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 166,
+    "none_reason": "No earlier packet decides where SimulatePrincipalPolicy is granted or how the deployer is named; the nearest (D-01M86KFB5K2R4BV8464NS2YKRF, ECR pull) is about ECR rights, not IAM scoping."
+  },
+  "chosen": "b",
+  "rationale": "Owner chose: Simulate on the deployer's own ARN; deployer and sweeper roles named outside baori-*. Owner also confirmed the sweeper as a separate role.",
+  "resolved_at": "2026-11-24T13:18:12.842Z",
+  "decision_id": "D-01M86TNWTV0TCK7J7A4C7BSFH2",
+  "fingerprint": "sha256:bcd05a47dc940ccdeaa7b007d3c524489b9d6a64176faa29a362341dade1082f",
+  "question": "Scoped AWS policy: where iam:SimulatePrincipalPolicy is granted and what the deployer is named",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86T7BGD1PGDYK8K05FR9XGP",
+  "ttl_until": "2026-12-01T13:07:16.955Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "b",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T13:18:12.842Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose: Simulate on the deployer's own ARN; deployer and sweeper roles named outside baori-*. Owner also confirmed the sweeper as a separate role."
+  }
+}

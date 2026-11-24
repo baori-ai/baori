@@ -34,6 +34,22 @@ npm test --workspace packages/contract
 
 Node 25 or later. Go 1.26 or later for the runtime.
 
+### Building behind a TLS-inspecting proxy
+
+A proxy that re-signs TLS breaks `dnf install` in the runtime image's amazonlinux stage and Go module downloads in its
+golang stage, since neither trusts the proxy's CA. Keep `docker/runtime/Dockerfile` as it is and build from a local copy
+outside the repository that adds the CA to both stages through a named build context:
+
+```bash
+# In ~/proxy-build/Dockerfile, a copy of docker/runtime/Dockerfile, add to the golang and amazonlinux stages:
+#   COPY --from=proxyca proxy-ca.pem /etc/pki/ca-trust/source/anchors/proxy-ca.pem   (amazonlinux, then update-ca-trust)
+#   COPY --from=proxyca proxy-ca.pem /usr/local/share/ca-certificates/proxy-ca.crt  (golang, then update-ca-certificates)
+docker buildx build --build-context proxyca=$HOME/proxy-ca -f ~/proxy-build/Dockerfile .
+```
+
+For `go` on the host, point it at the CA with `SSL_CERT_FILE=$HOME/proxy-ca/proxy-ca.pem`, or set `GOPROXY` to a module
+proxy the network allows. Never commit the corporate CA or a Dockerfile that names it.
+
 ## Licence
 
 MIT.

@@ -1,0 +1,73 @@
+{
+  "id": "D-01M86VQ1XA1R00257ZZRMBDH3B",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new .github/workflows/aws-sandbox-nightly.yml",
+  "context": "Chief architect: Includes a must-level security finding, so the owner decides. The security claim is the only one carrying all three trust-boundary rules (trigger, exact permissions, SHA pins); the empty-role guard (EX-user-flow-writer-6), the concurrency group (EX-user-flow-writer-8) and the sweeper with if: always() under its own role (EX-devops-engineer-2) are already accepted separately. Picking it drops devops' job timeout-minutes and QA's -tags awssandbox / five named tests assertion, which the spec should add as test details.\n\nTarget: new .github/workflows/aws-sandbox-nightly.yml\n- security-auditor: Triggers are workflow_dispatch only (no pull_request or pull_request_target, so forks never get an OIDC token), permissions are exactly id-token: write and contents: read, and third-party actions are pinned to a commit SHA; the YAML test checks all three.\n- devops-engineer: The workflow triggers on workflow_dispatch only, has a guard step that ends the run green with a clear message when the deployer role repo variable is empty, pins third-party actions (aws-actions/configure-aws-credentials) to a commit SHA, sets a concurrency group so two runs never share the sandbox, and sets a job timeout-minutes above the go test -timeout; a YAML test checks all four.\n- qa-engineer: A YAML test (like test/contract-pack-workflow.test.ts) asserts: the only trigger is workflow_dispatch (no live schedule), permissions are id-token: write and contents: read, a step fails early when the role variable is empty, the test step runs with -tags awssandbox and the five named TestSandbox tests, and the sweeper step has if: always() and assumes the sweeper role, not the deployer.\n\n[expert-conflict-fork:2a3672048d0f9b83]",
+  "options": [
+    {
+      "option_key": "triggers-are-workflow-dispatch-only-no-p",
+      "label": "Triggers are workflow_dispatch only (no pull_request or pull_request_target, so forks never get an OIDC token), permissions are exactly id-token: write and contents: read, and third-party actions are pinned to a commit SHA; the YAML test checks all three. — security-auditor",
+      "one_line_preview": "Triggers are workflow_dispatch only (no pull_request or pull_request_target, so forks never get an OIDC token), permissions are exactly id-token: write and contents: read, and third-party actions are pinned to a commit SHA; the YAML test checks all three. — security-auditor",
+      "trade_off": "Easy maintenance: three checks in one YAML test; SHA pins need a bump when the action updates Security: strongest: closes fork token access, over-broad permissions and moving action tags Cost effectiveness: no extra runs or tooling Usability: says nothing of the empty-role guard message, left to the accepted guard finding",
+      "quality_notes": {
+        "easy_maintenance": "three checks in one YAML test; SHA pins need a bump when the action updates",
+        "security": "strongest: closes fork token access, over-broad permissions and moving action tags",
+        "cost_effectiveness": "no extra runs or tooling",
+        "usability": "says nothing of the empty-role guard message, left to the accepted guard finding"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "the-workflow-triggers-on-workflow-dispat",
+      "label": "The workflow triggers on workflow_dispatch only, has a guard step that ends the run green with a clear message when the deployer role repo variable is empty, pins third-party actions (aws-actions/configure-aws-credentials) to a commit SHA, sets a concurrency group so two runs never share the sandbox, and sets a job timeout-minutes above the go test -timeout; a YAML test checks all four. — devops-engineer",
+      "one_line_preview": "The workflow triggers on workflow_dispatch only, has a guard step that ends the run green with a clear message when the deployer role repo variable is empty, pins third-party actions (aws-actions/configure-aws-credentials) to a commit SHA, sets a concurrency group so two runs never share the sandbox, and sets a job timeout-minutes above the go test -timeout; a YAML test checks all four. — devops-engineer",
+      "trade_off": "Easy maintenance: timeout must track the go test timeout Security: omits the exact permissions rule Cost effectiveness: timeout caps runaway runner minutes Usability: a run before setup ends green, which can hide that nothing was tested",
+      "quality_notes": {
+        "easy_maintenance": "timeout must track the go test timeout",
+        "security": "omits the exact permissions rule",
+        "cost_effectiveness": "timeout caps runaway runner minutes",
+        "usability": "a run before setup ends green, which can hide that nothing was tested"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "a-yaml-test-like-test-contract-pack-work",
+      "label": "A YAML test (like test/contract-pack-workflow.test.ts) asserts: the only trigger is workflow_dispatch (no live schedule), permissions are id-token: write and contents: read, a step fails early when the role variable is empty, the test step runs with -tags awssandbox and the five named TestSandbox tests, and the sweeper step has if: always() and assumes the sweeper role, not the deployer. — qa-engineer",
+      "one_line_preview": "A YAML test (like test/contract-pack-workflow.test.ts) asserts: the only trigger is workflow_dispatch (no live schedule), permissions are id-token: write and contents: read, a step fails early when the role variable is empty, the test step runs with -tags awssandbox and the five named TestSandbox tests, and the sweeper step has if: always() and assumes the sweeper role, not the deployer. — qa-engineer",
+      "trade_off": "Easy maintenance: pins test names, so a renamed test breaks the YAML test Security: omits SHA pinning of third-party actions Cost effectiveness: no extra cost Usability: a run before setup shows red, clear but noisy",
+      "quality_notes": {
+        "easy_maintenance": "pins test names, so a renamed test breaks the YAML test",
+        "security": "omits SHA pinning of third-party actions",
+        "cost_effectiveness": "no extra cost",
+        "usability": "a run before setup shows red, clear but noisy"
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "triggers-are-workflow-dispatch-only-no-p",
+  "created_at": "2026-11-24T13:25:23.498Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M86T7BGD1PGDYK8K05FR9XGP",
+  "chosen": "triggers-are-workflow-dispatch-only-no-p",
+  "rationale": "Owner picked the security claim",
+  "resolved_at": "2026-11-24T13:27:06.219Z",
+  "decision_id": "D-01M86VQ1XA1R00257ZZRMBDH3B",
+  "fingerprint": "sha256:25067df7e8afa74be85db98b544ef0501f20945f44124ec5d8767842a7707636",
+  "question": "Experts disagree on new .github/workflows/aws-sandbox-nightly.yml",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M86T7BGD1PGDYK8K05FR9XGP",
+  "ttl_until": "2026-12-24T13:25:23.498Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "triggers-are-workflow-dispatch-only-no-p",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T13:27:06.219Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the security claim"
+  }
+}
