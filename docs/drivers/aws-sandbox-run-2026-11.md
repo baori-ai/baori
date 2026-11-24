@@ -227,3 +227,7 @@ Invalid principal` for about a minute, printing the attempts and the wait; `--ca
   `drivertest.Run` is left out: its setup counts every change and output through seams a real deploy does not have. The
   sandbox company name now carries a random suffix after the time to the second, so two `go test` processes no longer
   collide on one bucket (TD-01M87HTNKK4EHXD9PHTH5VQF41).
+- **A2: the resume budget is 60 s and configurable.** The owner chose (D-01M87K252XY0RW5CVXAG9S6VNJ) to make the
+  Data API resume budget a store setting: 60 s by default, set by the dataapi connection's `resumeBudgetSeconds`, a
+  positive whole number with no upper bound, checked when the guard starts. The four samples, 15.9, 18.7, 19.8 and
+  32.7 s, now sit well inside the default.
