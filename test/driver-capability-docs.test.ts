@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -82,17 +82,32 @@ const awsOpenItems = [
 ] as const
 
 // @obligation AC-61
-void test('AC-61: aws open items: every real-AWS number is an open item naming its awssandbox test, and no emulator number reads as a real-AWS result', () => {
+// @obligation AC-54
+void test('AC-61 AC-54: aws open items: every real-AWS number is an open item naming its awssandbox test, and no emulator number reads as a real-AWS result', () => {
   const text = readFileSync(join(root, 'docs/drivers/aws.md'), 'utf8')
   const open = text.slice(text.indexOf('## Open items: real-AWS numbers'))
   assert.ok(open.length > 200, 'docs/drivers/aws.md has no open items section')
-  assert.match(open, /None of these is measured yet/u)
+  assert.match(open, /^A1, A2, A3 and the `at\(\)` half of A7 are measured\./mu)
+  const rows = open.split('\n').filter((line) => /^\| A\d+ /u.test(line))
+  assert.ok(rows.length >= 8, `the open items table has ${String(rows.length)} rows`)
+  for (const row of rows) {
+    assert.match(row, /`TestSandbox\w+`/u, `${row} names no awssandbox test`)
+    assert.match(
+      row,
+      /\d+(\.\d+)? (s|ms)\b|: \d+|owed|ready to measure/u,
+      `${row} gives no measurement and no status`,
+    )
+  }
   const measured = readFileSync(
     join(root, 'runtime/internal/drivers/aws/sandbox/sandbox_test.go'),
     'utf8',
   )
   assert.match(measured, /^\/\/go:build awssandbox$/mu)
-  const suite = `${measured}\n${readFileSync(join(root, 'runtime/internal/drivers/aws/sandbox/open_test.go'), 'utf8')}`
+  const folder = join(root, 'runtime/internal/drivers/aws/sandbox')
+  const suite = readdirSync(folder)
+    .filter((file) => file.endsWith('_test.go'))
+    .map((file) => readFileSync(join(folder, file), 'utf8'))
+    .join('\n')
   for (const { number, test: name } of awsOpenItems) {
     const row = open.split('\n').find((line) => line.toLowerCase().includes(number))
     assert.ok(
@@ -102,8 +117,8 @@ void test('AC-61: aws open items: every real-AWS number is an open item naming i
     assert.match(suite, new RegExp(`func ${name}\\(t \\*testing\\.T\\)`, 'u'))
   }
   assert.doesNotMatch(
-    text,
+    text.slice(0, text.indexOf('## Open items: real-AWS numbers')),
     /\b\d+(\.\d+)?\s?(ms|milliseconds)\b/u,
-    'the doc reports a measured time',
+    'the doc reports a measured time outside the open items, where only real-AWS numbers belong',
   )
 })
