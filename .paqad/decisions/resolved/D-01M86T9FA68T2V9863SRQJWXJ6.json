@@ -1,0 +1,53 @@
+{
+  "id": "D-01M86T9FA68T2V9863SRQJWXJ6",
+  "category": "architecture-path",
+  "title": "Which invocations the bootstrap streams",
+  "context": "Today the Lambda loop answers every invocation with a fixed JSON and never reaches the guard. Function URL, API Gateway HTTP, WebSocket, scheduler and Wake invocations all arrive the same way.",
+  "options": [
+    {
+      "option_key": "url-only",
+      "label": "Only function URL events (payload 2.0 from a lambda-url domain) are proxied to the guard and streamed back; every other invocation keeps today's answer",
+      "one_line_preview": "Only function URL events (payload 2.0 from a lambda-url domain) are proxied to the guard and streamed back; every other invocation keeps today's answer",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "all-http",
+      "label": "Proxy every HTTP-shaped event (function URL and API Gateway HTTP) to the guard, streaming only the function URL ones",
+      "one_line_preview": "Proxy every HTTP-shaped event (function URL and API Gateway HTTP) to the guard, streaming only the function URL ones",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "url-only",
+  "created_at": "2026-11-24T13:00:29.894Z",
+  "status": "resolved",
+  "change": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 166,
+    "none_reason": "No earlier question covers the Lambda streaming bootstrap or the function address"
+  },
+  "chosen": "url-only",
+  "rationale": "Owner picked: front door unchanged",
+  "resolved_at": "2026-11-24T13:02:51.590Z",
+  "decision_id": "D-01M86T9FA68T2V9863SRQJWXJ6",
+  "fingerprint": "sha256:ac26e942f70715ac99a4d2ae2fdc61544863230992712676f2980b03f56616cf",
+  "question": "Which invocations the bootstrap streams",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M86T80SPT1H2DZZY4NWBJCTG",
+  "ttl_until": "2027-02-22T13:00:29.894Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "url-only",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T13:02:51.590Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked: front door unchanged"
+  }
+}

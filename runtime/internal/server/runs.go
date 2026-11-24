@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/mcp"
+	"github.com/baori-ai/baori/runtime/internal/proxied"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -300,8 +301,9 @@ func (s *Server) deliverEvent(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, delivered)
 }
 
-// fromLoopback judges the connection itself; Host and X-Forwarded-For are for anyone to write.
+// fromLoopback judges the connection itself; Host and X-Forwarded-For are for anyone to write. A call a proxy on this
+// machine marked as carrying a remote caller is not local, whatever its connection.
 func fromLoopback(r *http.Request) bool {
 	address, err := netip.ParseAddrPort(r.RemoteAddr)
-	return err == nil && address.Addr().Unmap().IsLoopback()
+	return err == nil && address.Addr().Unmap().IsLoopback() && !proxied.Marked(r)
 }
