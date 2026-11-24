@@ -23,6 +23,7 @@ func TestAC1NeededHoldsEveryRightTheDriverCallsAndNoOther(t *testing.T) {
 		{"Lambda reads the image layers as the caller", "ecr:GetDownloadUrlForLayer", true},
 		{"Lambda reads the repository policy as the caller", "ecr:GetRepositoryPolicy", true},
 		{"Lambda adds its own pull statement as the caller", "ecr:SetRepositoryPolicy", true},
+		{"a stage is created with tags", "apigateway:TagResource", true},
 		{"the role and its policy are created", "iam:CreateRole", true},
 		{"only the A3 sandbox test reads account settings", "lambda:GetAccountSettings", false},
 		{"no alias is deleted", "lambda:DeleteAlias", false},
