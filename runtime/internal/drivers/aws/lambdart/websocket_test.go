@@ -183,7 +183,7 @@ func TestWebSocketARouteKeyNobodyKnowsIsAnUnknownEvent(t *testing.T) {
 		e["requestContext"].(map[string]any)["eventType"] = "MESSAGE"
 	})})
 	once(t, loop(api, g))
-	if a := api.answered("k"); a.kind != kindError || a.errorType != "Baori.UnknownEvent" {
+	if a := api.answered("k"); a.kind != kindError || a.errorType != unknownType {
 		t.Fatalf("an unknown route key got %+v", a)
 	}
 }

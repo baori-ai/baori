@@ -3,7 +3,7 @@ id: "TD-01M87HTKWDEX570Y91D63Y8EPY"
 title: "The front door, WebSocket API and wakes never reach the guard on Lambda"
 kind: "gap"
 severity: "high"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/drivers/aws/lambdart/lambdart.go"
 found_in:
@@ -15,7 +15,7 @@ session: "56293b89-2446-4c00-8fb2-d8013d46aa72"
 created_at: "2026-11-24T19:51:48.828Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "lambdart now routes the front door to the guard, answers the WebSocket route events and hands scheduler wakes to guard wake; unknown events get Baori.UnknownEvent (fixes 1 to 3 of fix/real-aws-sandbox-faults)"
 ---
 
 ## What

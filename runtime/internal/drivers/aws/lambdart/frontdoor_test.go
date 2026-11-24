@@ -179,7 +179,7 @@ func TestFrontDoorAC4AC5AnUnknownEventPayload10AndAnEmptyBodyGetBaoriUnknownEven
 			l.Logf = func(format string, args ...any) { logged = append(logged, fmt.Sprintf(format, args...)) }
 			once(t, l)
 			a := api.answered("u")
-			if a.kind != kindError || a.errorType != "Baori.UnknownEvent" || string(a.raw) == fixed ||
+			if a.kind != kindError || a.errorType != unknownType || string(a.raw) == fixed ||
 				string(a.raw) != unknownReport {
 				t.Fatalf("%s got %+v %s", name, a, a.raw)
 			}

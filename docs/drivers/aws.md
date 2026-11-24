@@ -132,6 +132,17 @@ run or approval, so arming the same wake twice keeps one schedule. A one-time wa
 late firing after its run finished does nothing. Every schedule invokes the live alias even while no copy runs, so the
 approval expiry, the agent schedules and the syncs fire with the runtime process stopped (proven on the emulator).
 
+When a schedule fires, the image's bootstrap (`lambdart`) recognises the wake by the shape the wakes driver writes
+(only `kind`, `name`, `at` and an optional `step`, with kind `sweep` or `route`; an HTTP or WebSocket event whose body
+looks like one is never read as a wake) and runs the guard's own `guard wake` command with the same mode, plans,
+entries, worker and store flags as `serve`, the payload as `--wake` and the invocation's time left as `--time-left`.
+The guard's wake handler claims each wake by its route and time, so a wake delivered twice does its work once. A
+handled wake answers `{"wake":"handled"}`; one the guard did not handle is answered on the Runtime API's error path as
+`Baori.WakeFailed`, so the scheduler's retry policy delivers it again. `guard wake` needs a durable store it can share
+with `serve`, so a wake reaches its work only once the image's guard runs on the Data API store; on `--store memory`
+it refuses, the invocation fails and the scheduler retries. A7 times the scheduler's lateness from Lambda's `START`
+line until a sandbox run times the wake's own work.
+
 ### Queue
 
 The AWS driver has no queue in this change: SQS with dead-letter queues is out of scope (the scope cut ruled with the
