@@ -54,9 +54,9 @@ func TestDeployTargetAwsAcceptance13(t *testing.T) {
 		t.Fatalf("the front door is not there: %v", err)
 	}
 	answer := ""
-	poll(t, 2*time.Minute, "an answer through the front door", func() bool {
+	poll(t, 2*time.Minute, "the guard's own answer through the front door", func() bool {
 		answer = get(t, p.endpoint+"/_aws/execute-api/"+door.ID+"/api/runs")
-		return strings.Contains(answer, `"answered":true`)
+		return answer != "" && !strings.Contains(answer, `"answered":true`) && !strings.Contains(answer, `"guard":"started"`)
 	})
 	if health, _ := made.Health(t.Context(), environment); health.Code != driver.HealthLive {
 		t.Fatalf("the deployed environment reads %s", health.Code)

@@ -85,10 +85,16 @@ The image's bootstrap (`runtime/cmd/bootstrap`, with the Runtime API loop in `ru
 sends a function address request (payload 2.0 from a `lambda-url` domain with an IAM caller) to the guard on the
 loopback and streams the guard's answer back with the Runtime API's streaming response protocol: one chunked answer in
 `streaming` mode, a JSON prelude with the guard's status, headers and cookies, eight NUL bytes, then the body as it
-comes. Every other invocation (the front door, the WebSocket API, the scheduler, a wake) gets the image's fixed answer
-as before. On real AWS that means the front door answers every request 200 without reaching the guard
-(TD-01M87HTKWDEX570Y91D63Y8EPY). The proxy drops the caller's AWS signature and hop-by-hop headers; a caller sends its guard key as
-`Baori-Authorization: Bearer <key>`, which the bootstrap hands to the guard as `Authorization`. It sets
+comes. A request through the API Gateway HTTP front door (payload 2.0 from an `execute-api` domain, told apart from a
+function address request by its `requestContext`, never by the version) goes to the guard on the loopback under the
+same header and caller-address rules, and comes back buffered as a payload 2.0 answer with the guard's status,
+headers, cookies and body (base64 for a body that is not text), since an HTTP API does not stream. A front door answer
+over Lambda's 6 MB buffered limit is an invocation error (`Baori.SizeLimit`), never a cut-short body, and a guard
+that cannot be reached gives 502 with a fixed body. Only the driver's own warm-up ping (`{"baori":"wake"}`, sent by
+`Driver.Wake`) gets the image's fixed answer. Any other invocation no handler knows, a payload 1.0 event or one that
+is not JSON included, is answered on the Runtime API's error path as `Baori.UnknownEvent`, never 200, and its
+top-level keys (never their values) are logged. The proxy drops the caller's AWS signature and hop-by-hop headers; a caller sends its guard key as
+`Baori-Authorization: Bearer <key>`, which the bootstrap hands to the guard as `Authorization`. Through the front door, which carries no IAM signature, the caller's own `Authorization: Bearer <key>` (what every Baori client sends) is passed on too, and `Baori-Authorization` wins when both are sent. It sets
 `Baori-Caller-Address` to the caller's source address, and the guard treats a loopback call carrying it as a remote
 caller, counted under that address (`runtime/internal/proxied`), so no caller of the address gets the powers of a
 caller on the guard's own machine. A request path that does not start with `/` is refused, so no request leaves the
