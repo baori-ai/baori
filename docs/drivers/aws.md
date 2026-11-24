@@ -238,13 +238,13 @@ sandbox run without `awssandboxopen` stays green. The sandbox tests never run lo
 
 | Item | Real-AWS number                                                                                                        | Sandbox test                   |
 | ---- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 77 ms warm               | `TestSandboxColdStart`         |
-| A2   | Aurora Serverless v2 resume time on the first Data API statement: 18.7 s                                               | `TestSandboxAuroraResume`      |
+| A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 1.06 s for a prepared version; 77 to 85 ms warm | `TestSandboxColdStart`         |
+| A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9 s, 18.7 s and 19.8 s in three runs             | `TestSandboxAuroraResume`      |
 | A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                               | `TestSandboxConcurrency`       |
 | A4   | API Gateway WebSocket limits: idle time, connection time and frame size                                                | `TestSandboxWebSocketLimits`   |
-| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, an object is due to go from 26 November 2026 | `TestSandboxLifecycleTiming`   |
+| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown     | `TestSandboxLifecycleTiming`   |
 | A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item                                                      | `TestSandboxDynamoTTLLag`      |
-| A7   | EventBridge Scheduler lateness: about 21 s for one `at()` schedule; `cron()` still owed                                | `TestSandboxSchedulerLateness` |
+| A7   | EventBridge Scheduler lateness: about 21 s and 26 s for two `at()` schedules; `cron()` still owed                      | `TestSandboxSchedulerLateness` |
 | A8   | Response streaming through the function address up to the 15 minute ceiling                                            | `TestSandboxStreamingCeiling`  |
 
 A1, A3, A5 and A7 were run on 24 November 2026 in eu-west-3 as `baori-deployer`, holding exactly `Needed()` plus its
@@ -259,7 +259,14 @@ harness-only policy, each once, after the fixes in "The rights the customer gran
 - A5, `TestSandboxLifecycleTiming`: the bucket, its tags and its one-day expiry rule on `timing/` were written as the
   deployer, which the unsigned Content-MD5 had blocked. The test writes no object, so on 24 November 2026 at 11:19 UTC
   the object `timing/a5-probe.txt` was put in `baori-sandbox-lifecycle-<account>` by hand; S3 states it may expire from
-  26 November 2026 00:00 UTC. When it is actually gone is the A5 number, still owed.
+  26 November 2026 00:00 UTC. The sandbox teardown on 24 November 2026 deleted it before then, so the A5 number is
+  still owed and needs a fresh sandbox account.
+
+All five measurable tests were then run again the same day, as `baori-deployer` holding exactly the 53 actions of
+`Needed()`, and all passed with no refused call in CloudTrail: A1 1.06 s cold and 85 ms warm on a version Lambda had
+already prepared, A2 19.8 s, A3 400 unreserved, A5 the rule written, A7 26 s late. The account was torn down
+afterwards. [The sandbox run record](aws-sandbox-run-2026-11.md) gives the setup, every run, the bugs each found and
+the pull request that fixed it, and the teardown.
 - A7, `TestSandboxSchedulerLateness`: a one-time wake armed for `at(2026-11-24T11:16:06)` reached the function at
   11:16:27.6 UTC (Lambda's START line, after an init of 260 ms), about 21 s late. One sample; the lateness of a
   `cron()` schedule is still owed. The test keeps the environment three minutes past the wake and names the log group
