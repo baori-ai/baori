@@ -208,7 +208,7 @@ func TestAC4AFailureMidStreamEndsWithFixedTrailersAndNoSecret(t *testing.T) {
 func TestAC5ACleanEndCarriesNoTrailersAndTheLoopAsksForTheNextInvocation(t *testing.T) {
 	api := newFakeAPI(t,
 		queued{id: "a5-1", event: urlEvent(t, nil)},
-		queued{id: "a5-2", event: `{"baori":"wake"}`},
+		queued{id: "a5-2", event: pingEvent},
 	)
 	g := guard(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "done") })
 	ctx, cancel := context.WithCancel(t.Context())
@@ -229,28 +229,12 @@ func TestAC5ACleanEndCarriesNoTrailersAndTheLoopAsksForTheNextInvocation(t *test
 }
 
 // @obligation AC-6
-func TestAC6EveryOtherInvocationGetsTheFixedAnswerBufferedAndNeverReachesTheGuard(t *testing.T) {
-	events := map[string]string{
-		"a wake":      `{"baori":"wake"}`,
-		"a scheduler": `{"source":"aws.scheduler"}`,
-		"the front door": urlEvent(t, func(e map[string]any) {
-			e["requestContext"].(map[string]any)["domainName"] = "abc.execute-api.eu-west-3.amazonaws.com"
-		}),
-		"a forged function address with no IAM caller": urlEvent(t, func(e map[string]any) {
-			delete(e["requestContext"].(map[string]any), "authorizer")
-		}),
-		"payload 1.0": urlEvent(t, func(e map[string]any) { e["version"] = "1.0" }),
-		"not JSON":    "plain words",
-	}
-	for name, event := range events {
-		t.Run(name, func(t *testing.T) {
-			g := guard(t, func(http.ResponseWriter, *http.Request) { t.Error("the guard was reached") })
-			api := newFakeAPI(t, queued{id: "a6", event: event})
-			once(t, loop(api, g))
-			if a := api.answered("a6"); a.streamed || string(a.raw) != fixed || a.contentType != jsonType {
-				t.Fatalf("the invocation got %+v", a)
-			}
-		})
+func TestAC6OnlyTheWarmUpPingGetsTheFixedAnswerBufferedAndItNeverReachesTheGuard(t *testing.T) {
+	g := guard(t, func(http.ResponseWriter, *http.Request) { t.Error("the guard was reached") })
+	api := newFakeAPI(t, queued{id: "a6", event: pingEvent})
+	once(t, loop(api, g))
+	if a := api.answered("a6"); a.streamed || string(a.raw) != fixed || a.contentType != jsonType {
+		t.Fatalf("the warm-up ping got %+v", a)
 	}
 }
 

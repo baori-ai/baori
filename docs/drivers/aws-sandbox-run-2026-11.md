@@ -187,3 +187,13 @@ On a new account the cost allocation tag `baori:sandbox` cannot be activated unt
 which can take up to 24 hours. Setup then warns and carries on; until the tag is active the budget's tag filter matches
 nothing, so the budget reads zero. Run setup again the next day, or activate the tag under Billing, Cost allocation
 tags.
+
+## Fixes since the run
+
+The faults above are fixed on the branch `fix/real-aws-sandbox-faults`, one commit each; none of the fixes has been
+deployed to the sandbox yet, so each is proven on the fakes and the emulator only until the next real run.
+
+- **The front door reaches the guard.** `lambdart` proxies a front door request (payload 2.0 from an `execute-api`
+  domain) to the guard under the function address's header, key and caller-address rules, so `POST /api/runs`
+  without a key gets the guard's 401. An event no handler knows is an invocation error (`Baori.UnknownEvent`); only
+  the driver's warm-up ping keeps the fixed answer.
