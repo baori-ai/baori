@@ -31,3 +31,18 @@ user is deleted, the device is deactivated but not deleted, and no later run fin
 devices assigned to the user, and neither teardown nor the sweep lists unassigned virtual MFA devices. Delete it by
 hand (`aws iam list-virtual-mfa-devices --assignment-status Unassigned`, then `delete-virtual-mfa-device`) until
 teardown does.
+
+## Found on the first real run, 24 November 2026
+
+Setup ran for real in eu-west-3 (record: `docs/drivers/aws-sandbox-run-2026-11.md`). Three steps failed on real AWS
+and needed a workaround:
+
+- `iam create-role sandbox-deployer` failed with `MalformedPolicyDocument: Invalid principal` because the operator user
+  created a moment before was still propagating. Running setup again passed. Setup should retry this error for a short
+  while.
+- `docker buildx build` of `docker/runtime/Dockerfile` fails behind a TLS-inspecting proxy (`dnf install nodejs` and Go
+  module downloads see a self-signed chain). The image was built by hand with the proxy's CA added to the golang and
+  amazonlinux stages, pushed with the same tag, and setup then skipped its build. Setup has no way to add a CA.
+- `cosign sign-blob --use-signing-config=false --tlog-upload=false --output-signature` fails on cosign 3.1 with
+  `must specify --bundle with --new-bundle-format`. Adding `--new-bundle-format=false` makes the offline signature
+  `imagesig` reads.

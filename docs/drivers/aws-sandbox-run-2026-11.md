@@ -76,6 +76,51 @@ the budget.
 The teardown also deleted the hand-placed A5 probe object `timing/a5-probe.txt` before it was due to expire, so the A5
 expiry timing is owed again and needs a fresh sandbox account.
 
+## The scoped run with the sandbox tooling, 24 November 2026 (evening)
+
+After pull requests 66 to 70 merged (`main` at 837aab3f), the sandbox was set up again in the same account with
+`node scripts/aws-sandbox.mjs setup --github-repo baori-ai/baori`, run as the account's root user. This time the tests
+ran as `sandbox-deployer`, holding the scoped policy that `cmd/awspolicy` generates from `Needed()` (IAM rights only on
+`role/baori-*`, `iam:PassRole` only to Lambda and the scheduler, the ECR rights only on the sandbox repository), plus
+the harness-only policy. The operator reached the role with an access key and an MFA code; the GitHub OIDC trust is in
+place for the nightly workflow, which has not run while GitHub Actions is blocked by billing. No test was refused a
+right, so the scoped policy holds for everything these tests do.
+
+| Item | Test                           | Result                                                                                                          |
+| ---- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| A1   | `TestSandboxColdStart`         | Passed. Cold start 1.03 s, warm 65 ms                                                                           |
+| A2   | `TestSandboxAuroraResume`      | Passed in 32.7 s from the new cluster's first pause, 2.3 s inside the store's 35 s resume budget                |
+| A3   | `TestSandboxConcurrency`       | Passed. Account limit 400, all unreserved; one provisioned copy was accepted in 289 ms                          |
+| A4   | `TestSandboxWebSocketLimits`   | Failed at its first dial: API Gateway answered the WebSocket upgrade with 502, so no limit was measured         |
+| A5   | `TestSandboxLifecycleTiming`   | Passed. The bucket, its tags and its one-day expiry rule were written as the deployer                           |
+| A7   | `TestSandboxSchedulerLateness` | Passed. A wake armed for 18:50:38.0 UTC reached the function at 18:51:21.2 UTC (Lambda's START line), 43 s late |
+| A8   | `TestSandboxStreamingCeiling`  | Not run: it needs an image built with a plan whose run waits and a keys file, which setup does not build        |
+
+What the run found:
+
+- **A4: WebSocket connections are refused on real AWS.** API Gateway calls the function for `$connect`, and the
+  runtime's Lambda entry point (`runtime/internal/drivers/aws/lambdart`) neither answers with a 2xx `statusCode` nor
+  hands the route event to the guard, so API Gateway refuses every connection with 502. The broadcaster cannot accept a
+  client on AWS until it does. This confirms TD-01M86VNJ400XH15GRSK9YDB4FV, which predicted it from the emulator run.
+- **A2: the resume came close to the budget.** Earlier resumes took 15.9 s, 18.7 s and 19.8 s; this first resume of a
+  fresh cluster took 32.7 s. One slower resume would make the first statement after an auto-pause fail with
+  `ErrResuming`. Four samples are too few to set the budget from, but the margin is no longer comfortable.
+- **A7: the lateness spreads.** Three single samples read 21 s, 26 s and 43 s. More runs are needed before a number is
+  stated.
+- **The tooling's first real run** needed three workarounds, recorded in TD-01M87576FMQ5Y9MSPS83WAYSVV: IAM refused the
+  deployer role's trust policy while the new operator user was still propagating (running setup again passed); the
+  runtime image does not build behind a TLS-inspecting proxy, so it was built and pushed by hand with the proxy's CA
+  added, and setup then found it; and cosign 3.1 refuses offline `sign-blob --output-signature` unless
+  `--new-bundle-format=false` is also passed.
+- The first attempt at A1 failed with S3 `409 OperationAborted` because A4 was started in a second `go test` process
+  at the same second; the sandbox names each environment from the company name, which carries the time to the second,
+  so the two runs likely chose the same bucket. Run alone, A1 passed. Run the sandbox tests in one process.
+
+The sandbox stays up for the nightly workflow: the scoped and harness policies, the sweeper role, the OIDC trust, the
+Aurora cluster (paused between runs), the ECR repository with the signed image, and the budget. The sweep has not run
+yet, so the test environments' tables, buckets, secrets and log groups are still in the account, tagged
+`baori:sandbox=nightly`.
+
 ## Running it again
 
 The steps are the same: a role that holds exactly `Needed()` and nothing else, a separate harness-only policy, a paused

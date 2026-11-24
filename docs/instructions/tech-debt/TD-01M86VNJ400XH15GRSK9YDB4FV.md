@@ -33,3 +33,10 @@ answers `$connect` with 200. Floci accepted the connection, so only a real-AWS r
 
 Fix when A4 is first run: route API Gateway WebSocket events from the bootstrap to the guard (connect: 200; default:
 post the body to `/api/streams/websocket/messages` with the connection id; disconnect: forget), with a test.
+
+## Confirmed on real AWS, 24 November 2026
+
+`TestSandboxWebSocketLimits`, run as `sandbox-deployer` in eu-west-3 against `main` at 837aab3f, failed at its first
+dial: API Gateway answered the WebSocket upgrade with 502. The gap is real, so the broadcaster cannot accept a client on
+AWS. The Lambda entry point is now `runtime/internal/drivers/aws/lambdart` (pull request 69 replaced
+`docker/runtime/bootstrap.go`); the fix belongs there, and A4 can be measured once `$connect` is answered with 200.

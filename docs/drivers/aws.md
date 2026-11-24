@@ -107,7 +107,7 @@ open item A8. A fake Runtime API that refuses what Lambda refuses holds the prot
 The environment has an API Gateway WebSocket API whose `$connect`, `$disconnect` and `$default` routes reach the live
 alias, on a `live` stage that deploys every change. Event bodies over 8192 bytes go as references (`stream.MaxInline`),
 under the API Gateway frame limit. The idle limit, the connection limit and the heartbeat that keeps a connection are
-open item A4 below, ready to measure; the broadcaster itself is workstream F's `drivers/aws/broadcast`.
+open item A4 below, which real AWS cannot measure yet (TD-01M86VNJ400XH15GRSK9YDB4FV); the broadcaster itself is workstream F's `drivers/aws/broadcast`.
 
 ### One-time and repeating wakes
 
@@ -302,16 +302,16 @@ runs; without `BAORI_AWS_SANDBOX_ACCOUNT` and `BAORI_AWS_SANDBOX_REGION` the tes
 deploys also needs `BAORI_AWS_BASE_IMAGE`. A4 and A8 are ready to measure (see "Measuring A4" and the A8 paragraph below), and no
 open item is left under `awssandboxopen`. The sandbox tests never run locally, in the Docker proofs or in CI.
 
-| Item | Real-AWS number                                                                                                                               | Sandbox test                   |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 1.06 s for a prepared version; 77 to 85 ms warm | `TestSandboxColdStart`         |
-| A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9 s, 18.7 s and 19.8 s in three runs                                     | `TestSandboxAuroraResume`      |
-| A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                                                      | `TestSandboxConcurrency`       |
-| A4   | API Gateway WebSocket limits: idle time, connection time and frame size; ready to measure, not yet run                                        | `TestSandboxWebSocketLimits`   |
-| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown                             | `TestSandboxLifecycleTiming`   |
-| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item                                                                             | `TestSandboxDynamoTTLLag`      |
-| A7   | EventBridge Scheduler lateness: about 21 s and 26 s for two `at()` schedules; `cron()` still owed                                             | `TestSandboxSchedulerLateness` |
-| A8   | Response streaming through the function address up to the 15 minute ceiling: ready to measure, owed (see below)                               | `TestSandboxStreamingCeiling`  |
+| Item | Real-AWS number                                                                                                                                        | Sandbox test                   |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 1.03 and 1.06 s for a prepared version; 65 to 85 ms warm | `TestSandboxColdStart`         |
+| A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9 s, 18.7 s, 19.8 s and 32.7 s in four runs, against a 35 s budget                | `TestSandboxAuroraResume`      |
+| A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                                                               | `TestSandboxConcurrency`       |
+| A4   | API Gateway WebSocket limits: not measurable yet, real API Gateway refuses every connection with 502 (TD-01M86VNJ400XH15GRSK9YDB4FV)                   | `TestSandboxWebSocketLimits`   |
+| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown                                      | `TestSandboxLifecycleTiming`   |
+| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item                                                                                      | `TestSandboxDynamoTTLLag`      |
+| A7   | EventBridge Scheduler lateness: 21 s, 26 s and 43 s for three `at()` schedules; `cron()` still owed                                                    | `TestSandboxSchedulerLateness` |
+| A8   | Response streaming through the function address up to the 15 minute ceiling: ready to measure, owed (see below)                                        | `TestSandboxStreamingCeiling`  |
 
 A1, A3, A5 and A7 were run on 24 November 2026 in eu-west-3 as `baori-deployer`, holding exactly `Needed()` plus its
 harness-only policy, each once, after the fixes in "The rights the customer grants" above:
@@ -384,7 +384,8 @@ also uses:
 
 It logs one `A4 real-AWS` line per number, with the close code; a watch still open at its ceiling is logged as a lower
 bound. Run it from `runtime/` with `go test -tags awssandbox -timeout 3h -run TestSandboxWebSocketLimits
-./internal/drivers/aws/sandbox/`. Measured on AWS: not yet, no sandbox account has run it.
+./internal/drivers/aws/sandbox/`. Run on AWS on 24 November 2026: API Gateway answered the
+first dial with 502, as TD-01M86VNJ400XH15GRSK9YDB4FV predicted, so none of the three numbers is measured yet.
 
 What is proven without AWS: the client (TLS, ping, pong, close codes, 7, 16 and 64 bit frame lengths) against fake
 servers, and the probes on fake time against a fake stage with the documented limits (10 minute idle close, 2 hour
