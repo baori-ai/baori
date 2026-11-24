@@ -233,10 +233,16 @@ Some rights are checked by AWS on the driver's behalf rather than called by name
   the ECR image".
 
 `Needed()` lists actions, not resources. Granting it on every resource would let the deployer create any role, give it
-any inline policy and pass it, which is a path to an administrator. So grant the IAM rights only on
+any inline policy and pass it, which is a path to an administrator. So grant the IAM role rights only on
 `arn:aws:iam::<account>:role/baori-*`, limit `iam:PassRole` with the condition `iam:PassedToService` to
-`lambda.amazonaws.com` and `scheduler.amazonaws.com`, and grant the four ECR rights only on the base image's
-repository.
+`lambda.amazonaws.com` and `scheduler.amazonaws.com`, grant `iam:SimulatePrincipalPolicy` only on the caller's own
+role ARN (`VerifyAccess` simulates the caller's own role), and grant the four ECR rights only on the base image's
+repository. That policy is generated, not written by hand: `driver.ScopedPolicy` in
+`runtime/internal/drivers/aws/driver/policy.go` builds it from `Needed()`, its tests prove every action is granted
+exactly once and on its resource, and an IAM or ECR right it cannot place fails the build instead of landing on `*`.
+Print it with `cd runtime && go run ./cmd/awspolicy --account <account> --repository <ECR repository ARN> --deployer
+<the deploying role's ARN>`. Name the deploying role outside `baori-*` (the sandbox uses `sandbox-deployer`), so it
+can never rewrite its own policy with the role rights it holds.
 
 The base image (`BAORI_AWS_BASE_IMAGE`) must be in an ECR repository in the customer's own account, in the region the
 customer deploys to. Sharing one base image from a Baori-owned account with many customer accounts is not supported yet
@@ -248,10 +254,20 @@ the schedules named `baori-*`, passing the scheduler role, and `logs:CreateLogGr
 `logs:PutLogEvents` only on the log groups `/aws/lambda/baori-*` and their streams. It holds no ECR right: Lambda pulls
 the image with the deployer's rights, not the function's.
 
-The sandbox tests need two rights beyond `Needed()`: `TestSandboxConcurrency` reads the account's concurrency limit with
-`lambda:GetAccountSettings`, and `TestSandboxStreamingCeiling` opens the function address with
-`lambda:InvokeFunctionUrl`. The sandbox role `baori-deployer` holds them in a separate harness-only policy, so its
-`baori-needed` policy stays exactly `Needed()`.
+The sandbox tests need rights beyond `Needed()`: `TestSandboxConcurrency` reads the account's concurrency limit with
+`lambda:GetAccountSettings`, `TestSandboxStreamingCeiling` opens the function address with `lambda:InvokeFunctionUrl`
+on the `baori-*` functions, and `TestSandboxAuroraResume` uses the Data API on the sandbox cluster with its secret.
+The sandbox role `sandbox-deployer` holds them in a separate harness-only policy, so its `baori-needed` policy stays
+exactly the `ScopedPolicy` output. `node scripts/aws-sandbox.mjs setup|teardown|sweep|env` sets the sandbox up and
+tears it down; every subcommand prints its plan with `--dry-run` and refuses to change anything without `--yes`.
+Setup and teardown make and delete IAM identities, the cluster, the repository and the budget, so they run with
+administrator credentials in the sandbox account; the tests and the sweep run as the two sandbox roles. Since
+`Remove` keeps data, a separate `sandbox-sweeper` role deletes the tables, buckets and `baori/` secrets of finished
+sandbox environments and gives the `/aws/lambda/baori-*` log groups a short retention; the deployer holds no delete
+right. The manual-only workflow `.github/workflows/aws-sandbox-nightly.yml` runs the tests as the deployer and then the
+sweep as the sweeper. The 30 USD budget only alerts; the cluster's minimum capacity 0 and auto-pause are what hold the
+cost down. On a new account the `baori:sandbox` cost allocation tag cannot be activated until AWS has seen it, up to
+24 hours; setup warns and carries on, and until the tag is active the budget's filter matches nothing. Run sweep before teardown, since teardown deletes the sweeper role.
 
 Real AWS found all of this. On 24 November 2026 the sandbox run in eu-west-3, as `baori-deployer` holding exactly the
 old `Needed()`, was refused one step at a time: IAM refused CreateRole without `iam:TagRole`; S3 refused every bucket
