@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The Brain's first part, See: a Baori module whose agents intake, watch and brief keep the picture of the business, read only.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/brain"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -47,5 +51,9 @@
     "zod": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

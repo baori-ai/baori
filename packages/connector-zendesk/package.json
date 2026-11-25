@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The Zendesk connector for Baori: its ticket tools, its sign-in, its scopes and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/connector-zendesk"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -331,5 +335,9 @@
         }
       }
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

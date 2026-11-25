@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "The Baori design tokens: every visual value of a Baori UI, with a light and a dark theme.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/tokens"
+  },
   "type": "module",
   "sideEffects": [
     "**/*.css"
@@ -35,5 +40,9 @@
     "@types/node": "^25.0.0",
     "tsx": "^4.23.0",
     "typescript": "^5.9.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

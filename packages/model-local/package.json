@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The local model driver's metadata for Baori: a model served on this machine through the OpenAI-compatible chat completions, at no price. The call itself is made by the guard.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/model-local"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -51,5 +55,9 @@
         }
       }
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

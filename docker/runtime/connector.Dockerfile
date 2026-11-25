@@ -3,7 +3,7 @@
 # through the closed action list. Build from the repo root:
 #   docker build -f docker/runtime/connector.Dockerfile -t baori-connector .
 
-FROM golang:1.26-bookworm AS build
+FROM golang:1.27-bookworm AS build
 WORKDIR /src/runtime
 COPY runtime/go.mod runtime/go.sum ./
 RUN go mod download
