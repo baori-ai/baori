@@ -55,7 +55,7 @@ void test('AC-12: every connector package of this repository is listed with sour
   assert.equal(checked.status, 0, checked.text)
 })
 
-void test('AC-13: the packed baori has no private flag, a fixed version and the baori/connector export, and connector packages stay private', () => {
+void test('AC-13: the packed baori has no private flag, a fixed version and the baori/connector export, and connector packages are public with provenance', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'baori-pack-'))
   try {
     const tarball = packed(join(repository, 'packages/baori'), scratch)
@@ -73,7 +73,11 @@ void test('AC-13: the packed baori has no private flag, a fixed version and the 
   }
   for (const name of readdirSync(join(repository, 'packages'))) {
     if (!name.startsWith('connector-')) continue
-    const manifest = JSON.parse(read(`packages/${name}/package.json`)) as { private?: boolean }
-    assert.equal(manifest.private, true, name)
+    const manifest = JSON.parse(read(`packages/${name}/package.json`)) as {
+      private?: boolean
+      publishConfig?: { access?: string; provenance?: boolean }
+    }
+    assert.equal(manifest.private, undefined, name)
+    assert.deepEqual(manifest.publishConfig, { access: 'public', provenance: true }, name)
   }
 })
