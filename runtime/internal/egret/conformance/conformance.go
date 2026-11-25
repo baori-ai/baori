@@ -127,25 +127,25 @@ func refuse(code, class string) Verdict {
 	return Verdict{Verdict: Refuse, Code: code, Class: class}
 }
 
-// Check gives the verdict of one input.
+// Check gives the verdict of one input. The verifier refuses a payload that is not JSON as a malformed envelope, so
+// the document checks read JSON.
 func (r *Runner) Check(raw string) Verdict {
 	payload, err := r.verifier.Verify([]byte(raw), r.pt)
 	if err != nil {
+		code := dsse.CodeMalformedEnvelope
 		var refusal *dsse.Refusal
 		if errors.As(err, &refusal) {
-			return refuse(string(refusal.Code), ClassSignature)
+			code = refusal.Code
 		}
-		return refuse(string(dsse.CodeMalformedEnvelope), ClassSignature)
+		return refuse(string(code), ClassSignature)
 	}
 	var decoded any
-	if json.Unmarshal(payload, &decoded) != nil {
-		return refuse(egret.ErrShape.Code, ClassDocument)
-	}
-	if problems := r.shape.Validate(decoded); len(problems) > 0 {
+	decodeErr := json.Unmarshal(payload, &decoded)
+	if problems := r.shape.Validate(decoded); decodeErr == nil && len(problems) > 0 {
 		return shapeVerdict(problems)
 	}
 	var fresh egret.Freshness
-	if json.Unmarshal(payload, &fresh) != nil {
+	if decodeErr != nil || json.Unmarshal(payload, &fresh) != nil {
 		return refuse(egret.ErrShape.Code, ClassDocument)
 	}
 	return r.freshVerdict(fresh)

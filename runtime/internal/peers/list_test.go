@@ -110,8 +110,7 @@ func otherType(t *testing.T, key *ecdsa.PrivateKey, doc Document) string {
 	return string(envelope)
 }
 
-// @obligation AC-95
-// @obligation AC-42
+// @obligation AC-95 AC-42
 func TestListRefusals(t *testing.T) {
 	egretKey, caller := newKey(t), newKey(t)
 	list := newList(t, egretKey, calleeEnv, &MemoryStore{})
