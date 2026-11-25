@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/verified.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori verified packages",
   "description": "The verified-packages file at the root of the Baori repository: one entry per listed connector package, written by npm run listing:add only when this repository's own conformance suite passed on that exact version and content, and checked again by npm run listing:check. No entry is an opinion.",
   "type": "object",

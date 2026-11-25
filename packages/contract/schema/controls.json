@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/controls.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori controls",
   "description": "What GET /api/controls answers: the control in force on a guard store, the B7 table of what each control does, and for the operator the newest records of controls. The table is defined here once, as data, and the guard, the Console and later Egret read it, so a control means the same thing everywhere.",
   "type": "object",

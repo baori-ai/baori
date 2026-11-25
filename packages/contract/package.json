@@ -58,6 +58,8 @@
     "test": "tsx --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' --test-coverage-exclude='src/types.ts' --test-coverage-exclude='test/**' --test-coverage-exclude='dist/**' test/*.test.ts"
   },
   "dependencies": {
+    "@sigstore/bundle": "5.0.1",
+    "@sigstore/protobuf-specs": "0.5.2",
     "@sigstore/verify": "4.1.4",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",

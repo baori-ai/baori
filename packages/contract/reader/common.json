@@ -14,31 +14,31 @@
     "ulid": {
       "type": "string",
       "description": "A ULID written in uppercase, its canonical form. A reader compares ULIDs case-insensitively.",
-      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
       "examples": ["01M89HTRXP29V1Q0SWGP814FR5"]
     },
     "caseId": {
       "type": "string",
       "description": "A case id: C- and an uppercase ULID.",
-      "pattern": "^C-[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "pattern": "^C-[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
       "examples": ["C-01M89HTRXP29V1Q0SWGP814FR5"]
     },
     "releaseId": {
       "type": "string",
       "description": "A release id: R- and an uppercase ULID.",
-      "pattern": "^R-[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "pattern": "^R-[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
       "examples": ["R-01M89HTRXP29V1Q0SWGP814FR5"]
     },
     "receiptId": {
       "type": "string",
       "description": "A receipt id: RC- and an uppercase ULID.",
-      "pattern": "^RC-[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "pattern": "^RC-[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
       "examples": ["RC-01M89HTRXP29V1Q0SWGP814FR5"]
     },
     "projectId": {
       "type": "string",
       "description": "A project id: P- and an uppercase ULID.",
-      "pattern": "^P-[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "pattern": "^P-[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
       "examples": ["P-01M89HTRXP29V1Q0SWGP814FR5"]
     },
     "utcTime": {
@@ -266,6 +266,119 @@
           "sequence": 1
         }
       ]
+    },
+    "name": {
+      "type": "string",
+      "description": "A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.",
+      "pattern": "^[a-z][a-z0-9_.-]{0,62}$"
+    },
+    "sentence": {
+      "type": "object",
+      "description": "One sentence of the person's rules and who wrote it. The text is shown as inert text.",
+      "required": ["text", "by"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "by": {
+          "type": "string",
+          "x-known-values": ["person", "ai", "template"]
+        }
+      }
+    },
+    "platform": {
+      "type": "string",
+      "description": "An OCI platform, os/arch with an optional variant. Support for a value is checked in code, so a new platform needs no new version.",
+      "pattern": "^[a-z0-9]+/[a-z0-9_]+(/[a-z0-9]+)?$",
+      "x-known-values": ["linux/amd64", "linux/arm64", "linux/arm64/v8"]
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Room for a product to add its own fields under a domain-qualified key, such as example.com/field.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9.-]+[.][a-z]{2,}/[a-z0-9._-]+$"
+      }
+    },
+    "attackFixture": {
+      "type": "object",
+      "description": "One fixture of an attack library, by library, id and version.",
+      "required": ["library", "id", "version"],
+      "properties": {
+        "library": {
+          "$ref": "#/$defs/name"
+        },
+        "id": {
+          "$ref": "#/$defs/name"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 32
+        }
+      }
+    },
+    "shortText": {
+      "type": "string",
+      "description": "Short free text, shown as inert text.",
+      "maxLength": 200
+    },
+    "pid": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "chapter": {
+      "type": "string",
+      "description": "The chapter of the journey a project is in.",
+      "x-known-values": ["discover", "build", "see", "ship", "live"]
+    },
+    "waitingKind": {
+      "type": "string",
+      "description": "What a project waits for.",
+      "x-known-values": [
+        "decision",
+        "question",
+        "permission",
+        "approval",
+        "signature",
+        "held_call",
+        "review"
+      ]
+    },
+    "usage": {
+      "type": "object",
+      "description": "What a build used, with the basis the amount is counted on.",
+      "required": ["tokens", "basis"],
+      "properties": {
+        "tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "basis": {
+          "type": "string",
+          "x-known-values": ["subscription", "api_billed", "api_equivalent_estimate"]
+        },
+        "api_equivalent": {
+          "type": "object",
+          "required": ["amount_minor", "currency"],
+          "properties": {
+            "amount_minor": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          }
+        },
+        "sealed": {
+          "type": "boolean"
+        }
+      }
     }
   }
 }

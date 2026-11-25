@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/store.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori store choice",
   "description": "Where the guard keeps runs, approvals and memory records when it is not the embedded file, compiled from config/store.ts by the build to .baori/store.json. It names one postgres connection of config/connections.ts and nothing else; the connection's url is read through env() only. With no store.json the guard keeps everything in the embedded file storage/baori.db.",
   "type": "object",

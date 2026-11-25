@@ -4823,7 +4823,10 @@ export type Release = {
      * Created by Baori with the project and committed; Egret binds an application to it at first link and refuses any other.
      */
     id: string
-    name: Name
+    /**
+     * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+     */
+    name: string
   }
   /**
    * Where the code came from (git).
@@ -4858,7 +4861,10 @@ export type Release = {
    * Image path: the D47 fallbacks (remote builder, laptop Docker), or a team that builds images in its own CI by choice.
    */
   targets?: {
-    platform: Platform
+    /**
+     * An OCI platform, os/arch with an optional variant. Support for a value is checked in code, so a new platform needs no new version.
+     */
+    platform: string
     image: {
       registry: string
       repository: string
@@ -4878,7 +4884,10 @@ export type Release = {
      */
     self_reported: true
     checks: {
-      name: Name
+      /**
+       * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+       */
+      name: string
       verdict: 'pass' | 'fail' | 'inconclusive' | 'blocked' | 'skipped'
       strength: 'deterministic' | 'llm-judged' | 'blocked'
     }[]
@@ -4919,19 +4928,21 @@ export type Release = {
       image_digest: string
       version?: string
     }
-    platform: Platform
+    /**
+     * An OCI platform, os/arch with an optional variant. Support for a value is checked in code, so a new platform needs no new version.
+     */
+    platform: string
   }
 } & {
   [k: string]: unknown
 }
-/**
- * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
- */
-export type Platform = string
 
 export interface Agent {
-  name: Name
-  module?: null | Name
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  name: string
+  module?: null | string
   steps: number
   job: Sentence
   success?: Sentence
@@ -4947,7 +4958,10 @@ export interface Agent {
     per_month?: MoneyMinor1
   }
   approvals: {
-    step: Name
+    /**
+     * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+     */
+    step: string
     /**
      * A role, never a person's name.
      */
@@ -4957,7 +4971,10 @@ export interface Agent {
     required_count?: number
   }[]
   connections: {
-    name: Name
+    /**
+     * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+     */
+    name: string
     keys: string[]
   }[]
   extensions?: Extensions
@@ -4991,8 +5008,14 @@ export interface Extensions {}
  * One fixture of an attack library, by library, id and version.
  */
 export interface AttackFixture {
-  library: Name
-  id: Name
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  library: string
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  id: string
   version: string
 }
 
@@ -5108,24 +5131,6 @@ export interface TrustPolicy {
  * Room for a product to add its own fields under a domain-qualified key, such as example.com/field.
  */
 /**
- * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
- */
-export type Pid = number
-/**
- * The chapter of the journey a project is in.
- */
-export type Chapter = 'discover' | 'build' | 'see' | 'ship' | 'live'
-/**
- * Short free text, shown as inert text.
- */
-export type ShortText = string
-/**
- * What a project waits for.
- */
-export type WaitingKind =
-  'decision' | 'question' | 'permission' | 'approval' | 'signature' | 'held_call' | 'review'
-
-/**
  * Baori's state for the band (C1b): what runs, what waits for the person and which chapter the project is in. Machine-written, git-ignored, and never trusted for any link, command or prompt.
  */
 export interface BaoriState {
@@ -5137,11 +5142,14 @@ export interface BaoriState {
    */
   as_of: string
   project: {
-    name: Name
+    /**
+     * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+     */
+    name: string
   }
   alive: {
     process: 'dev' | 'build' | 'release'
-    pid: Pid
+    pid: number
     boot_id: string
     /**
      * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
@@ -5156,13 +5164,28 @@ export interface BaoriState {
      */
     port?: number
   }[]
-  chapter: Chapter
-  now?: ShortText
-  next?: ShortText
+  /**
+   * The chapter of the journey a project is in.
+   */
+  chapter: 'discover' | 'build' | 'see' | 'ship' | 'live'
+  /**
+   * Short free text, shown as inert text.
+   */
+  now?: string
+  /**
+   * Short free text, shown as inert text.
+   */
+  next?: string
   waiting: {
-    kind: WaitingKind
+    /**
+     * What a project waits for.
+     */
+    kind: 'decision' | 'question' | 'permission' | 'approval' | 'signature' | 'held_call' | 'review'
     id: string
-    text: ShortText
+    /**
+     * Short free text, shown as inert text.
+     */
+    text: string
     /**
      * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
      */
@@ -5198,7 +5221,7 @@ export interface BaoriState {
  * Room for a product to add its own fields under a domain-qualified key, such as example.com/field.
  */
 /**
- * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+ * The case file: the person's own example of what the agent must handle, after the laptop scanner removed personal data. The case digest is sha256 of the file's normalised bytes (UTF-8, LF line endings, no byte-order mark). Case fingerprint rule: the fingerprint of a case is the sha256 of the case's fingerprint bytes, written as sha256:<64 lowercase hex>. The fingerprint bytes are the JSON of an object that holds, when present, the fields id, agent, input, amounts and expected, written as RFC 8785 writes JSON: UTF-8, object keys sorted by UTF-16 code unit at every level, no whitespace outside strings, no byte-order mark and no trailing newline. The summary, doc_type, by, scrub, created_at, updated_at, extensions and schema_version fields are outside the fingerprint, so editing them does not change it; an absent field is left out and never written as null or empty. The fingerprint is committed as one line in the test files, 'case-fingerprint: <case id> <fingerprint>'; it names the case and says nothing of its content. The real case file stays out of git (AF-D67); only the made-up copy and this line are committed.
  */
 export interface CaseFile {
   schema_version: string
@@ -5207,7 +5230,10 @@ export interface CaseFile {
    * A case id: C- and an uppercase ULID.
    */
   id: string
-  agent: Name
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  agent: string
   /**
    * The person's words, scrubbed.
    */
@@ -5267,7 +5293,7 @@ export interface CaseFile {
  * An amount as integer minor units of an ISO 4217 currency, never a decimal.
  */
 /**
- * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+ * The session receipt: the keepsake of one build, with proof of what was built and the person's own calls on it. Private by default.
  */
 export interface Receipt {
   schema_version: string
@@ -5286,7 +5312,10 @@ export interface Receipt {
    */
   builder_name?: string
   agent: {
-    name: Name
+    /**
+     * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+     */
+    name: string
     display_name?: string
   }
   rules: {
