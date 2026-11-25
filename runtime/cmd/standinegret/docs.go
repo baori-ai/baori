@@ -53,18 +53,20 @@ type image struct {
 // documents makes the DSSE desired-state envelopes for each mode with fresh freshness inside the signed bytes and a
 // sequence that only moves forward, and remembers the freshness of the last good one.
 type documents struct {
-	key         *ecdsa.PrivateKey
-	signer      dsse.Signer
-	stranger    dsse.Signer
-	retired     dsse.Signer
-	environment string
-	image       image
-	policy      egret.TrustPolicyRef
-	root        egret.RootRef
-	issued      int64
-	lastGood    egret.Freshness
-	goods       int
-	now         func() time.Time
+	key           *ecdsa.PrivateKey
+	signer        dsse.Signer
+	stranger      dsse.Signer
+	retired       dsse.Signer
+	environment   string
+	image         image
+	policy        egret.TrustPolicyRef
+	root          egret.RootRef
+	releaseDigest string
+	bundleRef     string
+	issued        int64
+	lastGood      egret.Freshness
+	goods         int
+	now           func() time.Time
 }
 
 func newDocuments(key *ecdsa.PrivateKey, environment string, img image, now func() time.Time) (*documents, error) {
@@ -168,8 +170,8 @@ func (d *documents) fresh(sequence int64) egret.Freshness {
 
 func (d *documents) desired(fresh egret.Freshness, config string, actions []egret.Action) egret.DesiredState {
 	return egret.DesiredState{
-		Environment: d.environment, ReleaseDigest: digestOf([]byte(d.image.digest + "\n" + config)),
-		SigstoreBundleRef: egret.BundleRef{Digest: digestOf([]byte(d.image.signature)), MediaType: bundleMediaType},
+		Environment: d.environment, ReleaseDigest: d.releaseDigestFor(config),
+		SigstoreBundleRef: egret.BundleRef{Digest: d.bundleDigest(), MediaType: bundleMediaType},
 		TargetPlatform:    targetPlatform, TrustPolicy: d.policy, TrustedRootRef: d.root,
 		ImageDigest: d.image.digest, Registry: d.image.registry, ImageSignature: d.image.signature,
 		ImagePayload: d.image.payload, ProjectionHash: "p1", ConfigVersion: config, PolicyVersion: "policy-1",
@@ -188,10 +190,20 @@ func digestOf(data []byte) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
-// replyBody is the sync reply for a document: the interval, the document and the contract version. An envelope goes
-// on the wire as its JSON object; a compact JWS as a string.
-func replyBody(document string) []byte {
-	reply := egret.Reply{IntervalSeconds: 1, Desired: document, ContractVersion: egret.ContractVersion}
-	body, _ := json.Marshal(reply)
-	return body
+// releaseDigestFor is the release digest a desired state names: the one the test set, else one derived from the image
+// and config version so each config names a different release.
+func (d *documents) releaseDigestFor(config string) string {
+	if d.releaseDigest != "" {
+		return d.releaseDigest
+	}
+	return digestOf([]byte(d.image.digest + "\n" + config))
+}
+
+// bundleDigest is the digest of the release bundle file when there is one, so the connector's check of the bundle
+// against the desired state passes; else the digest of the image signature.
+func (d *documents) bundleDigest() string {
+	if d.bundleRef != "" {
+		return d.bundleRef
+	}
+	return digestOf([]byte(d.image.signature))
 }
