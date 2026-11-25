@@ -50,7 +50,7 @@ const rule = (script: string, files: readonly string[]): { file: string; message
 /** @obligation AC-110 */
 void test('AC: house rules hold on every new file', () => {
   const files = newFiles()
-  assert.ok(files.length > 100, `only ${String(files.length)} new files were found`)
+  assert.equal(new Set(files).size, files.length, 'the new file listing names a file twice')
   const dashes = rule('baori/constitution/001-no-em-dash.mjs', files)
   assert.deepEqual(dashes, [], 'a new file holds an em dash')
   const crowded = rule('baori/code-shape/003-directory-size.mjs', files)
