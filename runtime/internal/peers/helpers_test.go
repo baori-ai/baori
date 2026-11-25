@@ -109,7 +109,7 @@ func signDoc(t *testing.T, key *ecdsa.PrivateKey, doc Document) string {
 func newList(t *testing.T, egretKey *ecdsa.PrivateKey, environment string, kept Store) *List {
 	t.Helper()
 	list, err := NewList(ListConfig{
-		Keys: egretKeys(egretKey.Public()), Issuer: egretIssuer, Environment: environment, Store: kept, Clock: clock,
+		Keys: egretKeys(egretKey.Public()), Issuer: egretIssuer, Environment: environment, Store: kept,
 	})
 	if err != nil {
 		t.Fatal(err)
