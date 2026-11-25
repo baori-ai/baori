@@ -7,9 +7,10 @@ import { connectorCodes } from './connectors/codes.js'
 import { deployCodes } from './deploy/deploy-errors.js'
 import { keyCodes } from './keys.js'
 import { memoryCodes } from './memory/codes.js'
-import { workerCodes } from './worker.js'
+import { planCodes, workerCodes } from './worker.js'
 import { brainCodes } from '../brain/errors.js'
 import { learningCodes } from '../learning/errors.js'
+import { egretChainCodes } from '../seams/errors.js'
 import { usageCodes } from '../usage/errors.js'
 
 /** The catalog entries that loading the project and an agent and building its plan raise. */
@@ -67,9 +68,6 @@ export const declarationCodes = [
   'impure-mapping',
   'denied',
 ] as const
-
-/** The catalog entries that checking a built plan raises. */
-const planCodes = ['evaluator-stopped', 'invalid-plan', 'misplaced-fakes'] as const
 
 /** The catalog entries that fakes, the commands and entries raise. */
 const commandCodes = [
@@ -135,6 +133,7 @@ export const catalogCodes: readonly [
   ...typeof usageCodes,
   ...typeof learningCodes,
   ...typeof brainCodes,
+  ...typeof egretChainCodes,
 ] = [
   ...declarationCodes,
   ...planCodes,
@@ -152,6 +151,7 @@ export const catalogCodes: readonly [
   ...usageCodes,
   ...learningCodes,
   ...brainCodes,
+  ...egretChainCodes,
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]
