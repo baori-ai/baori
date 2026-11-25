@@ -135,9 +135,11 @@ void test('AC-24: no Jira key or secret appears in the pin, the answers or the p
   assert.doesNotMatch(data, /Bearer\s+\S{8,}|Basic\s+\S{8,}|"authorization"|ATATT|ATCTT/iu)
 })
 
-void test('the Jira package is private, runs nothing on install and ships its data files', () => {
+void test('the Jira package is public with provenance, runs nothing on install and ships its data files', () => {
   const manifest = json('package.json')
-  assert.equal(manifest.private, true)
+  assert.notEqual(manifest.private, true)
+  assert.deepEqual(manifest.publishConfig, { access: 'public', provenance: true })
+  assert.equal(manifest.repository.directory, `packages/${manifest.name.split('/').pop()}`)
   assert.deepEqual(Object.keys(manifest.scripts), ['test'])
   for (const file of ['pinned.json', 'answers.json', 'events.js', 'README.md']) {
     assert.ok(manifest.files.includes(file), file)

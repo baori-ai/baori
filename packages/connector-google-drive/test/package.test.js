@@ -142,6 +142,6 @@ void test('RL-bf60: on fakes the package reaches no network', async () => {
   await assertFakeOffline(folder, connector, fake)
 })
 
-void test('the package runs nothing on install and is private', () => {
+void test('the package runs nothing on install and is published with provenance', () => {
   assertInstallsNothing(folder)
 })

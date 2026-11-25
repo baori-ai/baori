@@ -113,10 +113,17 @@ export async function assertFakeOffline(folder, connector, fake) {
   assert.deepEqual(reached, [])
 }
 
-/** The package runs nothing on install, is private and is an ES module. */
+/** The package runs nothing on install, is public with provenance and is an ES module. */
 export function assertInstallsNothing(folder) {
   const manifest = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
   assert.deepEqual(Object.keys(manifest.scripts), ['test'])
-  assert.equal(manifest.private, true)
+  assertPublishedWithProvenance(manifest)
   assert.equal(manifest.type, 'module')
+}
+
+/** The package is not private, is published public with provenance and names its directory. */
+export function assertPublishedWithProvenance(manifest) {
+  assert.notEqual(manifest.private, true)
+  assert.deepEqual(manifest.publishConfig, { access: 'public', provenance: true })
+  assert.equal(manifest.repository.directory, `packages/${manifest.name.split('/').pop()}`)
 }

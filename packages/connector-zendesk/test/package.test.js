@@ -144,6 +144,6 @@ void test('FR-19: the fake adds a comment and sets a status, and refuses a close
   assert.throws(() => fake['add-comment']({ ticket_id: 2, ...body }), /closed/u)
 })
 
-void test('the package runs nothing on install and is private', () => {
+void test('the package runs nothing on install and is published with provenance', () => {
   assertInstallsNothing(folder)
 })
