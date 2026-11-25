@@ -189,3 +189,40 @@ func TestOldPeerIsToldToUpdate(t *testing.T) {
 		t.Fatalf("got %v for a JWS sync call, want jws-refused", err)
 	}
 }
+
+// @obligation AC-36
+// TestReplyCarriesTheReleaseAndApprovalBundles proves a sync-reply 1.1.0 reply with a release bundle and an approval
+// bundle of about 1.4 MB each reads through Post with the exact bundle bytes, and writes them back as base64.
+func TestReplyCarriesTheReleaseAndApprovalBundles(t *testing.T) {
+	release := []byte(strings.Repeat(`{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json"}`, 22_000))
+	approval := []byte(`{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json"}`)
+	written, err := Reply{ContractVersion: ContractVersion, ReleaseBundle: release, ApprovalBundle: approval}.
+		MarshalJSON()
+	if err != nil {
+		t.Fatalf("writing the reply: %v", err)
+	}
+	if len(written) <= MaxBody {
+		t.Fatalf("got a reply of %d bytes, want one over %d so the reply limit is proved", len(written), MaxBody)
+	}
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(written)
+	}))
+	defer server.Close()
+	client, err := NewClient(server.URL, newKey(t), fixedClock{now: time.Unix(1000, 0)}, server.Client(), nonceSource())
+	if err != nil {
+		t.Fatalf("building the client: %v", err)
+	}
+	call := Call{IdempotencyKey: "idem-bundles", ContractVersion: ContractVersion, Body: []byte(`{}`)}
+	reply, err := client.Post(context.Background(), call, "/connector/sync")
+	if err != nil {
+		t.Fatalf("got %v reading a reply with bundles, want it read", err)
+	}
+	if string(reply.ReleaseBundle) != string(release) || string(reply.ApprovalBundle) != string(approval) {
+		t.Fatalf("got bundles of %d and %d bytes, want the exact bytes sent", len(reply.ReleaseBundle),
+			len(reply.ApprovalBundle))
+	}
+	var bad Reply
+	if err := bad.UnmarshalJSON([]byte(`{"contract_version":"1","release_bundle":"not base64!"}`)); err == nil {
+		t.Fatalf("got a release bundle that is not base64 read, want it refused")
+	}
+}
