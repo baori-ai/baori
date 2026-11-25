@@ -19,7 +19,6 @@ function withoutItemLimits(dir: string, node: unknown): unknown {
   if (Array.isArray(node)) return node.map((item) => withoutItemLimits(dir, item))
   if (node === null || typeof node !== 'object') return node
   if ((node as { $ref?: unknown }).$ref === 'common.json#/$defs/money') {
-    // plan.json already declares a Money of its own, so the common one is named for what it holds.
     const money = (read(dir, 'common.json') as { $defs: { money: object } }).$defs.money
     return { ...money, title: 'MoneyMinor' }
   }

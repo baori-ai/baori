@@ -59,7 +59,7 @@ export const strictBase64 = (value: unknown): Buffer | undefined =>
   typeof value === 'string' && BASE64.test(value) ? Buffer.from(value, 'base64') : undefined
 
 /** A DSSE envelope after its shape checks, with the decoded payload and signatures. */
-export interface ParsedEnvelope {
+interface ParsedEnvelope {
   payloadType: string
   payload: Buffer
   signatures: { keyid: string; sig: Buffer }[]
@@ -103,7 +103,7 @@ const textOf = (raw: Uint8Array | string): string | undefined => {
 }
 
 /** Reads an envelope: a compact JWS is jws-refused, anything else that is not a DSSE envelope is malformed-envelope. */
-export const parseEnvelope = (raw: Uint8Array | string): ParsedEnvelope | Refusal => {
+const parseEnvelope = (raw: Uint8Array | string): ParsedEnvelope | Refusal => {
   const text = textOf(raw)?.trim()
   if (text !== undefined && COMPACT_JWS.test(text)) return refuse('jws-refused').refusal
   const parsed = text === undefined ? undefined : shapeOf(parseJson(text))
@@ -111,7 +111,7 @@ export const parseEnvelope = (raw: Uint8Array | string): ParsedEnvelope | Refusa
 }
 
 /** Checks the signatures over the PAE bytes: wrong-key when no keyid names a trusted key, else changed-bytes. */
-export const checkSignatures = (
+const checkSignatures = (
   envelope: ParsedEnvelope,
   keys: ReadonlyMap<string, TrustedKey>,
 ): { keyid: string } | Refusal => {

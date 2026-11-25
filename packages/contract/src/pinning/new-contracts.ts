@@ -1,10 +1,10 @@
 import type { ValidateFunction } from 'ajv/dist/2020.js'
 
-import { checker, type ContractName, type SchemaMode } from './pinning/fixtures.js'
-import { run, type Checked } from './validate.js'
-import type * as T from './types.js'
+import { checker, type ContractName, type SchemaMode } from './fixtures.js'
+import { run, type Checked } from '../validate.js'
+import type * as T from '../types.js'
 
-export type { Release, TrustPolicy, BaoriState, CaseFile, Receipt, SourceUpload } from './types.js'
+export type { Release, TrustPolicy, BaoriState, CaseFile, Receipt, SourceUpload } from '../types.js'
 export {
   conformanceFixtures,
   contractNames,
@@ -13,7 +13,7 @@ export {
   type Expect,
   type Fixture,
   type SchemaMode,
-} from './pinning/fixtures.js'
+} from './fixtures.js'
 
 function checked<T>(
   contract: Exclude<ContractName, 'common'>,
