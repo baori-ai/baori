@@ -1,4 +1,8 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M89KN1B5E2PFQKC2114GM69W](TD-01M89KN1B5E2PFQKC2114GM69W.md) (bug, low): A deployed guard tells public visitors to run npm run build
+- [TD-01M89KN0WFZ4SHPYFSXXE0K889](TD-01M89KN0WFZ4SHPYFSXXE0K889.md) (bug, medium): The Data API store fails a statement on one transport error and hides its cause
+- [TD-01M89KN0D8HCX792GX3HDX5YEK](TD-01M89KN0D8HCX792GX3HDX5YEK.md) (gap, low): The sandbox sweep skips the tables the front desk suite makes for itself
+- [TD-01M89KMZY6HVWTKS0RRNAEDSKZ](TD-01M89KMZY6HVWTKS0RRNAEDSKZ.md) (gap, medium): The sandbox harness policy lacks the DynamoDB item rights the front desk suite needs
 - [TD-01M88GCXZ9Q57DQG6J1SAF66VR](TD-01M88GCXZ9Q57DQG6J1SAF66VR.md) (gap, high): Scheduler wakes on Lambda always fail: the image's guard runs on --store memory, which guard wake refuses
 - [TD-01M875G0NJ4FDS2CZB4QDSV2WV](TD-01M875G0NJ4FDS2CZB4QDSV2WV.md) (debt, medium): Scoped policy lets its holder mint an admin baori- role (no permissions boundary on CreateRole/PutRolePolicy)
 - [TD-01M87575NDM1X6HTZKMG1Z54BZ](TD-01M87575NDM1X6HTZKMG1Z54BZ.md) (follow-up, medium): Run the sandbox tooling once against real AWS (AC-24): setup, tests, sweep, teardown
@@ -121,13 +125,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 118 open, 127 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 122 open, 127 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 1    |
-| medium   | 14   |
-| low      | 103  |
+| medium   | 16   |
+| low      | 105  |
 
 ## Re-rated as features
 
