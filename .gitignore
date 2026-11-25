@@ -34,3 +34,4 @@ packages/view/test-results/
 
 # paqad session files written when a tool runs from inside a package
 packages/*/.paqad/
+runtime/.paqad/
