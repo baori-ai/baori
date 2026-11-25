@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M89TWNDP95679PAZXB2CVTXB](TD-01M89TWNDP95679PAZXB2CVTXB.md) (gap, medium): Desired state trust policy envelope is carried but never verified or digest-checked by the runtime
 - [TD-01M88GCXZ9Q57DQG6J1SAF66VR](TD-01M88GCXZ9Q57DQG6J1SAF66VR.md) (gap, high): Scheduler wakes on Lambda always fail: the image's guard runs on --store memory, which guard wake refuses
 - [TD-01M875G0NJ4FDS2CZB4QDSV2WV](TD-01M875G0NJ4FDS2CZB4QDSV2WV.md) (debt, medium): Scoped policy lets its holder mint an admin baori- role (no permissions boundary on CreateRole/PutRolePolicy)
 - [TD-01M87575NDM1X6HTZKMG1Z54BZ](TD-01M87575NDM1X6HTZKMG1Z54BZ.md) (follow-up, medium): Run the sandbox tooling once against real AWS (AC-24): setup, tests, sweep, teardown
@@ -121,12 +122,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 118 open, 127 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 119 open, 127 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 1    |
-| medium   | 14   |
+| medium   | 15   |
 | low      | 103  |
 
 ## Re-rated as features
