@@ -2,7 +2,7 @@ package keyless
 
 import (
 	"crypto/sha256"
-	_ "embed" // the shipped trusted root is a byte copy of the contract's trust file
+	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"time"

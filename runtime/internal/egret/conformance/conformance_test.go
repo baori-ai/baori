@@ -26,12 +26,11 @@ const contractDir = "../../../../packages/contract"
 
 const egretDir = "egret"
 
-// protocolNames are the C9 schemas whose Go types live in the connector's packages. The sign-in identity statement and
-// the step-up confirmation are matched by the callers packages that read them.
+// protocolNames are the C9 schemas whose Go types the runtime holds.
 func protocolNames() []string {
 	return []string{
 		"desired-state", "permission-snapshot", "sync-call", "sync-reply", "observed-state", "calls-list",
-		"key-rotation", "trusted-root",
+		"key-rotation", "trusted-root", "identity-statement", "confirmation",
 	}
 }
 
@@ -280,6 +279,8 @@ func goTypeDirs() map[string][]string {
 		"calls-list":          {egretDir, "peers"},
 		"key-rotation":        {egretDir},
 		"trusted-root":        {egretDir, "dsse/keyless"},
+		"identity-statement":  {"callers/egret"},
+		"confirmation":        {"callers/stepup"},
 	}
 }
 

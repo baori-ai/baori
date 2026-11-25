@@ -75,7 +75,11 @@ func (s *Service) atRedirect(r *http.Request, started store.ConsolePending) bool
 }
 
 func (s *Service) finish(w http.ResponseWriter, r *http.Request, started store.ConsolePending) {
-	person, reason := s.person(r.Context(), r.URL.Query().Get("code"), started)
+	person, reason, sentence := s.person(r.Context(), r.URL.Query().Get("code"), started)
+	if reason != "" && sentence != "" && started.Back == "" {
+		s.refuseSaying(w, reason, sentence)
+		return
+	}
 	if reason != "" {
 		s.refuseTo(w, r, started, reason)
 		return
@@ -109,15 +113,33 @@ func (s *Service) finish(w http.ResponseWriter, r *http.Request, started store.C
 }
 
 // person trades the code for the verified person: through the issuer's own exchanger, or at the token endpoint with
-// the ID token checked, a step-up sign-in held as the confirmation of its challenge. It gives a reason word on refusal.
-func (s *Service) person(ctx context.Context, code string, started store.ConsolePending) (callers.Person, string) {
+// the ID token checked, a step-up sign-in held as the confirmation of its challenge. It gives a reason word on refusal,
+// and the sentence the exchanger's refusal says to the person when it has one.
+func (s *Service) person(
+	ctx context.Context, code string, started store.ConsolePending,
+) (person callers.Person, reason, sentence string) {
 	if s.options.Exchanger != nil {
-		person, err := s.options.Exchanger.Exchange(ctx, code, started)
+		exchanged, err := s.options.Exchanger.Exchange(ctx, code, started)
 		if err != nil {
-			return callers.Person{}, "exchange"
+			return callers.Person{}, "exchange", sentenceOf(err)
 		}
-		return person, ""
+		return exchanged, "", ""
 	}
+	person, reason = s.verified(ctx, code, started)
+	return person, reason, ""
+}
+
+// sentenceOf is what a refusal says the person does next, when it says so.
+func sentenceOf(err error) string {
+	var said interface{ Sentence() string }
+	if errors.As(err, &said) {
+		return said.Sentence()
+	}
+	return ""
+}
+
+// verified exchanges the code at the token endpoint and checks the ID token. It gives a reason word on refusal.
+func (s *Service) verified(ctx context.Context, code string, started store.ConsolePending) (callers.Person, string) {
 	token, err := s.exchange(ctx, code, started)
 	if err != nil {
 		return callers.Person{}, "exchange"
@@ -196,17 +218,26 @@ func (s *Service) exchange(ctx context.Context, code string, started store.Conso
 const RefusedPage = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Sign-in refused</title></head>
 <body><main><h1>Sign-in refused</h1>
-<p>The sign-in could not be completed, so you are not signed in. Nothing was changed.</p>
+<p>{{sentence}}</p>
 <p><a href="{{start}}">Sign in again</a></p></main></body></html>
 `
 
+// refusedSentence is what the refused page says when the refusal names nothing more.
+const refusedSentence = "The sign-in could not be completed, so you are not signed in. Nothing was changed."
+
 // refuse answers a refused sign-in with the plain page and records why, by a reason word only.
 func (s *Service) refuse(w http.ResponseWriter, reason string) {
+	s.refuseSaying(w, reason, refusedSentence)
+}
+
+// refuseSaying answers a refused sign-in with the plain page saying the sentence, and records why by a reason word.
+func (s *Service) refuseSaying(w http.ResponseWriter, reason, sentence string) {
 	s.record("refused", reason)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusUnauthorized)
-	_, _ = io.WriteString(w, strings.Replace(RefusedPage, "{{start}}", html.EscapeString(StartPath), 1))
+	page := strings.Replace(RefusedPage, "{{sentence}}", html.EscapeString(sentence), 1)
+	_, _ = io.WriteString(w, strings.Replace(page, "{{start}}", html.EscapeString(StartPath), 1))
 }
 
 // Session gives the person a request's session cookie names, while the session lasts, moving its last-seen idle bound

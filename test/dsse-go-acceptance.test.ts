@@ -119,3 +119,9 @@ void test(
   'AC-37: sigstore-go is an exact pin and the Go trusted root is the byte copy of the contract root',
   goProof(keyless('TestShippedRootIsTheCopy'), keyless('TestSigstoreGoIsAnExactPin')),
 )
+
+// @obligation AC-40
+void test(
+  'AC-40: imagesig reads its key through the dsse key set, keeps every cosign verdict, and parses no key of its own',
+  goProof('internal/imagesig/TestVerifyCosignFixtures', 'internal/imagesig/TestKeysComeFromDSSE'),
+)

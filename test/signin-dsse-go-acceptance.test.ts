@@ -36,3 +36,15 @@ void test(
     standIn('TestStandInRefusesAJWSOrReplayedSyncCall'),
   ),
 )
+
+// @obligation AC-49
+void test(
+  'AC-49: a console sign-in that still carries a JWS identity statement ends on the refused page with the jws-refused sentence and a fresh sign-in link, never blank or looping',
+  goProof(signIn('TestJWSSignInEndsOnAFreshSignIn')),
+)
+
+// @obligation AC-50
+void test(
+  'AC-50: a step-up confirmation refused as jws-refused, changed-bytes, document-window or document-replay performs nothing and returns the person to the step with a retry',
+  goProof(stepup('TestRefusedConfirmationPerformsNothing')),
+)
