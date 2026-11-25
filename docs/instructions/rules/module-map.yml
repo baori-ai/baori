@@ -1,7 +1,7 @@
 # Baori module map. The sole authority for module and feature names in docs/modules/.
 # Names reviewed and confirmed by the owner on 2026-11-03, so they are locked (auto_update_*_name: false).
 version: 1
-last_updated_at: 2026-11-15T10:00:00Z
+last_updated_at: 2026-11-25T10:00:00Z
 domain_glossary:
   preferred_terms: [step, agent, agent.yaml, plan, guard, worker, living view, contract, data class, untrusted, operation, fakes mode]
   synonyms:
@@ -17,6 +17,8 @@ modules:
     confidence: high
     source_paths:
       - packages/contract
+      - runtime/internal/contract
+      - runtime/internal/dsse
     evidence:
       symbols: [checkPlan, checkManifest, checkEvent, explain, walkPlan, schemas, schemaIds]
     features:
@@ -63,6 +65,21 @@ modules:
         confidence: high
         source_paths:
           - packages/contract/examples/refund
+      - name: The signing family (DSSE)
+        slug: signing
+        auto_update_feature_name: false
+        derivation: user
+        confidence: high
+        source_paths:
+          - packages/contract/src/signing
+          - runtime/internal/dsse
+      - name: The contract in Go
+        slug: go-contract
+        auto_update_feature_name: false
+        derivation: user
+        confidence: high
+        source_paths:
+          - runtime/internal/contract
   - name: The framework (SDK and CLI)
     slug: framework
     auto_update_module_name: false
