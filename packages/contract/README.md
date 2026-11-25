@@ -4,14 +4,17 @@ The Baori contract: JSON Schemas for the plan, `agent.yaml`, the event stream an
 
 ## Install
 
-The package is private to this repository for now. Installing at the root links it into every workspace:
+Inside this repository, installing at the root links it into every workspace:
 
 ```sh
 npm install
 ```
 
-Outside this repository it ships as a versioned tarball on the git tag `contract-v<version>`, pinned by version and
-sha256 in `pins.json` (`npm run contract:pack`), never on the public npm registry. The connector-protocol schemas
+Outside this repository it is published to npm as `@baori/contract` with provenance from a `v<version>` tag
+(`npm install @baori/contract`). A `contract-v<version>` tag also carries the versioned tarballs, pinned by version and
+sha256 in `pins.json` (`npm run contract:pack`), as an OCI artifact on GHCR. `@baori/contract/signing` signs and checks
+DSSE envelopes (ECDSA P-256, RSA-2048 under a declared scheme, offline keyless Sigstore) and refuses a compact JWS with
+`jws-refused`; `reader/` holds the open reader schemas. The connector-protocol schemas
 live in `schema/protocol/` and the conformance kit in `conformance/`.
 
 ## Versions and the published set

@@ -37,7 +37,10 @@ Settings and tooling to put in place as CI, GitHub and releases are set up. Thes
 ## Release
 
 - [ ] changesets drives versions; the Version Packages PR is the only commit that bumps them; `CHANGELOG.md` is generated.
-- [ ] npm trusted publishing (OIDC) with provenance; no long-lived npm token; publishing only from a `v<semver>` tag in CI.
+- [x] npm trusted publishing (OIDC) with provenance; no long-lived npm token; publishing only from a `v<semver>` tag in CI. `.github/workflows/npm-release.yml` publishes every public package (today `@baori/contract`) from a `v*` tag in the `npm-publish` environment.
+- [ ] A person must set up, once: the `npm-publish` GitHub environment (with required reviewers), and on npmjs.com the trusted publisher for `@baori/contract` naming this repository and the `npm-release.yml` workflow. Until then the release job fails at publish.
+- [x] A `contract-v<version>` tag runs `.github/workflows/contract-pack.yml`: it packs the contract tarballs and publishes them as an OCI artifact on GHCR (`packages: write`), pinned in `pins.json`.
+- [ ] S6, signing with platform keys: a person signs one envelope on a Mac (Secure Enclave), a Windows PC (Windows Hello) and a Linux machine (hardware key), commits what `scripts/s6-signature.mjs assemble` writes, and runs `.github/workflows/signing-s6.yml` by hand; each signature is checked in TypeScript and Go.
 - [ ] `0.x` until the first stable; the workspace packages release in lockstep.
 - [ ] The runtime binary built reproducibly (`-trimpath`, `CGO_ENABLED=0`, pinned Go), signed, with a checksum and an SBOM (requirements sections 10 and 11).
 
