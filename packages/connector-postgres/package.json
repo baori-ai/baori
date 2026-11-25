@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The Postgres connector for Baori: the statements a postgres connection declares in config/*.ts become its tools, run by the guard over pgx inside a READ ONLY transaction for a read, and a fake that answers each statement, as data. It makes no call and reads no key.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/connector-postgres"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -48,5 +52,9 @@
     "scopes": [],
     "version": "postgresql-18",
     "tools": {}
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

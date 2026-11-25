@@ -9,7 +9,7 @@
 # extra-ca is empty unless a build context of that name is given; EXTRA_CA_FILE names the one PEM file in it to trust.
 FROM scratch AS extra-ca
 
-FROM golang:1.26-bookworm AS build
+FROM golang:1.27-bookworm AS build
 ARG EXTRA_CA_FILE=""
 RUN --mount=type=bind,from=extra-ca,target=/extra-ca \
     if [ -n "$EXTRA_CA_FILE" ]; then \

@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The GitHub connector for Baori: its issue, pull request, comment and search tools, its sign-in, its scope, its webhook signing and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/connector-github"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -339,5 +343,9 @@
         }
       }
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

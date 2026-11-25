@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The Mollie connector for Baori: its payment, refund and customer tools, its key, its scopes, its unsigned payment notices and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/connector-mollie"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -256,5 +260,9 @@
         }
       }
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

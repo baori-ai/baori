@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "Momo the learner: a Baori module whose agent reads finished runs through the built-in baori connection and proposes lessons for a person to approve.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/momo"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -35,5 +39,9 @@
   },
   "dependencies": {
     "zod": "*"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }
