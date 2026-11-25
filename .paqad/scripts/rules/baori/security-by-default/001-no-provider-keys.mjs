@@ -5,7 +5,7 @@
 // scope: changed-files
 // runtime: node
 // per_file: true
-// false_positive_surface: "A long random value assigned to a key/token/secret/password name that is not a secret; mark fakes with fake, dummy or example."
+// false_positive_surface: "A long random value assigned to a key/token/secret/password name that is not a secret; mark fakes with fake, dummy or example. Public key material is allowed only under PUBLIC_KEY_FILES: a public_key holding a base64 SubjectPublicKeyInfo (P-256, RSA or Ed25519 prefix, which a private key never has) and a keyId or key_id holding a 32-byte key digest (64 hex or 44 base64). A private key in those folders is still found."
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -29,6 +29,15 @@ const SHAPES = [
 const ASSIGN = /([A-Za-z0-9_.-]*(?:key|token|secret|passw(?:or)?d)[A-Za-z0-9_.-]*)["'`]?\s*[:=]\s*["'`]?([A-Za-z0-9+/_=-]{32,})/gi;
 const DIGEST_NAME = /hash|digest|integrity|checksum|sha\d*/i;
 
+// Trust roots, trust policies and the signing test kit hold public keys and key ids by design (ai-first.md I3, I4).
+const PUBLIC_KEY_FILES = /^packages\/contract\/(trust|conformance\/signing|conformance\/trust-policy)\/.*\.json$|^runtime\/internal\/dsse\/keyless\/[^/]+\.json$/;
+const PUBLIC_KEY_NAME = /^public_?key$/i;
+const SPKI = /^(MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE|MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA|MCowBQYDK2VwAyEA)/;
+const KEY_ID_NAME = /^key_?id$/i;
+const KEY_DIGEST = /^([0-9a-f]{64}|[A-Za-z0-9+/_-]{43}=?)$/;
+const publicKeyMaterial = (file, name, value) => PUBLIC_KEY_FILES.test(file)
+  && ((PUBLIC_KEY_NAME.test(name) && SPKI.test(value)) || (KEY_ID_NAME.test(name) && KEY_DIGEST.test(value)));
+
 function longSecret(name, value) {
   if (DIGEST_NAME.test(name)) return false;
   if (/^[0-9a-f]{32,}$/i.test(value)) return true;
@@ -47,7 +56,7 @@ for (const file of files) {
       for (const m of line.matchAll(re)) if (!FAKE.test(m[0])) kinds.add(kind);
     }
     if (kinds.size === 0) for (const m of line.matchAll(ASSIGN)) {
-      if (!FAKE.test(m[2]) && longSecret(m[1], m[2])) kinds.add(`a long secret value assigned to '${m[1]}'`);
+      if (!FAKE.test(m[2]) && !publicKeyMaterial(file, m[1], m[2]) && longSecret(m[1], m[2])) kinds.add(`a long secret value assigned to '${m[1]}'`);
     }
     for (const kind of kinds) {
       findings.push({
