@@ -53,7 +53,11 @@ void test('I4-c AC-53: protocol v1: one payload type per signed document, freshn
   ])
   for (const name of names) {
     const schema = schemas[name] ?? {}
-    assert.equal(schema['x-baori-contract-version'], '1.0.0', name)
+    assert.equal(
+      schema['x-baori-contract-version'],
+      name === 'desired-state' ? '1.1.0' : '1.0.0',
+      name,
+    )
     assert.equal(schema.additionalProperties, false, name)
     for (const retired of ['iat', 'exp', 'nbf']) {
       assert.equal(propertyNames(schema).includes(retired), false, `${name} still names ${retired}`)
@@ -150,4 +154,39 @@ void test('I4-c AC-18: desired state v1 fields', () => {
   )
   assert.equal(check('desired-state', { ...valid, target_platform: 'Linux AMD64' }), false)
   assert.equal(check('desired-state', { ...valid, release_digest: 'sha256:ABC' }), false)
+})
+
+const policyOf = (change: Json): Json => {
+  const valid = read('conformance/samples/desired-state.json')
+  return { ...valid, trust_policy: change }
+}
+const digest = `sha256:${'a'.repeat(64)}`
+
+// @obligation AC-1
+void test('AC-1: a desired state names its trust policy by digest and sequence', () => {
+  assert.equal(check('desired-state', policyOf({ digest, sequence: 3 })), true)
+})
+
+// @obligation AC-2
+void test('AC-2: a desired state whose trust policy is anything but a digest and a sequence is refused', () => {
+  const envelope = { payloadType: 'x', payload: 'e30=', signatures: [] }
+  const refused: [string, Json][] = [
+    ['an envelope beside digest and sequence', { digest, sequence: 3, envelope }],
+    ['no sequence', { digest }],
+    ['no digest', { sequence: 3 }],
+    ['an empty object', {}],
+    ['sequence 0', { digest, sequence: 0 }],
+    ['a negative sequence', { digest, sequence: -1 }],
+    ['a fractional sequence', { digest, sequence: 1.5 }],
+    ['a digest off the sha256 pattern', { digest: 'sha256:short', sequence: 3 }],
+    ['a policy property', { digest, sequence: 3, policy: {} }],
+    ['a body property', { digest, sequence: 3, body: 'x' }],
+  ]
+  for (const [name, change] of refused) {
+    assert.equal(check('desired-state', policyOf(change)), false, name)
+  }
+  assert.equal(
+    check('desired-state', without(read('conformance/samples/desired-state.json'), 'trust_policy')),
+    false,
+  )
 })

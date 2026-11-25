@@ -70,7 +70,7 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 | **Held message**                          | A message the guard did not send because its receiver is outside the reach. Kept on the customer's server only (AF-D67)                                          |
 | **Server builder**                        | The sandboxed builder on the customer's server that builds a source target (AF-D46, spike S14)                                                                   |
 | **Plugin repo**                           | A public repository holding one host's built copy of the Baori plugin, pushed by CI and never edited by hand (AF-D68)                                            |
-| **Environments file**                     | `.baori/config/environments.yaml`: the team's wish for environment names, routes and reach. The signed trust policy is the law (AF-D76)                           |
+| **Environments file**                     | `.baori/config/environments.yaml`: the team's wish for environment names, routes and reach. The signed trust policy is the law (AF-D76)                          |
 | **Run log**                               | The cleaned event log of one run in a test environment, which the AI reads to fix a failure (AF-D77, AF-D79)                                                     |
 | **Control plane**                         | Claude Code itself: the band, the side panel and buttons for doing, the chat for talking (AF-D79)                                                                |
 
@@ -80,10 +80,10 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 
 ## 3. The order of Phase I
 
-| Part                | Items      | What                                                                                                                                                   |
-| ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Foundations         | I1 to I4   | Versioned contracts, the new schemas, one signing family, C9 on DSSE with the first `contract-v1` tag                                                  |
-| Session one (local) | I5 to I14  | Create, the sandbox, the case, the proof, the draft view, the local MCP, the state file, the plugin, the band, the receipt                             |
+| Part                | Items      | What                                                                                                                                                                                                                                     |
+| ------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Foundations         | I1 to I4   | Versioned contracts, the new schemas, one signing family, C9 on DSSE with the first `contract-v1` tag                                                                                                                                    |
+| Session one (local) | I5 to I14  | Create, the sandbox, the case, the proof, the draft view, the local MCP, the state file, the plugin, the band, the receipt                                                                                                               |
 | Going live          | I15 to I24 | The release bundle, trust policy and enrolment, source upload, the server builder, release checks, test environments in the guard, erase on the server, releasing from CI, the environments file, staging that explains and heals itself |
 
 **Why foundations first:** every later item reads or writes one of these contracts, and the cheapest moment to change a contract is before anyone outside this repository depends on it (AF-D41). A release bundle written against an unversioned schema, or signed in a format we later drop, would have to be migrated on customers' servers.
@@ -157,13 +157,13 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 - **Decision (Ruled, AF-D41; timing ruled 25 November 2026):** move every signed C9 document from compact JWS to DSSE, version `protocol/*` at 1.0.0, and cut the **first `contract-v1` tag** in the same change, before any customer server connects. Specifically:
   - one payload type per document (`application/vnd.baori.c9.desired-state.v1+json`, `...sync-call.v1+json`, `...observed-state.v1+json`, and so on);
   - freshness inside every payload: `issued_at`, `expires_at`, a `nonce` and a rising `sequence` (DSSE has no expiry of its own);
-  - desired state v1 carries the **release digest**, a reference to its Sigstore bundle, the chosen target platform, and the current trust policy's **digest and sequence only** (C10). **Amended by AF-D72, after this item was built:** the policy itself never travels through Egret; it goes from the laptop straight to the server (I16). The built desired-state schema still requires `trust_policy.envelope` (`packages/contract/schema/protocol/desired-state.json`); the change to it is made in I16, not by reopening this item. **Proposed:** remove `envelope` before the `contract-v1.0.0` tag is cut (it was not cut on 25 November 2026, and no customer server has connected), since AF-D41 says a contract is cheapest to change before anyone depends on it; if the tag is already cut when I16 is built, make `envelope` optional and deprecated in 1.1.0 instead (additive, so no reader breaks), have the connector ignore it, and remove it in v2. Why: the policy holds personal data (the reach lists: emails and numbers of staff and test recipients), and Egret keeps a record of every desired state it sends, so carrying the policy would make Egret store that data, against Egret's rule that it holds no customer data. It would also give a Baori-only team a second road to keep in step;
+  - desired state v1 carries the **release digest**, a reference to its Sigstore bundle, the chosen target platform, and the current trust policy's **digest and sequence only** (C10). **Amended by AF-D72, after this item was built:** the policy itself never travels through Egret; it goes from the laptop straight to the server (I16). Done before the `contract-v1.0.0` tag (change 01M8A51D590E8JVX0HGARTR4MD): `envelope` is removed and `trust_policy` is the closed object `{digest, sequence}` in `packages/contract/schema/protocol/desired-state.json`, at contract 1.1.0, as AF-D41 favours changing a contract before anyone depends on it. Why: the policy holds personal data (the reach lists: emails and numbers of staff and test recipients), and Egret keeps a record of every desired state it sends, so carrying the policy would make Egret store that data, against Egret's rule that it holds no customer data. It would also give a Baori-only team a second road to keep in step;
   - **no JWS fallback** once v1 ships: the connector accepts DSSE only;
   - the contract tarball is also published as an **OCI artifact** (AF-D39), so Egret and enterprises can mirror it.
 - **Why:** one signing family everywhere; and it is cheapest now, while the only consumer is Egret's own test server (spike S9: about 2 to 4 developer days).
 - **Business context:** Egret's signer moves in the same step (Egret's side); doing both before launch means no customer ever runs a connector that must support two formats for 24 months.
 - **Makes Baori solid:** freshness and sequence are inside the signed bytes, so replaying an old document is refused by the same check that verifies it.
-- **Today:** Built 25 November 2026 (change 01M89HTRXP29V1Q0SWGP814FR5). Every C9 document, the sign-in identity statement and the step-up confirmation are DSSE with freshness inside the payload; a JWS is refused with `jws-refused`; `protocol/*` is at 1.0.0; the contract pack job also pushes the OCI artifact to ghcr.io. The `contract-v1.0.0` tag is cut after merge.
+- **Today:** Built 25 November 2026 (change 01M89HTRXP29V1Q0SWGP814FR5). Every C9 document, the sign-in identity statement and the step-up confirmation are DSSE with freshness inside the payload; a JWS is refused with `jws-refused`; `protocol/*` is at 1.0.0 except desired state; the contract pack job also pushes the OCI artifact to ghcr.io. Desired state now carries the trust policy digest and sequence only, at contract 1.1.0 and before the tag (change 01M8A51D590E8JVX0HGARTR4MD): `trust_policy` is the closed object `{digest, sequence}` in `packages/contract/schema/protocol/desired-state.json`, with no `envelope`, and a signed desired state that still carries one is refused with `document-shape`. The `contract-v1.0.0` tag is cut after merge.
 - **Done when:** the E3 compose proofs (`TestComposeConnectorEnrolsSyncsAndDrivesARun` and the four refusal tests) pass on DSSE; a JWS document is refused; the `contract-v1.0.0` tag exists with its tarball and OCI artifact; Egret's pin reads versions, not only hashes (Egret's side).
 - **Depends on:** I1, I3.
 
@@ -340,7 +340,7 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 - **Why:** a person comparing two fingerprints by eye is the step people skip, so it is the weak path attackers aim at.
 - **Business context:** "trust that holds even if Eliyce is breached" is the promise enterprises buy (design North Star).
 - **Makes Baori solid:** Egret never carries the policy and holds no key in it (AF-D72), so a breached Egret can neither forge nor read it; it only sees a digest it cannot change.
-- **Today:** enrolment makes a key pair on the server and shows two fingerprints that a person confirms before any document applies (`runtime/internal/egret/enrol.go`, E3); the image signature is checked against one key file.
+- **Today:** enrolment makes a key pair on the server and shows two fingerprints that a person confirms before any document applies (`runtime/internal/egret/enrol.go`, E3); the image signature is checked against one key file. Part A is built: desired state carries the trust policy digest and sequence only (contract 1.1.0, before the tag), so no policy body rides through Egret; the connector stores no trust policy yet and does not match the digest against one (part B).
 - **Done when:** the C10 conformance fixtures pass in Go; a policy signed by an outside key, a skipped sequence, a widening with one signature, a strict key without presence and a CI identity matched only by name are each refused with a named code; break glass continues the chain and blocks production for 72 hours; a policy arriving inside desired state is refused (only its digest is read there); a policy PUT signed outside the current policy is refused before its body is stored; with two people holding strict keys, removing the other person's key with one signature is refused while removing one's own key with one signature is accepted; observed state carries the policy digest, sequence and counts and no email address or number from the reach (canary test); desired state carries the policy digest and sequence and no policy body (the I4 schema change above); no confirmation by eye is needed anywhere.
 - **Depends on:** I3, I4.
 
@@ -439,10 +439,10 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
     routes:
       - branch: main
         to: staging
-      - branch: "feature/*"
-        to: "feature-{match}"   # one environment per branch
+      - branch: 'feature/*'
+        to: 'feature-{match}' # one environment per branch
         expires_after_days: 14
-      - tag: "v*"
+      - tag: 'v*'
         to: production
     ```
 
@@ -505,8 +505,8 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 | Production is a person's presence co-signature plus a passkey on the same release digest; CI signs staging only                                           | AF-D49                                  |
 | Signing keys: hardware key, Mac Secure Enclave, Windows Hello; the connector accepts ECDSA P-256 and RSA-2048                                             | AF-D21, AF-D45 S6                       |
 | Safe YAML in TypeScript only                                                                                                                              | AF-D45 S13                              |
-| Personal data in the trust policy lives only on the customer's server; the laptop sends policies straight there; Egret keeps digest, sequence and counts | AF-D72                                  |
-| Remove your own key alone; removing another person's strict key needs two people once two or more hold strict keys                                       | AF-D73                                  |
+| Personal data in the trust policy lives only on the customer's server; the laptop sends policies straight there; Egret keeps digest, sequence and counts  | AF-D72                                  |
+| Remove your own key alone; removing another person's strict key needs two people once two or more hold strict keys                                        | AF-D73                                  |
 | Baori releases from any CI; CI is test-scoped and never reaches production or the policy                                                                  | AF-D74                                  |
 | Environments and routes live in `.baori/config/environments.yaml`; five server rules for many environments                                                | AF-D75, AF-D76                          |
 | Staging explains itself: Baori reports stages and a cleaned run log; Egret shows plain words                                                              | AF-D77                                  |
