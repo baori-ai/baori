@@ -2,6 +2,8 @@
 // Publishes every public workspace package under packages/ whose version is not on the registry yet, in
 // dependency order, with provenance. It runs from the npm-release workflow's publish job on a v<version> tag,
 // after the verify job passed. Authentication is the GitHub OIDC trusted publisher: no token is stored or read.
+// With --dry-run, as every CI build runs it, it packs every public package through npm's publish dry run and
+// sends nothing to the registry.
 import process from 'node:process'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -60,6 +62,23 @@ export const refuse = ({ root, tag, verified, io }) => {
   return packages
 }
 
+/** Runs npm's publish dry run for every package, in dependency order, so packaging is proven on every build. */
+export const dryRun = ({ root, io = realIo(root) }) => {
+  const packages = readPackages(root)
+  const priv = packages.filter((one) => one.manifest.private === true)
+  if (priv.length > 0) {
+    throw new Error(
+      `${priv.map((one) => one.manifest.name).join(', ')} is still private: remove "private": true from each package.json so it can be published.`,
+    )
+  }
+  const packed = []
+  for (const one of dependencyOrder(packages)) {
+    io.dryRun(one.dir)
+    packed.push(`${one.manifest.name}@${one.manifest.version}`)
+  }
+  return { packed }
+}
+
 /** Publishes the packages the registry lacks, in dependency order. Returns what it published and skipped. */
 export const release = ({ root, tag, verified, io = realIo(root) }) => {
   const packages = refuse({ root, tag, verified, io })
@@ -85,6 +104,13 @@ const option = (args, name) => {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const args = process.argv.slice(2)
   try {
+    if (args.includes('--dry-run')) {
+      const { packed } = dryRun({ root: resolve(option(args, '--root') ?? '.') })
+      process.stdout.write(
+        `npm-release: dry run packed ${packed.length} packages, published none\n`,
+      )
+      process.exit(0)
+    }
     const { published, skipped } = release({
       root: resolve(option(args, '--root') ?? '.'),
       tag: option(args, '--tag') ?? process.env.GITHUB_REF_NAME,

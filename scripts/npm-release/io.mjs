@@ -30,6 +30,12 @@ export const realIo = (root) => ({
       `the registry could not say whether ${name}@${version} exists: ${result.stderr.trim().split('\n')[0] ?? 'no answer'}. Run the release again when the registry answers.`,
     )
   },
+  dryRun: (dir) => {
+    execFileSync('npm', ['publish', '--dry-run', '--ignore-scripts', '--access', 'public'], {
+      cwd: join(root, dir),
+      stdio: 'inherit',
+    })
+  },
   publish: (dir) => {
     execFileSync('npm', ['publish', '--provenance', '--access', 'public'], {
       cwd: join(root, dir),
