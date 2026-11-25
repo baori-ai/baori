@@ -88,6 +88,6 @@ Milestone: `npm run dev` in the example, play the "140 EUR refund" sample, appro
 ## Boundaries that are fixed
 
 - The framework never calls a model; model calls belong to the guard's adapters (RL-8808).
-- The runtime is Go standard library plus `modernc.org/sqlite` for the embedded store, `github.com/jackc/pgx/v5` for Postgres and `github.com/go-sql-driver/mysql` v1.10.1 for the MySQL connector, and nothing else (RL-cc7d).
+- The runtime is Go standard library plus `modernc.org/sqlite` for the embedded store, `github.com/jackc/pgx/v5` for Postgres, `github.com/go-sql-driver/mysql` v1.10.1 for the MySQL connector, `github.com/santhosh-tekuri/jsonschema/v6` v6.0.3 for the contract schemas and `github.com/sigstore/sigstore-go` v1.4.1 for keyless Sigstore bundles, imported only by `runtime/internal/dsse/keyless` (depguard), and nothing else (RL-cc7d).
 - A schema change ships with its example and its test in the same change (RL-097f).
 - Nothing outside the first slice is built before the milestone (RL-a00e).

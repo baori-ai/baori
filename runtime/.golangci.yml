@@ -49,12 +49,33 @@ linters:
       rules:
         standard-library-only:
           list-mode: strict
+          files:
+            - $all
+            - '!**/internal/dsse/keyless/**'
           allow:
             - $gostd
             - github.com/baori-ai/baori/runtime
             - modernc.org/sqlite
             - github.com/jackc/pgx/v5
             - github.com/go-sql-driver/mysql
+            - github.com/santhosh-tekuri/jsonschema/v6
+        keyless-sigstore-only:
+          list-mode: strict
+          files:
+            - '**/internal/dsse/keyless/**'
+          allow:
+            - $gostd
+            - github.com/baori-ai/baori/runtime
+            - github.com/sigstore/sigstore-go
+        dsse-own-crypto:
+          list-mode: lax
+          files:
+            - '**/internal/dsse/*.go'
+          deny:
+            - pkg: github.com/baori-ai/baori/runtime/internal/signing
+              desc: runtime/internal/dsse checks signatures on the standard library; webhook schemes stay in signing
+            - pkg: github.com/sigstore/sigstore-go
+              desc: only runtime/internal/dsse/keyless imports sigstore-go
     forbidigo:
       forbid:
         - pattern: ^panic$
