@@ -13,7 +13,7 @@
       "put": {
         "operationId": "uploadSource",
         "summary": "Upload one source archive for a signed release",
-        "description": "The runtime checks the archive's digest while streaming. The same archive again answers 200. The default limit is 2 GB per archive and a few uploads a minute.",
+        "description": "The runtime checks the archive's digest while streaming. The same archive again answers 200. The default limit is 2 GB per archive (x-baori-max-body-bytes on the request body) and a few uploads a minute. Each refusal names its code in x-baori-refusals.",
         "parameters": [
           {
             "name": "source_digest",
@@ -36,6 +36,7 @@
         ],
         "requestBody": {
           "required": true,
+          "x-baori-max-body-bytes": 2147483648,
           "content": {
             "application/zstd": {
               "schema": {
@@ -53,16 +54,20 @@
             "description": "Stored; waiting for the desired state to name this release."
           },
           "400": {
-            "description": "Digest mismatch, bad bundle or wrong media type."
+            "description": "Digest mismatch, bad bundle or wrong media type.",
+            "x-baori-refusals": ["digest-mismatch", "bad-bundle", "wrong-media-type"]
           },
           "403": {
-            "description": "Signer not in the trust policy."
+            "description": "Signer not in the trust policy.",
+            "x-baori-refusals": ["signer-not-trusted"]
           },
           "413": {
-            "description": "Archive larger than the server's limit."
+            "description": "Archive larger than the server's limit.",
+            "x-baori-refusals": ["body-too-large"]
           },
           "429": {
-            "description": "Too many uploads."
+            "description": "Too many uploads.",
+            "x-baori-refusals": ["too-many-uploads"]
           }
         }
       }

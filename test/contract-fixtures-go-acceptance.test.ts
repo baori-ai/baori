@@ -10,6 +10,7 @@ void test(
   goProof(contract('TestEveryConformanceFixtureGetsItsExpectedWriterAndReaderResult')),
 )
 
+// @obligation AC-6
 // @obligation AC-9
 void test(
   'AC-9: the embedded schema copies equal packages/contract and the committed Go types equal a fresh generator run',
@@ -18,6 +19,12 @@ void test(
     contract('TestCommittedTypesEqualAFreshRunOfTheGenerator'),
     contract('TestAPassFixtureDecodesIntoTheGeneratedTypes'),
   ),
+)
+
+// @obligation AC-8
+void test(
+  'AC-8: the Go copies of the seven schemas compile and validate the research examples',
+  goProof(contract('TestResearchExamplesValidate')),
 )
 
 // @obligation AC-13
