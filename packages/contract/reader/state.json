@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/state/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori state for the band",
+  "description": "Baori's state for the band (C1b): what runs, what waits for the person and which chapter the project is in. Machine-written, git-ignored, and never trusted for any link, command or prompt.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_type",
+    "source",
+    "as_of",
+    "project",
+    "alive",
+    "chapter",
+    "waiting"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.state"
+    },
+    "source": {
+      "const": "baori"
+    },
+    "as_of": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
+    },
+    "project": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "alive": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["process", "pid", "boot_id", "written_at", "expires_at"],
+        "properties": {
+          "process": {
+            "type": "string",
+            "x-known-values": ["dev", "build", "release"]
+          },
+          "pid": {
+            "$ref": "#/$defs/pid"
+          },
+          "boot_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "written_at": {
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
+          },
+          "expires_at": {
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1024,
+            "maximum": 65535,
+            "description": "The living view's local port; the band builds http://127.0.0.1:<port>/ itself."
+          }
+        }
+      }
+    },
+    "chapter": {
+      "$ref": "#/$defs/chapter"
+    },
+    "now": {
+      "$ref": "#/$defs/shortText"
+    },
+    "next": {
+      "$ref": "#/$defs/shortText"
+    },
+    "waiting": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["kind", "id", "text", "since"],
+        "properties": {
+          "kind": {
+            "$ref": "#/$defs/waitingKind"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "text": {
+            "$ref": "#/$defs/shortText"
+          },
+          "since": {
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
+          }
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["mode", "state"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "x-known-values": ["simulated", "real"]
+        },
+        "state": {
+          "type": "string",
+          "x-known-values": ["idle", "running", "paused_for_person", "done", "failed"]
+        },
+        "case_id": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/caseId"
+        }
+      }
+    },
+    "draft": {
+      "type": "object",
+      "required": ["steps", "built_and_tested"],
+      "properties": {
+        "steps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "built_and_tested": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      }
+    },
+    "extensions": {
+      "$ref": "#/$defs/extensions"
+    },
+    "estimate": {
+      "type": "object",
+      "required": ["min_ms", "max_ms"],
+      "properties": {
+        "min_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "description": "The build estimate shown before \"go\" and during the build."
+    },
+    "paused_until": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime",
+      "description": "Set when the build waits for usage to reset."
+    },
+    "parked_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    }
+  },
+  "$defs": {
+    "chapter": {
+      "type": "string",
+      "description": "The chapter of the journey a project is in.",
+      "x-known-values": ["discover", "build", "see", "ship", "live"]
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Room for a product to add its own fields under a domain-qualified key, such as example.com/field.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9.-]+[.][a-z]{2,}/[a-z0-9._-]+$"
+      }
+    },
+    "name": {
+      "type": "string",
+      "description": "A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.",
+      "pattern": "^[a-z][a-z0-9_.-]{0,62}$"
+    },
+    "pid": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "shortText": {
+      "type": "string",
+      "description": "Short free text, shown as inert text.",
+      "maxLength": 200
+    },
+    "waitingKind": {
+      "type": "string",
+      "description": "What a project waits for.",
+      "x-known-values": [
+        "decision",
+        "question",
+        "permission",
+        "approval",
+        "signature",
+        "held_call",
+        "review"
+      ]
+    }
+  }
+}

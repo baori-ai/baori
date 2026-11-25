@@ -1,0 +1,526 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/release/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori release bundle",
+  "description": "The release bundle (C8): the one document Baori writes when a release is ready. It says what the release is and nothing secret, and a person or CI signs its exact bytes.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_type",
+    "release_id",
+    "sequence",
+    "previous",
+    "created_at",
+    "project",
+    "source",
+    "builder",
+    "projection",
+    "gate"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.release"
+    },
+    "release_id": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/releaseId",
+      "description": "Opaque. Readers never parse it."
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "previous": {
+      "description": "Digest of the previous release of this project, or null for the first.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime"
+    },
+    "project": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/projectId",
+          "description": "Created by Baori with the project and committed; Egret binds an application to it at first link and refuses any other."
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["commit", "dirty"],
+      "additionalProperties": false,
+      "properties": {
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+        },
+        "dirty": {
+          "type": "boolean"
+        },
+        "repository": {
+          "type": "string",
+          "pattern": "^https://[!-~]+$",
+          "maxLength": 2048,
+          "description": "No user info (user:password@) allowed."
+        },
+        "ci": {
+          "type": "object",
+          "required": ["provider", "pipeline", "run"],
+          "additionalProperties": false,
+          "description": "Present when CI built the release (D49): shown by Egret as the release origin.",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "enum": [
+                "github",
+                "gitlab",
+                "bitbucket",
+                "circleci",
+                "buildkite",
+                "azure-devops",
+                "other"
+              ],
+              "x-open": true
+            },
+            "pipeline": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "run": {
+              "type": "string",
+              "maxLength": 128,
+              "description": "The CI run or build id."
+            },
+            "run_url": {
+              "type": "string",
+              "pattern": "^https://[!-~]+$",
+              "maxLength": 2048
+            }
+          }
+        }
+      },
+      "description": "Where the code came from (git)."
+    },
+    "builder": {
+      "type": "object",
+      "required": ["kind", "tool", "tool_version"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["person", "ci"],
+          "x-open": true
+        },
+        "tool": {
+          "type": "string",
+          "enum": ["baori"],
+          "x-open": true
+        },
+        "tool_version": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "required": ["platform", "image"],
+        "additionalProperties": false,
+        "properties": {
+          "platform": {
+            "$ref": "#/$defs/platform"
+          },
+          "image": {
+            "type": "object",
+            "required": ["registry", "repository", "digest"],
+            "additionalProperties": false,
+            "properties": {
+              "registry": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "repository": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "digest": {
+                "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest"
+              }
+            }
+          }
+        }
+      },
+      "description": "Image path: the D47 fallbacks (remote builder, laptop Docker), or a team that builds images in its own CI by choice."
+    },
+    "projection": {
+      "type": "object",
+      "required": ["agents"],
+      "additionalProperties": false,
+      "properties": {
+        "agents": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/agent"
+          }
+        }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "required": ["result", "self_reported", "checks", "case_tests", "attack_fixtures"],
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "type": "string",
+          "enum": ["pass", "fail", "inconclusive"],
+          "x-open": true
+        },
+        "self_reported": {
+          "const": true,
+          "description": "Produced on the builder's machine; the runtime re-runs it when live."
+        },
+        "checks": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "required": ["name", "verdict", "strength"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "verdict": {
+                "type": "string",
+                "enum": ["pass", "fail", "inconclusive", "blocked", "skipped"],
+                "x-open": true
+              },
+              "strength": {
+                "type": "string",
+                "enum": ["deterministic", "llm-judged", "blocked"],
+                "x-open": true
+              }
+            }
+          }
+        },
+        "case_tests": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "required": ["case_id", "digest"],
+            "additionalProperties": false,
+            "properties": {
+              "case_id": {
+                "$ref": "https://baori.ai/schema/common/v1.json#/$defs/caseId"
+              },
+              "digest": {
+                "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest"
+              }
+            }
+          }
+        },
+        "attack_fixtures": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/attackFixture"
+          }
+        }
+      }
+    },
+    "extensions": {
+      "$ref": "#/$defs/extensions"
+    },
+    "trust_policy": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+      "description": "Digest of the trust policy (C10) the signer was trusted under."
+    },
+    "source_build": {
+      "type": "object",
+      "required": ["digest", "lockfile_digest", "builder", "platform"],
+      "additionalProperties": false,
+      "description": "Default path (D46): the customer server builds this source in a sandboxed builder. Sent laptop to server (C11), never through Eliyce.",
+      "properties": {
+        "digest": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+          "description": "Digest of the exact source archive bytes (.baori/ship/<sequence>/source.tar.zst)."
+        },
+        "lockfile_digest": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483648
+        },
+        "builder": {
+          "type": "object",
+          "required": ["image_digest"],
+          "additionalProperties": false,
+          "properties": {
+            "image_digest": {
+              "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+              "description": "The pinned, Eliyce-signed builder image."
+            },
+            "version": {
+              "type": "string",
+              "maxLength": 32
+            }
+          }
+        },
+        "platform": {
+          "$ref": "#/$defs/platform"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "required": ["targets"]
+    },
+    {
+      "required": ["source_build"]
+    }
+  ],
+  "$defs": {
+    "agent": {
+      "type": "object",
+      "required": [
+        "name",
+        "steps",
+        "job",
+        "never",
+        "tools",
+        "hosts",
+        "data_classes",
+        "budget",
+        "approvals",
+        "connections"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "module": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/name"
+            }
+          ]
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "job": {
+          "$ref": "#/$defs/sentence"
+        },
+        "success": {
+          "$ref": "#/$defs/sentence"
+        },
+        "never": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/sentence"
+          }
+        },
+        "tools": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "required": ["name", "access"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "access": {
+                "type": "string",
+                "enum": ["read", "write"],
+                "x-open": true
+              }
+            }
+          }
+        },
+        "hosts": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "maxLength": 253
+          }
+        },
+        "data_classes": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "enum": ["public", "internal", "personal", "secret"],
+            "x-open": true,
+            "description": "Readers treat an unknown class as the most restrictive."
+          }
+        },
+        "budget": {
+          "type": "object",
+          "required": ["per_run"],
+          "additionalProperties": false,
+          "properties": {
+            "per_run": {
+              "$ref": "https://baori.ai/schema/common/v1.json#/$defs/money"
+            },
+            "per_month": {
+              "$ref": "https://baori.ai/schema/common/v1.json#/$defs/money"
+            }
+          }
+        },
+        "approvals": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "required": ["step", "who", "channel"],
+            "additionalProperties": false,
+            "properties": {
+              "step": {
+                "$ref": "#/$defs/name"
+              },
+              "who": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "A role, never a person's name."
+              },
+              "channel": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "within_s": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2592000
+              },
+              "required_count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              }
+            }
+          }
+        },
+        "connections": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "required": ["name", "keys"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "keys": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+                  "description": "Key NAMES only, never values."
+                }
+              }
+            }
+          }
+        },
+        "extensions": {
+          "$ref": "#/$defs/extensions"
+        }
+      }
+    },
+    "attackFixture": {
+      "type": "object",
+      "description": "One fixture of an attack library, by library, id and version.",
+      "required": ["library", "id", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "library": {
+          "$ref": "#/$defs/name"
+        },
+        "id": {
+          "$ref": "#/$defs/name"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 32
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Room for a product to add its own fields under a domain-qualified key, such as example.com/field.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9.-]+[.][a-z]{2,}/[a-z0-9._-]+$"
+      }
+    },
+    "name": {
+      "type": "string",
+      "description": "A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.",
+      "pattern": "^[a-z][a-z0-9_.-]{0,62}$"
+    },
+    "platform": {
+      "type": "string",
+      "description": "An OCI platform, os/arch with an optional variant. Support for a value is checked in code, so a new platform needs no new version.",
+      "pattern": "^[a-z0-9]+/[a-z0-9_]+(/[a-z0-9]+)?$",
+      "x-known-values": ["linux/amd64", "linux/arm64", "linux/arm64/v8"]
+    },
+    "sentence": {
+      "type": "object",
+      "description": "One sentence of the person's rules and who wrote it. The text is shown as inert text.",
+      "required": ["text", "by"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "by": {
+          "type": "string",
+          "enum": ["person", "ai", "template"],
+          "x-open": true
+        }
+      }
+    }
+  }
+}

@@ -7,10 +7,14 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { compile, type JSONSchema } from 'json-schema-to-typescript'
 import { format, resolveConfig } from 'prettier'
-
-interface EventsSchema {
-  $defs: { custom: { properties: { name: { enum: string[] } } } }
-}
+import {
+  controlTableConst,
+  customEvents,
+  localRefs,
+  newContractFiles,
+  signingLists,
+  uploadSchemas,
+} from './contract-parts.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const schemaDir = join(here, '..', 'schema')
@@ -41,7 +45,13 @@ function open(node: unknown): void {
 }
 
 async function one(file: string, name: string): Promise<string> {
-  const schema = read(file) as JSONSchema
+  const schema = (
+    file === 'source-upload.json'
+      ? uploadSchemas(schemaDir)
+      : newContractFiles.test(file)
+        ? localRefs(schemaDir, file)
+        : read(file)
+  ) as JSONSchema
   delete schema.title
   delete schema.$id
   const common = (schema.$defs as Record<string, JSONSchema> | undefined)?.common
@@ -57,27 +67,6 @@ async function one(file: string, name: string): Promise<string> {
     format: false,
     declareExternallyReferenced: true,
   })
-}
-
-function customEvents(): string {
-  const names = (read('events.json') as EventsSchema).$defs.custom.properties.name.enum
-  const items = names.map((name) => `  '${name}',\n`).join('')
-  return [
-    '/**',
-    ' * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.',
-    ' */',
-    `export const customEventNames = [\n${items}] as const\n`,
-    'export type CustomEventName = (typeof customEventNames)[number]\n',
-  ].join('\n')
-}
-
-function controlTableConst(): string {
-  const table = (read('controls.json') as { $defs: { controlTable: { const: unknown } } }).$defs
-    .controlTable.const
-  return [
-    '/** The B7 table, word for word, from the controlTable const in controls.json. */',
-    `export const controlTableData: ControlTable = ${JSON.stringify(table)}\n`,
-  ].join('\n')
 }
 
 const header = `/* Generated from schema/*.json by scripts/generate-types.ts. Do not edit. */\n\n`
@@ -106,6 +95,16 @@ const learningSettings = await one('learning-settings.json', 'LearningSettings')
 const brainSettings = await one('brain.json', 'BrainSettings')
 const picture = await one('picture.json', 'PictureRecord')
 const usage = await one('usage.json', 'UsageChoice')
+const added = await Promise.all(
+  Object.entries({
+    'release.json': 'Release',
+    'trust-policy.json': 'TrustPolicy',
+    'state.json': 'BaoriState',
+    'case.json': 'CaseFile',
+    'receipt.json': 'Receipt',
+    'source-upload.json': 'SourceUpload',
+  }).map(([file, name]) => one(file, name)),
+)
 
 const seen = new Set<string>()
 function dedupe(src: string): string {
@@ -146,10 +145,18 @@ const parts = [
   brainSettings,
   picture,
   usage,
+  ...added,
 ]
 
 // The generator does not format (RL-151a): the whole file is formatted once, with the project's own Prettier config.
 const text =
-  header + parts.map(dedupe).join('\n') + '\n' + customEvents() + '\n' + controlTableConst()
+  header +
+  parts.map(dedupe).join('\n') +
+  '\n' +
+  customEvents(schemaDir) +
+  '\n' +
+  controlTableConst(schemaDir) +
+  '\n' +
+  signingLists(schemaDir)
 writeFileSync(out, await format(text, { ...(await resolveConfig(out)), filepath: out }))
 console.log(`wrote ${out}`)
