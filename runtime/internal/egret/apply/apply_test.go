@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
-	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
 const (
@@ -92,23 +92,48 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-func (f *fixture) desired(key *ecdsa.PrivateKey, issued int64, actions ...egret.Action) string {
+// fresh is the freshness of a document issued a minute before the fixture's clock, living thirty minutes, with a fresh
+// nonce and the sequence given.
+func (f *fixture) fresh(seq int64) egret.Freshness {
+	return egret.NewFreshness(f.now.Add(-time.Minute), 30*time.Minute, seq)
+}
+
+func (f *fixture) desired(key *ecdsa.PrivateKey, seq int64, actions ...egret.Action) string {
 	f.t.Helper()
 	doc := egret.DesiredState{
-		Environment: env, ConfigVersion: "c" + time.Unix(issued, 0).Format("150405"), Actions: actions,
-		IssuedAt: issued, Expires: f.now.Add(time.Hour).Unix(), ContractVersion: egret.ContractVersion,
+		Environment: env, ConfigVersion: "c" + time.Unix(seq, 0).Format("150405"), Actions: actions,
+		Freshness: f.fresh(seq), ContractVersion: egret.ContractVersion,
 	}
 	return f.sign(key, doc)
 }
 
+// sign signs a document as a DSSE envelope under the pinned key id, with the payload type of its Go type: a permission
+// snapshot, a calls list, or a desired state for anything else.
 func (f *fixture) sign(key *ecdsa.PrivateKey, claims any) string {
 	f.t.Helper()
-	token, err := signing.SignJWT(key, kid, claims)
+	pt := dsse.PayloadTypeC9DesiredState
+	switch claims.(type) {
+	case egret.PermissionSnapshot, snapshotShape:
+		pt = dsse.PayloadTypeC9PermissionSnapshot
+	case egret.CallsList, callsShape:
+		pt = dsse.PayloadTypeC9CallsList
+	}
+	signer, err := dsse.NewSigner(kid, dsse.SchemeECDSAP256SHA256, key)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	envelope, err := egret.SignDocument(signer, pt, claims)
 	if err != nil {
 		f.t.Fatalf("signing: %v", err)
 	}
-	return token
+	return string(envelope)
 }
+
+// snapshotShape and callsShape are payloads signed with the snapshot and calls-list types that their Go types refuse.
+type (
+	snapshotShape map[string]any
+	callsShape    map[string]any
+)
 
 func (f *fixture) desiredReply(claims any) egret.Reply {
 	f.t.Helper()
@@ -146,8 +171,8 @@ func (f *fixture) applied() egret.Seq {
 }
 
 // @obligation AC-10
-// TestApplyNeverOlderBoundaries proves that with a last applied sequence n, a document at n is refused as a replay, one
-// older is refused as older, n+1 is applied, and n+2, which widens while a restore reconcile case is open, is applied
+// TestApplyNeverOlderBoundaries proves that with a last applied sequence n, a document at n and one older are refused
+// as older, n+1 is applied, and n+2, which widens while a restore reconcile case is open, is applied
 // only through the reconcile once the owner closes the case.
 func TestApplyNeverOlderBoundaries(t *testing.T) {
 	f := newFixture(t)
@@ -155,20 +180,20 @@ func TestApplyNeverOlderBoundaries(t *testing.T) {
 	wider := f.desired(f.doc, n+2, egret.ActionWriteConfig)
 	steps := []step{
 		{"the first document", egret.Reply{Desired: f.desired(f.doc, n, egret.ActionHealth)}, CodeApplied},
-		{"a document at n", egret.Reply{Desired: f.desired(f.doc, n, egret.ActionReport)}, egret.ErrReplay.Code},
+		{"a document at n", egret.Reply{Desired: f.desired(f.doc, n, egret.ActionReport)}, egret.ErrOlder.Code},
 		{"a document below n", egret.Reply{Desired: f.desired(f.doc, n-1, egret.ActionReport)}, egret.ErrOlder.Code},
 		{"n+1", egret.Reply{Desired: f.desired(f.doc, n+1, egret.ActionHealth)}, CodeApplied},
 		{"n+2 while the case is open", egret.Reply{Desired: wider, Reconcile: true}, CodeHeld},
 	}
 	f.steps(steps)
-	if f.applied() != egret.SeqAt(time.Unix(n+1, 0)) {
+	if f.applied() != egret.Seq(n+1) {
 		t.Fatalf("the held document moved State.Applied")
 	}
 	f.steps([]step{{"n+2 once the case closed", egret.Reply{Desired: wider}, CodeApplied}})
-	if f.applied() != egret.SeqAt(time.Unix(n+2, 0)) {
+	if f.applied() != egret.Seq(n+2) {
 		t.Fatalf("n+2 was not applied through the closed reconcile")
 	}
-	if strings.Join(f.record.refusals, ",") != "replay:document-replay,replay:document-older" {
+	if strings.Join(f.record.refusals, ",") != "document:document-older,document:document-older" {
 		t.Fatalf("the refusals were not recorded by class and code: %v", f.record.refusals)
 	}
 }
@@ -182,7 +207,7 @@ func TestApplyOrderAndPersistence(t *testing.T) {
 	issued := f.now.Unix() - 10
 	wrong := f.desired(newKey(t), issued+5, egret.ActionWriteConfig)
 	good := f.desired(f.doc, issued, egret.ActionHealth)
-	f.steps([]step{{"a wrongly signed document", egret.Reply{Desired: wrong}, egret.ErrSignature.Code}})
+	f.steps([]step{{"a wrongly signed document", egret.Reply{Desired: wrong}, string(dsse.CodeChangedBytes)}})
 	f.exec.code = egret.CodeImageRefused
 	f.steps([]step{
 		{"a document the executor refuses", egret.Reply{Desired: good}, egret.CodeImageRefused},
@@ -205,7 +230,7 @@ func TestApplyOrderAndPersistence(t *testing.T) {
 	if outcomes := restarted.Apply(context.Background(), egret.Reply{Desired: next}); outcomes[0].Code != CodeUnchanged {
 		t.Fatalf("a restart replayed the applied document: %+v", outcomes)
 	}
-	if len(f.exec.ran) != 2 || Current(f.store).IssuedAt != issued+1 {
+	if len(f.exec.ran) != 2 || Current(f.store).Sequence != issued+1 {
 		t.Fatalf("a restart ran the executor again or lost the current document")
 	}
 }
@@ -219,8 +244,8 @@ func TestRestoreReconcileHoldsWidening(t *testing.T) {
 	base := f.now.Unix() - 50
 	snapshot := func(issued int64, grants ...string) string {
 		return f.sign(f.doc, egret.PermissionSnapshot{
-			Environment: env, Version: "v", Grants: grants, IssuedAt: issued,
-			Expires: f.now.Add(time.Hour).Unix(), ContractVersion: egret.ContractVersion,
+			Environment: env, Version: "v", Grants: grants, Freshness: f.fresh(issued),
+			ContractVersion: egret.ContractVersion,
 		})
 	}
 	if code := f.apply(egret.Reply{Snapshot: snapshot(base, "read", "write")}); code != CodeApplied {
@@ -254,31 +279,12 @@ func TestRestoreReconcileHoldsWidening(t *testing.T) {
 // document.
 func TestApplyRefusesBadDocuments(t *testing.T) {
 	f := newFixture(t)
-	issued, exp := f.now.Unix()-5, f.now.Unix()+60
-	version := egret.ContractVersion
-	f.steps([]step{
-		{"another contract version", f.desiredReply(egret.DesiredState{
-			Environment: env, IssuedAt: issued, Expires: exp, ContractVersion: "2",
-		}), egret.ErrContractVersion.Code},
-		{"another environment", f.desiredReply(egret.DesiredState{
-			Environment: "other", IssuedAt: issued, Expires: exp, ContractVersion: version,
-		}), CodeEnvironment},
-		{"an extra field", f.desiredReply(map[string]any{"iat": issued, "exp": exp, "shell": "rm"}), egret.ErrShape.Code},
-		{"no window", f.desiredReply(egret.DesiredState{
-			Environment: env, IssuedAt: issued, ContractVersion: version,
-		}), egret.ErrWindow.Code},
-		{"a snapshot of the wrong shape", egret.Reply{Snapshot: f.sign(f.doc, map[string]any{
-			"iat": issued, "exp": exp, "grants": 1,
-		})}, egret.ErrShape.Code},
-		{"a snapshot for another environment", egret.Reply{Snapshot: f.sign(f.doc, egret.PermissionSnapshot{
-			IssuedAt: issued + 1, Expires: exp, ContractVersion: version,
-		})}, CodeEnvironment},
-	})
+	f.steps(badDocumentSteps(f))
 	if class, code := classOf(errors.New("other")); class != ClassDocument || code != egret.ErrShape.Code {
 		t.Fatalf("an unnamed error was not a document refusal")
 	}
 	f.store.fail = true
-	if f.pipeline.Apply(context.Background(), egret.Reply{Desired: "x"}) != nil || Current(f.store).IssuedAt != 0 {
+	if f.pipeline.Apply(context.Background(), egret.Reply{Desired: "x"}) != nil || Current(f.store).Sequence != 0 {
 		t.Fatalf("an unreadable store applied something")
 	}
 	pending := &Pipeline{Store: &egret.MemoryStore{}}
@@ -319,5 +325,59 @@ func TestAc11EngineFailureRetriesNextSync(t *testing.T) {
 		if len(g.record.refusals) != 1 || g.record.refusals[0] != ClassAction+":"+code {
 			t.Fatalf("%s was not counted once as an action refusal: %v", code, g.record.refusals)
 		}
+	}
+}
+
+// @obligation AC-48
+// AC-48: an Egret stand-in still sending JWS documents is refused with jws-refused and the observed state counts it
+// under Signature, the sentence telling the operator to update; a document whose nonce was accepted before is refused
+// with document-replay and counted under Replay.
+func TestJWSDocumentIsCountedUnderSignature(t *testing.T) {
+	f := newFixture(t)
+	jws := "eyJhbGciOiJFUzI1NiJ9.eyJjb250cmFjdF92ZXJzaW9uIjoiMSJ9.c2ln"
+	f.steps([]step{{"a JWS desired state", egret.Reply{Desired: jws}, string(dsse.CodeJWSRefused)}})
+	if strings.Join(f.record.refusals, ",") != ClassSignature+":"+string(dsse.CodeJWSRefused) {
+		t.Fatalf("got %v, want the JWS counted under signature", f.record.refusals)
+	}
+	if ClassOf(string(dsse.CodeJWSRefused)) != ClassSignature {
+		t.Fatal("jws-refused is not a signature refusal")
+	}
+	fresh := f.fresh(5)
+	first := f.sign(f.doc, egret.DesiredState{Environment: env, Freshness: fresh, ContractVersion: egret.ContractVersion})
+	fresh.Sequence = 6
+	again := f.sign(f.doc, egret.DesiredState{Environment: env, Freshness: fresh, ContractVersion: egret.ContractVersion})
+	f.steps([]step{
+		{"a desired state", egret.Reply{Desired: first}, CodeApplied},
+		{"its nonce again", egret.Reply{Desired: again}, egret.ErrReplay.Code},
+	})
+	if last := f.record.refusals[len(f.record.refusals)-1]; last != ClassReplay+":"+egret.ErrReplay.Code {
+		t.Fatalf("got %s, want the replay counted under replay", last)
+	}
+}
+
+// badDocumentSteps are documents refused for their shape, window, contract version, environment or payload type.
+func badDocumentSteps(f *fixture) []step {
+	version := egret.ContractVersion
+	stale := egret.NewFreshness(f.now.Add(-2*time.Hour), 30*time.Minute, 9)
+	return []step{
+		{"another contract version", f.desiredReply(egret.DesiredState{
+			Environment: env, Freshness: f.fresh(1), ContractVersion: "2",
+		}), egret.ErrContractVersion.Code},
+		{"another environment", f.desiredReply(egret.DesiredState{
+			Environment: "other", Freshness: f.fresh(2), ContractVersion: version,
+		}), CodeEnvironment},
+		{"an extra field", f.desiredReply(map[string]any{"shell": "rm"}), egret.ErrShape.Code},
+		{"outside its window", f.desiredReply(egret.DesiredState{
+			Environment: env, Freshness: stale, ContractVersion: version,
+		}), egret.ErrWindow.Code},
+		{"a snapshot of the wrong shape", egret.Reply{Snapshot: f.sign(f.doc, snapshotShape{
+			"grants": 1,
+		})}, egret.ErrShape.Code},
+		{"a snapshot for another environment", egret.Reply{Snapshot: f.sign(f.doc, egret.PermissionSnapshot{
+			Freshness: f.fresh(3), ContractVersion: version,
+		})}, CodeEnvironment},
+		{"a snapshot as a desired state", egret.Reply{Desired: f.sign(f.doc, egret.PermissionSnapshot{
+			Environment: env, Freshness: f.fresh(4), ContractVersion: version,
+		})}, string(dsse.CodeWrongPayloadType)},
 	}
 }

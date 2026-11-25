@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 )
@@ -73,7 +74,7 @@ func guardServer(t *testing.T, key string) *httptest.Server {
 func TestRefusalsLoggedCountedAndOnHealth(t *testing.T) {
 	var log bytes.Buffer
 	refusals := NewRefusals(clock{now: time.Unix(500, 0)}, &log, sequence())
-	refusals.Refused(apply.ClassSignature, egret.ErrSignature.Code)
+	refusals.Refused(apply.ClassSignature, string(dsse.CodeWrongKey))
 	refusals.Refused(apply.ClassReplay, egret.ErrReplay.Code)
 	refusals.Refused(apply.ClassAction, egret.CodeActionOffList)
 	refusals.RefusedReply(egret.ErrContractVersion)
@@ -85,7 +86,7 @@ func TestRefusalsLoggedCountedAndOnHealth(t *testing.T) {
 		t.Fatalf("the refusals were not counted with the last refusal: %+v %+v", state.Refusals, last)
 	}
 	logged := log.String()
-	if !strings.Contains(logged, "code=document-signature correlation=corr1") ||
+	if !strings.Contains(logged, "code=wrong-key correlation=corr1") ||
 		!strings.Contains(logged, "code=action-off-list correlation=corr3") {
 		t.Fatalf("the log did not carry each code and correlation id: %s", logged)
 	}
@@ -184,11 +185,11 @@ func matchesSchema(t *testing.T, raw []byte) {
 func TestObservedCarriesRefusalReason(t *testing.T) {
 	var log bytes.Buffer
 	refusals := NewRefusals(clock{now: time.Unix(700, 0)}, &log, sequence())
-	refusals.Refused(apply.ClassSignature, egret.ErrSignature.Code)
-	refusals.Refused(apply.ClassSignature, egret.ErrSignature.Code)
+	refusals.Refused(apply.ClassSignature, string(dsse.CodeWrongKey))
+	refusals.Refused(apply.ClassSignature, string(dsse.CodeWrongKey))
 	observer := &Observer{Guard: fixedGuard{err: errors.New("down")}, Refusals: refusals}
 	stalled := observer.Observe(context.Background(), egret.ObservedState{Health: egret.HealthStale}, time.Unix(600, 0))
-	if stalled.LastRefusal == nil || stalled.LastRefusal.Code != egret.ErrSignature.Code {
+	if stalled.LastRefusal == nil || stalled.LastRefusal.Code != string(dsse.CodeWrongKey) {
 		t.Fatalf("the last refusal did not carry its reason: %+v", stalled.LastRefusal)
 	}
 	if !strings.Contains(log.String(), "correlation="+stalled.LastRefusal.CorrelationID) {
@@ -220,5 +221,18 @@ func TestGuardAPIRefusesABadAnswer(t *testing.T) {
 	}
 	if _, err := (&GuardAPI{Base: "http://bad host"}).Counts(context.Background()); err == nil {
 		t.Fatalf("a bad guard address was read")
+	}
+}
+
+// @obligation AC-48
+// TestJWSRefusedSyncCountsUnderSignature proves a sync an Egret that accepts DSSE alone refused with jws-refused is
+// counted under Signature as the last refusal, so the observed state shows why the connector stopped syncing.
+func TestJWSRefusedSyncCountsUnderSignature(t *testing.T) {
+	var log bytes.Buffer
+	refusals := NewRefusals(clock{now: time.Unix(500, 0)}, &log, sequence())
+	refusals.RefusedReply(egret.Refusal{Code: string(dsse.CodeJWSRefused)})
+	counts, last := refusals.Read()
+	if counts.Signature != 1 || last == nil || last.Code != string(dsse.CodeJWSRefused) {
+		t.Fatalf("got %+v %+v, want the jws-refused sync counted under signature", counts, last)
 	}
 }

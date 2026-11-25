@@ -7,8 +7,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 )
 
 // @obligation AC-8
@@ -26,13 +29,15 @@ func TestAc8RefusesANonHTTPSAddress(t *testing.T) {
 }
 
 // @obligation AC-2
-// AC-2: every outbound call carries the signature, the idempotency key, the contract version and the User-Agent.
+// AC-2: every outbound call carries its signed body, the idempotency key, the contract version and the User-Agent, and
+// no detached signature header: the sync call is a DSSE envelope.
 func TestAc2PostCarriesHeadersAndSignature(t *testing.T) {
 	key := newKey(t)
 	var seen http.Header
+	var body []byte
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		seen = r.Header.Clone()
-		_, _ = io.ReadAll(r.Body)
+		body, _ = io.ReadAll(r.Body)
 		w.Header().Set("Retry-After", "7")
 		_, _ = w.Write([]byte(`{"interval_seconds":30,"contract_version":"1"}`))
 	}))
@@ -49,8 +54,9 @@ func TestAc2PostCarriesHeadersAndSignature(t *testing.T) {
 	if seen.Get(headerIdempotency) != "idem-1" || seen.Get(headerContract) != ContractVersion {
 		t.Fatalf("the call did not carry the idempotency key or contract version: %v", seen)
 	}
-	if seen.Get(headerUserAgent) != userAgent || seen.Get(headerSignature) == "" {
-		t.Fatalf("the call did not carry the User-Agent or signature: %v", seen)
+	if seen.Get(headerUserAgent) != userAgent || seen.Get("Baori-Signature") != "" ||
+		string(body) != string(call.Body) {
+		t.Fatalf("the call did not carry the User-Agent and its body alone: %v", seen)
 	}
 	if reply.RetryAfter != 7 || reply.IntervalSeconds != 30 {
 		t.Fatalf("the reply was not read: %+v", reply)
@@ -115,13 +121,14 @@ func nonceSource() func() string {
 // @obligation AC-12
 // TestReplyContractVersionMismatchRefused proves a sync reply on another contract version, or naming none, is refused
 // with the contract-version code and gives back no documents to apply, a reply whose documents are not strings is
-// refused, and a reply on this version carries both signed documents through.
+// refused, and a reply on this version carries its signed documents through: an envelope object as its exact text, and
+// a string as its text, so a compact JWS reaches verification and is refused there.
 func TestReplyContractVersionMismatchRefused(t *testing.T) {
 	bodies := []string{
 		`{"interval_seconds":30,"desired":"a.b.c","snapshot":"d.e.f","contract_version":"2"}`,
 		`{"interval_seconds":30,"desired":"a.b.c"}`,
-		`{"desired":{"environment":"p"},"contract_version":"1"}`,
-		`{"interval_seconds":30,"desired":"a.b.c","snapshot":"d.e.f","contract_version":"1"}`,
+		`{"desired":7,"contract_version":"1"}`,
+		`{"interval_seconds":30,"desired":"a.b.c","snapshot":{"payloadType":"x"},"contract_version":"1"}`,
 	}
 	n := 0
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -141,7 +148,44 @@ func TestReplyContractVersionMismatchRefused(t *testing.T) {
 		t.Fatalf("a reply whose document is not a string was read: %v", err)
 	}
 	reply, err := client.Post(context.Background(), call, "/connector/sync")
-	if err != nil || reply.Desired != tokenABC || reply.Snapshot != "d.e.f" {
+	if err != nil || reply.Desired != tokenABC || reply.Snapshot != `{"payloadType":"x"}` {
 		t.Fatalf("a reply on this version did not carry its documents: %+v %v", reply, err)
+	}
+}
+
+// @obligation AC-48
+// AC-48: a connector still sending JWS to an Egret that accepts DSSE alone is refused with jws-refused: the sync
+// backs off with that named refusal, never reads as delivered, and its sentence tells the operator to update the
+// connector. An Egret stand-in still sending JWS documents is refused the same way by the connector, and Egret's side
+// of the sync call refuses a JWS body.
+func TestOldPeerIsToldToUpdate(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"code":"jws-refused"}`))
+	}))
+	defer server.Close()
+	clock := fixedClock{now: time.Unix(1_800_000_000, 0)}
+	client, _ := NewClient(server.URL, newKey(t), clock, server.Client(), nonceSource())
+	conn := NewConnector(client, &MemoryStore{}, clock, nil, nil)
+	_, wait, err := conn.Sync(context.Background(), ObservedState{Environment: envProduction})
+	if codeOf(err) != string(dsse.CodeJWSRefused) || conn.Outcome() != OutcomeBackoff || wait <= 0 {
+		t.Fatalf("got %v, outcome %d, wait %s, want jws-refused backed off", err, conn.Outcome(), wait)
+	}
+	var refusal Refusal
+	if !errors.As(err, &refusal) || !strings.Contains(refusal.Sentence(), "update the connector") {
+		t.Fatalf("got %q, want a sentence telling the operator to update the connector", refusal.Sentence())
+	}
+	if !conn.LastSeen().IsZero() {
+		t.Fatal("a refused sync counted as seen")
+	}
+	pinned := pinnedOf(newKey(t), newKey(t), kidEgret1)
+	if _, err := VerifyDocument(pinned, dsse.PayloadTypeC9DesiredState, compactJWS(), clock.now, nil); codeOf(err) !=
+		string(dsse.CodeJWSRefused) {
+		t.Fatalf("got %v for a JWS desired state, want jws-refused", err)
+	}
+	server2, _ := ServerKey(newKey(t).Public())
+	if _, _, err := VerifySyncCall(server2, []byte(compactJWS()), "e", Ledger{}, clock.now); codeOf(err) !=
+		string(dsse.CodeJWSRefused) {
+		t.Fatalf("got %v for a JWS sync call, want jws-refused", err)
 	}
 }

@@ -11,10 +11,10 @@ import (
 // number are both present.
 func TestAc4TheZeroStateAcceptsNothing(t *testing.T) {
 	var state State
-	if state.Accepts(DesiredStream, SeqAt(time.Unix(1, 0))) {
+	if state.Accepts(DesiredStream, Seq(1)) {
 		t.Fatalf("the zero state accepted a document while untrusted")
 	}
-	if state.Accepts(SnapshotStream, SeqAt(time.Unix(1, 0))) {
+	if state.Accepts(SnapshotStream, Seq(1)) {
 		t.Fatalf("the zero state accepted a snapshot while untrusted")
 	}
 }
@@ -25,7 +25,7 @@ func TestAc4TheZeroStateAcceptsNothing(t *testing.T) {
 func TestAc22DurableStateSurvivesRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "state.json")
 	base := time.Unix(1000, 0)
-	applied := SeqAt(base)
+	applied := Seq(base.Unix())
 	before := State{Trust: Confirmed}.Applied(DesiredStream, applied, "dh")
 	before.Held = Held{DesiredToken: "tok", DesiredSeq: applied, DesiredHash: "dh"}
 	if err := NewFileStore(path).Save(before); err != nil {
@@ -35,13 +35,13 @@ func TestAc22DurableStateSurvivesRestart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the durable state after a restart: %v", err)
 	}
-	if after.Accepts(DesiredStream, SeqAt(base.Add(-time.Second))) {
+	if after.Accepts(DesiredStream, applied-1) {
 		t.Fatalf("an older document refused before the restart was accepted after it")
 	}
 	if after.Held.DesiredToken != "tok" {
 		t.Fatalf("the held document did not survive the restart: %+v", after.Held)
 	}
-	if !after.Accepts(DesiredStream, SeqAt(base.Add(time.Second))) {
+	if !after.Accepts(DesiredStream, applied+1) {
 		t.Fatalf("a newer document was refused after the restart")
 	}
 }

@@ -1,9 +1,15 @@
 package egret
 
 import (
+	"context"
+	"crypto/ecdsa"
+	"errors"
+	"net/http"
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 )
 
 // @obligation AC-18
@@ -100,4 +106,56 @@ func TestVerifyRequestRefusesBadSignatureEncoding(t *testing.T) {
 	if err := VerifyRequest(&key.PublicKey, sig, []byte("x"), now, nil); err == nil {
 		t.Fatalf("a bad signature encoding verified")
 	}
+}
+
+// @obligation AC-48
+// TestVerifySyncCallChecksTheServerKeyAndFreshness proves Egret's side of a sync call: the connector's envelope
+// verifies under its server key and gives the body, the same call again is document-replay, a call signed by another
+// key is changed-bytes, and the ledger is unchanged by a refusal.
+func TestVerifySyncCallChecksTheServerKeyAndFreshness(t *testing.T) {
+	key := newKey(t)
+	now := time.Unix(1_800_000_000, 0)
+	rt := syncTwice(t, key, now)
+	server, _ := ServerKey(key.Public())
+	body, ledger, err := VerifySyncCall(server, rt.bodies[0], "e", Ledger{}, now)
+	if err != nil || body.Observed.Environment != "p" || body.Sequence != 1 || body.Observed.Sequence != 1 {
+		t.Fatalf("got %+v, %v, want the first sync call verified", body, err)
+	}
+	if _, after, err := VerifySyncCall(server, rt.bodies[0], "e", ledger, now); !errors.Is(err, ErrReplay) ||
+		after.Size() != ledger.Size() {
+		t.Fatalf("got %v for the same call again, want document-replay and the ledger unchanged", err)
+	}
+	if body, _, err := VerifySyncCall(server, rt.bodies[1], "e", ledger, now); err != nil || body.Sequence != 2 {
+		t.Fatalf("got %+v, %v for the next call, want sequence 2 accepted", body, err)
+	}
+	other, _ := ServerKey(newKey(t).Public())
+	other.ID = server.ID
+	if _, _, err := VerifySyncCall(other, rt.bodies[1], "e", Ledger{}, now); codeOf(err) !=
+		string(dsse.CodeChangedBytes) {
+		t.Fatalf("got %v under another key, want changed-bytes", err)
+	}
+}
+
+func TestServerSigningNeedsAKey(t *testing.T) {
+	if _, err := ServerSigner(nil); err == nil {
+		t.Fatal("a signer was made without a key")
+	}
+	if _, err := SignDocument(nil, dsse.PayloadTypeC9SyncCall, SyncBody{}); err == nil {
+		t.Fatal("a document was signed without a signer")
+	}
+}
+
+// syncTwice sends two syncs from a connector over a key and records both sync-call envelopes.
+func syncTwice(t *testing.T, key *ecdsa.PrivateKey, now time.Time) *recordingTransport {
+	t.Helper()
+	rt := &recordingTransport{}
+	client, _ := NewClient("https://egret.example", key, fixedClock{now: now}, &http.Client{Transport: rt},
+		nonceSource())
+	conn := NewConnector(client, &MemoryStore{}, fixedClock{now: now}, nil, noSpread())
+	for i := 0; i < 2; i++ {
+		if _, _, err := conn.Sync(context.Background(), okReport()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return rt
 }
