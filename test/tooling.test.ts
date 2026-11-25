@@ -92,7 +92,7 @@ interface GoLint {
 }
 
 // The Go lint config is read as YAML, so the quotes Prettier picks for a string do not matter.
-void test('AC-4: the Go lint config enables the rules linters and go.mod requires only the two ruled store drivers', () => {
+void test('AC-4: the Go lint config enables the rules linters and go.mod requires only the five ruled modules (RL-cc7d)', () => {
   const text = read('runtime/.golangci.yml')
   const config = parseYaml(text) as GoLint
   assert.equal(config.version, '2')
@@ -102,8 +102,14 @@ void test('AC-4: the Go lint config enables the rules linters and go.mod require
   const goMod = read('runtime/go.mod')
   assert.doesNotMatch(goMod, /^\s*tool\b/m)
   const direct = [...goMod.matchAll(/^\t(\S+) v\S+$/gm)].map(([, path]) => path)
-  const ruled = 'github.com/go-sql-driver/mysql github.com/jackc/pgx/v5 modernc.org/sqlite'
-  assert.deepEqual(direct, ruled.split(' '))
+  const ruled = [
+    'github.com/go-sql-driver/mysql',
+    'github.com/jackc/pgx/v5',
+    'github.com/santhosh-tekuri/jsonschema/v6',
+    'github.com/sigstore/sigstore-go',
+    'modernc.org/sqlite',
+  ]
+  assert.deepEqual(direct, ruled)
 })
 
 void test('AC-5: pre-commit checks only staged files, commit-msg stays paqad, pre-push runs both checks', () => {
