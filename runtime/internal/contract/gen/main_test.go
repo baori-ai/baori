@@ -64,9 +64,13 @@ func TestEveryShapeGetsAGoType(t *testing.T) {
 		sourceName: upload,
 		"common":   `{"$defs":{"digest":{"type":"string"},"name":{"$ref":"#/$defs/digest"}}}`,
 	})
-	code, err := generate(dir)
+	files, err := generate(dir)
 	if err != nil {
 		t.Fatal(err)
+	}
+	var code []byte
+	for _, name := range sortedFiles(files) {
+		code = append(code, files[name]...)
 	}
 	flat := strings.Join(strings.Fields(string(code)), " ")
 	for _, want := range []string{

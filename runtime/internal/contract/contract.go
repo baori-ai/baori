@@ -18,7 +18,7 @@ import (
 // The copies are made by go generate and checked by TestEmbeddedCopiesMatchPackagesContract.
 //
 //go:generate sh -c "for n in common release trust-policy state case receipt source-upload; do cp ../../../packages/contract/schema/$n.json schemas/writer/$n.json; cp ../../../packages/contract/reader/$n.json schemas/reader/$n.json; done"
-//go:generate go run ./gen -out types_gen.go
+//go:generate go run ./gen -dir .
 //go:embed schemas
 var schemaFiles embed.FS
 
