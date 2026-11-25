@@ -59,14 +59,16 @@ void test('AC-45: only a contract-v<version> tag push runs the job that attaches
     runs.join('\n'),
   )
   const attach = 'gh release create "$GITHUB_REF_NAME" dist/contract-pack/* --verify-tag'
-  assert.equal(runs.at(-1)?.startsWith(attach), true)
+  const attachRun = jobs['contract-pack']?.steps.flatMap((step) => step.run ?? []).at(-1)
+  assert.equal(attachRun?.startsWith(attach), true)
 })
 
 // @obligation AC-45
 void test('AC-45: contents: write is granted on the contract-pack job only', () => {
   const { jobs } = workflow()
-  assert.deepEqual(Object.keys(jobs), ['contract-pack'])
+  assert.deepEqual(Object.keys(jobs), ['contract-pack', 'contract-oci'])
   assert.deepEqual(jobs['contract-pack']?.permissions, { contents: 'write' })
+  assert.deepEqual(jobs['contract-oci']?.permissions, { contents: 'read', packages: 'write' })
   for (const file of tracked().filter((path) => path.startsWith('.github/workflows/'))) {
     if (file === FILE) continue
     assert.doesNotMatch(readFileSync(join(root, file), 'utf8'), /contents:\s*write/, file)
@@ -88,24 +90,37 @@ void test('AC-45: the rule script fails the build when an npm publish step appea
     plant('packages/contract/package.json', '{"scripts":{"release":"pnpm publish"}}')
     plant('scripts/tag.sh', 'npm dist-tag add @baori/contract@1.0.0 latest\n')
     plant('test/notes.ts', 'npm publish\n')
+    plant('scripts/npm-release.mjs', "run('npm publish --provenance')\n")
+    plant(
+      '.github/workflows/npm-release.yml',
+      'jobs:\n  publish:\n    steps:\n      - run: node scripts/npm-release.mjs\n        env:\n          NODE_AUTH_TOKEN: x\n',
+    )
     const found = findingsOf(dir, [
       FILE,
       'packages/contract/package.json',
       'scripts/tag.sh',
       'test/notes.ts',
+      'scripts/npm-release.mjs',
+      '.github/workflows/npm-release.yml',
     ])
     assert.deepEqual(
       found.map((one) => one.file),
-      [FILE, 'packages/contract/package.json', 'scripts/tag.sh'],
+      [
+        FILE,
+        'packages/contract/package.json',
+        'scripts/tag.sh',
+        '.github/workflows/npm-release.yml',
+      ],
     )
-    assert.match(found[0]?.message ?? '', /never go to the public npm registry/)
+    assert.match(found[0]?.message ?? '', /only from \.github\/workflows\/npm-release\.yml/)
+    assert.match(found[3]?.message ?? '', /environment: npm-publish, id-token: write/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 })
 
 // @obligation AC-47
-void test('AC-47: no publish and no Egret write: nothing in the scripts and workflows publishes to npm or writes under ../egret', () => {
+void test('AC-47: no stray publish and no Egret write: nothing outside the npm release path publishes to npm or writes under ../egret', () => {
   const files = tracked()
   assert.deepEqual(findingsOf(root, files), [])
   const scanned = files.filter((file) =>
