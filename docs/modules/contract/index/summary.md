@@ -33,9 +33,12 @@ Runtime values are checked on one shared, cached Ajv, and a schema from outside 
 
 ## Pinnable by Egret
 
-The five schemas Egret reads carry a version recorded with its sha256, the connector-protocol schemas and a
-conformance kit give Egret one source, and `npm run contract:pack` makes the tarballs a `contract-v<version>` tag
-carries, pinned in `pins.json`, with no public npm publish. See
+Every schema carries `x-baori-contract-version` 1.0.0, recorded with its sha256 in `schema-versions.json`. The
+release, trust policy, source upload, state, case and receipt schemas, the `protocol/*` schemas, closed writer and
+open reader schemas, and a conformance kit give Egret one source. `@baori/contract/signing` signs and checks DSSE
+envelopes (ECDSA P-256, RSA-2048, offline keyless Sigstore) and refuses a compact JWS. The package is published to
+npm as `@baori/contract` with provenance by the npm release workflow on a `v<version>` tag, and a `contract-v<version>`
+tag packs the tarballs and publishes them as an OCI artifact on GHCR, pinned in `pins.json`. See
 [the pinnable contract](../features/pinnable-contract/technical.md).
 
 ## Rules that govern it
