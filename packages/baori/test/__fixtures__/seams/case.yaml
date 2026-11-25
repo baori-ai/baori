@@ -1,0 +1,10 @@
+schema_version: 1.0.0
+doc_type: baori.case
+id: C-01M89HTRXP29V1Q0SWGP814FR5
+agent: refund
+summary: A made-up customer asks for a refund of a broken kettle.
+input:
+  order: made-up-order
+expected:
+  outcome: The refund waits for the person.
+  pauses_for_person: true
