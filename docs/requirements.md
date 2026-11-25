@@ -1,6 +1,6 @@
 # Baori: requirements
 
-Version 1.3, 12 November 2026 (v1 revised after two outside validation rounds, see section 17; the launch scope added, see section 18; the memory and knowledge contracts designed, see section 19). One self-contained document of what Baori is, what it must do, how it must feel, and what is built first. Written so that a reader with no other context, person or AI, can stress test it. It states requirements and decisions, not research.
+Version 1.4, 25 November 2026 (v1 revised after two outside validation rounds, see section 17; the launch scope added, see section 18; the memory and knowledge contracts designed, see section 19; the AI First work added as Phase I, see section 20). One self-contained document of what Baori is, what it must do, how it must feel, and what is built first. Written so that a reader with no other context, person or AI, can stress test it. It states requirements and decisions, not research.
 
 ## 1. What Baori is
 
@@ -404,11 +404,11 @@ On 10 November 2026 the owner ruled that ten items ship before the public launch
 
 This changes section 16: memory and knowledge are no longer "after launch". It adds to the build order of section 14 and does not change a fixed decision of section 15.
 
-The remaining build before release is defined in `docs/design/remaining-build.md` (17 November 2026), summarised in `docs/launch-scope.md`. It is the build instruction for Baori from that date. It replaces "Baori design: runs, waiting, big work, storage and deployment (17 Nov 2026)" and the Baori parts of "Memory and knowledge: what is built, how it runs with Egret, what is left (17 Nov 2026)". None of it is built yet.
+The remaining build before release is defined in `docs/design/remaining-build.md` (17 November 2026), summarised in `docs/launch-scope.md`. It is the build instruction for Baori from that date. It replaces "Baori design: runs, waiting, big work, storage and deployment (17 Nov 2026)" and the Baori parts of "Memory and knowledge: what is built, how it runs with Egret, what is left (17 Nov 2026)". Most of phases A to E and H is built since; `docs/progress.md` says, item by item, what is built and what is left.
 
 ## 19. Memory and knowledge: the contracts (v1.3)
 
-On 11 and 12 November 2026 the owner ruled the two contracts of launch item L4, the picks that were open in L1 and L2, and the acceptance demos of L6. `docs/design/memory-and-knowledge.md` is the specification; `docs/design/decisions-47-51.md` is the summary. Nothing of it is built yet. In short:
+On 11 and 12 November 2026 the owner ruled the two contracts of launch item L4, the picks that were open in L1 and L2, and the acceptance demos of L6. `docs/design/memory-and-knowledge.md` is the specification; `docs/design/decisions-47-51.md` is the summary. It was built from 13 November 2026 (launch items L4 and L6 in `docs/launch-scope.md`). In short:
 
 1. **Memory** is a typed record per subject, looked up exactly, with no model call and a hard cap of 2 KB. A flow reads it with `.recall(CustomerNotes).about(...)` and writes it with `.remember(CustomerNotes).with(...)`. Memory is reached through flow lines only. All rules live in the guard; a driver is simple storage on a wire contract.
 2. **Knowledge** is one set fed by many sources, searched with `.search(Policies).for(...)`. A folder in the app needs no configuration, and connections are sources too. Search works by words with no key, and by meaning as well when an embedding model is configured. One search returns at most 2 KB of whole passages, each with its source and data class.
@@ -424,3 +424,21 @@ What this changes in this document:
 - **Section 14:** two build runs are added, the contracts and then the drivers. The drivers need the durable store first.
 
 It does not change a fixed decision of section 15. The learning loop that was shaped in the same session (`docs/design/learning-loop.md`) is a concept and is not part of the launch scope.
+
+## 20. AI First: Phase I (v1.4)
+
+On 25 November 2026 the owner added the AI First work to the remaining build as Phase I. `docs/design/ai-first.md` is the specification, with every item's goal, reason and check; `docs/progress.md` tracks it with every other phase. In short:
+
+1. **A person talks to their coding agent and the agent does the work.** Session one goes from an empty folder to a local peak, a built agent proven on the person's own case, with no call to any Eliyce server.
+2. **Contracts first.** Every schema in `@baori/contract` is versioned; the new ones (release bundle, trust policy, source upload, state, case, session receipt, common) are written before the code; one signing family (DSSE, with RSA-2048 and keyless Sigstore); the connector protocol moves to DSSE with the first `contract-v1` tag.
+3. **Session one:** `baori create` (with `npm create baori` as a thin shim) makes the project and a draft agent by code, with Paqad's files pre-made and the sandbox on; the case is scrubbed on the laptop, kept out of git and frozen as a test; the living view draws drafts in their own style; the Baori local MCP and the Baori plugin (built per host from one source) let the coding agent do all of it; one band per project; a session receipt at the local peak.
+4. **Going live:** `baori release` writes a signed release bundle and posts nothing; the customer's server trusts only keys in its own signed trust policy, takes the source straight from the laptop, builds it in a sandbox, and runs only what the policy allows; test environments hold messages to anyone outside their reach.
+
+What this changes in this document:
+
+- **Section 6:** the installer `npm create baori` becomes a thin shim over `baori create`, which holds the logic.
+- **Section 8:** "dashed boxes for draft" becomes a draft style of its own plus the word "draft"; dashes keep their run-state meanings.
+- **Section 9:** the guided ship command becomes `baori release`, which writes the signed release bundle and posts nothing; Egret's client hands it to Egret. `baori ship` stays one minor version as an alias. The docs-search MCP of this section is the Baori local MCP, answering from a docs bundle shipped with the install.
+- **Section 11:** which keys a customer's server trusts is decided by a trust policy the customer signs, never by the platform.
+
+It does not change a fixed decision of section 15.

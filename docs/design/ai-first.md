@@ -1,0 +1,512 @@
+# Baori: AI First (Phase I of the remaining build)
+
+**For:** the Baori repository (`baori-ai/baori`), the free and open framework. For the developer, for people and for AI builders.
+**Written:** 25 November 2026, by Claude with Haider.
+**Checked against:** `baori-ai/baori` at `4b439f74` and `baori-ai/egret` at `6a9636c`.
+**Source of the decisions:** Eliyce's AI First design (`baori-ai/research`, `topics/001-ai-first-onboarding/design.md`, decisions D1 to D71) and the owner's rulings of 25 November 2026 on how Baori takes that design in. A design decision is cited as **AF-D** plus its number (AF-D25 is the design's D25), so it never collides with Baori's own decisions 38 to 51.
+**Companion:** "Egret: AI First" in `baori-ai/egret` (`docs/decisions/2026-11-25-ai-first.md` and phases 11 to 14 of its build plan). Where this document says "Egret's client", it means the new public repository `egret-cli` (npm `@baori/egret`).
+**Status in this repository:** saved on 25 November 2026 as the requirement for Phase I. Nothing in it is built by the change that saved it. Progress is tracked in [`../progress.md`](../progress.md); the next item to build is picked with [`../prompts/build-next.md`](../prompts/build-next.md).
+
+---
+
+## 0. How to use this document (read first)
+
+1. **Every decision here is final unless it is listed as open** (section 6). Build what it says. Do not redesign it.
+2. **Every item has the same parts:** _Goal_ (what the person gets), _Decision_ (what to build), _Why_ (the reason, so you can make small calls in the same spirit), _Business context_ (what it does for Eliyce and the person), _Makes Baori solid_ (the risk it removes), _Today_ (what exists in the repository), _Done when_ (the check that closes it), _Depends on_.
+3. **The rules of [the remaining build](remaining-build.md) section 0 apply here too:** stop and ask Haider when this document is silent; never invent a provider or host fact (**VERIFY** marks one to check first); read the code before building (**CHECK IN REPOSITORY**); use the words of section 2 exactly; no em dashes anywhere; rules become rule scripts.
+4. **Marks used:** **Ruled** (Haider decided, with the date or the AF-D number), **Proposed** (recommended, waits for Haider), **Builder choice** (you decide and record why in `docs/decisions-during-build.md`), **VERIFY** (check a host or provider fact first), **External** (built in another repository; tracked here, never built here).
+5. **Build in the order of section 3:** foundations first (I1 to I4), then session one (I5 to I14), then going live (I15 to I21). An item may start when everything in its _Depends on_ line is built.
+6. **One item per pull request,** and every pull request updates [`../progress.md`](../progress.md) in the same change.
+
+---
+
+## 1. The whole picture on one page
+
+**The goal of AI First (AF-D1 to AF-D3):** a person talks to their coding agent (Claude Code first, then Codex) and the agent does the work. A page opens only where a person must act or see. Session one ends at a **local peak**: a built, proven agent on the person's own case, on their own laptop, with **zero calls to any Eliyce server** (AF-D23). Going live on the customer's own server, through Egret, is invited, never forced.
+
+**The ladder (AF-D1):** Paqad builds any software right; Baori builds agents; Egret puts them live on the customer's own server. Each stands alone: a person who installs Baori never needs to know Egret exists, and nothing in Baori depends on Paqad being present (requirements section 9).
+
+**What Baori adds for AI First, in one breath:** a project and a draft agent made by code from the person's own words; their case kept private and turned into a frozen test; the living view drawing the agent as it is built; a Baori MCP and a thin Baori plugin so the coding agent can do all of it; a session receipt at the local peak; then, for going live, one signed release bundle that the customer's own server verifies against a trust policy the customer signed, built from source on that server, never through Eliyce.
+
+**The line between Baori and the others (AF-D15, AF-D25, AF-D68, AF-D69):**
+
+| Baori does                                                                                              | Baori never does                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Writes the project, the draft agent, the case file, the session receipt and the signed release bundle   | Calls Egret's server, or any Eliyce server, from the laptop (AF-D25)                                                                      |
+| Reads Paqad's records where Paqad writes them, in Paqad's format, through `baseplate` (AF-D69)          | Imports or calls Paqad or Egret at runtime on the laptop (AF-D15); writes in `.paqad/` or `.egret/` after the project is created (AF-D17) |
+| Ships the Baori local MCP and the Baori plugin source, built per host by CI (AF-D68)                    | Holds Egret's sign-in, link file or signing helpers (those are `egret-cli`)                                                               |
+| Runs on the customer's server: runtime, guard, connector, server builder; verifies every release itself | Lets Egret, or an AI, decide which key the customer's server trusts (AF-D29r)                                                             |
+| Shows Paqad's estimate and resume time in its band                                                      | Computes the estimate or owns checkpoints and resume (Paqad does, ruled 25 November 2026)                                                 |
+
+**Why this line:** each product stays replaceable and testable on its own (LEGO, AF-D15). A breached Egret or a tricked AI can never run unsigned code on a customer's server (AF-D29r, AF-D63). And the free path stays honest: everything in session one works with no account and no server.
+
+---
+
+## 2. Words (use exactly these)
+
+These add to [the remaining build](remaining-build.md) section 3. Where a word there has a meaning, it keeps it.
+
+| Word                                      | Meaning                                                                                                                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Session one**                           | From the empty folder to the local peak. No Eliyce-hosted call                                                                                                   |
+| **Local peak**                            | The end of session one: a built agent proven on the person's own case, with a session receipt                                                                    |
+| **Case**                                  | The person's own example of what their agent must handle, after the laptop scanner removed personal data. One YAML file in `.baori/cases/<id>.yaml`              |
+| **Made-up copy**                          | A committed copy of a case with the same shape and invented details. CI and teammates test on it. (The research calls it the "synthetic twin")                   |
+| **Case fingerprint**                      | `sha256:` of the case file's normalised bytes. One line in the committed tests; it names the exact case a test was frozen on, and says nothing about its content |
+| **Scrub hook**                            | The prompt hook in the Baori plugin that blocks structured personal data before a prompt reaches the model                                                       |
+| **Draft**                                 | A step in the plan that is not yet built and tested. Drawn in its own style with the word "draft"                                                                |
+| **Session receipt**                       | The keepsake of session one (`.baori/receipts/<id>.json`). Not the eval receipt of requirements section 10                                                       |
+| **Band**                                  | The one status line above the prompt in Claude Code. One product draws it per project (AF-D24, AF-D69)                                                           |
+| **Marker**                                | A committed file that says which band a project gets: `.egret/link.json` (Egret), `package.json` depending on `baori` (Baori), else Paqad                        |
+| **Release bundle**                        | The signed document of one release (contract C8), written to `.baori/ship/<n>/`. Replaces the hand-over of `baori ship`                                          |
+| **Source target**                         | A release whose code is the exact source archive, built on the customer's server (the default, AF-D46)                                                           |
+| **Image target**                          | A release whose code is built images by digest (the fallback, AF-D47)                                                                                            |
+| **Trust policy**                          | The signed list, kept on the customer's server, of who may sign releases (contract C10). A new version needs signatures from the current one                     |
+| **Presence key**                          | A key that signs only with a person present: Touch ID (Mac Secure Enclave), Windows Hello, a hardware key (AF-D21)                                               |
+| **Test key**                              | A key that may sign only for test environments, without a prompt (AF-D48, AF-D57)                                                                                |
+| **Test environment / strict environment** | Non-production environments. Test uses test keys with no ceremony and is throwaway; strict follows production rules without customers (AF-D54, AF-D57)           |
+| **Reach**                                 | The systems and named people a non-production environment may contact. Anything else is held (AF-D55, AF-D62)                                                    |
+| **Held message**                          | A message the guard did not send because its receiver is outside the reach. Kept on the customer's server only (AF-D67)                                          |
+| **Server builder**                        | The sandboxed builder on the customer's server that builds a source target (AF-D46, spike S14)                                                                   |
+| **Plugin repo**                           | A public repository holding one host's built copy of the Baori plugin, pushed by CI and never edited by hand (AF-D68)                                            |
+
+**Retired words, do not use:** "ship" for the release command (it no longer ships; say release), "fenced" for an environment (say test, AF-D57), "Paqad summary" (there is none, AF-D69).
+
+---
+
+## 3. The order of Phase I
+
+| Part                | Items      | What                                                                                                                                                   |
+| ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Foundations         | I1 to I4   | Versioned contracts, the new schemas, one signing family, C9 on DSSE with the first `contract-v1` tag                                                  |
+| Session one (local) | I5 to I14  | Create, the sandbox, the case, the proof, the draft view, the local MCP, the state file, the plugin, the band, the receipt                             |
+| Going live          | I15 to I21 | The release bundle, trust policy and enrolment, source upload, the server builder, release checks, test environments in the guard, erase on the server |
+
+**Why foundations first:** every later item reads or writes one of these contracts, and the cheapest moment to change a contract is before anyone outside this repository depends on it (AF-D41). A release bundle written against an unversioned schema, or signed in a format we later drop, would have to be migrated on customers' servers.
+
+**Before building I18:** spike S14 (the server builder) runs first. Until it passes, releases use the image target (AF-D47).
+
+**Spike confirmations while building (AF-D45):** S1 (one full-lane run inside the sandbox, I6), S2 (five template runs for the estimate range, an External Paqad item), S5 (the 200-case scrub test set, I7), S6 (one signature per operating system, I3). A failed confirmation switches to its written fallback and is logged in the decisions file.
+
+---
+
+## 4. The items
+
+### Part 1: foundations
+
+### I1. Every contract schema is versioned
+
+- **Goal:** Egret, `baseplate` and the customer's server can rely on Baori's schemas for years, and know exactly which version they hold.
+- **Decision (Ruled 25 November 2026):** version **all** 27 unversioned schemas in `packages/contract/schema/` at **1.0.0** now, recorded in `schema-versions.json` with their sha256. Mark each schema **published** or **internal**:
+  - **Published, with the 24-month promise (AF-D40, AF-D66):** the eight connector-protocol schemas (`protocol/*`), `signin.json`, and the launch-path schemas I2 adds (release, trust policy, source upload, state, common). The five already published (`plan`, `agent`, `events`, `entries`, `keys`) stay published.
+  - **Internal:** every other schema, marked `internal` in `schema-versions.json`. Internal means "versioned, may change in a minor, no promise to outside readers".
+  - An `$id` without a version means major 1, forever. A breaking change gets a new `$id` in the layout `https://baori.ai/schema/<name>/v<major>.json` (AF-D41, AF-D42).
+- **Why:** Egret pins 32 Baori schemas today, 27 of them only by sha256 and commit (`"published": false` in Egret's `baori-contract-pin.json`). A pin by hash breaks on every harmless addition. Versioning all of them is cheap; promising support for all of them is not.
+- **Business context:** Egret's build is blocked on stable contracts (Egret's FR-30 request). Customers on slow upgrade cycles need old majors to keep working (AF-D40).
+- **Makes Baori solid:** additions within a major never break a reader; a reader can tell an unknown version from a broken file.
+- **Today:** 5 of 32 schemas carry `x-baori-contract-version` (`packages/contract/schema-versions.json`); the other 27 are unversioned.
+- **Done when:** every schema has a version and a published or internal mark in `schema-versions.json`; a check in the contract tests fails when a schema's bytes change without a version change; the contract README lists the published set and the 24-month rule.
+- **Depends on:** nothing.
+
+### I2. The new contracts in `@baori/contract`
+
+- **Goal:** every file and message AI First adds has one schema, one owner and conformance samples before any code writes it (stud rule 1).
+- **Decision (Ruled, AF-D38 to AF-D43, AF-D58, AF-D66):** add these schemas, each as a **writer** schema (closed objects, closed enums each marked `x-open: true` or `x-open: false`) with a **reader** schema generated mechanically at build time (open objects; open enums become strings with `x-known-values`), conformance fixtures in `conformance/<schema>/<pass|fail>/<name>.json` with `<name>.expect.json`, and generated TypeScript and Go types:
+
+  | Schema                                             | `$id`                                          | Contract | Published |
+  | -------------------------------------------------- | ---------------------------------------------- | -------- | --------- |
+  | Common building blocks                             | `https://baori.ai/schema/common/v1.json`       | common   | yes       |
+  | Release bundle                                     | `https://baori.ai/schema/release/v1.json`      | C8       | yes       |
+  | Trust policy                                       | `https://baori.ai/schema/trust-policy/v1.json` | C10      | yes       |
+  | Source upload (OpenAPI 3.1, served by the runtime) | `PUT /_baori/v1/sources/{source_digest}`       | C11      | yes       |
+  | Baori state                                        | `https://baori.ai/schema/state/v1.json`        | C1b      | yes       |
+  | Case                                               | `https://baori.ai/schema/case/v1.json`         | case     | internal  |
+  | Session receipt                                    | `https://baori.ai/schema/receipt/v1.json`      | receipt  | internal  |
+
+  The proposals, with valid examples, are in the research workspace (`notes/schema-release-bundle.md`, `schema-c10-trust-policy.md`, `schema-c11-source-upload.md`, `schema-c1-state-cache.md`, `schema-case-file.md`, `schema-receipt.md`, `schema-common.md`). Move each into `packages/contract/schema/` and apply the conventions of `schema-common.md`: digests named `digest`, written `sha256:<64 hex>`, read as `^[a-z0-9]+:[0-9a-f]{64,128}$`; ULIDs uppercase with typed prefixes (`C-` case, `R-` release, `RC-` receipt, `P-` project); times in UTC with `Z`; money in integer minor units; patterns that work in ECMAScript, PCRE and Go RE2; free text always shown as inert text.
+
+- **Why:** the release bundle crosses three repositories and a customer's server; a schema written after the code always disagrees with it somewhere.
+- **Business context:** Egret builds its intake (C2) against C8, and `baseplate` builds the band against C1b, in parallel with this repository. A schema first lets both teams start now.
+- **Makes Baori solid:** tolerant readers and strict writers (stud rule 3) mean a newer writer never crashes an older reader; one conformance kit is run by every language.
+- **Today:** none of the seven exists. `@baori/contract` generates TypeScript types (`packages/contract/scripts/generate-types.ts`); there is no reader-schema generator yet.
+- **Done when:** the seven schemas validate their research examples (AJV in TypeScript, `santhosh-tekuri/jsonschema` in Go); reader schemas are generated in the build; every pass and fail fixture gives its expected result in both languages; the case fingerprint rule (AF-D67) is written into the case schema's rules, since the research lists it as still to write.
+- **Depends on:** I1.
+
+### I3. One signing family: DSSE, RSA-2048 and keyless Sigstore together
+
+- **Goal:** every signed document Baori writes or checks is signed the same way and can be verified years later, on any operating system the person signs from.
+- **Decision (Ruled, AF-D38, AF-D45, AF-D63; landing together is ruled 25 November 2026):** in one item:
+  1. **DSSE everywhere, inside a Sigstore bundle where proof must last** (release bundles, trust policies, session receipts when signed). One DSSE payload type per document, for example `application/vnd.baori.release.v1+json`, verified **before** the payload is parsed. Images stay cosign (E2 unchanged).
+  2. **Two key types:** ECDSA P-256 (hardware key, Mac Secure Enclave) and **RSA-2048** (Windows Hello keys are RSA-2048 only). VERIFY the Windows Hello padding with a real signature (spike S6).
+  3. **Keyless Sigstore verification, offline:** a CI release signed keylessly is verified against a trusted root shipped with the verifier and a pinned certificate identity (the issuer plus the exact claims of C10 rule 2, including Fulcio extensions 1.15 and 1.17 for GitHub). The trusted root is refreshed through C9 with a rising serial and an expiry (AF-D43). The server verifies Sigstore's own root (AF-D63).
+  4. Exact-byte hashing: a release hash is `sha256` of the exact bytes of `release.json`, never re-serialised.
+- **Why:** three signing formats would mean three verifiers to keep secure. Doing the crypto in one pass is cheaper than three passes, and a weaker path is the one attackers aim at.
+- **Business context:** a person must be able to sign from the device they already own (AF-D21), and teams want CI without stored secrets (AF-D30).
+- **Makes Baori solid:** one verifier, one test kit, used by the connector, the runtime and the release command.
+- **Today:** `runtime/internal/signing` signs and verifies compact JWS with ES256 and RS256 (`jwt.go`); images are signed and checked with cosign (`runtime/internal/imagesig`). No DSSE and no Sigstore bundle verification exist in `runtime/`, `packages/baori/src` or `packages/contract/src` (search, 25 November 2026).
+- **Done when:** a DSSE envelope signed with a P-256 key, an RSA-2048 key and a keyless GitHub Actions identity each verifies in Go and TypeScript; a wrong key, a changed byte, a wrong payload type, an expired trusted root and a claim that matches only by name are each refused with a named code; one signature from each operating system passes (S6).
+- **Depends on:** I2.
+
+### I4. C9 on DSSE and the first `contract-v1` tag
+
+- **Goal:** the channel between the connector on the customer's server and Egret is a published contract before any customer server connects.
+- **Decision (Ruled, AF-D41; timing ruled 25 November 2026):** move every signed C9 document from compact JWS to DSSE, version `protocol/*` at 1.0.0, and cut the **first `contract-v1` tag** in the same change, before any customer server connects. Specifically:
+  - one payload type per document (`application/vnd.baori.c9.desired-state.v1+json`, `...sync-call.v1+json`, `...observed-state.v1+json`, and so on);
+  - freshness inside every payload: `issued_at`, `expires_at`, a `nonce` and a rising `sequence` (DSSE has no expiry of its own);
+  - desired state v1 carries the **release digest**, a reference to its Sigstore bundle, the chosen target platform, and the current signed **trust policy** (C10);
+  - **no JWS fallback** once v1 ships: the connector accepts DSSE only;
+  - the contract tarball is also published as an **OCI artifact** (AF-D39), so Egret and enterprises can mirror it.
+- **Why:** one signing family everywhere; and it is cheapest now, while the only consumer is Egret's own test server (spike S9: about 2 to 4 developer days).
+- **Business context:** Egret's signer moves in the same step (Egret's side); doing both before launch means no customer ever runs a connector that must support two formats for 24 months.
+- **Makes Baori solid:** freshness and sequence are inside the signed bytes, so replaying an old document is refused by the same check that verifies it.
+- **Today:** C9 is built and proven end to end in Docker on compact JWS (`runtime/internal/egret`, `runtime/internal/signing`, E3); its schemas are unversioned.
+- **Done when:** the E3 compose proofs (`TestComposeConnectorEnrolsSyncsAndDrivesARun` and the four refusal tests) pass on DSSE; a JWS document is refused; the `contract-v1.0.0` tag exists with its tarball and OCI artifact; Egret's pin reads versions, not only hashes (Egret's side).
+- **Depends on:** I1, I3.
+
+### Part 2: session one (local, zero Eliyce-hosted calls)
+
+### I5. `baori create` and `npm create baori`
+
+- **Goal:** the person's project and their draft agent exist within about two minutes of their words, made by code at zero tokens (first-10-minutes step 3).
+- **Decision (Ruled, AF-D28, AF-D45; the shim ruled 25 November 2026):**
+  - **`baori create`** holds all the logic. **`npm create baori`** stays the public door: a thin shim package that runs `baori create` with the same flags. One code path.
+  - Input: a validated draft description (job sentence, never-lines, the person's limit, the shaping choice, the case id, the step list with titles and kinds, the connections). The AI produces it in conversation; code checks it against a schema and writes everything. Baori spends no tokens.
+  - Output, written by code from the template:
+    - `package.json` depending on `baori` (the Baori marker), `baori.config.ts`, `agents/<name>/agent.ts` and `agent.yaml`, step stubs through the existing `make:*` code paths, `AGENTS.md` and `CLAUDE.md` (requirements section 9);
+    - `.gitignore` following AF-D71: `.baori/*` ignored except `pinned/`; `cases/`, `receipts/`, `ship/` and `state.json` never committed;
+    - `.gitattributes` with `.baori/cases/*.yaml text eol=lf`, so every machine computes the same case fingerprint;
+    - the committed sandbox settings (I6);
+    - **Paqad's committed files, pre-made** (AF-D28): the project profile, the onboarding manifest and Paqad's configs, including the template's **stage models** (strongest model for planning, specification and review; Sonnet for development; Haiku for documentation sync, AF-D45 S2) and **`hud: band: false`** in `.paqad/configs/paqad.yaml`, so Paqad's own band is off from the first minute (AF-D69). Then Paqad's non-interactive join runs when Paqad is installed. VERIFY the exact Paqad file names and the join command against `paqad-ai` at build time. When Paqad is not installed, the project works without it (requirements section 9).
+  - `create` refuses a folder that already holds a project, and never overwrites a file.
+- **Why:** setting up a project is drudgery, not the person's egg (AF-D28). Code does it the same way every time, for free.
+- **Business context:** the first two minutes decide whether a person stays. A project that appears from their own words is the first "this is mine" moment. It also closes launch item L3's open clause ("from the create command").
+- **Makes Baori solid:** every project starts with the same safe defaults (ignored state, sandbox on, case files normalised), so no later item depends on the person having set something up.
+- **Today:** there is no `create` command (`packages/baori/src/cli/main.ts` lists `build`, `dev`, `explain`, `test`, `story`, `entries:list`, `connect`, `make:*`, `key:*`, `subject:*`, `ship`, `deploy`) and no `create-baori` package. The examples each ignore the whole `.baori/` folder (`examples/*/.gitignore`); the repository ignores `**/.baori/*` except `pinned/` (`.gitignore`).
+- **Done when:** in an empty folder, `baori create` with a valid draft description writes a project that `baori build` compiles and `baori dev` plays on fakes; `npm create baori` gives byte-identical output; the files listed above exist with the values above; a second run refuses with a plain sentence; Baori itself made no model call and no network call except the package registry (`npm install`).
+- **Depends on:** I2 (case and state schemas for the ignore rules), I7 (the case id).
+
+### I6. The sandbox is always on, and fails closed
+
+- **Goal:** the person can say "Go" and walk away, knowing the build can only touch this folder, reach only the package registry and the model provider, and never push or read their keys (first-10-minutes rule 9).
+- **Decision (Ruled, AF-D46, AF-D31; who writes it ruled 25 November 2026):** `baori create` writes the **committed** project sandbox settings, so a cloned project stays fenced even without the Baori plugin:
+  - for Claude Code: the sandbox on with `failIfUnavailable: true`; network allowed only to the package registry and the model provider the project uses; credential files and variables hidden (SSH keys, cloud credentials, the Egret token's key store entry); deny rules for `git push`. VERIFY the exact keys against Claude Code's sandbox documentation at build time (the research read `sandbox.network.allowedDomains`, `sandbox.failIfUnavailable`, `sandbox.credentials`).
+  - for Codex: the equivalent project setting where Codex supports one. VERIFY.
+  - **Native Windows** (no host sandbox): the build asks one plain question before it starts; nothing else changes.
+  - "Go" is the consent. The grant is the statement shown under Go ("Works only in this folder; reaches only npm and the AI model; can't push or touch your keys"), at most six lines, recorded in the session receipt (I14).
+- **Why:** an unattended build that hours later asks for a permission has failed the person; a build that can do anything has failed their trust. The host's own sandbox is a real control we do not have to maintain (spike S1).
+- **Business context:** "walk away safely" is the promise that makes hours of unattended building acceptable.
+- **Makes Baori solid:** fail closed means a missing sandbox stops the build instead of running it unfenced.
+- **Today:** nothing writes sandbox settings; Baori's own repository has `.claude/` settings only for its developers.
+- **Done when:** a project made by `create` runs Paqad's full lane in Claude Code with no permission prompt (S1 confirmation run); a command writing outside the folder, a request to an unlisted host and a `git push` are each refused by the host; with the sandbox unavailable the build does not start; on native Windows the one question is asked.
+- **Depends on:** I5.
+
+### I7. The case file, the scrub hook and erase
+
+- **Goal:** the person's real example becomes their agent's test, and no personal data of their customers ever reaches the model (AF-D34) or git (AF-D67).
+- **Decision (Ruled, AF-D34, AF-D45 S5, AF-D67, AF-D71):**
+  - **The scrub hook** ships in the Baori plugin (ruled 25 November 2026). Deterministic detectors on the laptop for structured identifiers (emails, phone numbers, IBANs with checksum, card numbers with Luhn, order and account patterns, IP addresses, dates, street addresses) **block** a prompt before it is sent. Names cannot be detected reliably, so the hook asks once, in plain words: "Any real names in there? Replace them with made-up ones." The friendly copy says exactly what to rewrite.
+  - **The case file** `.baori/cases/<id>.yaml` (YAML, the person can read and edit it), validated against the case schema (I2), with the scanner's record of what kinds it replaced and how many, never the originals. Every save is scanned again; a file that fails the scan is refused, not stored. Safe YAML only, in TypeScript only (AF-D45 S13): refuse anchors, aliases, custom tags and second documents.
+  - **Out of git (AF-D67, AF-D71):** the real case is git-ignored. What is committed: the **made-up copy** (same shape, invented details; CI and teammates test on it) and the **case fingerprint line** in the tests (the proof of which case a test was frozen on).
+  - **Hosts without the scrub hook** (Codex before its hooks pass trust review, Gemini CLI) ask for a made-up case instead of a real one (AF-D67).
+  - **Erase:** `baori erase case <id>` deletes the case file, every test, eval and fixture that refers to it and every local receipt that names it, and reports what it removed. It says plainly that git history needs the person's own rewrite, and that the fingerprint may remain in older signed bundles (a hash, not the content). The server half is I21.
+- **Why:** the law treats the person's end customers' data as theirs to protect. A scrub that runs on the laptop before sending is the only scrub that keeps data away from the model.
+- **Business context:** people trust a tool that is helpful about privacy, not scolding (spike S5). "One erasable file" is a sentence a DPIA can rely on.
+- **Makes Baori solid:** tests, evals, the living view and the release bundle refer to a case only by id, so one command removes it everywhere.
+- **Today:** none exists. `subject:show` and `subject:erase` exist for memory subjects (L6), a different thing.
+- **Done when:** the 200-case test set (S5) passes at least 99 percent on structured identifiers; a blocked prompt never reaches the model (hook test); a case that fails the scan is refused; a fresh clone without the real case runs every test on the made-up copy; `baori erase case <id>` leaves no file naming the case and prints its report; Codex asks for a made-up case.
+- **Depends on:** I2. The scrub hook's code is written and tested here; I11 wires it into the plugin.
+
+### I8. The frozen case test and the attack library
+
+- **Goal:** "built right, with proof": the agent is proven on the person's own case and against known attacks before the build can claim it works.
+- **Decision (Ruled, applied defaults of the design):** before the build starts, the case becomes a **test frozen before the build** (the build cannot edit the case file or its test while the grant is active); one **attack fixture** from a fixed library is added. At most three calls are held for the person during the build; at most two High Table questions before Go (both Paqad's, shown by Baori's band).
+- **Why:** a test the builder can edit is not proof. A fixed attack library means the claim "held against attacks" names exactly which attacks.
+- **Business context:** the session receipt (I14) and, later, the release gate rest on this proof.
+- **Makes Baori solid:** the same frozen test and attacks re-run on the customer's server when live (I19), so "proven on your laptop" and "verified when live" test the same thing.
+- **Today:** Baori has evals and the guard attack set (requirements section 12); there is no case test and no named attack library.
+- **Done when:** an edit to a frozen case or its test during the build is refused; the case test and the attack fixture run in `baori test`; the test records the case fingerprint; the library has a name and a version.
+- **Depends on:** I7. **Open:** the attack library's name and where it is published (section 6).
+
+### I9. The draft living view
+
+- **Goal:** the person watches their agent appear: draft boxes turn solid as each step is built and tested (first-10-minutes steps 3 and 5).
+- **Decision (Ruled, AF-D45 S4; style ruled 25 November 2026):** a draft step is drawn in a **new visual style plus the word "draft"**. Dashes keep their meanings today (run state, skipped, optional, untrusted). A header says "3 of 7 steps built and tested". A step turns solid when its class exists, compiles and its tests pass, decided by code from the compiled plan and the test results, at zero tokens. The words carry the meaning, not only the line style (accessibility).
+- **Why:** reusing dashes would make a draft look like a run state, the overtrust risk the spike named.
+- **Business context:** watching their own agent appear is the moment people start to own it (AF-D3, "automate the drudgery, never the egg").
+- **Makes Baori solid:** requirements section 8 promised "dashed boxes for draft"; this item replaces that wording, so the view never means two things with one line.
+- **Today:** dashed lines mean run state (`packages/view/src/diagram/edges.ts`: `LineState = 'dashed' | 'solid' | 'flowing'`); there is no draft state.
+- **Done when:** a project made by `create` opens with every step drawn as draft and the header at 0 of N; building and testing one step turns exactly that box solid within one second of the test result; a screen reader reads "draft" for each draft box; no dashed line changes meaning.
+- **Depends on:** I5.
+
+### I10. The Baori local MCP
+
+- **Goal:** the coding agent does Baori's work through one MCP server that works in any host (AF-D8: the MCP is the product, the plugin is the delivery box).
+- **Decision (Ruled, AF-D8, AF-D10, AF-D39, AF-D68):** the Baori local MCP runs from the `baori` npm package on the person's machine and works on the person's project. Every tool is a thin wrapper over the same code path as the CLI command it mirrors. Docs come from a **docs bundle shipped with the install** (an OCI artifact per Baori minor, signed, with a rising serial and an expiry, AF-D39, AF-D43), so search works offline and session one makes no hosted call. **Proposed tool list** (names may change; the capabilities are fixed): status, docs search, create (I5), case save (through the scanner, I7), explain, test, open the living view, release (I15). No tool shows, accepts or returns key material, sign-in codes or fingerprints.
+  - The **hosted** Baori MCP (catalog, live docs) runs on `baori-docs` (Laravel) and is **External**, after launch (AF-D10, AF-D68).
+- **Why:** an MCP works in Claude Code, Codex, VS Code and Gemini CLI alike; logic in a plugin would have to be written once per host.
+- **Business context:** Codex at launch (AF-D66) gets the same Baori as Claude Code, without a band.
+- **Makes Baori solid:** one code path per capability means the CLI, the MCP and the living view can never disagree.
+- **Today:** there is no Baori MCP server for the developer. Baori serves an MCP entry for agents (`entries`), a different thing. Requirements section 9 says `baori dev` registers the application as an MCP server in Claude Code or Codex; no code does that today (search for `.mcp.json` and `claude mcp`, 25 November 2026).
+- **Done when:** each tool is called from an MCP test client and matches its CLI command's result; docs search answers from the shipped bundle with networking off; a docs bundle with a lower serial or past its expiry is refused; no tool output contains a key, a code or a fingerprint (canary test).
+- **Depends on:** I5, I7, I9.
+
+### I11. The Baori plugin: one source, many repos
+
+- **Goal:** one install line in Claude Code (and one command in Codex) brings Baori's MCP, hooks, band and Paqad, and every host gets the same plugin built from one source.
+- **Decision (Ruled, AF-D7, AF-D8, AF-D13, AF-D14, AF-D46, AF-D68):**
+  - **Source in this repository.** **Proposed** folder: `plugins/baori/` (mirroring `paqad-ai`'s `plugins/discovery/`), holding the shared parts and one manifest set per host.
+  - **Built per host by CI, never edited by hand:** on every release of the `baori` npm package, a CI job builds one copy per host (Claude Code; Codex) and pushes it to that host's **plugin repo**, with the commit `baori v<version>` and the tag `v<version>`. A check fails when a plugin repo is behind npm, on every release and nightly. This copies `paqad-ai`'s `.github/workflows/release.yml` (`publish-plugin`) and `plugin-sync-check.yml`. **Proposed** names: `baori-ai/baori-claude-plugin` and `baori-ai/baori-codex-plugin`.
+  - **What the plugin holds and nothing more (AF-D8):** the band (I12, Claude Code only), the scrub hook (I7), subagents, the MCP registration of the Baori local MCP (I10), the dependency on the Paqad plugin (AF-D13), and the private Node install below. All logic stays in the MCP and the CLI.
+  - **Codex (AF-D66):** MCP-first; hooks only after Codex's hooks pass trust review; status by instructions, since Codex has no band.
+  - **Private Node (AF-D46):** when no Node 25 or newer is found, the official Node 25 tarball is installed into `~/.eliyce/runtime/`, checked against Node's signed checksums; the person's own Node is untouched. Egret's plugin uses the same folder and the same check. VERIFY the install mechanism against each host's plugin documentation.
+  - **The marketplace:** the release updates only Baori's own entry in `Eliyce/plugins` (marketplace `eliyce`), for Claude Code and Codex (AF-D14, External).
+- **Why:** hosts install plugins from public repositories; one source keeps them identical. A hand-edited plugin repo drifts from npm within a week.
+- **Business context:** one install line is the whole door from the ad (AF-D60).
+- **Makes Baori solid:** the sync check makes a stale plugin a failing build, not a support ticket.
+- **Today:** no plugin source and no plugin repo exist. The public npm release pipeline is not built (ruled 11 November 2026: the pipeline at the end), and this item's publishing job depends on it.
+- **Done when:** the build emits a Claude Code copy and a Codex copy from one source; a release pushes both and tags them; the sync check fails on a plugin repo one version behind; installing the Claude Code copy registers the MCP, the hook and the band, and pulls in the Paqad plugin; the Node install refuses a tarball whose checksum does not match.
+- **Depends on:** I7, I10; External: the npm release pipeline, `Eliyce/plugins`.
+
+### I12. The band
+
+- **Goal:** one calm line tells the person where their agent is, what it costs, and whether it needs them, and it never changes owner by surprise (AF-D24, AF-D37, AF-D69).
+- **Decision (Ruled, AF-D24, AF-D69, AF-D45 S3 and S11):**
+  - **Who draws:** the highest product the project uses (Egret, then Baori, then Paqad), from the markers, through `baseplate`'s rule (External). Baori's band draws when `package.json` depends on `baori` and **hides when `.egret/link.json` exists**. Paqad's band is off by its own committed `hud.band: false` (I5). A project that adds Baori later gets that one line shown by Baori's setup to add by hand (Paqad has no `config set` command).
+  - **What it reads:** Baori's own state (I13); and Paqad's records **where Paqad writes them, in Paqad's format** (the `paqad.hud/N` snapshot in `.paqad/session/hud/`, the `.live` heartbeat, the evidence ledger), through `baseplate`. No Paqad summary file and no Paqad reader library (AF-D69 replaces AF-D35).
+  - **What it shows:** the journey strip (Discover, Build, See, Ship, Live); in Build, Paqad's section (stages, High Table, delivery, cost) inside Baori's frame; the states Working, Waiting on you, Paused (with the resume time), Part parked, Done; waiting on you always wins; elapsed time against Paqad's estimate range; cost always visible. Plain words, "needs a fix", never "blocked".
+  - **Estimate and resume:** Paqad computes the estimate and owns checkpoints and auto-resume (ruled 25 November 2026). Baori shows them. Usage headroom is read from the host's session usage when available (S3); when empty, the estimate is shown in time (and money for API-key users).
+  - **Integrity:** markers choose the band, never its words; the band never opens, runs or prefills anything taken from a file's text; a heartbeat counts only if its process is alive; git-tracked state files are ignored by readers; a value from a cache or a summary shows its source and age (stud rule 7).
+- **Why:** two bands would mean two truths. Reading Paqad's own records, instead of asking Paqad for a new file, keeps Paqad generic and unchanged.
+- **Business context:** the band is the "show the work" effect that makes hours of building feel alive and in control; Paqad's band is the quality bar (AF-D37).
+- **Makes Baori solid:** a dead process never looks alive, and a project file can never make the band run a command.
+- **Today:** nothing; Paqad's band lives in `paqad-ai` (`runtime/claude-plugin/mod/`).
+- **Done when:** with three stub projects (Paqad only, Baori, Baori linked to Egret) exactly one band draws in each (S11); Baori's band shows Paqad's current stage from a recorded `paqad.hud/3` snapshot; killing the build process ends Working within one heartbeat expiry; a state file whose text holds a link or a command is drawn as inert text; the visual design is not locked (AF-D37), so the tests check content and states, not looks.
+- **Depends on:** I11, I13; External: `baseplate`, Paqad's documented read surface.
+
+### I13. Baori's state file and heartbeat
+
+- **Goal:** the band, `baseplate` and the coding agent know what Baori is doing in this project right now, and never trust a dead process.
+- **Decision (Ruled, contract C1b):** Baori writes `.baori/state.json` (git-ignored, atomically: temp file then rename) against the state schema (I2): the shared envelope (`schema_version`, `doc_type`, `source`, `as_of`), liveness (`pid`, `boot_id`, `expires_at`), the run state, what waits on the person, the pause time and the parked count. No URLs, commands or prompt text. A `pid` counts only when that process exists on the current `boot_id` and `expires_at` is in the future. **Builder choice:** the refresh interval and the expiry, recorded in the decisions file.
+- **Why:** Paqad's heartbeat without a process id makes a crashed session look alive for 120 seconds (research, 24 November 2026). Baori starts right.
+- **Business context:** "Waiting on you" must be true when it is shown, or people stop looking.
+- **Makes Baori solid:** one small file, one schema, one writer.
+- **Today:** none.
+- **Done when:** the file validates against the state schema at every write; a killed writer reads as not alive after its expiry; a reboot makes an old `pid` read as not alive; a git-tracked copy is ignored by the reader.
+- **Depends on:** I2.
+
+### I14. The session receipt and the preview
+
+- **Goal:** the person leaves session one with proof of what they built, with their own calls on it, and a preview they are proud to show (first-10-minutes step 7).
+- **Decision (Ruled, AF-D22, AF-D34, AF-D36; receipt owned by Baori, ruled 25 November 2026):** at the local peak Baori writes `.baori/receipts/<id>.json` (plus `receipt.md`, optionally signed as `receipt.dsse.json`) against the receipt schema (I2), from Paqad's records, the case files and the grant. Result `proven` needs every person case passed, every attack held and no open held item; otherwise `proven_with_parked_parts` or `not_proven`. Private by default: a shared copy drops the builder's name, elapsed time, usage and the person's answers unless they opt in. The wording is fixed: "proven on your laptop · verified when live". The **preview** is an animated replay of their case with their never-line holding, exported from the living view as one local file. **Builder choice:** the preview's file format.
+- **Why:** the receipt is self-reported by design, and says so; Egret's runtime re-runs the cases and attacks when live (I19).
+- **Business context:** the local peak is where people praise and share (AF-D3); a shareable preview is the marketing the product makes by itself.
+- **Makes Baori solid:** product caps (at most three held items, six grant lines) are enforced in code; open held items are asked again before production.
+- **Today:** none. The eval receipt of requirements section 10 is a different document.
+- **Done when:** a finished session writes a receipt that validates; the three results each come from their rule; a shared copy holds no builder name; the preview opens from the local file with no network.
+- **Depends on:** I8, I9, I12; External: Paqad's records.
+
+### Part 3: going live (invited)
+
+### I15. `baori release` writes the signed release bundle and posts nothing
+
+- **Goal:** one honest path from a proven agent to a release any server can verify, with the free product never calling the paid server (AF-D25).
+- **Decision (Ruled 25 November 2026, AF-D25, AF-D46, AF-D47, AF-D49):**
+  - **`baori release`** runs the local gate and writes the C8 release bundle to `.baori/ship/<n>/` (`n` is the release sequence): `release.json` and `release.sigstore.json` (DSSE in a Sigstore bundle, I3). It **posts nothing**. Egret's client hands it to Egret's intake (C2) and uploads the source (I17).
+  - **Source target by default:** `source.tar.zst` plus the exact lockfile, named by digest in `source_build`. **Image target** (`targets` by digest) for the AF-D47 fallbacks and for teams that ask. Exactly one of the two.
+  - The bundle carries the projection (agents, tools, hosts, data classes, budgets, approval rules, job and never sentences), the gate receipt, the case fingerprints in `case_tests`, the trust policy digest it was signed under, `sequence` and `previous`, `project.id`. Never: secrets, key values, prompt text, run data, real customer data, or the environment (Egret's client chooses it at intake). Every sentence passes the same personal-data scanner as the case file. No environment value is baked into a build (A9).
+  - **`ship`** stays for **one minor version** as an alias that runs `release` and prints one line pointing to it; then it is removed. **`hand-over.ts` is removed** in this item.
+  - `baori deploy --target <driver>` (the exit path without Egret) is unchanged.
+- **Why:** `baori ship` posts to `/api/releases`, which Egret does not serve, so the live path is broken end to end today; and a free product calling the paid server couples the two.
+- **Business context:** the release is the hinge between free and paid. A bundle that any server can verify keeps Egret honest and keeps Baori usable alone.
+- **Makes Baori solid:** no dead code calling a server that does not exist; the release hash is the idempotency key, so a retried hand-over never makes two releases.
+- **Today:** `baori ship` builds, signs the image with cosign and posts a `Release` (`contract_version`, `environment`, `registry`, `image_digest`, `image_payload`, `image_signature`, `idempotency_key`, a projection of name, module and step count) to `/api/releases` (`packages/baori/src/cli/ship/hand-over.ts`).
+- **Done when:** `baori release` writes a bundle that validates against C8 and verifies under I3; the C8 conformance fails (sequence 3 with no previous, the same platform twice, a never-line holding an email address) are refused before writing; no network call leaves the release command (test with networking off); `baori ship` prints the pointer and produces the same bundle; `hand-over.ts` and its tests are gone.
+- **Depends on:** I2, I3, I8. **Open:** how the signing step reaches a presence key or test key created by Egret's client (section 6).
+
+### I16. The connector trusts only its own signed trust policy
+
+- **Goal:** which code a customer's server runs is decided on that server and by the customer's own people, never by Egret or an AI (AF-D29r).
+- **Decision (Ruled 25 November 2026, AF-D29r, AF-D46, AF-D51, AF-D63, AF-D64):** the **C10 trust policy plus machine-checked enrolment replace** comparing two fingerprints by eye. Fingerprints stay for display only.
+  - **The first policy** arrives with enrolment, through a channel Eliyce does not control: the install command written by Egret's client on the laptop, or the cloud start-up data. The connector stores it and every later version (append-only history).
+  - **Enrolment is checked by machine:** an enrolment proof under a secret Eliyce never saw, or the cloud provider's own console output.
+  - **The chain (C10 rules 1 to 14):** a new policy is accepted only if its `sequence` is one more, `previous` is the current digest, it expires at most 12 months after creation, and it carries enough valid signatures from keys in the current policy; renewal from month 11 rides along silently; an expired policy's keys may sign its renewal; removing always works with one signature; test-scoped keys only sign for test environments; strict keys must be presence keys; production needs `production.min_presence_keys`; widening needs two once two production keys exist; CI identities are staging only and matched on stable ids; only presence keys sign policy changes except the test key's reach exception; keys are bound to a pseudonymous Egret user id.
+  - **Break glass** is a command on the server itself that installs a new policy continuing the chain, signed by a new presence key; it is recorded, every old device is told, and production stays blocked for 72 hours.
+- **Why:** a person comparing two fingerprints by eye is the step people skip, so it is the weak path attackers aim at.
+- **Business context:** "trust that holds even if Eliyce is breached" is the promise enterprises buy (design North Star).
+- **Makes Baori solid:** Egret carries the policy inside C9 but holds no key in it, so a breached Egret can carry but never forge it.
+- **Today:** enrolment makes a key pair on the server and shows two fingerprints that a person confirms before any document applies (`runtime/internal/egret/enrol.go`, E3); the image signature is checked against one key file.
+- **Done when:** the C10 conformance fixtures pass in Go; a policy signed by an outside key, a skipped sequence, a widening with one signature, a strict key without presence and a CI identity matched only by name are each refused with a named code; break glass continues the chain and blocks production for 72 hours; no confirmation by eye is needed anywhere.
+- **Depends on:** I3, I4.
+
+### I17. Source upload to the customer's runtime
+
+- **Goal:** the source of a release reaches the customer's server without passing through Eliyce (AF-D46; Egret never sees source code).
+- **Decision (Ruled, contract C11):** the runtime serves `PUT /_baori/v1/sources/{source_digest}` on its own HTTPS address. The laptop (or CI) uploads `source.tar.zst` with the signed release bundle; the runtime accepts it only if the bundle's `source_build.digest` equals the path and its signer is in the current trust policy, and checks the digest while streaming. No tokens or passwords: the signature is the authentication. Default limits: 2 GB per archive, a few uploads a minute. Idempotent by digest. Retention: the archives and builds of the last `rollback_keep` production-approved releases (default 5) plus anything on staging. The real case is never inside the archive (AF-D67).
+- **Why:** sending source through Eliyce would break Egret's data boundary and make Eliyce a target.
+- **Business context:** teams keep their code on their own machines and servers; Eliyce stays thin and cheap.
+- **Makes Baori solid:** an upload without a trusted signature is refused before its body is read.
+- **Today:** none.
+- **Done when:** a signed upload is accepted and a second identical one answers 200; an unsigned one, one whose digest differs from the path, one over the limit and one signed by a key outside the policy are refused before writing; the retention sweep keeps exactly the releases above.
+- **Depends on:** I2, I16.
+
+### I18. The sandboxed server builder
+
+- **Goal:** the customer's server builds the release from signed source, so the person needs no Docker, no registry and no credentials on their laptop (AF-D46).
+- **Decision (Ruled, AF-D46, AF-D47, AF-D63, AF-D65; spike S14 first):** the server builder builds a source target in a **VM-class sandbox** with CPU and memory quotas: rootless, no secrets, no access to production's connection keys, network only to the package registry. At most two builds at once per server. A failed build leaves the previous release serving. Test copies keep only their latest build. A build step that reads an environment value fails the build (A9). **Until S14 passes, releases use the image target** in this order: CI build, remote builder, laptop Docker (AF-D47).
+- **Why:** the image path forces Docker on every laptop; a server that builds what the person signed is both simpler for them and safer.
+- **Business context:** most people who reach going live have no registry and do not want one.
+- **Makes Baori solid:** the builder runs only a source the trust policy allowed (I17), inside quotas, so one bad build cannot take the server down.
+- **Today:** none. Images are built on the laptop by `baori build --image` (B26).
+- **Done when:** S14's result is recorded; a signed source builds into the same image layout B26 produces; a build that reaches an unlisted host, reads a secret, exceeds its quota or reads an environment value fails and the previous release keeps serving; a third concurrent build waits.
+- **Depends on:** I17; spike S14.
+
+### I19. The connector runs only releases the policy allows
+
+- **Goal:** nothing runs on a customer's server unless its own people signed it, for that exact environment, and the build that ran on staging is the build that runs in production (AF-D49).
+- **Decision (Ruled, AF-D29r, AF-D49, AF-D63, AF-D64, C8 rules 5, 9, 13):**
+  - the connector verifies the release bundle against the trust policy whose digest the release names (that policy is the current one or one it accepted earlier for this release sequence);
+  - it runs a release only when Egret's signed desired state names that digest for **its own** environment, so a bundle cannot be replayed into another application, company or environment; one release chain per environment;
+  - it re-derives the projection from the built image and refuses any difference;
+  - **production** is the staging release's digest plus a co-signature by a production presence key, and a **production approval statement** (release digest, application, environment, production sequence, issued at, policy digest) signed by a strict presence key; the connector accepts only a strictly rising sequence and refuses a statement older than `approval_expires_after_days` by its own clock; a **release train** is one statement listing several digests in order;
+  - "verified when live": after building, the server re-runs the frozen case test on the made-up copy and the attack fixtures (the real case is never on the server, AF-D67).
+- **Why:** each rule closes one way a breached Egret, a stolen laptop or a tricked AI could reach production (stress test v2, decision 3).
+- **Business context:** approval stays a decision at ten releases a day (AF-D64), because the server, not a person's memory, enforces it.
+- **Makes Baori solid:** every check runs on the customer's server, by its own clock, against its own policy.
+- **Today:** the connector checks one image signature against one key file, refuses older documents and unknown actions, and opens a reconcile case when a restored Egret reports a document it has no record of (E3).
+- **Done when:** a release signed outside the policy, a digest named for another environment, a projection that differs from the image, a replayed or old approval statement and a production release with no co-signature are each refused and counted in observed state; a train applies its releases in order; the re-run of the made-up copy and the attacks is recorded in observed state.
+- **Depends on:** I4, I16, I18 (or the image target).
+
+### I20. Test environments in the guard: reach, held messages and run ceilings
+
+- **Goal:** staging is real (real systems, the person's own inbox) and harmless (it can never reach a customer) with no ceremony (AF-D48, AF-D61, AF-D62).
+- **Decision (Ruled, AF-D55, AF-D62, AF-D65, AF-D67):** the guard reads the environment rules from the signed trust policy (C10 `environments`):
+  - **reach:** a non-production environment may call any listed system but delivers only to listed people (emails, domains, chat channels, numbers) or signed-in company members; public webmail domains can never be a whole domain (a list ships with the connector);
+  - **held messages:** anything else is held on the customer's server only, encrypted, kept 7 days; Egret sees counts only; there is no "send anyway"; the person may choose "send it to me instead"; held messages are grouped daily and one tap turns one into a test;
+  - **run ceilings:** at most `max_runs_per_day` (at most 1,000) runs a day, a run being one item handled; a warning at 80 percent; at the ceiling "paused until midnight";
+  - systems marked `real_copy` keep logs metadata-only.
+- **Why:** reach as signed law, not a wish in a config file, closes the "wish not law" hole while everyday staging needs no signature.
+- **Business context:** the first result lands in the person's own inbox (AF-D61); a try-out copy can never embarrass them with a real customer.
+- **Makes Baori solid:** the rules live where the messages leave, in the guard, so no agent code can skip them.
+- **Today:** the guard has the Transport fence, budgets and declared hosts; there is no reach list, no held message and no daily run ceiling.
+- **Done when:** a message to an unlisted address is held, not sent, and counted; "send it to me instead" delivers it to the person only; a held message is unreadable on disk without the key and gone after 7 days; the 1,001st run of the day is refused and the 800th warns; a whole public webmail domain in a policy is refused.
+- **Depends on:** I16.
+
+### I21. Erase reaches the customer's server
+
+- **Goal:** "one erasable file" stays true after going live (AF-D67).
+- **Decision (Ruled, AF-D67):** `baori erase case <id>` also deletes the case and anything naming it on the customer's server, and lists any remote copies it cannot delete (for example a copy in a third-party system).
+- **Why:** an erase that stops at the laptop is not an erase.
+- **Business context:** a DPIA and a record of processing are due before launch (AF-D67).
+- **Makes Baori solid:** the erase report is the same on the laptop and the server.
+- **Today:** none.
+- **Done when:** after an erase, no file or record on the server names the case id; the report lists what was removed and what could not be.
+- **Depends on:** I7, I17. **Open:** how the laptop authenticates an erase on the server (section 6).
+
+---
+
+## 5. Decided (do not reopen)
+
+| Decision                                                                                                                                                  | Source                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| AI First is **Phase I** of the remaining build, in this file, in the Decision, Why, Today, Done when shape                                                | Ruled 25 November 2026                  |
+| `baori release` writes the signed C8 bundle to `.baori/ship/<n>/` and posts nothing; `ship` is an alias for one minor version; `hand-over.ts` is removed  | Ruled 25 November 2026; AF-D25          |
+| `npm create baori` is a thin shim over `baori create`                                                                                                     | Ruled 25 November 2026                  |
+| Paqad computes the estimate and owns checkpoints and auto-resume; Baori shows them and writes the session receipt                                         | Ruled 25 November 2026; AF-D36          |
+| The C10 trust policy and machine-checked enrolment replace fingerprints compared by eye; DSSE, RSA-2048 and keyless Sigstore land in one item             | Ruled 25 November 2026; AF-D29r, AF-D38 |
+| All 27 unversioned schemas at 1.0.0 now; only launch-path schemas published with the 24-month promise; the rest `internal`                                | Ruled 25 November 2026; AF-D40, AF-D66  |
+| A draft is a new visual style plus the word "draft"; dashes keep their meanings                                                                           | Ruled 25 November 2026; AF-D45 S4       |
+| `baori create` writes the committed sandbox settings; the Baori plugin ships the scrub hook                                                               | Ruled 25 November 2026; AF-D46          |
+| C9 moves to DSSE with the first `contract-v1` tag, before any customer server connects                                                                    | Ruled 25 November 2026; AF-D41          |
+| Plugin source lives in `baori`; CI builds one copy per host and publishes it to its own plugin repo; never hand-edited                                    | AF-D68                                  |
+| Two Baori MCPs: local in `baori`, hosted in `baori-docs` (after launch)                                                                                   | AF-D10, AF-D68                          |
+| The highest product's band draws; Baori's hides under Egret; Paqad's is off by its own `hud.band: false`; records are read where and as they are written  | AF-D24, AF-D69                          |
+| Baori keeps its schema addresses on `baori.ai`                                                                                                            | AF-D42, AF-D70                          |
+| Commit only what the team must share: `.baori/pinned/`, the made-up case copy and its fingerprint line; ignore cases, receipts, release bundles and state | AF-D71, AF-D67                          |
+| Everything ships at launch                                                                                                                                | AF-D32                                  |
+| Paqad is onboarded by code at project creation; the template sets the stage models                                                                        | AF-D28, AF-D45                          |
+| Source target by default, image target as the fallback, both supported in C8 v1                                                                           | AF-D46, AF-D47                          |
+| Production is a person's presence co-signature plus a passkey on the same release digest; CI signs staging only                                           | AF-D49                                  |
+| Signing keys: hardware key, Mac Secure Enclave, Windows Hello; the connector accepts ECDSA P-256 and RSA-2048                                             | AF-D21, AF-D45 S6                       |
+| Safe YAML in TypeScript only                                                                                                                              | AF-D45 S13                              |
+
+## 6. Open questions (do not decide; ask Haider)
+
+1. **Signing for a linked project (I15).** The research places the per-OS signing helpers and the silent test key in Egret's client, while `baori release` writes the signed bundle and Baori must not call Egret's client (AF-D15). Which component performs the signature for a project linked to Egret: Baori's release command through a documented signer contract, or Egret's client signing the payload Baori wrote?
+2. **The attack library (I8):** its name and where it is published (the research proposes an OCI artifact, like the catalog).
+3. **Erase on the server (I21):** how the laptop authenticates the erase request to the runtime.
+4. **Launch-path schemas (I1):** which of the eight schemas Egret's screens read (`connections`, `connector`, `approvers`, `controls`, `models`, `tools`, `usage`, `verified`) Egret needs published at launch. The C9 research note says "published before launch"; AF-D66 says only launch-path schemas are published. Until ruled, they are versioned and marked `internal`.
+5. **Baori state (I1, I2):** the C1b state file is read by `baseplate` in session one, so this document publishes it; design section 11 lists "C1 summary", which named Paqad's replaced file. Confirm.
+6. **Keep-awake:** step 4 of the journey requests keep-awake during the build. Which product requests it: Paqad's lane or Baori's plugin?
+7. **Plugin names and folder (I11):** the plugin repo names and the source folder are proposed, not ruled.
+8. **Local MCP tools (I10):** the tool list is proposed.
+9. **From the design's open list:** a fallback if the Claude Code mod API or the plugin marketplace changes (text from a `SessionStart` hook); what a person keeps when leaving partway up the ladder; vocabulary with several meanings ("lane", "plan", "receipt", "journey", "connector", "marketplace"); the production approval statement as its own schema; the conversion risk that Free may fully serve the first buyer.
+
+## 7. External dependencies (tracked here, built elsewhere)
+
+| Dependency                                   | Owner repository                            | What Baori needs from it                                                                                                           | Needed by         |
+| -------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `baseplate`                                  | `Eliyce/baseplate` (to create)              | The marker rule that picks one band, and the readers over `.paqad/`, `.baori/`, `.egret/` in each product's format                 | I12               |
+| The `eliyce` marketplace                     | `Eliyce/plugins` (to create)                | Baori's entry for Claude Code and Codex, updated only by Baori's release                                                           | I11               |
+| Homebrew formula                             | `Eliyce/homebrew-tap` (to create)           | `brew install` of the Baori CLI (AF-D7)                                                                                            | the Homebrew door |
+| Hosted Baori MCP, docs API, catalog (C3, C4) | `baori-docs` (Laravel, private)             | Live docs and the catalog; session one never calls it                                                                              | after launch      |
+| Egret's client and local MCP                 | `egret-cli` (to create; npm `@baori/egret`) | Sign-in, `.egret/link.json`, enrolment, the signing helpers, the hand-over of the release bundle to intake, the source upload call | I15 to I19        |
+| Egret's intake, desired state, approvals     | `baori-ai/egret`                            | C2 intake of the release bundle; C9 desired state naming the digest; the signed production approval page                           | I15, I19          |
+| Paqad: the estimate before a full lane       | `Eliyce/paqad-ai`                           | An estimate recorded in Paqad's read surface for Baori's band to show                                                              | I12               |
+| Paqad: checkpoints and auto-resume           | `Eliyce/paqad-ai`                           | A paused full lane resumes by itself; its resume time recorded                                                                     | I12               |
+| Paqad: heartbeat with a process id           | `Eliyce/paqad-ai`                           | A crashed Paqad session stops looking alive                                                                                        | I12               |
+| Paqad: documented read surface               | `Eliyce/paqad-ai`                           | The `paqad.hud/N` snapshot, the `.live` heartbeat and the ledger documented as versioned, with the schema in Paqad's repo (AF-D70) | I12, I14          |
+| The npm release pipeline                     | `baori-ai/baori` (Phase E, last)            | Public `baori` and `@baori/*` packages; the plugin publishing job rides on it                                                      | I11               |
+
+---
+
+## 8. The user journey
+
+The canonical journey is the research blueprint "the first session" (`notes/first-10-minutes.md`, v6). Here it is in Baori's terms, with the item that makes each step true.
+
+| Step | The person                                                                                      | What Baori does                                                                                                         | Items           |
+| ---- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 0    | Opens Claude Code in an empty folder and pastes one install line                                | The plugin installs the MCP, the hook, the band, the Paqad plugin and, when missing, the private Node 25                | I11             |
+| 1    | Reads "about 15 minutes of you, then a few hours of building on its own"                        | Nothing yet                                                                                                             |                 |
+| 2    | Describes the agent and one case; makes three calls: never, their limit, the shaping choice     | The scrub hook blocks structured personal data and asks about names; the case is saved, scanned                         | I7              |
+| 3    | Sees their flow as draft boxes in the living view, their case at the entry                      | `create` makes the project and the draft agent by code; Paqad's files pre-made; the sandbox on; Baori's band takes over | I5, I6, I9, I12 |
+| 4    | Answers at most two questions, sees one plain estimate, taps Go                                 | The case test is frozen; the band shows Paqad's estimate                                                                | I8, I12         |
+| 5    | Walks away                                                                                      | Paqad's full lane builds; boxes turn solid; the band shows Working, Paused with the resume time, or Waiting on you      | I9, I12, I13    |
+| 6    | Settles held calls, watches their case travel, decides in the approval card, confirms a refusal | The living view plays their case                                                                                        | I9              |
+| 7    | Gets a receipt and an animated preview: the local peak                                          | The session receipt and the preview are written locally                                                                 | I14             |
+| 8    | (Invited) signs in with a passkey                                                               | Nothing: Egret's client links the project; Baori's band hides                                                           | I12             |
+| 9    | Connects a server                                                                               | The connector enrols with the first trust policy, checked by machine                                                    | I16             |
+| 11   | Makes the release                                                                               | `baori release` writes the signed bundle; the source goes straight to the server; the server builds it                  | I15, I17, I18   |
+| 12   | Tries it on staging                                                                             | The connector verifies, builds, re-derives and re-runs the made-up case and the attacks; reach holds messages           | I19, I20        |
+| Prod | Promotes to production with Touch ID and a passkey                                              | The connector accepts the co-signature and the approval statement only from the current policy                          | I16, I19        |
+
+## 9. Scenarios
+
+Each scenario says what the person sees and what must hold. Every one is an acceptance test of the items named.
+
+1. **A new agent from an idea (door A).** Empty folder, Claude Code, one install line, their words, Go, the local peak. Holds: zero Eliyce-hosted calls; no prompt during the build outside the grant; the band correct at every step; the case passes its frozen test. (I5 to I14)
+2. **I already have an agent (door B).** After launch (design section 11). Baori's Fence level wraps it with no rewrite. Not in Phase I.
+3. **A teammate clones the project (door C).** They get the code, `agent.yaml`, Paqad's committed config, the sandbox settings and the made-up case copy, but not the real case, receipts or state. Holds: every test runs on the made-up copy; the fingerprint line tells them the real case is not on this machine; the sandbox is on without the plugin. (I5, I6, I7)
+4. **A host without the scrub hook** (Codex before its hooks pass trust review, Gemini CLI). Holds: Baori asks for a made-up case; no real case is saved. (I7, I10)
+5. **The usage limit runs out mid-build.** Holds: Paqad pauses at the next stage checkpoint and resumes by itself at reset; Baori's band says "Paused" with the resume time; nothing is lost. (I12, External Paqad)
+6. **The laptop sleeps or the build crashes.** Holds: the heartbeat expires and the band stops saying Working; on resume, Paqad continues from the last checkpoint; the band says where they stopped. (I12, I13)
+7. **A check fails and cannot be fixed within its cap.** Holds: the passing core is kept, the failing part is parked with one plain sentence and an owner date; the receipt says `proven_with_parked_parts`; never "blocked". (I12, I14)
+8. **The project links to Egret.** Holds: as soon as `.egret/link.json` exists, Baori's band hides and Egret's draws, with the same journey strip; Baori never calls Egret. (I12)
+9. **The person erases their case.** Holds: every file naming it is removed, locally and (once live) on the server; the report says what was removed and what needs a git history rewrite. (I7, I21)
+10. **Baori alone, without Egret.** Holds: `baori release` writes a verifiable bundle; `baori deploy --target server` or `--target aws` deploys a signed image with the customer's own credentials. (I15, existing B27)
+11. **A staging release.** Holds: signed silently by the test key, no passkey, no dialog; live in minutes; reach limits who it can contact. (I15, I19, I20)
+12. **Promotion to production.** Holds: the same digest as staging, co-signed by a production presence key, with an approval statement; nothing is rebuilt. (I19)
+13. **A tampered or replayed release.** A changed byte, a key outside the policy, a digest named for another environment, an old approval statement. Holds: each is refused on the server and counted in observed state. (I3, I16, I19)
+14. **The server build fails.** Holds: the previous release keeps serving; the person sees one plain sentence. (I18)
+15. **A staging agent emails a real customer by mistake.** Holds: the message is held, never sent; "send it to me instead" works; Egret sees only the count. (I20)
+16. **Staging hits its daily run ceiling.** Holds: a warning at 80 percent; at the ceiling "paused until midnight". (I20)
+17. **Every trusted device is lost.** Holds: break glass on the server adds a new presence key, continues the chain, tells every old device, and blocks production for 72 hours. (I16)
+18. **A CI pipeline releases.** Holds: signed keylessly (or with a staging-only key), matched on stable ids, staging only; production still needs a person. (I3, I16)
+19. **Native Windows without a host sandbox.** Holds: one question before the build; nothing else changes. (I6)
+20. **A Paqad project adds Baori later.** Holds: Baori's setup shows the one `hud.band: false` line to add, so exactly one band draws. (I12)
+21. **An old project still runs `baori ship`.** Holds: for one minor version it runs `release` and points to it; it never posts. (I15)
+
+## 10. Sources
+
+- Eliyce's AI First design, `baori-ai/research`: `topics/001-ai-first-onboarding/design.md` (D1 to D71), `notes/first-10-minutes.md` (v6), `notes/contracts.md`, `notes/hud.md`, `notes/spikes-recommendations.md`, `notes/stress-test-v2.md`, the schema notes named in I2, and `reference/repo-map.md`.
+- The owner's rulings of 25 November 2026 on the Baori requirement docs (recommendations 1 and 4 to 10, and 19), and on open points A to D of the repo map.
+- This repository at `4b439f74`: `docs/requirements.md`, `docs/design/remaining-build.md`, `docs/launch-scope.md`, `packages/baori/src/cli/`, `packages/contract/`, `packages/view/src/diagram/edges.ts`, `runtime/internal/egret/`, `runtime/internal/signing/`.
