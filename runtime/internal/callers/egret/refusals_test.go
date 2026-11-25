@@ -25,6 +25,8 @@ func TestRefusalWordsAndDefaults(t *testing.T) {
 	}
 	bare := egret.New(egret.Options{})
 	_, err := bare.Verify("x.y.z", store.ConsolePending{})
+	refusedWith(t, err, egret.CodeJWSRefused)
+	_, err = bare.Verify(`{"payloadType":"x","payload":"e30=","signatures":[]}`, store.ConsolePending{})
 	refusedWith(t, err, egret.CodeSignature)
 	w := newWorld(t)
 	_, err = w.issuer.Verify("not-a-token", store.ConsolePending{})

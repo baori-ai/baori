@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
+	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
@@ -49,12 +51,13 @@ func (c *clock) advance(d time.Duration) {
 }
 
 type rig struct {
-	t     *testing.T
-	clock *clock
-	key   *ecdsa.PrivateKey
-	gate  *stepup.Gate
-	store *stepup.MemoryStore
-	audit []stepup.AuditRecord
+	t        *testing.T
+	clock    *clock
+	key      *ecdsa.PrivateKey
+	gate     *stepup.Gate
+	store    *stepup.MemoryStore
+	audit    []stepup.AuditRecord
+	sequence int64
 }
 
 func newRig(t *testing.T) *rig {
@@ -78,22 +81,34 @@ func (r *rig) keys(kid string) (signing.JWK, error) {
 	return signing.JWK{Public: &r.key.PublicKey}, nil
 }
 
+// confirm is a confirmation Egret signs for a challenge: a DSSE envelope with the confirmation payload type, living two
+// minutes, with a fresh nonce and the next sequence.
 func (r *rig) confirm(c stepup.Challenge, mutate func(*stepup.ConfirmationClaims)) string {
 	r.t.Helper()
 	now := r.clock.Now()
+	r.sequence++
 	claims := stepup.ConfirmationClaims{
 		Issuer: issuerURL, Audience: environment, Subject: "user-1", Challenge: c.ID, ActionDigest: c.Digest,
-		AMR: []string{stepup.MethodPasskey}, AuthTime: now.Unix(), IssuedAt: now.Unix(),
-		Expires: now.Add(2 * time.Minute).Unix(), ContractVersion: stepup.ContractVersion,
+		AMR: []string{stepup.MethodPasskey}, AuthTime: now.Unix(), ContractVersion: stepup.ContractVersion,
+		Freshness: egret.NewFreshness(now, 2*time.Minute, r.sequence),
 	}
 	if mutate != nil {
 		mutate(&claims)
 	}
-	token, err := signing.SignJWT(r.key, "k1", claims)
+	signer, err := dsse.NewSigner("k1", dsse.SchemeECDSAP256SHA256, r.key)
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	return token
+	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9Confirmation, claims)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return string(envelope)
+}
+
+// at is a time in the UTC form a document's freshness carries.
+func at(t time.Time) string {
+	return t.UTC().Format(time.RFC3339)
 }
 
 func (r *rig) challenge(a stepup.Action) stepup.Challenge {

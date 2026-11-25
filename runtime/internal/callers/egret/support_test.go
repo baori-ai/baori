@@ -25,6 +25,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/callers/egret"
 	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	baoriegret "github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/signing"
@@ -52,18 +53,22 @@ type grant struct {
 // fakeEgret plays Egret's sign-in address and its exchange: a code is given only for an attempt a browser started, and
 // exchanged once, only with a request signed by the connector key and the attempt's secret part.
 type fakeEgret struct {
-	mu        sync.Mutex
-	token     *ecdsa.PrivateKey
-	connector *ecdsa.PublicKey
-	seen      *baoriegret.NonceGuard
-	codes     map[string]*grant
-	now       func() time.Time
-	mutate    func(*egret.Statement)
-	confirm   func(*stepup.ConfirmationClaims)
-	calls     []egret.ExchangeRequest
-	snapshot  string
-	replay    string
-	last      string
+	mu         sync.Mutex
+	token      *ecdsa.PrivateKey
+	connector  *ecdsa.PublicKey
+	seen       *baoriegret.NonceGuard
+	codes      map[string]*grant
+	now        func() time.Time
+	mutate     func(*egret.Statement)
+	confirm    func(*stepup.ConfirmationClaims)
+	calls      []egret.ExchangeRequest
+	snapshot   string
+	replay     string
+	last       string
+	jws        bool
+	jwsConfirm bool
+	confirmed  string
+	sequence   int64
 }
 
 func (f *fakeEgret) keys(kid string) (signing.JWK, error) {
@@ -122,28 +127,45 @@ func (f *fakeEgret) statement(g *grant) string {
 	now := f.now()
 	s := egret.Statement{
 		Issuer: egretURL, Audience: environment, Subject: "user-sara", Company: company, SnapshotVersion: f.snapshot,
-		AuthTime: now.Add(-time.Minute).Unix(), AMR: []string{"webauthn"}, Nonce: g.nonce, Attempt: digestOf(g.state),
-		IssuedAt: now.Unix(), Expires: now.Add(5 * time.Minute).Unix(), ContractVersion: egret.ContractVersion,
+		AuthTime: now.Add(-time.Minute).Unix(), AMR: []string{"webauthn"}, Attempt: digestOf(g.state),
+		Freshness: f.fresh(5 * time.Minute), ContractVersion: egret.ContractVersion,
 	}
 	if f.mutate != nil {
 		f.mutate(&s)
 	}
-	token, _ := signing.SignJWT(f.token, "egret-1", s)
-	return token
+	return f.sign(dsse.PayloadTypeC9IdentityStatement, s, f.jws)
+}
+
+// fresh is the freshness of a document Egret issues now for a lifetime, with a new nonce and the next sequence.
+func (f *fakeEgret) fresh(lifetime time.Duration) baoriegret.Freshness {
+	f.sequence++
+	return baoriegret.NewFreshness(f.now(), lifetime, f.sequence)
+}
+
+// sign signs a document as Egret does: a DSSE envelope with its payload type, or a compact JWS when the fake plays an
+// Egret not yet on DSSE.
+func (f *fakeEgret) sign(pt dsse.PayloadType, document any, jws bool) string {
+	if jws {
+		token, _ := signing.SignJWT(f.token, "egret-1", document)
+		return token
+	}
+	signer, _ := dsse.NewSigner("egret-1", dsse.SchemeECDSAP256SHA256, f.token)
+	envelope, _ := baoriegret.SignDocument(signer, pt, document)
+	return string(envelope)
 }
 
 func (f *fakeEgret) confirmation(req egret.ExchangeRequest) string {
 	now := f.now()
 	c := stepup.ConfirmationClaims{
 		Issuer: egretURL, Audience: environment, Subject: "user-sara", Challenge: req.Challenge,
-		ActionDigest: req.ActionDigest, AMR: []string{"webauthn"}, AuthTime: now.Unix(), IssuedAt: now.Unix(),
-		Expires: now.Add(2 * time.Minute).Unix(), ContractVersion: stepup.ContractVersion,
+		ActionDigest: req.ActionDigest, AMR: []string{"webauthn"}, AuthTime: now.Unix(),
+		Freshness: f.fresh(2 * time.Minute), ContractVersion: stepup.ContractVersion,
 	}
 	if f.confirm != nil {
 		f.confirm(&c)
 	}
-	token, _ := signing.SignJWT(f.token, "egret-1", c)
-	return token
+	f.confirmed = f.sign(dsse.PayloadTypeC9Confirmation, c, f.jwsConfirm)
+	return f.confirmed
 }
 
 type clock struct {
