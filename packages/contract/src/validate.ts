@@ -25,8 +25,6 @@ export function newAjv(options: Options = {}): Ajv2020 {
   ajv.addFormat('date-time', { type: 'string', validate: isDateTime })
   ajv.addKeyword({ keyword: 'dataClass', schemaType: 'string', valid: true })
   ajv.addKeyword({ keyword: 'x-baori-contract-version', schemaType: 'string', valid: true })
-  // Annotations of the writer and reader schemas: they mark an enum open or closed, list the known values of an
-  // open one, and give the pattern a reader accepts where a writer is stricter. They never change a verdict.
   ajv.addKeyword({ keyword: 'x-open', schemaType: 'boolean', valid: true })
   ajv.addKeyword({ keyword: 'x-known-values', schemaType: 'array', valid: true })
   ajv.addKeyword({ keyword: 'x-reader-pattern', schemaType: 'string', valid: true })

@@ -146,7 +146,6 @@ void test('AC-27: the new contract schemas, their readers and the protocol schem
   const idOf = (schema: object): string => String((schema as { $id?: string }).$id)
   const group = (all: object[]): void => {
     const ajv = newAjv({ logger: quiet })
-    // The source upload is an OpenAPI document, compiled through its component schemas below.
     const documents = all.filter((schema) => !('openapi' in schema))
     for (const schema of documents) ajv.addSchema(schema)
     for (const schema of documents) assert.ok(ajv.getSchema(idOf(schema)), idOf(schema))

@@ -162,7 +162,6 @@ void test('AC-15: one digest, portable patterns', () => {
   assert.ok(reader.test(`sha512:${'0'.repeat(128)}`), 'a reader accepts a later algorithm')
   assert.equal(reader.test(`sha256:${'0'.repeat(63)}`), false)
 
-  // Schemas whose bytes predate common.json and keep an inline sha256 pattern.
   const predating = new Set([
     'verified.json',
     'events.json',

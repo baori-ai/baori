@@ -4,7 +4,7 @@ import { toolSchemas } from './connectors.js'
 import type { VersionRecords } from './pinning/schema-versions.js'
 
 export * from './pinning/schema-versions.js'
-export * from './new-contracts.js'
+export * from './pinning/new-contracts.js'
 import { settingsSchemas } from './settings/settings.js'
 import { storeSchemas } from './stores.js'
 import { loadSchema as load, planSchema } from './validate.js'

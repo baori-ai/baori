@@ -35,6 +35,7 @@
     "test": "tsx --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' --test-coverage-include='app/**' test/*.test.ts"
   },
   "devDependencies": {
+    "@baori/contract": "*",
     "@types/node": "^25.0.0",
     "baori": "*",
     "typescript": "^5.9.0",
