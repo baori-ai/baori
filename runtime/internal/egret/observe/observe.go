@@ -64,14 +64,16 @@ func (r *Refusals) Refused(class, code string) {
 	_, _ = fmt.Fprintf(r.log, "connector: refused class=%s code=%s correlation=%s\n", class, code, correlation)
 }
 
-// RefusedReply counts a refused sync reply, such as one on another contract version, as a document refusal.
+// RefusedReply counts a refused sync: a signature code, such as jws-refused from an Egret that accepts DSSE alone,
+// under Signature, a replay or older code under Replay, and any other, such as another contract version, under
+// Document.
 func (r *Refusals) RefusedReply(err error) {
 	code := egret.ErrShape.Code
 	var refusal egret.Refusal
 	if errors.As(err, &refusal) {
 		code = refusal.Code
 	}
-	r.Refused(apply.ClassDocument, code)
+	r.Refused(apply.ClassOf(code), code)
 }
 
 // Read gives the counts and the last refusal.

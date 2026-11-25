@@ -1,8 +1,8 @@
 package apply
 
 import (
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
-	"github.com/baori-ai/baori/runtime/internal/peers"
 )
 
 // The outcome codes of the calls list besides applied and a refusal: no runtime to hand it to, and a hand-over that
@@ -18,22 +18,23 @@ type CallsSink interface {
 	Save(token string) error
 }
 
-// calls takes the signed who-may-call-whom list of a reply: checked against the pinned document keys, never older than
-// the last applied, of the calls-list shape and contract version, held while a reconcile case is open since a list may
-// widen who may call, then handed to the runtime. Only a list handed over advances the calls mark.
+// calls takes the signed who-may-call-whom list of a reply: a DSSE envelope with the calls-list payload type checked
+// against the pinned document keys, of the calls-list shape, in its window and contract version, with a nonce not seen
+// and a sequence above the last accepted, held while a reconcile case is open since a list may widen who may call,
+// then handed to the runtime as the envelope received. Only a list handed over advances the calls mark.
 func (p *Pipeline) calls(state egret.State, reconcile *egret.Case, token string) (egret.State, string) {
 	if p.Calls == nil {
 		return state, CodeNoCalls
 	}
-	payload, seq, hash, code := p.verify(state.Calls, token)
-	if payload == nil {
-		return state, code
-	}
-	var list peers.Document
-	if code := p.read(payload, &list, hash); code != "" {
+	var list egret.CallsList
+	verified, hash, code := p.verify(state.Calls, dsse.PayloadTypeC9CallsList, token, &list)
+	if code != "" {
 		return state, code
 	}
 	if code := p.check(list.ContractVersion, p.Environment, hash); code != "" {
+		return state, code
+	}
+	if code := p.admit(state, verified, hash); code != "" {
 		return state, code
 	}
 	if !reconcile.Admits(egret.Widening) {
@@ -45,5 +46,5 @@ func (p *Pipeline) calls(state egret.State, reconcile *egret.Case, token string)
 		}
 		return state, CodeUndelivered
 	}
-	return state.Applied(egret.CallsStream, seq, hash), CodeApplied
+	return p.accepted(state, egret.CallsStream, verified, hash), CodeApplied
 }

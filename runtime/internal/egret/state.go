@@ -1,13 +1,10 @@
 // Package egret is the outbound-only Egret control-plane connector of the server path (Egret build-brief section 36).
 // It enrols with a code and a key pair made on the server, shows two fingerprints a person confirms, signs every
-// outbound request with the server key, verifies Egret's signed desired-state documents and permission snapshots
-// against pinned keys, refuses anything not newer than the last applied, runs only a closed list of actions, reports
-// observed state in codes and numbers alone, and syncs over HTTPS with the interval Egret sets. It reuses
-// internal/signing for the JWT verifier and internal/keys for hashing, and the standard library alone otherwise. It is
-// separate from the vendor connector in internal/connector.
+// outbound sync call as a DSSE envelope with the server key, verifies Egret's signed documents as DSSE envelopes
+// against pinned keys through internal/dsse, refuses a compact JWS, a stale or replayed document and anything not newer
+// than the last applied, runs only a closed list of actions, reports observed state in codes and numbers alone, and
+// syncs over HTTPS with the interval Egret sets. It is separate from the vendor connector in internal/connector.
 package egret
-
-import "time"
 
 // Trust is whether a person has confirmed the two fingerprints. A pending connector applies no document.
 type Trust int
@@ -25,13 +22,17 @@ type Mark struct {
 }
 
 // State is everything the connector keeps across restarts: its trust, the server signing key it made, the two
-// fingerprints, whether its enrol request was accepted, the last applied mark of the desired state and the permission
-// snapshot independently, the signed documents it holds, and whether a reconcile case is open. It lives on durable
-// storage, so a restart reads back the last applied marks and never re-accepts an older document. The zero value is
-// untrusted and holds nothing.
+// fingerprints, whether its enrol request was accepted and the enrolment id it was given, the last applied mark of
+// the desired state and the permission snapshot independently, the ledger of sequences and nonces, the trusted root a
+// refresh installed, the signed documents it holds, and whether a reconcile case is open. It lives on durable storage,
+// so a restart reads back the last applied marks and never re-accepts an older document. The zero value is untrusted
+// and holds nothing.
 type State struct {
 	Trust               Trust  `json:"trust"`
 	Enrolled            bool   `json:"enrolled"`
+	Enrolment           string `json:"enrolment,omitempty"`
+	Ledger              Ledger `json:"ledger"`
+	TrustedRoot         []byte `json:"trusted_root,omitempty"`
 	ServerKey           string `json:"server_key,omitempty"`
 	ServerFingerprint   string `json:"server_fingerprint"`
 	DocumentFingerprint string `json:"document_fingerprint"`
@@ -88,20 +89,18 @@ func (s State) Applied(kind Kind, seq Seq, hash string) State {
 	return s
 }
 
-// Seq is a document's sequence number, built from its issue time so a later document always outranks an earlier one.
+// Seq is a document's sequence number, the sequence its signed freshness carries.
 type Seq int64
-
-// SeqAt builds the sequence number of a document issued at a time.
-func SeqAt(issued time.Time) Seq {
-	return Seq(issued.UnixNano())
-}
 
 // Newer says whether this sequence number is strictly after another. An equal or older number is never newer.
 func (s Seq) Newer(than Seq) bool {
 	return s > than
 }
 
-// Time reads back the issue time a sequence number was built from.
-func (s Seq) Time() time.Time {
-	return time.Unix(0, int64(s)).UTC()
+// ReEnrolled returns the state of a connector enrolled again under a new enrolment id: every sequence counter of the
+// old enrolment is deleted, so each sequence starts again.
+func (s State) ReEnrolled(enrolment string) State {
+	s.Enrolment = enrolment
+	s.Ledger = s.Ledger.ReEnrolled(enrolment)
+	return s
 }

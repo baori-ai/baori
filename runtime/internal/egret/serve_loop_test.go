@@ -147,7 +147,7 @@ func TestAc28AbandonedEnrolmentStaysUntrusted(t *testing.T) {
 		if state.Trust != Pending {
 			t.Fatalf("a re-run granted trust without a fresh confirmation")
 		}
-		if state.Accepts(DesiredStream, SeqAt(time.Unix(2, 0))) {
+		if state.Accepts(DesiredStream, Seq(2)) {
 			t.Fatalf("an untrusted connector applied a document")
 		}
 	}
@@ -296,7 +296,7 @@ func TestLoopAppliesEachReplyAndRecordsAContractRefusal(t *testing.T) {
 		t.Fatalf("building the client: %v", err)
 	}
 	store := &MemoryStore{}
-	_ = store.Save(State{Desired: Mark{Seq: 7, Hash: "h"}})
+	_ = store.Save(State{Desired: Mark{Seq: 7, Hash: "h"}, Held: Held{DesiredSeq: 7, DesiredHash: "h"}})
 	conn := NewConnector(client, store, fixedClock{now: time.Unix(1000, 0)}, wakes.Inside{}, noSpread())
 	var applied []string
 	var refused []error
