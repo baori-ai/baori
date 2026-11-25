@@ -15,7 +15,7 @@ One tracker of every feature Baori must have before release: the launch scope (L
 | [`requirements.md`](requirements.md)                     | What Baori is and must do (version 1.4)             |
 | [`launch-scope.md`](launch-scope.md)                     | The launch items L1 to L20                          |
 | [`design/remaining-build.md`](design/remaining-build.md) | Phases A to E and H, the testing layers, open items |
-| [`design/ai-first.md`](design/ai-first.md)               | Phase I: AI First (items I1 to I21)                 |
+| [`design/ai-first.md`](design/ai-first.md)               | Phase I: AI First (items I1 to I24)                 |
 | [`decisions-during-build.md`](decisions-during-build.md) | Every ruling made while building                    |
 
 ## Launch scope (L1 to L10)
@@ -166,6 +166,11 @@ Ordered: foundations, then session one, then going live. "Needs" lists what must
 | I19 | The connector runs only releases the policy allows    | L18    | Not started | I4, I16, I18 (or the image target)                    | One image key file (E3)                                                                                                                                                                                                                                                                                |
 | I20 | Test environments in the guard                        | L20    | Not started | I16                                                   | No reach, held messages or daily ceiling                                                                                                                                                                                                                                                               |
 | I21 | Erase reaches the customer's server                   | L20    | Not started | I7, I17                                               | None                                                                                                                                                                                                                                                                                                   |
+| I22 | Releasing from CI, on any CI system                   | L17    | Not started | I3, I15, I16, I17                                     | No headless mode, no CI identity in the release                                                                                                                                                                                                                                                        |
+| I23 | The environments file and many environments           | L20    | Not started | I2, I16, I18, I20                                     | One environment per connector (CHECK IN REPOSITORY)                                                                                                                                                                                                                                                    |
+| I24 | Staging explains and heals itself, from the chat      | L20    | Not started | I10, I13, I19, I20                                    | Run state and refusal codes only (E3)                                                                                                                                                                                                                                                                  |
+
+Amended 25 November 2026 by the owner's rulings AF-D72 to AF-D79: I12, I16, I19 and I20 changed in `design/ai-first.md`; I22 to I24 added. I4 stays Built: AF-D72 takes the policy body out of desired state, and that schema change is made in I16 (see I4 in the design).
 
 Note on I5, I7 and I11: I5 needs the case id from I7, so I7 comes first. The scrub hook's code is written and tested in I7; I11 wires it into the plugin.
 
@@ -205,4 +210,4 @@ Note on I5, I7 and I11: I5 needs the case id from I7, so I7 comes first. The scr
 
 ### Open questions of Phase I
 
-Listed in `design/ai-first.md` section 6; questions 4 and 5 were closed on 25 November 2026. Each blocks only the item it names: signing for a linked project (I15), the attack library's name (I8), how an erase on the server is authenticated (I21), who requests keep-awake, the plugin names and folder (I11), the local MCP tool list (I10).
+Listed in `design/ai-first.md` section 6; questions 4 and 5 were closed on 25 November 2026. Each blocks only the item it names: signing for a linked project (I15), the attack library's name (I8), how an erase on the server is authenticated (I21), who requests keep-awake, the plugin names and folder (I11), the local MCP tool list (I10). Each open one now carries a **Proposed** answer there (AF-D78); a proposed answer is a default, not a ruling. Each now carries a **Proposed** answer there (AF-D78); a proposed answer is a default, not a ruling.
