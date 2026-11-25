@@ -129,9 +129,10 @@ func TestConfirmationBoundToOneAction(t *testing.T) {
 	err := r.gate.Redeem(ctx, c.ID, token, action)
 	must(t, err == nil, "the bound action was refused: %v", err)
 	err = r.gate.Redeem(ctx, c.ID, token, action)
-	must(t, errors.Is(err, stepup.ErrUsed), "a second redeem answered %v", err)
+	must(t, errors.Is(err, stepup.ErrReplay), "a second redeem answered %v", err)
 	for cause, want := range map[error]string{
 		stepup.ErrUsed: stepup.CodeUsed, stepup.ErrExpired: stepup.CodeExpired, stepup.ErrMismatch: stepup.CodeMismatch,
+		stepup.ErrReplay: stepup.CodeReplay, stepup.ErrOlder: stepup.CodeOlder,
 	} {
 		status, code := stepup.Status(cause)
 		wantStatus := http.StatusGone
@@ -158,7 +159,7 @@ func TestConfirmationReplayFromAnotherTabRefused(t *testing.T) {
 		t.Fatalf("the bound action was refused: %d %v", done.status, done.body)
 	}
 	back := r.call(stepup.KindSecret, `{"value":"a"}`, headers, r.signed(0))
-	if back.status != http.StatusGone || back.body["code"] != stepup.CodeUsed {
+	if back.status != http.StatusGone || back.body["code"] != stepup.CodeReplay {
 		t.Fatalf("the back button replay got %d %v", back.status, back.body)
 	}
 	intruder := &stepup.Signed{Person: "egret#user-2", AuthTime: r.clock.Now(), AMR: []string{"webauthn"}}
@@ -179,7 +180,7 @@ func TestAuditRecordsWithoutSecrets(t *testing.T) {
 	must(t, err == nil, "the redeem was refused: %v", err)
 	_ = r.gate.Redeem(context.Background(), c.ID, token, action)
 	must(t, len(r.audit) == 3, "want asked, confirmed and used records, got %v", r.audit)
-	want := []string{stepup.OutcomeAsked, stepup.OutcomeConfirmed, stepup.CodeUsed}
+	want := []string{stepup.OutcomeAsked, stepup.OutcomeConfirmed, stepup.CodeReplay}
 	for i, record := range r.audit {
 		must(t, record.Who == person && record.Target == target && record.Kind == stepup.KindSecret &&
 			!record.At.IsZero() && record.Outcome == want[i], "record %d does not name who, what and when: %+v", i, record)

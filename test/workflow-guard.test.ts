@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import { parse } from 'yaml'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const NPM_RELEASE = '.github/workflows/npm-release.yml'
+const CONTRACT_PACK = '.github/workflows/contract-pack.yml'
+const SIGNING_S6 = '.github/workflows/signing-s6.yml'
+const CI = '.github/workflows/workspace-tests.yml'
+const MAIN_REPOSITORY = "github.repository == 'baori-ai/baori'"
+
+interface Step {
+  readonly name?: string
+  readonly uses?: string
+  readonly run?: string
+  readonly if?: string
+}
+
+interface Job {
+  readonly steps: Step[]
+  readonly needs?: string | string[]
+  readonly if?: string
+  readonly environment?: string
+  readonly permissions?: Record<string, string>
+  readonly 'timeout-minutes'?: number
+  readonly 'runs-on'?: string
+  readonly strategy?: { matrix?: { include?: { os: string; platform: string }[] } }
+}
+
+interface Workflow {
+  readonly on: Record<string, { tags?: string[]; branches?: string[] } | null>
+  readonly permissions: Record<string, string>
+  readonly jobs: Record<string, Job>
+}
+
+const workflow = (file: string): Workflow =>
+  parse(readFileSync(join(root, file), 'utf8')) as Workflow
+
+const jobOf = (flow: Workflow, name: string): Job => {
+  const job = flow.jobs[name]
+  assert.ok(job !== undefined, `the ${name} job is missing`)
+  return job
+}
+
+const runs = (job: Job): string[] =>
+  job.steps.flatMap((step) => (step.run === undefined ? [] : [step.run]))
+
+const repositoryFiles = (): string[] =>
+  execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 1 << 28,
+  })
+    .split('\0')
+    .filter((file) => file !== '')
+
+const TOKEN_NAMES = new RegExp(['NPM', '_TOKEN|NODE', '_AUTH', '_TOKEN'].join(''))
+
+// Files that name a token only to refuse it: the rule script and its fixtures, and tests that check its absence.
+const refusesTheToken = (file: string): boolean =>
+  file.startsWith('.paqad/scripts/rules/') || /^test\/[^/]+\.test\.ts$/.test(file)
+
+// @obligation AC-38
+void test('AC-38: the S6 hook is wired', () => {
+  const s6 = workflow(SIGNING_S6)
+  assert.deepEqual(Object.keys(s6.on), ['workflow_dispatch'])
+  const names = Object.keys(s6.jobs)
+  assert.equal(names.length, 1)
+  const job = jobOf(s6, names[0] ?? '')
+  const oses = (job.strategy?.matrix?.include ?? []).map((one) => one.os).sort()
+  assert.deepEqual(oses, ['macos-latest', 'ubuntu-latest', 'windows-latest'])
+  assert.ok(
+    runs(job).some((command) => command.startsWith('node scripts/s6-signature.mjs verify')),
+    'the S6 job does not call scripts/s6-signature.mjs verify',
+  )
+  const script = readFileSync(join(root, 'scripts/s6-signature.mjs'), 'utf8')
+  assert.match(script, /verifyInTypeScript\(paths\)/)
+  assert.match(script, /verifyInGo\(paths\)/)
+  assert.match(script, /signing\.verifyEnvelope\(/)
+  assert.match(script, /execFileSync\('go', \['test'/)
+})
+
+// @obligation AC-61
+void test('AC-61: the npm release is locked down', () => {
+  const release = workflow(NPM_RELEASE)
+  assert.deepEqual(Object.keys(release.on), ['push'])
+  assert.deepEqual(release.on.push, { tags: ['v*'] })
+  assert.deepEqual(release.permissions, { contents: 'read' })
+  for (const [name, job] of Object.entries(release.jobs)) {
+    assert.equal(job.if, MAIN_REPOSITORY, `${name} runs outside the main repository`)
+    const holdsIdToken = job.permissions?.['id-token'] === 'write'
+    assert.equal(holdsIdToken, name === 'publish', `${name} id-token`)
+  }
+  const publish = jobOf(release, 'publish')
+  assert.equal(publish.environment, 'npm-publish')
+  assert.equal(publish.needs, 'verify')
+  const npm = runs(publish).find((command) => command.startsWith('npm install --global npm@'))
+  const wanted = /^npm install --global npm@(\d+)\.(\d+)\.(\d+)$/.exec(npm ?? '')
+  assert.ok(
+    wanted !== null,
+    `the publish job installs ${npm ?? 'no npm'}: pin an exact npm version, 11.5.1 or later, such as npm@11.21.3`,
+  )
+  const [major, minor, patch] = wanted.slice(1).map(Number) as [number, number, number]
+  assert.ok(
+    major > 11 || (major === 11 && (minor > 5 || (minor === 5 && patch >= 1))),
+    `npm ${wanted[0]} is older than 11.5.1`,
+  )
+  const named = repositoryFiles().filter(
+    (file) =>
+      !refusesTheToken(file) &&
+      !file.includes('node_modules/') &&
+      (() => {
+        try {
+          return TOKEN_NAMES.test(readFileSync(join(root, file), 'utf8'))
+        } catch {
+          return false
+        }
+      })(),
+  )
+  assert.deepEqual(named, [], 'an npm token name appears in the repository')
+})
+
+// @obligation AC-62
+void test('AC-62: release workflows pin actions and time out', () => {
+  for (const file of [NPM_RELEASE, CONTRACT_PACK, SIGNING_S6]) {
+    for (const [name, job] of Object.entries(workflow(file).jobs)) {
+      assert.ok(
+        typeof job['timeout-minutes'] === 'number' && job['timeout-minutes'] > 0,
+        `${file} ${name} has no timeout-minutes`,
+      )
+      const unpinned = job.steps
+        .flatMap((step) => (step.uses === undefined ? [] : [step.uses]))
+        .filter((uses) => !uses.startsWith('./') && !/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(uses))
+      assert.deepEqual(unpinned, [], `${file} ${name} uses an action not pinned by full commit SHA`)
+    }
+  }
+})
+
+// @obligation AC-63
+void test('AC-63: two release workflows, one build', () => {
+  assert.deepEqual(workflow(NPM_RELEASE).on, { push: { tags: ['v*'] } })
+  assert.deepEqual(workflow(CONTRACT_PACK).on, { push: { tags: ['contract-v*'] } })
+  const release = workflow(NPM_RELEASE)
+  const verified = new Set(runs(jobOf(release, 'verify')))
+  const own = (command: string): boolean =>
+    command.startsWith('npm install --global npm@') ||
+    command.startsWith('node scripts/npm-release.mjs --verified')
+  const extra = runs(jobOf(release, 'publish')).filter(
+    (command) => !own(command) && !verified.has(command),
+  )
+  assert.deepEqual(extra, [], 'the publish job runs a step the verify job did not')
+})
+
+interface DryRun {
+  dryRun: (options: { root: string; io: { dryRun: (dir: string) => void } }) => {
+    packed: string[]
+  }
+}
+
+// @obligation AC-64
+void test('AC-64: packaging is dry-run on every build', async () => {
+  const ci = workflow(CI)
+  assert.deepEqual(Object.keys(ci.on).sort(), ['pull_request', 'push'])
+  assert.equal(ci.on.push, null, 'the CI build must run on every push, not only tags')
+  const steps = Object.values(ci.jobs).flatMap((job) => job.steps)
+  const commands = steps.flatMap((step) => (step.run === undefined ? [] : [step.run]))
+  const dry = commands.indexOf('node scripts/npm-release.mjs --dry-run')
+  assert.ok(dry > commands.indexOf('npm run build'), 'the dry run does not follow the build')
+  const io = readFileSync(join(root, 'scripts/npm-release/io.mjs'), 'utf8')
+  assert.match(io, /\['publish', '--dry-run', '--ignore-scripts', '--access', 'public'\]/)
+  const { dryRun } = (await import(
+    pathToFileURL(join(root, 'scripts/npm-release.mjs')).href
+  )) as DryRun
+  const packed: string[] = []
+  const result = dryRun({ root, io: { dryRun: (dir) => packed.push(dir) } })
+  const { readPackages } = (await import(
+    pathToFileURL(join(root, 'scripts/npm-release/order.mjs')).href
+  )) as { readPackages: (at: string) => { dir: string; manifest: { private?: boolean } }[] }
+  const publicDirs = readPackages(root)
+    .filter((one) => one.manifest.private !== true)
+    .map((one) => one.dir)
+  assert.deepEqual([...packed].sort(), [...publicDirs].sort())
+  assert.equal(result.packed.length, publicDirs.length)
+})

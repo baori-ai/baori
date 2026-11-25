@@ -26,11 +26,12 @@ value. `href` is `/api/runs/{runId}/refs/{sha256}`.
 
 ## The connector-protocol schemas
 
-`packages/contract/schema/protocol/` holds eight closed schemas, each with `contract_version` const `"1"`:
+`packages/contract/schema/protocol/` holds ten closed schemas at 1.0.0, each with `contract_version` const `"1"`:
 `desired-state`, `permission-snapshot`, `sync-call`, `sync-reply`, `observed-state`, `identity-statement`,
-`confirmation` and `calls-list`. The three signed documents read with a time window (`desired-state`,
-`permission-snapshot` and `calls-list`) carry optional `exp` and `nbf` in seconds (D-01M7YV3SF65D9QYCKGJBEJYDRX,
-D-01M7YVNVQY2WR18RH8DDQKZBGH). `protocolSchemas` exports them.
+`confirmation`, `calls-list`, `key-rotation` and `trusted-root`. Every signed document is a DSSE envelope with its own
+payload type, verified before its payload is parsed, and carries its freshness inside the signed bytes: `issued_at`
+and `expires_at` in UTC, a `nonce` and a rising `sequence` (from `common.json`). The old `iat`, `exp`, `nbf` and `seq`
+are retired. `protocolSchemas` exports them.
 
 `TestGoTypesMatchProtocolSchemas` reads the Go types of `egret`, `egret/observe`, `callers/egret`, `callers/stepup`
 and `peers` and fails when no struct has exactly a schema object's fields; the egret values also round trip through
@@ -38,14 +39,15 @@ the schema samples in `packages/contract/conformance/samples/`.
 
 ## The conformance kit
 
-`packages/contract/conformance/kit.json` holds a pinned P-256 document key, a clock, the last applied issue time and
-five signed desired-state documents: valid, wrong signature, older document, off-list action and replay. The TS runner
-(`@baori/contract/conformance`, `verdictOf`) and the Go runner (`runtime/internal/egret/conformance`, `Runner.Check`)
-check the signature under the pinned keys alone, the closed schema with its closed list of actions, the window and
-that the document is newer than the last applied, and give every fixture the same verdict: accept, or refuse with the
-class `signature`, `document`, `action` or `replay`. Each fixture holds its token as `token_parts`, the three
-dot-separated parts of the compact JWS, so no line of the kit reads as a token to the secret scan; `tokenOf` and
-`Case.Token` join them (D-01M7Z0MSJ7VSX73X9J01P2W9CN). The samples under `conformance/samples/` show the wire shape
+`packages/contract/conformance/kit.json` is the C9 kit on DSSE: pinned key entries, a clock in UTC, the last sequence,
+the nonces seen and twelve desired-state cases signed with the committed test keys (valid, wrong key, wrong signature,
+changed bytes, wrong payload type, a compact JWS, document shape, off-list action, outside the window, a lifetime over
+an hour, older document and replay). The TS runner (`@baori/contract/conformance`, async `verdictOf`) and the Go runner
+(`runtime/internal/egret/conformance`, `Runner.Check`) check, in this order, the signature and payload type under the
+pinned keys alone, the closed schema with its closed list of actions, the window (60 seconds of clock difference, one
+hour at most), the nonce and the sequence, and give every case the same verdict, code and class: accept, or refuse
+with the class `signature`, `document`, `action` or `replay`. The JWS case holds its input as `input_parts`, so no line
+of the kit reads as a token to the secret scan; `inputOf` and `Case.Raw` join them (D-01M7Z0MSJ7VSX73X9J01P2W9CN). The samples under `conformance/samples/` show the wire shape
 only, so their signed documents are fake strings named as such. A sync reply may carry `calls`, the signed who-may-call-whom
 list (D-01M7Z0326703SRQY3RH9CPHGEE).
 

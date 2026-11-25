@@ -99,11 +99,14 @@ services:
     # managed secret store, mounted as files and read through the _FILE form of each key. The two expected fingerprints
     # a person confirmed out of band are supplied per environment. The last-applied marks and held documents live on the
     # durable connector-state volume, not on tmpfs, so a restart never re-accepts an older document (Egret section 36).
+    # The document key's DSSE scheme and the root key's id are pinned with it; the key entry decides the algorithm.
     environment:
       BAORI_EGRET_ADDR: 'https://stand-in-egret:8443'
       BAORI_EGRET_CA: '${BAORI_TEST_EGRET_CA:-}'
       BAORI_ENROL_CODE_FILE: '/run/secrets/enrol_code'
       BAORI_EGRET_DOCUMENT_KEY_FILE: '/run/secrets/egret_document_key'
+      BAORI_EGRET_DOCUMENT_SCHEME: '${BAORI_TEST_EGRET_DOCUMENT_SCHEME:-ecdsa-p256-sha256}'
+      BAORI_EGRET_ROOT_KID: '${BAORI_TEST_EGRET_ROOT_KID:-egret-root}'
       BAORI_IMAGE_KEY_FILE: '/run/secrets/image_key'
       BAORI_GUARD_API_KEY_FILE: '/run/secrets/guard_api_key'
       BAORI_GUARD_URL: 'http://connector-runtime:4317'

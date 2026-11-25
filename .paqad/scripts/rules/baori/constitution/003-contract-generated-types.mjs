@@ -4,7 +4,7 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "Part (a) cannot prove types.ts equals the generator output; it checks the header, that every exported name comes from a schema or the generator, and that literal unions and customEventNames match the schema enums. Part (b) accepts any example and any test in the change."
+// false_positive_surface: "Part (a) cannot prove types.ts equals the generator output; it checks the header, that every exported name comes from a schema or the generator (generate-types.ts and the files beside it that it imports), and that literal unions and customEventNames match the schema enums. Part (b) accepts any example and any test in the change."
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -47,8 +47,10 @@ if (typesText !== null) {
       if (!n || typeof n !== 'object') return;
       if (Array.isArray(n)) return n.forEach(walk);
       if (typeof n.title === 'string') known.add(norm(n.title));
-      for (const k of ['$defs', 'definitions', 'properties']) {
-        for (const [name, sub] of Object.entries(n[k] ?? {})) {
+      // An OpenAPI 3.1 document keeps its named schemas under components.schemas, its $defs.
+      const groups = { $defs: n.$defs, definitions: n.definitions, properties: n.properties, schemas: n.components?.schemas };
+      for (const [k, group] of Object.entries(groups)) {
+        for (const [name, sub] of Object.entries(group ?? {})) {
           known.add(norm(name));
           if (k !== 'properties' && sub && Array.isArray(sub.enum)) defs.set(norm(name), sub.enum);
         }
@@ -56,8 +58,11 @@ if (typesText !== null) {
       for (const [k, v] of Object.entries(n)) if (!['enum', 'const', 'default', 'examples'].includes(k)) walk(v);
     };
     schemas.forEach(walk);
+    // The generator is generate-types.ts and the files beside it that it imports (such as contract-parts.ts).
     const gen = read('packages/contract/scripts/generate-types.ts') ?? '';
-    for (const m of gen.matchAll(/one\('[^']+',\s*'(\w+)'\)|export (?:const|type|interface) (\w+)/g)) known.add(norm(m[1] ?? m[2]));
+    const parts = [...gen.matchAll(/from '\.\/([\w-]+)\.js'/g)].map((m) => read(`packages/contract/scripts/${m[1]}.ts`) ?? '');
+    const NAMED = /one\('[^']+',\s*'(\w+)'\)|'[\w-]+\.json':\s*'(\w+)'|list\('\w+',\s*'(\w+)'\)|title: '(\w+)'|export (?:const|type|interface) (\w+)/g;
+    for (const text of [gen, ...parts]) for (const m of text.matchAll(NAMED)) known.add(norm(m.slice(1).find(Boolean)));
     const chunks = typesText.split(/\n(?=export )/);
     let at = 1;
     for (const chunk of chunks) {

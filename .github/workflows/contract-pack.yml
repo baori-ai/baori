@@ -15,10 +15,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
       - name: Install with no install scripts
@@ -31,3 +31,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/contract-pack/* --verify-tag --title "$GITHUB_REF_NAME" --notes "Pinned by version and sha256 in pins.json."
+
+  contract-oci:
+    needs: contract-pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1.2.4
+        with:
+          version: 1.2.0
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Pack the tarballs and pins.json for this tag
+        run: npm run contract:pack -- --tag "$GITHUB_REF_NAME"
+      - name: Log in to ghcr.io with the job token
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GH_TOKEN" | oras login ghcr.io --username "$GH_ACTOR" --password-stdin
+      - name: Push the tarball and pins.json to ghcr.io/baori-ai/contract
+        run: node scripts/contract-pack/oci.mjs dist/contract-pack/pins.json

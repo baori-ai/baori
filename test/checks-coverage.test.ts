@@ -12,6 +12,7 @@ import {
   PHASE_H_WORKSPACES,
   rootOf,
 } from './phase-h/packages.js'
+import { assertSigningCovered } from './tooling/signing-coverage.js'
 
 const root = join(import.meta.dirname, '..')
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
@@ -315,4 +316,9 @@ void test('AC-105: npm run test:dockerproofs exports every variable the Docker p
   for (const name of reads) assert.ok(exported.has(name), `the script does not export ${name}`)
   for (const name of exported)
     assert.ok(reads.has(name) || POOL.has(name), `the script exports ${name}, which no proof reads`)
+})
+
+/** @obligation AC-69 */
+void test('AC-69: contracts and signing packages are covered', () => {
+  assertSigningCovered(root)
 })

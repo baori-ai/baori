@@ -9,6 +9,11 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
 // @obligation AC-94
@@ -65,14 +70,25 @@ func listRefusals(t *testing.T, egretKey *ecdsa.PrivateKey, caller *ecdsa.Public
 	key := func(raw string) func(*Document) {
 		return func(d *Document) { d.Entries[0].CallerKey = json.RawMessage(raw) }
 	}
+	jws, err := signing.SignJWT(egretKey, egretKid, grantDoc(7, caller, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
 	return []refusal{
 		{"a bad signature", signDoc(t, newKey(t), grantDoc(6, caller, nil)), ErrBadList},
-		{"an older sequence", signed(func(d *Document) { d.Seq = 4 }), ErrOlder},
-		{"the same sequence", signed(func(d *Document) { d.Seq = 5; d.IssuedAt++ }), ErrOlder},
-		{"not a token", "not.a.token", ErrBadList},
+		{"a compact JWS signed by the pinned key", jws, ErrBadList},
+		{"another payload type", otherType(t, egretKey, grantDoc(6, caller, nil)), ErrBadList},
+		{"an older sequence", signed(func(d *Document) { d.Sequence = 4 }), ErrOlder},
+		{"the same sequence", signed(func(d *Document) { d.Sequence = 5 }), ErrOlder},
+		{"not an envelope", "not.a.token", ErrBadList},
 		{"another issuer", signed(func(d *Document) { d.Issuer = "https://other.example" }), ErrBadList},
 		{"another contract", signed(func(d *Document) { d.ContractVersion = "2" }), ErrBadList},
-		{"an expired list", signed(func(d *Document) { d.Expires = fixedUnix - 3600 }), ErrBadList},
+		{"an expired list", signed(func(d *Document) {
+			d.Freshness = egret.NewFreshness(clock().Add(-2*time.Hour), time.Hour, 6)
+		}), ErrBadList},
+		{"a list living past an hour", signed(func(d *Document) {
+			d.Freshness = egret.NewFreshness(clock(), 2*time.Hour, 6)
+		}), ErrBadList},
 		{"a bad caller key", signed(key(`{"kty":"EC"}`)), ErrBadList},
 		{"a key that is not json", signed(key(`1`)), ErrBadList},
 		{"an RSA caller key", signed(key(`{"kty":"RSA","n":"AQAB","e":"AQAB"}`)), ErrBadList},
@@ -80,7 +96,21 @@ func listRefusals(t *testing.T, egretKey *ecdsa.PrivateKey, caller *ecdsa.Public
 	}
 }
 
-// @obligation AC-95
+// otherType signs a list with the desired-state payload type, which a calls list never verifies under.
+func otherType(t *testing.T, key *ecdsa.PrivateKey, doc Document) string {
+	t.Helper()
+	signer, err := dsse.NewSigner(egretKid, dsse.SchemeECDSAP256SHA256, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9DesiredState, doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(envelope)
+}
+
+// @obligation AC-95 AC-42
 func TestListRefusals(t *testing.T) {
 	egretKey, caller := newKey(t), newKey(t)
 	list := newList(t, egretKey, calleeEnv, &MemoryStore{})
@@ -202,5 +232,54 @@ func TestMayCallIsTheCallersOwnCheck(t *testing.T) {
 		if err := list.MayCall(callee, entry); !errors.Is(err, ErrNotCalling) {
 			t.Fatalf("%s %s gave %v", callee, entry, err)
 		}
+	}
+}
+
+// @obligation AC-45
+// TestAKeptListOlderThanAnHourServesAfterARestart proves one rule on both paths: a list is window-checked when it is
+// accepted and not at use, so a runtime restarted with a kept list issued more than an hour ago, its one-hour lifetime
+// long past, serves listed calls exactly as a running one does. A new list past its window is still refused with
+// document-window, a list at or below the held sequence is still refused, and a kept list under another key is left
+// out.
+func TestAKeptListOlderThanAnHourServesAfterARestart(t *testing.T) {
+	egretKey, caller := newKey(t), newKey(t)
+	issued := clock().Add(-3 * time.Hour)
+	old := grantDoc(2, &caller.PublicKey, nil)
+	old.Freshness = egret.NewFreshness(issued, time.Hour, 2)
+	kept := &MemoryStore{Token: signDoc(t, egretKey, old)}
+	restarted := newList(t, egretKey, calleeEnv, kept)
+	if restarted.Seq() != 2 {
+		t.Fatalf("a kept list issued three hours ago held %d after a restart, want 2", restarted.Seq())
+	}
+	if key, err := restarted.Allow(callerEnv, refundEntry); err != nil || !key.Equal(&caller.PublicKey) {
+		t.Fatalf("a listed call after the restart gave %v", err)
+	}
+	if _, err := restarted.Allow("stranger", refundEntry); !errors.Is(err, ErrNotListed) {
+		t.Fatalf("an unlisted call after the restart gave %v", err)
+	}
+	newListsAfterARestart(t, restarted, egretKey, caller, issued)
+
+	other := newList(t, newKey(t), calleeEnv, &MemoryStore{Token: signDoc(t, egretKey, old)})
+	if _, err := other.Allow(callerEnv, refundEntry); !errors.Is(err, ErrNoList) {
+		t.Fatalf("a kept list under another key served a call: %v", err)
+	}
+}
+
+// newListsAfterARestart offers new lists to a restarted list holding sequence 2: one past its window is refused with
+// document-window, one at the held sequence is refused as older, and a newer one within its window is taken.
+func newListsAfterARestart(t *testing.T, restarted *List, egretKey, caller *ecdsa.PrivateKey, issued time.Time) {
+	t.Helper()
+	late := grantDoc(3, &caller.PublicKey, nil)
+	late.Freshness = egret.NewFreshness(issued, time.Hour, 3)
+	err := restarted.Offer(signDoc(t, egretKey, late), clock())
+	if !errors.Is(err, ErrBadList) || !errors.Is(err, egret.ErrWindow) || restarted.Seq() != 2 {
+		t.Fatalf("a new list past its window gave %v and held %d, want document-window and 2", err, restarted.Seq())
+	}
+	same := grantDoc(2, &caller.PublicKey, nil)
+	if err := restarted.Offer(signDoc(t, egretKey, same), clock()); !errors.Is(err, ErrOlder) {
+		t.Fatalf("a new list at the held sequence gave %v, want ErrOlder", err)
+	}
+	if err := restarted.Offer(signDoc(t, egretKey, grantDoc(3, &caller.PublicKey, nil)), clock()); err != nil {
+		t.Fatalf("a newer list within its window was refused: %v", err)
 	}
 }

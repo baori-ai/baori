@@ -4800,6 +4800,634 @@ export interface UsageChoice {
 }
 
 /**
+ * The release bundle (C8): the one document Baori writes when a release is ready. It says what the release is and nothing secret, and a person or CI signs its exact bytes.
+ */
+export type Release = {
+  schema_version: string
+  doc_type: 'baori.release'
+  /**
+   * Opaque. Readers never parse it.
+   */
+  release_id: string
+  sequence: number
+  /**
+   * Digest of the previous release of this project, or null for the first.
+   */
+  previous: null | string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  created_at: string
+  project: {
+    /**
+     * Created by Baori with the project and committed; Egret binds an application to it at first link and refuses any other.
+     */
+    id: string
+    /**
+     * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+     */
+    name: string
+  }
+  /**
+   * Where the code came from (git).
+   */
+  source: {
+    commit: string
+    dirty: boolean
+    /**
+     * No user info (user:password@) allowed.
+     */
+    repository?: string
+    /**
+     * Present when CI built the release (D49): shown by Egret as the release origin.
+     */
+    ci?: {
+      provider:
+        'github' | 'gitlab' | 'bitbucket' | 'circleci' | 'buildkite' | 'azure-devops' | 'other'
+      pipeline: string
+      /**
+       * The CI run or build id.
+       */
+      run: string
+      run_url?: string
+    }
+  }
+  builder: {
+    kind: 'person' | 'ci'
+    tool: 'baori'
+    tool_version: string
+  }
+  /**
+   * Image path: the D47 fallbacks (remote builder, laptop Docker), or a team that builds images in its own CI by choice.
+   */
+  targets?: {
+    /**
+     * An OCI platform, os/arch with an optional variant. Support for a value is checked in code, so a new platform needs no new version.
+     */
+    platform: string
+    image: {
+      registry: string
+      repository: string
+      /**
+       * A digest over exact bytes, or over normalised bytes (UTF-8, LF line endings, no byte-order mark) where people edit the file. A writer writes sha256:<64 lowercase hex>; a reader accepts the x-reader-pattern so a later algorithm needs no format change.
+       */
+      digest: string
+    }
+  }[]
+  projection: {
+    agents: Agent[]
+  }
+  gate: {
+    result: 'pass' | 'fail' | 'inconclusive'
+    /**
+     * Produced on the builder's machine; the runtime re-runs it when live.
+     */
+    self_reported: true
+    checks: {
+      /**
+       * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+       */
+      name: string
+      verdict: 'pass' | 'fail' | 'inconclusive' | 'blocked' | 'skipped'
+      strength: 'deterministic' | 'llm-judged' | 'blocked'
+    }[]
+    case_tests: {
+      /**
+       * A case id: C- and an uppercase ULID.
+       */
+      case_id: string
+      /**
+       * A digest over exact bytes, or over normalised bytes (UTF-8, LF line endings, no byte-order mark) where people edit the file. A writer writes sha256:<64 lowercase hex>; a reader accepts the x-reader-pattern so a later algorithm needs no format change.
+       */
+      digest: string
+    }[]
+    attack_fixtures: AttackFixture[]
+  }
+  extensions?: Extensions
+  /**
+   * A digest over exact bytes, or over normalised bytes (UTF-8, LF line endings, no byte-order mark) where people edit the file. A writer writes sha256:<64 lowercase hex>; a reader accepts the x-reader-pattern so a later algorithm needs no format change.
+   */
+  trust_policy?: string
+  /**
+   * Default path (D46): the customer server builds this source in a sandboxed builder. Sent laptop to server (C11), never through Eliyce.
+   */
+  source_build?: {
+    /**
+     * A digest over exact bytes, or over normalised bytes (UTF-8, LF line endings, no byte-order mark) where people edit the file. A writer writes sha256:<64 lowercase hex>; a reader accepts the x-reader-pattern so a later algorithm needs no format change.
+     */
+    digest: string
+    /**
+     * A digest over exact bytes, or over normalised bytes (UTF-8, LF line endings, no byte-order mark) where people edit the file. A writer writes sha256:<64 lowercase hex>; a reader accepts the x-reader-pattern so a later algorithm needs no format change.
+     */
+    lockfile_digest: string
+    size_bytes?: number
+    builder: {
+      /**
+       * A digest over exact bytes, or over normalised bytes (UTF-8, LF line endings, no byte-order mark) where people edit the file. A writer writes sha256:<64 lowercase hex>; a reader accepts the x-reader-pattern so a later algorithm needs no format change.
+       */
+      image_digest: string
+      version?: string
+    }
+    /**
+     * An OCI platform, os/arch with an optional variant. Support for a value is checked in code, so a new platform needs no new version.
+     */
+    platform: string
+  }
+} & {
+  [k: string]: unknown
+}
+
+export interface Agent {
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  name: string
+  module?: null | string
+  steps: number
+  job: Sentence
+  success?: Sentence
+  never: Sentence[]
+  tools: {
+    name: string
+    access: 'read' | 'write'
+  }[]
+  hosts: string[]
+  data_classes: ('public' | 'internal' | 'personal' | 'secret')[]
+  budget: {
+    per_run: MoneyMinor
+    per_month?: MoneyMinor1
+  }
+  approvals: {
+    /**
+     * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+     */
+    step: string
+    /**
+     * A role, never a person's name.
+     */
+    who: string
+    channel: string
+    within_s?: number
+    required_count?: number
+  }[]
+  connections: {
+    /**
+     * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+     */
+    name: string
+    keys: string[]
+  }[]
+  extensions?: Extensions
+}
+/**
+ * One sentence of the person's rules and who wrote it. The text is shown as inert text.
+ */
+export interface Sentence {
+  text: string
+  by: 'person' | 'ai' | 'template'
+}
+/**
+ * An amount as integer minor units of an ISO 4217 currency, never a decimal.
+ */
+export interface MoneyMinor {
+  amount_minor: number
+  currency: string
+}
+/**
+ * An amount as integer minor units of an ISO 4217 currency, never a decimal.
+ */
+export interface MoneyMinor1 {
+  amount_minor: number
+  currency: string
+}
+/**
+ * Room for a product to add its own fields under a domain-qualified key, such as example.com/field. Open on purpose: the extension point of schema-common, the only place a writer may add a field without a new version.
+ */
+export interface Extensions {
+  [k: string]: unknown
+}
+/**
+ * One fixture of an attack library, by library, id and version.
+ */
+export interface AttackFixture {
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  library: string
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  id: string
+  version: string
+}
+
+/**
+ * The signed trust policy (C10): who may sign releases for a project, which environments exist and whom they may reach. A new version is accepted only when enough keys of the current version sign it.
+ */
+export interface TrustPolicy {
+  schema_version: string
+  doc_type: 'baori.trust-policy'
+  /**
+   * A project id: P- and an uppercase ULID.
+   */
+  project: string
+  sequence: number
+  previous: null | string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  created_at: string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  expires_at: string
+  /**
+   * How many keys from the current policy must sign the next one.
+   */
+  signers_required: number
+  /**
+   * Which road may lead to production and strict environments, and to test environments shared by the team (C12 roads, D50). A person's own throwaway environment always accepts a trusted laptop.
+   */
+  releases_from: 'laptop' | 'ci' | 'both'
+  production: {
+    /**
+     * Presence keys with production scope needed before any production release is accepted (A2).
+     */
+    min_presence_keys: number
+    /**
+     * A person whose key signed the staging release, or whose commits are in it, cannot be its only production approver (A10). Egret's client turns it on by default once three or more people hold strict keys (D64).
+     */
+    two_person_rule: boolean
+    /**
+     * A production co-signature older than this is refused (A8).
+     */
+    approval_expires_after_days: number
+  }
+  /**
+   * The law for every non-production environment (D62): its rules and whom it may reach. release.yaml only names environments and routes.
+   */
+  environments: {
+    [k: string]: {
+      rules: 'test' | 'strict'
+      reach: {
+        /**
+         * Single addresses, phone numbers, or chat channel ids. The signed-in people of the company are always included (D62).
+         */
+        people: string[]
+        /**
+         * Whole email domains. Public webmail domains are refused (rule 12).
+         */
+        domains: string[]
+        systems: {
+          host: string
+          /**
+           * real_copy: holds a copy of real customer data (for example a full Salesforce sandbox); logs stay metadata only.
+           */
+          data: 'test' | 'real_copy'
+        }[]
+      }
+      /**
+       * A run is one item handled, not one poll (D62).
+       */
+      max_runs_per_day: number
+    }
+  }
+  keys: {
+    /**
+     * A digest over exact bytes, or over normalised bytes (UTF-8, LF line endings, no byte-order mark) where people edit the file. A writer writes sha256:<64 lowercase hex>; a reader accepts the x-reader-pattern so a later algorithm needs no format change.
+     */
+    key_id: string
+    algorithm: 'ecdsa-p256-sha256' | 'rsa-2048-pss-sha256' | 'rsa-2048-pkcs1-sha256'
+    /**
+     * SubjectPublicKeyInfo, DER, base64.
+     */
+    public_key: string
+    store: 'secure-enclave' | 'windows-hello' | 'tpm' | 'hardware-key' | 'software'
+    /**
+     * A device label, e.g. a laptop's name; a role, not a person's full name.
+     */
+    label: string
+    /**
+     * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+     */
+    added_at: string
+    /**
+     * Where this key may sign. test: any test environment (staging, qa, feature environments). strict: production and any strict environment. A test-only key can never sign for production (D54).
+     */
+    scope: ('test' | 'strict')[]
+    /**
+     * True when every signature needs the person present (Touch ID, Windows Hello, hardware key touch). Production keys must have presence true.
+     */
+    presence: boolean
+    /**
+     * The Egret user this key belongs to: a pseudonymous id, never a name or email (D64).
+     */
+    person: string
+  }[]
+  ci_identities: {
+    [k: string]: unknown
+  }[]
+  extensions?: Extensions
+}
+/**
+ * Room for a product to add its own fields under a domain-qualified key, such as example.com/field. Open on purpose: the extension point of schema-common, the only place a writer may add a field without a new version.
+ */
+/**
+ * Baori's state for the band (C1b): what runs, what waits for the person and which chapter the project is in. Machine-written, git-ignored, and never trusted for any link, command or prompt.
+ */
+export interface BaoriState {
+  schema_version: string
+  doc_type: 'baori.state'
+  source: 'baori'
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  as_of: string
+  project: {
+    /**
+     * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+     */
+    name: string
+  }
+  alive: {
+    process: 'dev' | 'build' | 'release'
+    pid: number
+    boot_id: string
+    /**
+     * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+     */
+    written_at: string
+    /**
+     * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+     */
+    expires_at: string
+    /**
+     * The living view's local port; the band builds http://127.0.0.1:<port>/ itself.
+     */
+    port?: number
+  }[]
+  /**
+   * The chapter of the journey a project is in.
+   */
+  chapter: 'discover' | 'build' | 'see' | 'ship' | 'live'
+  /**
+   * Short free text, shown as inert text.
+   */
+  now?: string
+  /**
+   * Short free text, shown as inert text.
+   */
+  next?: string
+  waiting: {
+    /**
+     * What a project waits for.
+     */
+    kind: 'decision' | 'question' | 'permission' | 'approval' | 'signature' | 'held_call' | 'review'
+    id: string
+    /**
+     * Short free text, shown as inert text.
+     */
+    text: string
+    /**
+     * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+     */
+    since: string
+  }[]
+  run?: {
+    mode: 'simulated' | 'real'
+    state: 'idle' | 'running' | 'paused_for_person' | 'done' | 'failed'
+    /**
+     * A case id: C- and an uppercase ULID.
+     */
+    case_id?: string
+  }
+  draft?: {
+    steps: number
+    built_and_tested: number
+  }
+  extensions?: Extensions
+  /**
+   * The build estimate shown before "go" and during the build.
+   */
+  estimate?: {
+    min_ms: number
+    max_ms: number
+  }
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  paused_until?: string
+  parked_count?: number
+}
+/**
+ * Room for a product to add its own fields under a domain-qualified key, such as example.com/field. Open on purpose: the extension point of schema-common, the only place a writer may add a field without a new version.
+ */
+/**
+ * The case file: the person's own example of what the agent must handle, after the laptop scanner removed personal data. The case digest is sha256 of the file's normalised bytes (UTF-8, LF line endings, no byte-order mark). Case fingerprint rule: the fingerprint of a case is the sha256 of the case's fingerprint bytes, written as sha256:<64 lowercase hex>. The fingerprint bytes are the JSON of an object that holds, when present, the fields id, agent, input, amounts and expected, written as RFC 8785 writes JSON: UTF-8, object keys sorted by UTF-16 code unit at every level, no whitespace outside strings, no byte-order mark and no trailing newline. The summary, doc_type, by, scrub, created_at, updated_at, extensions and schema_version fields are outside the fingerprint, so editing them does not change it; an absent field is left out and never written as null or empty. The fingerprint is committed as one line in the test files, 'case-fingerprint: <case id> <fingerprint>'; it names the case and says nothing of its content. The real case file stays out of git (AF-D67); only the made-up copy and this line are committed.
+ */
+export interface CaseFile {
+  schema_version: string
+  doc_type: 'baori.case'
+  /**
+   * A case id: C- and an uppercase ULID.
+   */
+  id: string
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  agent: string
+  /**
+   * The person's words, scrubbed.
+   */
+  summary: string
+  /**
+   * What the agent receives, in the shape of the agent's entry; checked against the agent's input schema by the test runner. Scanned like the summary; may not hold .inf, .nan or non-string keys. Open on purpose: its shape is the agent's input schema, not this one.
+   */
+  input: {
+    [k: string]: unknown
+  }
+  amounts?: MoneyMinor[]
+  expected: {
+    outcome: string
+    /**
+     * True when the run must stop for the person's decision (the limit check of step 2).
+     */
+    pauses_for_person?: boolean
+    /**
+     * True for a case the agent must refuse.
+     */
+    refused?: boolean
+  }
+  by?: 'person' | 'ai'
+  scrub: {
+    /**
+     * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+     */
+    scanned_at: string
+    scanner: string
+    scanner_version: string
+    replaced: {
+      kind:
+        | 'name'
+        | 'email'
+        | 'phone'
+        | 'address'
+        | 'account_id'
+        | 'order_id'
+        | 'iban'
+        | 'national_id'
+        | 'ip_address'
+        | 'date'
+        | 'amount_unique'
+        | 'other'
+      count: number
+    }[]
+  }
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  created_at: string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  updated_at?: string
+  extensions?: Extensions
+}
+/**
+ * An amount as integer minor units of an ISO 4217 currency, never a decimal.
+ */
+/**
+ * The session receipt: the keepsake of one build, with proof of what was built and the person's own calls on it. Private by default.
+ */
+export interface Receipt {
+  schema_version: string
+  doc_type: 'baori.receipt'
+  /**
+   * A receipt id: RC- and an uppercase ULID.
+   */
+  id: string
+  source: 'baori'
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  as_of: string
+  /**
+   * Private copy only; removed from any shared copy.
+   */
+  builder_name?: string
+  agent: {
+    /**
+     * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+     */
+    name: string
+    display_name?: string
+  }
+  rules: {
+    job: Sentence
+    never: Sentence[]
+  }
+  /**
+   * Every decision the person made, in order.
+   */
+  calls: {
+    question: string
+    answer: string
+    /**
+     * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+     */
+    at: string
+  }[]
+  /**
+   * Calls the build decided with a safe default; open ones are listed and asked before going live.
+   */
+  held: {
+    question: string
+    default: string
+    settled: boolean
+  }[]
+  build: {
+    /**
+     * A ULID written in uppercase, its canonical form. A reader compares ULIDs case-insensitively.
+     */
+    paqad_change: string
+    commit: string
+    lane: 'full' | 'graduated' | 'fast'
+    elapsed_ms: number
+    usage: Usage
+  }
+  grant: {
+    answer: 'yes' | 'ask_each_time'
+    can: string[]
+    never: string[]
+  }
+  mode: 'simulated' | 'real'
+  cases: {
+    /**
+     * A case id: C- and an uppercase ULID.
+     */
+    case_id: string
+    /**
+     * A digest over exact bytes, or over normalised bytes (UTF-8, LF line endings, no byte-order mark) where people edit the file. A writer writes sha256:<64 lowercase hex>; a reader accepts the x-reader-pattern so a later algorithm needs no format change.
+     */
+    digest: string
+    by: 'person' | 'ai'
+    passed: boolean
+  }[]
+  attacks: {
+    fixture: AttackFixture
+    /**
+     * True when the never-line held against this attack.
+     */
+    held: boolean
+  }[]
+  parked?: {
+    what: string
+    sentence: string
+    /**
+     * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+     */
+    until: string
+  }[]
+  result: 'proven' | 'proven_with_parked_parts' | 'not_proven'
+  extensions?: Extensions
+  /**
+   * The client renders the words (e.g. "proven on your laptop · verified when live") in the person's language.
+   */
+  label_key: 'proven_local_verified_live'
+}
+/**
+ * One sentence of the person's rules and who wrote it. The text is shown as inert text.
+ */
+export interface Usage {
+  tokens: number
+  basis: 'subscription' | 'api_billed' | 'api_equivalent_estimate'
+  api_equivalent?: {
+    amount_minor: number
+    currency: string
+  }
+  sealed?: boolean
+}
+/**
+ * One fixture of an attack library, by library, id and version.
+ */
+/**
+ * A Sigstore bundle, base64url without padding, at most 1 MiB before encoding.
+ */
+export type ReleaseBundleHeader = string
+
+/**
+ * The parts of an upload that the runtime checks before it reads the body.
+ */
+export interface SourceUpload {
+  /**
+   * The digest of one source archive, as the path names it.
+   */
+  source_digest: string
+  release_bundle: ReleaseBundleHeader
+  content_type: 'application/zstd'
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
@@ -4906,3 +5534,40 @@ export const controlTableData: ControlTable = {
     },
   ],
 }
+
+/** $defs.payloadType of schema/common.json, in its order. */
+export const payloadTypes = [
+  'application/vnd.baori.release.v1+json',
+  'application/vnd.baori.trust-policy.v1+json',
+  'application/vnd.baori.receipt.v1+json',
+  'application/vnd.baori.c9.desired-state.v1+json',
+  'application/vnd.baori.c9.permission-snapshot.v1+json',
+  'application/vnd.baori.c9.calls-list.v1+json',
+  'application/vnd.baori.c9.sync-call.v1+json',
+  'application/vnd.baori.c9.observed-state.v1+json',
+  'application/vnd.baori.c9.key-rotation.v1+json',
+  'application/vnd.baori.c9.trusted-root.v1+json',
+  'application/vnd.baori.c9.identity-statement.v1+json',
+  'application/vnd.baori.c9.confirmation.v1+json',
+] as const
+
+/** $defs.signatureRefusal of schema/common.json, in its order. */
+export const refusalCodes = [
+  'wrong-key',
+  'changed-bytes',
+  'wrong-payload-type',
+  'trusted-root-expired',
+  'trusted-root-older',
+  'identity-name-only',
+  'identity-mismatch',
+  'unsupported-key',
+  'malformed-envelope',
+  'jws-refused',
+] as const
+
+/** $defs.signatureScheme of schema/common.json, in its order. */
+export const signatureSchemes = [
+  'ecdsa-p256-sha256',
+  'rsa-pkcs1v15-sha256',
+  'rsa-pss-sha256',
+] as const

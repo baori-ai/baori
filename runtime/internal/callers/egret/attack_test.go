@@ -55,13 +55,14 @@ func TestAttackReplayedCode(t *testing.T) {
 func TestAttackExpiredStatement(t *testing.T) {
 	w := newWorld(t)
 	w.egret.mutate = func(s *egret.Statement) {
-		s.IssuedAt, s.Expires = s.IssuedAt-900, s.Expires-900
+		issued := w.clock.Now().Add(-15 * time.Minute)
+		s.IssuedAt, s.ExpiresAt = utc(issued), utc(issued.Add(5*time.Minute))
 	}
 	started, code := w.attempt(t)
 	_, err := w.issuer.Exchange(t.Context(), code, started)
 	refusedWith(t, err, egret.CodeExpired)
 	long := newWorld(t)
-	long.egret.mutate = func(s *egret.Statement) { s.Expires = s.IssuedAt + 3600 }
+	long.egret.mutate = func(s *egret.Statement) { s.ExpiresAt = utc(long.clock.Now().Add(time.Hour)) }
 	started, code = long.attempt(t)
 	_, err = long.issuer.Exchange(t.Context(), code, started)
 	refusedWith(t, err, egret.CodeExpired)
@@ -202,4 +203,8 @@ func TestAttackOldSignInAsFresh(t *testing.T) {
 	if err := w.gate.Redeem(context.Background(), challenge.ID, "", action); !errors.Is(err, stepup.ErrMismatch) {
 		t.Fatalf("an old sign-in stood in for a fresh confirmation: %v", err)
 	}
+}
+
+func utc(at time.Time) string {
+	return at.UTC().Format(time.RFC3339)
 }

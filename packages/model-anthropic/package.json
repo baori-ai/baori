@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The Anthropic model driver's metadata for Baori: the connection it needs, its pinned model ids and their default prices. The call itself is made by the guard.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/model-anthropic"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -58,5 +62,9 @@
       "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
       "checked": "2026-11-10"
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

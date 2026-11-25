@@ -1,0 +1,685 @@
+{
+  "description": "The hand-written source of the shared signing kit; scripts/make-signing-kit.ts builds index.json from it. Envelope cases verify against the named keys of index.json keys (each a keyEntry with its declared scheme); keyless cases verify the bundle file against the root file, the pinned identity and the clock now; refresh cases offer the envelope file to the current root at now. Key-based checks run in this order: shape (malformed-envelope, jws-refused), payload type, key set (unsupported-key), signature (wrong-key, changed-bytes). Keyless checks run: shape, payload type, trusted root expiry, Sigstore checks (changed-bytes for a signature or log body mismatch, else wrong-key), then identity: issuer, subject URI and every pinned claim but 1.15 and 1.17 (identity-mismatch), then a pin without 1.15 and 1.17 or a differing 1.15 or 1.17 (identity-name-only). The recorded keyless bundle is the public sigstore-js 2.0.0 npm provenance from the sigstore-go test data (Apache-2.0); its payload type is in-toto.",
+  "keys": {
+    "p256-trusted": {
+      "type": "ec",
+      "size": "P-256",
+      "scheme": "ecdsa-p256-sha256"
+    },
+    "p256-outside": {
+      "type": "ec",
+      "size": "P-256",
+      "scheme": "ecdsa-p256-sha256"
+    },
+    "rsa2048-pkcs1": {
+      "type": "rsa",
+      "size": 2048,
+      "scheme": "rsa-pkcs1v15-sha256"
+    },
+    "rsa2048-pss": {
+      "type": "rsa",
+      "size": 2048,
+      "scheme": "rsa-pss-sha256"
+    },
+    "rsa2048-as-ecdsa": {
+      "type": "rsa",
+      "size": 2048,
+      "scheme": "ecdsa-p256-sha256"
+    },
+    "root-signer": {
+      "type": "ec",
+      "size": "P-256",
+      "scheme": "ecdsa-p256-sha256"
+    },
+    "root-outside": {
+      "type": "ec",
+      "size": "P-256",
+      "scheme": "ecdsa-p256-sha256"
+    },
+    "rsa1024": {
+      "type": "rsa",
+      "size": 1024,
+      "scheme": "rsa-pkcs1v15-sha256"
+    },
+    "rsa2047": {
+      "type": "rsa",
+      "size": 2047,
+      "scheme": "rsa-pkcs1v15-sha256"
+    },
+    "p384": {
+      "type": "ec",
+      "size": "P-384",
+      "scheme": "ecdsa-p256-sha256"
+    },
+    "ed25519": {
+      "type": "ed25519",
+      "size": 0,
+      "scheme": "ecdsa-p256-sha256"
+    },
+    "p256-text-after-block": {
+      "type": "ec",
+      "size": "P-256",
+      "scheme": "ecdsa-p256-sha256",
+      "pem_after": "trailing text\n"
+    },
+    "p256-two-blocks": {
+      "type": "ec",
+      "size": "P-256",
+      "scheme": "ecdsa-p256-sha256",
+      "pem_twice": true
+    }
+  },
+  "roots": {
+    "current": {
+      "serial": 2,
+      "expires_at": "2027-11-25T00:00:00Z",
+      "signers": ["root-signer"]
+    }
+  },
+  "cases": [
+    {
+      "name": "p256-asn1",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "make": {
+        "sign": "p256-trusted"
+      },
+      "verdict": "accept",
+      "criteria": "AC-20"
+    },
+    {
+      "name": "p256-p1363",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "make": {
+        "sign": "p256-trusted",
+        "encoding": "p1363"
+      },
+      "verdict": "accept",
+      "criteria": "AC-20"
+    },
+    {
+      "name": "rsa2048-pkcs1",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["rsa2048-pkcs1"],
+      "make": {
+        "sign": "rsa2048-pkcs1"
+      },
+      "verdict": "accept",
+      "criteria": "AC-21"
+    },
+    {
+      "name": "rsa2048-pss",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["rsa2048-pss"],
+      "make": {
+        "sign": "rsa2048-pss"
+      },
+      "verdict": "accept",
+      "criteria": "AC-21"
+    },
+    {
+      "name": "wrong-key",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "make": {
+        "sign": "p256-outside"
+      },
+      "verdict": "refuse",
+      "code": "wrong-key",
+      "criteria": "AC-23"
+    },
+    {
+      "name": "wrong-key-empty-set",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": [],
+      "make": {
+        "sign": "p256-trusted"
+      },
+      "verdict": "refuse",
+      "code": "wrong-key",
+      "criteria": "AC-23"
+    },
+    {
+      "name": "changed-bytes",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "make": {
+        "sign": "p256-trusted",
+        "flip_payload_byte": true
+      },
+      "verdict": "refuse",
+      "code": "changed-bytes",
+      "criteria": "AC-24"
+    },
+    {
+      "name": "wrong-payload-type",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "make": {
+        "sign": "p256-trusted",
+        "type": "application/vnd.baori.receipt.v1+json",
+        "payload": "not json {"
+      },
+      "verdict": "refuse",
+      "code": "wrong-payload-type",
+      "criteria": "AC-25"
+    },
+    {
+      "name": "scheme-pinned-pkcs1-given-pss",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["rsa2048-pkcs1"],
+      "make": {
+        "sign": "rsa2048-pkcs1",
+        "scheme": "rsa-pss-sha256"
+      },
+      "verdict": "refuse",
+      "code": "changed-bytes",
+      "criteria": "AC-30"
+    },
+    {
+      "name": "scheme-pinned-pss-given-pkcs1",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["rsa2048-pss"],
+      "make": {
+        "sign": "rsa2048-pss",
+        "scheme": "rsa-pkcs1v15-sha256"
+      },
+      "verdict": "refuse",
+      "code": "changed-bytes",
+      "criteria": "AC-30"
+    },
+    {
+      "name": "malformed-not-json",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "not an envelope",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-31"
+    },
+    {
+      "name": "malformed-no-payload-type",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "{\"payload\":\"e30=\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"AAAA\"}]}",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-31"
+    },
+    {
+      "name": "malformed-bad-base64",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"e30*\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"AAAA\"}]}",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-31"
+    },
+    {
+      "name": "malformed-zero-signatures",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"e30=\",\"signatures\":[]}",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-31"
+    },
+    {
+      "name": "malformed-payload-padding-bits",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"e31=\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"AAAA\"}]}",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-33"
+    },
+    {
+      "name": "malformed-signature-padding-bits",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"e30=\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"QR==\"}]}",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-33"
+    },
+    {
+      "name": "jws",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input_parts": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6InAyNTYtdHJ1c3RlZCJ9",
+        "eyJraXQiOiJiYW9yaS1zaWduaW5nIn0",
+        "c2lnbmF0dXJlLW5vdC1jaGVja2Vk"
+      ],
+      "verdict": "refuse",
+      "code": "jws-refused",
+      "criteria": "AC-31"
+    },
+    {
+      "name": "unsupported-key-rsa1024",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "rsa1024"],
+      "make": {
+        "sign": "p256-trusted"
+      },
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29"
+    },
+    {
+      "name": "unsupported-key-rsa2047",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "rsa2047"],
+      "make": {
+        "sign": "p256-trusted"
+      },
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29"
+    },
+    {
+      "name": "unsupported-key-p384",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "p384"],
+      "make": {
+        "sign": "p256-trusted"
+      },
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29"
+    },
+    {
+      "name": "unsupported-key-ed25519",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "ed25519"],
+      "make": {
+        "sign": "p256-trusted"
+      },
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29"
+    },
+    {
+      "name": "unsupported-key-rsa2048-as-ecdsa",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "rsa2048-as-ecdsa"],
+      "make": {
+        "sign": "p256-trusted"
+      },
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29"
+    },
+    {
+      "name": "unsupported-key-text-after-block",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "p256-text-after-block"],
+      "make": {
+        "sign": "p256-trusted"
+      },
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29"
+    },
+    {
+      "name": "unsupported-key-two-blocks",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "p256-two-blocks"],
+      "make": {
+        "sign": "p256-trusted"
+      },
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29"
+    },
+    {
+      "name": "keyless-accept",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "accept",
+      "criteria": "AC-22"
+    },
+    {
+      "name": "keyless-root-at-expiry",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2027-11-25T00:00:00Z",
+      "verdict": "accept",
+      "criteria": "AC-26"
+    },
+    {
+      "name": "keyless-root-expired",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2027-11-25T00:00:01Z",
+      "verdict": "refuse",
+      "criteria": "AC-26",
+      "code": "trusted-root-expired"
+    },
+    {
+      "name": "keyless-changed-bytes",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-24",
+      "make": {
+        "flip_bundle_byte": "keyless/sigstore-js-2.0.0-provenance.sigstore.json"
+      },
+      "code": "changed-bytes"
+    },
+    {
+      "name": "keyless-wrong-payload-type",
+      "kind": "keyless",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-25",
+      "code": "wrong-payload-type"
+    },
+    {
+      "name": "keyless-repository-id-differs",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574556",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-28",
+      "code": "identity-name-only"
+    },
+    {
+      "name": "keyless-owner-id-differs",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096354"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-28",
+      "code": "identity-name-only"
+    },
+    {
+      "name": "keyless-pin-omits-ids",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-28",
+      "code": "identity-name-only"
+    },
+    {
+      "name": "keyless-other-issuer",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://gitlab.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-28",
+      "code": "identity-mismatch"
+    },
+    {
+      "name": "keyless-other-workflow",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/other.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-28",
+      "code": "identity-mismatch"
+    },
+    {
+      "name": "keyless-subject-prefix-only",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-28",
+      "code": "identity-mismatch"
+    },
+    {
+      "name": "refresh-higher-serial",
+      "kind": "refresh",
+      "payload_type": "application/vnd.baori.c9.trusted-root.v1+json",
+      "current": "roots/current.json",
+      "now": "2026-11-25T12:00:00Z",
+      "make": {
+        "sign": "root-signer",
+        "root": {
+          "serial": 3,
+          "expires_at": "2028-11-25T00:00:00Z"
+        }
+      },
+      "verdict": "accept",
+      "criteria": "AC-27"
+    },
+    {
+      "name": "refresh-equal-serial",
+      "kind": "refresh",
+      "payload_type": "application/vnd.baori.c9.trusted-root.v1+json",
+      "current": "roots/current.json",
+      "now": "2026-11-25T12:00:00Z",
+      "make": {
+        "sign": "root-signer",
+        "root": {
+          "serial": 2,
+          "expires_at": "2028-11-25T00:00:00Z"
+        }
+      },
+      "verdict": "refuse",
+      "criteria": "AC-27",
+      "code": "trusted-root-older"
+    },
+    {
+      "name": "refresh-lower-serial",
+      "kind": "refresh",
+      "payload_type": "application/vnd.baori.c9.trusted-root.v1+json",
+      "current": "roots/current.json",
+      "now": "2026-11-25T12:00:00Z",
+      "make": {
+        "sign": "root-signer",
+        "root": {
+          "serial": 1,
+          "expires_at": "2028-11-25T00:00:00Z"
+        }
+      },
+      "verdict": "refuse",
+      "criteria": "AC-27",
+      "code": "trusted-root-older"
+    },
+    {
+      "name": "refresh-past-expiry",
+      "kind": "refresh",
+      "payload_type": "application/vnd.baori.c9.trusted-root.v1+json",
+      "current": "roots/current.json",
+      "now": "2026-11-25T12:00:00Z",
+      "make": {
+        "sign": "root-signer",
+        "root": {
+          "serial": 3,
+          "expires_at": "2026-11-01T00:00:00Z"
+        }
+      },
+      "verdict": "refuse",
+      "criteria": "AC-27",
+      "code": "trusted-root-expired"
+    },
+    {
+      "name": "refresh-not-under-root",
+      "kind": "refresh",
+      "payload_type": "application/vnd.baori.c9.trusted-root.v1+json",
+      "current": "roots/current.json",
+      "now": "2026-11-25T12:00:00Z",
+      "make": {
+        "sign": "root-outside",
+        "root": {
+          "serial": 3,
+          "expires_at": "2028-11-25T00:00:00Z"
+        }
+      },
+      "verdict": "refuse",
+      "criteria": "AC-27",
+      "code": "trusted-root-older"
+    }
+  ]
+}

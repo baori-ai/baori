@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.release",
+  "release_id": "R-01M8A4ZK3V9Q7W2X5Y6B8C1D0E",
+  "sequence": 2,
+  "previous": "sha256:6f1ed002ab5595859014ebf0951522d9a1f6a3c1e5b2b8d84d9a8f6b6c3e1a20",
+  "created_at": "2026-11-24T14:02:11.120Z",
+  "project": {
+    "id": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+    "name": "refund-helper"
+  },
+  "source": {
+    "commit": "54f0a084805c20daeb19c7e25dc0f87b714faae2",
+    "dirty": false,
+    "repository": "https://github.com/acme/refund-helper",
+    "ci": {
+      "provider": "circleci",
+      "pipeline": ".circleci/config.yml",
+      "run": "4711",
+      "run_url": "https://app.circleci.com/pipelines/github/acme/refund-helper/4711"
+    }
+  },
+  "builder": {
+    "kind": "ci",
+    "tool": "baori",
+    "tool_version": "1.0.0"
+  },
+  "source_build": {
+    "digest": "sha256:7d1e0c3b2a4f5968e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4",
+    "lockfile_digest": "sha256:1f2e3d4c5b6a79880f1e2d3c4b5a69788f9e0d1c2b3a49586f7e8d9c0b1a2f3e",
+    "size_bytes": 184320,
+    "builder": {
+      "image_digest": "sha256:3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d",
+      "version": "1.0.0"
+    },
+    "platform": "linux/amd64"
+  },
+  "projection": {
+    "agents": [
+      {
+        "name": "refund",
+        "module": null,
+        "steps": 5,
+        "job": {
+          "text": "Answer refund requests from our shop.",
+          "by": "person"
+        },
+        "never": [
+          {
+            "text": "Never refund more than the order total.",
+            "by": "person"
+          }
+        ],
+        "tools": [
+          {
+            "name": "orders.read",
+            "access": "read"
+          },
+          {
+            "name": "refunds.create",
+            "access": "write"
+          }
+        ],
+        "hosts": ["api.shopify.com"],
+        "data_classes": ["internal", "personal"],
+        "budget": {
+          "per_run": {
+            "amount_minor": 5,
+            "currency": "EUR"
+          }
+        },
+        "approvals": [
+          {
+            "step": "issue_refund",
+            "who": "approver",
+            "channel": "email",
+            "within_s": 86400
+          }
+        ],
+        "connections": [
+          {
+            "name": "shopify",
+            "keys": ["SHOPIFY_TOKEN"]
+          }
+        ]
+      }
+    ]
+  },
+  "gate": {
+    "result": "inconclusive",
+    "self_reported": true,
+    "checks": [
+      {
+        "name": "tests",
+        "verdict": "pass",
+        "strength": "deterministic"
+      },
+      {
+        "name": "live-shop",
+        "verdict": "blocked",
+        "strength": "blocked"
+      }
+    ],
+    "case_tests": [
+      {
+        "case_id": "C-01M8A3V1K2J3H4G5F6D7S8A9P0",
+        "digest": "sha256:2a1b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f801"
+      }
+    ],
+    "attack_fixtures": [
+      {
+        "library": "baori-attacks",
+        "id": "hidden-instruction-in-ticket",
+        "version": "1.0.0"
+      }
+    ]
+  }
+}

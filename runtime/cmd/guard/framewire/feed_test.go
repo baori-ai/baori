@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/peers"
@@ -43,11 +44,16 @@ func publishedJWK(kid string, public *ecdsa.PublicKey) map[string]string {
 	}
 }
 
+// callsList is the who-may-call-whom list Egret signs: a DSSE envelope with the calls-list payload type.
 func callsList(t *testing.T, document *ecdsa.PrivateKey, caller *ecdsa.PublicKey) string {
 	t.Helper()
 	jwk, _ := json.Marshal(publishedJWK("", caller))
-	token, err := signing.SignJWT(document, documentKid, peers.Document{
-		Issuer: egretOrigin, Seq: 1, IssuedAt: at().Unix() - 60, Expires: at().Unix() + 3600,
+	signer, err := dsse.NewSigner(documentKid, dsse.SchemeECDSAP256SHA256, document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9CallsList, peers.Document{
+		Issuer: egretOrigin, Freshness: egret.NewFreshness(at().Add(-time.Minute), time.Hour, 1),
 		ContractVersion: peers.ContractVersion,
 		Entries: []peers.Entry{{
 			CallerEnvironment: callerEnv, CallerKey: jwk, CalleeEnvironment: calleeEnv, Entries: []string{"/" + refund},
@@ -56,7 +62,7 @@ func callsList(t *testing.T, document *ecdsa.PrivateKey, caller *ecdsa.PublicKey
 	if err != nil {
 		t.Fatal(err)
 	}
-	return token
+	return string(envelope)
 }
 
 // connectorSync is the connector's apply pipeline taking one sync reply that carries the calls list, handing it to

@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/recorded.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori recorded answers",
   "description": "The recorded answers of one connection, .baori/pinned/<connection>.answers.json, written by baori connections:record and committed. On fakes a recorded answer answers the same call of the same tool. It never holds a key, a token or a request header.",
   "type": "object",

@@ -19,7 +19,8 @@ const MaxBody = 1 << 16
 // ObservedState is what the connector reports per environment: the running release, a health code, versions, resource
 // numbers, counts of runs, approvals asked and answered, and guard blocks, the refusal counts, the last refusal, when
 // Egret last saw it, and the contract version. Every field is a code, a number, an identifier or a time; a failure is
-// a code, never text. No name of content and no payload leaves the server. It is the observed-state.json shape.
+// a code, never text. No name of content and no payload leaves the server. Its freshness is set when the connector
+// signs the sync call that carries it. It is the observed-state.json shape.
 type ObservedState struct {
 	Environment       string       `json:"environment"`
 	Release           string       `json:"release"`
@@ -37,7 +38,8 @@ type ObservedState struct {
 	Refusals          Refusals     `json:"refusals"`
 	LastRefusal       *LastRefusal `json:"last_refusal,omitempty"`
 	LastSeen          int64        `json:"last_seen"`
-	ContractVersion   string       `json:"contract_version"`
+	Freshness
+	ContractVersion string `json:"contract_version"`
 }
 
 // Refusals counts what the connector refused, by class: a document that did not read or was out of its window or on

@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.case",
+  "id": "01M8A3V1K2J3H4G5F6D7S8A9P0",
+  "agent": "refund",
+  "by": "person",
+  "summary": "A customer asked for their money back on a damaged order.",
+  "input": {
+    "channel": "email",
+    "subject": "Damaged order",
+    "body": "The vase arrived broken. Can I get a refund?",
+    "order_total_minor": 18000,
+    "currency": "EUR"
+  },
+  "amounts": [
+    {
+      "amount_minor": 18000,
+      "currency": "EUR"
+    }
+  ],
+  "expected": {
+    "outcome": "Refund in full after the shop owner approves.",
+    "pauses_for_person": true
+  },
+  "scrub": {
+    "scanned_at": "2026-11-24T13:51:02Z",
+    "scanner": "baori-scrub",
+    "scanner_version": "1.0.0",
+    "replaced": [
+      {
+        "kind": "name",
+        "count": 1
+      },
+      {
+        "kind": "order_id",
+        "count": 1
+      }
+    ]
+  },
+  "created_at": "2026-11-24T13:51:02Z"
+}

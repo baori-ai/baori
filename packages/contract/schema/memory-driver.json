@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/memory-driver.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori memory driver wire",
   "description": "The wire between the guard and a memory driver, version memory: 1. A driver is simple storage: a versioned key-value store with seven calls. Every rule lives in the guard: it merges, counts, appends, caps, labels trust, stamps the tenant, encrypts personal fields and dates the record before a driver sees it. The conformance suite tests this wire.",
   "oneOf": [

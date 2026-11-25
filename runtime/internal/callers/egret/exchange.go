@@ -42,10 +42,66 @@ type ExchangeRequest struct {
 	ContractVersion string `json:"contract_version"`
 }
 
-// ExchangeReply is Egret's answer: the identity statement and, for a step-up, the confirmation, each a compact JWS.
+// ExchangeReply is Egret's answer: the identity statement and, for a step-up, the confirmation, each a DSSE envelope
+// held as its exact JSON text. A document sent as a JSON string, such as a compact JWS, is held as that string, so its
+// verification refuses it with jws-refused.
 type ExchangeReply struct {
-	Statement    string `json:"statement"`
-	Confirmation string `json:"confirmation,omitempty"`
+	Statement    string `json:"-"`
+	Confirmation string `json:"-"`
+}
+
+// exchangeWire is the reply as it travels, each document as raw JSON.
+type exchangeWire struct {
+	Statement    json.RawMessage `json:"statement"`
+	Confirmation json.RawMessage `json:"confirmation,omitempty"`
+}
+
+// MarshalJSON writes each document as the envelope object it holds, or as a string when it holds no JSON object.
+func (r ExchangeReply) MarshalJSON() ([]byte, error) {
+	return json.Marshal(exchangeWire{Statement: documentWire(r.Statement), Confirmation: documentWire(r.Confirmation)})
+}
+
+// UnmarshalJSON reads each document as its exact JSON text, or the text of a JSON string.
+func (r *ExchangeReply) UnmarshalJSON(data []byte) error {
+	var wire exchangeWire
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	statement, okStatement := documentText(wire.Statement)
+	confirmation, okConfirmation := documentText(wire.Confirmation)
+	if !okStatement || !okConfirmation {
+		return Refusal{Code: CodeShape}
+	}
+	*r = ExchangeReply{Statement: statement, Confirmation: confirmation}
+	return nil
+}
+
+func documentWire(text string) json.RawMessage {
+	if text == "" {
+		return nil
+	}
+	trimmed := bytes.TrimSpace([]byte(text))
+	if len(trimmed) > 0 && trimmed[0] == '{' && json.Valid(trimmed) {
+		return json.RawMessage(text)
+	}
+	quoted, _ := json.Marshal(text)
+	return quoted
+}
+
+// documentText is a document's text: an object's exact bytes, a string's value, or nothing for null or absent.
+func documentText(raw json.RawMessage) (string, bool) {
+	trimmed := bytes.TrimSpace(raw)
+	switch {
+	case len(trimmed) == 0 || string(trimmed) == "null":
+		return "", true
+	case trimmed[0] == '{':
+		return string(raw), true
+	case trimmed[0] == '"':
+		var text string
+		return text, json.Unmarshal(trimmed, &text) == nil
+	default:
+		return "", false
+	}
 }
 
 // Exchange trades a code for the person by calling Egret, signed with the connector key and carrying the attempt's

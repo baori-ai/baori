@@ -93,6 +93,6 @@ void test('the fake answers with the ids it is asked for, and with its own when 
   assert.deepEqual([whole.payment_intent, whole.amount], ['pi_9', 4200])
 })
 
-void test('the package runs nothing on install and is private', () => {
+void test('the package runs nothing on install and is published with provenance', () => {
   assertInstallsNothing(folder)
 })

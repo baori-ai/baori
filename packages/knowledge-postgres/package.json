@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The Postgres knowledge driver's metadata for Baori: its kind, wire version, durability and abilities. Every read and write is made by the guard in the store's own database.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/knowledge-postgres"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -38,5 +42,9 @@
       "words": true,
       "meaning": true
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

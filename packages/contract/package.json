@@ -1,8 +1,13 @@
 {
   "name": "@baori/contract",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "The Baori contract: JSON Schemas for the plan, agent.yaml and the event stream, with generated types and validators. Everything in Baori meets here.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/contract"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -19,11 +24,16 @@
       "types": "./dist/explain.d.ts",
       "import": "./dist/explain.js"
     },
+    "./signing": {
+      "types": "./dist/signing/index.d.ts",
+      "import": "./dist/signing/index.js"
+    },
     "./conformance": {
       "types": "./dist/pinning/conformance.d.ts",
       "import": "./dist/pinning/conformance.js"
     },
     "./schema/*": "./schema/*",
+    "./reader/*": "./reader/*",
     "./examples/*": "./examples/*",
     "./controls": {
       "types": "./dist/controls/table.d.ts",
@@ -35,6 +45,7 @@
   "files": [
     "dist",
     "schema",
+    "reader",
     "schema-versions.json",
     "conformance",
     "examples",
@@ -42,10 +53,14 @@
   ],
   "scripts": {
     "generate": "tsx scripts/generate-types.ts",
-    "build": "npm run generate && tsc -p tsconfig.json",
+    "generate:readers": "tsx scripts/generate-readers.ts",
+    "build": "npm run generate && npm run generate:readers && tsc -p tsconfig.json",
     "test": "tsx --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' --test-coverage-exclude='src/types.ts' --test-coverage-exclude='test/**' --test-coverage-exclude='dist/**' test/*.test.ts"
   },
   "dependencies": {
+    "@sigstore/bundle": "5.0.1",
+    "@sigstore/protobuf-specs": "0.5.2",
+    "@sigstore/verify": "4.1.4",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "safe-regex2": "^5.1.2"
@@ -53,5 +68,9 @@
   "devDependencies": {
     "json-schema-to-typescript": "^15.0.4",
     "yaml": "^2.9.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

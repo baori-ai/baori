@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.trust-policy",
+  "project": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+  "sequence": 2,
+  "previous": "sha256:5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+  "created_at": "2026-11-26T09:12:00Z",
+  "expires_at": "2027-12-26T09:12:00Z",
+  "signers_required": 1,
+  "releases_from": "laptop",
+  "production": {
+    "min_presence_keys": 2,
+    "two_person_rule": false,
+    "approval_expires_after_days": 7
+  },
+  "environments": {
+    "staging": {
+      "rules": "test",
+      "reach": {
+        "people": ["qa.lead@gmail.com", "teams:19:agent-tests@thread.tacv2"],
+        "domains": ["acme-shop.com"],
+        "systems": [
+          {
+            "host": "staging.crm.acme-shop.com",
+            "data": "real_copy"
+          }
+        ]
+      },
+      "max_runs_per_day": 1000
+    },
+    "bank-sandbox": {
+      "rules": "strict",
+      "reach": {
+        "people": ["finance.test@acme-shop.com"],
+        "domains": [],
+        "systems": [
+          {
+            "host": "api.sandbox.bank.example",
+            "data": "test"
+          }
+        ]
+      },
+      "max_runs_per_day": 200
+    }
+  },
+  "keys": [
+    {
+      "key_id": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "algorithm": "ecdsa-p256-sha256",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexample",
+      "store": "secure-enclave",
+      "label": "MacBook Pro",
+      "added_at": "2026-11-24T16:00:00Z",
+      "scope": ["test", "strict"],
+      "presence": true,
+      "person": "01J8A2B3C4D5E6F7G8H9J0K1M2"
+    },
+    {
+      "key_id": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "algorithm": "rsa-2048-pss-sha256",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexample",
+      "store": "windows-hello",
+      "label": "Surface Laptop",
+      "added_at": "2026-11-24T16:00:00Z",
+      "scope": ["test"],
+      "presence": true,
+      "person": "01J8A2B3C4D5E6F7G8H9J0K1M2"
+    },
+    {
+      "key_id": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "algorithm": "rsa-2048-pkcs1-sha256",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexample",
+      "store": "tpm",
+      "label": "ThinkPad",
+      "added_at": "2026-11-24T16:00:00Z",
+      "scope": ["test"],
+      "presence": true,
+      "person": "01J8A2B3C4D5E6F7G8H9J0K1M2"
+    },
+    {
+      "key_id": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "algorithm": "ecdsa-p256-sha256",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexample",
+      "store": "hardware-key",
+      "label": "YubiKey 5C",
+      "added_at": "2026-11-24T16:00:00Z",
+      "scope": ["test", "strict"],
+      "presence": true,
+      "person": "01J8A2B3C4D5E6F7G8H9J0K1M2"
+    },
+    {
+      "key_id": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "algorithm": "ecdsa-p256-sha256",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexample",
+      "store": "software",
+      "label": "Linux desktop",
+      "added_at": "2026-11-24T16:00:00Z",
+      "scope": ["test"],
+      "presence": true,
+      "person": "01J8A2B3C4D5E6F7G8H9J0K1M2"
+    }
+  ],
+  "ci_identities": []
+}

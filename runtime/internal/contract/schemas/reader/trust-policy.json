@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/trust-policy/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori trust policy",
+  "description": "The signed trust policy (C10): who may sign releases for a project, which environments exist and whom they may reach. A new version is accepted only when enough keys of the current version sign it.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_type",
+    "project",
+    "sequence",
+    "previous",
+    "created_at",
+    "expires_at",
+    "signers_required",
+    "releases_from",
+    "production",
+    "environments",
+    "keys",
+    "ci_identities"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.trust-policy"
+    },
+    "project": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/projectId"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "previous": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime",
+      "description": "At most 12 months after created_at. Renewed silently inside the next production Touch ID (A4); a stale policy raises an alarm on the connector."
+    },
+    "signers_required": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "How many keys from the current policy must sign the next one."
+    },
+    "releases_from": {
+      "type": "string",
+      "enum": ["laptop", "ci", "both"],
+      "description": "Which road may lead to production and strict environments, and to test environments shared by the team (C12 roads, D50). A person's own throwaway environment always accepts a trusted laptop."
+    },
+    "production": {
+      "type": "object",
+      "required": ["min_presence_keys", "two_person_rule", "approval_expires_after_days"],
+      "properties": {
+        "min_presence_keys": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 10,
+          "description": "Presence keys with production scope needed before any production release is accepted (A2)."
+        },
+        "two_person_rule": {
+          "type": "boolean",
+          "description": "A person whose key signed the staging release, or whose commits are in it, cannot be its only production approver (A10). Egret's client turns it on by default once three or more people hold strict keys (D64)."
+        },
+        "approval_expires_after_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7,
+          "description": "A production co-signature older than this is refused (A8)."
+        }
+      }
+    },
+    "environments": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 50,
+      "description": "The law for every non-production environment (D62): its rules and whom it may reach. release.yaml only names environments and routes.",
+      "propertyNames": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z0-9][a-z0-9-]*(\\{match\\}[a-z0-9-]*)?$"
+      },
+      "not": {
+        "required": ["production"]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["rules", "reach", "max_runs_per_day"],
+        "properties": {
+          "rules": {
+            "type": "string",
+            "enum": ["test", "strict"]
+          },
+          "reach": {
+            "type": "object",
+            "required": ["people", "domains", "systems"],
+            "properties": {
+              "people": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "maxLength": 254,
+                  "pattern": "^[^ \\t\\n\\r@]+@[^ \\t\\n\\r@]+$|^\\+[0-9]{6,15}$|^(teams|slack):[!-~]{1,200}$"
+                },
+                "description": "Single addresses, phone numbers, or chat channel ids. The signed-in people of the company are always included (D62)."
+              },
+              "domains": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "maxLength": 253,
+                  "pattern": "^[a-z0-9][a-z0-9.-]*\\.[a-z]{2,}$"
+                },
+                "description": "Whole email domains. Public webmail domains are refused (rule 12)."
+              },
+              "systems": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "required": ["host", "data"],
+                  "properties": {
+                    "host": {
+                      "type": "string",
+                      "maxLength": 253,
+                      "pattern": "^[A-Za-z0-9.-]+(:[0-9]{1,5})?$"
+                    },
+                    "data": {
+                      "type": "string",
+                      "enum": ["test", "real_copy"],
+                      "description": "real_copy: holds a copy of real customer data (for example a full Salesforce sandbox); logs stay metadata only."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "max_runs_per_day": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "A run is one item handled, not one poll (D62)."
+          }
+        }
+      }
+    },
+    "keys": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": [
+          "key_id",
+          "algorithm",
+          "public_key",
+          "store",
+          "label",
+          "added_at",
+          "scope",
+          "presence",
+          "person"
+        ],
+        "properties": {
+          "key_id": {
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+            "description": "Digest of the public key bytes."
+          },
+          "algorithm": {
+            "type": "string",
+            "x-known-values": ["ecdsa-p256-sha256", "rsa-2048-pss-sha256", "rsa-2048-pkcs1-sha256"]
+          },
+          "public_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+            "maxLength": 2048,
+            "description": "SubjectPublicKeyInfo, DER, base64."
+          },
+          "store": {
+            "type": "string",
+            "x-known-values": ["secure-enclave", "windows-hello", "tpm", "hardware-key", "software"]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "A device label, e.g. a laptop's name; a role, not a person's full name."
+          },
+          "added_at": {
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
+          },
+          "scope": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": ["test", "strict"]
+            },
+            "description": "Where this key may sign. test: any test environment (staging, qa, feature environments). strict: production and any strict environment. A test-only key can never sign for production (D54)."
+          },
+          "presence": {
+            "type": "boolean",
+            "description": "True when every signature needs the person present (Touch ID, Windows Hello, hardware key touch). Production keys must have presence true."
+          },
+          "person": {
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/ulid",
+            "description": "The Egret user this key belongs to: a pseudonymous id, never a name or email (D64)."
+          }
+        }
+      }
+    },
+    "ci_identities": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["provider", "issuer", "signing", "claims", "scope", "label", "added_at"],
+        "properties": {
+          "provider": {
+            "type": "string",
+            "x-known-values": [
+              "github",
+              "gitlab",
+              "bitbucket",
+              "circleci",
+              "buildkite",
+              "azure-devops",
+              "other"
+            ]
+          },
+          "issuer": {
+            "type": "string",
+            "pattern": "^https://[!-~]+$",
+            "maxLength": 512,
+            "description": "The OIDC issuer the CI uses, exactly."
+          },
+          "signing": {
+            "type": "string",
+            "enum": ["keyless", "key"],
+            "description": "keyless: a Sigstore certificate from public Fulcio (GitHub, GitLab.com, CircleCI cloud, Buildkite). key: a staging-only key in the CI secret store (Bitbucket, Azure DevOps, Jenkins, self-managed servers)."
+          },
+          "public_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+            "maxLength": 2048,
+            "description": "Only with signing key: SubjectPublicKeyInfo, DER, base64."
+          },
+          "key_id": {
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+            "description": "Only with signing key."
+          },
+          "claims": {
+            "type": "object",
+            "minProperties": 3,
+            "maxProperties": 12,
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_./:-]{1,64}$"
+            },
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 512
+                  }
+                }
+              ]
+            },
+            "description": "Exact matches on the OIDC token (and, for keyless, on the certificate extensions). Must include the stable ids rule 2 names for the provider; an array means any one of the values."
+          },
+          "scope": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "const": "test"
+            },
+            "description": "CI may sign for test environments only (D49, D54)."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "added_at": {
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "signing": {
+                  "const": "key"
+                }
+              }
+            },
+            "then": {
+              "required": ["public_key", "key_id"]
+            }
+          }
+        ]
+      }
+    },
+    "extensions": {
+      "$ref": "#/$defs/extensions"
+    }
+  },
+  "$defs": {
+    "extensions": {
+      "type": "object",
+      "description": "Room for a product to add its own fields under a domain-qualified key, such as example.com/field. Open on purpose: the extension point of schema-common, the only place a writer may add a field without a new version.",
+      "additionalProperties": true,
+      "propertyNames": {
+        "pattern": "^[a-z0-9.-]+[.][a-z]{2,}/[a-z0-9._-]+$"
+      }
+    }
+  }
+}

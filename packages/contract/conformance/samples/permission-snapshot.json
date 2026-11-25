@@ -2,8 +2,9 @@
   "environment": "env-prod-1",
   "version": "s-9",
   "grants": ["grant-refunds", "grant-crm-read"],
-  "iat": 1794999000,
-  "exp": 1795003600,
-  "nbf": 1794996400,
+  "issued_at": "2026-11-25T14:57:56Z",
+  "expires_at": "2026-11-25T15:57:56Z",
+  "nonce": "q2v7mF0xYp3LkT9wZbN4cA",
+  "sequence": 2,
   "contract_version": "1"
 }

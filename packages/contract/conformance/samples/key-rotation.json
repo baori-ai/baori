@@ -1,0 +1,14 @@
+{
+  "keys": [
+    {
+      "keyid": "egret-document-2",
+      "scheme": "ecdsa-p256-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAErr4+cW9xlKfpLX7oBqAo8tzGz95A\nTz/F+p3l31AWiaAqUm+lQl+J4pqi19+t0ixf1O+lflO1DvY83TMO198GKA==\n-----END PUBLIC KEY-----\n"
+    }
+  ],
+  "issued_at": "2026-11-25T14:57:56Z",
+  "expires_at": "2026-11-25T15:57:56Z",
+  "nonce": "q2v7mF0xYp3LkT9wZbN4cA",
+  "sequence": 2,
+  "contract_version": "1"
+}

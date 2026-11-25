@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The Jira connector for Baori: Atlassian's own MCP server wrapped with five pinned Jira tools, its sign-in, its scopes, its webhook and its authored answers, as data. It makes no call and reads no key.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/connector-jira"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -299,5 +303,9 @@
       }
     },
     "tools": {}
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

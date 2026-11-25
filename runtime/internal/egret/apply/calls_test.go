@@ -6,18 +6,12 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/peers"
 )
 
 type failingSink struct{ fail bool }
-
-// otherShape is a signed document with a field no calls list has.
-type otherShape struct {
-	IssuedAt int64 `json:"iat"`
-	Expires  int64 `json:"exp"`
-	X        int   `json:"x"`
-}
 
 func (s *failingSink) Save(string) error {
 	if s.fail {
@@ -28,20 +22,19 @@ func (s *failingSink) Save(string) error {
 
 func (f *fixture) callsList(issued int64) string {
 	f.t.Helper()
-	return f.sign(f.doc, peers.Document{
-		Issuer: "https://egret.test", Seq: issued, IssuedAt: issued, Expires: f.now.Unix() + 3600,
-		ContractVersion: peers.ContractVersion,
-		Entries: []peers.Entry{{
-			CallerEnvironment: "caller", CallerKey: json.RawMessage(`{"kty":"EC"}`), CalleeEnvironment: env,
-			Entries: []string{"refund"},
-		}},
+	return f.sign(f.doc, egret.CallsList{
+		Issuer: "https://egret.test", Freshness: f.fresh(issued), ContractVersion: egret.ContractVersion,
+		Entries: []json.RawMessage{json.RawMessage(
+			`{"caller_environment":"caller","caller_key":{"kty":"EC"},"callee_environment":"` + env +
+				`","entries":["refund"]}`,
+		)},
 	})
 }
 
 // @obligation AC-94
 // TestCallsListIsVerifiedNeverOlderAndHandedToTheRuntime proves the signed who-may-call-whom list a sync reply
-// carries is checked against the pinned document key, never older than the last handed over, and written where the
-// runtime's calls between agents read it.
+// carries is a DSSE envelope checked against the pinned document key, never older than the last handed over, and
+// written as received where the runtime's calls between agents read it.
 func TestCallsListIsVerifiedNeverOlderAndHandedToTheRuntime(t *testing.T) {
 	f := newFixture(t)
 	path := filepath.Join(t.TempDir(), "calls-list.jws")
@@ -51,17 +44,17 @@ func TestCallsListIsVerifiedNeverOlderAndHandedToTheRuntime(t *testing.T) {
 		{"a calls list", egret.Reply{Calls: first}, CodeApplied},
 		{"the same list", egret.Reply{Calls: first}, CodeUnchanged},
 		{"an older list", egret.Reply{Calls: older}, egret.ErrOlder.Code},
-		{"a list signed by another key", egret.Reply{Calls: f.sign(newKey(t), peers.Document{
-			IssuedAt: 9_500, Expires: 20_000,
-		})}, egret.ErrSignature.Code},
+		{"a list signed by another key", egret.Reply{Calls: f.sign(newKey(t), egret.CallsList{
+			Freshness: f.fresh(9_500),
+		})}, string(dsse.CodeChangedBytes)},
 		{
 			"a list of another shape",
-			egret.Reply{Calls: f.sign(f.doc, otherShape{IssuedAt: 9_600, Expires: 20_000, X: 1})},
+			egret.Reply{Calls: f.sign(f.doc, callsShape{"x": 1})},
 			egret.ErrShape.Code,
 		},
 		{
 			"a list of another contract",
-			egret.Reply{Calls: f.sign(f.doc, peers.Document{IssuedAt: 9_700, Expires: 20_000})},
+			egret.Reply{Calls: f.sign(f.doc, egret.CallsList{Freshness: f.fresh(9_700)})},
 			egret.ErrContractVersion.Code,
 		},
 	})

@@ -1,0 +1,67 @@
+name: npm-release
+
+# A v<version> tag publishes every public package to npm with provenance. Authentication is the npm trusted
+# publisher for this repository and workflow (GitHub OIDC): no npm token is stored anywhere.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'baori-ai/baori'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Run the workspace tests
+        run: npm run test --workspaces --if-present
+      - name: Run the tooling tests
+        run: npm run test:tooling
+      - name: Run the Go tests
+        run: npm run test:go
+
+  publish:
+    needs: verify
+    if: github.repository == 'baori-ai/baori'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          registry-url: https://registry.npmjs.org
+      - name: Use an exact npm, 11.5.1 or later, which trusted publishing needs
+        run: npm install --global npm@11.21.3
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Publish every package the registry lacks, with provenance
+        run: node scripts/npm-release.mjs --verified --tag "$GITHUB_REF_NAME"
