@@ -352,16 +352,16 @@ runs; without `BAORI_AWS_SANDBOX_ACCOUNT` and `BAORI_AWS_SANDBOX_REGION` the tes
 deploys also needs `BAORI_AWS_BASE_IMAGE`. A4 and A8 are ready to measure (see "Measuring A4" and the A8 paragraph below), and no
 open item is left under `awssandboxopen`. The sandbox tests never run locally, in the Docker proofs or in CI.
 
-| Item | Real-AWS number                                                                                                                                                        | Sandbox test                   |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 1.03 and 1.06 s for a prepared version; 65 to 85 ms warm                 | `TestSandboxColdStart`         |
-| A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9 s, 18.7 s, 19.8 s and 32.7 s in four runs; budget 60 s by default, set by `resumeBudgetSeconds` | `TestSandboxAuroraResume`      |
-| A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                                                                               | `TestSandboxConcurrency`       |
-| A4   | API Gateway WebSocket limits: ready to measure once run again; the first run's 502 at `$connect` is fixed, the bootstrap now answers the route events                  | `TestSandboxWebSocketLimits`   |
-| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown                                                      | `TestSandboxLifecycleTiming`   |
-| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item; owed, a run waits up to 49 hours                                                                    | `TestSandboxDynamoTTLLag`      |
-| A7   | EventBridge Scheduler lateness: 21 s, 26 s and 43 s for three `at()` schedules; `cron()` still owed                                                                    | `TestSandboxSchedulerLateness` |
-| A8   | Response streaming through the function address up to the 15 minute ceiling: ready to measure, owed (see below)                                                        | `TestSandboxStreamingCeiling`  |
+| Item | Real-AWS number                                                                                                                                                                                 | Sandbox test                   |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 1.03, 1.06 and 5.2 s for later runs; 65 to 85 ms warm                                             | `TestSandboxColdStart`         |
+| A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9, 18.7, 19.8, 32.7 and 18.8 s in five runs; budget 60 s by default, set by `resumeBudgetSeconds`                          | `TestSandboxAuroraResume`      |
+| A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                                                                                                        | `TestSandboxConcurrency`       |
+| A4   | API Gateway WebSocket limits: largest frame 32,644 bytes kept, 32,899 refused (1009); idle close after 600 s and kept-alive close after 7200 s (1001); one run, 25 November 2026                | `TestSandboxWebSocketLimits`   |
+| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown                                                                               | `TestSandboxLifecycleTiming`   |
+| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item; owed, a run waits up to 49 hours                                                                                             | `TestSandboxDynamoTTLLag`      |
+| A7   | EventBridge Scheduler lateness: 21, 26, 43 and 5 s for four `at()` schedules; a wake reaches the guard but does no work on the stock image (TD-01M88GCXZ9Q57DQG6J1SAF66VR); `cron()` still owed | `TestSandboxSchedulerLateness` |
+| A8   | Response streaming through the function address up to the 15 minute ceiling: ready to measure, owed (see below)                                                                                 | `TestSandboxStreamingCeiling`  |
 
 A1, A3, A5 and A7 were run on 24 November 2026 in eu-west-3 as `baori-deployer`, holding exactly `Needed()` plus its
 harness-only policy, each once, after the fixes in "The rights the customer grants" above:
