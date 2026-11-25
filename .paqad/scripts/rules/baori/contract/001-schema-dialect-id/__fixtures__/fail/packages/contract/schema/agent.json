@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/agent/v1.json",
+  "title": "Agent",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": { "id": { "type": "string" } }
+}

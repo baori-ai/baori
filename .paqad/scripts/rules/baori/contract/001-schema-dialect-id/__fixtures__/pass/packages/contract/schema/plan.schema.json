@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://baori.ai/schema/invoice.json",
+  "$id": "https://baori.ai/schema/plan.json",
   "title": "Invoice",
   "type": "object",
   "additionalProperties": false,

@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-25T15:37:25.725Z
-rule_files_hash: sha256-652d5ec5d7e1fbae470cdd6761c2e58287cde1c81bc6e7a99adf65c724b697fa
+generated_at: 2026-11-25T16:45:50.759Z
+rule_files_hash: sha256-f087ec01658622919d521a4a5ddb6e86794a4e4b165e175d571bb0117711a68d
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -654,7 +654,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:20:18.526Z
+        last_validated_at: 2026-11-25T16:46:45.397Z
         fixtures_passed: true
   - id: RL-5511
     source: docs/instructions/rules/baori/constitution.md
@@ -754,8 +754,8 @@ rules:
     scripts: []
   - id: RL-067b
     source: docs/instructions/rules/baori/contract.md
-    text: Every schema uses the JSON Schema 2020-12 dialect and has the id `https://baori.ai/schema/<name>.json`.
-    text_hash: 2fbca26a78e43fb67d46b5bd856718fe2266dfc64e1347a40fe4016906892f97
+    text: Every schema uses the JSON Schema 2020-12 dialect (an OpenAPI 3.1 document names it in `jsonSchemaDialect`) and has an id named after its file. A schema published before versioned ids keeps `https://baori.ai/schema/<name>.json`, which means major 1 forever; every other schema, and an old one from its major 2, has `https://baori.ai/schema/<name>/v<major>.json`, with the major given in `schema-versions.json` (AF-D41, AF-D42).
+    text_hash: 70e1f5395ce4fdd5118218c7d86811b8f3833b9ba630c3b239aaa684a03fc3cc
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -764,12 +764,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:20:20.463Z
+        last_validated_at: 2026-11-25T16:46:30.176Z
         fixtures_passed: true
   - id: RL-8b38
     source: docs/instructions/rules/baori/contract.md
-    text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored. There are two written exceptions: `metadata` in the manifest, the extension place for packages in `docs/requirements.md`, and the free-form maps in `plan.json` and `events.json` kept by D-01M6P5CTAJY25VT82VP141M9W7. Each sets `additionalProperties: true`, and no other object may."
-    text_hash: 9f94eef0b2b23b55c93e35418e88b94d116126d0e522c9fbe0e1fc039c49941d
+    text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored. The written exceptions are `metadata` in the manifest, the extension place for packages in `docs/requirements.md`; the free-form maps in `plan.json` and `events.json` kept by D-01M6P5CTAJY25VT82VP141M9W7; `extensions` in `common.json` and `trust-policy.json`, the domain-keyed extension point of the common building blocks (ai-first.md I2); and `input` in `case.json`, whose shape is the agent's input schema. Each sets `additionalProperties: true` and says why in its description, and no other object may."
+    text_hash: 574c24808e5eabc4185ca3cb84d59c88acba6faa704b4abad0c2d87a538a305e
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -778,7 +778,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T13:47:56.673Z
+        last_validated_at: 2026-11-25T16:46:10.923Z
         fixtures_passed: true
   - id: RL-6288
     source: docs/instructions/rules/baori/contract.md
@@ -990,7 +990,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/011-no-npm-publish.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-25T16:46:12.776Z
+        fixtures_passed: true
   - id: RL-65de
     source: docs/instructions/rules/baori/framework-surface.md
     text: The public API of `baori` is listed in `packages/baori/api.md`; a change to what the package exports changes that file in the same change.
@@ -1635,8 +1641,8 @@ rules:
     scripts: []
   - id: RL-cdbf
     source: docs/instructions/rules/baori/security-by-default.md
-    text: Keys never live in code. MUST NOT commit a value that looks like a provider key or token (`sk-`, `ghp_`, `xoxb-`, `AKIA`, a JWT, a 32-plus character hex or base64 secret) anywhere in the repository, including tests and fixtures; fakes use obviously fake values such as `fake-key`.
-    text_hash: a54180f7c0176976ffde3d65f205b2a221df72e7894fd38b6f1822b1aaa4c8e4
+    text: "Keys never live in code. MUST NOT commit a value that looks like a provider key or token (`sk-`, `ghp_`, `xoxb-`, `AKIA`, a JWT, a 32-plus character hex or base64 secret) anywhere in the repository, including tests and fixtures; fakes use obviously fake values such as `fake-key`. A public key is not a secret: under `packages/contract/trust/`, `packages/contract/conformance/signing/`, `packages/contract/conformance/trust-policy/` and `runtime/internal/dsse/keyless/` only, a `public_key` may hold a base64 SubjectPublicKeyInfo and a `keyId` or `key_id` a 32-byte key digest. The signing kit's private keys live only in `packages/contract/conformance/signing/test-keys.json`, marked as test keys that are never real."
+    text_hash: 72573fa9b21e2fe70efbb7ab990596c5a6a2aff31d9c62236dc3d981b68bd76e
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1645,7 +1651,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:19:33.666Z
+        last_validated_at: 2026-11-25T16:46:12.084Z
         fixtures_passed: true
   - id: RL-7fc7
     source: docs/instructions/rules/baori/security-by-default.md

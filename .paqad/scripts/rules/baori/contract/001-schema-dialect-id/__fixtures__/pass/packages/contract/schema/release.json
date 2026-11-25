@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/release/v1.json",
+  "title": "Release",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": { "id": { "type": "string" } }
+}
