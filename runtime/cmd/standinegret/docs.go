@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"strconv"
 	"time"
 
@@ -71,16 +72,10 @@ func newDocuments(key *ecdsa.PrivateKey, environment string, img image, now func
 	if err != nil {
 		return nil, err
 	}
-	stranger, err := freshSigner(pinnedKid)
-	if err != nil {
-		return nil, err
-	}
-	retired, err := freshSigner(retiredKid)
-	if err != nil {
-		return nil, err
-	}
-	policy, err := trustPolicy(signer, now())
-	if err != nil {
+	stranger, strangerErr := freshSigner(pinnedKid)
+	retired, retiredErr := freshSigner(retiredKid)
+	policy, policyErr := trustPolicy(signer, now())
+	if err := errors.Join(strangerErr, retiredErr, policyErr); err != nil {
 		return nil, err
 	}
 	return &documents{

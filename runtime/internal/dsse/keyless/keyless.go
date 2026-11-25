@@ -11,7 +11,6 @@ import (
 	"crypto/x509"
 	"encoding/asn1"
 	"encoding/json"
-	"errors"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -191,12 +190,4 @@ func claimsMatch(pin Identity, signer signerOf, ids bool) bool {
 		}
 	}
 	return true
-}
-
-func codeOf(err error) dsse.Code {
-	var refusal *dsse.Refusal
-	if errors.As(err, &refusal) {
-		return refusal.Code
-	}
-	return dsse.CodeMalformedEnvelope
 }

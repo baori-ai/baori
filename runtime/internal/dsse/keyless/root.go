@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"time"
 	"unicode/utf8"
 
@@ -154,9 +155,9 @@ func (r *TrustedRoot) verifySigned(raw []byte) ([]byte, *dsse.Refusal) {
 	if err == nil {
 		return payload, nil
 	}
-	code := codeOf(err)
-	if code == dsse.CodeMalformedEnvelope || code == dsse.CodeJWSRefused {
-		return nil, dsse.Refuse(code)
+	var refusal *dsse.Refusal
+	if errors.As(err, &refusal) && (refusal.Code == dsse.CodeMalformedEnvelope || refusal.Code == dsse.CodeJWSRefused) {
+		return nil, refusal
 	}
 	return nil, dsse.Refuse(dsse.CodeTrustedRootOlder)
 }
