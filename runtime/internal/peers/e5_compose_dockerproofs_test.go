@@ -117,7 +117,7 @@ func keyLine(name, value, permission string) string {
 func composeList(t *testing.T, document, shop, desk *ecdsa.PrivateKey) string {
 	t.Helper()
 	return signDoc(t, document, Document{
-		Issuer: egretIssuer, Seq: 3, IssuedAt: time.Now().Unix(), ContractVersion: ContractVersion,
+		Issuer: egretIssuer, Freshness: egret.NewFreshness(time.Now(), time.Hour, 3), ContractVersion: ContractVersion,
 		Entries: []Entry{
 			{
 				CallerEnvironment: callerEnv, CallerKey: jwkOf(&shop.PublicKey), CalleeEnvironment: calleeEnv,

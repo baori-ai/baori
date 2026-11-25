@@ -21,6 +21,8 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/door"
+	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -76,7 +78,7 @@ func egretKeys(public crypto.PublicKey) signing.KeyLookup {
 // grantDoc is a list letting the caller key call the refund entry of the callee, at a sequence.
 func grantDoc(seq int64, caller, callee *ecdsa.PublicKey) Document {
 	doc := Document{
-		Issuer: egretIssuer, Seq: seq, IssuedAt: fixedUnix, ContractVersion: ContractVersion,
+		Issuer: egretIssuer, Freshness: egret.NewFreshness(clock(), time.Hour, seq), ContractVersion: ContractVersion,
 		Entries: []Entry{{
 			CallerEnvironment: callerEnv, CallerKey: jwkOf(caller), CalleeEnvironment: calleeEnv,
 			Entries: []string{"/" + refundEntry},
@@ -90,19 +92,24 @@ func grantDoc(seq int64, caller, callee *ecdsa.PublicKey) Document {
 	return doc
 }
 
+// signDoc signs a list as Egret does: a DSSE envelope with the calls-list payload type under the document key.
 func signDoc(t *testing.T, key *ecdsa.PrivateKey, doc Document) string {
 	t.Helper()
-	token, err := signing.SignJWT(key, egretKid, doc)
+	signer, err := dsse.NewSigner(egretKid, dsse.SchemeECDSAP256SHA256, key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return token
+	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9CallsList, doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(envelope)
 }
 
-func newList(t *testing.T, egret *ecdsa.PrivateKey, environment string, kept Store) *List {
+func newList(t *testing.T, egretKey *ecdsa.PrivateKey, environment string, kept Store) *List {
 	t.Helper()
 	list, err := NewList(ListConfig{
-		Keys: egretKeys(egret.Public()), Issuer: egretIssuer, Environment: environment, Store: kept,
+		Keys: egretKeys(egretKey.Public()), Issuer: egretIssuer, Environment: environment, Store: kept, Clock: clock,
 	})
 	if err != nil {
 		t.Fatal(err)

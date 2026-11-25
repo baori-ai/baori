@@ -1,10 +1,11 @@
 // Package peers carries calls between agents: runtime to runtime over HTTPS, signed both ways, checked against the
-// who-may-call-whom list Egret signs with its document key, and landed on the callee's front door. The list is verified
-// once per version and kept on disk, so calls work with Egret down, and a runtime holding no verified list refuses
-// every call.
+// who-may-call-whom list Egret signs with its document key, and landed on the callee's front door. The list is a DSSE
+// envelope with the calls-list payload type, verified once per version and kept on disk, so calls work with Egret down
+// for the list's lifetime, and a runtime holding no verified list refuses every call.
 package peers
 
 import (
+	"crypto"
 	"crypto/ecdsa"
 	"crypto/sha256"
 	"encoding/json"
@@ -16,6 +17,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
@@ -41,31 +44,31 @@ type Entry struct {
 	Entries           []string        `json:"entries"`
 }
 
-// Document is the signed payload of the list, as calls-list.json shapes it. The window claims are optional, as on the
-// other signed documents.
+// Document is the signed payload of the list, as calls-list.json shapes it: the issuer, the entries and the freshness
+// inside the signed bytes, whose sequence orders the versions.
 type Document struct {
-	Issuer          string  `json:"iss"`
-	Seq             int64   `json:"seq"`
-	IssuedAt        int64   `json:"iat"`
-	Expires         int64   `json:"exp,omitempty"`
-	NotBefore       int64   `json:"nbf,omitempty"`
-	Entries         []Entry `json:"entries"`
-	ContractVersion string  `json:"contract_version"`
+	Issuer  string  `json:"iss"`
+	Entries []Entry `json:"entries"`
+	egret.Freshness
+	ContractVersion string `json:"contract_version"`
 }
 
-// Store keeps the last verified list, so a restart with Egret down still serves calls.
+// Store keeps the last verified list envelope, so a restart with Egret down still serves calls.
 type Store interface {
 	Load() (string, error)
-	Save(token string) error
+	Save(envelope string) error
 }
 
-// ListConfig names the Egret document keys the list is checked against, the issuer it must name, the environment of
-// this runtime and where the last verified list is kept.
+// ListConfig names the Egret document keys the list is checked against, by key id, the issuer it must name, the
+// environment of this runtime and where the last verified list is kept. A key is trusted as a P-256 ECDSA key entry
+// declaring ecdsa-p256-sha256; any other key verifies no list.
 type ListConfig struct {
 	Keys        signing.KeyLookup
 	Issuer      string
 	Environment string
 	Store       Store
+	// Clock is the time the kept list's window is checked at on start; nil is time.Now.
+	Clock func() time.Time
 	// Logger is told when the kept list cannot be read or does not verify. Nil logs to the default logger.
 	Logger *slog.Logger
 }
@@ -96,10 +99,13 @@ func NewList(config ListConfig) (*List, error) {
 	if config.Logger == nil {
 		config.Logger = slog.Default()
 	}
+	if config.Clock == nil {
+		config.Clock = time.Now
+	}
 	list := &List{config: config}
-	token, err := config.Store.Load()
-	if err == nil && token != "" {
-		err = list.take(token, time.Time{})
+	envelope, err := config.Store.Load()
+	if err == nil && envelope != "" {
+		err = list.take(envelope, config.Clock())
 	}
 	if err != nil {
 		config.Logger.Warn("the kept who-may-call-whom list was not taken, so every call is refused until one verifies",
@@ -108,80 +114,93 @@ func NewList(config ListConfig) (*List, error) {
 	return list, nil
 }
 
-// Offer takes a list Egret delivered. The same list again costs nothing; a new one is verified once, must be newer
-// than the one held, and is saved before it is used.
-func (l *List) Offer(token string, now time.Time) error {
-	if l.same(token) {
+// Offer takes a list envelope Egret delivered. The same envelope again costs nothing; a new one is verified once
+// (signature under a pinned key with the calls-list payload type, shape, then window), must carry a sequence above the
+// one held, and is saved before it is used. A compact JWS is refused.
+func (l *List) Offer(envelope string, now time.Time) error {
+	if l.same(envelope) {
 		return nil
 	}
-	if err := l.take(token, now); err != nil {
+	if err := l.take(envelope, now); err != nil {
 		return err
 	}
-	return l.config.Store.Save(token)
+	return l.config.Store.Save(envelope)
 }
 
 // Refresh asks Egret for the list and offers it. When Egret cannot be reached the last verified list stays.
 func (l *List) Refresh(fetch func() (string, error), now time.Time) error {
-	token, err := fetch()
+	envelope, err := fetch()
 	if err != nil {
 		return err
 	}
-	return l.Offer(token, now)
+	return l.Offer(envelope, now)
 }
 
-func (l *List) same(token string) bool {
+func (l *List) same(envelope string) bool {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
-	return l.grants != nil && l.digest == sha256.Sum256([]byte(token))
+	return l.grants != nil && l.digest == sha256.Sum256([]byte(envelope))
 }
 
-func (l *List) take(token string, now time.Time) error {
-	payload, _, err := signing.VerifyJWT(token, l.config.Keys)
+func (l *List) take(envelope string, now time.Time) error {
+	var doc Document
+	_, err := egret.VerifyDocument(l.pinned(envelope), dsse.PayloadTypeC9CallsList, envelope, now, &doc)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.verified++
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrBadList, err)
 	}
-	doc, grants, err := l.read(payload, now)
+	grants, err := l.read(doc)
 	if err != nil {
 		return err
 	}
-	if l.grants != nil && doc.Seq <= l.seq {
+	if l.grants != nil && doc.Sequence <= l.seq {
 		return ErrOlder
 	}
-	l.digest, l.seq, l.grants = sha256.Sum256([]byte(token)), doc.Seq, grants
+	l.digest, l.seq, l.grants = sha256.Sum256([]byte(envelope)), doc.Sequence, grants
 	return nil
 }
 
-func (l *List) read(payload []byte, now time.Time) (Document, []grant, error) {
-	var doc Document
-	if json.Unmarshal(payload, &doc) != nil || !l.valid(doc, now) {
-		return Document{}, nil, ErrBadList
+// maxSigners bounds how many key ids of one envelope are looked up, so a list naming many cannot make many fetches.
+const maxSigners = 4
+
+// pinned is the set of Egret document keys an envelope may verify under: the P-256 keys the key lookup gives for the
+// key ids its signatures name. The key ids only select keys; the key entry, never the envelope, decides the scheme,
+// and the signature is checked by dsse alone. Text that is not an envelope selects no key and is refused by dsse.
+func (l *List) pinned(envelope string) egret.Pinned {
+	var named dsse.Envelope
+	keys := map[string]crypto.PublicKey{}
+	if json.Unmarshal([]byte(envelope), &named) != nil {
+		return egret.NewPinned(nil, keys)
+	}
+	for _, signature := range named.Signatures[:min(len(named.Signatures), maxSigners)] {
+		if key, err := l.config.Keys(signature.KeyID); err == nil && signature.KeyID != "" {
+			keys[signature.KeyID] = key.Public
+		}
+	}
+	return egret.NewPinned(nil, keys)
+}
+
+func (l *List) read(doc Document) ([]grant, error) {
+	if !l.valid(doc) {
+		return nil, ErrBadList
 	}
 	grants := make([]grant, 0, len(doc.Entries))
 	for _, entry := range doc.Entries {
 		key, err := parseKey(entry.CallerKey)
 		if err != nil || entry.CallerEnvironment == "" || entry.CalleeEnvironment == "" {
-			return Document{}, nil, ErrBadList
+			return nil, ErrBadList
 		}
 		grants = append(grants, grant{
 			key: key, caller: entry.CallerEnvironment, callee: entry.CalleeEnvironment, entries: names(entry.Entries),
 		})
 	}
-	return doc, grants, nil
+	return grants, nil
 }
 
-func (l *List) valid(doc Document, now time.Time) bool {
-	return doc.ContractVersion == ContractVersion && doc.Seq > 0 &&
-		(l.config.Issuer == "" || doc.Issuer == l.config.Issuer) && inWindow(doc, now)
-}
-
-func inWindow(doc Document, now time.Time) bool {
-	if now.IsZero() || doc.Expires == 0 {
-		return true
-	}
-	return signing.Window{Expires: doc.Expires, NotBefore: doc.NotBefore}.Within(now)
+func (l *List) valid(doc Document) bool {
+	return doc.ContractVersion == ContractVersion && (l.config.Issuer == "" || doc.Issuer == l.config.Issuer)
 }
 
 func names(entries []string) []string {

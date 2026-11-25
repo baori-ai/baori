@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/learning"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
@@ -37,22 +38,48 @@ func encodedPublic(t *testing.T, key *ecdsa.PrivateKey) string {
 	return base64.StdEncoding.EncodeToString(der)
 }
 
+// snapshotEnvelope signs a permission snapshot as Egret does: a DSSE envelope with the permission-snapshot payload
+// type under key and kid.
+func snapshotEnvelope(t *testing.T, key *ecdsa.PrivateKey, kid string, document egret.PermissionSnapshot) string {
+	t.Helper()
+	signer, err := dsse.NewSigner(kid, dsse.SchemeECDSAP256SHA256, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9PermissionSnapshot, document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(envelope)
+}
+
 // connectorState writes the connector's state holding a permission snapshot signed by key, and gives its path.
 func connectorState(t *testing.T, key *ecdsa.PrivateKey, kid string, document egret.PermissionSnapshot) string {
 	t.Helper()
+	if key == nil {
+		return stateHolding(t, "")
+	}
+	return stateHolding(t, snapshotEnvelope(t, key, kid, document))
+}
+
+// stateHolding writes the connector's state holding the snapshot text as received, and gives its path.
+func stateHolding(t *testing.T, snapshot string) string {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "connector.json")
 	state := egret.State{}
-	if key != nil {
-		token, err := signing.SignJWT(key, kid, document)
-		if err != nil {
-			t.Fatal(err)
-		}
-		state.Held.SnapshotToken = token
-	}
+	state.Held.SnapshotToken = snapshot
 	if err := egret.NewFileStore(path).Save(state); err != nil {
 		t.Fatal(err)
 	}
 	return path
+}
+
+// snapshotOf is a permission snapshot granting grants, issued at issued and living for lifetime.
+func snapshotOf(issued time.Time, lifetime time.Duration, grants ...string) egret.PermissionSnapshot {
+	return egret.PermissionSnapshot{
+		Environment: "production", Version: "1", Grants: grants,
+		Freshness: egret.NewFreshness(issued, lifetime, 1), ContractVersion: egret.ContractVersion,
+	}
 }
 
 func settings(values map[string]string) func(string) string {
@@ -62,7 +89,8 @@ func settings(values map[string]string) func(string) string {
 // @obligation AC-82
 // TestTheGuardReadsTheVerifiedSnapshotTheConnectorHolds reads the permission snapshot from the connector's state and
 // checks its signature against Egret's pinned document key: only a snapshot signed by that key with module.momo and
-// in its window allows Momo in a guard, and baori dev alone is let through without one.
+// in its window allows Momo in a guard, and baori dev alone is let through without one. The snapshot is a DSSE
+// envelope with the permission-snapshot payload type; a compact JWS signed by the same key reads as unsigned.
 func TestTheGuardReadsTheVerifiedSnapshotTheConnectorHolds(t *testing.T) {
 	for _, c := range heldCases(t) {
 		if got := licence.Of(settings(c.env), c.dev).Momo(context.Background(), now()); got != c.want {
@@ -81,10 +109,10 @@ type heldCase struct {
 func heldCases(t *testing.T) []heldCase {
 	t.Helper()
 	key, other := egretKey(t), egretKey(t)
-	granted := egret.PermissionSnapshot{Grants: []string{learning.GrantMomo}, Expires: now().Add(time.Hour).Unix()}
-	expired := egret.PermissionSnapshot{Grants: []string{learning.GrantMomo}, Expires: now().Unix()}
+	granted := snapshotOf(now().Add(-time.Minute), time.Hour, learning.GrantMomo)
+	expired := snapshotOf(now().Add(-2*time.Hour), time.Hour, learning.GrantMomo)
 	public := encodedPublic(t, key)
-	return []heldCase{
+	return append(windowCases(t, key, public), []heldCase{
 		{"signed and granted", map[string]string{
 			licence.ConnectorState: connectorState(t, key, licence.DefaultKid, granted), licence.DocumentKey: public,
 		}, false, learning.Grant{Allowed: true, Reason: reasonGranted}},
@@ -116,6 +144,34 @@ func heldCases(t *testing.T) []heldCase {
 			licence.ConnectorState: filepath.Join(t.TempDir(), "absent.json"),
 		}, false, learning.Grant{Reason: reasonNoGrant}},
 		{"no snapshot under baori dev", map[string]string{}, true, learning.Grant{Allowed: true, Reason: reasonDev}},
+	}...)
+}
+
+// windowCases are the snapshots signed by the pinned key that still do not grant: a compact JWS, one issued ahead of
+// the clock, one without module.momo and one under a scheme the key does not fit.
+func windowCases(t *testing.T, key *ecdsa.PrivateKey, public string) []heldCase {
+	t.Helper()
+	granted := snapshotOf(now().Add(-time.Minute), time.Hour, learning.GrantMomo)
+	early := snapshotOf(now().Add(10*time.Minute), time.Hour, learning.GrantMomo)
+	without := snapshotOf(now().Add(-time.Minute), time.Hour, "other")
+	jws, err := signing.SignJWT(key, licence.DefaultKid, granted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return []heldCase{
+		{"a compact JWS signed by the pinned key", map[string]string{
+			licence.ConnectorState: stateHolding(t, jws), licence.DocumentKey: public,
+		}, false, learning.Grant{Reason: reasonUnsigned}},
+		{"issued ahead of the clock", map[string]string{
+			licence.ConnectorState: connectorState(t, key, licence.DefaultKid, early), licence.DocumentKey: public,
+		}, false, learning.Grant{Reason: reasonExpired}},
+		{"signed without module.momo", map[string]string{
+			licence.ConnectorState: connectorState(t, key, licence.DefaultKid, without), licence.DocumentKey: public,
+		}, false, learning.Grant{Reason: reasonNoGrant}},
+		{"a scheme the key does not fit", map[string]string{
+			licence.ConnectorState: connectorState(t, key, licence.DefaultKid, granted), licence.DocumentKey: public,
+			licence.DocumentScheme: "rsa-pss-sha256",
+		}, false, learning.Grant{Reason: reasonUnsigned}},
 	}
 }
 
@@ -131,7 +187,7 @@ func TestABrokenConnectorStateFailsClosed(t *testing.T) {
 	if got := broken.Momo(context.Background(), now()); got.Allowed || got.Reason != reasonNoGrant {
 		t.Errorf("a broken state gave %+v", got)
 	}
-	if _, found, err := licence.HeldFrom(nil).Snapshot(context.Background()); found || err != nil {
+	if _, found, err := licence.HeldFrom(nil).Snapshot(context.Background(), now()); found || err != nil {
 		t.Errorf("no settings held a snapshot: %v %v", found, err)
 	}
 }
