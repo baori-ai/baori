@@ -231,3 +231,35 @@ Invalid principal` for about a minute, printing the attempts and the wait; `--ca
   Data API resume budget a store setting: 60 s by default, set by the dataapi connection's `resumeBudgetSeconds`, a
   positive whole number with no upper bound, checked when the guard starts. The four samples, 15.9, 18.7, 19.8 and
   32.7 s, now sit well inside the default.
+
+## The re-run after the fixes, 25 November 2026
+
+With pull request 73 merged (`main` at 9e4bd8a6), the same sandbox was set up again with
+`scripts/aws-sandbox.mjs setup --image-tag sandbox-2 --ca-file <proxy CA>`, run as the account's root user. Setup ran
+end to end with no hand step: it built the image behind the proxy with the CA in the build stages only, signed it as
+a cosign bundle on cosign 3.1, and needed no IAM retry this time. Every test below ran as `sandbox-deployer`, which
+holds the scoped policy and the harness-only policy, reached with the operator's key and one MFA code.
+
+| Item or check                                  | Result                                                                                                                                                                                           |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A1 `TestSandboxColdStart`                      | Passed. Cold start 5.2 s, warm 65 ms                                                                                                                                                             |
+| A2 `TestSandboxAuroraResume`                   | Passed. 18.8 s from a paused cluster, inside the 60 s default budget                                                                                                                             |
+| A3 `TestSandboxConcurrency`                    | Passed. Limit 400, all unreserved; one provisioned copy accepted in 279 ms                                                                                                                       |
+| A4 `TestSandboxWebSocketLimits`                | Measured. Largest frame 32,644 bytes kept and 32,899 refused with 1009; an idle connection closed after 10 min with 1001; a connection kept alive every 5 min closed after 2 h with 1001. Passed |
+| A5 `TestSandboxLifecycleTiming`                | Passed. The rule was written as the deployer                                                                                                                                                     |
+| A7 `TestSandboxSchedulerLateness`              | The wake armed for 14:23:54 UTC reached the guard at 14:23:59, 5 s late; the guard then refused it (TD-01M88GCXZ9Q57DQG6J1SAF66VR), and the scheduler retried after about 60 s and 110 s         |
+| `TestSandboxStoreConformance`                  | Passed: 36 of 37 in the run, and case 41 (paging) passed twice when run again after one transport error (TD-01M89KN0WFZ4SHPYFSXXE0K889)                                                          |
+| `TestSandboxFrontDeskConformance`              | Every case refused: the deployer has no DynamoDB item rights (TD-01M89KMZY6HVWTKS0RRNAEDSKZ)                                                                                                     |
+| `baori deploy --target aws` from the CLI       | Deployed; `--estimate` answered; `--state` was refused by name                                                                                                                                   |
+| The deployed front door                        | `POST /api/runs` and `GET /api/runs` without a key: 401 from the guard; an unknown path: the guard's 404; `GET /`: 503 with a developer message (TD-01M89KN1B5E2PFQKC2114GM69W)                  |
+| A WebSocket upgrade on the deployed socket API | 101 Switching Protocols; the function answered `$connect` in 1.3 ms                                                                                                                              |
+| `scripts/aws-sandbox.mjs sweep` as the sweeper | Deleted five finished environments' tables, buckets and secrets; skipped the suite's own tables (TD-01M89KN0D8HCX792GX3HDX5YEK)                                                                  |
+
+So the high faults of 24 November are fixed on real AWS: the front door, WebSocket connections and the CLI deploy
+work, and wakes reach the guard. A wake still does no work on the stock image, which keeps its store in memory, and
+the front desk suite cannot run as the deployer until the harness policy grants item rights. The first A4 attempt was
+refused with 403 at its first dial, most likely while the new WebSocket stage was still being made live; the run
+again connected at once.
+
+The environment the CLI deploy made (`baori-zzcli-production-*`) was removed by hand, and the 11 tables the front desk
+suite could not drop were deleted by hand as administrator.
