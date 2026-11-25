@@ -1,8 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/protocol/sync-reply.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Sync reply",
-  "description": "What Egret answers a sync with.",
+  "description": "What Egret answers a sync with. The reply itself is not signed; each document it carries is a DSSE envelope verified with its own payload type before it is parsed.",
   "type": "object",
   "required": ["interval_seconds", "fast", "reconcile", "dropped", "contract_version"],
   "additionalProperties": false,
@@ -21,19 +22,24 @@
       "type": "boolean"
     },
     "desired": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
-      "description": "The signed desired state, a compact JWS."
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
+      "description": "The signed desired state, a DSSE envelope with payload type application/vnd.baori.c9.desired-state.v1+json."
     },
     "snapshot": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
-      "description": "The signed permission snapshot, a compact JWS."
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
+      "description": "The signed permission snapshot, a DSSE envelope with payload type application/vnd.baori.c9.permission-snapshot.v1+json."
     },
     "calls": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
-      "description": "The signed who-may-call-whom list of calls between agents, a compact JWS shaped as calls-list.json."
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
+      "description": "The signed who-may-call-whom list, a DSSE envelope with payload type application/vnd.baori.c9.calls-list.v1+json."
+    },
+    "key_rotation": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
+      "description": "A signed rotation of the pinned document keys, a DSSE envelope with payload type application/vnd.baori.c9.key-rotation.v1+json."
+    },
+    "trusted_root": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
+      "description": "A newer signed trusted root, referenced by digest from the desired state, a DSSE envelope with payload type application/vnd.baori.c9.trusted-root.v1+json."
     },
     "contract_version": {
       "const": "1",

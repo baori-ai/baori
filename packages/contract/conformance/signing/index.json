@@ -1,0 +1,604 @@
+{
+  "description": "The hand-written source of the shared signing kit; scripts/make-signing-kit.ts builds index.json from it. Envelope cases verify against the named keys of index.json keys (each a keyEntry with its declared scheme); keyless cases verify the bundle file against the root file, the pinned identity and the clock now; refresh cases offer the envelope file to the current root at now. Key-based checks run in this order: shape (malformed-envelope, jws-refused), payload type, key set (unsupported-key), signature (wrong-key, changed-bytes). Keyless checks run: shape, payload type, trusted root expiry, Sigstore checks (changed-bytes for a signature or log body mismatch, else wrong-key), then identity: issuer, subject URI and every pinned claim but 1.15 and 1.17 (identity-mismatch), then a pin without 1.15 and 1.17 or a differing 1.15 or 1.17 (identity-name-only). The recorded keyless bundle is the public sigstore-js 2.0.0 npm provenance from the sigstore-go test data (Apache-2.0); its payload type is in-toto.",
+  "keys": {
+    "p256-trusted": {
+      "keyid": "p256-trusted",
+      "scheme": "ecdsa-p256-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEiTFGjPnKRYA4f+BPHB5zGYdI0MjS\ngAPvXVtPucBFf0SR4b8x97PRUfhchJOemqTYfT//CJHcGKc7sT8C9cmedg==\n-----END PUBLIC KEY-----\n"
+    },
+    "p256-outside": {
+      "keyid": "p256-outside",
+      "scheme": "ecdsa-p256-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEKF9kb1y61T0y+r81GHQ86EkSVAP0\nx2rPB5OBZBGIQHSxwDY/pVf7TNgyOjjEJ5K3LxrRz5xUB/8En4EVQAADCQ==\n-----END PUBLIC KEY-----\n"
+    },
+    "rsa2048-pkcs1": {
+      "keyid": "rsa2048-pkcs1",
+      "scheme": "rsa-pkcs1v15-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxUl9BkqgnIYjw4Q+YXBP\nbLu6i7/8QTZnuPffqMm4pz99fyzSt7S/AV8brexE3IE5S/XuZeSW8l0okfKpXug1\nN9K1Qaamh9SglMSCW16ZZ0etr6CLjVWkErYud6mi3cHv9a4eWfd8SsvlBArthsjP\nOEiNUkZl4cxB74E8qOBq3oa0DyuuHIdbf9x1UWtYvXkrq6DHrS5jm3hYJh1KOli5\nHW2cwOXwv0woQmcJOc8H/zy8QUTDqZIGuzpsJEd0LrG5rWimkacz+bMyIAX0A+ht\nvnhANHylcl1Qgt68fH3nzrMrg4fTNym6MRut92rSSLRha3wUPHGihclo0KFf/kkZ\nJwIDAQAB\n-----END PUBLIC KEY-----\n"
+    },
+    "rsa2048-pss": {
+      "keyid": "rsa2048-pss",
+      "scheme": "rsa-pss-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqfPodvPk+EQZn7/JoF+9\n2TAStmdRVwSByqVU9y5NbJbK6Cts7lOYIH27gAYW18g+WNhRNnu3mQtywRptcFkK\nTPXSQ4LOGTYblefwyZM5gZRrjfEuRI2XFsTvIh6ICkAI+/H+2vbISG6gLPY9EwOU\nKdZ+rJN3fpf41MWvbmPfQJ+WiyS4ww+x5sNBQmEQffe7gwX1+m+CWXox2M5h/mHv\nkSR1WoPASyGX+VKPi9HtCApdKFha+1KCYKR3ELGmoWDcIk6Wmg1g9rfGpojMrozg\nCiYpWooWx90MVqhexKfbk2C/bKIWWeVMImW5d24nQaKCO4z6CaegNdZuZQdmqMyH\nRQIDAQAB\n-----END PUBLIC KEY-----\n"
+    },
+    "rsa2048-as-ecdsa": {
+      "keyid": "rsa2048-as-ecdsa",
+      "scheme": "ecdsa-p256-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuT6EHKgCoZ9LqOTYLydd\n4/I0lMDc8Sh75qHj7jFW1Is2eY+dp8HWt0pAFuIIjnkRp4xxgQsDxsJUvTCpmG7N\nEmTU0YHtiDNkH+ZAWQt+odu424NEMc9L6EzXegJzQJmL8/Pd62I2BgzYrWPMDK+r\nYhsgBDjRz6O4FT8aFQ3m0ovJngr118mJdLBbEpv3v0zDSlEKRI5ewRmqo6fxiCyc\n6Q8Mg4m755cd3ONFTB+CCHAUE+HTbF0UdCK4Bj0GaXsevNIky4Qftry4rzhW5iPk\nhVznctOF9MSGaKLRp9QAAlKJR7LAHa8ledE2lCcWtcmqeUWmkC+/Vco9W6bMTdqS\ntwIDAQAB\n-----END PUBLIC KEY-----\n"
+    },
+    "root-signer": {
+      "keyid": "root-signer",
+      "scheme": "ecdsa-p256-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEd1fkxrwdAMvqZGw0gwGCqSJFlTP6\nhU+max8rJZ6ol6wCWTa860x3Zfb0/hWjKtyKYNoYFJMvWaxwiEYcw524PA==\n-----END PUBLIC KEY-----\n"
+    },
+    "root-outside": {
+      "keyid": "root-outside",
+      "scheme": "ecdsa-p256-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEmT04MPGyR5Nzr5dLNM5q3c03O9WV\nBix9nTZyi+uEbJgclZbkZaedWVyJEnnkMGf8XgbSRuGmgqZRqrp+w1XtRA==\n-----END PUBLIC KEY-----\n"
+    },
+    "rsa1024": {
+      "keyid": "rsa1024",
+      "scheme": "rsa-pkcs1v15-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDN6vCea3N7pTUsgdO6+N4UYnEe\nZtXyx06n9cBBVqCPOZli91ftuKt/VHL8+VZP5pQ+dluJtIwDjeKCZ4BTqzp0bvId\n0NzuT2nkPK94xEONQctbsWUXCZiXlmeF/+6PbA39qEp/kss4TQnexHmyTm8YEbRR\nsD4HJalOK033F+iWhQIDAQAB\n-----END PUBLIC KEY-----\n"
+    },
+    "rsa2047": {
+      "keyid": "rsa2047",
+      "scheme": "rsa-pkcs1v15-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMIIBITANBgkqhkiG9w0BAQEFAAOCAQ4AMIIBCQKCAQBYB4ixYsxdmIpc0gy/3N7x\nhxDYatsNnLmI4P7PVUm71EQ11sUXI7uEXz6wwbulwLQFEgLiyuZ0WAh7LesNlvr7\nD9xU7WdM6YCufgR2Ewn7tbNKTt1CMCpdku38dPO8UKcp9o16C19umSjhLxDHmBP4\npF6L5kbnEDfK9bebuNu3/q9uvOCnSlqHwGr8xwQdvNrCbvEU0blBG2OJsut6l0dq\nvVPUjPIVM3q9wGDvvFcam4TJWS7getgK2TaGsvgme07GQFcEhilHakklHCrK0/UB\nC4DL6v8YnFHqjxo1vrrCi/8zS+8kFy2psbJip1ga2xCshnQ53nURCJeqpfUJ0q83\nAgMBAAE=\n-----END PUBLIC KEY-----\n"
+    },
+    "p384": {
+      "keyid": "p384",
+      "scheme": "ecdsa-p256-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE48rArujl+hNhNMd6S6eaBQ8QnaK9Ufuq\n9vVBEiZOjZEEb8iQkKdg6zUi/gb+R2Fu237r2fKijmEL9QoZvy1a1prUNTtC95JJ\n5Mb56adv4i1wcP6JWqRpLbWU3GzLBcLq\n-----END PUBLIC KEY-----\n"
+    },
+    "ed25519": {
+      "keyid": "ed25519",
+      "scheme": "ecdsa-p256-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAjZU16Z6zYYVD060o77eAvHHfQRglBpMzhQAkJvkAg4w=\n-----END PUBLIC KEY-----\n"
+    },
+    "p256-text-after-block": {
+      "keyid": "p256-text-after-block",
+      "scheme": "ecdsa-p256-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEARrKjehrqJRPlg/wNNzY5t7I+QpP\nPcHJuC4SIpM4w16aUHD3kPE4cn9RDPbeAyb9t1CgdSY4YXEEON+Iim1zIg==\n-----END PUBLIC KEY-----\ntrailing text\n"
+    },
+    "p256-two-blocks": {
+      "keyid": "p256-two-blocks",
+      "scheme": "ecdsa-p256-sha256",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAErpM9dtSXlIUbDuAE8xgQX4ymA6mu\nMWSzXCf6G9t04GdYjrr2Q53NDOj0fg0WVWDxU63E6RJo36VR5UEdEP5TLQ==\n-----END PUBLIC KEY-----\n-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAErpM9dtSXlIUbDuAE8xgQX4ymA6mu\nMWSzXCf6G9t04GdYjrr2Q53NDOj0fg0WVWDxU63E6RJo36VR5UEdEP5TLQ==\n-----END PUBLIC KEY-----\n"
+    }
+  },
+  "cases": [
+    {
+      "name": "p256-asn1",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "verdict": "accept",
+      "criteria": "AC-20",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoicDI1Ni1hc24xIn0=\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"MEUCIQD7jZa53OpgdtQMfex7qELkpuK4Zpqkl8belFng/BNawAIgS/DtaOY61Ei5buO6tVNsTA/6Wff3GvWqzpL2+o+IGVw=\"}]}"
+    },
+    {
+      "name": "p256-p1363",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "verdict": "accept",
+      "criteria": "AC-20",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoicDI1Ni1wMTM2MyJ9\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"EoYkC4spr8z6bSvSnwnQskP/iQppAu7/ggYQ/yyl+Y3IUdRyrQv9yKesszEZq1V/QKABUHNLwaAWGJvNrDtkow==\"}]}"
+    },
+    {
+      "name": "rsa2048-pkcs1",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["rsa2048-pkcs1"],
+      "verdict": "accept",
+      "criteria": "AC-21",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoicnNhMjA0OC1wa2NzMSJ9\",\"signatures\":[{\"keyid\":\"rsa2048-pkcs1\",\"sig\":\"FCJOPythXGncLw4k37olQdiL+HuUOBn8t/quAgLepY/xi1jPyMo3jNUrcJOcumz2xC5MZ8faFnMtVq6iNWWXEzF8dMzIevYGfdkGQ6WxVGJvGXOtu4y9BjWo8zETYDYQ2kpz6yZgfk+uVTyl0Yrhh7WAKoMSURdCItq01h2AG0vRTRQwMmckzfNMUgX4ThILJy01kxwD+n5sHcduj8hIicHJ6RRSCn8vSkCKikhcxG9sGGXPbjAwEY8/+UD7rscDp8cD7iHUdvllT65Zq+nNiy05o88ti6KBE+mf6n7MsK+1zYwl9e0gUOZoFoA+vFb/x7g7UsMoRz94qkYGU3zsAA==\"}]}"
+    },
+    {
+      "name": "rsa2048-pss",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["rsa2048-pss"],
+      "verdict": "accept",
+      "criteria": "AC-21",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoicnNhMjA0OC1wc3MifQ==\",\"signatures\":[{\"keyid\":\"rsa2048-pss\",\"sig\":\"ONOe3blAPdfyCLcqxYXDw/SZOMUdWanxe4357HGi4tsdztVD2yzxdGDGr6aZCYiJvJtvwoKsuRWCxqMNEcZMBDfu8ZSiYAX0bHabA7/qPH+jIlMamEyQl7mYx8UCa/xP1LU80ilzoDA6ewkqJQHWPYl4ozQBAGLxT0NpdUOlJyyM1T/VNZO7g4IC0gT0ev5Bkcnfr2F1ylGThXbWCc/VFYdxVgJ9WIZmLt3mLvIVjWw0y5jIwwt4j62U6Gox4B0YiwX4VMlgQdyd9KymmzAGEWE0vzL+yFJU2+42136zSM09Mhs3RTmjL2Eg1RcZmQ7bbU+ULdtKFBHIhMWVXbXYZw==\"}]}"
+    },
+    {
+      "name": "wrong-key",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "verdict": "refuse",
+      "code": "wrong-key",
+      "criteria": "AC-23",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoid3Jvbmcta2V5In0=\",\"signatures\":[{\"keyid\":\"p256-outside\",\"sig\":\"MEYCIQCRoxixylSFx0uk9Qq2YPp4GEQ61JsiH/gXDGGn5zQPlwIhANREcefPWSYXUL/N7Lo0H8of4eEdHoWbpwJvUybNTuGx\"}]}"
+    },
+    {
+      "name": "wrong-key-empty-set",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": [],
+      "verdict": "refuse",
+      "code": "wrong-key",
+      "criteria": "AC-23",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoid3Jvbmcta2V5LWVtcHR5LXNldCJ9\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"MEYCIQCILhJ4PQkiTb7THQLgvDuyCf4nEUDDFr40POAnOSW1VQIhAN3sowJqg+RweDLy0+nJmbNeoIU46BX8HjPssIF9Fg3k\"}]}"
+    },
+    {
+      "name": "changed-bytes",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "verdict": "refuse",
+      "code": "changed-bytes",
+      "criteria": "AC-24",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJiYXNlIjoiY2hhbmdlZC1ieXRlcyJ9\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"MEUCIQDgjWss9UZAfcL/cHdYS1wtohtFwREN3lXsrfbNMyEpowIgdpChsmaGxo96MZO1tiZOAvhyjz9kdx5zi2mu0S70Fyg=\"}]}"
+    },
+    {
+      "name": "wrong-payload-type",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "verdict": "refuse",
+      "code": "wrong-payload-type",
+      "criteria": "AC-25",
+      "input": "{\"payloadType\":\"application/vnd.baori.receipt.v1+json\",\"payload\":\"bm90IGpzb24gew==\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"MEQCIFPoPWHafHkLByzvMul1ye8iCFnADUgXZCJ0fRPv3btBAiBzeiZM3lj99nXXUyQT7eN1UqrhTi83Rwt4316TiGEqLg==\"}]}"
+    },
+    {
+      "name": "scheme-pinned-pkcs1-given-pss",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["rsa2048-pkcs1"],
+      "verdict": "refuse",
+      "code": "changed-bytes",
+      "criteria": "AC-30",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoic2NoZW1lLXBpbm5lZC1wa2NzMS1naXZlbi1wc3MifQ==\",\"signatures\":[{\"keyid\":\"rsa2048-pkcs1\",\"sig\":\"ThRCCR+EsCWsaBFrYzPMT8mvVs4p3LwyQj66LB2P8v078ovbZVaYDmGqsYDs2wE3dnf2ACIyPcNR86/HUWlHKffbfUL1AGJHdMFwBIB/RfZzP0Bc/ssjUm6l58xAVvqkpoh0Oc+RBebXvm73EBILxEzv1RPDH6FIqgrmAhpEDQcVAD8t3BZUWP/gigRYNfRwLENCwJJpqtkBChxl/HRzQnMBJjxeRJ0sFmp9mmNclmURWLRWHDBxL4aRWLwaBiL4rsg4o7f6XBuq1afICdCTmGtcclPVOOYnEvfUpvSQ9Vl8QfGT6PIsyRMVyfJhJ8U+EU+HcXIJM5OkxdYgFV2+Cw==\"}]}"
+    },
+    {
+      "name": "scheme-pinned-pss-given-pkcs1",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["rsa2048-pss"],
+      "verdict": "refuse",
+      "code": "changed-bytes",
+      "criteria": "AC-30",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoic2NoZW1lLXBpbm5lZC1wc3MtZ2l2ZW4tcGtjczEifQ==\",\"signatures\":[{\"keyid\":\"rsa2048-pss\",\"sig\":\"AAScnROGrCUE3UEglFZnJFF9guXOOdnmkcEHtR0M/3le0O5oaF7CQU0dz+MdN3JJ7K/bx6EV7hhNuZc2kFw7LNRNLE8aj1zpKnwcP+Hbaov9f7DxmAA5EG4Ss1/bxLS1ieVPc1HXLkbL2UFlCehaPFDja1xLioaa7/C/RZhcph+68rmTVo4+/fK+sqXd8NqrdoeR7qlB/TANvU5Yhka9dO6mseFUDUTBOnhAEvQE7rmiddctIO39sOma/tv2xDFfB5ApfGsuXk7gViG20YkQlRVQb9h0K5oFw2qdzKJQNUwyJifs/CJUCuEMuAFNfD8QgOO+FAX7XIw3xfaR8C1pgw==\"}]}"
+    },
+    {
+      "name": "malformed-not-json",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "not an envelope",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-31"
+    },
+    {
+      "name": "malformed-no-payload-type",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "{\"payload\":\"e30=\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"AAAA\"}]}",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-31"
+    },
+    {
+      "name": "malformed-bad-base64",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"e30*\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"AAAA\"}]}",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-31"
+    },
+    {
+      "name": "malformed-zero-signatures",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"e30=\",\"signatures\":[]}",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-31"
+    },
+    {
+      "name": "malformed-payload-padding-bits",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"e31=\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"AAAA\"}]}",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-33"
+    },
+    {
+      "name": "malformed-signature-padding-bits",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"e30=\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"QR==\"}]}",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-33"
+    },
+    {
+      "name": "jws",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input_parts": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6InAyNTYtdHJ1c3RlZCJ9",
+        "eyJraXQiOiJiYW9yaS1zaWduaW5nIn0",
+        "c2lnbmF0dXJlLW5vdC1jaGVja2Vk"
+      ],
+      "verdict": "refuse",
+      "code": "jws-refused",
+      "criteria": "AC-31"
+    },
+    {
+      "name": "unsupported-key-rsa1024",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "rsa1024"],
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoidW5zdXBwb3J0ZWQta2V5LXJzYTEwMjQifQ==\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"MEYCIQCBFFHAkvfMi/8gyabO+YUNx4Puj6ZcYJFibSXQPOsWggIhAMAc2Mr+gJYH+YNC5EE6Dc5xhRJcNsSJZigSDRlZgsPK\"}]}"
+    },
+    {
+      "name": "unsupported-key-rsa2047",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "rsa2047"],
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoidW5zdXBwb3J0ZWQta2V5LXJzYTIwNDcifQ==\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"MEQCIHH7KrXocU27izvHwc7XVyHv/hoLnOyY3WMm7tOjE2bEAiAaCoefdoihat4MXH4RBFzCz3Nm16CVzSi/9EukUun3pA==\"}]}"
+    },
+    {
+      "name": "unsupported-key-p384",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "p384"],
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoidW5zdXBwb3J0ZWQta2V5LXAzODQifQ==\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"MEUCIQCeK+sk3hqW0LmRE6pznfwNMHrNW4wAaDEY2LHrBDF2YwIgNmFxEggrBRmZeNV3I6xsjC9/WHQXrZ29S65TdU/+sFs=\"}]}"
+    },
+    {
+      "name": "unsupported-key-ed25519",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "ed25519"],
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoidW5zdXBwb3J0ZWQta2V5LWVkMjU1MTkifQ==\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"MEQCIDG+80GB2aPyjb0ac7p0T9QiuG0z/JJMlStWa4KyVEuAAiAQJ+n0T9fhLc6TfbqBuB5tBMq/3V3/BlW8F+Dc9ncSPw==\"}]}"
+    },
+    {
+      "name": "unsupported-key-rsa2048-as-ecdsa",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "rsa2048-as-ecdsa"],
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoidW5zdXBwb3J0ZWQta2V5LXJzYTIwNDgtYXMtZWNkc2EifQ==\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"MEYCIQDa8M9bE63RRL8f+f5RfLNm5qvKJ3QKiaPvqbpnrOdtwAIhAOwh0cHKs6aPHpF9rtmOUsiZBxKzN10VAi35ZZbmAbQN\"}]}"
+    },
+    {
+      "name": "unsupported-key-text-after-block",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "p256-text-after-block"],
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoidW5zdXBwb3J0ZWQta2V5LXRleHQtYWZ0ZXItYmxvY2sifQ==\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"MEYCIQD0xS7omtaj/UzSzmI6Xo7sQkx870ckokneZhXGcdHAGwIhAMJHaX6eJdHob52DDRia6kuQqN5mHRu6c27Hw12x3h6l\"}]}"
+    },
+    {
+      "name": "unsupported-key-two-blocks",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "p256-two-blocks"],
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29",
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"eyJjYXNlIjoidW5zdXBwb3J0ZWQta2V5LXR3by1ibG9ja3MifQ==\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"MEQCICLieZ6vYKs8o0Br5Uo9xhBGMAAakAUIPLTMg8E/ZXRCAiAla6Kw/DCAZMDNB+G/NdNHdsPeVqLJhVClRjX5ZxiT/Q==\"}]}"
+    },
+    {
+      "name": "keyless-accept",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "accept",
+      "criteria": "AC-22"
+    },
+    {
+      "name": "keyless-root-at-expiry",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2027-11-25T00:00:00Z",
+      "verdict": "accept",
+      "criteria": "AC-26"
+    },
+    {
+      "name": "keyless-root-expired",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2027-11-25T00:00:01Z",
+      "verdict": "refuse",
+      "criteria": "AC-26",
+      "code": "trusted-root-expired"
+    },
+    {
+      "name": "keyless-changed-bytes",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-24",
+      "code": "changed-bytes",
+      "file": "keyless/keyless-changed-bytes.sigstore.json"
+    },
+    {
+      "name": "keyless-wrong-payload-type",
+      "kind": "keyless",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-25",
+      "code": "wrong-payload-type"
+    },
+    {
+      "name": "keyless-repository-id-differs",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574556",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-28",
+      "code": "identity-name-only"
+    },
+    {
+      "name": "keyless-owner-id-differs",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096354"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-28",
+      "code": "identity-name-only"
+    },
+    {
+      "name": "keyless-pin-omits-ids",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-28",
+      "code": "identity-name-only"
+    },
+    {
+      "name": "keyless-other-issuer",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://gitlab.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-28",
+      "code": "identity-mismatch"
+    },
+    {
+      "name": "keyless-other-workflow",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/other.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-28",
+      "code": "identity-mismatch"
+    },
+    {
+      "name": "keyless-subject-prefix-only",
+      "kind": "keyless",
+      "payload_type": "application/vnd.in-toto+json",
+      "file": "keyless/sigstore-js-2.0.0-provenance.sigstore.json",
+      "root": "roots/current.json",
+      "identity": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subjectUri": "https://github.com/sigstore/sigstore-js/",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.9": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+          "1.3.6.1.4.1.57264.1.12": "https://github.com/sigstore/sigstore-js",
+          "1.3.6.1.4.1.57264.1.14": "refs/heads/main",
+          "1.3.6.1.4.1.57264.1.15": "495574555",
+          "1.3.6.1.4.1.57264.1.17": "71096353"
+        }
+      },
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-28",
+      "code": "identity-mismatch"
+    },
+    {
+      "name": "refresh-higher-serial",
+      "kind": "refresh",
+      "payload_type": "application/vnd.baori.c9.trusted-root.v1+json",
+      "current": "roots/current.json",
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "accept",
+      "criteria": "AC-27",
+      "file": "refresh/refresh-higher-serial.json"
+    },
+    {
+      "name": "refresh-equal-serial",
+      "kind": "refresh",
+      "payload_type": "application/vnd.baori.c9.trusted-root.v1+json",
+      "current": "roots/current.json",
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-27",
+      "code": "trusted-root-older",
+      "file": "refresh/refresh-equal-serial.json"
+    },
+    {
+      "name": "refresh-lower-serial",
+      "kind": "refresh",
+      "payload_type": "application/vnd.baori.c9.trusted-root.v1+json",
+      "current": "roots/current.json",
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-27",
+      "code": "trusted-root-older",
+      "file": "refresh/refresh-lower-serial.json"
+    },
+    {
+      "name": "refresh-past-expiry",
+      "kind": "refresh",
+      "payload_type": "application/vnd.baori.c9.trusted-root.v1+json",
+      "current": "roots/current.json",
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-27",
+      "code": "trusted-root-expired",
+      "file": "refresh/refresh-past-expiry.json"
+    },
+    {
+      "name": "refresh-not-under-root",
+      "kind": "refresh",
+      "payload_type": "application/vnd.baori.c9.trusted-root.v1+json",
+      "current": "roots/current.json",
+      "now": "2026-11-25T12:00:00Z",
+      "verdict": "refuse",
+      "criteria": "AC-27",
+      "code": "trusted-root-older",
+      "file": "refresh/refresh-not-under-root.json"
+    }
+  ]
+}

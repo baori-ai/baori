@@ -32,5 +32,8 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
       - name: Build the contract, the framework and the view
         run: npm run build
+      - name: Pack every public package in a dry run of the npm release
+        if: matrix.part == 'rest'
+        run: node scripts/npm-release.mjs --dry-run
       - name: Run this part's workspace suites
         run: node scripts/test-workspaces.mjs ${{ matrix.part }}

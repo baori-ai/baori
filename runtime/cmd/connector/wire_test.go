@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
@@ -152,5 +153,34 @@ func TestCallsSinkOnlyWhenTheFeedIsSet(t *testing.T) {
 	})
 	if sink == nil || sink.Save("a.b.c") != nil {
 		t.Fatal("a feed setting gave no working calls sink")
+	}
+}
+
+// TestPinnedKeysDeclareTheirScheme proves the connector pins Egret's document key and root key under the scheme their
+// key entry declares, ecdsa-p256-sha256 unless set, refuses a key that does not fit the declared scheme with the
+// unsupported-key sentence, and refuses a missing key.
+func TestPinnedKeysDeclareTheirScheme(t *testing.T) {
+	document, root := newComposeKey(t), newComposeKey(t)
+	encode := func(key *ecdsa.PrivateKey) string {
+		der, _ := x509.MarshalPKIXPublicKey(key.Public())
+		return base64.StdEncoding.EncodeToString(der)
+	}
+	const documentKey, rootKey = "BAORI_EGRET_" + "DOCUMENT_KEY", "BAORI_EGRET_" + "ROOT_KEY"
+	env := map[string]string{documentKey: encode(document), rootKey: encode(root)}
+	lookup := func(name string) string { return env[name] }
+	if _, err := pinnedOf(lookup); err != nil {
+		t.Fatalf("got %v for P-256 keys, want them pinned", err)
+	}
+	env["BAORI_EGRET_DOCUMENT_SCHEME"] = "rsa-pss-sha256"
+	if _, err := pinnedOf(lookup); err == nil || !strings.Contains(err.Error(), "P-256") {
+		t.Fatalf("got %v for a P-256 key declaring an RSA scheme, want the unsupported-key sentence", err)
+	}
+	delete(env, "BAORI_EGRET_DOCUMENT_SCHEME")
+	env[rootKey] = "not base64!"
+	if _, err := pinnedOf(lookup); err == nil {
+		t.Fatal("an unreadable root key was pinned")
+	}
+	if _, err := pinnedOf(func(string) string { return "" }); err == nil {
+		t.Fatal("a connector with no document key pinned nothing and went on")
 	}
 }

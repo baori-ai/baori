@@ -2,7 +2,6 @@ package egret
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -100,10 +99,7 @@ func TestAc17SyncBodyCarriesSeqAndHashes(t *testing.T) {
 	if _, _, err := conn.Sync(context.Background(), okReport()); err != nil {
 		t.Fatalf("sync failed: %v", err)
 	}
-	var body SyncBody
-	if err := json.Unmarshal(rt.bodies[0], &body); err != nil {
-		t.Fatalf("the sync body did not decode: %v", err)
-	}
+	body := syncBodyOf(t, rt.bodies[0])
 	if body.Report.DesiredSeq != 5 || body.Report.DesiredHash != "dh" || body.Report.SnapshotSeq != 9 {
 		t.Fatalf("the sync body did not carry the numbers and hashes: %+v", body.Report)
 	}
@@ -115,20 +111,18 @@ func TestAc17SyncBodyCarriesSeqAndHashes(t *testing.T) {
 func TestAc16ReconcileAskRidesTheReply(t *testing.T) {
 	rt := &recordingTransport{replies: []string{`{"reconcile":true,"contract_version":"1"}`, `{"contract_version":"1"}`}}
 	conn := recordingConnector(t, rt)
-	conn.SetHeld(Held{DesiredToken: tokenDesired, SnapshotToken: tokenSnapshot})
+	conn.SetHeld(Held{DesiredToken: heldDesired, SnapshotToken: heldSnapshot})
 	if _, _, err := conn.Sync(context.Background(), okReport()); err != nil {
 		t.Fatalf("the first sync failed: %v", err)
 	}
 	if _, _, err := conn.Sync(context.Background(), okReport()); err != nil {
 		t.Fatalf("the second sync failed: %v", err)
 	}
-	var first, second SyncBody
-	_ = json.Unmarshal(rt.bodies[0], &first)
-	_ = json.Unmarshal(rt.bodies[1], &second)
+	first, second := syncBodyOf(t, rt.bodies[0]), syncBodyOf(t, rt.bodies[1])
 	if first.Supplied != nil {
 		t.Fatalf("the connector supplied documents before Egret asked")
 	}
-	if second.Supplied == nil || second.Supplied.Desired != tokenDesired {
+	if second.Supplied == nil || string(second.Supplied.Desired) != heldDesired {
 		t.Fatalf("the connector did not answer the reconcile ask on its next sync: %+v", second.Supplied)
 	}
 }

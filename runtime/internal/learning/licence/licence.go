@@ -25,26 +25,29 @@ const (
 )
 
 // Snapshot is the part of a permission snapshot the check reads: its grants by identifier, whether its signature was
-// verified, and when it stops being valid, zero when it never does.
+// verified, when it stops being valid (zero when it never does), when it starts, and whether its signed window was
+// already refused when it was read.
 type Snapshot struct {
 	Grants  []string
 	Signed  bool
 	Expires time.Time
 	Starts  time.Time
+	Lapsed  bool
 }
 
-// FromEgret reads the grants and the window of a permission snapshot, with whether the caller verified its signature.
+// FromEgret reads the grants and the end of a permission snapshot, its expires_at in UTC, with whether the caller
+// verified its signature. An expires_at that does not read leaves the end zero; the signed window was checked when the
+// envelope was verified.
 func FromEgret(snapshot egret.PermissionSnapshot, verified bool) Snapshot {
-	return Snapshot{
-		Grants: snapshot.Grants, Signed: verified, Expires: unix(snapshot.Expires), Starts: unix(snapshot.NotBefore),
-	}
+	return Snapshot{Grants: snapshot.Grants, Signed: verified, Expires: utcTime(snapshot.ExpiresAt)}
 }
 
-func unix(seconds int64) time.Time {
-	if seconds == 0 {
+func utcTime(text string) time.Time {
+	at, err := time.Parse(time.RFC3339Nano, text)
+	if err != nil {
 		return time.Time{}
 	}
-	return time.Unix(seconds, 0).UTC()
+	return at.UTC()
 }
 
 // Check says whether Momo may run: found says whether any snapshot is held at all. Under ModeDev anything that would
@@ -66,7 +69,7 @@ func refusalOf(snapshot Snapshot, found bool, now time.Time) string {
 		return learning.GrantNoGrant
 	case !snapshot.Signed:
 		return learning.GrantSnapshotUnsigned
-	case !snapshot.Expires.IsZero() && !now.Before(snapshot.Expires):
+	case snapshot.Lapsed, !snapshot.Expires.IsZero() && !now.Before(snapshot.Expires):
 		return learning.GrantSnapshotExpired
 	case !snapshot.Starts.IsZero() && now.Before(snapshot.Starts):
 		return learning.GrantNoGrant
@@ -76,9 +79,9 @@ func refusalOf(snapshot Snapshot, found bool, now time.Time) string {
 	return ""
 }
 
-// Source gives the verified permission snapshot the guard holds, and false when it holds none.
+// Source gives the permission snapshot the guard holds, verified at now, and false when it holds none.
 type Source interface {
-	Snapshot(ctx context.Context) (Snapshot, bool, error)
+	Snapshot(ctx context.Context, now time.Time) (Snapshot, bool, error)
 }
 
 // Checker is a learning.Entitlement over a snapshot source, run in one mode.
@@ -91,7 +94,7 @@ var _ learning.Entitlement = Checker{}
 
 // Momo checks the grant now. A source that cannot answer refuses as no grant: the check fails closed.
 func (c Checker) Momo(ctx context.Context, now time.Time) learning.Grant {
-	snapshot, found, err := c.Source.Snapshot(ctx)
+	snapshot, found, err := c.Source.Snapshot(ctx, now)
 	if err != nil {
 		found = false
 	}

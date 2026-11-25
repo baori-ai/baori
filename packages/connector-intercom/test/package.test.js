@@ -122,10 +122,12 @@ void test('AC-24: no key or token appears in the pin, the recorded answers or th
   assert.doesNotMatch(text, /Bearer\s+\S{8,}|dG9r|"authorization"/iu)
 })
 
-void test('the package runs nothing on install and is private', () => {
+void test('the package runs nothing on install and is published with provenance', () => {
   const manifest = JSON.parse(read('package.json'))
   assert.deepEqual(Object.keys(manifest.scripts), ['test'])
-  assert.equal(manifest.private, true)
+  assert.notEqual(manifest.private, true)
+  assert.deepEqual(manifest.publishConfig, { access: 'public', provenance: true })
+  assert.equal(manifest.repository.directory, `packages/${manifest.name.split('/').pop()}`)
   assert.deepEqual(manifest.files, [
     'index.js',
     'index.d.ts',

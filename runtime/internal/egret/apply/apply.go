@@ -1,22 +1,23 @@
 // Package apply is the connector's one apply pipeline per sync reply (Egret build-brief section 36): each signed
-// document the reply carries is checked for its signature against the pinned keys, then that it is newer than the last
-// applied of its stream, then held back while a reconcile case is open if it would widen anything, then run through
-// the closed action list, and only after a successful apply does State.Applied advance and get persisted. Every
-// refusal is reported to a recorder by class and reason code; nothing in a refused document runs.
+// document the reply carries is a DSSE envelope checked, in this order, for its payload type and signature under the
+// pinned keys, its shape, its window, its contract version and environment, a nonce seen before and a sequence not
+// above the last accepted for its enrolment, signer and type; then held back while a reconcile case is open if it
+// would widen anything, then run through the closed action list, and only after a successful apply does the state
+// advance and get persisted. A compact JWS is refused with jws-refused. Every refusal is reported to a recorder by
+// class and reason code; nothing in a refused document runs.
 package apply
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
-	"strings"
 	"sync"
 
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 )
@@ -77,7 +78,10 @@ type Pipeline struct {
 	Record      Recorder
 	Environment string
 	// Calls is where the verified who-may-call-whom list is handed. Nil serves no calls between agents.
-	Calls   CallsSink
+	Calls CallsSink
+	// Root is the trusted root this build ships; nil reads the shipped one. A root a refresh installed and persisted
+	// stays in force over a shipped root with a lower or equal serial.
+	Root    *TrustedRoot
 	mu      sync.Mutex
 	refused map[string]bool
 }
@@ -110,29 +114,33 @@ func (p *Pipeline) Apply(_ context.Context, reply egret.Reply) []Outcome {
 		outcomes = append(outcomes, Outcome{Stream: egret.SnapshotStream, Code: code})
 	}
 	if reply.Desired != "" {
-		state, code = p.desired(state, &reconcile, reply.Desired)
+		state, code = p.desired(state, &reconcile, reply)
 		outcomes = append(outcomes, Outcome{Stream: egret.DesiredStream, Code: code})
 	}
 	if reply.Calls != "" {
 		state, code = p.calls(state, &reconcile, reply.Calls)
 		outcomes = append(outcomes, Outcome{Stream: egret.CallsStream, Code: code})
 	}
-	if state != before {
+	if !reflect.DeepEqual(state, before) {
 		_ = p.Store.Save(state)
 	}
 	return outcomes
 }
 
-func (p *Pipeline) desired(state egret.State, reconcile *egret.Case, token string) (egret.State, string) {
-	payload, seq, hash, code := p.verify(state.Desired, token)
-	if payload == nil {
-		return state, code
-	}
+func (p *Pipeline) desired(state egret.State, reconcile *egret.Case, reply egret.Reply) (egret.State, string) {
 	var desired egret.DesiredState
-	if code := p.read(payload, &desired, hash); code != "" {
+	verified, hash, code := p.verify(state.Desired, dsse.PayloadTypeC9DesiredState, reply.Desired, &desired)
+	if code != "" {
 		return state, code
 	}
 	if code := p.check(desired.ContractVersion, desired.Environment, hash); code != "" {
+		return state, code
+	}
+	if code := p.admit(state, verified, hash); code != "" {
+		return state, code
+	}
+	root, code := p.refreshRoot(state, desired.TrustedRootRef, reply.TrustedRoot, hash)
+	if code != "" {
 		return state, code
 	}
 	if !reconcile.Admits(desiredChange(desired)) {
@@ -147,21 +155,23 @@ func (p *Pipeline) desired(state egret.State, reconcile *egret.Case, token strin
 		}
 		return state, p.refuse(hash, ClassAction, report.Code)
 	}
-	state = state.Applied(egret.DesiredStream, seq, hash)
-	state.Held.DesiredToken, state.Held.DesiredSeq, state.Held.DesiredHash = token, seq, hash
+	state = p.accepted(state, egret.DesiredStream, verified, hash)
+	state.TrustedRoot = root
+	state.Held.DesiredToken, state.Held.DesiredSeq = reply.Desired, egret.Seq(verified.Fresh.Sequence)
+	state.Held.DesiredHash = digestOf(verified.Payload)
 	return state, CodeApplied
 }
 
 func (p *Pipeline) snapshot(state egret.State, reconcile *egret.Case, token string) (egret.State, string) {
-	payload, seq, hash, code := p.verify(state.Snapshot, token)
-	if payload == nil {
-		return state, code
-	}
 	var next egret.PermissionSnapshot
-	if code := p.read(payload, &next, hash); code != "" {
+	verified, hash, code := p.verify(state.Snapshot, dsse.PayloadTypeC9PermissionSnapshot, token, &next)
+	if code != "" {
 		return state, code
 	}
 	if code := p.check(next.ContractVersion, next.Environment, hash); code != "" {
+		return state, code
+	}
+	if code := p.admit(state, verified, hash); code != "" {
 		return state, code
 	}
 	var before egret.PermissionSnapshot
@@ -169,34 +179,46 @@ func (p *Pipeline) snapshot(state egret.State, reconcile *egret.Case, token stri
 	if !reconcile.Admits(egret.Classify(before, next)) {
 		return state, CodeHeld
 	}
-	state = state.Applied(egret.SnapshotStream, seq, hash)
-	state.Held.SnapshotToken, state.Held.SnapshotSeq, state.Held.SnapshotHash = token, seq, hash
+	state = p.accepted(state, egret.SnapshotStream, verified, hash)
+	state.Held.SnapshotToken, state.Held.SnapshotSeq = token, egret.Seq(verified.Fresh.Sequence)
+	state.Held.SnapshotHash = digestOf(verified.Payload)
 	return state, CodeApplied
 }
 
-func (p *Pipeline) verify(last egret.Mark, token string) ([]byte, egret.Seq, string, string) {
+// verify checks one envelope: unchanged from the last applied, refused before, or through egret.VerifyDocument for its
+// payload type, shape and window. It gives the verified document, the hash of the envelope text and a code on a stop.
+func (p *Pipeline) verify(last egret.Mark, pt dsse.PayloadType, token string, into any) (egret.Verified, string,
+	string,
+) {
 	hash := hashOf(token)
 	if hash == last.Hash {
-		return nil, 0, hash, CodeUnchanged
+		return egret.Verified{}, hash, CodeUnchanged
 	}
 	if p.refused[hash] {
-		return nil, 0, hash, CodeSeen
+		return egret.Verified{}, hash, CodeSeen
 	}
-	payload, seq, err := egret.VerifyDocument(p.Pinned, token, p.Clock.Now(), last.Seq)
+	verified, err := egret.VerifyDocument(p.Pinned, pt, token, p.Clock.Now(), into)
 	if err != nil {
 		class, code := classOf(err)
-		return nil, 0, hash, p.refuse(hash, class, code)
+		return egret.Verified{}, hash, p.refuse(hash, class, code)
 	}
-	return payload, seq, hash, ""
+	return verified, hash, ""
 }
 
-func (p *Pipeline) read(payload []byte, into any, hash string) string {
-	decoder := json.NewDecoder(bytes.NewReader(payload))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(into); err != nil {
-		return p.refuse(hash, ClassDocument, egret.ErrShape.Code)
+// admit refuses a document whose nonce was seen before (document-replay) or whose sequence is not above the last
+// accepted for the enrolment, signer and document type (document-older).
+func (p *Pipeline) admit(state egret.State, verified egret.Verified, hash string) string {
+	if err := state.Ledger.Admit(state.Enrolment, verified, p.Clock.Now()); err != nil {
+		class, code := classOf(err)
+		return p.refuse(hash, class, code)
 	}
 	return ""
+}
+
+// accepted advances the stream's mark and records the document's nonce and sequence in the ledger.
+func (p *Pipeline) accepted(state egret.State, kind egret.Kind, verified egret.Verified, hash string) egret.State {
+	state.Ledger = state.Ledger.Record(state.Enrolment, verified, p.Clock.Now())
+	return state.Applied(kind, egret.Seq(verified.Fresh.Sequence), hash)
 }
 
 func (p *Pipeline) check(version, environment, hash string) string {
@@ -220,20 +242,26 @@ func (p *Pipeline) refuse(hash, class, code string) string {
 	return code
 }
 
-// classOf sorts a verify refusal into its class and reason code: a signature no pinned key made, a replay or older
-// document, or a document that did not read or was outside its window.
+// classOf sorts a refusal into its class and reason code.
 func classOf(err error) (string, string) {
 	var refusal egret.Refusal
 	if !errors.As(err, &refusal) {
 		return ClassDocument, egret.ErrShape.Code
 	}
-	switch refusal {
-	case egret.ErrSignature:
-		return ClassSignature, refusal.Code
-	case egret.ErrReplay, egret.ErrOlder:
-		return ClassReplay, refusal.Code
+	return ClassOf(refusal.Code), refusal.Code
+}
+
+// ClassOf is the class the observed state counts a refusal code under: a dsse signature code under Signature, a
+// replayed nonce under Replay, and a document that did not read, was outside its window, was not newer than the last
+// accepted or was on another contract version under Document.
+func ClassOf(code string) string {
+	switch {
+	case egret.IsSignatureCode(code):
+		return ClassSignature
+	case code == egret.ErrReplay.Code:
+		return ClassReplay
 	default:
-		return ClassDocument, refusal.Code
+		return ClassDocument
 	}
 }
 
@@ -249,14 +277,15 @@ func desiredChange(desired egret.DesiredState) egret.Change {
 	return egret.Removal
 }
 
-// PayloadOf reads the payload of a held token the pipeline already verified, or nothing for an empty or broken one.
-func PayloadOf(token string) []byte {
-	parts := strings.Split(token, ".")
-	if len(parts) != 3 {
+// PayloadOf reads the payload of a held envelope the pipeline verified when it applied it, or nothing for an empty or
+// broken one. It never reads a document that has not passed egret.VerifyDocument.
+func PayloadOf(envelope string) []byte {
+	var held dsse.Envelope
+	if envelope == "" || json.Unmarshal([]byte(envelope), &held) != nil {
 		return nil
 	}
-	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
-	if err != nil {
+	payload, ok := dsse.StrictBase64(held.Payload)
+	if !ok {
 		return nil
 	}
 	return payload
@@ -276,4 +305,10 @@ func Current(store egret.Store) egret.DesiredState {
 func hashOf(token string) string {
 	sum := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(sum[:])
+}
+
+// digestOf is the digest of exact payload bytes, as the sync report names the last applied documents.
+func digestOf(payload []byte) string {
+	sum := sha256.Sum256(payload)
+	return "sha256:" + hex.EncodeToString(sum[:])
 }

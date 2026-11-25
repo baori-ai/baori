@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/connections.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori connections",
   "description": "Every connection of the project, compiled from config/connections.ts by the build. It holds the driver, the plain settings, the names of the env keys and the hosts of each connection, never a value read through env() and never an env() fallback. The guard and baori doctor read this document alone.",
   "type": "object",

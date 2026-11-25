@@ -3,7 +3,7 @@
 # documents signed by a test document key. It is never part of a release. Build from the repo root:
 #   docker build -f docker/runtime/standin-egret.Dockerfile -t baori-stand-in-egret .
 
-FROM golang:1.26-bookworm AS build
+FROM golang:1.27-bookworm AS build
 WORKDIR /src/runtime
 COPY runtime/go.mod runtime/go.sum ./
 RUN go mod download

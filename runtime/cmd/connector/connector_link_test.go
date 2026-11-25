@@ -5,17 +5,18 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"errors"
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
-	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
 // @obligation AC-26
 // TestTheConnectorLinkFailuresAreRefused proves the section 28 connector-link failure cases against the real connector
-// at Layer 1 with no Docker, out from behind the dockerproofs build tag: a replay, a wrong clock, a tampered document,
-// an older document (reorder), an unknown action and an unsigned image.
+// at Layer 1 with no Docker, out from behind the dockerproofs build tag: a replayed request, a wrong clock, a tampered
+// body, a replayed, older or JWS document, an unknown action and an unsigned image.
 func TestTheConnectorLinkFailuresAreRefused(t *testing.T) {
 	key := newComposeKey(t)
 	now := time.Unix(1000, 0)
@@ -44,13 +45,22 @@ func connectorLinkDocumentsRefused(t *testing.T, now time.Time) {
 	t.Helper()
 	root, doc := newComposeKey(t), newComposeKey(t)
 	pinned := egret.NewPinned(root.Public(), map[string]crypto.PublicKey{"egret-1": doc.Public()})
-	token := composeDoc(t, doc, now, now)
-	_, seq, err := egret.VerifyDocument(pinned, token, now, 0)
+	verified, err := egret.VerifyDocument(pinned, dsse.PayloadTypeC9DesiredState, composeDoc(t, doc, now, 2), now, nil)
 	if err != nil {
 		t.Fatalf("a good document was refused: %v", err)
 	}
-	if _, _, err := egret.VerifyDocument(pinned, token, now, seq); err == nil {
-		t.Fatalf("a reordered older document was accepted")
+	ledger := egret.Ledger{}.Record("enrol", verified, now)
+	if err := ledger.Admit("enrol", verified, now); !errors.Is(err, egret.ErrReplay) {
+		t.Fatalf("got %v for a replayed document, want document-replay", err)
+	}
+	older, err := egret.VerifyDocument(pinned, dsse.PayloadTypeC9DesiredState, composeDoc(t, doc, now, 1), now, nil)
+	if err != nil || !errors.Is(ledger.Admit("enrol", older, now), egret.ErrOlder) {
+		t.Fatalf("a reordered older document was accepted: %v", err)
+	}
+	jws := "eyJhbGciOiJFUzI1NiJ9.eyJpYXQiOjF9.c2ln"
+	if _, err := egret.VerifyDocument(pinned, dsse.PayloadTypeC9DesiredState, jws, now, nil); err == nil ||
+		err.Error() != string(dsse.CodeJWSRefused) {
+		t.Fatalf("got %v for a JWS document, want jws-refused", err)
 	}
 	closed := egret.Executor{Registries: map[string]bool{"allowed": true}, Runner: nopRunner{}}
 	reports := closed.Apply(egret.DesiredState{Actions: []egret.Action{egret.Action("shell")}})
@@ -77,18 +87,17 @@ func newComposeKey(t *testing.T) *ecdsa.PrivateKey {
 	return key
 }
 
-func composeDoc(t *testing.T, key *ecdsa.PrivateKey, issued, now time.Time) string {
+func composeDoc(t *testing.T, key *ecdsa.PrivateKey, now time.Time, seq int64) string {
 	t.Helper()
-	claims := struct {
-		signing.Window
-		IssuedAt int64 `json:"iat"`
-	}{
-		Window:   signing.Window{Expires: now.Add(time.Hour).Unix(), NotBefore: now.Add(-time.Hour).Unix()},
-		IssuedAt: issued.Unix(),
+	signer, err := dsse.NewSigner("egret-1", dsse.SchemeECDSAP256SHA256, key)
+	if err != nil {
+		t.Fatal(err)
 	}
-	token, err := signing.SignJWT(key, "egret-1", claims)
+	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9DesiredState, struct {
+		egret.Freshness
+	}{egret.NewFreshness(now, 10*time.Minute, seq)})
 	if err != nil {
 		t.Fatalf("signing a document: %v", err)
 	}
-	return token
+	return string(envelope)
 }

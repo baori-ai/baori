@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.state",
+  "source": "baori",
+  "as_of": "2026-11-24T15:10:00Z",
+  "project": {
+    "name": "refund-helper"
+  },
+  "alive": [],
+  "chapter": "see",
+  "now": "Running on your case",
+  "next": "Decide the 180 EUR refund",
+  "waiting": [],
+  "draft": {
+    "steps": 7,
+    "built_and_tested": 7
+  }
+}

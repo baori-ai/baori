@@ -1,18 +1,19 @@
 // Command standinegret is the stand-in Egret the compose connector profile runs beside docker/runtime and the
 // connector (Egret build-brief section 36). Over HTTPS it issues single-use enrolment codes through egret/enrolcode,
-// takes the connector's enrol request, confirms both fingerprints when the test says so, verifies every signed sync
-// with a nonce log so a replayed request is refused, keeps the last observed state, and answers each sync with a
-// desired-state document signed with its test document key in the mode the test sets: good, wrong signature, rotated
-// out, older, replay, off-list or a captured reply. It is a test image and never part of a release.
+// takes the connector's enrol request, confirms both fingerprints when the test says so, verifies every sync-call DSSE
+// envelope under the enrolled server key with a nonce and sequence ledger so a replayed call is refused, answers a
+// refused call with its code, keeps the last observed state, and answers each sync with a desired-state DSSE envelope
+// signed with its test document key in the mode the test sets: good, wrong signature, rotated out, older, replay,
+// off-list, a captured reply or a compact JWS. It is a test image and never part of a release.
 package main
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -22,6 +23,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/enrolcode"
 )
@@ -74,28 +76,24 @@ func serve(env func(string) string, run func(*http.Server) error) error {
 	return run(server)
 }
 
-// standIn is the stand-in's state: the code registry, the enrolled connector key, the nonce log, the documents, the
-// mode's current reply and the first good reply captured, the last observed state, and counters the test reads.
+// standIn is the stand-in's state: the code registry, the enrolled connector's server key entry, the ledger of sync
+// calls, the documents, the mode's current reply and the first good reply captured, the last sync-call envelope, the
+// last observed state, and counters the test reads.
 type standIn struct {
 	mu          sync.Mutex
 	registry    *enrolcode.Registry
 	docs        *documents
-	nonces      *egret.NonceGuard
+	ledger      egret.Ledger
 	environment string
 	documentFP  string
-	connector   *ecdsa.PublicKey
+	connector   *dsse.Key
 	reply       []byte
 	captured    []byte
-	lastCall    capturedCall
+	lastCall    []byte
 	observed    json.RawMessage
 	syncs       int
 	replays     int
 	now         func() time.Time
-}
-
-type capturedCall struct {
-	sig  egret.Signature
-	body []byte
 }
 
 func newStandIn(env func(string) string, now func() time.Time) (*standIn, error) {
@@ -109,9 +107,13 @@ func newStandIn(env func(string) string, now func() time.Time) (*standIn, error)
 		payload: env("BAORI_STANDIN_IMAGE_PAYLOAD"), signature: env("BAORI_STANDIN_IMAGE_SIGNATURE"),
 	}
 	environment := or(env("BAORI_STANDIN_ENVIRONMENT"), "production")
+	docs, err := newDocuments(key, environment, img, now)
+	if err != nil {
+		return nil, fmt.Errorf("the stand-in document signer does not load: %w", err)
+	}
 	return &standIn{
-		registry: enrolcode.New(), docs: newDocuments(key, environment, img, now), nonces: egret.NewNonceGuard(),
-		environment: environment, documentFP: documentFP, reply: replyBody(""), now: now,
+		registry: enrolcode.New(), docs: docs, environment: environment, documentFP: documentFP,
+		reply: replyBody(""), now: now,
 	}, nil
 }
 
@@ -142,28 +144,46 @@ func (s *standIn) enrol(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"document_fingerprint": s.documentFP})
 }
 
+// sync verifies the sync-call envelope through egret.VerifySyncCall under the enrolled server key, records it in the
+// ledger and answers with the mode's reply. A sync before both fingerprints are confirmed is request-refused; a
+// refused envelope is answered with its code and the sentence that says the fix, and changes nothing.
 func (s *standIn) sync(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(io.LimitReader(r.Body, egret.MaxBody))
-	var sig egret.Signature
-	_ = json.Unmarshal([]byte(r.Header.Get("Baori-Signature")), &sig)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	key := s.connectorKey()
-	if key == nil || egret.VerifyRequest(key, sig, body, s.now(), s.nonces.Seen) != nil {
+	if key == nil {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{keyCode: "request-refused"})
 		return
 	}
-	var call egret.SyncBody
-	if json.Unmarshal(body, &call) == nil {
-		s.observed, _ = json.Marshal(call.Observed)
+	call, ledger, err := egret.VerifySyncCall(*key, body, s.environment, s.ledger, s.now())
+	if err != nil {
+		refuse(w, err)
+		return
 	}
+	s.ledger = ledger
+	s.observed, _ = json.Marshal(call.Observed)
 	s.syncs++
-	s.lastCall = capturedCall{sig: sig, body: body}
+	s.lastCall = body
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write(s.reply)
 }
 
-func (s *standIn) connectorKey() *ecdsa.PublicKey {
+// refuse answers a refused sync call with its code and sentence: a signature code as 401, any other as 409.
+func refuse(w http.ResponseWriter, err error) {
+	var refusal egret.Refusal
+	if !errors.As(err, &refusal) {
+		refusal = egret.Refusal{Code: string(dsse.CodeMalformedEnvelope)}
+	}
+	status := http.StatusConflict
+	if egret.IsSignatureCode(refusal.Code) {
+		status = http.StatusUnauthorized
+	}
+	writeJSON(w, status, map[string]string{keyCode: refusal.Code, "sentence": refusal.Sentence()})
+}
+
+// connectorKey is the key entry of the enrolled connector's server key, once both fingerprints are confirmed.
+func (s *standIn) connectorKey() *dsse.Key {
 	if s.connector != nil {
 		return s.connector
 	}
@@ -176,8 +196,11 @@ func (s *standIn) connectorKey() *ecdsa.PublicKey {
 		return nil
 	}
 	parsed, err := x509.ParsePKIXPublicKey(der)
-	if key, ok := parsed.(*ecdsa.PublicKey); ok && err == nil {
-		s.connector = key
+	if err != nil {
+		return nil
+	}
+	if key, err := egret.ServerKey(parsed); err == nil {
+		s.connector = &key
 	}
 	return s.connector
 }
@@ -226,11 +249,17 @@ func (s *standIn) mode(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"mode": ask.Mode, "config_version": config})
 }
 
+// replayRequest offers the last accepted sync-call envelope again, as an attacker who captured it would: the ledger
+// still holds its nonce, so it is refused with document-replay and counted.
 func (s *standIn) replayRequest(w http.ResponseWriter, _ *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	key := s.connectorKey()
-	refused := key == nil || egret.VerifyRequest(key, s.lastCall.sig, s.lastCall.body, s.now(), s.nonces.Seen) != nil
+	refused := key == nil
+	if !refused {
+		_, _, err := egret.VerifySyncCall(*key, s.lastCall, s.environment, s.ledger, s.now())
+		refused = err != nil
+	}
 	if refused {
 		s.replays++
 	}

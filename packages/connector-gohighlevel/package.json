@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The GoHighLevel connector for Baori: its contact, note, tag and opportunity tools, its key, its scopes, its signed events and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/connector-gohighlevel"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -452,5 +456,9 @@
         }
       }
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

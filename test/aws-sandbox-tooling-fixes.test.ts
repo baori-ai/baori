@@ -162,7 +162,7 @@ void test('AC-46: the extra CA is used only in the golang and amazonlinux build 
   const using = all.filter((stage) => stage.body.includes('from=extra-ca'))
   assert.deepEqual(
     using.map((stage) => stage.from.split(' ')[1]),
-    ['golang:1.26-bookworm', 'amazonlinux:2023'],
+    ['golang:1.27-bookworm', 'amazonlinux:2023'],
   )
   for (const stage of using) assert.match(stage.body, /--mount=type=bind,from=extra-ca/u)
   assert.ok(

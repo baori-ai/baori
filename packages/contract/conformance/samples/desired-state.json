@@ -1,5 +1,29 @@
 {
   "environment": "env-prod-1",
+  "release_digest": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "sigstore_bundle_ref": {
+    "digest": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "media_type": "application/vnd.dev.sigstore.bundle.v0.3+json"
+  },
+  "target_platform": "linux/arm64",
+  "trust_policy": {
+    "envelope": {
+      "payloadType": "application/vnd.baori.trust-policy.v1+json",
+      "payload": "eyJleGFtcGxlIjp0cnVlfQ==",
+      "signatures": [
+        {
+          "keyid": "egret-document-1",
+          "sig": "MEUCIQDm8D7u0zFGvIHtE8m1r1vC0n4mGbY5k0r9i4c9w2e1aAIgJ6b0rXK8m2F3c5f1q7z9y2a4b6d8e0g2i4k6m8o0q2s="
+        }
+      ]
+    },
+    "digest": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+  },
+  "trusted_root_ref": {
+    "serial": 1,
+    "expires_at": "2027-11-25T00:00:00Z",
+    "digest": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+  },
   "image_digest": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
   "registry": "registry.example.com/acme/agent",
   "image_signature": "MEUCIQDexampleSignature",
@@ -11,8 +35,9 @@
   "company_state": "active",
   "connector_version": "1.4.0",
   "actions": ["pull", "verify-image", "replace", "health", "report"],
-  "iat": 1794999000,
-  "exp": 1795003600,
-  "nbf": 1794996400,
+  "issued_at": "2026-11-25T14:57:56Z",
+  "expires_at": "2026-11-25T15:57:56Z",
+  "nonce": "q2v7mF0xYp3LkT9wZbN4cA",
+  "sequence": 3,
   "contract_version": "1"
 }

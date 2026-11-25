@@ -2,7 +2,6 @@ package egret
 
 import (
 	"testing"
-	"time"
 )
 
 // @obligation AC-1
@@ -36,10 +35,10 @@ func TestAc1EnrolsAndGatesTrustOnBothFingerprints(t *testing.T) {
 // AC-1: before confirmation the connector is pending and applies no document.
 func TestAc1PendingConnectorAppliesNoDocument(t *testing.T) {
 	var pending State
-	if pending.Accepts(DesiredStream, SeqAt(time.Now())) {
+	if pending.Accepts(DesiredStream, Seq(1)) {
 		t.Fatalf("a pending connector accepted a desired-state document")
 	}
-	if pending.Accepts(SnapshotStream, SeqAt(time.Now())) {
+	if pending.Accepts(SnapshotStream, Seq(1)) {
 		t.Fatalf("a pending connector accepted a permission snapshot")
 	}
 }

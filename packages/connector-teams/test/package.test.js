@@ -67,6 +67,6 @@ void test('the fake posts a reply in its thread and gives the message id', () =>
   assert.notEqual(fake['reply-in-thread']({}).id, sent.id)
 })
 
-void test('the package runs nothing on install and is private', () => {
+void test('the package runs nothing on install and is published with provenance', () => {
   assertInstallsNothing(folder)
 })

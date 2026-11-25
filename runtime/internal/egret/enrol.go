@@ -33,12 +33,13 @@ func (r Refusal) Unwrap() error {
 	return ErrRefused
 }
 
-// The named refusals: a reply on another contract version, a document whose signature no pinned key made, one whose
-// claims do not read, one outside its time window, one equal to or older than the last applied, an enrolment code that
-// expired, was used, or was tried too often, and fingerprints that do not match the two a person confirmed.
+// The named refusals: a reply on another contract version, a document whose freshness or shape does not read, one
+// outside its window, one whose nonce was seen before, one whose sequence is not above the last accepted, an enrolment
+// code that expired, was used, or was tried too often, fingerprints that do not match the two a person confirmed, and a
+// saved trusted root that no longer reads.
+// A signature failure is a Refusal carrying the dsse code itself, such as wrong-key or jws-refused.
 var (
 	ErrContractVersion     = Refusal{Code: "contract-version"}
-	ErrSignature           = Refusal{Code: "document-signature"}
 	ErrShape               = Refusal{Code: "document-shape"}
 	ErrWindow              = Refusal{Code: "document-window"}
 	ErrOlder               = Refusal{Code: "document-older"}
@@ -47,6 +48,7 @@ var (
 	ErrCodeUsed            = Refusal{Code: "enrol-code-used"}
 	ErrCodeRateLimited     = Refusal{Code: "enrol-rate-limited"}
 	ErrFingerprintMismatch = Refusal{Code: "fingerprint-mismatch"}
+	ErrRootUnreadable      = Refusal{Code: "trusted-root-unreadable"}
 )
 
 // Fingerprint is the SHA-256 of a public key's PKIX DER, as grouped lowercase hex for a person to read and confirm.
@@ -57,14 +59,6 @@ func Fingerprint(public crypto.PublicKey) (string, error) {
 	}
 	sum := sha256.Sum256(der)
 	return group(hex.EncodeToString(sum[:])), nil
-}
-
-func publicFromDER(encoded string) (crypto.PublicKey, error) {
-	der, err := base64.StdEncoding.DecodeString(encoded)
-	if err != nil {
-		return nil, err
-	}
-	return ParsePublicKey(der)
 }
 
 // ParsePublicKey reads a public key from its PKIX DER, so a command can pin Egret's document key from its environment.

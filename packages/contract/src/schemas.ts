@@ -4,6 +4,7 @@ import { toolSchemas } from './connectors.js'
 import type { VersionRecords } from './pinning/schema-versions.js'
 
 export * from './pinning/schema-versions.js'
+export * from './pinning/new-contracts.js'
 import { settingsSchemas } from './settings/settings.js'
 import { storeSchemas } from './stores.js'
 import { loadSchema as load, planSchema } from './validate.js'
@@ -93,8 +94,66 @@ export const protocolNames: readonly string[] = [
   'identity-statement',
   'confirmation',
   'calls-list',
+  'key-rotation',
+  'trusted-root',
 ]
 
 /** The raw connector-protocol schemas, by name. */
 export const protocolSchemas: Readonly<Record<string, Record<string, unknown>>> =
   Object.fromEntries(protocolNames.map((name) => [name, load(`protocol/${name}.json`)]))
+
+function loadReader(name: string): Record<string, unknown> {
+  return JSON.parse(readFileSync(new URL(`../reader/${name}`, import.meta.url), 'utf8')) as Record<
+    string,
+    unknown
+  >
+}
+
+/**
+ * The writer schemas of the seven new contracts: common, the release bundle (C8), the trust policy (C10), the state
+ * (C1b), the case, the receipt and the source upload (C11, an OpenAPI 3.1 document, not a JSON Schema). A producer
+ * checks with these. They sit apart from schemas because their open lists are lists of known values, not of every
+ * value, and the source upload is a document with paths.
+ */
+export const contractSchemas: {
+  readonly common: Record<string, unknown>
+  readonly release: Record<string, unknown>
+  readonly trustPolicy: Record<string, unknown>
+  readonly state: Record<string, unknown>
+  readonly case: Record<string, unknown>
+  readonly receipt: Record<string, unknown>
+  readonly sourceUpload: Record<string, unknown>
+} = {
+  common: load('common.json'),
+  release: load('release.json'),
+  trustPolicy: load('trust-policy.json'),
+  state: load('state.json'),
+  case: load('case.json'),
+  receipt: load('receipt.json'),
+  sourceUpload: load('source-upload.json'),
+} as const
+
+/** The $id of each of the seven, in the layout https://baori.ai/schema/<name>/v<major>.json. */
+export const contractSchemaIds = {
+  common: 'https://baori.ai/schema/common/v1.json',
+  release: 'https://baori.ai/schema/release/v1.json',
+  trustPolicy: 'https://baori.ai/schema/trust-policy/v1.json',
+  state: 'https://baori.ai/schema/state/v1.json',
+  case: 'https://baori.ai/schema/case/v1.json',
+  receipt: 'https://baori.ai/schema/receipt/v1.json',
+  sourceUpload: 'https://baori.ai/schema/source-upload/v1.json',
+} as const
+
+/**
+ * The reader schemas of the seven, generated from their writer schemas at build time: objects are open, an open enum
+ * is a string with x-known-values and a digest accepts a later algorithm. A consumer checks with these.
+ */
+export const readerSchemas: typeof contractSchemas = {
+  common: loadReader('common.json'),
+  release: loadReader('release.json'),
+  trustPolicy: loadReader('trust-policy.json'),
+  state: loadReader('state.json'),
+  case: loadReader('case.json'),
+  receipt: loadReader('receipt.json'),
+  sourceUpload: loadReader('source-upload.json'),
+} as const

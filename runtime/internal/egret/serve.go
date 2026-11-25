@@ -147,7 +147,8 @@ func confirmTrust(prior State, enrol *Enrolment, key *ecdsa.PrivateKey, cfg serv
 }
 
 // enrolOnce sends the production enrol request the first time, with the code from the secret store and the server
-// public key, and records that Egret accepted it, so a restart never spends the single-use code again.
+// public key, and records that Egret accepted it under a new enrolment id, so a restart never spends the single-use
+// code again. Enrolling again starts a new enrolment id and deletes the old enrolment's sequence counters.
 func enrolOnce(ctx context.Context, state State, enrol *Enrolment, cfg serveConfig) (State, error) {
 	if state.Enrolled || cfg.parts.Enrol == nil {
 		return state, nil
@@ -159,6 +160,7 @@ func enrolOnce(ctx context.Context, state State, enrol *Enrolment, cfg serveConf
 	if err := cfg.parts.Enrol(ctx, cfg.http, request); err != nil {
 		return state, err
 	}
+	state = state.ReEnrolled(NewEnrolmentID())
 	state.Enrolled = true
 	return state, nil
 }
@@ -176,10 +178,7 @@ func connectorOf(cfg serveConfig, enrol *Enrolment, store Store, state State, cl
 		return nil, err
 	}
 	conn := NewConnector(client, store, clock, wakes.Inside{}, random)
-	conn.SetReport(SyncReport{
-		DesiredSeq: state.Desired.Seq, DesiredHash: state.Desired.Hash,
-		SnapshotSeq: state.Snapshot.Seq, SnapshotHash: state.Snapshot.Hash,
-	})
+	conn.SetReport(state.Held.Report())
 	conn.SetHeld(state.Held)
 	return conn, nil
 }
@@ -219,11 +218,15 @@ func syncOnce(ctx context.Context, conn *Connector, cfg serveConfig, clock seams
 		report = cfg.parts.Observe(ctx, report, conn.LastSeen())
 	}
 	reply, wait, err := conn.Sync(ctx, report)
-	if errors.Is(err, ErrContractVersion) && cfg.parts.Refused != nil {
+	var refusal Refusal
+	if errors.As(err, &refusal) && cfg.parts.Refused != nil {
 		cfg.parts.Refused(err)
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "connector: sync did not complete (%s), waiting %s\n", reasonOf(err), wait)
+		if errors.As(err, &refusal) {
+			fmt.Fprintf(os.Stderr, "connector: %s\n", refusal.Sentence())
+		}
 		return wait
 	}
 	if cfg.parts.Apply != nil {

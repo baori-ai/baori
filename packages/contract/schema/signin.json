@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/signin.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori sign-in",
   "description": "The issuers the guard trusts to say who is calling, compiled from config/signin.ts by the build to .baori/signin.json. Every address, audience and client value is the name of an env key, never a value. A token is checked with RS256 or ES256 only, against keys fetched only from the issuer's own key set address; a person is the issuer's name and the subject, never an email.",
   "type": "object",

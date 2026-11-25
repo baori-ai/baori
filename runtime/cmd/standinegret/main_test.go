@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -13,11 +14,15 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
 const keyTLSKey = "BAORI_STANDIN_TLS_KEY"
@@ -66,8 +71,16 @@ func post(t *testing.T, server *httptest.Server, path string, body any) map[stri
 	return out
 }
 
-// enrolled is a stand-in with one connector enrolled and both fingerprints confirmed, with the client it syncs with.
-func enrolled(t *testing.T) (*httptest.Server, *egret.Connector) {
+// rig is a stand-in with one connector enrolled and both fingerprints confirmed: its server, the connector that syncs
+// with it, the stand-in's document key and the stand-in itself.
+type rig struct {
+	server *httptest.Server
+	conn   *egret.Connector
+	doc    *ecdsa.PrivateKey
+	stand  *standIn
+}
+
+func enrolled(t *testing.T) rig {
 	t.Helper()
 	env, doc := standInEnv(t)
 	stand, err := newStandIn(lookup(env), time.Now)
@@ -98,33 +111,91 @@ func enrolled(t *testing.T) (*httptest.Server, *egret.Connector) {
 	}
 	right := map[string]string{"server_fingerprint": serverFP, "document_fingerprint": documentFP}
 	post(t, server, "/stand-in/confirm", right)
-	return server, conn
+	return rig{server: server, conn: conn, doc: doc, stand: stand}
 }
 
 func report() egret.ObservedState {
 	return egret.ObservedState{Environment: "production", Health: egret.HealthOK, At: 1, ContractVersion: "1"}
 }
 
-// TestStandInEnrolsSyncsAndServesEachMode proves the stand-in issues a code, takes the enrol request, refuses a sync
-// before both fingerprints are confirmed, verifies a signed sync and keeps the observed state, answers each mode with
-// its document, replays a captured reply, and refuses a replayed request through its nonce log.
-func TestStandInEnrolsSyncsAndServesEachMode(t *testing.T) {
-	server, conn := enrolled(t)
-	modes := []string{
-		modeGood, modeWrongSignature, modeRotatedOut, modeOlder, modeReplay, modeOffList, modeGood, modeCaptured, modeNone,
+// receiver checks desired-state envelopes as the connector does: the DSSE signature under the pinned document key,
+// shape and window through egret.VerifyDocument, then the ledger's nonce and sequence. It gives "applied" or the code.
+type receiver struct {
+	pinned egret.Pinned
+	ledger egret.Ledger
+}
+
+func (r *receiver) take(raw string) (string, egret.DesiredState) {
+	var desired egret.DesiredState
+	now := time.Now()
+	verified, err := egret.VerifyDocument(r.pinned, dsse.PayloadTypeC9DesiredState, raw, now, &desired)
+	if err == nil {
+		err = r.ledger.Admit("enrolment", verified, now)
 	}
-	for _, mode := range modes {
-		post(t, server, "/stand-in/mode", map[string]string{"mode": mode})
+	if err != nil {
+		return err.Error(), desired
+	}
+	r.ledger = r.ledger.Record("enrolment", verified, now)
+	return applied, desired
+}
+
+// applied is what the receiver gives for a document it accepts.
+const applied = "applied"
+
+// check takes one mode's reply and fails when the document did not give the code the compose proofs expect.
+func (r *receiver) check(t *testing.T, mode, want string, reply egret.Reply) {
+	t.Helper()
+	if (reply.Desired == "") != (mode == modeNone) {
+		t.Fatalf("a %s reply carried the wrong document: %+v", mode, reply)
+	}
+	if mode == modeNone {
+		return
+	}
+	code, desired := r.take(reply.Desired)
+	if code != want {
+		t.Fatalf("a %s document gave %s, want %s", mode, code, want)
+	}
+	if mode == modeOffList && !slices.Contains(desired.Actions, egret.Action("shell")) {
+		t.Fatalf("the off-list document named no action off the list: %v", desired.Actions)
+	}
+}
+
+// @obligation AC-41
+// @obligation AC-48
+// TestStandInEnrolsSyncsAndServesEachMode proves the stand-in issues a code, takes the enrol request, refuses a sync
+// before both fingerprints are confirmed, verifies each sync-call envelope and keeps the observed state, and answers
+// each mode with the DSSE desired state the compose proofs expect the connector to apply or refuse: a good one
+// applies, a wrong signature and a rotated-out key are signature codes, an older sequence is document-older, a reused
+// nonce and a captured reply are document-replay, a JWS is jws-refused; a replayed sync call is refused by its ledger.
+func TestStandInEnrolsSyncsAndServesEachMode(t *testing.T) {
+	r := enrolled(t)
+	server, conn, doc := r.server, r.conn, r.doc
+	connector := &receiver{pinned: egret.NewPinned(nil, map[string]crypto.PublicKey{pinnedKid: doc.Public()})}
+	want := []struct{ mode, code string }{
+		{modeGood, applied},
+		{modeWrongSignature, string(dsse.CodeChangedBytes)},
+		{modeRotatedOut, string(dsse.CodeWrongKey)},
+		{modeOlder, egret.ErrOlder.Code},
+		{modeReplay, egret.ErrReplay.Code},
+		{modeOffList, applied},
+		{modeGood, applied},
+		{modeCaptured, egret.ErrReplay.Code},
+		{modeJWS, string(dsse.CodeJWSRefused)},
+		{modeNone, ""},
+	}
+	for _, step := range want {
+		post(t, server, "/stand-in/mode", map[string]string{"mode": step.mode})
 		reply, _, err := conn.Sync(context.Background(), report())
-		if err != nil || (reply.Desired == "") != (mode == modeNone) {
-			t.Fatalf("a %s reply carried the wrong document: %+v %v", mode, reply, err)
+		if err != nil {
+			t.Fatalf("a sync in %s mode was refused: %v", step.mode, err)
 		}
+		connector.check(t, step.mode, step.code, reply)
 	}
 	if out := post(t, server, "/stand-in/replay-request", nil); out["refused"] != true {
 		t.Fatalf("a replayed request was not refused: %v", out)
 	}
 	_, got := send(t, server, http.MethodGet, "/stand-in/status", nil)
-	if got["syncs"] != float64(9) || got["confirmed"] != true || got["replays_refused"] != float64(1) {
+	if got["syncs"] != float64(len(want)) || got["confirmed"] != true || got["replays_refused"] != float64(1) {
 		t.Fatalf("the status did not count the syncs: %v", got)
 	}
 	if status, _ := send(t, server, http.MethodGet, "/healthz", nil); status != http.StatusOK {
@@ -144,7 +215,7 @@ func uniqueNonce() func() string {
 	n := 0
 	return func() string {
 		n++
-		return "nonce-" + itoa(n)
+		return "nonce-" + strconv.Itoa(n)
 	}
 }
 
@@ -193,4 +264,50 @@ func probes(t *testing.T, addr string) {
 	if fingerprintOf("%%%") != "" || fingerprintOf("AAAA") != "" || listenAndServe(bad) == nil {
 		t.Fatalf("a broken key gave a fingerprint or a bad address served")
 	}
+}
+
+// @obligation AC-48
+// TestStandInRefusesAJWSOrReplayedSyncCall proves a sync call sent as a compact JWS is answered 401 with jws-refused
+// and the sentence telling the operator to update, and a sync-call envelope offered twice is answered 409 with
+// document-replay: the refused calls are not counted as syncs and change no observed state.
+func TestStandInRefusesAJWSOrReplayedSyncCall(t *testing.T) {
+	r := enrolled(t)
+	server, conn := r.server, r.conn
+	if _, _, err := conn.Sync(context.Background(), report()); err != nil {
+		t.Fatalf("a good sync was refused: %v", err)
+	}
+	token, err := signing.SignJWT(newKey(t), "connector", map[string]any{"observed": report()})
+	if err != nil {
+		t.Fatalf("signing a JWS: %v", err)
+	}
+	status, out := sendRaw(t, server, []byte(token))
+	sentence, _ := out["sentence"].(string)
+	if status != http.StatusUnauthorized || out[keyCode] != string(dsse.CodeJWSRefused) ||
+		!strings.Contains(sentence, "update the connector") {
+		t.Fatalf("a JWS sync call was not refused with jws-refused: %d %v", status, out)
+	}
+	_, before := send(t, server, http.MethodGet, "/stand-in/status", nil)
+	r.stand.mu.Lock()
+	last := r.stand.lastCall
+	r.stand.mu.Unlock()
+	if status, out := sendRaw(t, server, last); status != http.StatusConflict || out[keyCode] != egret.ErrReplay.Code {
+		t.Fatalf("a replayed sync call was not refused with document-replay: %d %v", status, out)
+	}
+	if _, after := send(t, server, http.MethodGet, "/stand-in/status", nil); after["syncs"] != before["syncs"] {
+		t.Fatalf("a refused sync call was counted: %v %v", before, after)
+	}
+}
+
+func sendRaw(t *testing.T, server *httptest.Server, body []byte) (int, map[string]any) {
+	t.Helper()
+	request, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, server.URL+"/connector/sync",
+		bytes.NewReader(body))
+	answer, err := server.Client().Do(request)
+	if err != nil {
+		t.Fatalf("calling sync: %v", err)
+	}
+	defer func() { _ = answer.Body.Close() }()
+	var out map[string]any
+	_ = json.NewDecoder(answer.Body).Decode(&out)
+	return answer.StatusCode, out
 }

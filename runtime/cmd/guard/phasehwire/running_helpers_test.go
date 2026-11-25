@@ -12,9 +12,11 @@ import (
 	"sync"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -22,7 +24,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/learning"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
 	"github.com/baori-ai/baori/runtime/internal/server"
-	"github.com/baori-ai/baori/runtime/internal/signing"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
@@ -46,18 +47,61 @@ func snapshotSigner(t *testing.T) *ecdsa.PrivateKey {
 	return key
 }
 
-// connectorHolding writes the Egret connector's state holding a permission snapshot of the grants signed by signer, and
-// gives the settings the guard reads it by, with Egret's document key pinned to trusted.
-func connectorHolding(t *testing.T, signer, trusted *ecdsa.PrivateKey, grants ...string) func(string) string {
-	t.Helper()
-	token, err := signing.SignJWT(signer, licence.DefaultKid, egret.PermissionSnapshot{
-		Grants: grants, Expires: noonOf().AddDate(0, 1, 0).Unix(), ContractVersion: egret.ContractVersion,
+// heldSnapshot is the Egret connector's state file holding a permission snapshot of the grants signed by signer, as a
+// DSSE envelope with the permission-snapshot payload type and freshness inside the signed bytes.
+type heldSnapshot struct {
+	path   string
+	signer *ecdsa.PrivateKey
+	grants []string
+	mu     sync.Mutex
+	signed time.Time
+}
+
+// sign writes the snapshot issued a minute before at, living an hour, as Egret issues one.
+func (h *heldSnapshot) sign(at time.Time) error {
+	signer, err := dsse.NewSigner(licence.DefaultKid, dsse.SchemeECDSAP256SHA256, h.signer)
+	if err != nil {
+		return err
+	}
+	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9PermissionSnapshot, egret.PermissionSnapshot{
+		Environment: "production", Version: "1", Grants: h.grants,
+		Freshness: egret.NewFreshness(at.Add(-time.Minute), time.Hour, 1), ContractVersion: egret.ContractVersion,
 	})
 	if err != nil {
-		t.Fatal(err)
+		return err
 	}
-	path := filepath.Join(t.TempDir(), "connector.json")
-	if err := egret.NewFileStore(path).Save(egret.State{Held: egret.Held{SnapshotToken: token}}); err != nil {
+	h.signed = at
+	return egret.NewFileStore(h.path).Save(egret.State{Held: egret.Held{SnapshotToken: string(envelope)}})
+}
+
+// refresh signs the snapshot again when the clock has moved half an hour from the last one, as the connector applies
+// the snapshot Egret sends on each sync.
+func (h *heldSnapshot) refresh(t *testing.T, at time.Time) {
+	t.Helper()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if at.Sub(h.signed).Abs() < 30*time.Minute {
+		return
+	}
+	if err := h.sign(at); err != nil {
+		t.Error(err)
+	}
+}
+
+// connectorHolding writes the Egret connector's state holding a permission snapshot of the grants signed by signer at
+// noon, and gives it with the settings the guard reads it by, with Egret's document key pinned to trusted.
+func connectorHolding(t *testing.T, signer, trusted *ecdsa.PrivateKey, grants ...string) func(string) string {
+	t.Helper()
+	_, env := connectorKeeping(t, signer, trusted, grants...)
+	return env
+}
+
+func connectorKeeping(t *testing.T, signer, trusted *ecdsa.PrivateKey, grants ...string) (*heldSnapshot,
+	func(string) string,
+) {
+	t.Helper()
+	held := &heldSnapshot{path: filepath.Join(t.TempDir(), "connector.json"), signer: signer, grants: grants}
+	if err := held.sign(noonOf()); err != nil {
 		t.Fatal(err)
 	}
 	der, err := x509.MarshalPKIXPublicKey(&trusted.PublicKey)
@@ -65,17 +109,26 @@ func connectorHolding(t *testing.T, signer, trusted *ecdsa.PrivateKey, grants ..
 		t.Fatal(err)
 	}
 	settings := map[string]string{
-		licence.ConnectorState: path, licence.DocumentKey: base64.StdEncoding.EncodeToString(der),
+		licence.ConnectorState: held.path, licence.DocumentKey: base64.StdEncoding.EncodeToString(der),
 	}
-	return func(name string) string { return settings[name] }
+	return held, func(name string) string { return settings[name] }
 }
 
-// entitledSnapshot gives the guard the settings of a connector holding a verified snapshot that grants Momo.
+// entitledSnapshot gives the guard the settings of a connector holding a verified snapshot that grants Momo, kept
+// fresh as the guard's clock moves, as the connector keeps it while it reaches Egret.
 func entitledSnapshot(t *testing.T) option {
 	t.Helper()
 	key := snapshotSigner(t)
-	env := connectorHolding(t, key, key, learning.GrantMomo)
-	return func(_ *guard, in *phasehwire.Inputs) { in.Env = env }
+	held, env := connectorKeeping(t, key, key, learning.GrantMomo)
+	return func(_ *guard, in *phasehwire.Inputs) {
+		in.Env = env
+		clock := in.Clock
+		in.Clock = func() time.Time {
+			now := clock()
+			held.refresh(t, now)
+			return now
+		}
+	}
 }
 
 // running makes the guard's engine over the wired run database and its plans folder, as serve does, and gives the

@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The Stripe connector for Baori: its tools, its hosts, its scopes and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/connector-stripe"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -324,5 +328,9 @@
         }
       }
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

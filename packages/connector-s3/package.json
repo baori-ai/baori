@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The S3 connector for Baori: get, head, list and put objects in one bucket on Amazon S3 or an S3-compatible endpoint, signed with AWS Signature Version 4, its permissions and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/connector-s3"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -132,5 +136,9 @@
         }
       }
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

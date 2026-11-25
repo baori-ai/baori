@@ -165,13 +165,20 @@ func (g *Gate) Screen(next http.Handler) http.Handler {
 	})
 }
 
-// Status is the HTTP code a redeem error answers with: 410 for a used or expired challenge, 403 for anything else.
+// Status is the HTTP code a redeem error answers with: 410 for a used or expired challenge or a confirmation taken
+// before, 401 for a confirmation sent as a compact JWS, so the person signs in again, and 403 for anything else.
 func Status(err error) (int, string) {
 	switch {
 	case errors.Is(err, ErrUsed):
 		return http.StatusGone, CodeUsed
 	case errors.Is(err, ErrExpired):
 		return http.StatusGone, CodeExpired
+	case errors.Is(err, ErrReplay):
+		return http.StatusGone, CodeReplay
+	case errors.Is(err, ErrOlder):
+		return http.StatusGone, CodeOlder
+	case errors.Is(err, ErrJWSRefused):
+		return http.StatusUnauthorized, CodeJWSRefused
 	default:
 		return http.StatusForbidden, CodeMismatch
 	}
@@ -179,7 +186,11 @@ func Status(err error) (int, string) {
 
 func refuse(w http.ResponseWriter, err error) {
 	status, code := Status(err)
-	answer(w, status, map[string]any{codeField: code})
+	body := map[string]any{codeField: code}
+	if code == CodeJWSRefused {
+		body["sentence"] = SentenceJWS
+	}
+	answer(w, status, body)
 }
 
 func answer(w http.ResponseWriter, status int, body map[string]any) {

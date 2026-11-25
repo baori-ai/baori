@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The generic model driver's metadata for Baori: any hosted service that speaks the OpenAI chat completions format, reached at a base address through its connection, Mistral the first one tested. The call itself is made by the guard.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/model-compatible"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -70,5 +74,9 @@
       "embeddingsSource": "https://docs.mistral.ai/models/mistral-embed-23-12",
       "embeddingsChecked": "2026-11-17"
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

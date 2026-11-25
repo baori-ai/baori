@@ -1,0 +1,4 @@
+{
+  "def": "signatureScheme",
+  "value": "ecdsa-p256-sha256"
+}

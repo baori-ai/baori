@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "The OpenAI model driver's metadata for Baori: the connection it needs, its pinned model ids and their default prices. The call itself is made by the guard.",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baori-ai/baori.git",
+    "directory": "packages/model-openai"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -65,5 +69,9 @@
       "embeddingsSource": "https://developers.openai.com/api/docs/pricing",
       "embeddingsChecked": "2026-11-13"
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

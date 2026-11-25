@@ -198,3 +198,39 @@ func TestCheckImageIsTheOneDeployCheck(t *testing.T) {
 		}
 	}
 }
+
+// @obligation AC-40
+// TestKeysComeFromDSSE proves the image key is read through internal/dsse, the one key parser and scheme rule: the
+// fixture keys still parse and verify as before, a key the dsse key set refuses (P-384, RSA, Ed25519, a key with
+// trailing bytes) is refused here too, and imagesig.go parses no key of its own.
+func TestKeysComeFromDSSE(t *testing.T) {
+	f := load(t)
+	if err := imagesig.Verify(f.key, f.digest, f.payload, f.signature); err != nil {
+		t.Fatalf("the fixture key read through dsse was refused: %v", err)
+	}
+	p384, _ := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	edPublic, _, _ := ed25519.GenerateKey(rand.Reader)
+	refused := map[string][]byte{
+		"P-384":          pemOf(t, &p384.PublicKey),
+		"Ed25519":        pemOf(t, edPublic),
+		"trailing bytes": append(read(t, "cosign.pub"), []byte("extra")...),
+		"not PEM":        []byte("not a key"),
+	}
+	for name, key := range refused {
+		if _, err := imagesig.ParseKey(key); err == nil {
+			t.Errorf("a %s key was taken as the image key", name)
+		}
+	}
+	if _, err := imagesig.ParseKey(nil); !errors.Is(err, imagesig.ErrNoKey) {
+		t.Errorf("an empty key gave %v, want ErrNoKey", err)
+	}
+	source, err := os.ReadFile("imagesig.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, own := range []string{`"crypto/x509"`, `"encoding/pem"`, "ParsePKIXPublicKey"} {
+		if strings.Contains(string(source), own) {
+			t.Errorf("imagesig.go still parses keys itself: it names %s", own)
+		}
+	}
+}

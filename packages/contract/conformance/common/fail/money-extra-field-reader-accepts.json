@@ -1,0 +1,8 @@
+{
+  "def": "money",
+  "value": {
+    "amount_minor": 1250,
+    "currency": "EUR",
+    "note": "x"
+  }
+}

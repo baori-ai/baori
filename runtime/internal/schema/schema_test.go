@@ -2,6 +2,8 @@ package schema_test
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -53,6 +55,8 @@ const keywordCases = `[
 {"name":"true and false","schema":{"properties":{"a":true,"b":false}},"pass":{"a":1},"fail":{"b":1}},
 {"name":"annotations ignored","schema":{"title":"t","description":"d","default":1,"examples":[],"format":"x",
   "dataClass":"personal","$schema":"s","x-baori-contract-version":"1.0.0","type":"string"},"pass":"a","fail":1},
+{"name":"contract annotations ignored","schema":{"x-open":true,"x-known-values":["a"],"x-reader-pattern":"^b$",
+  "type":"string"},"pass":"c","fail":1},
 {"name":"untrusted beside dataClass","schema":{"properties":{"body":{"type":"string","dataClass":"personal",
   "untrusted":true},"id":{"type":"string","untrusted":false}}},"pass":{"body":"a","id":"b"},"fail":{"body":1}},
 {"name":"recursive ref","schema":{"properties":{"next":{"$ref":"#"},"v":{"type":"string"}}},
@@ -228,5 +232,23 @@ func TestCompileAtAReferenceAndALaterDocumentFailing(t *testing.T) {
 	}
 	if _, err := schema.Compile("#/a/b", []byte(`{"a":1}`)); err == nil {
 		t.Errorf("a pointer through a number: got no error")
+	}
+}
+
+// TestTheSharedContractSchemaCompiles compiles the published common.json as it is, with its x-open, x-known-values and
+// x-reader-pattern annotations, which annotate and never narrow.
+func TestTheSharedContractSchemaCompiles(t *testing.T) {
+	common, err := os.ReadFile(filepath.Join("..", "..", "..", "packages", "contract", "schema", "common.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var head struct {
+		ID string `json:"$id"`
+	}
+	if err := json.Unmarshal(common, &head); err != nil || head.ID == "" {
+		t.Fatalf("common.json names no $id: %v", err)
+	}
+	if _, err := schema.Compile(head.ID, common); err != nil {
+		t.Fatalf("common.json does not compile: %v", err)
 	}
 }

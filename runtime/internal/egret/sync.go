@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
@@ -42,6 +43,7 @@ type Connector struct {
 	held       Held
 	reconcile  bool
 	outcome    Outcome
+	ledger     Ledger
 }
 
 // Outcome is the observable result of one sync, so a dropped sync caught up reads apart from a failed call backed off.
@@ -82,10 +84,7 @@ func (c *Connector) refresh() {
 	if err != nil {
 		return
 	}
-	c.SetReport(SyncReport{
-		DesiredSeq: state.Desired.Seq, DesiredHash: state.Desired.Hash,
-		SnapshotSeq: state.Snapshot.Seq, SnapshotHash: state.Snapshot.Hash,
-	})
+	c.SetReport(state.Held.Report())
 	c.SetHeld(state.Held)
 }
 
@@ -158,21 +157,28 @@ func (c *Connector) Health() Health {
 	return healthAt(c.lastSeen, c.clock.Now())
 }
 
-// SyncBody is the body of one outbound sync: the observed state, the last applied sequence numbers and hashes every
-// sync reports, the signed documents the connector supplies when a reconcile asks, and the contract version. It carries
-// no inbound channel: the connector is outbound only. It is the sync-call.json shape.
+// SyncBody is the signed payload of one outbound sync: the observed state with its own freshness, the last applied
+// sequence numbers and hashes every sync reports, the signed documents the connector supplies when a reconcile asks,
+// the freshness inside the signed bytes and the contract version. It carries no inbound channel: the connector is
+// outbound only. It travels as a DSSE envelope with payload type application/vnd.baori.c9.sync-call.v1+json signed with
+// the server key, and is the sync-call.json shape.
 type SyncBody struct {
-	Observed        ObservedState `json:"observed"`
-	Report          SyncReport    `json:"report"`
-	Supplied        *Supplied     `json:"supplied,omitempty"`
-	ContractVersion string        `json:"contract_version"`
+	Observed ObservedState `json:"observed"`
+	Report   SyncReport    `json:"report"`
+	Supplied *Supplied     `json:"supplied,omitempty"`
+	Freshness
+	ContractVersion string `json:"contract_version"`
 }
 
-// Supplied is the signed documents the connector hands back on an outbound sync when a reconcile case asks for them.
+// Supplied is the signed documents the connector hands back on an outbound sync when a reconcile case asks for them,
+// each the DSSE envelope as received.
 type Supplied struct {
-	Desired  string `json:"desired"`
-	Snapshot string `json:"snapshot"`
+	Desired  json.RawMessage `json:"desired"`
+	Snapshot json.RawMessage `json:"snapshot"`
 }
+
+// syncLifetime is how long an outbound sync call and its observed state live.
+const syncLifetime = 5 * time.Minute
 
 // Sync sends one observed-state report and reads the reply, recording the time it was last seen. It keys one logical
 // update with a stable idempotency key reused on a retry and distinct on a new sync, carries the last applied numbers
@@ -222,16 +228,21 @@ func (c *Connector) settle(reply Reply, now time.Time) {
 	}
 }
 
+// encodeBody signs the observed state and the sync call, each with a fresh nonce and the next outbound sequence of its
+// document type, persisted before the call leaves so a restart never reuses one, and gives the sync-call envelope.
 func (c *Connector) encodeBody(report ObservedState) ([]byte, error) {
 	if err := report.Valid(); err != nil {
 		return nil, err
 	}
+	now := c.clock.Now()
+	report.ContractVersion = ContractVersion
+	report.Freshness = NewFreshness(now, syncLifetime, c.nextSequence(dsse.PayloadTypeC9ObservedState))
 	payload := SyncBody{Observed: report, Report: c.syncReport, ContractVersion: ContractVersion}
-	if c.reconcile {
-		desired, snapshot := c.held.Supply()
-		payload.Supplied = &Supplied{Desired: desired, Snapshot: snapshot}
+	if desired, snapshot := c.held.Supply(); c.reconcile && (desired != "" || snapshot != "") {
+		payload.Supplied = &Supplied{Desired: envelopeOrNull(desired), Snapshot: envelopeOrNull(snapshot)}
 	}
-	body, err := json.Marshal(payload)
+	payload.Freshness = NewFreshness(now, syncLifetime, c.nextSequence(dsse.PayloadTypeC9SyncCall))
+	body, err := SignDocument(c.client.signer, dsse.PayloadTypeC9SyncCall, payload)
 	if err != nil {
 		return nil, err
 	}
@@ -239,6 +250,37 @@ func (c *Connector) encodeBody(report ObservedState) ([]byte, error) {
 		return nil, ErrRefused
 	}
 	return body, nil
+}
+
+// nextSequence raises and persists the outbound sequence of a document type for this enrolment and server key. With
+// no store, or one that cannot load or save, the connector keeps the sequence in memory for this run.
+func (c *Connector) nextSequence(pt dsse.PayloadType) int64 {
+	if seq, ok := c.persistedSequence(pt); ok {
+		return seq
+	}
+	var seq int64
+	c.ledger, seq = c.ledger.Next("", c.client.signer.KeyID(), pt)
+	return seq
+}
+
+func (c *Connector) persistedSequence(pt dsse.PayloadType) (int64, bool) {
+	if c.store == nil {
+		return 0, false
+	}
+	state, err := c.store.Load()
+	if err != nil {
+		return 0, false
+	}
+	ledger, seq := state.Ledger.Next(state.Enrolment, c.client.signer.KeyID(), pt)
+	state.Ledger = ledger
+	return seq, c.store.Save(state) == nil
+}
+
+func envelopeOrNull(text string) json.RawMessage {
+	if text == "" || !json.Valid([]byte(text)) {
+		return json.RawMessage("null")
+	}
+	return json.RawMessage(text)
 }
 
 // The health codes the connector reports. They are codes, never text.

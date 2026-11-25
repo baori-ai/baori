@@ -27,7 +27,7 @@ type held struct {
 	err      error
 }
 
-func (h held) Snapshot(context.Context) (licence.Snapshot, bool, error) {
+func (h held) Snapshot(context.Context, time.Time) (licence.Snapshot, bool, error) {
 	return h.snapshot, h.found, h.err
 }
 
@@ -90,11 +90,10 @@ func TestTheCheckerFailsClosedWhenTheSourceCannotAnswer(t *testing.T) {
 // TestASnapshotFromEgretKeepsOnlyTheGrantsAndTheWindow reads a permission snapshot and its signature status.
 func TestASnapshotFromEgretKeepsOnlyTheGrantsAndTheWindow(t *testing.T) {
 	document := egret.PermissionSnapshot{
-		Grants: []string{learning.GrantMomo}, Expires: now().Add(time.Hour).Unix(), NotBefore: now().Add(-time.Hour).Unix(),
+		Grants: []string{learning.GrantMomo}, Freshness: egret.NewFreshness(now().Add(-time.Minute), time.Hour, 1),
 	}
 	got := licence.FromEgret(document, true)
-	if !got.Signed || got.Expires.Unix() != document.Expires || got.Starts.Unix() != document.NotBefore ||
-		len(got.Grants) != 1 {
+	if !got.Signed || !got.Expires.Equal(now().Add(59*time.Minute)) || !got.Starts.IsZero() || len(got.Grants) != 1 {
 		t.Errorf("the snapshot read as %+v", got)
 	}
 	if licence.FromEgret(egret.PermissionSnapshot{}, false).Expires != (time.Time{}) {

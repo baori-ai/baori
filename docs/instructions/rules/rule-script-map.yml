@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-21T11:07:07.583Z
-rule_files_hash: sha256-689cd55974d8c3314329246f013a19d769cebd4bec5b1710b3ff742eee7bb10c
+generated_at: 2026-11-25T16:45:50.759Z
+rule_files_hash: sha256-f087ec01658622919d521a4a5ddb6e86794a4e4b165e175d571bb0117711a68d
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -654,7 +654,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:20:18.526Z
+        last_validated_at: 2026-11-25T16:46:45.397Z
         fixtures_passed: true
   - id: RL-5511
     source: docs/instructions/rules/baori/constitution.md
@@ -667,8 +667,8 @@ rules:
     scripts: []
   - id: RL-cc7d
     source: docs/instructions/rules/baori/constitution.md
-    text: "The Go runtime uses the standard library and exactly three modules: `modernc.org/sqlite`, the pure-Go engine of the embedded store, and `github.com/jackc/pgx/v5`, the Postgres client, added by the owner's durable store ruling, and `github.com/go-sql-driver/mysql` pinned at v1.10.1, the MySQL client of the MySQL connector, a named exception added by ruling D-01M7JCF8Z194RR27AXT2Y4DJCZ. `runtime/go.mod` MUST NOT list any other direct dependency; what those three need is listed `// indirect`."
-    text_hash: 89a8816c9b2c30456f069dce1aa0108453981592da9c555dc40d037facdfacfc
+    text: "The Go runtime uses the standard library and exactly five modules: `modernc.org/sqlite`, the pure-Go engine of the embedded store, and `github.com/jackc/pgx/v5`, the Postgres client, added by the owner's durable store ruling; `github.com/go-sql-driver/mysql` pinned at v1.10.1, the MySQL client of the MySQL connector, a named exception added by ruling D-01M7JCF8Z194RR27AXT2Y4DJCZ; `github.com/santhosh-tekuri/jsonschema/v6` pinned at v6.0.3, the Go JSON Schema checker the I2 contract schemas name; and `github.com/sigstore/sigstore-go` pinned at v1.4.1, the offline keyless Sigstore verifier, a named exception added by ruling D-01M89J1Y9J27K3QZC7N2CGHR8Q that depguard lets only `runtime/internal/dsse/keyless` import. `runtime/go.mod` MUST NOT list any other direct dependency; what those five need is listed `// indirect`."
+    text_hash: 007b3f883265ecce627d5b0c08a958fefb6cd66cca716fa41927bf95ddc5c017
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -677,7 +677,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-17T06:00:00.000Z
+        last_validated_at: 2026-11-25T15:10:00.000Z
         fixtures_passed: true
   - id: RL-3a5b
     source: docs/instructions/rules/baori/constitution.md
@@ -754,8 +754,8 @@ rules:
     scripts: []
   - id: RL-067b
     source: docs/instructions/rules/baori/contract.md
-    text: Every schema uses the JSON Schema 2020-12 dialect and has the id `https://baori.ai/schema/<name>.json`.
-    text_hash: 2fbca26a78e43fb67d46b5bd856718fe2266dfc64e1347a40fe4016906892f97
+    text: Every schema uses the JSON Schema 2020-12 dialect (an OpenAPI 3.1 document names it in `jsonSchemaDialect`) and has an id named after its file. A schema published before versioned ids keeps `https://baori.ai/schema/<name>.json`, which means major 1 forever; every other schema, and an old one from its major 2, has `https://baori.ai/schema/<name>/v<major>.json`, with the major given in `schema-versions.json` (AF-D41, AF-D42).
+    text_hash: 70e1f5395ce4fdd5118218c7d86811b8f3833b9ba630c3b239aaa684a03fc3cc
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -764,12 +764,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:20:20.463Z
+        last_validated_at: 2026-11-25T16:46:30.176Z
         fixtures_passed: true
   - id: RL-8b38
     source: docs/instructions/rules/baori/contract.md
-    text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored. There are two written exceptions: `metadata` in the manifest, the extension place for packages in `docs/requirements.md`, and the free-form maps in `plan.json` and `events.json` kept by D-01M6P5CTAJY25VT82VP141M9W7. Each sets `additionalProperties: true`, and no other object may."
-    text_hash: 9f94eef0b2b23b55c93e35418e88b94d116126d0e522c9fbe0e1fc039c49941d
+    text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored. The written exceptions are `metadata` in the manifest, the extension place for packages in `docs/requirements.md`; the free-form maps in `plan.json` and `events.json` kept by D-01M6P5CTAJY25VT82VP141M9W7; `extensions` in `common.json` and `trust-policy.json`, the domain-keyed extension point of the common building blocks (ai-first.md I2); and `input` in `case.json`, whose shape is the agent's input schema. Each sets `additionalProperties: true` and says why in its description, and no other object may."
+    text_hash: 574c24808e5eabc4185ca3cb84d59c88acba6faa704b4abad0c2d87a538a305e
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -778,7 +778,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T13:47:56.673Z
+        last_validated_at: 2026-11-25T16:46:10.923Z
         fixtures_passed: true
   - id: RL-6288
     source: docs/instructions/rules/baori/contract.md
@@ -985,8 +985,8 @@ rules:
     scripts: []
   - id: RL-720d
     source: docs/instructions/rules/baori/contract.md
-    text: "Contract artifacts are never published to the public npm registry: no workflow, script or package.json script runs `npm publish`, `pnpm publish`, `yarn publish` or `npm dist-tag`; @baori/contract, @baori/view and @baori/tokens ship only as tarballs on a `contract-v<version>` tag, pinned in pins.json."
-    text_hash: afed6ec1c7fcc0978ceb333ccaaddad191a99db7ab0b330d3237189eb677a7d3
+    text: "Nothing publishes to npm by accident: the only publisher is the npm release workflow (.github/workflows/npm-release.yml, run through scripts/npm-release.mjs, in the npm-publish environment with `id-token: write`, provenance and no npm token), and no other workflow, script or package.json script runs `npm publish`, `pnpm publish`, `yarn publish` or `npm dist-tag`; the contract tarballs also ship on a `contract-v<version>` tag, pinned in pins.json, and the contract-oci job pushes them to ghcr.io."
+    text_hash: 91540ffd17a69625135ea79690aac2ad372e546c7f74a92fd1e652dc4126d5cc
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -995,7 +995,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-21T11:09:57.650Z
+        last_validated_at: 2026-11-25T16:46:12.776Z
         fixtures_passed: true
   - id: RL-65de
     source: docs/instructions/rules/baori/framework-surface.md
@@ -1193,8 +1193,8 @@ rules:
     scripts: []
   - id: RL-ea87
     source: docs/instructions/rules/baori/go.md
-    text: Development tools are installed outside the module. MUST NOT add a `tool` directive to `runtime/go.mod`; it adds `require` lines beyond the three modules RL-cc7d allows.
-    text_hash: 535412ae860538df4ee2869e807a6df482b90be86e5d7334f55717f28a4ec524
+    text: Development tools are installed outside the module. MUST NOT add a `tool` directive to `runtime/go.mod`; it adds `require` lines beyond the five modules RL-cc7d allows.
+    text_hash: 8a112ea4a48c5c85be55461f2378d7d59b8095ad13dee72ac2e678b30153e54d
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1203,7 +1203,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-17T06:00:00.000Z
+        last_validated_at: 2026-11-25T15:10:00.000Z
         fixtures_passed: true
   - id: RL-ff3b
     source: docs/instructions/rules/baori/go.md
@@ -1641,8 +1641,8 @@ rules:
     scripts: []
   - id: RL-cdbf
     source: docs/instructions/rules/baori/security-by-default.md
-    text: Keys never live in code. MUST NOT commit a value that looks like a provider key or token (`sk-`, `ghp_`, `xoxb-`, `AKIA`, a JWT, a 32-plus character hex or base64 secret) anywhere in the repository, including tests and fixtures; fakes use obviously fake values such as `fake-key`.
-    text_hash: a54180f7c0176976ffde3d65f205b2a221df72e7894fd38b6f1822b1aaa4c8e4
+    text: "Keys never live in code. MUST NOT commit a value that looks like a provider key or token (`sk-`, `ghp_`, `xoxb-`, `AKIA`, a JWT, a 32-plus character hex or base64 secret) anywhere in the repository, including tests and fixtures; fakes use obviously fake values such as `fake-key`. A public key is not a secret: under `packages/contract/trust/`, `packages/contract/conformance/signing/`, `packages/contract/conformance/trust-policy/` and `runtime/internal/dsse/keyless/` only, a `public_key` may hold a base64 SubjectPublicKeyInfo and a `keyId` or `key_id` a 32-byte key digest. The signing kit's private keys live only in `packages/contract/conformance/signing/test-keys.json`, marked as test keys that are never real."
+    text_hash: 72573fa9b21e2fe70efbb7ab990596c5a6a2aff31d9c62236dc3d981b68bd76e
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1651,7 +1651,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:19:33.666Z
+        last_validated_at: 2026-11-25T16:46:12.084Z
         fixtures_passed: true
   - id: RL-7fc7
     source: docs/instructions/rules/baori/security-by-default.md

@@ -8,15 +8,15 @@ import "testing"
 // while the case is open (EC-3).
 func TestAc7ReconcileSuppliesHeldAndHoldsWidenings(t *testing.T) {
 	held := Held{
-		DesiredToken: tokenDesired, DesiredSeq: 5, DesiredHash: "dh",
-		SnapshotToken: tokenSnapshot, SnapshotSeq: 9, SnapshotHash: "sh",
+		DesiredToken: heldDesired, DesiredSeq: 5, DesiredHash: "dh",
+		SnapshotToken: heldSnapshot, SnapshotSeq: 9, SnapshotHash: "sh",
 	}
 	report := held.Report()
 	if report.DesiredSeq != 5 || report.SnapshotHash != "sh" {
 		t.Fatalf("the sync report did not carry the held numbers and hashes: %+v", report)
 	}
 	desired, snapshot := held.Supply()
-	if desired != tokenDesired || snapshot != tokenSnapshot {
+	if desired != heldDesired || snapshot != heldSnapshot {
 		t.Fatalf("the connector did not supply the documents it holds")
 	}
 	var reconcile Case

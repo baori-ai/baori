@@ -6,7 +6,7 @@ commands:
   install: npm install
   dev: npm run dev
   test: npm run test:tap
-  test_single: npx tsx --test --test-reporter=tap <pattern>
+  test_single: node scripts/slice-tests.mjs <pattern>
   lint: npm run lint
   format: npm run format:check
   migrate: ""
@@ -14,8 +14,8 @@ commands:
 testing:
   runner_id: vitest
   detected_by: script
-  recorded_at: 2026-11-21T14:54:03.880Z
-  lockfile_hash: sha256:dcd96c3bc6b20d07b0083e02ecbccceded8d4b83bef5c9b9f140ea135d27eb28
+  recorded_at: 2026-11-25T17:26:40.185Z
+  lockfile_hash: sha256:c708ba38d9b067509c61fff230b6c06bbea270a47087fd4190e62262ec96ca33
   parallel: native
 compliance_packs: []
 mcp:
