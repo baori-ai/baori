@@ -39,16 +39,19 @@ type serveConfig struct {
 	release          string
 	http             *http.Client
 	parts            Parts
+	proofKey         []byte
 }
 
 // Parts are what the connector command wires into the loop, since they live in sub-packages that build on this one:
-// the production enrol request, the observed state read from the guard, the apply pipeline every reply goes through,
-// and the recorder a refused reply is counted in. A part left nil does nothing.
+// the production enrol request, the install of the first trust policy the install command carries, the observed state
+// read from the guard, the apply pipeline every reply goes through, and the recorder a refused reply is counted in. A
+// part left nil does nothing.
 type Parts struct {
-	Enrol   func(ctx context.Context, client *http.Client, request EnrolRequest) error
-	Observe func(ctx context.Context, base ObservedState, lastSeen time.Time) ObservedState
-	Apply   func(ctx context.Context, reply Reply)
-	Refused func(err error)
+	Enrol       func(ctx context.Context, client *http.Client, request EnrolRequest) error
+	FirstPolicy func(ctx context.Context) error
+	Observe     func(ctx context.Context, base ObservedState, lastSeen time.Time) ObservedState
+	Apply       func(ctx context.Context, reply Reply)
+	Refused     func(err error)
 }
 
 // Settings is what the connector command reads to build its parts: the environment lookup, the store the state lives
@@ -114,6 +117,9 @@ func buildConnector(ctx context.Context, cfg serveConfig, clock seams.Clock) (*C
 	if err != nil {
 		return nil, err
 	}
+	if err := installFirst(ctx, state, cfg); err != nil {
+		return nil, err
+	}
 	if state, err = enrolOnce(ctx, state, enrol, cfg); err != nil {
 		return nil, err
 	}
@@ -134,6 +140,9 @@ func confirmTrust(prior State, enrol *Enrolment, key *ecdsa.PrivateKey, cfg serv
 	if prior.Trust == Confirmed {
 		return prior, nil
 	}
+	if len(cfg.proofKey) > 0 {
+		return machineTrust(prior, enrol, cfg.expectDocumentFP)
+	}
 	if cfg.expectServerFP == "" || cfg.expectDocumentFP == "" {
 		return prior, nil
 	}
@@ -146,14 +155,24 @@ func confirmTrust(prior State, enrol *Enrolment, key *ecdsa.PrivateKey, cfg serv
 	return prior, nil
 }
 
-// enrolOnce sends the production enrol request the first time, with the code from the secret store and the server
-// public key, and records that Egret accepted it under a new enrolment id, so a restart never spends the single-use
-// code again. Enrolling again starts a new enrolment id and deletes the old enrolment's sequence counters.
+// installFirst stores the first trust policy the install command carries before the enrol request leaves, so a first
+// policy the chain verifier refuses stops enrolment. A connector already enrolled installs nothing.
+func installFirst(ctx context.Context, state State, cfg serveConfig) error {
+	if state.Enrolled || cfg.parts.FirstPolicy == nil {
+		return nil
+	}
+	return cfg.parts.FirstPolicy(ctx)
+}
+
+// enrolOnce sends the production enrol request the first time, with the code from the secret store, the server public
+// key and, when the install command carries its secret, the enrolment proof, and records that Egret accepted it under
+// a new enrolment id, so a restart never spends the single-use code again. Enrolling again starts a new enrolment id
+// and deletes the old enrolment's sequence counters.
 func enrolOnce(ctx context.Context, state State, enrol *Enrolment, cfg serveConfig) (State, error) {
 	if state.Enrolled || cfg.parts.Enrol == nil {
 		return state, nil
 	}
-	request, err := enrol.Request()
+	request, err := requestOf(enrol, cfg.proofKey)
 	if err != nil {
 		return state, err
 	}
@@ -253,6 +272,7 @@ func readConfig(env func(string) string) (serveConfig, error) {
 		statePath:        env("BAORI_CONNECTOR_STATE"),
 		environment:      env("BAORI_ENVIRONMENT"),
 		release:          env("BAORI_RELEASE"),
+		proofKey:         []byte(secretValue(env, "BAORI_ENROL_PROOF_KEY")),
 	}
 	if cfg.address == "" || cfg.code == "" || cfg.statePath == "" {
 		return serveConfig{}, fmt.Errorf("the connector needs BAORI_EGRET_ADDR, BAORI_ENROL_CODE and BAORI_CONNECTOR_STATE")
