@@ -9,17 +9,16 @@ package imagesig
 
 import (
 	"crypto/ecdsa"
-	"crypto/elliptic"
 	"crypto/sha256"
-	"crypto/x509"
 	"encoding/asn1"
 	"encoding/base64"
 	"encoding/json"
-	"encoding/pem"
 	"errors"
 	"fmt"
 	"math/big"
 	"strings"
+
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 )
 
 // SimpleSigningType is the critical.type every cosign simple-signing payload carries.
@@ -57,25 +56,33 @@ type simpleSigning struct {
 	} `json:"critical"`
 }
 
-// ParseKey reads the cosign PEM public key, an ECDSA P-256 key in PKIX form. Empty input is ErrNoKey.
+// ParseKey reads the cosign PEM public key, an ECDSA P-256 key in PKIX form, through the one key parser and scheme
+// rule of internal/dsse: the key enters a dsse key set under ecdsa-p256-sha256, so a key that set refuses is refused
+// here too. Empty input is ErrNoKey.
 func ParseKey(pemBytes []byte) (*ecdsa.PublicKey, error) {
 	if len(strings.TrimSpace(string(pemBytes))) == 0 {
 		return nil, ErrNoKey
 	}
-	block, _ := pem.Decode(pemBytes)
-	if block == nil || block.Type != "PUBLIC KEY" {
-		return nil, errors.New("imagesig: the trusted key is not a PEM public key")
-	}
-	parsed, err := x509.ParsePKIXPublicKey(block.Bytes)
+	entry, err := dsse.KeyFromPEM(imageKeyID, dsse.SchemeECDSAP256SHA256, pemBytes)
 	if err != nil {
-		return nil, fmt.Errorf("imagesig: the trusted key does not parse: %w", err)
+		return nil, errNotP256
 	}
-	key, ok := parsed.(*ecdsa.PublicKey)
-	if !ok || key.Curve != elliptic.P256() {
-		return nil, errors.New("imagesig: the trusted key is not an ECDSA P-256 key")
+	if _, err := dsse.NewKeySet(entry); err != nil {
+		return nil, errNotP256
+	}
+	key, ok := entry.Public.(*ecdsa.PublicKey)
+	if !ok {
+		return nil, errNotP256
 	}
 	return key, nil
 }
+
+// imageKeyID names the customer's image key inside its dsse key set.
+const imageKeyID = "image"
+
+// errNotP256 refuses a trusted key that is not one ECDSA P-256 public key in PEM form.
+var errNotP256 = errors.New("imagesig: the trusted key is not an ECDSA P-256 PEM public key; give the cosign.pub " +
+	"the image was signed with")
 
 // ParseRef splits repository@sha256:<64 hex> into the repository, without any tag, and the digest. A reference with
 // no digest is ErrTagOnly.
