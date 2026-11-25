@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambdart"
 )
 
 // lambdaImageEnv opts a machine into the Lambda-under-RIE proof by naming the built image. It is set only once the
@@ -80,7 +82,7 @@ func answerRun(t *testing.T, invoke string, within time.Duration) (time.Duration
 }
 
 func invokeOnce(invoke string) (int, string) {
-	request, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, invoke, strings.NewReader(`{}`))
+	request, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, invoke, strings.NewReader(lambdart.PingEvent))
 	answer, err := http.DefaultClient.Do(request)
 	if err != nil {
 		return 0, ""

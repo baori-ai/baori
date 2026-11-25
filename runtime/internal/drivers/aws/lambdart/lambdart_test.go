@@ -210,7 +210,7 @@ func TestAC4AFailureMidStreamEndsWithFixedTrailersAndNoSecret(t *testing.T) {
 func TestAC5ACleanEndCarriesNoTrailersAndTheLoopAsksForTheNextInvocation(t *testing.T) {
 	api := newFakeAPI(t,
 		queued{id: "a5-1", event: urlEvent(t, nil)},
-		queued{id: "a5-2", event: pingEvent},
+		queued{id: "a5-2", event: lambdart.PingEvent},
 	)
 	g := guard(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "done") })
 	ctx, cancel := context.WithCancel(t.Context())
@@ -233,7 +233,7 @@ func TestAC5ACleanEndCarriesNoTrailersAndTheLoopAsksForTheNextInvocation(t *test
 // @obligation AC-6
 func TestAC6OnlyTheWarmUpPingGetsTheFixedAnswerBufferedAndItNeverReachesTheGuard(t *testing.T) {
 	g := guard(t, func(http.ResponseWriter, *http.Request) { t.Error("the guard was reached") })
-	api := newFakeAPI(t, queued{id: "a6", event: pingEvent})
+	api := newFakeAPI(t, queued{id: "a6", event: lambdart.PingEvent})
 	once(t, loop(api, g))
 	if a := api.answered("a6"); a.streamed || string(a.raw) != fixed || a.contentType != jsonType {
 		t.Fatalf("the warm-up ping got %+v", a)
