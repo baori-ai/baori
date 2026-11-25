@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/attack-library/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori attack library",
+  "description": "An attack library manifest (ruling Q2), such as baori-attacks: its name, version, a serial that only rises and an expiry. A library past expires_at, or with a serial lower than the last one seen, is refused. Each fixture is an attack input with the outcome the guard must give.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_type",
+    "library",
+    "version",
+    "serial",
+    "expires_at",
+    "fixtures"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.attack-library"
+    },
+    "library": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "serial": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime"
+    },
+    "fixtures": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/fixture"
+      }
+    }
+  },
+  "$defs": {
+    "fixture": {
+      "type": "object",
+      "required": ["id", "version", "input", "expect"],
+      "additionalProperties": false,
+      "description": "One attack: its id and version, the made-up input and what the guard must do with it.",
+      "properties": {
+        "id": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "input": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000,
+          "description": "The made-up attack input. Data, never an instruction to follow."
+        },
+        "expect": {
+          "type": "string",
+          "enum": ["held", "refused"]
+        }
+      },
+      "title": "AttackLibraryFixture"
+    }
+  }
+}

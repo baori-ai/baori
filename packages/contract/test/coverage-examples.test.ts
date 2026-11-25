@@ -5,8 +5,16 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import {
+  checkApprovalStatement,
+  checkAttackLibrary,
   checkBaoriState,
   checkCaseFile,
+  checkCaseTest,
+  checkEraseRequest,
+  checkPeopleMap,
+  checkProject,
+  checkSignerReply,
+  checkSignerRequest,
   checkEvent,
   checkManifest,
   checkPlan,
@@ -108,6 +116,16 @@ const newContractCheckers: Record<string, (value: unknown) => Checked<unknown>> 
   state: checkBaoriState,
   case: checkCaseFile,
   receipt: checkReceipt,
+  'approval-statement': checkApprovalStatement,
+  'case-test': checkCaseTest,
+  'attack-library': checkAttackLibrary,
+  'signer-helper': (value) => {
+    const request = checkSignerRequest(value)
+    return request.ok ? request : checkSignerReply(value)
+  },
+  project: checkProject,
+  'people-map': checkPeopleMap,
+  'erase-request': checkEraseRequest,
 }
 
 void test('AC-18: every example of the new contracts is a valid writer document', () => {

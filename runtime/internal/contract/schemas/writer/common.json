@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/common/v1.json",
-  "x-baori-contract-version": "1.0.0",
+  "x-baori-contract-version": "1.1.0",
   "title": "Baori common building blocks",
   "description": "The definitions every contract schema refers to instead of copying its own: digests, typed identifiers, times, money, inert text and the signing words Go and TypeScript both code against. A schema refers to a definition here by $ref; it never writes its own digest or identifier pattern. Every pattern uses only features ECMAScript, PCRE and Go RE2 share: no lookarounds, no backreferences, [0-9] in place of \\d. Each enum is marked x-open: true when a later minor version may add a value, so the generated reader schema makes it a string with x-known-values.",
   "$defs": {
@@ -97,7 +97,9 @@
         "application/vnd.baori.c9.key-rotation.v1+json",
         "application/vnd.baori.c9.trusted-root.v1+json",
         "application/vnd.baori.c9.identity-statement.v1+json",
-        "application/vnd.baori.c9.confirmation.v1+json"
+        "application/vnd.baori.c9.confirmation.v1+json",
+        "application/vnd.baori.approval-statement.v1+json",
+        "application/vnd.baori.erase-request.v1+json"
       ],
       "x-open": true
     },

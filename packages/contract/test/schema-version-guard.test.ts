@@ -54,11 +54,13 @@ const rowFor = (text: string, version: string): VersionRecords => ({
 
 const publishedSet = [
   'agent.json',
+  'approval-statement.json',
   'common.json',
   'entries.json',
   'events.json',
   'keys.json',
   'plan.json',
+  'policy-upload.json',
   'release.json',
   'signin.json',
   'source-upload.json',
@@ -73,7 +75,7 @@ const planText = files['plan.json'] ?? ''
 
 // @obligation AC-42
 void test('AC-42: every schema is versioned, and schema-versions.json records its version and sha256', () => {
-  assert.equal(versionedSchemas.length, 41)
+  assert.equal(versionedSchemas.length, 49)
   for (const name of versionedSchemas) {
     const text = files[name] ?? ''
     const version = (JSON.parse(text) as Record<string, unknown>)[VERSION_KEY]

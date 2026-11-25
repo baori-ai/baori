@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path'
 import { compile, type JSONSchema } from 'json-schema-to-typescript'
 import { format, resolveConfig } from 'prettier'
 import {
+  addedContracts,
   controlTableConst,
   customEvents,
   localRefs,
@@ -46,8 +47,8 @@ function open(node: unknown): void {
 
 async function one(file: string, name: string): Promise<string> {
   const schema = (
-    file === 'source-upload.json'
-      ? uploadSchemas(schemaDir)
+    file === 'source-upload.json' || file === 'policy-upload.json'
+      ? uploadSchemas(schemaDir, file)
       : newContractFiles.test(file)
         ? localRefs(schemaDir, file)
         : read(file)
@@ -96,14 +97,7 @@ const brainSettings = await one('brain.json', 'BrainSettings')
 const picture = await one('picture.json', 'PictureRecord')
 const usage = await one('usage.json', 'UsageChoice')
 const added = await Promise.all(
-  Object.entries({
-    'release.json': 'Release',
-    'trust-policy.json': 'TrustPolicy',
-    'state.json': 'BaoriState',
-    'case.json': 'CaseFile',
-    'receipt.json': 'Receipt',
-    'source-upload.json': 'SourceUpload',
-  }).map(([file, name]) => one(file, name)),
+  Object.entries(addedContracts).map(([file, name]) => one(file, name)),
 )
 
 const seen = new Set<string>()

@@ -29,6 +29,19 @@ export type KeySetResult =
 
 const MIN_RSA_BITS = 2048
 
+const ALGORITHM_SCHEMES: Readonly<Record<string, SignatureScheme>> = {
+  'ecdsa-p256-sha256': 'ecdsa-p256-sha256',
+  'rsa-2048-pss-sha256': 'rsa-pss-sha256',
+  'rsa-2048-pkcs1-sha256': 'rsa-pkcs1v15-sha256',
+}
+
+/**
+ * The signature scheme of a trust-policy key algorithm label, or undefined for a label this build does not know. The
+ * one place a trust-policy label becomes a common.json signatureScheme.
+ */
+export const schemeOfAlgorithm = (label: string): SignatureScheme | undefined =>
+  Object.hasOwn(ALGORITHM_SCHEMES, label) ? ALGORITHM_SCHEMES[label] : undefined
+
 const isScheme = (value: unknown): value is SignatureScheme =>
   (signatureSchemes as readonly unknown[]).includes(value)
 

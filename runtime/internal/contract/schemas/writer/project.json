@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/project/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori pinned project",
+  "description": "The project a folder belongs to, committed at .baori/pinned/project.json and read by Egret's client: its id and its name. Nothing secret.",
+  "type": "object",
+  "required": ["id", "name"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/projectId"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "The project name, shown as inert text."
+    }
+  }
+}

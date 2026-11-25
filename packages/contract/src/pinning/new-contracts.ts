@@ -1,12 +1,33 @@
 import type { ValidateFunction } from 'ajv/dist/2020.js'
 
-import { checker, type ContractName, type SchemaMode } from './fixtures.js'
+import { checker, defChecker, type ContractName, type SchemaMode } from './fixtures.js'
 import { run, type Checked } from '../validate.js'
 import type * as T from '../types.js'
 
-export type { Release, TrustPolicy, BaoriState, CaseFile, Receipt, SourceUpload } from '../types.js'
+export type {
+  Release,
+  TrustPolicy,
+  BaoriState,
+  CaseFile,
+  Receipt,
+  SourceUpload,
+  ApprovalStatement,
+  PolicyUpload,
+  CaseTest,
+  AttackLibrary,
+  AttackLibraryFixture,
+  SignerHelperRequest,
+  SignerHelperReply,
+  SignerHelperSignature,
+  SignerHelperPublicKey,
+  SignerHelperRefused,
+  PinnedProject,
+  PeopleMap,
+  EraseRequest,
+} from '../types.js'
 export {
   conformanceFixtures,
+  defChecker,
   contractNames,
   verdict as fixtureVerdict,
   type ContractName,
@@ -81,4 +102,93 @@ export function checkSourceUpload(value: unknown): Checked<T.SourceUpload> {
 /** Reads the parts of a source upload as a consumer. */
 export function readSourceUpload(value: unknown): Checked<T.SourceUpload> {
   return checked<T.SourceUpload>('source-upload', 'reader', value)
+}
+
+/** Checks a production approval statement (C10 rule 14) as a writer. */
+export function checkApprovalStatement(value: unknown): Checked<T.ApprovalStatement> {
+  return checked<T.ApprovalStatement>('approval-statement', 'writer', value)
+}
+
+/** Reads a production approval statement as a consumer. */
+export function readApprovalStatement(value: unknown): Checked<T.ApprovalStatement> {
+  return checked<T.ApprovalStatement>('approval-statement', 'reader', value)
+}
+
+/** Checks the parts of a policy upload the connector reads before the body, as a writer. */
+export function checkPolicyUpload(value: unknown): Checked<T.PolicyUpload> {
+  return checked<T.PolicyUpload>('policy-upload', 'writer', value)
+}
+
+/** Reads the parts of a policy upload as a consumer. */
+export function readPolicyUpload(value: unknown): Checked<T.PolicyUpload> {
+  return checked<T.PolicyUpload>('policy-upload', 'reader', value)
+}
+
+/** Checks a frozen case test (tests/cases/<case-id>.case-test.json) as a writer. */
+export function checkCaseTest(value: unknown): Checked<T.CaseTest> {
+  return checked<T.CaseTest>('case-test', 'writer', value)
+}
+
+/** Reads a frozen case test as a consumer. */
+export function readCaseTest(value: unknown): Checked<T.CaseTest> {
+  return checked<T.CaseTest>('case-test', 'reader', value)
+}
+
+/** Checks an attack library manifest, such as baori-attacks, as a writer. */
+export function checkAttackLibrary(value: unknown): Checked<T.AttackLibrary> {
+  return checked<T.AttackLibrary>('attack-library', 'writer', value)
+}
+
+/** Reads an attack library manifest as a consumer. */
+export function readAttackLibrary(value: unknown): Checked<T.AttackLibrary> {
+  return checked<T.AttackLibrary>('attack-library', 'reader', value)
+}
+
+function lineChecked<T>(def: string, mode: SchemaMode, value: unknown): Checked<T> {
+  return run(defChecker('signer-helper', def, mode) as ValidateFunction<T>, value)
+}
+
+/** Checks one request line baori writes to the presence helper, strictly. */
+export function checkSignerRequest(value: unknown): Checked<T.SignerHelperRequest> {
+  return lineChecked<T.SignerHelperRequest>('request', 'writer', value)
+}
+
+/** Checks one reply line of the presence helper strictly: an extra field, or anything that is not a reply, fails. */
+export function checkSignerReply(value: unknown): Checked<T.SignerHelperReply> {
+  return lineChecked<T.SignerHelperReply>('reply', 'writer', value)
+}
+
+/** Reads one reply line of the presence helper as a tolerant consumer. */
+export function readSignerReply(value: unknown): Checked<T.SignerHelperReply> {
+  return lineChecked<T.SignerHelperReply>('reply', 'reader', value)
+}
+
+/** Checks a pinned project (.baori/pinned/project.json) as a writer. */
+export function checkProject(value: unknown): Checked<T.PinnedProject> {
+  return checked<T.PinnedProject>('project', 'writer', value)
+}
+
+/** Reads a pinned project as a consumer. */
+export function readProject(value: unknown): Checked<T.PinnedProject> {
+  return checked<T.PinnedProject>('project', 'reader', value)
+}
+
+/** Checks a people map (.baori/people.json) as a writer. */
+export function checkPeopleMap(value: unknown): Checked<T.PeopleMap> {
+  return checked<T.PeopleMap>('people-map', 'writer', value)
+}
+
+/** Reads a people map as a consumer. */
+export function readPeopleMap(value: unknown): Checked<T.PeopleMap> {
+  return checked<T.PeopleMap>('people-map', 'reader', value)
+}
+
+/** Checks an erase request (the I21 seam) as a writer. */
+export function checkEraseRequest(value: unknown): Checked<T.EraseRequest> {
+  return checked<T.EraseRequest>('erase-request', 'writer', value)
+}
+
+/** Reads an erase request as a consumer. */
+export function readEraseRequest(value: unknown): Checked<T.EraseRequest> {
+  return checked<T.EraseRequest>('erase-request', 'reader', value)
 }

@@ -1,0 +1,378 @@
+{
+  "description": "The cases of the C10 chain kit as data: scripts/make-policy-chain-kit.ts turns each into its documents and bundle. A change names keys (A, B, T, T-strict, N), CI identities (github, github-name-only) and digests (release, other, other-1, other-2) by token.",
+  "now": "2026-09-01T10:00:00Z",
+  "cases": [
+    {
+      "name": "narrowing-accepted",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "staging_reach": {
+          "people": []
+        }
+      },
+      "signers": ["laptop-a"],
+      "code": null
+    },
+    {
+      "name": "outside-key",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "staging_reach": {
+          "people": []
+        }
+      },
+      "signers": ["outside"],
+      "code": "policy-signer-outside"
+    },
+    {
+      "name": "skipped-sequence",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "staging_reach": {
+          "people": []
+        },
+        "sequence": 5
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-sequence-skipped"
+    },
+    {
+      "name": "previous-mismatch",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "staging_reach": {
+          "people": []
+        },
+        "previous": "other"
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-previous-mismatch"
+    },
+    {
+      "name": "expiry-over-twelve-months",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "expires_at": "2027-09-01T09:00:01Z"
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-expiry-too-long"
+    },
+    {
+      "name": "signatures-short",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "staging_reach": {
+          "people": []
+        }
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-signatures-short",
+      "base": "two-required"
+    },
+    {
+      "name": "renewal-from-month-eleven",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "renewal": true
+      },
+      "signers": ["laptop-a"],
+      "code": null,
+      "base": "two-required",
+      "now": "2027-05-02T10:00:00Z"
+    },
+    {
+      "name": "renewal-before-month-eleven",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "renewal": true
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-signatures-short",
+      "base": "two-required",
+      "now": "2027-04-30T10:00:00Z"
+    },
+    {
+      "name": "expired-policy-renews-itself",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "renewal": true
+      },
+      "signers": ["laptop-a"],
+      "code": null,
+      "now": "2027-06-02T10:00:00Z"
+    },
+    {
+      "name": "widening-one-signature",
+      "rule": 7,
+      "kind": "policy",
+      "change": {
+        "ci_identities": ["github"]
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-widening-one-signature"
+    },
+    {
+      "name": "widening-two-signatures",
+      "rule": 7,
+      "kind": "policy",
+      "change": {
+        "ci_identities": ["github"]
+      },
+      "signers": ["laptop-a", "hardware-b"],
+      "code": null
+    },
+    {
+      "name": "strict-key-without-presence",
+      "rule": 5,
+      "kind": "policy",
+      "change": {
+        "keys": ["A", "B", "T-strict"]
+      },
+      "signers": ["laptop-a", "hardware-b"],
+      "code": "policy-strict-without-presence"
+    },
+    {
+      "name": "ci-identity-by-name-only",
+      "rule": 2,
+      "kind": "policy",
+      "change": {
+        "ci_identities": ["github-name-only"]
+      },
+      "signers": ["laptop-a", "hardware-b"],
+      "code": "policy-ci-name-only"
+    },
+    {
+      "name": "remove-own-key-one-signature",
+      "rule": 3,
+      "kind": "policy",
+      "change": {
+        "keys": ["A", "B"]
+      },
+      "signers": ["laptop-a"],
+      "code": null
+    },
+    {
+      "name": "remove-other-strict-key-one-signature",
+      "rule": 13,
+      "kind": "policy",
+      "change": {
+        "keys": ["A", "T"]
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-remove-needs-two"
+    },
+    {
+      "name": "remove-other-strict-key-two-people",
+      "rule": 13,
+      "kind": "policy",
+      "change": {
+        "keys": ["A", "T"]
+      },
+      "signers": ["laptop-a", "hardware-b"],
+      "code": null
+    },
+    {
+      "name": "test-key-adds-person-in-domain",
+      "rule": 12,
+      "kind": "policy",
+      "change": {
+        "staging_reach": {
+          "people": ["qa.lead@acme-shop.com", "ops@acme-shop.com"]
+        }
+      },
+      "signers": ["test-key-a"],
+      "code": null
+    },
+    {
+      "name": "test-key-adds-domain",
+      "rule": 12,
+      "kind": "policy",
+      "change": {
+        "staging_reach": {
+          "domains": ["acme-shop.com", "partner.example"]
+        }
+      },
+      "signers": ["test-key-a"],
+      "code": "policy-test-key-change"
+    },
+    {
+      "name": "webmail-domain",
+      "rule": 12,
+      "kind": "policy",
+      "change": {
+        "staging_reach": {
+          "domains": ["acme-shop.com", "gmail.com"]
+        }
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-webmail-domain"
+    },
+    {
+      "name": "break-glass-continues-chain",
+      "rule": 10,
+      "kind": "break-glass",
+      "change": {
+        "keys": ["A", "B", "T", "N"]
+      },
+      "signers": ["break-glass-n"],
+      "code": null,
+      "context": {
+        "production_blocked_until": "2026-09-04T10:00:00Z"
+      }
+    },
+    {
+      "name": "break-glass-skips-sequence",
+      "rule": 10,
+      "kind": "break-glass",
+      "change": {
+        "keys": ["A", "B", "T", "N"],
+        "sequence": 5
+      },
+      "signers": ["break-glass-n"],
+      "code": "policy-break-glass-chain"
+    },
+    {
+      "name": "release-by-test-key-for-staging",
+      "rule": 5,
+      "kind": "release",
+      "signers": ["test-key-a"],
+      "code": null,
+      "context": {
+        "application": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "environment": "staging"
+      }
+    },
+    {
+      "name": "release-outside-policy",
+      "rule": 4,
+      "kind": "release",
+      "signers": ["outside"],
+      "code": "release-outside-policy",
+      "context": {
+        "application": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "environment": "staging"
+      }
+    },
+    {
+      "name": "release-by-test-key-for-strict",
+      "rule": 5,
+      "kind": "release",
+      "signers": ["test-key-a"],
+      "code": "release-test-key-scope",
+      "context": {
+        "application": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "environment": "bank-sandbox"
+      }
+    },
+    {
+      "name": "approval-accepted",
+      "rule": 14,
+      "kind": "approval",
+      "change": {},
+      "signers": ["laptop-a"],
+      "code": null,
+      "context": {
+        "application": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "environment": "production",
+        "last_production_sequence": 4
+      }
+    },
+    {
+      "name": "approval-train",
+      "rule": 14,
+      "kind": "approval",
+      "change": {
+        "releases": ["release", "other-1", "other-2"]
+      },
+      "signers": ["laptop-a"],
+      "code": null,
+      "context": {
+        "application": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "environment": "production",
+        "last_production_sequence": 4
+      }
+    },
+    {
+      "name": "approval-replayed",
+      "rule": 14,
+      "kind": "approval",
+      "change": {
+        "sequence": 4
+      },
+      "signers": ["laptop-a"],
+      "code": "approval-replayed",
+      "context": {
+        "application": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "environment": "production",
+        "last_production_sequence": 4
+      }
+    },
+    {
+      "name": "approval-expired",
+      "rule": 14,
+      "kind": "approval",
+      "change": {
+        "issued_at": "2026-08-25T09:59:59Z"
+      },
+      "signers": ["laptop-a"],
+      "code": "approval-expired",
+      "context": {
+        "application": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "environment": "production",
+        "last_production_sequence": 4
+      }
+    },
+    {
+      "name": "approval-other-environment",
+      "rule": 14,
+      "kind": "approval",
+      "change": {
+        "environment": "production-eu"
+      },
+      "signers": ["laptop-a"],
+      "code": "approval-binding",
+      "context": {
+        "application": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "environment": "production",
+        "last_production_sequence": 4
+      }
+    },
+    {
+      "name": "approval-other-policy",
+      "rule": 14,
+      "kind": "approval",
+      "change": {
+        "policy_digest": "other"
+      },
+      "signers": ["laptop-a"],
+      "code": "approval-binding",
+      "context": {
+        "application": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "environment": "production",
+        "last_production_sequence": 4
+      }
+    },
+    {
+      "name": "approval-by-test-key",
+      "rule": 14,
+      "kind": "approval",
+      "change": {},
+      "signers": ["test-key-a"],
+      "code": "approval-signer-outside",
+      "context": {
+        "application": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "environment": "production",
+        "last_production_sequence": 4
+      }
+    }
+  ]
+}
