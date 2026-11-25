@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { format, resolveConfig } from 'prettier'
 
 import { pae, signEnvelope, type PayloadType, type SignatureScheme } from '../src/signing/index.js'
+import { makeKey, pemFor, type KeySpec } from './signing-kit-keys.js'
 
 const kitDir = fileURLToPath(new URL('../conformance/signing/', import.meta.url))
 const shipped = fileURLToPath(new URL('../trust/sigstore-trusted-root.json', import.meta.url))
@@ -18,11 +19,6 @@ const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
 const pending: [path: string, text: string][] = []
 const put = (path: string, text: string): number => pending.push([path, text])
 
-interface KeySpec {
-  type: 'ec' | 'rsa' | 'ed25519'
-  size: string | number
-  scheme: SignatureScheme
-}
 interface Make {
   sign?: string
   scheme?: SignatureScheme
@@ -55,11 +51,6 @@ interface Cases {
 const source = read(`${kitDir}cases.json`) as Cases
 const keysFile = `${kitDir}test-keys.json`
 
-const make = ({ type, size }: KeySpec): crypto.KeyObject =>
-  crypto.generateKeyPairSync(type as 'rsa', {
-    namedCurve: String(size),
-    modulusLength: Number(size),
-  }).privateKey
 const derOf = (key: crypto.KeyObject): string =>
   key.export({ format: 'der', type: 'pkcs8' }).toString('base64')
 
@@ -72,7 +63,7 @@ const loadKeys = (): Map<string, crypto.KeyObject> => {
     const der = stored[name]
     const key =
       der === undefined
-        ? make(spec)
+        ? makeKey(spec)
         : crypto.createPrivateKey({ key: Buffer.from(der, 'base64'), format: 'der', type: 'pkcs8' })
     keys.set(name, key)
   }
@@ -91,7 +82,7 @@ const schemeOf = (name: string): SignatureScheme => source.keys[name]?.scheme ??
 const entryOf = (name: string): Record<string, string> => ({
   keyid: name,
   scheme: schemeOf(name),
-  public_key: crypto.createPublicKey(privateOf(name)).export({ format: 'pem', type: 'spki' }),
+  public_key: pemFor(privateOf(name), source.keys[name]),
 })
 const sigstore = (read(shipped) as { sigstore_trusted_root: unknown }).sigstore_trusted_root
 

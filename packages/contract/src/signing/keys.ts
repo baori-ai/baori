@@ -28,7 +28,6 @@ export type KeySetResult =
   { ok: true; keys: ReadonlyMap<string, TrustedKey> } | { ok: false; refusal: Refusal }
 
 const MIN_RSA_BITS = 2048
-const PEM_HEAD = '-----BEGIN PUBLIC KEY-----'
 
 const isScheme = (value: unknown): value is SignatureScheme =>
   (signatureSchemes as readonly unknown[]).includes(value)
@@ -42,8 +41,12 @@ export const keyFits = (key: KeyObject, scheme: SignatureScheme): boolean => {
   return key.asymmetricKeyType === 'rsa' && (details.modulusLength ?? 0) >= MIN_RSA_BITS
 }
 
+/** Exactly one PUBLIC KEY block with only whitespace after its END line, as Go's KeyFromPEM requires. */
+const ONE_PEM_BLOCK =
+  /^-----BEGIN PUBLIC KEY-----\r?\n[A-Za-z0-9+/=\r\n]+-----END PUBLIC KEY-----\s*$/u
+
 const parsePublic = (pem: string): KeyObject | undefined => {
-  if (!pem.startsWith(PEM_HEAD)) return undefined
+  if (!ONE_PEM_BLOCK.test(pem)) return undefined
   try {
     return createPublicKey({ key: pem, format: 'pem' })
   } catch {
