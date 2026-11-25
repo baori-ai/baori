@@ -2336,3 +2336,20 @@ Status: accepted. Each ruling below is the owner's answer to the packet it names
 - **How a caller presents its guard key (D-01M874RBQWSTYPD3RYQ31F172K).** As `Baori-Authorization: Bearer <key>`, because the function address's IAM sign-in takes `Authorization`; the bootstrap hands it to the guard as `Authorization`.
 - **How a caller knows an answer is complete (D-01M86TVDYM1E059JQ956A1QYY9).** From the run's own terminal event; Lambda's error trailers never reach a function address caller.
 - **What the A8 test streams (D-01M86T9G0B8V6SAEK1ZT8CGP5E, superseded by D-01M86WHEG09PJBN5JC269FGJ3S).** The first ruling assumed an unknown run's event stream stays open; a local guard answers it 404, and 401 to a caller with no key. The test now starts a run of a waiting agent with a guard key from the sandbox settings and follows that run, so the sandbox image must be built with a waiting plan and a keys file.
+
+## 2026-11-25: AI First becomes Phase I of the remaining build
+
+Status: accepted. The owner's rulings of 25 November 2026 on how Baori takes in Eliyce's AI First design (design decisions cited as AF-D plus their number). The specification is `docs/design/ai-first.md`; progress is tracked in `docs/progress.md`.
+
+- **Where the work goes.** A new Phase I (items I1 to I21) in `docs/design/ai-first.md`, in the Decision, Why, Today, Done when shape; requirements section 20 (version 1.4) and launch items L11 to L20 point to it.
+- **The release command.** `baori release` writes the signed release bundle (C8) to `.baori/ship/<n>/` and posts nothing (AF-D25). `baori ship` stays one minor version as an alias; `packages/baori/src/cli/ship/hand-over.ts` is removed.
+- **The installer.** `npm create baori` stays the public door as a thin shim over `baori create`, which holds the logic.
+- **Estimate, checkpoints, resume and the receipt.** Paqad computes the estimate and owns checkpoints and auto-resume; Baori shows them in its band and writes the session receipt.
+- **Connector trust.** The signed trust policy (C10) and machine-checked enrolment replace fingerprints compared by eye, which stay for display only. DSSE, RSA-2048 and keyless Sigstore land together in one item (I3).
+- **Schema versions.** All 27 unversioned schemas are versioned at 1.0.0 now; only launch-path schemas are published with the 24-month promise; the rest are marked internal.
+- **The draft look.** A draft step gets a new visual style plus the word "draft"; dashes keep their meanings.
+- **Sandbox and scrub hook.** `baori create` writes the committed project sandbox settings; the Baori plugin ships the scrub hook.
+- **C9 signing.** The connector protocol moves to DSSE together with the first `contract-v1` tag, before any customer server connects (AF-D41).
+- **Plugins and MCPs (AF-D68).** The Baori plugin source lives in this repository; CI builds one copy per host (Claude Code, Codex) and pushes it to its own public plugin repo, tagged with the npm version, never edited by hand. The Baori local MCP lives here; the hosted Baori MCP lives in `baori-docs`.
+- **The band (AF-D69).** The highest product the project uses draws the band. Baori's hides when `.egret/link.json` exists; the `create` template turns Paqad's band off with `hud: band: false`; Baori reads Paqad's records where Paqad writes them, in Paqad's format. There is no Paqad summary file.
+- **What a project commits (AF-D71, AF-D67).** `.baori/pinned/`, the made-up copy of a case and its fingerprint line; cases, receipts, release bundles and state stay git-ignored.
