@@ -1,0 +1,197 @@
+# Baori: progress
+
+One tracker of every feature Baori must have before release: the launch scope (L1 to L20) and every phase of the remaining build (A, B, C, D, E, H, Testing, and I for AI First). Each row says its status and where that status comes from, so anyone can check it.
+
+**Last updated:** 25 November 2026, against `4b439f74`, from the documents named in each row. A status read from a document, not from a run, is marked "per the doc"; rows marked **CHECK IN REPOSITORY** were not recorded in any document and must be checked before anyone relies on them.
+
+**How to update:** every pull request that builds an item changes its row in the same change: the status, the date, and the source (the test or the decisions-log entry that proves it). Never mark an item Built without its _Done when_ check passing. The prompt that picks the next item is [`prompts/build-next.md`](prompts/build-next.md).
+
+**Statuses:** **Built** (its _Done when_ passes) · **Partial** (part built; the row says what is left) · **Not started** · **Decided** (a ruling with nothing to build in this repository) · **Proposed** (waits for Haider) · **External** (built in another repository) · **After launch** · **Open** (a question, not a build).
+
+## The specifications
+
+| Document                                                 | What it holds                                       |
+| -------------------------------------------------------- | --------------------------------------------------- |
+| [`requirements.md`](requirements.md)                     | What Baori is and must do (version 1.4)             |
+| [`launch-scope.md`](launch-scope.md)                     | The launch items L1 to L20                          |
+| [`design/remaining-build.md`](design/remaining-build.md) | Phases A to E and H, the testing layers, open items |
+| [`design/ai-first.md`](design/ai-first.md)               | Phase I: AI First (items I1 to I21)                 |
+| [`decisions-during-build.md`](decisions-during-build.md) | Every ruling made while building                    |
+
+## Launch scope (L1 to L10)
+
+| ID  | Item                                              | Status  | Source of the status                                                                               |
+| --- | ------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| L1  | A first set of connectors                         | Built   | `launch-scope.md` L1 (vendor smoke against real vendors still open, TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA) |
+| L2  | More than one model provider                      | Built   | `launch-scope.md` L2 ("Done")                                                                      |
+| L3  | Three example agents to copy                      | Partial | `launch-scope.md` L3: three projects built; the "from the create command" clause waits for I5      |
+| L4  | The interface for memory and knowledge            | Built   | `launch-scope.md` L4 (13 November 2026)                                                            |
+| L5  | A five-minute tracing guide                       | Built   | `launch-scope.md` L5 (15 November 2026)                                                            |
+| L6  | Memory and knowledge                              | Built   | `launch-scope.md` L6 (13 November 2026)                                                            |
+| L7  | About thirty connectors, and community publishing | Built   | `launch-scope.md` L7 (16 and 17 November 2026)                                                     |
+| L8  | Finding a bad run                                 | Built   | `launch-scope.md` L8, the framework half (15 November 2026)                                        |
+| L9  | Approvals in Slack and Teams                      | Built   | `launch-scope.md` L9 (15 November 2026)                                                            |
+| L10 | Sign-in for tools per end user                    | Built   | `launch-scope.md` L10                                                                              |
+
+The AI First launch items L11 to L20 map onto Phase I below (`launch-scope.md`, section "AI First items").
+
+## Phase A: the two spikes (`remaining-build.md` section 5)
+
+| ID  | Item                           | Status  | Source of the status                                                                                                                                             |
+| --- | ------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1  | The store spike                | Partial | Today line: the local half built and proven on Docker (19 November 2026); Aurora resume measured on real AWS (O8, 24 November 2026); other real-AWS numbers open |
+| A2  | The Lambda spike, Baori's part | Partial | Today line: Baori's part of the local half proven under the Lambda RIE (19 November 2026); real-AWS numbers open                                                 |
+
+## Phase B: the run engine for short processes (section 6)
+
+| ID   | Item                                           | Status  | Source of the status                                                                                                                                         |
+| ---- | ---------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| B1   | Every step is durable and recorded             | Built   | Today line; section 4.2 (18 November 2026)                                                                                                                   |
+| B2   | Where a run is split into separate invocations | Partial | Section 4.2: park threshold compiled and a wait over it parks; "no run splits on time left" (per the doc, 19 November 2026). CHECK IN REPOSITORY against B18 |
+| B3   | Quick and slow tools                           | Built   | Today line (D-01M7Q8MN8KGC4SSQXW7TCZ3NQG)                                                                                                                    |
+| B4   | Deadlines on every parked step                 | Partial | Today line: built for slow tools and approvals                                                                                                               |
+| B5   | First answer wins                              | Built   | Today line (19 November 2026)                                                                                                                                |
+| B6   | Actions inside loops are never done twice      | Built   | Today line (19 November 2026)                                                                                                                                |
+| B7   | Pause, stop and emergency stop                 | Built   | Today line (runtime side and its Console)                                                                                                                    |
+| B8   | Resume tickets                                 | Built   | Today line                                                                                                                                                   |
+| B9   | Check-back reminders                           | Built   | Today line (19 November 2026)                                                                                                                                |
+| B9a  | Every timer becomes a wake from outside        | Built   | Status lines of 18 and 21 November 2026 (`TestB9aWakesFireWithProcessStopped`)                                                                               |
+| B10  | Model calls are steps with a waiting mode      | Partial | Section 4.2: "no model step parks on a callback yet" (per the doc); `batch` refused at build                                                                 |
+| B21  | The front desk                                 | Built   | Today line (one server); the DynamoDB desk on AWS (B29)                                                                                                      |
+| B22a | The month spend moves into the run database    | Built   | Status line of 18 November 2026 (AC-65 to AC-70)                                                                                                             |
+| B23  | Secrets                                        | Built   | Today line (19 November 2026)                                                                                                                                |
+
+## Phase C: big work (section 7)
+
+| ID  | Item                                         | Status | Source of the status              |
+| --- | -------------------------------------------- | ------ | --------------------------------- |
+| B11 | Connectors read page by page with a bookmark | Built  | Today line (19 November 2026)     |
+| B12 | Search, or read everything                   | Built  | Today line (19 November 2026)     |
+| B13 | Two loop shapes                              | Built  | Today line (19 November 2026)     |
+| B14 | Checkpoints and bookmarks are Baori's        | Built  | Today line (19 November 2026)     |
+| B15 | The slice policy interface                   | Built  | Today line (19 November 2026)     |
+| B16 | Research is rounds of fan-out and join       | Built  | Today line (19 November 2026)     |
+| B17 | The scale test                               | Built  | Today line (`baori test --scale`) |
+| B18 | Heavy work outside the connectors            | Built  | Today line (19 November 2026)     |
+| B20 | The run folder and its index                 | Built  | Today line (19 November 2026)     |
+| B22 | Retention, cleanup and erasure               | Built  | Today line (19 November 2026)     |
+
+## Phase D: memory and knowledge on the cloud (section 8)
+
+| ID   | Item                           | Status       | Source of the status                                                       |
+| ---- | ------------------------------ | ------------ | -------------------------------------------------------------------------- |
+| 8.1  | What is built (L4, L6)         | Built        | Section 8.1; launch items L4 and L6                                        |
+| 8.2  | Where they are kept on AWS     | Built        | Today line: on both store backends, through the Data API work of A1        |
+| 8.3  | The memory key                 | Built        | Today line: read by name since B23                                         |
+| 8.4  | Waking the database            | Proposed     | Section 8.4 (an Egret screen suggestion)                                   |
+| 8.5  | A sync is a run                | Built        | Today line (19 November 2026)                                              |
+| 8.6  | Sources that need a sign-in    | Decided      | Section 8.6 (set in Egret); CHECK IN REPOSITORY for Baori's side           |
+| 8.7  | Embedding models               | Built        | Launch item L6 (OpenAI, OpenAI-format, local); Amazon Bedrock after launch |
+| 8.8  | Close the open knowledge items | Not recorded | No status line; CHECK IN REPOSITORY (acceptance test 21)                   |
+| 8.9  | The "personal data" permission | Not recorded | No status line; CHECK IN REPOSITORY                                        |
+| 8.10 | What Egret may see             | Decided      | Section 8.10 (boundary canary suite R76)                                   |
+
+## Phase E: shipping and the drivers (section 9)
+
+| ID  | Item                                         | Status      | Source of the status                                                                                                                            |
+| --- | -------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1  | The runtime image                            | Built       | Today line; full TypeScript agent worker in the image is an open follow-up                                                                      |
+| B26 | `baori build` builds the image               | Built       | Today line (acceptance test 12)                                                                                                                 |
+| E2  | Signing                                      | Built       | Today line (cosign; registry proofs of 22 November 2026)                                                                                        |
+| B27 | `baori ship` and `baori deploy`              | Built       | Today line (21 November 2026). `ship` is replaced by `baori release` in I15; its hand-over posts to `/api/releases`, which Egret does not serve |
+| B28 | The driver contract and all drivers are open | Built       | Today line (server driver and the shared driver suite)                                                                                          |
+| B29 | The clouds                                   | Partial     | Today line: AWS built and proven on Floci; real-AWS numbers open; Azure, Google Cloud, DigitalOcean not built                                   |
+| E3  | The server driver and the connector          | Built       | Today lines (20 and 21 November 2026). Moves to DSSE in I4 and to the trust policy in I16                                                       |
+| E4  | Sign-in from Egret to the runtime console    | Built       | Today lines (21 November 2026)                                                                                                                  |
+| B24 | The event stream and broadcast drivers       | Built       | Today line (21 November 2026)                                                                                                                   |
+| B25 | Callers who wait                             | Built       | Today line (21 November 2026)                                                                                                                   |
+| E5  | Calls between agents                         | Built       | Today line (21 November 2026)                                                                                                                   |
+| (E) | The public npm release pipeline              | Not started | Ruled 11 November 2026: the pipeline at the end. I11 depends on it                                                                              |
+
+## Phase H: Momo and the Business Brain picture (section 10)
+
+| ID  | Item                         | Status | Source of the status          |
+| --- | ---------------------------- | ------ | ----------------------------- |
+| H1  | What the learning hooks need | Built  | Today line (22 November 2026) |
+| H2  | Momo, the learner            | Built  | Today line (22 November 2026) |
+| H3  | The Business Brain picture   | Built  | Today line (22 November 2026) |
+| H4  | Order inside Phase H         | Built  | Today line ("followed")       |
+
+## Testing: three layers (section 11)
+
+| ID   | Item                                | Status  | Source of the status                                                                      |
+| ---- | ----------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| 11.1 | Layer 1: no cloud                   | Built   | In use by every suite                                                                     |
+| 11.2 | Layer 2: an AWS emulator            | Built   | Today line (Floci, 19 November 2026)                                                      |
+| 11.3 | Layer 3: a real AWS sandbox account | Partial | Open items O3 (pending) and O8 (closed 24 November 2026)                                  |
+| 11.4 | Acceptance tests 1 to 21, 27 to 30  | Partial | Today line: tests 12, 13, 15 and 17 recorded as passing; CHECK IN REPOSITORY for the rest |
+
+## Open items of the remaining build (section 12.1)
+
+| ID  | Item                                              | Status                                    |
+| --- | ------------------------------------------------- | ----------------------------------------- |
+| O1  | Loop shapes and the slow tool's ticket            | Closed 19 November 2026                   |
+| O2  | Results of the store spike A1                     | Open (see A1)                             |
+| O3  | How fast DynamoDB removes expired items           | Open: the real-AWS sandbox run is pending |
+| O4  | Each later cloud's capability answers             | Open                                      |
+| O5  | Which MIT emulator covers the needed services     | Open (Floci in use for layer 2)           |
+| O6  | The signing tool                                  | Closed 22 November 2026 (cosign)          |
+| O7  | Wake claims, repeats, de-duplication, rate limits | Closed 22 November 2026                   |
+| O8  | Aurora resume time                                | Closed 24 November 2026 (18.7 seconds)    |
+
+## Phase I: AI First (`design/ai-first.md`)
+
+Ordered: foundations, then session one, then going live. "Needs" lists what must be Built first.
+
+| ID  | Item                                                  | Launch | Status      | Needs                                                 | Source of the status                                                 |
+| --- | ----------------------------------------------------- | ------ | ----------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
+| I1  | Every contract schema is versioned                    | L11    | Not started | nothing                                               | 5 of 32 versioned (`packages/contract/schema-versions.json`)         |
+| I2  | The new contracts in `@baori/contract`                | L11    | Not started | I1                                                    | None of the seven schemas exists                                     |
+| I3  | One signing family: DSSE, RSA-2048, keyless Sigstore  | L11    | Not started | I2                                                    | Compact JWS only (`runtime/internal/signing`)                        |
+| I4  | C9 on DSSE and the first `contract-v1` tag            | L11    | Not started | I1, I3                                                | C9 on compact JWS (E3)                                               |
+| I5  | `baori create` and `npm create baori`                 | L12    | Not started | I2, I7                                                | No `create` command (`packages/baori/src/cli/main.ts`)               |
+| I6  | The sandbox is always on, and fails closed            | L12    | Not started | I5                                                    | Nothing writes sandbox settings                                      |
+| I7  | The case file, the scrub hook and erase               | L13    | Not started | I2                                                    | None                                                                 |
+| I8  | The frozen case test and the attack library           | L13    | Not started | I7                                                    | None                                                                 |
+| I9  | The draft living view                                 | L14    | Not started | I5                                                    | Dashes mean run state only (`packages/view/src/diagram/edges.ts`)    |
+| I10 | The Baori local MCP                                   | L15    | Not started | I5, I7, I9                                            | No developer MCP server                                              |
+| I11 | The Baori plugin: one source, many repos              | L15    | Not started | I7, I10; the npm release pipeline                     | No plugin source                                                     |
+| I12 | The band                                              | L15    | Not started | I11, I13; External: `baseplate`, Paqad's read surface | None                                                                 |
+| I13 | Baori's state file and heartbeat                      | L15    | Not started | I2                                                    | None                                                                 |
+| I14 | The session receipt and the preview                   | L16    | Not started | I8, I9, I12                                           | None                                                                 |
+| I15 | `baori release` writes the signed release bundle      | L17    | Not started | I2, I3, I8                                            | `ship` posts to `/api/releases` (`cli/ship/hand-over.ts`)            |
+| I16 | The connector trusts only its own signed trust policy | L18    | Not started | I3, I4                                                | Two fingerprints compared by eye (`runtime/internal/egret/enrol.go`) |
+| I17 | Source upload to the customer's runtime               | L19    | Not started | I2, I16                                               | None                                                                 |
+| I18 | The sandboxed server builder                          | L19    | Not started | I17; spike S14                                        | None                                                                 |
+| I19 | The connector runs only releases the policy allows    | L18    | Not started | I4, I16, I18 (or the image target)                    | One image key file (E3)                                              |
+| I20 | Test environments in the guard                        | L20    | Not started | I16                                                   | No reach, held messages or daily ceiling                             |
+| I21 | Erase reaches the customer's server                   | L20    | Not started | I7, I17                                               | None                                                                 |
+
+Note on I5, I7 and I11: I5 needs the case id from I7, so I7 comes first. The scrub hook's code is written and tested in I7; I11 wires it into the plugin.
+
+### Spike confirmations while building (AF-D45)
+
+| Spike | What is confirmed                         | With item        | Status      |
+| ----- | ----------------------------------------- | ---------------- | ----------- |
+| S1    | One full-lane run inside the sandbox      | I6               | Not started |
+| S2    | Five template runs for the estimate range | External (Paqad) | Not started |
+| S5    | The 200-case scrub test set               | I7               | Not started |
+| S6    | One signature per operating system        | I3               | Not started |
+| S14   | The server builder                        | I18              | Not started |
+
+### External dependencies of Phase I
+
+| Dependency                                           | Repository                        | Needed by         | Status       |
+| ---------------------------------------------------- | --------------------------------- | ----------------- | ------------ |
+| The band rule and the readers                        | `Eliyce/baseplate` (to create)    | I12               | External     |
+| The `eliyce` marketplace entry (Claude Code, Codex)  | `Eliyce/plugins` (to create)      | I11               | External     |
+| Homebrew formula                                     | `Eliyce/homebrew-tap` (to create) | the Homebrew door | External     |
+| Hosted Baori MCP, docs API, catalog                  | `baori-docs`                      | after launch      | After launch |
+| Egret's client and local MCP                         | `egret-cli` (to create)           | I15 to I19        | External     |
+| Intake, desired state, approvals                     | `baori-ai/egret`                  | I15, I19          | External     |
+| Estimate, checkpoints and auto-resume                | `Eliyce/paqad-ai`                 | I12               | External     |
+| Heartbeat with a process id; documented read surface | `Eliyce/paqad-ai`                 | I12, I14          | External     |
+
+### Open questions of Phase I
+
+Listed in `design/ai-first.md` section 6. Each blocks only the item it names: signing for a linked project (I15), the attack library's name (I8), how an erase on the server is authenticated (I21), which Egret-screen schemas are launch-path (I1), the state schema's published mark (I1, I2), who requests keep-awake, the plugin names and folder (I11), the local MCP tool list (I10).
