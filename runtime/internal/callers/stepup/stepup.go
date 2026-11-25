@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 )
 
@@ -161,12 +162,14 @@ type Expected struct {
 }
 
 // Signed is how and when a person signed in, as an identity statement or a confirmation says: the person, auth_time,
-// amr, and the last time they were active in the console.
+// amr, the last time they were active in the console, and the verified signed document it came from, when one did,
+// whose nonce the gate refuses a second time.
 type Signed struct {
 	Person     string
 	AuthTime   time.Time
 	AMR        []string
 	LastActive time.Time
+	Document   egret.Verified
 }
 
 // ConfirmationVerifier checks a confirmation against what it must name and gives how the person confirmed.
@@ -191,19 +194,35 @@ var (
 	ErrInvalidKind  = errors.New("the action kind is not on the closed list")
 	ErrNoPerson     = errors.New("no signed-in person")
 	ErrConfirmation = errors.New("the confirmation does not verify")
+	ErrReplay       = errors.New(CodeReplay)
+	ErrOlder        = errors.New(CodeOlder)
+	ErrJWSRefused   = errors.New(CodeJWSRefused)
 )
 
-// Gate is the step-up policy over a store, a clock and a confirmation verifier.
+// The answer codes of a confirmation refused by the nonce and sequence rule or sent as a compact JWS.
+const (
+	CodeReplay     = "document-replay"
+	CodeOlder      = "document-older"
+	CodeJWSRefused = "jws-refused"
+)
+
+// SentenceJWS is what a person whose confirmation came as a compact JWS is told: this release takes DSSE alone, so
+// they sign in again, and an administrator updates Egret when it repeats.
+const SentenceJWS = "This confirmation came in a format this runtime no longer accepts; sign in again to confirm, " +
+	"and if this repeats, ask your administrator to update Egret."
+
+// Gate is the step-up policy over a store, a clock, a confirmation verifier and the ledger of confirmations taken.
 type Gate struct {
-	cfg    Config
-	store  Store
-	clock  seams.Clock
-	verify ConfirmationVerifier
+	cfg     Config
+	store   Store
+	clock   seams.Clock
+	verify  ConfirmationVerifier
+	replays *Replays
 }
 
 // New returns a gate with the config's defaults filled in.
 func New(cfg Config, store Store, clock seams.Clock, verify ConfirmationVerifier) *Gate {
-	return &Gate{cfg: cfg.withDefaults(), store: store, clock: clock, verify: verify}
+	return &Gate{cfg: cfg.withDefaults(), store: store, clock: clock, verify: verify, replays: &Replays{}}
 }
 
 // Config is the gate's policy with its defaults.
@@ -238,7 +257,9 @@ func (g *Gate) Challenge(ctx context.Context, person string, a Action) (Challeng
 
 // Redeem spends a challenge on one action with a confirmation: another action is a mismatch and leaves the challenge
 // as it was, a used challenge is used, a late one expired, and a confirmation that does not name this challenge, this
-// digest and this person, or that was not made by an accepted method after the challenge, is a mismatch.
+// digest and this person, or that was not made by an accepted method after the challenge, is a mismatch. A signed
+// confirmation is taken once: offered again, as a double submit or a back-and-resubmit, it is document-replay by its
+// nonce, so the action runs once, and a fresh step-up for the same person still succeeds.
 func (g *Gate) Redeem(ctx context.Context, challengeID, confirmation string, a Action) error {
 	record, err := g.store.Challenge(ctx, challengeID)
 	if err != nil {
@@ -249,20 +270,23 @@ func (g *Gate) Redeem(ctx context.Context, challengeID, confirmation string, a A
 		g.audit(AuditRecord{Who: record.Person, Kind: a.Kind, Target: a.Target, Outcome: cause.Error(), At: now})
 		return cause
 	}
+	if confirmation == "" {
+		confirmation = record.Confirmation
+	}
 	switch {
 	case Digest(a, g.cfg.Environment) != record.Digest:
 		return refused(ErrMismatch)
 	case record.Used:
-		return refused(ErrUsed)
+		return refused(g.usedOrReplayed(ctx, confirmation, record, now))
 	case !now.Before(record.ExpiresAt):
 		return refused(ErrExpired)
-	}
-	if confirmation == "" {
-		confirmation = record.Confirmation
 	}
 	signed, err := g.confirmed(ctx, confirmation, record, now)
 	if err != nil {
 		return refused(err)
+	}
+	if err := g.replays.Take(record.Person, signed.Document, now); err != nil {
+		return refused(ledgerError(err))
 	}
 	if first, err := g.store.UseChallenge(ctx, challengeID); err != nil || !first {
 		return refused(ErrUsed)
@@ -274,6 +298,27 @@ func (g *Gate) Redeem(ctx context.Context, challengeID, confirmation string, a A
 	return nil
 }
 
+// usedOrReplayed is why a used challenge is refused: document-replay when the confirmation offered is one the gate
+// already took, else used.
+func (g *Gate) usedOrReplayed(ctx context.Context, confirmation string, record Record, now time.Time) error {
+	if confirmation == "" {
+		return ErrUsed
+	}
+	signed, err := g.confirmed(ctx, confirmation, record, now)
+	if err == nil && g.replays.Seen(record.Person, signed.Document, now) {
+		return ErrReplay
+	}
+	return ErrUsed
+}
+
+// ledgerError is the gate's error for a confirmation the ledger refused.
+func ledgerError(err error) error {
+	if errors.Is(err, egret.ErrReplay) {
+		return ErrReplay
+	}
+	return ErrOlder
+}
+
 func (g *Gate) confirmed(ctx context.Context, confirmation string, record Record, now time.Time) (Signed, error) {
 	if confirmation == "" || g.verify == nil {
 		return Signed{}, ErrMismatch
@@ -281,6 +326,9 @@ func (g *Gate) confirmed(ctx context.Context, confirmation string, record Record
 	signed, err := g.verify.VerifyConfirmation(ctx, confirmation, Expected{
 		Challenge: record.ID, Digest: record.Digest, Person: record.Person, Environment: g.cfg.Environment, Now: now,
 	})
+	if errors.Is(err, ErrJWSRefused) {
+		return Signed{}, ErrJWSRefused
+	}
 	if err != nil || signed.Person != record.Person || !g.accepted(signed.AMR) ||
 		signed.AuthTime.Before(record.CreatedAt.Add(-confirmTolerance)) || signed.AuthTime.After(now.Add(confirmTolerance)) {
 		return Signed{}, ErrMismatch

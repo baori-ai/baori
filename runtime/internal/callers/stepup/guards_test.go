@@ -29,8 +29,11 @@ func TestRedeemRefusals(t *testing.T) {
 		{"digest", func(c *stepup.ConfirmationClaims) { c.ActionDigest = "00" }},
 		{"subject", func(c *stepup.ConfirmationClaims) { c.Subject = "user-2" }},
 		{"version", func(c *stepup.ConfirmationClaims) { c.ContractVersion = "2" }},
-		{"long life", func(c *stepup.ConfirmationClaims) { c.Expires = c.IssuedAt + 3600 }},
-		{"expired", func(c *stepup.ConfirmationClaims) { c.Expires, c.IssuedAt = c.Expires-600, c.IssuedAt-600 }},
+		{"long life", func(c *stepup.ConfirmationClaims) { c.ExpiresAt = at(time.Unix(c.AuthTime, 0).Add(time.Hour)) }},
+		{"expired", func(c *stepup.ConfirmationClaims) {
+			issued := time.Unix(c.AuthTime, 0).Add(-10 * time.Minute)
+			c.IssuedAt, c.ExpiresAt = at(issued), at(issued.Add(2*time.Minute))
+		}},
 		{"method", func(c *stepup.ConfirmationClaims) { c.AMR = []string{"pwd"} }},
 		{"old sign-in", func(c *stepup.ConfirmationClaims) { c.AuthTime -= 3600 }},
 		{"future sign-in", func(c *stepup.ConfirmationClaims) { c.AuthTime += 3600 }},
@@ -41,12 +44,21 @@ func TestRedeemRefusals(t *testing.T) {
 			t.Fatalf("%s: got %v", tc.name, err)
 		}
 	}
+	unreadable(t, r, action)
+}
+
+// unreadable proves a confirmation shaped as a compact JWS is jws-refused, garbage or none is a mismatch, and a late
+// redeem is expired.
+func unreadable(t *testing.T, r *rig, action stepup.Action) {
+	t.Helper()
+	ctx := context.Background()
 	c := r.challenge(action)
-	if err := r.gate.Redeem(ctx, c.ID, "not.a.token", action); !errors.Is(err, stepup.ErrMismatch) {
-		t.Fatalf("garbage confirmation: %v", err)
-	}
-	if err := r.gate.Redeem(ctx, c.ID, "", action); !errors.Is(err, stepup.ErrMismatch) {
-		t.Fatalf("no confirmation: %v", err)
+	for confirmation, want := range map[string]error{
+		"not.a.token": stepup.ErrJWSRefused, "{}": stepup.ErrMismatch, "": stepup.ErrMismatch,
+	} {
+		if err := r.gate.Redeem(ctx, c.ID, confirmation, action); !errors.Is(err, want) {
+			t.Fatalf("confirmation %q answered %v, want %v", confirmation, err, want)
+		}
 	}
 	r.clock.advance(stepup.DefaultChallengeTTL)
 	if err := r.gate.Redeem(ctx, c.ID, r.confirm(c, nil), action); !errors.Is(err, stepup.ErrExpired) {
