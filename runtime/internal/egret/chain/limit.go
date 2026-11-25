@@ -1,0 +1,102 @@
+package chain
+
+import (
+	"net"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/seams"
+)
+
+// limitWindow is the window the per-caller upload count runs over.
+const limitWindow = time.Minute
+
+// maxCallers bounds how many callers the limiter remembers before it drops those with no upload in the window.
+const maxCallers = 4096
+
+// Limiter is one route's upload limiter: at most PerMinute uploads started by one caller, its remote address, in any
+// minute, and at most InFlight uploads running on the server at once. It reads time from its clock alone.
+type Limiter struct {
+	PerMinute int
+	InFlight  int
+	Clock     seams.Clock
+	mu        sync.Mutex
+	starts    map[string][]time.Time
+	running   int
+}
+
+// NewLimiter is a limiter with the route defaults: 6 uploads a minute per caller and 2 in flight.
+func NewLimiter(clock seams.Clock) *Limiter {
+	return &Limiter{PerMinute: UploadsPerMinute, InFlight: UploadsInFlight, Clock: clock}
+}
+
+// Take starts one upload for a caller and gives the function that ends it, or false when the caller started PerMinute
+// uploads in the last minute or InFlight uploads are running. An upload started exactly a minute ago no longer counts.
+func (l *Limiter) Take(caller string) (func(), bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.Clock.Now()
+	if l.starts == nil || len(l.starts) >= maxCallers {
+		l.starts = l.recent(now)
+	}
+	starts := within(l.starts[caller], now)
+	if len(starts) >= l.PerMinute || l.running >= l.InFlight {
+		l.starts[caller] = starts
+		return nil, false
+	}
+	l.starts[caller] = append(starts, now)
+	l.running++
+	var once sync.Once
+	return func() { once.Do(l.done) }, true
+}
+
+func (l *Limiter) done() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.running--
+}
+
+// recent keeps the callers with an upload in the window.
+func (l *Limiter) recent(now time.Time) map[string][]time.Time {
+	kept := map[string][]time.Time{}
+	for caller, starts := range l.starts {
+		if recent := within(starts, now); len(recent) > 0 {
+			kept[caller] = recent
+		}
+	}
+	return kept
+}
+
+func within(starts []time.Time, now time.Time) []time.Time {
+	var recent []time.Time
+	for _, at := range starts {
+		if now.Sub(at) < limitWindow {
+			recent = append(recent, at)
+		}
+	}
+	return recent
+}
+
+// Limit answers 429 too-many-uploads when the limiter refuses the caller, and otherwise runs the handler and ends the
+// upload when it returns.
+func Limit(route Route, limiter *Limiter, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		done, ok := limiter.Take(callerOf(r))
+		if !ok {
+			WriteRefusal(w, route.Refuse(CodeTooManyUploads))
+			return
+		}
+		defer done()
+		next.ServeHTTP(w, r)
+	})
+}
+
+// callerOf is the caller's remote address without its port.
+func callerOf(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}

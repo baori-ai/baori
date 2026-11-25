@@ -2,7 +2,10 @@
 // approvals asked and answered and guard blocks read from the guard's own API as numbers alone, the refusal counts by
 // class with the last refusal's reason code and correlation id, when Egret last saw the connector, and the config and
 // policy versions last applied. It also logs every refusal with its code and correlation id and serves the same
-// numbers on the connector's loopback health endpoint. No secret value and no content name is in any of them.
+// numbers on the connector's loopback health endpoint. Since observed-state 1.1.0 it also counts release, policy and
+// approval refusals, and carries the trust policy summary, the last build and builder counters, and the result of the
+// checks re-run from the built image, each read from an optional provider. No secret value and no content name is in
+// any of them.
 package observe
 
 import (
@@ -56,6 +59,12 @@ func (r *Refusals) Refused(class, code string) {
 		r.counts.Action++
 	case apply.ClassReplay:
 		r.counts.Replay++
+	case apply.ClassRelease:
+		r.counts.Release++
+	case apply.ClassPolicy:
+		r.counts.Policy++
+	case apply.ClassApproval:
+		r.counts.Approval++
 	default:
 		r.counts.Document++
 	}
@@ -101,11 +110,16 @@ type Guard interface {
 }
 
 // Observer builds each observed state over the guard, the refusal recorder and the desired state last applied, and
-// keeps the latest for the health endpoint.
+// keeps the latest for the health endpoint. Policy, Build and Live are optional providers of the observed-state 1.1.0
+// parts: the trust policy in force, the last build with the builder counters, and the checks re-run from the built
+// image. A nil provider, or one that gives nil, leaves its part out. The connector wiring always binds all three.
 type Observer struct {
 	Guard    Guard
 	Refusals *Refusals
 	Current  func() egret.DesiredState
+	Policy   func(ctx context.Context) *egret.PolicySummary
+	Build    func(ctx context.Context) (*egret.BuildState, *egret.BuilderCounts)
+	Live     func(ctx context.Context) *egret.LiveResult
 	mu       sync.Mutex
 	latest   egret.ObservedState
 }
@@ -129,9 +143,25 @@ func (o *Observer) Observe(ctx context.Context, base egret.ObservedState, lastSe
 		observed.LastSeen = lastSeen.Unix()
 	}
 	observed.ContractVersion = egret.ContractVersion
+	observed = o.chainParts(ctx, observed)
 	o.mu.Lock()
 	o.latest = observed
 	o.mu.Unlock()
+	return observed
+}
+
+// chainParts fills the observed-state 1.1.0 parts from the providers that are bound.
+func (o *Observer) chainParts(ctx context.Context, base egret.ObservedState) egret.ObservedState {
+	observed := base
+	if o.Policy != nil {
+		observed.TrustPolicy = o.Policy(ctx)
+	}
+	if o.Build != nil {
+		observed.Build, observed.Builder = o.Build(ctx)
+	}
+	if o.Live != nil {
+		observed.VerifiedWhenLive = o.Live(ctx)
+	}
 	return observed
 }
 

@@ -3,8 +3,9 @@
 // pinned keys, its shape, its window, its contract version and environment, a nonce seen before and a sequence not
 // above the last accepted for its enrolment, signer and type; then held back while a reconcile case is open if it
 // would widen anything, then run through the closed action list, and only after a successful apply does the state
-// advance and get persisted. A compact JWS is refused with jws-refused. Every refusal is reported to a recorder by
-// class and reason code; nothing in a refused document runs.
+// advance and get persisted. A desired state passes the chain seams, the policy check and then the release gate,
+// before the executor runs anything in it. A compact JWS is refused with jws-refused. Every refusal is reported to a
+// recorder by class and reason code; nothing in a refused document runs.
 package apply
 
 import (
@@ -19,15 +20,20 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 )
 
-// The refusal classes the observed state counts.
+// The refusal classes the observed state counts. Release, policy and approval are the chain classes of
+// observed-state 1.1.0.
 const (
 	ClassDocument  = "document"
 	ClassSignature = "signature"
 	ClassAction    = "action"
 	ClassReplay    = "replay"
+	ClassRelease   = chain.ClassRelease
+	ClassPolicy    = chain.ClassPolicy
+	ClassApproval  = chain.ClassApproval
 )
 
 // The outcome codes a document reaches besides a refusal: applied, unchanged from the last applied, held back while a
@@ -81,9 +87,14 @@ type Pipeline struct {
 	Calls CallsSink
 	// Root is the trusted root this build ships; nil reads the shipped one. A root a refresh installed and persisted
 	// stays in force over a shipped root with a lower or equal serial.
-	Root    *TrustedRoot
-	mu      sync.Mutex
-	refused map[string]bool
+	Root *TrustedRoot
+	// PolicyCheck checks the trust policy a desired state names; nil checks none. The connector wiring always binds it.
+	PolicyCheck chain.PolicyCheck
+	// ReleaseGate admits the release a desired state names; nil admits any. The connector wiring always binds it.
+	ReleaseGate chain.ReleaseGate
+	mu          sync.Mutex
+	refused     map[string]bool
+	waiting     map[string]string
 }
 
 // Run is the shape the connector loop calls on every accepted reply.
@@ -94,7 +105,7 @@ func (p *Pipeline) Run(ctx context.Context, reply egret.Reply) {
 // Apply takes one accepted sync reply through the pipeline and gives the outcome of each document it carried. A pending
 // connector applies nothing. A reply asking for reconcile opens the case and a later reply without the ask closes it,
 // the owner having answered on Egret.
-func (p *Pipeline) Apply(_ context.Context, reply egret.Reply) []Outcome {
+func (p *Pipeline) Apply(ctx context.Context, reply egret.Reply) []Outcome {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	state, err := p.Store.Load()
@@ -114,7 +125,7 @@ func (p *Pipeline) Apply(_ context.Context, reply egret.Reply) []Outcome {
 		outcomes = append(outcomes, Outcome{Stream: egret.SnapshotStream, Code: code})
 	}
 	if reply.Desired != "" {
-		state, code = p.desired(state, &reconcile, reply)
+		state, code = p.desired(ctx, state, incoming{reply: reply, reconcile: &reconcile})
 		outcomes = append(outcomes, Outcome{Stream: egret.DesiredStream, Code: code})
 	}
 	if reply.Calls != "" {
@@ -127,7 +138,14 @@ func (p *Pipeline) Apply(_ context.Context, reply egret.Reply) []Outcome {
 	return outcomes
 }
 
-func (p *Pipeline) desired(state egret.State, reconcile *egret.Case, reply egret.Reply) (egret.State, string) {
+// incoming is the reply a desired state came in and the reconcile case of this apply.
+type incoming struct {
+	reply     egret.Reply
+	reconcile *egret.Case
+}
+
+func (p *Pipeline) desired(ctx context.Context, state egret.State, in incoming) (egret.State, string) {
+	reply := in.reply
 	var desired egret.DesiredState
 	verified, hash, code := p.verify(state.Desired, dsse.PayloadTypeC9DesiredState, reply.Desired, &desired)
 	if code != "" {
@@ -143,23 +161,35 @@ func (p *Pipeline) desired(state egret.State, reconcile *egret.Case, reply egret
 	if code != "" {
 		return state, code
 	}
-	if !reconcile.Admits(desiredChange(desired)) {
+	if !in.reconcile.Admits(desiredChange(desired)) {
 		return state, CodeHeld
 	}
-	for _, report := range p.Executor.Apply(desired) {
-		if report.Code == egret.CodeApplied {
-			continue
-		}
-		if !slices.Contains(lastingRefusals(), report.Code) {
-			return state, CodeRetry
-		}
-		return state, p.refuse(hash, ClassAction, report.Code)
+	if code, ok := p.gate(ctx, desired, reply); !ok {
+		return state, code
+	}
+	if code := p.execute(desired, hash); code != "" {
+		return state, code
 	}
 	state = p.accepted(state, egret.DesiredStream, verified, hash)
 	state.TrustedRoot = root
 	state.Held.DesiredToken, state.Held.DesiredSeq = reply.Desired, egret.Seq(verified.Fresh.Sequence)
 	state.Held.DesiredHash = digestOf(verified.Payload)
 	return state, CodeApplied
+}
+
+// execute runs a desired state through the executor and gives the code of its first report that was not applied: a
+// lasting refusal is remembered and counted, any other is tried again on the next sync.
+func (p *Pipeline) execute(desired egret.DesiredState, hash string) string {
+	for _, report := range p.Executor.Apply(desired) {
+		if report.Code == egret.CodeApplied {
+			continue
+		}
+		if !slices.Contains(lastingRefusals(), report.Code) {
+			return CodeRetry
+		}
+		return p.refuse(hash, ClassAction, report.Code)
+	}
+	return ""
 }
 
 func (p *Pipeline) snapshot(state egret.State, reconcile *egret.Case, token string) (egret.State, string) {
@@ -252,9 +282,13 @@ func classOf(err error) (string, string) {
 }
 
 // ClassOf is the class the observed state counts a refusal code under: a dsse signature code under Signature, a
-// replayed nonce under Replay, and a document that did not read, was outside its window, was not newer than the last
-// accepted or was on another contract version under Document.
+// replayed nonce under Replay, a chain code under its chain class (policy, release or approval), and a document that
+// did not read, was outside its window, was not newer than the last accepted or was on another contract version under
+// Document.
 func ClassOf(code string) string {
+	if class, ok := chain.ClassOf(code); ok {
+		return class
+	}
 	switch {
 	case egret.IsSignatureCode(code):
 		return ClassSignature

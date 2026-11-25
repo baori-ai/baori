@@ -24,6 +24,10 @@ const (
 	contentType       = "application/json"
 )
 
+// MaxReply is the largest sync reply the connector reads: room for the signed documents and, since sync-reply 1.1.0,
+// a release bundle and an approval bundle of at most 1.4 MB each in base64. A longer reply does not read.
+const MaxReply = 4 << 20
+
 // Client is the outbound-only HTTPS client to Egret. It holds the DSSE signer of the server key every sync call is
 // signed with, names the contract version and an idempotency key, limits the body it reads, and honours Retry-After.
 // It refuses a non-HTTPS address.
@@ -57,7 +61,10 @@ func NewClient(base string, key *ecdsa.PrivateKey, clock seams.Clock, httpClient
 // rotation and trusted root, the contract version, and a Retry-After the client honours over everything else. The
 // reply itself is not signed: each document is a DSSE envelope, held as its exact JSON text and verified with its own
 // payload type before anything reads it. A document sent as a JSON string, such as a compact JWS, is held as that
-// string, so its verification refuses it with jws-refused. It is the sync-reply.json shape of the connector protocol.
+// string, so its verification refuses it with jws-refused. Since sync-reply 1.1.0 it may carry the exact bytes of the
+// release's Sigstore bundle and of a production approval statement's bundle, standard base64 on the wire; Egret only
+// carries them and cannot forge them, and the release gate checks them before anything runs. It is the
+// sync-reply.json shape of the connector protocol.
 type Reply struct {
 	IntervalSeconds int    `json:"interval_seconds"`
 	Fast            bool   `json:"fast"`
@@ -69,6 +76,8 @@ type Reply struct {
 	KeyRotation     string `json:"key_rotation,omitempty"`
 	TrustedRoot     string `json:"trusted_root,omitempty"`
 	ContractVersion string `json:"contract_version"`
+	ReleaseBundle   []byte `json:"release_bundle,omitempty"`
+	ApprovalBundle  []byte `json:"approval_bundle,omitempty"`
 	RetryAfter      int    `json:"-"`
 	status          int
 }
@@ -85,6 +94,8 @@ type replyWire struct {
 	KeyRotation     json.RawMessage `json:"key_rotation,omitempty"`
 	TrustedRoot     json.RawMessage `json:"trusted_root,omitempty"`
 	ContractVersion string          `json:"contract_version"`
+	ReleaseBundle   []byte          `json:"release_bundle,omitempty"`
+	ApprovalBundle  []byte          `json:"approval_bundle,omitempty"`
 }
 
 // MarshalJSON writes each document as the envelope object it holds, or as a string when it holds no JSON object.
@@ -93,7 +104,7 @@ func (r Reply) MarshalJSON() ([]byte, error) {
 		IntervalSeconds: r.IntervalSeconds, Fast: r.Fast, Reconcile: r.Reconcile, Dropped: r.Dropped,
 		Desired: documentWire(r.Desired), Snapshot: documentWire(r.Snapshot), Calls: documentWire(r.Calls),
 		KeyRotation: documentWire(r.KeyRotation), TrustedRoot: documentWire(r.TrustedRoot),
-		ContractVersion: r.ContractVersion,
+		ContractVersion: r.ContractVersion, ReleaseBundle: r.ReleaseBundle, ApprovalBundle: r.ApprovalBundle,
 	})
 }
 
@@ -114,7 +125,8 @@ func (r *Reply) UnmarshalJSON(data []byte) error {
 	*r = Reply{
 		IntervalSeconds: wire.IntervalSeconds, Fast: wire.Fast, Reconcile: wire.Reconcile, Dropped: wire.Dropped,
 		Desired: texts[0], Snapshot: texts[1], Calls: texts[2], KeyRotation: texts[3], TrustedRoot: texts[4],
-		ContractVersion: wire.ContractVersion, RetryAfter: r.RetryAfter, status: r.status,
+		ContractVersion: wire.ContractVersion, ReleaseBundle: wire.ReleaseBundle, ApprovalBundle: wire.ApprovalBundle,
+		RetryAfter: r.RetryAfter, status: r.status,
 	}
 	return nil
 }
@@ -198,7 +210,7 @@ type refusedAnswer struct {
 // naming a C9 or signature code, such as jws-refused from an Egret that accepts DSSE alone, is that named refusal, so
 // a refused sync is logged and counted and never reads as delivered.
 func readReply(answer *http.Response) (Reply, error) {
-	data, err := io.ReadAll(io.LimitReader(answer.Body, MaxBody))
+	data, err := io.ReadAll(io.LimitReader(answer.Body, MaxReply))
 	if err != nil {
 		return Reply{}, err
 	}
