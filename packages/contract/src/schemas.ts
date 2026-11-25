@@ -94,6 +94,8 @@ export const protocolNames: readonly string[] = [
   'identity-statement',
   'confirmation',
   'calls-list',
+  'key-rotation',
+  'trusted-root',
 ]
 
 /** The raw connector-protocol schemas, by name. */

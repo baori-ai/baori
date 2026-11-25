@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/picture.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori picture",
   "description": "The Brain's picture: the small record of each thing and the happenings filed into it.",
   "anyOf": [

@@ -34,7 +34,7 @@
       "required": ["name"],
       "properties": {
         "name": {
-          "$ref": "#/$defs/name"
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/name"
         }
       }
     },
@@ -50,7 +50,7 @@
             "x-known-values": ["dev", "build", "release"]
           },
           "pid": {
-            "$ref": "#/$defs/pid"
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/pid"
           },
           "boot_id": {
             "type": "string",
@@ -72,13 +72,13 @@
       }
     },
     "chapter": {
-      "$ref": "#/$defs/chapter"
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/chapter"
     },
     "now": {
-      "$ref": "#/$defs/shortText"
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/shortText"
     },
     "next": {
-      "$ref": "#/$defs/shortText"
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/shortText"
     },
     "waiting": {
       "type": "array",
@@ -88,14 +88,14 @@
         "required": ["kind", "id", "text", "since"],
         "properties": {
           "kind": {
-            "$ref": "#/$defs/waitingKind"
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/waitingKind"
           },
           "id": {
             "type": "string",
             "maxLength": 64
           },
           "text": {
-            "$ref": "#/$defs/shortText"
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/shortText"
           },
           "since": {
             "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
@@ -137,7 +137,7 @@
       }
     },
     "extensions": {
-      "$ref": "#/$defs/extensions"
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/extensions"
     },
     "estimate": {
       "type": "object",
@@ -164,46 +164,5 @@
       "maximum": 1000
     }
   },
-  "$defs": {
-    "chapter": {
-      "type": "string",
-      "description": "The chapter of the journey a project is in.",
-      "x-known-values": ["discover", "build", "see", "ship", "live"]
-    },
-    "extensions": {
-      "type": "object",
-      "description": "Room for a product to add its own fields under a domain-qualified key, such as example.com/field.",
-      "propertyNames": {
-        "pattern": "^[a-z0-9.-]+[.][a-z]{2,}/[a-z0-9._-]+$"
-      }
-    },
-    "name": {
-      "type": "string",
-      "description": "A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.",
-      "pattern": "^[a-z][a-z0-9_.-]{0,62}$"
-    },
-    "pid": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 4294967295
-    },
-    "shortText": {
-      "type": "string",
-      "description": "Short free text, shown as inert text.",
-      "maxLength": 200
-    },
-    "waitingKind": {
-      "type": "string",
-      "description": "What a project waits for.",
-      "x-known-values": [
-        "decision",
-        "question",
-        "permission",
-        "approval",
-        "signature",
-        "held_call",
-        "review"
-      ]
-    }
-  }
+  "$defs": {}
 }

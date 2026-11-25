@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/connector.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori connector package",
   "description": "The baori block in the package.json of a connector package, @baori/connector-<name>. The build reads it as data and never runs the package to find it. It declares names only: the env keys the connection reads, never a value.",
   "type": "object",

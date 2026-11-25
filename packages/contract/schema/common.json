@@ -16,31 +16,36 @@
       "type": "string",
       "description": "A ULID written in uppercase, its canonical form. A reader compares ULIDs case-insensitively.",
       "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
-      "examples": ["01M89HTRXP29V1Q0SWGP814FR5"]
+      "examples": ["01M89HTRXP29V1Q0SWGP814FR5"],
+      "x-reader-pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
     },
     "caseId": {
       "type": "string",
       "description": "A case id: C- and an uppercase ULID.",
       "pattern": "^C-[0-7][0-9A-HJKMNP-TV-Z]{25}$",
-      "examples": ["C-01M89HTRXP29V1Q0SWGP814FR5"]
+      "examples": ["C-01M89HTRXP29V1Q0SWGP814FR5"],
+      "x-reader-pattern": "^C-[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
     },
     "releaseId": {
       "type": "string",
       "description": "A release id: R- and an uppercase ULID.",
       "pattern": "^R-[0-7][0-9A-HJKMNP-TV-Z]{25}$",
-      "examples": ["R-01M89HTRXP29V1Q0SWGP814FR5"]
+      "examples": ["R-01M89HTRXP29V1Q0SWGP814FR5"],
+      "x-reader-pattern": "^R-[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
     },
     "receiptId": {
       "type": "string",
       "description": "A receipt id: RC- and an uppercase ULID.",
       "pattern": "^RC-[0-7][0-9A-HJKMNP-TV-Z]{25}$",
-      "examples": ["RC-01M89HTRXP29V1Q0SWGP814FR5"]
+      "examples": ["RC-01M89HTRXP29V1Q0SWGP814FR5"],
+      "x-reader-pattern": "^RC-[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
     },
     "projectId": {
       "type": "string",
       "description": "A project id: P- and an uppercase ULID.",
       "pattern": "^P-[0-7][0-9A-HJKMNP-TV-Z]{25}$",
-      "examples": ["P-01M89HTRXP29V1Q0SWGP814FR5"]
+      "examples": ["P-01M89HTRXP29V1Q0SWGP814FR5"],
+      "x-reader-pattern": "^P-[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
     },
     "utcTime": {
       "type": "string",
@@ -54,10 +59,22 @@
       "required": ["amount_minor", "currency"],
       "additionalProperties": false,
       "properties": {
-        "amount_minor": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+        "amount_minor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
       },
-      "examples": [{ "amount_minor": 1250, "currency": "EUR" }]
+      "examples": [
+        {
+          "amount_minor": 1250,
+          "currency": "EUR"
+        }
+      ]
     },
     "inertText": {
       "type": "string",
@@ -119,8 +136,12 @@
       "required": ["keyid", "scheme", "public_key"],
       "additionalProperties": false,
       "properties": {
-        "keyid": { "$ref": "#/$defs/keyId" },
-        "scheme": { "$ref": "#/$defs/signatureScheme" },
+        "keyid": {
+          "$ref": "#/$defs/keyId"
+        },
+        "scheme": {
+          "$ref": "#/$defs/signatureScheme"
+        },
         "public_key": {
           "type": "string",
           "description": "The public key as SPKI PEM.",
@@ -142,8 +163,13 @@
       "required": ["payloadType", "payload", "signatures"],
       "additionalProperties": false,
       "properties": {
-        "payloadType": { "$ref": "#/$defs/payloadType" },
-        "payload": { "type": "string", "pattern": "^[A-Za-z0-9+/]*={0,2}$" },
+        "payloadType": {
+          "$ref": "#/$defs/payloadType"
+        },
+        "payload": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+        },
         "signatures": {
           "type": "array",
           "minItems": 1,
@@ -153,8 +179,15 @@
             "required": ["keyid", "sig"],
             "additionalProperties": false,
             "properties": {
-              "keyid": { "type": "string", "maxLength": 128 },
-              "sig": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9+/]*={0,2}$" }
+              "keyid": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "sig": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+              }
             }
           }
         }
@@ -178,7 +211,9 @@
       "required": ["digest", "media_type"],
       "additionalProperties": false,
       "properties": {
-        "digest": { "$ref": "#/$defs/digest" },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
         "media_type": {
           "type": "string",
           "enum": ["application/vnd.dev.sigstore.bundle.v0.3+json"],
@@ -198,9 +233,17 @@
       "required": ["serial", "expires_at", "digest"],
       "additionalProperties": false,
       "properties": {
-        "serial": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-        "expires_at": { "$ref": "#/$defs/utcTime" },
-        "digest": { "$ref": "#/$defs/digest" }
+        "serial": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expires_at": {
+          "$ref": "#/$defs/utcTime"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        }
       },
       "examples": [
         {
@@ -216,10 +259,21 @@
       "required": ["issued_at", "expires_at", "nonce", "sequence"],
       "additionalProperties": false,
       "properties": {
-        "issued_at": { "$ref": "#/$defs/utcTime" },
-        "expires_at": { "$ref": "#/$defs/utcTime" },
-        "nonce": { "type": "string", "pattern": "^[A-Za-z0-9_-]{22,128}$" },
-        "sequence": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+        "issued_at": {
+          "$ref": "#/$defs/utcTime"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/utcTime"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22,128}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
       },
       "examples": [
         {
@@ -229,6 +283,127 @@
           "sequence": 1
         }
       ]
+    },
+    "name": {
+      "type": "string",
+      "description": "A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.",
+      "pattern": "^[a-z][a-z0-9_.-]{0,62}$"
+    },
+    "sentence": {
+      "type": "object",
+      "description": "One sentence of the person's rules and who wrote it. The text is shown as inert text.",
+      "required": ["text", "by"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "by": {
+          "type": "string",
+          "enum": ["person", "ai", "template"],
+          "x-open": true
+        }
+      }
+    },
+    "platform": {
+      "type": "string",
+      "description": "An OCI platform, os/arch with an optional variant. Support for a value is checked in code, so a new platform needs no new version.",
+      "pattern": "^[a-z0-9]+/[a-z0-9_]+(/[a-z0-9]+)?$",
+      "x-known-values": ["linux/amd64", "linux/arm64", "linux/arm64/v8"]
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Room for a product to add its own fields under a domain-qualified key, such as example.com/field.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9.-]+[.][a-z]{2,}/[a-z0-9._-]+$"
+      }
+    },
+    "attackFixture": {
+      "type": "object",
+      "description": "One fixture of an attack library, by library, id and version.",
+      "required": ["library", "id", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "library": {
+          "$ref": "#/$defs/name"
+        },
+        "id": {
+          "$ref": "#/$defs/name"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 32
+        }
+      }
+    },
+    "shortText": {
+      "type": "string",
+      "description": "Short free text, shown as inert text.",
+      "maxLength": 200
+    },
+    "pid": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "chapter": {
+      "type": "string",
+      "description": "The chapter of the journey a project is in.",
+      "enum": ["discover", "build", "see", "ship", "live"],
+      "x-open": true
+    },
+    "waitingKind": {
+      "type": "string",
+      "description": "What a project waits for.",
+      "enum": [
+        "decision",
+        "question",
+        "permission",
+        "approval",
+        "signature",
+        "held_call",
+        "review"
+      ],
+      "x-open": true
+    },
+    "usage": {
+      "type": "object",
+      "description": "What a build used, with the basis the amount is counted on.",
+      "required": ["tokens", "basis"],
+      "additionalProperties": false,
+      "properties": {
+        "tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "basis": {
+          "type": "string",
+          "enum": ["subscription", "api_billed", "api_equivalent_estimate"],
+          "x-open": true
+        },
+        "api_equivalent": {
+          "type": "object",
+          "required": ["amount_minor", "currency"],
+          "additionalProperties": false,
+          "properties": {
+            "amount_minor": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          }
+        },
+        "sealed": {
+          "type": "boolean"
+        }
+      }
     }
   }
 }

@@ -49,25 +49,36 @@ const withPlan = (text: string, version = '1.0.0'): Record<string, string> => ({
 
 const rowFor = (text: string, version: string): VersionRecords => ({
   ...record,
-  'plan.json': { version, sha256: sha256Of(text) },
+  'plan.json': { version, sha256: sha256Of(text), mark: 'published' },
 })
+
+const publishedSet = [
+  'agent.json',
+  'common.json',
+  'entries.json',
+  'events.json',
+  'keys.json',
+  'plan.json',
+  'release.json',
+  'signin.json',
+  'source-upload.json',
+  'state.json',
+  'trust-policy.json',
+  ...versionedSchemas.filter((name) => name.startsWith('protocol/')),
+].sort()
+
+const markOf = (name: string): string => (publishedSet.includes(name) ? 'published' : 'internal')
 
 const planText = files['plan.json'] ?? ''
 
 // @obligation AC-42
 void test('AC-42: every schema is versioned, and schema-versions.json records its version and sha256', () => {
-  assert.deepEqual(versionedSchemas, [
-    'plan.json',
-    'agent.json',
-    'events.json',
-    'entries.json',
-    'keys.json',
-  ])
+  assert.equal(versionedSchemas.length, 41)
   for (const name of versionedSchemas) {
     const text = files[name] ?? ''
     const version = (JSON.parse(text) as Record<string, unknown>)[VERSION_KEY]
     assert.match(String(version), /^\d+\.\d+\.\d+$/, name)
-    assert.deepEqual(record[name], { version, sha256: sha256Of(text) }, name)
+    assert.deepEqual(record[name], { version, sha256: sha256Of(text), mark: markOf(name) }, name)
   }
   assert.deepEqual(schemaVersions, record)
   assert.deepEqual(versionProblems({ files, record, ...withBaseline() }), [])
@@ -98,7 +109,7 @@ void test('AC-42: a schema with no annotation, no row or a missing file is named
 void test('AC-43: a schema change without a version bump fails, naming the schema', () => {
   const changed = planText.replace('"title": "Baori plan"', '"title": "Baori plan, changed"')
   assert.deepEqual(versionProblems({ files: { ...files, 'plan.json': changed }, record }), [
-    'plan.json changed without a version bump: its sha256 differs from schema-versions.json',
+    'plan.json changed without a version bump: its sha256 differs from schema-versions.json. Raise its version and record the new sha256.',
   ])
   const rehashed = rowFor(changed, '1.0.0')
   assert.deepEqual(
@@ -107,7 +118,7 @@ void test('AC-43: a schema change without a version bump fails, naming the schem
       record: rehashed,
       baseline: record,
     }),
-    ['plan.json changed without a version bump: it is still 1.0.0'],
+    ['plan.json changed without a version bump: it is still 1.0.0. Raise its version.'],
   )
 })
 
@@ -116,10 +127,10 @@ void test('AC-43: a version bump with no new hash fails, naming the schema', () 
   const bumped = withPlan(planText, '1.1.0')
   const staleHash: VersionRecords = {
     ...record,
-    'plan.json': { version: '1.1.0', sha256: record['plan.json']?.sha256 ?? '' },
+    'plan.json': { version: '1.1.0', sha256: record['plan.json']?.sha256 ?? '', mark: 'published' },
   }
   assert.deepEqual(versionProblems({ files: bumped, record: staleHash, baseline: record }), [
-    'plan.json was bumped to 1.1.0 with no new hash: its sha256 differs from schema-versions.json',
+    'plan.json was bumped to 1.1.0 with no new hash: its sha256 differs from schema-versions.json. Raise its version and record the new sha256.',
   ])
 })
 
@@ -141,4 +152,49 @@ void test('AC-43: a proper bump passes, and a version that goes back fails', () 
   assert.ok(compareVersions('1.10.0', '1.9.9') > 0)
   assert.ok(compareVersions('1.0.0', '1.0.1') < 0)
   assert.equal(compareVersions('2.0.0', '2.0.0'), 0)
+})
+
+// @obligation I1-a
+void test('AC-1 I1-a: every schema file is versioned and marked, and the published set is exactly the ruled one', () => {
+  assert.ok(versionedSchemas.includes('protocol/key-rotation.json'))
+  assert.ok(versionedSchemas.includes('protocol/trusted-root.json'))
+  assert.deepEqual(Object.keys(record).sort(), [...versionedSchemas])
+  const published = Object.keys(record).filter((name) => record[name]?.mark === 'published')
+  assert.deepEqual(published.sort(), publishedSet)
+  for (const name of ['case.json', 'receipt.json', 'brain.json', 'picture.json', 'usage.json']) {
+    assert.equal(record[name]?.mark, 'internal', name)
+  }
+  for (const name of versionedSchemas) {
+    assert.ok(Number((record[name]?.version ?? '0').split('.')[0]) >= 1, name)
+  }
+})
+
+// @obligation I1-b
+void test('AC-2 I1-b: changed bytes need a new version, and the sentence says to raise it', () => {
+  const name = 'protocol/sync-call.json'
+  const changed = { ...files, [name]: `${files[name] ?? ''} ` }
+  const problems = versionProblems({ files: changed, record })
+  assert.equal(problems.length, 1)
+  assert.match(problems[0] ?? '', /^protocol\/sync-call\.json changed without a version bump/)
+  assert.match(problems[0] ?? '', /Raise its version/)
+})
+
+// @obligation I1-c
+void test('AC-3 I1-c: a missing row or mark fails, naming the file, and the unmodified copy passes', () => {
+  assert.deepEqual(versionProblems({ files, record }), [])
+  const noRow = Object.fromEntries(Object.entries(record).filter(([n]) => n !== 'signin.json'))
+  assert.deepEqual(versionProblems({ files, record: noRow }), [
+    'signin.json has no row in schema-versions.json',
+  ])
+  const noMark = {
+    ...record,
+    'brain.json': { ...record['brain.json'], mark: undefined },
+  } as unknown as VersionRecords
+  assert.deepEqual(versionProblems({ files, record: noMark }), [
+    'brain.json has no published or internal mark in schema-versions.json',
+  ])
+  const stale = { ...record, 'gone.json': { version: '1.0.0', sha256: '', mark: 'internal' } }
+  assert.deepEqual(versionProblems({ files, record: stale as VersionRecords }), [
+    'gone.json has a row in schema-versions.json but no schema file',
+  ])
 })

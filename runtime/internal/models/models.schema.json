@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/models.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori models",
   "description": "The project's models, compiled from config/models.ts by the build. Each model name agent.yaml uses maps to an ordered list of pinned provider models, tried in that order, with the connection each is called through and its price. It also holds the prompt text of each AI step. It never holds a key or a value read through env().",
   "type": "object",

@@ -1,21 +1,29 @@
 import { createHash } from 'node:crypto'
+import { readdirSync } from 'node:fs'
+import { sep } from 'node:path'
 
-/** The schemas Egret pins, each carrying its own semver contract version. */
-export const versionedSchemas: readonly string[] = [
-  'plan.json',
-  'agent.json',
-  'events.json',
-  'entries.json',
-  'keys.json',
-]
+/** Every schema file under schema/, protocol/ included, by path from schema/. Each carries its own semver contract version. */
+export const versionedSchemas: readonly string[] = readdirSync(
+  new URL('../../schema/', import.meta.url),
+  { recursive: true, encoding: 'utf8' },
+)
+  .filter((name) => name.endsWith('.json'))
+  .map((name) => name.split(sep).join('/'))
+  .sort()
+
+/** The two marks a schema row carries: published schemas are pinned outside the repository, internal ones are not. */
+export const schemaMarks = ['published', 'internal'] as const
+
+export type SchemaMark = (typeof schemaMarks)[number]
 
 /** The annotation key that holds a schema's contract version. */
 export const VERSION_KEY = 'x-baori-contract-version'
 
-/** One row of schema-versions.json: the version a schema carries and the sha256 of its bytes. */
+/** One row of schema-versions.json: the version a schema carries, the sha256 of its bytes and its mark. */
 export interface VersionRecord {
   version: string
   sha256: string
+  mark: SchemaMark
 }
 
 export type VersionRecords = Readonly<Record<string, VersionRecord>>
@@ -54,7 +62,9 @@ const annotationOf = (text: string): unknown => {
 const againstBaseline = (name: string, now: VersionRecord, before?: VersionRecord): string[] => {
   if (before === undefined) return []
   if (now.version === before.version && now.sha256 !== before.sha256) {
-    return [`${name} changed without a version bump: it is still ${now.version}`]
+    return [
+      `${name} changed without a version bump: it is still ${now.version}. Raise its version.`,
+    ]
   }
   if (compareVersions(now.version, before.version) < 0) {
     return [`${name} went back from ${before.version} to ${now.version}`]
@@ -75,7 +85,7 @@ const hashProblem = (name: string, version: string, before?: VersionRecord): str
     before !== undefined && before.version !== version
       ? `was bumped to ${version} with no new hash`
       : 'changed without a version bump'
-  return `${name} ${why}: its sha256 differs from schema-versions.json`
+  return `${name} ${why}: its sha256 differs from schema-versions.json. Raise its version and record the new sha256.`
 }
 
 const oneSchema = (name: string, input: VersionInput): string[] => {
@@ -84,6 +94,9 @@ const oneSchema = (name: string, input: VersionInput): string[] => {
   if (typeof version !== 'string') return version
   const recorded = input.record[name]
   if (recorded === undefined) return [`${name} has no row in schema-versions.json`]
+  if (!schemaMarks.includes(recorded.mark)) {
+    return [`${name} has no published or internal mark in schema-versions.json`]
+  }
   if (recorded.version !== version) {
     return [`${name} carries ${version} but schema-versions.json records ${recorded.version}`]
   }
@@ -93,5 +106,11 @@ const oneSchema = (name: string, input: VersionInput): string[] => {
 }
 
 /** Every problem with the schema versions, each naming its schema; empty when every schema is versioned and pinned. */
-export const versionProblems = (input: VersionInput): string[] =>
-  versionedSchemas.flatMap((name) => oneSchema(name, input))
+export const versionProblems = (input: VersionInput): string[] => {
+  const names = Object.keys(input.files)
+  const stale = Object.keys(input.record).filter((name) => !names.includes(name))
+  return [
+    ...names.flatMap((name) => oneSchema(name, input)),
+    ...stale.map((name) => `${name} has a row in schema-versions.json but no schema file`),
+  ]
+}

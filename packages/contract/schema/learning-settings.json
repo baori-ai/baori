@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/learning-settings.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori learning settings",
   "description": "Momo's settings, compiled from config/learning.ts by the build to .baori/learning.json.",
   "type": "object",

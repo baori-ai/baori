@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/knowledge-driver.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori knowledge driver wire",
   "description": "The wire between the guard and a knowledge driver, version knowledge: 1. A driver is a simple store of passages with seven calls. Every rule lives in the guard: it cuts documents by structure, keeps addresses, resolves the data class, stamps the tenant, ranks, fills the budget and marks everything untrusted. The conformance suite tests this wire.",
   "oneOf": [

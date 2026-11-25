@@ -1,7 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { checkManifest, checkPlan, checkValue, schemas } from '../src/index.js'
+import {
+  checkManifest,
+  checkPlan,
+  checkValue,
+  contractSchemas,
+  protocolSchemas,
+  readerSchemas,
+  schemas,
+} from '../src/index.js'
 import { newAjv } from '../src/validate.js'
 
 const problemsOf = (schema: object, value: unknown): string[] => {
@@ -125,5 +133,25 @@ void test('AC-27: every contract schema compiles under strict mode with nothing 
       String((schema as { $id?: string }).$id),
     )
   }
+  assert.deepEqual(logged, [])
+})
+
+void test('AC-27: the new contract schemas, their readers and the protocol schemas compile under strict mode with nothing logged', () => {
+  const logged: unknown[] = []
+  const quiet = {
+    log: logged.push.bind(logged),
+    warn: logged.push.bind(logged),
+    error: logged.push.bind(logged),
+  }
+  const idOf = (schema: object): string => String((schema as { $id?: string }).$id)
+  const group = (all: object[]): void => {
+    const ajv = newAjv({ logger: quiet })
+    // The source upload is an OpenAPI document, compiled through its component schemas below.
+    const documents = all.filter((schema) => !('openapi' in schema))
+    for (const schema of documents) ajv.addSchema(schema)
+    for (const schema of documents) assert.ok(ajv.getSchema(idOf(schema)), idOf(schema))
+  }
+  group([...Object.values(contractSchemas), ...Object.values(protocolSchemas)])
+  group(Object.values(readerSchemas))
   assert.deepEqual(logged, [])
 })

@@ -60,7 +60,7 @@
           "description": "Created by Baori with the project and committed; Egret binds an application to it at first link and refuses any other."
         },
         "name": {
-          "$ref": "#/$defs/name"
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name"
         }
       }
     },
@@ -151,7 +151,7 @@
         "additionalProperties": false,
         "properties": {
           "platform": {
-            "$ref": "#/$defs/platform"
+            "$ref": "https://baori.ai/schema/common/v1.json#/$defs/platform"
           },
           "image": {
             "type": "object",
@@ -213,7 +213,7 @@
             "additionalProperties": false,
             "properties": {
               "name": {
-                "$ref": "#/$defs/name"
+                "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name"
               },
               "verdict": {
                 "type": "string",
@@ -249,13 +249,13 @@
           "type": "array",
           "maxItems": 50,
           "items": {
-            "$ref": "#/$defs/attackFixture"
+            "$ref": "https://baori.ai/schema/common/v1.json#/$defs/attackFixture"
           }
         }
       }
     },
     "extensions": {
-      "$ref": "#/$defs/extensions"
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/extensions"
     },
     "trust_policy": {
       "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
@@ -295,7 +295,7 @@
           }
         },
         "platform": {
-          "$ref": "#/$defs/platform"
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/platform"
         }
       }
     }
@@ -326,7 +326,7 @@
       "additionalProperties": false,
       "properties": {
         "name": {
-          "$ref": "#/$defs/name"
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name"
         },
         "module": {
           "oneOf": [
@@ -334,7 +334,7 @@
               "type": "null"
             },
             {
-              "$ref": "#/$defs/name"
+              "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name"
             }
           ]
         },
@@ -344,16 +344,16 @@
           "maximum": 1000
         },
         "job": {
-          "$ref": "#/$defs/sentence"
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/sentence"
         },
         "success": {
-          "$ref": "#/$defs/sentence"
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/sentence"
         },
         "never": {
           "type": "array",
           "maxItems": 20,
           "items": {
-            "$ref": "#/$defs/sentence"
+            "$ref": "https://baori.ai/schema/common/v1.json#/$defs/sentence"
           }
         },
         "tools": {
@@ -416,7 +416,7 @@
             "additionalProperties": false,
             "properties": {
               "step": {
-                "$ref": "#/$defs/name"
+                "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name"
               },
               "who": {
                 "type": "string",
@@ -449,7 +449,7 @@
             "additionalProperties": false,
             "properties": {
               "name": {
-                "$ref": "#/$defs/name"
+                "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name"
               },
               "keys": {
                 "type": "array",
@@ -464,61 +464,7 @@
           }
         },
         "extensions": {
-          "$ref": "#/$defs/extensions"
-        }
-      }
-    },
-    "attackFixture": {
-      "type": "object",
-      "description": "One fixture of an attack library, by library, id and version.",
-      "required": ["library", "id", "version"],
-      "additionalProperties": false,
-      "properties": {
-        "library": {
-          "$ref": "#/$defs/name"
-        },
-        "id": {
-          "$ref": "#/$defs/name"
-        },
-        "version": {
-          "type": "string",
-          "maxLength": 32
-        }
-      }
-    },
-    "extensions": {
-      "type": "object",
-      "description": "Room for a product to add its own fields under a domain-qualified key, such as example.com/field.",
-      "propertyNames": {
-        "pattern": "^[a-z0-9.-]+[.][a-z]{2,}/[a-z0-9._-]+$"
-      }
-    },
-    "name": {
-      "type": "string",
-      "description": "A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.",
-      "pattern": "^[a-z][a-z0-9_.-]{0,62}$"
-    },
-    "platform": {
-      "type": "string",
-      "description": "An OCI platform, os/arch with an optional variant. Support for a value is checked in code, so a new platform needs no new version.",
-      "pattern": "^[a-z0-9]+/[a-z0-9_]+(/[a-z0-9]+)?$",
-      "x-known-values": ["linux/amd64", "linux/arm64", "linux/arm64/v8"]
-    },
-    "sentence": {
-      "type": "object",
-      "description": "One sentence of the person's rules and who wrote it. The text is shown as inert text.",
-      "required": ["text", "by"],
-      "additionalProperties": false,
-      "properties": {
-        "text": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 280
-        },
-        "by": {
-          "type": "string",
-          "enum": ["person", "ai", "template"],
-          "x-open": true
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/extensions"
         }
       }
     }

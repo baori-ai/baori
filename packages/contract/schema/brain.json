@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/brain.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori Brain settings",
   "description": "The Brain's settings, compiled from config/brain.ts by the build to .baori/brain.json. A record's kind is its specific type (article, signup, invoice, page, person); its group is one of the eight kinds of thing.",
   "type": "object",

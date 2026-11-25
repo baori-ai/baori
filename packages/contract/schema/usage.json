@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/usage.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori usage",
   "description": "Where each usage family lives, compiled from config/knowledge.ts and config/memory.ts by the build to .baori/usage.json. Memory lives in the run database; a knowledge set lives in the run database or on a connection whose connector declares documentHome.",
   "type": "object",

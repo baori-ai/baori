@@ -28,7 +28,7 @@
       "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/caseId"
     },
     "agent": {
-      "$ref": "#/$defs/name"
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/name"
     },
     "summary": {
       "type": "string",
@@ -126,21 +126,8 @@
       "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
     },
     "extensions": {
-      "$ref": "#/$defs/extensions"
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/extensions"
     }
   },
-  "$defs": {
-    "extensions": {
-      "type": "object",
-      "description": "Room for a product to add its own fields under a domain-qualified key, such as example.com/field.",
-      "propertyNames": {
-        "pattern": "^[a-z0-9.-]+[.][a-z]{2,}/[a-z0-9._-]+$"
-      }
-    },
-    "name": {
-      "type": "string",
-      "description": "A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.",
-      "pattern": "^[a-z][a-z0-9_.-]{0,62}$"
-    }
-  }
+  "$defs": {}
 }

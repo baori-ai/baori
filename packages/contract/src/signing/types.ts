@@ -5,42 +5,9 @@
  */
 import type { KeyObject } from 'node:crypto'
 
-/** $defs.payloadType of schema/common.json, in its order. */
-export const payloadTypes = [
-  'application/vnd.baori.release.v1+json',
-  'application/vnd.baori.trust-policy.v1+json',
-  'application/vnd.baori.receipt.v1+json',
-  'application/vnd.baori.c9.desired-state.v1+json',
-  'application/vnd.baori.c9.permission-snapshot.v1+json',
-  'application/vnd.baori.c9.calls-list.v1+json',
-  'application/vnd.baori.c9.sync-call.v1+json',
-  'application/vnd.baori.c9.observed-state.v1+json',
-  'application/vnd.baori.c9.key-rotation.v1+json',
-  'application/vnd.baori.c9.trusted-root.v1+json',
-  'application/vnd.baori.c9.identity-statement.v1+json',
-  'application/vnd.baori.c9.confirmation.v1+json',
-] as const
+import { payloadTypes, refusalCodes, signatureSchemes } from '../types.js'
 
-/** $defs.signatureRefusal of schema/common.json, in its order. */
-export const refusalCodes = [
-  'wrong-key',
-  'changed-bytes',
-  'wrong-payload-type',
-  'trusted-root-expired',
-  'trusted-root-older',
-  'identity-name-only',
-  'identity-mismatch',
-  'unsupported-key',
-  'malformed-envelope',
-  'jws-refused',
-] as const
-
-/** $defs.signatureScheme of schema/common.json, in its order. */
-export const signatureSchemes = [
-  'ecdsa-p256-sha256',
-  'rsa-pkcs1v15-sha256',
-  'rsa-pss-sha256',
-] as const
+export { payloadTypes, refusalCodes, signatureSchemes }
 
 /** The payload type of one signed document. */
 export type PayloadType = (typeof payloadTypes)[number]
