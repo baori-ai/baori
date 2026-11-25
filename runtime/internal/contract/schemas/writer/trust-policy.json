@@ -350,7 +350,8 @@
   "$defs": {
     "extensions": {
       "type": "object",
-      "description": "Room for a product to add its own fields under a domain-qualified key, such as example.com/field.",
+      "description": "Room for a product to add its own fields under a domain-qualified key, such as example.com/field. Open on purpose: the extension point of schema-common, the only place a writer may add a field without a new version.",
+      "additionalProperties": true,
       "propertyNames": {
         "pattern": "^[a-z0-9.-]+[.][a-z]{2,}/[a-z0-9._-]+$"
       }

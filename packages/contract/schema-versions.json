@@ -16,12 +16,12 @@
   },
   "case.json": {
     "version": "1.0.0",
-    "sha256": "38c3f75e419dc9dd92ee8cc09e3c7b1eb67c1658f41f5dd0878054c5c4beb147",
+    "sha256": "66a37a2d4d269e50363dc15e453662214bc000cc1ccb6a37504a0d211e76a7e1",
     "mark": "internal"
   },
   "common.json": {
     "version": "1.0.0",
-    "sha256": "fea92240d59821d7bd41f84f1cd6e1cccf3eb8922c21e309c172a70a16b406cc",
+    "sha256": "4860a776ec8ad5f6606908567776df0ab38c73b968b1bf736163a5d3566dc331",
     "mark": "published"
   },
   "connections.json": {
@@ -191,7 +191,7 @@
   },
   "trust-policy.json": {
     "version": "1.0.0",
-    "sha256": "0e2941750bf0ff9799335b32af13253cc6db20a9b187a5c763dfcdbd425c79c1",
+    "sha256": "aca2f57899022e6e8965646daf474bc5f4d2bbf6d2dac805d0896cbb6d739e49",
     "mark": "published"
   },
   "usage.json": {

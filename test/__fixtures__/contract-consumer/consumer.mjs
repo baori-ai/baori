@@ -16,8 +16,13 @@ const require = createRequire(import.meta.url)
 const json = (path) => JSON.parse(readFileSync(require.resolve(`@baori/contract/${path}`), 'utf8'))
 const text = (path) => readFileSync(require.resolve(`@baori/contract/${path}`), 'utf8')
 
-const ajv = new Ajv2020({ strict: false, allErrors: true })
+const ajv = new Ajv2020({ allErrors: true })
 ;(addFormats.default ?? addFormats)(ajv)
+// The contract's own annotation keywords, registered so strict mode still refuses any other.
+ajv.addKeyword({ keyword: 'x-baori-contract-version', schemaType: 'string', valid: true })
+ajv.addKeyword({ keyword: 'x-open', schemaType: 'boolean', valid: true })
+ajv.addKeyword({ keyword: 'x-known-values', schemaType: 'array', valid: true })
+ajv.addKeyword({ keyword: 'x-reader-pattern', schemaType: 'string', valid: true })
 ajv.addSchema(json('schema/common.json'))
 const desiredSchema = ajv.compile(json('schema/protocol/desired-state.json'))
 

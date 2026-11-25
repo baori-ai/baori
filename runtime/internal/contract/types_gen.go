@@ -34,7 +34,7 @@ type DsseEnvelope struct {
 	Signatures  []DsseEnvelopeSignaturesItem `json:"signatures"`
 }
 
-// Extensions Room for a product to add its own fields under a domain-qualified key, such as example.com/field.
+// Extensions Room for a product to add its own fields under a domain-qualified key, such as example.com/field....
 type Extensions map[string]json.RawMessage
 
 // Freshness Freshness inside the signed bytes: when the document was issued and expires, a nonce of at least...
@@ -267,7 +267,7 @@ type Release struct {
 	TrustPolicy   *Digest              `json:"trust_policy,omitempty"`
 }
 
-// TrustPolicyExtensionsDef Room for a product to add its own fields under a domain-qualified key, such as example.com/field.
+// TrustPolicyExtensionsDef Room for a product to add its own fields under a domain-qualified key, such as example.com/field....
 type TrustPolicyExtensionsDef map[string]json.RawMessage
 
 type TrustPolicyCIIdentitiesItem struct {
