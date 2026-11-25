@@ -11,6 +11,8 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
+	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/signing"
 )
@@ -75,13 +77,17 @@ func confirmationFor(t *testing.T, issuer string, key *ecdsa.PrivateKey, c stepu
 	if issuer != egretName {
 		return "fresh-sign-in-for-" + c.ID
 	}
-	token, err := signing.SignJWT(key, "k", stepup.ConfirmationClaims{
+	signer, err := dsse.NewSigner("k", dsse.SchemeECDSAP256SHA256, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9Confirmation, stepup.ConfirmationClaims{
 		Issuer: "https://egret.example", Audience: "env-1", Subject: saraSub, Challenge: c.ID, ActionDigest: c.Digest,
-		AMR: []string{"webauthn"}, AuthTime: now.Unix(), IssuedAt: now.Unix(), Expires: now.Add(time.Minute).Unix(),
+		AMR: []string{"webauthn"}, AuthTime: now.Unix(), Freshness: egret.NewFreshness(now, time.Minute, 1),
 		ContractVersion: stepup.ContractVersion,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return token
+	return string(envelope)
 }

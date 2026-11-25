@@ -55,7 +55,7 @@ type Scheme string
 const (
 	// SchemeECDSAP256SHA256 accepts ASN.1 DER and IEEE P1363 signatures.
 	SchemeECDSAP256SHA256 Scheme = "ecdsa-p256-sha256"
-	// SchemeRSAPKCS1v15SHA256 is RSA PKCS #1 v1.5 over SHA-256.
+	// SchemeRSAPKCS1v15SHA256 is RSA PKCS1 v1.5 over SHA-256.
 	SchemeRSAPKCS1v15SHA256 Scheme = "rsa-pkcs1v15-sha256"
 	// SchemeRSAPSSSHA256 is RSA PSS over SHA-256 with a salt length equal to the hash length.
 	SchemeRSAPSSSHA256 Scheme = "rsa-pss-sha256"

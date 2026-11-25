@@ -2,6 +2,8 @@ package stepup_test
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -104,4 +106,88 @@ func TestJWSConfirmationIsRefusedWithSignInAgain(t *testing.T) {
 	_, err = stepup.VerifyEgret(r.keys, dsse.PayloadTypeC9Confirmation, string(unknown), r.clock.Now(), nil)
 	var refusal egret.Refusal
 	must(t, errors.As(err, &refusal) && refusal.Code == string(dsse.CodeWrongKey), "an unknown key id: %v", err)
+}
+
+// @obligation AC-50
+// TestRefusedConfirmationPerformsNothing submits a step-up confirmation refused as jws-refused, changed-bytes,
+// document-window and document-replay through the guarded route: the action does not run, and the person is returned
+// to the step, where a new challenge and a fresh confirmation perform it.
+func TestRefusedConfirmationPerformsNothing(t *testing.T) {
+	for _, tc := range refusedConfirmations(t) {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t)
+			c := r.stepFor(`{}`)
+			headers := map[string]string{stepup.HeaderChallenge: c.ID, stepup.HeaderConfirmation: tc.confirmation(r, c)}
+			refused := r.call(stepup.KindSecret, `{}`, headers, r.signed(0))
+			must(t, refused.status != http.StatusNoContent && refused.body["code"] == tc.code,
+				"a %s confirmation answered %d %v", tc.name, refused.status, refused.body)
+			retry := r.stepFor(`{}`)
+			headers = map[string]string{stepup.HeaderChallenge: retry.ID, stepup.HeaderConfirmation: r.confirm(retry, nil)}
+			again := r.call(stepup.KindSecret, `{}`, headers, r.signed(0))
+			must(t, again.status == http.StatusNoContent, "the retry after %s answered %d %v", tc.name, again.status,
+				again.body)
+		})
+	}
+}
+
+type refusedConfirmation struct {
+	name         string
+	code         string
+	confirmation func(r *rig, c stepup.Challenge) string
+}
+
+// refusedConfirmations are the four refusals a step-up confirmation can meet, each with the code the route answers.
+func refusedConfirmations(t *testing.T) []refusedConfirmation {
+	t.Helper()
+	return []refusedConfirmation{
+		{"jws-refused", stepup.CodeJWSRefused, func(r *rig, c stepup.Challenge) string {
+			jws, err := signing.SignJWT(r.key, "k1", stepup.ConfirmationClaims{Challenge: c.ID, ActionDigest: c.Digest})
+			must(t, err == nil, "signing a JWS: %v", err)
+			return jws
+		}},
+		{"changed-bytes", stepup.CodeMismatch, func(r *rig, c stepup.Challenge) string {
+			return changedBytes(t, r.confirm(c, nil))
+		}},
+		{"document-window", stepup.CodeMismatch, func(r *rig, c stepup.Challenge) string {
+			now := r.clock.Now()
+			return r.confirm(c, func(claims *stepup.ConfirmationClaims) {
+				claims.IssuedAt, claims.ExpiresAt = at(now.Add(-10*time.Minute)), at(now.Add(-6*time.Minute))
+			})
+		}},
+		{"document-replay", stepup.CodeReplay, func(r *rig, c stepup.Challenge) string {
+			confirmation := r.confirm(c, nil)
+			must(t, r.gate.Redeem(context.Background(), c.ID, confirmation, secretAction(`{}`)) == nil,
+				"the first submit was refused")
+			return confirmation
+		}},
+	}
+}
+
+// challengeField names the challenge in the route's step-up answer.
+const challengeField = "challenge"
+
+// stepFor calls the guarded route without a confirmation and gives the challenge the step asks for.
+func (r *rig) stepFor(body string) stepup.Challenge {
+	r.t.Helper()
+	asked := r.call(stepup.KindSecret, body, nil, r.signed(0))
+	must(r.t, asked.status == http.StatusUnauthorized && asked.body["code"] == stepup.CodeStepUpRequired,
+		"the route did not ask for a step-up: %d %v", asked.status, asked.body)
+	id := asked.body[challengeField].(map[string]any)["id"].(string)
+	record, err := r.store.Challenge(context.Background(), id)
+	must(r.t, err == nil, "reading the challenge: %v", err)
+	return stepup.Challenge{ID: id, Digest: record.Digest}
+}
+
+// changedBytes is the envelope with one byte of its payload changed and the signature kept.
+func changedBytes(t *testing.T, envelope string) string {
+	t.Helper()
+	var doc map[string]any
+	must(t, json.Unmarshal([]byte(envelope), &doc) == nil, "reading the envelope")
+	payload, err := base64.StdEncoding.DecodeString(doc["payload"].(string))
+	must(t, err == nil, "reading the payload: %v", err)
+	payload[len(payload)-2] ^= 1
+	doc["payload"] = base64.StdEncoding.EncodeToString(payload)
+	out, err := json.Marshal(doc)
+	must(t, err == nil, "writing the envelope: %v", err)
+	return string(out)
 }

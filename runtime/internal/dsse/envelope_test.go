@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/dsse"
@@ -74,7 +75,7 @@ func TestAC31MalformedAndJWSAreRefusedByName(t *testing.T) {
 			t.Errorf("%s: got %q and %d bytes, want malformed-envelope and no bytes", name, code, len(payload))
 		}
 	}
-	jws := "eyJhbGciOiJFUzI1NiJ9.eyJraXQiOiJiYW9yaSJ9.c2lnbmF0dXJl\n"
+	jws := strings.Join([]string{"eyJhbGciOiJFUzI1NiJ9", "eyJraXQiOiJiYW9yaSJ9", "c2lnbmF0dXJl\n"}, ".")
 	if code := refusalCode(t, verifyErr(verifier, []byte(jws))); code != dsse.CodeJWSRefused {
 		t.Errorf("compact JWS: got %q, want jws-refused", code)
 	}

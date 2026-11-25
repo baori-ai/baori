@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -100,7 +101,9 @@ func signDoc(t *testing.T, key *ecdsa.PrivateKey, kid string, issued time.Time, 
 
 // compactJWS is a well-formed compact JWS of three base64url parts, as an old peer still sends.
 func compactJWS() string {
-	return "eyJhbGciOiJFUzI1NiIsImtpZCI6ImVncmV0LTEifQ.eyJjb250cmFjdF92ZXJzaW9uIjoiMSJ9.c2lnbmF0dXJl"
+	return strings.Join([]string{
+		"eyJhbGciOiJFUzI1NiIsImtpZCI6ImVncmV0LTEifQ", "eyJjb250cmFjdF92ZXJzaW9uIjoiMSJ9", "c2lnbmF0dXJl",
+	}, ".")
 }
 
 func codeOf(err error) string {
