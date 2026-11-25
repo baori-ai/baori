@@ -71,7 +71,7 @@ func TestOnlyDSSEVerifiesC9(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	order := callOrder(t, "verify.go", "verifyUnder")
+	order := callOrder(t, "verify.go", "verifyShape")
 	verify, read := strings.Index(order, "Verify,"), strings.Index(order, "Unmarshal,")
 	if verify < 0 || read < 0 || verify > read {
 		t.Fatalf("the document verifier reads the payload before Verify returns: %s", order)

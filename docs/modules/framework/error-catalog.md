@@ -329,3 +329,11 @@ An error inside a sub-agent keeps its code and is prefixed with the parent line:
 | `unsupported-key`      | `The key is not supported; use a P-256 key or an RSA key of at least 2048 bits whose declared scheme fits it.`                                                      | Use a P-256 or RSA-2048 key                      |
 | `malformed-envelope`   | `The input is not a DSSE envelope; send JSON with payloadType, base64 payload and at least one signature.`                                                          | Send a DSSE envelope                             |
 | `jws-refused`          | `A compact JWS is no longer accepted; update the sender to sign a DSSE envelope.`                                                                                   | Update the sender to DSSE                        |
+
+The connector adds one refusal of its own, counted with the signature refusals in the observed state. It comes from the connector's `egret` package, not `internal/dsse`, so it has no TypeScript twin.
+
+| Code                      | Sentence                                                                                                                                               | Fix                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `trusted-root-unreadable` | `The trusted root this connector saved does not read; restore the connector's state file from a backup or enrol the connector again, then sync again.` | Restore the state file or enrol the connector again |
+
+A saved trusted root whose bytes no longer load leaves no root in force: the connector never falls back to the shipped root, whose serial may be lower, so every desired state is refused with `trusted-root-unreadable` until the state is restored.
