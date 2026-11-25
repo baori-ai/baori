@@ -79,6 +79,12 @@ type ReleaseProjection struct {
 	Agents []ReleaseAgentDef `json:"agents"`
 }
 
+// ReleaseSourceAuthors Who wrote the commits of the released range, for the two-person rule (AF-D78): only the...
+type ReleaseSourceAuthors struct {
+	Persons   []Ulid `json:"persons"`
+	Unmatched int64  `json:"unmatched"`
+}
+
 // ReleaseSourceCI Present when CI built the release (D49): shown by Egret as the release origin.
 type ReleaseSourceCI struct {
 	Pipeline string  `json:"pipeline"`
@@ -89,10 +95,11 @@ type ReleaseSourceCI struct {
 
 // ReleaseSource Where the code came from (git).
 type ReleaseSource struct {
-	CI         *ReleaseSourceCI `json:"ci,omitempty"`
-	Commit     string           `json:"commit"`
-	Dirty      bool             `json:"dirty"`
-	Repository *string          `json:"repository,omitempty"`
+	Authors    *ReleaseSourceAuthors `json:"authors,omitempty"`
+	CI         *ReleaseSourceCI      `json:"ci,omitempty"`
+	Commit     string                `json:"commit"`
+	Dirty      bool                  `json:"dirty"`
+	Repository *string               `json:"repository,omitempty"`
 }
 
 type ReleaseSourceBuildBuilder struct {

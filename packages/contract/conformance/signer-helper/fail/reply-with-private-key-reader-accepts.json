@@ -1,0 +1,7 @@
+{
+  "ok": true,
+  "key_id": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "scheme": "ecdsa-p256-sha256",
+  "signature_base64": "MEUCIQDm8D7u0zFGvIHtE8m1r1vC0n4mGbY5k0r9i4c9w2e1aAIgJ6b0rXK8m2F3c5f1q7z9y2a4b6d8e0g2i4k6m8o0q2s=",
+  "private_key_base64": "MIGHAgEAMBMGByqGSM49"
+}

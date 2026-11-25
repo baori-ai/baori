@@ -29,13 +29,39 @@ The published set is the contract other products depend on:
 - all ten schemas under `schema/protocol/`, `key-rotation` and `trusted-root` included
 - `signin`, `plan`, `agent`, `events`, `entries`, `keys`
 - `common`, `release`, `trust-policy`, `source-upload`, `state`
+- `approval-statement`, `policy-upload`
 
-Every other schema is internal and may change without notice, `case`, `receipt` and the eight Egret screen schemas
-included. The reader schemas under `reader/` are generated from the writer schemas and have no rows of their own.
+Every other schema is internal and may change without notice, `case`, `receipt`, the eight Egret screen schemas and
+the laptop files of the Egret chain (`case-test`, `attack-library`, `signer-helper`, `project`, `people-map`,
+`erase-request`) included. The reader schemas under `reader/` are generated from the writer schemas and have no rows of their own.
 
 A published schema is supported for at least 24 months after a later major version replaces it. Its `$id` names the
 major version: `https://baori.ai/schema/<name>/v<major>.json`, so `common/v1.json` and `common/v2.json` live side by
 side while both are supported.
+
+## The two runtime routes
+
+Both routes are served by the connector on the customer's own server, on the same HTTPS address as the guard and
+path-routed, never through the guard and never by Egret or Eliyce. Neither takes a token or a password: the signatures
+are the authentication. Each refusal body is `{code, sentence}`, and the sentence says the fix.
+
+| Route                                    | Schema                      | Body limit               | Refusal codes                                                                                                                                        |
+| ---------------------------------------- | --------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /_baori/v1/policies/{digest}`       | `schema/policy-upload.json` | 262144 bytes (256 KiB)   | 400 `digest-mismatch`, `bad-bundle`, `wrong-media-type`; 403 `signer-not-trusted`; 409 `chain-refused`; 413 `body-too-large`; 429 `too-many-uploads` |
+| `PUT /_baori/v1/sources/{source_digest}` | `schema/source-upload.json` | 2147483648 bytes (2 GiB) | 400 `digest-mismatch`, `bad-bundle`, `wrong-media-type`; 403 `signer-not-trusted`; 413 `body-too-large`; 429 `too-many-uploads`                      |
+
+## Trust policy upload
+
+`schema/policy-upload.json` is the OpenAPI 3.1 contract for `PUT /_baori/v1/policies/{digest}`. The path digest is
+sha256 of the exact policy payload bytes, checked before any storage lookup. The body is the policy's Sigstore bundle
+(`application/vnd.dev.sigstore.bundle.v0.3+json`). A 409 refusal carries the C10 chain code in `chain_code`.
+
+## Signing with a Signer
+
+`@baori/contract/signing` holds the signer contract: a `Signer` has a `keyid`, a `scheme`, whether it needs the person
+`presence`, and `sign(pae)`. `signEnvelopeWith(payloadType, payload, signers)` makes one DSSE envelope with one
+signature per signer, and `dsseBundleOf` and `envelopeOfBundle` write and read it as a Sigstore bundle v0.3 with a
+public-key hint. Release code depends only on this contract, never on a key file or key bytes.
 
 ## Source upload
 

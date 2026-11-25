@@ -5,7 +5,7 @@
  * x-open: true becomes a string that lists its x-known-values, a digest accepts its x-reader-pattern, and
  * required is kept. The output is committed and a test fails when it differs from a fresh run.
  *
- * With no argument it writes the seven readers into reader/. With --in <writer.json> --out <reader.json> it
+ * With no argument it writes every reader into reader/. With --in <writer.json> --out <reader.json> it
  * makes one reader, which is how a test tries the rules on a schema of its own.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -19,7 +19,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const schemaDir = join(here, '..', 'schema')
 const readerDir = join(here, '..', 'reader')
 
-/** The seven schemas that have a reader, by file name. */
+/** The schemas that have a reader, by file name. */
 const sources: readonly string[] = [
   'common.json',
   'release.json',
@@ -28,6 +28,14 @@ const sources: readonly string[] = [
   'case.json',
   'receipt.json',
   'source-upload.json',
+  'approval-statement.json',
+  'policy-upload.json',
+  'case-test.json',
+  'attack-library.json',
+  'signer-helper.json',
+  'project.json',
+  'people-map.json',
+  'erase-request.json',
 ]
 
 const writerHost = 'https://baori.ai/schema/'

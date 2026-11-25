@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/signer-helper/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori presence helper protocol",
+  "description": "The stdio protocol of the external presence helper (ruling Q1): baori writes one request line and reads one reply line. The helper asks the person to confirm (Touch ID, Windows Hello or a hardware key) and signs the PAE bytes it was given. No line ever carries private key material; baori verifies every returned signature against the expected public key and PAE before use.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/reply"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "required": ["protocol", "op", "key_id"],
+      "description": "What baori asks: sign the PAE bytes under one key, or give the public key of one key.",
+      "properties": {
+        "protocol": {
+          "type": "integer",
+          "const": 1
+        },
+        "op": {
+          "type": "string",
+          "enum": ["sign", "public-key"]
+        },
+        "key_id": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/keyId"
+        },
+        "payload_type": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/payloadType"
+        },
+        "pae_base64": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1866668,
+          "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+          "description": "The standard base64 of the exact PAE bytes to sign."
+        }
+      },
+      "if": {
+        "properties": {
+          "op": {
+            "const": "sign"
+          }
+        }
+      },
+      "then": {
+        "required": ["payload_type", "pae_base64"]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": ["payload_type"]
+            },
+            {
+              "required": ["pae_base64"]
+            }
+          ]
+        }
+      },
+      "title": "SignerHelperRequest"
+    },
+    "reply": {
+      "title": "SignerHelperReply",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/signature"
+        },
+        {
+          "$ref": "#/$defs/publicKey"
+        },
+        {
+          "$ref": "#/$defs/refused"
+        }
+      ],
+      "description": "What the helper answers: a signature, a public key, or a refusal."
+    },
+    "signature": {
+      "title": "SignerHelperSignature",
+      "type": "object",
+      "required": ["ok", "key_id", "scheme", "signature_base64"],
+      "description": "The person confirmed: the signature over the exact PAE bytes, under the key named.",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "const": true
+        },
+        "key_id": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/keyId"
+        },
+        "scheme": {
+          "type": "string",
+          "enum": ["ecdsa-p256-sha256", "rsa-pkcs1v15-sha256"]
+        },
+        "signature_base64": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1024,
+          "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+        }
+      }
+    },
+    "publicKey": {
+      "title": "SignerHelperPublicKey",
+      "type": "object",
+      "required": ["ok", "key_id", "scheme", "public_key_base64"],
+      "description": "The public key of the key named, for the public-key op.",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "const": true
+        },
+        "key_id": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/keyId"
+        },
+        "scheme": {
+          "type": "string",
+          "enum": ["ecdsa-p256-sha256", "rsa-pkcs1v15-sha256"]
+        },
+        "public_key_base64": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 2048,
+          "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+          "description": "The public key as SubjectPublicKeyInfo DER, base64. A public key only, never a private one."
+        }
+      }
+    },
+    "refused": {
+      "type": "object",
+      "required": ["ok", "code", "sentence"],
+      "description": "The helper could not sign: the person cancelled, the key is missing or the device failed.",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "const": false
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$",
+          "x-known-values": ["cancelled", "no-key", "device-failed"]
+        },
+        "sentence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        }
+      },
+      "title": "SignerHelperRefused"
+    }
+  }
+}

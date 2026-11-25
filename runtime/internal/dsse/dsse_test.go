@@ -67,7 +67,8 @@ func TestPayloadTypesEqualCommonJSON(t *testing.T) {
 	got := strs(dsse.PayloadTypeRelease, dsse.PayloadTypeTrustPolicy, dsse.PayloadTypeReceipt,
 		dsse.PayloadTypeC9DesiredState, dsse.PayloadTypeC9PermissionSnapshot, dsse.PayloadTypeC9CallsList,
 		dsse.PayloadTypeC9SyncCall, dsse.PayloadTypeC9ObservedState, dsse.PayloadTypeC9KeyRotation,
-		dsse.PayloadTypeC9TrustedRoot, dsse.PayloadTypeC9IdentityStatement, dsse.PayloadTypeC9Confirmation)
+		dsse.PayloadTypeC9TrustedRoot, dsse.PayloadTypeC9IdentityStatement, dsse.PayloadTypeC9Confirmation,
+		dsse.PayloadTypeApprovalStatement, dsse.PayloadTypeEraseRequest)
 	if want := commonEnum(t, "payloadType"); !slices.Equal(got, want) {
 		t.Errorf("payload types:\n got  %q\n want %q (common.json order)", got, want)
 	}
@@ -232,4 +233,19 @@ func directRequires(goMod string) []string {
 		}
 	}
 	return direct
+}
+
+func TestSchemeOfAlgorithmMapsTrustPolicyLabels(t *testing.T) {
+	for label, want := range map[string]dsse.Scheme{
+		"ecdsa-p256-sha256":     dsse.SchemeECDSAP256SHA256,
+		"rsa-2048-pss-sha256":   dsse.SchemeRSAPSSSHA256,
+		"rsa-2048-pkcs1-sha256": dsse.SchemeRSAPKCS1v15SHA256,
+	} {
+		if got, ok := dsse.SchemeOfAlgorithm(label); !ok || got != want {
+			t.Errorf("%s: got %q %v, want %q", label, got, ok, want)
+		}
+	}
+	if _, ok := dsse.SchemeOfAlgorithm("rsa-pkcs1v15-sha256"); ok {
+		t.Error("a scheme name is not a trust-policy label")
+	}
 }

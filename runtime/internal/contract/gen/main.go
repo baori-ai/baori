@@ -1,4 +1,4 @@
-// Command gen writes the Go types of the seven contracts from the reader schemas under schemas/reader: the common
+// Command gen writes the Go types of the contracts from the reader schemas under schemas/reader: the common
 // types in types_gen.go and each other contract in its own types_<contract>_gen.go.
 // It fails on a keyword it does not know, so a schema change that needs a decision here cannot pass unseen.
 package main
@@ -20,7 +20,11 @@ const (
 )
 
 func contractNames() []string {
-	return []string{commonName, "release", "trust-policy", "state", "case", "receipt", "source-upload"}
+	return []string{
+		commonName, "release", "trust-policy", "state", "case", "receipt", "source-upload",
+		"approval-statement", "policy-upload", "case-test", "attack-library", "signer-helper", "project", "people-map",
+		"erase-request",
+	}
 }
 
 // known are the keywords the generator reads for a type, or knows and leaves to the validator.
@@ -28,7 +32,7 @@ func known() map[string]bool {
 	return map[string]bool{
 		"type": true, "description": true, "$ref": true, "required": true, "properties": true, "items": true,
 		"$defs": true, "$schema": true, "$id": true, "title": true, "enum": true, "const": true,
-		"additionalProperties": true, "oneOf": true, "x-baori-contract-version": true,
+		"additionalProperties": true, "oneOf": true, "x-baori-contract-version": true, "else": true,
 		"maxLength": true, "minLength": true, "pattern": true, "maxItems": true, "minItems": true, "uniqueItems": true,
 		"minimum": true, "maximum": true, "maxProperties": true, "minProperties": true, "propertyNames": true,
 		"x-known-values": true, "examples": true, "not": true, "allOf": true, "if": true, "then": true,

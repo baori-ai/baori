@@ -6,13 +6,14 @@ import type { ValidateFunction } from 'ajv/dist/2020.js'
 import { newAjv } from '../validate.js'
 
 /**
- * The conformance fixtures of the seven new contracts: conformance/<contract>/<pass|fail>/<name>.json with
+ * The conformance fixtures of the AI First contracts: conformance/<contract>/<pass|fail>/<name>.json with
  * <name>.expect.json beside it. An expect file holds the verdict of the strict writer schema and of the tolerant
  * reader schema, so every language runner gives the same two answers for the same bytes.
  *
  * A fixture is the document itself, except for two contracts that are not one document: a common fixture is
  * { "def": "<name in $defs>", "value": ... } and a source-upload fixture is the request the runtime checks before
- * it reads the body (the UploadRequest schema of the OpenAPI document). Pass means both verdicts are true; fail
+ * it reads the body (the UploadRequest schema of the OpenAPI document); a policy-upload fixture is the same for its
+ * route. Pass means both verdicts are true; fail
  * means the writer refuses it, and the reader verdict says whether a reader still accepts it.
  */
 export const contractNames = [
@@ -23,9 +24,20 @@ export const contractNames = [
   'case',
   'receipt',
   'source-upload',
+  'approval-statement',
+  'policy-upload',
+  'case-test',
+  'attack-library',
+  'signer-helper',
+  'project',
+  'people-map',
+  'erase-request',
 ] as const
 
-/** One of the seven new contracts. */
+/** The contracts that are OpenAPI documents: a fixture is the UploadRequest the runtime checks before the body. */
+const routeContracts: ReadonlySet<string> = new Set(['source-upload', 'policy-upload'])
+
+/** One of the contracts with conformance fixtures. */
 export type ContractName = (typeof contractNames)[number]
 
 /** Which of the two schemas of a contract gives the verdict. */
@@ -85,7 +97,25 @@ export function checker(
   const ajv = newAjv()
   ajv.addSchema(read(`${dirOf[mode]}/common.json`))
   const document = read(`${dirOf[mode]}/${contract}.json`)
-  const check = ajv.compile(contract === 'source-upload' ? uploadRequest(document) : document)
+  const check = ajv.compile(routeContracts.has(contract) ? uploadRequest(document) : document)
+  compiled.set(key, check)
+  return check
+}
+
+/** Checks a value against one definition in the $defs of a contract, such as the reply of signer-helper. */
+export function defChecker(
+  contract: Exclude<ContractName, 'common'>,
+  def: string,
+  mode: SchemaMode,
+): ValidateFunction {
+  const key = `${contract}/${mode}#${def}`
+  const known = compiled.get(key)
+  if (known !== undefined) return known
+  const ajv = newAjv()
+  ajv.addSchema(read(`${dirOf[mode]}/common.json`))
+  const document = read(`${dirOf[mode]}/${contract}.json`)
+  ajv.addSchema(document)
+  const check = ajv.compile({ $ref: `${String(document.$id)}#/$defs/${def}` })
   compiled.set(key, check)
   return check
 }
