@@ -1,0 +1,409 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/common/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori common building blocks",
+  "description": "The definitions every contract schema refers to instead of copying its own: digests, typed identifiers, times, money, inert text and the signing words Go and TypeScript both code against. A schema refers to a definition here by $ref; it never writes its own digest or identifier pattern. Every pattern uses only features ECMAScript, PCRE and Go RE2 share: no lookarounds, no backreferences, [0-9] in place of \\d. Each enum is marked x-open: true when a later minor version may add a value, so the generated reader schema makes it a string with x-known-values.",
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "description": "A digest over exact bytes, or over normalised bytes (UTF-8, LF line endings, no byte-order mark) where people edit the file. A writer writes sha256:<64 lowercase hex>; a reader accepts the x-reader-pattern so a later algorithm needs no format change.",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "x-reader-pattern": "^[a-z0-9]+:[0-9a-f]{64,128}$",
+      "examples": ["sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"]
+    },
+    "ulid": {
+      "type": "string",
+      "description": "A ULID written in uppercase, its canonical form. A reader compares ULIDs case-insensitively.",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "examples": ["01M89HTRXP29V1Q0SWGP814FR5"],
+      "x-reader-pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+    },
+    "caseId": {
+      "type": "string",
+      "description": "A case id: C- and an uppercase ULID.",
+      "pattern": "^C-[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "examples": ["C-01M89HTRXP29V1Q0SWGP814FR5"],
+      "x-reader-pattern": "^C-[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+    },
+    "releaseId": {
+      "type": "string",
+      "description": "A release id: R- and an uppercase ULID.",
+      "pattern": "^R-[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "examples": ["R-01M89HTRXP29V1Q0SWGP814FR5"],
+      "x-reader-pattern": "^R-[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+    },
+    "receiptId": {
+      "type": "string",
+      "description": "A receipt id: RC- and an uppercase ULID.",
+      "pattern": "^RC-[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "examples": ["RC-01M89HTRXP29V1Q0SWGP814FR5"],
+      "x-reader-pattern": "^RC-[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+    },
+    "projectId": {
+      "type": "string",
+      "description": "A project id: P- and an uppercase ULID.",
+      "pattern": "^P-[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "examples": ["P-01M89HTRXP29V1Q0SWGP814FR5"],
+      "x-reader-pattern": "^P-[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+    },
+    "utcTime": {
+      "type": "string",
+      "description": "A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,9})?Z$",
+      "examples": ["2026-11-25T14:57:56Z", "2026-11-25T14:57:56.718Z"]
+    },
+    "money": {
+      "type": "object",
+      "description": "An amount as integer minor units of an ISO 4217 currency, never a decimal.",
+      "required": ["amount_minor", "currency"],
+      "additionalProperties": false,
+      "properties": {
+        "amount_minor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "examples": [
+        {
+          "amount_minor": 1250,
+          "currency": "EUR"
+        }
+      ]
+    },
+    "inertText": {
+      "type": "string",
+      "description": "Free text is data. A reader shows it as inert text with control, bidi and zero-width characters and Markdown links stripped, never turns it into a link, a command or a prefilled prompt, and passes it to an AI only as quoted data.",
+      "maxLength": 2000,
+      "examples": ["The weekly report ran and sent 3 messages."]
+    },
+    "payloadType": {
+      "type": "string",
+      "description": "The DSSE payload type of each signed document, one per document. The verifier refuses an envelope whose payloadType differs from the one it expects before it reads the payload.",
+      "enum": [
+        "application/vnd.baori.release.v1+json",
+        "application/vnd.baori.trust-policy.v1+json",
+        "application/vnd.baori.receipt.v1+json",
+        "application/vnd.baori.c9.desired-state.v1+json",
+        "application/vnd.baori.c9.permission-snapshot.v1+json",
+        "application/vnd.baori.c9.calls-list.v1+json",
+        "application/vnd.baori.c9.sync-call.v1+json",
+        "application/vnd.baori.c9.observed-state.v1+json",
+        "application/vnd.baori.c9.key-rotation.v1+json",
+        "application/vnd.baori.c9.trusted-root.v1+json",
+        "application/vnd.baori.c9.identity-statement.v1+json",
+        "application/vnd.baori.c9.confirmation.v1+json"
+      ],
+      "x-open": true
+    },
+    "signatureRefusal": {
+      "type": "string",
+      "description": "Why a signature check refused a document. wrong-key: a key-based signature's keyid names no trusted key. changed-bytes: the keyid names a trusted key but the signature does not verify over the exact PAE bytes under that key's declared scheme. wrong-payload-type: payloadType differs from the expected type. trusted-root-expired: the trusted root in force is past expires_at. trusted-root-older: a refresh has a serial not strictly higher, or is not signed under the root in force. identity-name-only: a keyless identity matches by name but not by the Fulcio 1.3.6.1.4.1.57264.1.15 and 1.3.6.1.4.1.57264.1.17 identifiers, or a pin omits them. identity-mismatch: the issuer or a pinned claim differs. unsupported-key: an RSA key below 2048 bits, a curve other than P-256, any other key type, or a declared scheme that does not fit the key. malformed-envelope: the input is not a DSSE envelope. jws-refused: a compact JWS where an envelope is expected.",
+      "enum": [
+        "wrong-key",
+        "changed-bytes",
+        "wrong-payload-type",
+        "trusted-root-expired",
+        "trusted-root-older",
+        "identity-name-only",
+        "identity-mismatch",
+        "unsupported-key",
+        "malformed-envelope",
+        "jws-refused"
+      ],
+      "x-open": true
+    },
+    "signatureScheme": {
+      "type": "string",
+      "description": "How a trusted key signs. The verifier uses only the scheme its key entry declares and never reads a scheme or algorithm from the envelope. ecdsa-p256-sha256 accepts ASN.1 DER and IEEE P1363 signatures; rsa-pss-sha256 uses a salt length equal to the hash length.",
+      "enum": ["ecdsa-p256-sha256", "rsa-pkcs1v15-sha256", "rsa-pss-sha256"],
+      "x-open": true
+    },
+    "keyId": {
+      "type": "string",
+      "description": "The id of a trusted key, as an envelope signature names it.",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+      "examples": ["baori-release-2026"]
+    },
+    "keyEntry": {
+      "type": "object",
+      "description": "One trusted key: its id, the scheme it declares and its public key as SPKI PEM. The declared scheme alone decides how a signature under this key is checked.",
+      "required": ["keyid", "scheme", "public_key"],
+      "additionalProperties": false,
+      "properties": {
+        "keyid": {
+          "$ref": "#/$defs/keyId"
+        },
+        "scheme": {
+          "$ref": "#/$defs/signatureScheme"
+        },
+        "public_key": {
+          "type": "string",
+          "description": "The public key as SPKI PEM.",
+          "pattern": "^-----BEGIN PUBLIC KEY-----\n[A-Za-z0-9+/=\n]+-----END PUBLIC KEY-----\n?$",
+          "maxLength": 4096
+        }
+      },
+      "examples": [
+        {
+          "keyid": "baori-release-2026",
+          "scheme": "ecdsa-p256-sha256",
+          "public_key": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAErr4+cW9xlKfpLX7oBqAo8tzGz95A\nTz/F+p3l31AWiaAqUm+lQl+J4pqi19+t0ixf1O+lflO1DvY83TMO198GKA==\n-----END PUBLIC KEY-----\n"
+        }
+      ]
+    },
+    "dsseEnvelope": {
+      "type": "object",
+      "description": "A DSSE envelope. payload is the standard base64 of the exact signed bytes; each signature is over PAE(payloadType, payload bytes). A key-based signature carries the keyid of a trusted key.",
+      "required": ["payloadType", "payload", "signatures"],
+      "additionalProperties": false,
+      "properties": {
+        "payloadType": {
+          "$ref": "#/$defs/payloadType"
+        },
+        "payload": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+        },
+        "signatures": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": ["keyid", "sig"],
+            "additionalProperties": false,
+            "properties": {
+              "keyid": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "sig": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "payloadType": "application/vnd.baori.c9.desired-state.v1+json",
+          "payload": "eyJlbnZpcm9ubWVudCI6InByb2R1Y3Rpb24ifQ==",
+          "signatures": [
+            {
+              "keyid": "baori-release-2026",
+              "sig": "MEUCIQDm8D7u0zFGvIHtE8m1r1vC0n4mGbY5k0r9i4c9w2e1aAIgJ6b0rXK8m2F3c5f1q7z9y2a4b6d8e0g2i4k6m8o0q2s="
+            }
+          ]
+        }
+      ]
+    },
+    "sigstoreBundleRef": {
+      "type": "object",
+      "description": "A content-addressed reference to a Sigstore bundle: the digest of its exact bytes and its media type.",
+      "required": ["digest", "media_type"],
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "media_type": {
+          "type": "string",
+          "enum": ["application/vnd.dev.sigstore.bundle.v0.3+json"],
+          "x-open": true
+        }
+      },
+      "examples": [
+        {
+          "digest": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+          "media_type": "application/vnd.dev.sigstore.bundle.v0.3+json"
+        }
+      ]
+    },
+    "trustedRootRef": {
+      "type": "object",
+      "description": "The Sigstore trusted root in force: its serial, which only rises, its expiry and the digest of its exact bytes.",
+      "required": ["serial", "expires_at", "digest"],
+      "additionalProperties": false,
+      "properties": {
+        "serial": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expires_at": {
+          "$ref": "#/$defs/utcTime"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "examples": [
+        {
+          "serial": 1,
+          "expires_at": "2027-11-25T00:00:00Z",
+          "digest": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+        }
+      ]
+    },
+    "freshness": {
+      "type": "object",
+      "description": "Freshness inside the signed bytes: when the document was issued and expires, a nonce of at least 128 bits in base64url without padding, and a sequence that rises per enrolment, signer keyid and document type.",
+      "required": ["issued_at", "expires_at", "nonce", "sequence"],
+      "additionalProperties": false,
+      "properties": {
+        "issued_at": {
+          "$ref": "#/$defs/utcTime"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/utcTime"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22,128}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "examples": [
+        {
+          "issued_at": "2026-11-25T14:57:56Z",
+          "expires_at": "2026-11-25T15:57:56Z",
+          "nonce": "q2v7mF0xYp3LkT9wZbN4cA",
+          "sequence": 1
+        }
+      ]
+    },
+    "name": {
+      "type": "string",
+      "description": "A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.",
+      "pattern": "^[a-z][a-z0-9_.-]{0,62}$"
+    },
+    "sentence": {
+      "type": "object",
+      "description": "One sentence of the person's rules and who wrote it. The text is shown as inert text.",
+      "required": ["text", "by"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "by": {
+          "type": "string",
+          "enum": ["person", "ai", "template"],
+          "x-open": true
+        }
+      }
+    },
+    "platform": {
+      "type": "string",
+      "description": "An OCI platform, os/arch with an optional variant. Support for a value is checked in code, so a new platform needs no new version.",
+      "pattern": "^[a-z0-9]+/[a-z0-9_]+(/[a-z0-9]+)?$",
+      "x-known-values": ["linux/amd64", "linux/arm64", "linux/arm64/v8"]
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Room for a product to add its own fields under a domain-qualified key, such as example.com/field.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9.-]+[.][a-z]{2,}/[a-z0-9._-]+$"
+      }
+    },
+    "attackFixture": {
+      "type": "object",
+      "description": "One fixture of an attack library, by library, id and version.",
+      "required": ["library", "id", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "library": {
+          "$ref": "#/$defs/name"
+        },
+        "id": {
+          "$ref": "#/$defs/name"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 32
+        }
+      }
+    },
+    "shortText": {
+      "type": "string",
+      "description": "Short free text, shown as inert text.",
+      "maxLength": 200
+    },
+    "pid": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "chapter": {
+      "type": "string",
+      "description": "The chapter of the journey a project is in.",
+      "enum": ["discover", "build", "see", "ship", "live"],
+      "x-open": true
+    },
+    "waitingKind": {
+      "type": "string",
+      "description": "What a project waits for.",
+      "enum": [
+        "decision",
+        "question",
+        "permission",
+        "approval",
+        "signature",
+        "held_call",
+        "review"
+      ],
+      "x-open": true
+    },
+    "usage": {
+      "type": "object",
+      "description": "What a build used, with the basis the amount is counted on.",
+      "required": ["tokens", "basis"],
+      "additionalProperties": false,
+      "properties": {
+        "tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "basis": {
+          "type": "string",
+          "enum": ["subscription", "api_billed", "api_equivalent_estimate"],
+          "x-open": true
+        },
+        "api_equivalent": {
+          "type": "object",
+          "required": ["amount_minor", "currency"],
+          "additionalProperties": false,
+          "properties": {
+            "amount_minor": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          }
+        },
+        "sealed": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

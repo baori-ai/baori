@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/case/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori case",
+  "description": "The case file: the person's own example of what the agent must handle, after the laptop scanner removed personal data. The case digest is sha256 of the file's normalised bytes (UTF-8, LF line endings, no byte-order mark). Case fingerprint rule: the fingerprint of a case is the sha256 of the case's fingerprint bytes, written as sha256:<64 lowercase hex>. The fingerprint bytes are the JSON of an object that holds, when present, the fields id, agent, input, amounts and expected, written as RFC 8785 writes JSON: UTF-8, object keys sorted by UTF-16 code unit at every level, no whitespace outside strings, no byte-order mark and no trailing newline. The summary, doc_type, by, scrub, created_at, updated_at, extensions and schema_version fields are outside the fingerprint, so editing them does not change it; an absent field is left out and never written as null or empty. The fingerprint is committed as one line in the test files, 'case-fingerprint: <case id> <fingerprint>'; it names the case and says nothing of its content. The real case file stays out of git (AF-D67); only the made-up copy and this line are committed.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_type",
+    "id",
+    "agent",
+    "summary",
+    "input",
+    "expected",
+    "scrub",
+    "created_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.case"
+    },
+    "id": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/caseId"
+    },
+    "agent": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 280,
+      "description": "The person's words, scrubbed."
+    },
+    "input": {
+      "type": "object",
+      "description": "What the agent receives, in the shape of the agent's entry; checked against the agent's input schema by the test runner. Scanned like the summary; may not hold .inf, .nan or non-string keys.",
+      "maxProperties": 50
+    },
+    "amounts": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "https://baori.ai/schema/common/v1.json#/$defs/money"
+      }
+    },
+    "expected": {
+      "type": "object",
+      "required": ["outcome"],
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "pauses_for_person": {
+          "type": "boolean",
+          "description": "True when the run must stop for the person's decision (the limit check of step 2)."
+        },
+        "refused": {
+          "type": "boolean",
+          "description": "True for a case the agent must refuse."
+        }
+      }
+    },
+    "by": {
+      "type": "string",
+      "enum": ["person", "ai"],
+      "x-open": true
+    },
+    "scrub": {
+      "type": "object",
+      "required": ["scanned_at", "scanner", "scanner_version", "replaced"],
+      "additionalProperties": false,
+      "properties": {
+        "scanned_at": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime"
+        },
+        "scanner": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "scanner_version": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "replaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": ["kind", "count"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "name",
+                  "email",
+                  "phone",
+                  "address",
+                  "account_id",
+                  "order_id",
+                  "iban",
+                  "national_id",
+                  "ip_address",
+                  "date",
+                  "amount_unique",
+                  "other"
+                ],
+                "x-open": true
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              }
+            }
+          }
+        }
+      }
+    },
+    "created_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime"
+    },
+    "updated_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime"
+    },
+    "extensions": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/extensions"
+    }
+  },
+  "$defs": {}
+}
