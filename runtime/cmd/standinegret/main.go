@@ -83,6 +83,7 @@ type standIn struct {
 	mu          sync.Mutex
 	registry    *enrolcode.Registry
 	docs        *documents
+	bundles     bundles
 	ledger      egret.Ledger
 	environment string
 	documentFP  string
@@ -111,9 +112,19 @@ func newStandIn(env func(string) string, now func() time.Time) (*standIn, error)
 	if err != nil {
 		return nil, fmt.Errorf("the stand-in document signer does not load: %w", err)
 	}
+	policy, err := policyRef(env, docs.policy)
+	if err != nil {
+		return nil, err
+	}
+	docs.policy, docs.releaseDigest = policy, env(envReleaseDigest)
+	held := newBundles(env)
+	if err := held.load(); err != nil {
+		return nil, err
+	}
+	docs.bundleRef, _ = held.reference()
 	return &standIn{
-		registry: enrolcode.New(), docs: docs, environment: environment, documentFP: documentFP,
-		reply: replyBody(""), now: now,
+		registry: enrolcode.New(), docs: docs, bundles: held, environment: environment, documentFP: documentFP,
+		reply: held.replyBody(""), now: now,
 	}, nil
 }
 
@@ -237,16 +248,31 @@ func (s *standIn) mode(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"mode": ask.Mode})
 		return
 	}
-	token, config, err := s.docs.forMode(ask.Mode)
+	config, err := s.setMode(ask.Mode)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{keyCode: "sign-failed"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{keyCode: "sign-failed", "sentence": err.Error()})
 		return
 	}
-	s.reply = replyBody(token)
-	if ask.Mode == modeGood && s.captured == nil {
+	writeJSON(w, http.StatusOK, map[string]string{"mode": ask.Mode, "config_version": config})
+}
+
+// setMode reads the bundle files again, so a compose test may write them after the stand-in starts, signs the mode's
+// document naming the release bundle by its digest, and makes the reply the stand-in serves from now on. A bad file
+// refuses the mode and leaves the current reply. The caller holds the lock.
+func (s *standIn) setMode(mode string) (string, error) {
+	if err := s.bundles.load(); err != nil {
+		return "", err
+	}
+	s.docs.bundleRef, _ = s.bundles.reference()
+	token, config, err := s.docs.forMode(mode)
+	if err != nil {
+		return "", err
+	}
+	s.reply = s.bundles.replyBody(token)
+	if mode == modeGood && s.captured == nil {
 		s.captured = s.reply
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"mode": ask.Mode, "config_version": config})
+	return config, nil
 }
 
 // replayRequest offers the last accepted sync-call envelope again, as an attacker who captured it would: the ledger
