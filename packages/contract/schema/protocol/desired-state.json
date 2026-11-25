@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/protocol/desired-state.json",
-  "x-baori-contract-version": "1.0.0",
+  "x-baori-contract-version": "1.1.0",
   "title": "Desired state",
   "description": "What should run in one environment: the release, its platform, the trust policy and the trusted root, the image and the closed list of actions. Signed as a DSSE envelope with payload type application/vnd.baori.c9.desired-state.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
   "type": "object",
@@ -49,19 +49,20 @@
     },
     "trust_policy": {
       "type": "object",
-      "required": ["envelope", "digest"],
+      "required": ["digest", "sequence"],
       "additionalProperties": false,
       "properties": {
-        "envelope": {
-          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
-          "description": "The current signed trust policy (C10), carried once, payload type application/vnd.baori.trust-policy.v1+json."
-        },
         "digest": {
           "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
-          "description": "The sha256 of the exact trust policy payload bytes."
+          "description": "The sha256 of the exact payload bytes of the current trust policy (C10). The policy itself goes from the laptop straight to the server and never travels through Egret."
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The sequence of the current trust policy, one or more."
         }
       },
-      "description": "The current signed trust policy and the digest of its payload."
+      "description": "The digest and sequence of the current trust policy, never the policy: it holds personal data, and Egret keeps every desired state it sends."
     },
     "trusted_root_ref": {
       "$ref": "https://baori.ai/schema/common/v1.json#/$defs/trustedRootRef",

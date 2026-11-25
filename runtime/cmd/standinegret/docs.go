@@ -74,13 +74,12 @@ func newDocuments(key *ecdsa.PrivateKey, environment string, img image, now func
 	}
 	stranger, strangerErr := freshSigner(pinnedKid)
 	retired, retiredErr := freshSigner(retiredKid)
-	policy, policyErr := trustPolicy(signer, now())
-	if err := errors.Join(strangerErr, retiredErr, policyErr); err != nil {
+	if err := errors.Join(strangerErr, retiredErr); err != nil {
 		return nil, err
 	}
 	return &documents{
 		key: key, signer: signer, stranger: stranger, retired: retired, environment: environment, image: img,
-		policy: policy, root: shippedRoot(), issued: now().Unix(), now: now,
+		policy: trustPolicyRef(trustPolicyPayload(now())), root: shippedRoot(), issued: now().Unix(), now: now,
 	}, nil
 }
 
@@ -93,15 +92,16 @@ func freshSigner(kid string) (dsse.Signer, error) {
 	return dsse.NewSigner(kid, dsse.SchemeECDSAP256SHA256, key)
 }
 
-// trustPolicy is the stand-in's signed trust policy every desired state carries: a DSSE envelope over a minimal
-// policy and the digest of its exact payload bytes.
-func trustPolicy(signer dsse.Signer, now time.Time) (egret.TrustPolicyRef, error) {
+// trustPolicyPayload is the stand-in's trust policy, built only to name it: a desired state carries its digest and
+// sequence and never the policy.
+func trustPolicyPayload(now time.Time) []byte {
 	payload, _ := json.Marshal(map[string]string{"issued_at": now.UTC().Format(time.RFC3339), "issuer": "stand-in"})
-	envelope, err := signer.Sign(dsse.PayloadTypeTrustPolicy, payload)
-	if err != nil {
-		return egret.TrustPolicyRef{}, err
-	}
-	return egret.TrustPolicyRef{Envelope: envelope, Digest: digestOf(payload)}, nil
+	return payload
+}
+
+// trustPolicyRef is the digest of a trust policy's exact payload bytes and the sequence the stand-in holds it at.
+func trustPolicyRef(payload []byte) egret.TrustPolicyRef {
+	return egret.TrustPolicyRef{Digest: digestOf(payload), Sequence: 1}
 }
 
 // shippedRoot names the trusted root this build ships, so a desired state asks for no refresh.

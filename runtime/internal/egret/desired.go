@@ -38,11 +38,11 @@ type BundleRef struct {
 	MediaType string `json:"media_type"`
 }
 
-// TrustPolicyRef is the current signed trust policy a desired state carries once: its DSSE envelope as received and the
-// digest of its exact payload bytes.
+// TrustPolicyRef names the current trust policy a desired state points at: the digest of its exact payload bytes and
+// its sequence. The policy itself never travels in a desired state, because it holds personal data.
 type TrustPolicyRef struct {
-	Envelope json.RawMessage `json:"envelope"`
-	Digest   string          `json:"digest"`
+	Digest   string `json:"digest"`
+	Sequence int64  `json:"sequence"`
 }
 
 // RootRef names a trusted root: its serial, which only rises, its expiry and the digest of its exact bytes. It is

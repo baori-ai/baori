@@ -110,8 +110,8 @@
     "mark": "published"
   },
   "protocol/desired-state.json": {
-    "version": "1.0.0",
-    "sha256": "e9cf1acf411cc63ee75e0cea8a537c10edad7c48b84892404dc650a46ffffcb1",
+    "version": "1.1.0",
+    "sha256": "e1b12407d9bde893a6b53b3fb5a098e589b8fd583d3be70fc075550c9c14e82f",
     "mark": "published"
   },
   "protocol/identity-statement.json": {

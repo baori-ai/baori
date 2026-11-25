@@ -1,0 +1,93 @@
+package observe
+
+import (
+	"bytes"
+	"context"
+	"crypto"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/apply"
+)
+
+type idleExecutor struct{ ran int }
+
+func (e *idleExecutor) Apply(egret.DesiredState) []egret.Report {
+	e.ran++
+	return nil
+}
+
+type policyDoc struct {
+	egret.DesiredState
+	TrustPolicy map[string]any `json:"trust_policy"`
+}
+
+// @obligation AC-9
+// @obligation AC-10
+// AC-9 and AC-10: a signed desired state that still carries a trust policy envelope is refused with document-shape,
+// applies nothing and raises the document refusal count by one, and the log line, the last refusal and the observed
+// state hold the code and never the canary email, number, envelope payload or signature.
+func TestPolicyEnvelopeRefusalIsCountedAndLeaksNothing(t *testing.T) {
+	const email, phone, sig = "canary.person@example.invalid", "+31600000000", "CANARYSIGNATURE0123456789"
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signer, err := dsse.NewSigner("egret-1", dsse.SchemeECDSAP256SHA256, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Unix(10_000, 0)
+	payload := base64.StdEncoding.EncodeToString([]byte(`{"reach":["` + email + `","` + phone + `"]}`))
+	document := policyDoc{
+		DesiredState: egret.DesiredState{
+			Environment: "production", Freshness: egret.NewFreshness(now.Add(-time.Minute), 30*time.Minute, 4),
+			ContractVersion: egret.ContractVersion,
+		},
+		TrustPolicy: map[string]any{
+			"digest": "sha256:" + strings.Repeat("a", 64), "sequence": 3,
+			"envelope": map[string]any{"payload": payload, "signatures": []map[string]string{{"sig": sig}}},
+		},
+	}
+	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9DesiredState, document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var log bytes.Buffer
+	refusals := NewRefusals(clock{now: now}, &log, sequence())
+	store := &egret.MemoryStore{}
+	_ = store.Save(egret.State{Trust: egret.Confirmed})
+	executor := &idleExecutor{}
+	pipeline := &apply.Pipeline{
+		Pinned: egret.NewPinned(key.Public(), map[string]crypto.PublicKey{"egret-1": key.Public()}),
+		Store:  store, Executor: executor, Clock: clock{now: now}, Record: refusals, Environment: "production",
+	}
+	outcomes := pipeline.Apply(context.Background(), egret.Reply{Desired: string(envelope)})
+	if len(outcomes) != 1 || outcomes[0].Code != egret.ErrShape.Code || executor.ran != 0 {
+		t.Fatalf("got %+v with %d runs, want document-shape and nothing applied", outcomes, executor.ran)
+	}
+	observer := &Observer{Guard: fixedGuard{}, Refusals: refusals}
+	state := observer.Observe(context.Background(), egret.ObservedState{Health: egret.HealthOK}, now)
+	if state.Refusals != (egret.Refusals{Document: 1}) || state.LastRefusal.Code != "document-shape" {
+		t.Fatalf("got %+v and %+v, want one document refusal with document-shape", state.Refusals, state.LastRefusal)
+	}
+	reported, _ := json.Marshal(state)
+	for _, text := range []string{log.String(), string(reported)} {
+		for _, secret := range []string{email, phone, sig, payload, "reach"} {
+			if strings.Contains(text, secret) {
+				t.Fatalf("%q holds %q", text, secret)
+			}
+		}
+	}
+	if !strings.Contains(log.String(), "code=document-shape") {
+		t.Fatalf("the log did not carry the code: %s", log.String())
+	}
+}
