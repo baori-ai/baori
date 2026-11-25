@@ -14,19 +14,37 @@ import (
 
 // @obligation AC-9
 func TestCommittedTypesEqualAFreshRunOfTheGenerator(t *testing.T) {
-	out := filepath.Join(t.TempDir(), "types_gen.go")
+	out := t.TempDir()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext( //nolint:gosec // fixed arguments, a temp path
-		ctx, "go", "run", "./gen", "-out", out)
+		ctx, "go", "run", "./gen", "-dir", out)
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("the generator failed: %v\n%s", err, output)
 	}
-	fresh := readFile(t, out)
-	committed := readFile(t, "types_gen.go")
-	if !bytes.Equal(fresh, committed) {
-		t.Error("types_gen.go is out of date; run go generate in runtime/internal/contract and commit it")
+	fresh := generatedIn(t, out)
+	committed := generatedIn(t, ".")
+	if strings.Join(fresh, " ") != strings.Join(committed, " ") {
+		t.Errorf("the generated files are %v, the committed ones %v; run go generate in runtime/internal/contract", fresh,
+			committed)
 	}
+	for _, name := range fresh {
+		if !bytes.Equal(readFile(t, filepath.Join(out, name)), readFile(t, name)) {
+			t.Errorf("%s is out of date; run go generate in runtime/internal/contract and commit it", name)
+		}
+	}
+}
+
+func generatedIn(t *testing.T, dir string) []string {
+	t.Helper()
+	names, err := filepath.Glob(filepath.Join(dir, "types*_gen.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, name := range names {
+		names[i] = filepath.Base(name)
+	}
+	return names
 }
 
 // @obligation AC-9
@@ -71,11 +89,11 @@ func TestGeneratorFailsClosed(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	out := filepath.Join(t.TempDir(), "types_gen.go")
+	out := t.TempDir()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext( //nolint:gosec // fixed arguments, temp paths
-		ctx, "go", "run", "./gen", "-in", dir, "-out", out)
+		ctx, "go", "run", "./gen", "-in", dir, "-dir", out)
 	output, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatal("the generator must fail on a keyword it does not know")
@@ -83,7 +101,7 @@ func TestGeneratorFailsClosed(t *testing.T) {
 	if !bytes.Contains(output, []byte("dependentRequired")) {
 		t.Errorf("the failure must name the keyword, got %s", output)
 	}
-	if _, statErr := os.Stat(out); statErr == nil {
-		t.Error("the generator must write nothing when it fails")
+	if written := generatedIn(t, out); len(written) != 0 {
+		t.Errorf("the generator must write nothing when it fails, wrote %v", written)
 	}
 }
