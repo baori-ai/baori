@@ -4,6 +4,7 @@ import (
 	"crypto"
 	"encoding/base64"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"strings"
 	"testing"
@@ -112,7 +113,7 @@ func TestAc12NoPolicyBodyEntersADesiredStateTheSampleOrTheKit(t *testing.T) {
 
 func readContract(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile("../../../packages/contract/" + name)
+	data, err := fs.ReadFile(os.DirFS("../../../packages/contract"), name)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -98,7 +98,7 @@ func checkSchemaTypes(t *testing.T, scan *scanner, name string) {
 	}
 }
 
-// @obligation AC-48 AC-53
+// @obligation AC-48 AC-53 AC-8
 func TestGoTypesMatchProtocolSchemas(t *testing.T) {
 	scan := &scanner{parsed: map[string]map[string]rawStruct{}}
 	for _, name := range protocolNames() {

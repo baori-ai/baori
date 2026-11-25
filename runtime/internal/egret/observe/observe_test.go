@@ -132,7 +132,7 @@ func TestObservedStateFromGuard(t *testing.T) {
 		Guard: guard, Refusals: NewRefusals(clock{}, &bytes.Buffer{}, nil),
 		Current: func() egret.DesiredState { return egret.DesiredState{ConfigVersion: "c2", PolicyVersion: "p1"} },
 	}
-	base := egret.ObservedState{Environment: "production", Release: "r1", Health: egret.HealthOK, At: 9}
+	base := egret.ObservedState{Environment: environment, Release: "r1", Health: egret.HealthOK, At: 9}
 	first := observer.Observe(context.Background(), base, time.Time{})
 	second := observer.Observe(context.Background(), base, time.Time{})
 	if first.Runs != 3 || first.GuardBlocks != 3 || first.ApprovalsAsked != 2 || first.ApprovalsAnswered != 0 {
