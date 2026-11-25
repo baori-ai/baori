@@ -74,7 +74,7 @@ jobs:
       - name: The sandbox tests as the deployer
         if: steps.guard.outputs.ready == 'true'
         working-directory: runtime
-        run: go test -tags awssandbox -timeout 60m -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness)$' ./internal/drivers/aws/sandbox/
+        run: go test -tags awssandbox -timeout 60m -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness|FrontDeskConformance|StoreConformance)$' ./internal/drivers/aws/sandbox/
       - name: Assume the sweeper role
         if: always() && steps.guard.outputs.ready == 'true'
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0

@@ -134,12 +134,18 @@ func readAll(r *http.Request) ([]byte, error) {
 
 func openFake(t *testing.T, api *fakeAPI) (*sql.DB, *fakeClock) {
 	t.Helper()
+	return openFakeWith(t, api, 0)
+}
+
+// openFakeWith opens the store on the fake with the resume budget given, the default when zero.
+func openFakeWith(t *testing.T, api *fakeAPI, budget time.Duration) (*sql.DB, *fakeClock) {
+	t.Helper()
 	server := httptest.NewServer(api.handler())
 	t.Cleanup(server.Close)
 	clock := &fakeClock{now: time.Unix(1700000000, 0)}
 	db := sql.OpenDB(NewConnector(Config{
 		Endpoint: server.URL, Region: testRegion, ResourceARN: testCluster, SecretARN: testSecret,
-		Database: testDB, Clock: clock,
+		Database: testDB, Clock: clock, ResumeBudget: budget,
 		Env: func(key string) string {
 			return map[string]string{keyAccess: "AKID", keySecret: "shhh", keyToken: "token"}[key]
 		},

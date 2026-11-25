@@ -52,8 +52,8 @@ func TestTheRealAWSResumingAnswerPastTheBudgetGivesErrResuming(t *testing.T) {
 	for _, wait := range clock.slept {
 		waited += wait
 	}
-	if waited < resumeBudget {
-		t.Fatalf("the store gave up after %v, inside its %v budget", waited, resumeBudget)
+	if waited < DefaultResumeBudget {
+		t.Fatalf("the store gave up after %v, inside its %v budget", waited, DefaultResumeBudget)
 	}
 }
 

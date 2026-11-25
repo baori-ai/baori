@@ -45,12 +45,19 @@ void test('a failed sign throws with what cosign said', async () => {
   )
 })
 
-void test('verification is true on a zero code and false otherwise', async () => {
+void test('verification is true on a zero code, false when cosign says the signature does not verify, and an error when cosign fails otherwise', async () => {
   const pass: RunTool = () => Promise.resolve(ok)
-  const fail: RunTool = () => Promise.resolve({ stdout: '', stderr: 'no', code: 1 })
+  const refused: RunTool = () =>
+    Promise.resolve({
+      stdout: '',
+      stderr: 'Error: invalid signature when validating ASN.1 encoded signature',
+      code: 1,
+    })
+  const broken: RunTool = () => Promise.resolve({ stdout: '', stderr: 'no', code: 1 })
   const request = { digest: 'd', keyPath: 'k.pub', signature: 'BUNDLE' }
   assert.equal(await verifyWith(pass)(request), true)
-  assert.equal(await verifyWith(fail)(request), false)
+  assert.equal(await verifyWith(refused)(request), false)
+  await assert.rejects(verifyWith(broken)(request), /cosign verify-blob failed: no/u)
 })
 
 const imagesigFixture = join(import.meta.dirname, '../../../runtime/internal/imagesig/testdata')

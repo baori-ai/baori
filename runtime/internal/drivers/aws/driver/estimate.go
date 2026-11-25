@@ -2,6 +2,7 @@ package driver
 
 import (
 	"context"
+	"math"
 	"strconv"
 	"time"
 
@@ -37,7 +38,9 @@ func (d *Driver) now() time.Time {
 }
 
 // EstimateCost works out a monthly estimate from the scaling alone, labelled as an estimate, with every assumption
-// in its basis. It reads nothing from the account.
+// in its basis. It reads nothing from the account. Every region is priced at the us-east-1 list prices, which the
+// first line of the basis names and deploy prints in the estimate line, and the figure is rounded to the cent, so
+// the JSON and every consumer get the same rounded value.
 func (d *Driver) EstimateCost(
 	_ context.Context, _ drivers.EnvironmentRef, scaling drivers.Scaling,
 ) (drivers.Estimate, error) {
@@ -50,7 +53,7 @@ func (d *Driver) EstimateCost(
 	calls := float64(assumedCallsPerMonth) * (pricePerMillionCalls/callsInMillion +
 		gigabytes*assumedSecondsPerCall*pricePerGBSecond + deskWritesPerCall*pricePerMillionDesk/callsInMillion)
 	return drivers.Estimate{
-		Label: drivers.EstimateLabel, Currency: estimateCurrency, Monthly: warm + calls,
+		Label: drivers.EstimateLabel, Currency: estimateCurrency, Monthly: cents(warm + calls),
 		Basis: []string{
 			basisPricesLine,
 			strconv.Itoa(scaling.Reserved) + " warm copies of " + strconv.Itoa(memory) + " MB all month",
@@ -59,4 +62,11 @@ func (d *Driver) EstimateCost(
 			basisNotIncludedLine,
 		},
 	}, nil
+}
+
+// cents rounds a figure to the cent, half a cent up. It rounds to a millionth first, so a figure such as 1.005, which
+// a float holds as 1.00499..., still rounds up.
+func cents(figure float64) float64 {
+	millionths := math.Round(figure * 1e6)
+	return math.Round(millionths/1e4) / 100
 }

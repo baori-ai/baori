@@ -35,6 +35,19 @@ const policySteps = (inputs, state, { name, text }) => {
   ]
 }
 
+/**
+ * IAM refuses a trust policy naming a user it made moments before, with MalformedPolicyDocument: Invalid principal,
+ * until the user has propagated; create-role is tried again for about a minute, and any other refusal stops at once.
+ */
+const PROPAGATION_RETRY = {
+  on: 'MalformedPolicyDocument.*Invalid principal|Invalid principal.*MalformedPolicyDocument',
+  pauseMs: 5000,
+  deadlineMs: 60_000,
+  hint:
+    'IAM had not yet propagated the new operator user the trust policy names. Wait a few minutes, then run setup ' +
+    'again; a re-run after teardown starts clean.',
+}
+
 const roleSteps = (inputs, state, { name, session }) => {
   const trust = trustPolicy(inputs.account, inputs.githubRepo)
   const resource = `role ${name}`
@@ -51,7 +64,13 @@ const roleSteps = (inputs, state, { name, session }) => {
   }
   const create = ['iam', 'create-role', '--role-name', name, '--assume-role-policy-document', trust]
   const longest = session === undefined ? [] : ['--max-session-duration', session]
-  return [{ resource, argv: aws(inputs, ...create, ...longest, '--tags', tagArg) }]
+  return [
+    {
+      resource,
+      argv: aws(inputs, ...create, ...longest, '--tags', tagArg),
+      retry: PROPAGATION_RETRY,
+    },
+  ]
 }
 
 const attach = (inputs, role, name) => ({

@@ -9,6 +9,7 @@ import {
   OPERATOR,
   POLICIES,
   REPOSITORY,
+  SANDBOX_PREFIX,
   SWEEPER,
   a5Bucket,
   locationRoles,
@@ -95,6 +96,12 @@ const identitySteps = (inputs) => {
     ),
     { resource: `user ${OPERATOR}`, kind: 'clear-user', user: OPERATOR, missingOk: true },
     gone(`user ${OPERATOR}`, aws(inputs, 'iam', 'delete-user', '--user-name', OPERATOR)),
+    {
+      resource: 'unassigned virtual MFA devices the sandbox left',
+      kind: 'clear-unassigned-mfa',
+      prefix: SANDBOX_PREFIX,
+      missingOk: true,
+    },
     ...Object.values(POLICIES).flatMap((name) => {
       const arn = policyArn(inputs.account, name)
       return [

@@ -87,7 +87,7 @@ func TestVerifyCosignFixtures(t *testing.T) {
 		{"another digest", f.key, other, f.payload, f.signature, imagesig.ErrDigestMismatch},
 		{"a digest that is not sha256", f.key, "sha256:abc", f.payload, f.signature, imagesig.ErrDigestMismatch},
 		{"no key", nil, f.digest, f.payload, f.signature, imagesig.ErrNoKey},
-		{"a signature over other bytes", f.key, f.digest, f.payload, []byte("bm90IGEgc2lnbmF0dXJl"), imagesig.ErrWrongKey},
+		{"no signature", f.key, f.digest, f.payload, []byte("bm90IGEgc2lnbmF0dXJl"), imagesig.ErrSignatureUnreadable},
 	}
 	for _, c := range cases {
 		if err := imagesig.Verify(c.key, c.digest, c.payload, c.signature); !errors.Is(err, c.want) {

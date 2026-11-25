@@ -3,7 +3,7 @@ id: "TD-01M87576FMQ5Y9MSPS83WAYSVV"
 title: "AWS CLI call and output shapes in scripts/aws-sandbox are unverified against the real CLI"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "scripts/aws-sandbox/discover.mjs"
 found_in:
@@ -15,11 +15,10 @@ session: "34a22eae-47df-41a7-bf49-79bf61f21363"
 created_at: "2026-11-24T16:11:29.606Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "setup retries create-role on Invalid principal for a bounded time, takes --ca-file for the build stages only, signs a cosign bundle (works on cosign 3.1), and teardown deletes the unassigned sandbox virtual MFA device (fix 7 of fix/real-aws-sandbox-faults)"
 ---
 
 ## What
-
 
 The `aws` argument lists and the JSON shapes the scripts parse (for example `MFADevices`, `AccessKeyMetadata`, policy
 versions, bucket listings, `ce update-cost-allocation-tags-status`) were written from the AWS documentation and are

@@ -80,3 +80,25 @@ void test('AC-43: the debts of Phase C hold each of their section headings once'
     assert.equal(new Set(headings).size, headings.length, `${id} repeats a heading`)
   }
 })
+
+// @obligation AC-60
+void test('AC-60: the tech-debt items the real-AWS fixes close are closed and the overview lists none of them', () => {
+  const fixed = [
+    'TD-01M86VNJ400XH15GRSK9YDB4FV',
+    'TD-01M87HTKWDEX570Y91D63Y8EPY',
+    'TD-01M87HTMACH6NQG3H7T7JRXY6X',
+    'TD-01M87HTMR7E7NW8XV6ZTKWDP0T',
+    'TD-01M87HTN6ACA9V37RCN3RD8VRE',
+    'TD-01M87576FMQ5Y9MSPS83WAYSVV',
+    'TD-01M87HTNKK4EHXD9PHTH5VQF41',
+  ]
+  const all = debts()
+  const listed = overview().split('<!-- paqad:tech-debt:end -->')[0] ?? ''
+  for (const id of fixed) {
+    const debt = all.find((one) => one.id === id)
+    assert.equal(debt?.status, 'closed', id)
+    assert.ok(debt.closedReason !== '', `${id} has no closing reason`)
+    assert.ok(!listed.includes(id), `${id} is still listed as open`)
+  }
+  assert.equal(overview(), overviewOf(all))
+})

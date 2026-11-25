@@ -3,7 +3,7 @@ id: "TD-01M86VNJ400XH15GRSK9YDB4FV"
 title: "Lambda bootstrap does not answer API Gateway WebSocket route events"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "docker/runtime/bootstrap.go"
   - "runtime/internal/drivers/aws/sandbox/websocket_test.go"
@@ -16,7 +16,7 @@ session: "baed5382-d0c8-4c1b-8017-bf4144be0241"
 created_at: "2026-11-24T13:24:34.206Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "lambdart answers the WebSocket route events: $connect 200, $default posted to the broadcaster's message route with the connection id from requestContext, $disconnect 200 (fix 2 of fix/real-aws-sandbox-faults)"
 ---
 
 ## What

@@ -1,6 +1,6 @@
 // The image half of the setup plan: the immutable ECR repository, the amd64 build and push of the runtime image and
 // its offline cosign simple-signing, with the private key kept in the key folder outside the repository.
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 
 import { REPOSITORY, registry, repositoryUri, tagArg } from './names.mjs'
 import { aws } from './setup-iam.mjs'
@@ -11,7 +11,7 @@ export const keyFiles = ({ keyDir }) => ({
   privateKey: join(keyDir, 'cosign.key'),
   publicKey: join(keyDir, 'cosign.pub'),
   payload: join(keyDir, 'payload.json'),
-  signature: join(keyDir, 'payload.sig'),
+  signature: join(keyDir, 'payload.bundle'),
 })
 
 /** The image by digest, once the push is read back. */
@@ -27,9 +27,26 @@ export const repositorySteps = (inputs, state) => {
   ])
 }
 
+/**
+ * With --ca-file, the file's folder becomes the extra-ca build context and its name the EXTRA_CA_FILE build argument:
+ * the Dockerfile trusts it in the golang and amazonlinux build stages alone, never in the runtime image.
+ */
+const caArgs = (inputs) =>
+  inputs.caFile === undefined
+    ? []
+    : [
+        '--build-context',
+        `extra-ca=${dirname(inputs.caFile)}`,
+        '--build-arg',
+        `EXTRA_CA_FILE=${basename(inputs.caFile)}`,
+      ]
+
 const pushSteps = (inputs) => {
   const tagged = `${repositoryUri(inputs)}:${inputs.imageTag}`
-  const build = ['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--provenance=false']
+  const build = [
+    ...['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--provenance=false'],
+    ...caArgs(inputs),
+  ]
   const login = ['docker', 'login', '--username', 'AWS', '--password-stdin', registry(inputs)]
   return [
     {
@@ -60,7 +77,11 @@ export const imageSteps = (inputs, state) => {
   ]
 }
 
-/** cosign signs offline: no signing config, no transparency log; the private key never leaves the key folder. */
+/**
+ * cosign signs offline: no signing config, no transparency log; the private key never leaves the key folder. It
+ * writes a cosign bundle, the one signature format baori ship, baori deploy and imagesig read, and the form cosign
+ * 3.1 writes offline without --new-bundle-format=false.
+ */
 export const signingSteps = (inputs, state) => {
   const files = keyFiles(inputs)
   const offline = ['--use-signing-config=false', '--tlog-upload=false']
@@ -80,7 +101,7 @@ export const signingSteps = (inputs, state) => {
     {
       resource: 'payload signature',
       argv: ['cosign', 'sign-blob', '--yes', '--key', files.privateKey, ...offline].concat([
-        '--output-signature',
+        '--bundle',
         files.signature,
         files.payload,
       ]),

@@ -3,7 +3,7 @@ id: "TD-01M87HTMACH6NQG3H7T7JRXY6X"
 title: "baori deploy --target aws cannot deploy from the CLI: credentials rewritten, no account or region"
 kind: "bug"
 severity: "high"
-status: "open"
+status: "closed"
 files:
   - "packages/baori/src/cli/deploy/deploy-command.ts"
 found_in:
@@ -15,7 +15,7 @@ session: "56293b89-2446-4c00-8fb2-d8013d46aa72"
 created_at: "2026-11-24T19:51:49.275Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "baori deploy passes --credentials through as env or env:PREFIX, has --account and --region, and refuses --state with --target aws; a test runs the built argument list through runtime/cmd/deploy's flag parser (fix 4 of fix/real-aws-sandbox-faults)"
 ---
 
 ## What
