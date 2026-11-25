@@ -1,4 +1,5 @@
 import { withEgretProofs } from './go-proofs/egret-proofs.js'
+import { withLaterChangeProofs } from './go-proofs/later-change-proofs.js'
 import { laterProofs } from './guard-acceptance-proofs-later.js'
 
 /**
@@ -10,102 +11,104 @@ import { laterProofs } from './guard-acceptance-proofs-later.js'
  * hand and guard-acceptance.test.ts holds it equal to the tags. AC-20 has no Go test: it runs the gates.
  * AC-23's Go test cannot fail until the guard reads a secret; that weakness is recorded as debt.
  */
-export const provenBy: Record<string, string[]> = withEgretProofs({
-  'AC-1': [
-    'internal/plan/TestDecodeRefusesWhatTheContractDoesNotAllow',
-    'internal/plan/TestDecodingAndEncodingTheExampleGivesTheSameJSON',
-    'internal/plan/TestExamplePlanDecodesWithTheFieldsTheGuardUses',
-  ],
-  'AC-2': [
-    'internal/engine/TestStepsRunInPlanOrder',
-    'internal/engine/TestTheRefundPlanRunsInTheOrderOfTheExampleStream',
-  ],
-  'AC-3': [
-    'internal/engine/TestARequiredChildsFailureCancelsItsSiblingAndFailsTheGroup',
-    'internal/engine/TestAnOptionalChildsFailureLeavesItsKeyNullAndTheRunContinues',
-  ],
-  'AC-4': ['internal/engine/TestAGateThatFailsStopsTheRun'],
-  'AC-5': [
-    'internal/engine/TestTheRefundIsApprovedWithAChangeAndFinishesWithIt',
-    'internal/engine/TestTheRunWaitsAtAnApprovalAndAnAnswerWithAChangeFinishesIt',
-  ],
-  'AC-6': ['internal/engine/TestTheExecuteTimeCheckRefusesAWriteThatChanged'],
-  'AC-7': [
-    'internal/engine/TestASecondAnswerIsRefusedAndDoesNotResumeTheRunAgain',
-    'internal/engine/TestTwoAnswersAtOnceResumeTheRunOnce',
-  ],
-  'AC-8': [
-    'internal/engine/TestAWriteWithNoAnswerIsUnknownAndASameIdRetryResolvesIt',
-    'internal/engine/TestTheFallbackRunsAfterAFailedOutcome',
-  ],
-  'AC-9': [
-    'internal/engine/TestAChangedInputUnderTheSameOperationIsRefused',
-    'internal/engine/TestAWriteGoesFromPendingThroughSentToDone',
-    'internal/engine/TestAWriteIsOnRecordBeforeItLeaves',
-    'internal/engine/TestEveryTryOfAWriteReusesItsOperationIdAndAnotherRunGetsANewOne',
-  ],
-  'AC-10': [
-    'internal/engine/TestASecondClaimOfTheSameKeyIsRefusedEveryTime',
-    'internal/store/memory/TestAKeyIsClaimedByOneOperationEver',
-  ],
-  'AC-11': ['internal/engine/TestATenMinuteWaitInFakesModeIsShortened'],
-  'AC-12': [
-    'internal/engine/TestADeliveredEventResumesTheRunOnceWithItsPayload',
-    'internal/engine/TestAnEventThatDoesNotMatchLeavesTheRunWaiting',
-  ],
-  'AC-13': ['internal/engine/TestCostsAddUpExactly'],
-  'AC-14': [
-    'internal/engine/TestTheRefundIsApprovedWithAChangeAndFinishesWithIt',
-    'internal/schema/TestCompileRefusesWhatItCannotCheck',
-    'internal/schema/TestEveryLineOfTheExampleStreamIsValid',
-  ],
-  'AC-15': [
-    'internal/server/TestABadFromIsRefused',
-    'internal/server/TestASubscriberAttachedMidRunGetsEveryLaterEventExactlyOnce',
-    'internal/server/TestReplayStartsAtTheAskedSeqAndRunsToTheEnd',
-    'internal/server/TestTheEventsOfAnUnknownRunAreNotFound',
-  ],
-  'AC-16': ['internal/engine/TestAResumedRunMakesNoSecondCallForFinishedSteps'],
-  'AC-17': [
-    'internal/engine/TestAPersonSayingItDidNotHappenFailsTheStepWithoutItsFallback',
-    'internal/engine/TestAPersonSayingTheWriteHappenedCarriesTheRunOn',
-    'internal/engine/TestASecondSettlementIsRefused',
-    'internal/server/TestAParkedRunIsListedAndSettledOnceOverTheAPI',
-  ],
-  'AC-18': ['internal/engine/TestAPlanTheGuardCannotRunIsRefusedBeforeAnyStep'],
-  'AC-19': [
-    'cmd/guard/TestOutsideEventsFromAnotherMachineAreRefused',
-    'cmd/guard/TestServeAnswersTheAPIAndStopsWhenCancelled',
-  ],
-  'AC-21': [
-    'internal/server/TestAClientFollowsARunLiveThroughTheApprovalToTheEnd',
-    'internal/server/TestAClientSeesADeclineStopTheRun',
-    'internal/server/TestARunStartsAtOnceAndAnAnswerOverTheAPIFinishesIt',
-  ],
-  'AC-22': [
-    'internal/engine/TestAReadRetriesAnyBadAnswerFromTheWorker',
-    'internal/engine/TestAReadThatKeepsFailingUsesItsFallbackOrFails',
-    'internal/engine/TestAWorkerUnreachableForTheWholeRunEndsItWithARunError',
-  ],
-  'AC-23': ['internal/engine/TestTheWorkerAndTheEventsNeverSeeASecretValue'],
-  'AC-24': [
-    'cmd/guard/TestBadCommandsAndFlagsAnswerASentence',
-    'internal/server/TestOversizedUnknownAndMalformedBodiesAreRefusedEverywhere',
-  ],
-  'AC-25': [
-    'internal/engine/TestAnAnswerRaisingTheAmountIsRefusedAndLeavesTheSlotOpen',
-    'internal/server/TestARaiseOverTheAPIIsRefusedWithASentence',
-    'internal/store/approval/TestARefusedRaiseRecordsNothingAndLeavesTheSlotOpen',
-  ],
-  'AC-26': ['internal/engine/TestAFailedApprovalRefusesItsWriteEvenWhenThePlanCarriesOn'],
-  'AC-27': ['internal/server/TestAPostThatLooksWrongIsRefusedEverywhereAndChangesNothing'],
-  'AC-28': [
-    'internal/engine/TestALaterChangeNeedsTheEarlierApproverAgainBeforeTheWriteRuns',
-    'internal/store/approval/TestAChangeInvalidatesEarlierApprovalsOnlyWhenItChangesSomething',
-  ],
-  'AC-29': [
-    'internal/engine/TestTheSameSettlementTwiceNeverLandsOnTheOtherWrite',
-    'internal/server/TestTheSameSettlementPostedTwiceGetsAConflictAndTheOtherWriteStaysUnknown',
-  ],
-  ...laterProofs,
-})
+export const provenBy: Record<string, string[]> = withLaterChangeProofs(
+  withEgretProofs({
+    'AC-1': [
+      'internal/plan/TestDecodeRefusesWhatTheContractDoesNotAllow',
+      'internal/plan/TestDecodingAndEncodingTheExampleGivesTheSameJSON',
+      'internal/plan/TestExamplePlanDecodesWithTheFieldsTheGuardUses',
+    ],
+    'AC-2': [
+      'internal/engine/TestStepsRunInPlanOrder',
+      'internal/engine/TestTheRefundPlanRunsInTheOrderOfTheExampleStream',
+    ],
+    'AC-3': [
+      'internal/engine/TestARequiredChildsFailureCancelsItsSiblingAndFailsTheGroup',
+      'internal/engine/TestAnOptionalChildsFailureLeavesItsKeyNullAndTheRunContinues',
+    ],
+    'AC-4': ['internal/engine/TestAGateThatFailsStopsTheRun'],
+    'AC-5': [
+      'internal/engine/TestTheRefundIsApprovedWithAChangeAndFinishesWithIt',
+      'internal/engine/TestTheRunWaitsAtAnApprovalAndAnAnswerWithAChangeFinishesIt',
+    ],
+    'AC-6': ['internal/engine/TestTheExecuteTimeCheckRefusesAWriteThatChanged'],
+    'AC-7': [
+      'internal/engine/TestASecondAnswerIsRefusedAndDoesNotResumeTheRunAgain',
+      'internal/engine/TestTwoAnswersAtOnceResumeTheRunOnce',
+    ],
+    'AC-8': [
+      'internal/engine/TestAWriteWithNoAnswerIsUnknownAndASameIdRetryResolvesIt',
+      'internal/engine/TestTheFallbackRunsAfterAFailedOutcome',
+    ],
+    'AC-9': [
+      'internal/engine/TestAChangedInputUnderTheSameOperationIsRefused',
+      'internal/engine/TestAWriteGoesFromPendingThroughSentToDone',
+      'internal/engine/TestAWriteIsOnRecordBeforeItLeaves',
+      'internal/engine/TestEveryTryOfAWriteReusesItsOperationIdAndAnotherRunGetsANewOne',
+    ],
+    'AC-10': [
+      'internal/engine/TestASecondClaimOfTheSameKeyIsRefusedEveryTime',
+      'internal/store/memory/TestAKeyIsClaimedByOneOperationEver',
+    ],
+    'AC-11': ['internal/engine/TestATenMinuteWaitInFakesModeIsShortened'],
+    'AC-12': [
+      'internal/engine/TestADeliveredEventResumesTheRunOnceWithItsPayload',
+      'internal/engine/TestAnEventThatDoesNotMatchLeavesTheRunWaiting',
+    ],
+    'AC-13': ['internal/engine/TestCostsAddUpExactly'],
+    'AC-14': [
+      'internal/engine/TestTheRefundIsApprovedWithAChangeAndFinishesWithIt',
+      'internal/schema/TestCompileRefusesWhatItCannotCheck',
+      'internal/schema/TestEveryLineOfTheExampleStreamIsValid',
+    ],
+    'AC-15': [
+      'internal/server/TestABadFromIsRefused',
+      'internal/server/TestASubscriberAttachedMidRunGetsEveryLaterEventExactlyOnce',
+      'internal/server/TestReplayStartsAtTheAskedSeqAndRunsToTheEnd',
+      'internal/server/TestTheEventsOfAnUnknownRunAreNotFound',
+    ],
+    'AC-16': ['internal/engine/TestAResumedRunMakesNoSecondCallForFinishedSteps'],
+    'AC-17': [
+      'internal/engine/TestAPersonSayingItDidNotHappenFailsTheStepWithoutItsFallback',
+      'internal/engine/TestAPersonSayingTheWriteHappenedCarriesTheRunOn',
+      'internal/engine/TestASecondSettlementIsRefused',
+      'internal/server/TestAParkedRunIsListedAndSettledOnceOverTheAPI',
+    ],
+    'AC-18': ['internal/engine/TestAPlanTheGuardCannotRunIsRefusedBeforeAnyStep'],
+    'AC-19': [
+      'cmd/guard/TestOutsideEventsFromAnotherMachineAreRefused',
+      'cmd/guard/TestServeAnswersTheAPIAndStopsWhenCancelled',
+    ],
+    'AC-21': [
+      'internal/server/TestAClientFollowsARunLiveThroughTheApprovalToTheEnd',
+      'internal/server/TestAClientSeesADeclineStopTheRun',
+      'internal/server/TestARunStartsAtOnceAndAnAnswerOverTheAPIFinishesIt',
+    ],
+    'AC-22': [
+      'internal/engine/TestAReadRetriesAnyBadAnswerFromTheWorker',
+      'internal/engine/TestAReadThatKeepsFailingUsesItsFallbackOrFails',
+      'internal/engine/TestAWorkerUnreachableForTheWholeRunEndsItWithARunError',
+    ],
+    'AC-23': ['internal/engine/TestTheWorkerAndTheEventsNeverSeeASecretValue'],
+    'AC-24': [
+      'cmd/guard/TestBadCommandsAndFlagsAnswerASentence',
+      'internal/server/TestOversizedUnknownAndMalformedBodiesAreRefusedEverywhere',
+    ],
+    'AC-25': [
+      'internal/engine/TestAnAnswerRaisingTheAmountIsRefusedAndLeavesTheSlotOpen',
+      'internal/server/TestARaiseOverTheAPIIsRefusedWithASentence',
+      'internal/store/approval/TestARefusedRaiseRecordsNothingAndLeavesTheSlotOpen',
+    ],
+    'AC-26': ['internal/engine/TestAFailedApprovalRefusesItsWriteEvenWhenThePlanCarriesOn'],
+    'AC-27': ['internal/server/TestAPostThatLooksWrongIsRefusedEverywhereAndChangesNothing'],
+    'AC-28': [
+      'internal/engine/TestALaterChangeNeedsTheEarlierApproverAgainBeforeTheWriteRuns',
+      'internal/store/approval/TestAChangeInvalidatesEarlierApprovalsOnlyWhenItChangesSomething',
+    ],
+    'AC-29': [
+      'internal/engine/TestTheSameSettlementTwiceNeverLandsOnTheOtherWrite',
+      'internal/server/TestTheSameSettlementPostedTwiceGetsAConflictAndTheOtherWriteStaysUnknown',
+    ],
+    ...laterProofs,
+  }),
+)
