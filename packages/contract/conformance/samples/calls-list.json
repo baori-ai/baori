@@ -1,9 +1,5 @@
 {
   "iss": "https://egret.example.com",
-  "seq": 7,
-  "iat": 1794999900,
-  "exp": 1795003600,
-  "nbf": 1794996400,
   "entries": [
     {
       "caller_environment": "env-sales",
@@ -17,5 +13,9 @@
       "entries": ["open-ticket"]
     }
   ],
+  "issued_at": "2026-11-25T14:57:56Z",
+  "expires_at": "2026-11-25T15:57:56Z",
+  "nonce": "q2v7mF0xYp3LkT9wZbN4cA",
+  "sequence": 2,
   "contract_version": "1"
 }

@@ -1,109 +1,97 @@
 import assert from 'node:assert/strict'
-import { generateKeyPairSync, sign } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { generateKeyPairSync } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { tokenOf, verdictOf, type Kit } from '../src/pinning/conformance.js'
-import { protocolNames, protocolSchemas } from '../src/index.js'
-import { newAjv } from '../src/validate.js'
+import { inputOf, verdictOf, type Kit, type Verdict } from '../src/pinning/conformance.js'
+import { signEnvelope } from '../src/signing/index.js'
+import { loadSchema, newAjv } from '../src/validate.js'
 
 const read = (path: string): unknown =>
   JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'))
 const kit = read('conformance/kit.json') as Kit
-const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString('base64url')
-const payloadOf = (token: string): Record<string, unknown> =>
-  JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')) as Record<
-    string,
-    unknown
-  >
-const first = kit.cases[0]
-const validToken = first === undefined ? '' : tokenOf(first)
+const valid = kit.cases.find((one) => one.name === 'valid')
+const validInput = valid === undefined ? '' : inputOf(valid)
+const payloadOf = (input: string): Record<string, unknown> =>
+  JSON.parse(
+    Buffer.from((JSON.parse(input) as { payload: string }).payload, 'base64').toString(),
+  ) as Record<string, unknown>
 
-const resign = (header: Record<string, unknown>, payload: unknown): string => {
-  const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
-  const signed = `${b64(header)}.${typeof payload === 'string' ? Buffer.from(payload).toString('base64url') : b64(payload)}`
-  const signature = sign('sha256', Buffer.from(signed), {
-    key: privateKey,
-    dsaEncoding: 'ieee-p1363',
-  })
-  return `${signed}.${signature.toString('base64url')}`
-}
-
-const selfSigned = (payload: unknown): { kit: Kit; token: string } => {
+/** Signs a payload with a fresh key that the returned kit pins in place of the kit's own. */
+const selfSigned = (payload: unknown): { kit: Kit; input: string } => {
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
-  const jwk = publicKey.export({ format: 'jwk' })
-  const body =
-    typeof payload === 'string' ? Buffer.from(payload).toString('base64url') : b64(payload)
-  const signed = `${b64({ alg: 'ES256', kid: 'k' })}.${body}`
-  const signature = sign('sha256', Buffer.from(signed), {
-    key: privateKey,
-    dsaEncoding: 'ieee-p1363',
+  const bytes = Buffer.from(typeof payload === 'string' ? payload : JSON.stringify(payload))
+  const envelope = signEnvelope(kit.payload_type, bytes, {
+    keyid: 'k',
+    scheme: 'ecdsa-p256-sha256',
+    privateKey,
   })
+  const public_key = publicKey.export({ format: 'pem', type: 'spki' })
   return {
-    kit: {
-      ...kit,
-      keys: { keys: [{ kid: 'k', kty: 'EC', crv: 'P-256', x: jwk.x ?? '', y: jwk.y ?? '' }] },
-    },
-    token: `${signed}.${signature.toString('base64url')}`,
+    kit: { ...kit, keys: [{ keyid: 'k', scheme: 'ecdsa-p256-sha256', public_key }] },
+    input: JSON.stringify(envelope),
   }
 }
 
-// @obligation AC-49
-void test('AC-49: the TS runner gives each kit fixture its stated verdict', () => {
-  assert.deepEqual(
-    kit.cases.map((one) => one.name),
-    ['valid', 'wrong-signature', 'older-document', 'off-list-action', 'replay'],
-  )
-  for (const one of kit.cases) {
-    const want =
-      one.verdict === 'accept' ? { verdict: 'accept' } : { verdict: 'refuse', code: one.code }
-    assert.deepEqual(verdictOf(kit, tokenOf(one)), want, one.name)
-  }
-})
-
-// @obligation AC-49
-void test('AC-49: a malformed token, a foreign header or an unknown key is a signature refusal', () => {
-  const [head = '', body = '', signature = ''] = validToken.split('.')
-  for (const token of [
-    'one.two',
-    `${head}.${body}.${signature}.extra`,
-    `${b64({ alg: 'ES256', kid: 'egret-document-1', jku: 'https://x' })}.${body}.${signature}`,
-    `${b64({ alg: 'HS256', kid: 'egret-document-1' })}.${body}.${signature}`,
-    resign({ alg: 'ES256', kid: 'unknown' }, payloadOf(validToken)),
-    `${head}.${body}.AAAA`,
-    `!!!.${body}.${signature}`,
+// @obligation AC-54
+void test('I4-c AC-54: C9 kit on DSSE: every case gives its verdict, code and class', async () => {
+  const names = kit.cases.map((one) => one.name)
+  for (const required of [
+    'valid',
+    'wrong-key',
+    'changed-bytes',
+    'document-shape',
+    'off-list-action',
+    'replay',
+    'wrong-payload-type',
+    'jws',
   ]) {
-    assert.deepEqual(verdictOf(kit, token), { verdict: 'refuse', code: 'signature' }, token)
+    assert.ok(names.includes(required), `the kit has no ${required} case`)
+  }
+  for (const one of kit.cases) {
+    const want: Verdict =
+      one.verdict === 'accept'
+        ? { verdict: 'accept' }
+        : { verdict: 'refuse', code: one.code ?? 'document-shape', class: one.class ?? 'document' }
+    assert.deepEqual(await verdictOf(kit, inputOf(one)), want, one.name)
   }
 })
 
-// @obligation AC-49
-void test('AC-49: a payload that is not JSON, breaks the schema or is outside its window is a document refusal', () => {
-  const payload = payloadOf(validToken)
-  const cases: unknown[] = [
-    'not json',
-    { ...payload, extra: true },
-    { ...payload, exp: kit.now - 1 },
-    { ...payload, nbf: kit.now + 1 },
+// @obligation AC-54
+void test('I4-c AC-54: a payload that is not JSON, issued in the future or expired past the skew is a document refusal', async () => {
+  const payload = payloadOf(validInput)
+  const now = Date.parse(kit.now)
+  const at = (ms: number): string => new Date(now + ms).toISOString().replace('.000Z', 'Z')
+  const cases: [unknown, string][] = [
+    ['not json', 'malformed-envelope'],
+    [{ ...payload, issued_at: at(61_000), expires_at: at(120_000) }, 'document-window'],
+    [{ ...payload, issued_at: at(-3_600_000), expires_at: at(-61_000) }, 'document-window'],
   ]
-  for (const value of cases) {
+  for (const [value, code] of cases) {
     const signed = selfSigned(value)
-    assert.deepEqual(verdictOf(signed.kit, signed.token), { verdict: 'refuse', code: 'document' })
+    const verdict = await verdictOf(signed.kit, signed.input)
+    assert.equal(verdict.verdict === 'refuse' ? verdict.code : 'accepted', code)
   }
-  const noWindow = Object.fromEntries(
-    Object.entries(payload).filter(([key]) => key !== 'exp' && key !== 'nbf'),
+  const edge = selfSigned({ ...payload, issued_at: at(60_000), expires_at: at(120_000) })
+  assert.deepEqual(
+    await verdictOf(edge.kit, edge.input),
+    { verdict: 'accept' },
+    'within the 60 second skew',
   )
-  const open = selfSigned(noWindow)
-  assert.deepEqual(verdictOf(open.kit, open.token), { verdict: 'accept' })
 })
 
-// @obligation AC-48
-void test('AC-48: every protocol schema is closed at contract version 1, its sample passes and an extra field is refused', () => {
+// @obligation AC-53
+void test('I4-c AC-53: every protocol schema is closed at contract version 1, its sample passes and an extra field is refused', () => {
   const ajv = newAjv()
-  for (const schema of Object.values(protocolSchemas)) ajv.addSchema(schema)
-  assert.equal(protocolNames.length, 8)
-  for (const name of protocolNames) {
-    const schema = protocolSchemas[name] ?? {}
+  ajv.addSchema(loadSchema('common.json'))
+  const names = readdirSync(new URL('../schema/protocol/', import.meta.url)).map((file) =>
+    file.replace(/\.json$/u, ''),
+  )
+  const schemas = names.map((name) => loadSchema(`protocol/${name}.json`))
+  for (const schema of schemas) ajv.addSchema(schema)
+  assert.equal(names.length, 10)
+  for (const [index, name] of names.entries()) {
+    const schema = schemas[index] ?? {}
     assert.equal(schema.additionalProperties, false, name)
     const props = schema.properties as { contract_version: { const: string } }
     assert.equal(props.contract_version.const, '1', name)
