@@ -104,7 +104,7 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 - **Why:** Egret pins 32 Baori schemas today, 27 of them only by sha256 and commit (`"published": false` in Egret's `baori-contract-pin.json`). A pin by hash breaks on every harmless addition. Versioning all of them is cheap; promising support for all of them is not.
 - **Business context:** Egret's build is blocked on stable contracts (Egret's FR-30 request). Customers on slow upgrade cycles need old majors to keep working (AF-D40).
 - **Makes Baori solid:** additions within a major never break a reader; a reader can tell an unknown version from a broken file.
-- **Today:** 5 of 32 schemas carry `x-baori-contract-version` (`packages/contract/schema-versions.json`); the other 27 are unversioned.
+- **Today:** Built 25 November 2026 (change 01M89HTRXP29V1Q0SWGP814FR5). Every schema carries a version and a published or internal mark with its sha256 in `packages/contract/schema-versions.json`; the eight Egret screen schemas, `case` and `receipt` are internal (question 4 below); `packages/contract/test/schema-version-guard.test.ts` fails when bytes change without a version change.
 - **Done when:** every schema has a version and a published or internal mark in `schema-versions.json`; a check in the contract tests fails when a schema's bytes change without a version change; the contract README lists the published set and the 24-month rule.
 - **Depends on:** nothing.
 
@@ -128,7 +128,7 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 - **Why:** the release bundle crosses three repositories and a customer's server; a schema written after the code always disagrees with it somewhere.
 - **Business context:** Egret builds its intake (C2) against C8, and `baseplate` builds the band against C1b, in parallel with this repository. A schema first lets both teams start now.
 - **Makes Baori solid:** tolerant readers and strict writers (stud rule 3) mean a newer writer never crashes an older reader; one conformance kit is run by every language.
-- **Today:** none of the seven exists. `@baori/contract` generates TypeScript types (`packages/contract/scripts/generate-types.ts`); there is no reader-schema generator yet.
+- **Today:** Built 25 November 2026 (change 01M89HTRXP29V1Q0SWGP814FR5). The seven contracts are in `packages/contract/schema/`, reader schemas are generated in the build (`packages/contract/scripts/generate-readers.ts`), the fixtures sit in `packages/contract/conformance/<schema>/`, and the TypeScript (AJV) and Go (`runtime/internal/contract`) types check every fixture.
 - **Done when:** the seven schemas validate their research examples (AJV in TypeScript, `santhosh-tekuri/jsonschema` in Go); reader schemas are generated in the build; every pass and fail fixture gives its expected result in both languages; the case fingerprint rule (AF-D67) is written into the case schema's rules, since the research lists it as still to write.
 - **Depends on:** I1.
 
@@ -143,7 +143,7 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 - **Why:** three signing formats would mean three verifiers to keep secure. Doing the crypto in one pass is cheaper than three passes, and a weaker path is the one attackers aim at.
 - **Business context:** a person must be able to sign from the device they already own (AF-D21), and teams want CI without stored secrets (AF-D30).
 - **Makes Baori solid:** one verifier, one test kit, used by the connector, the runtime and the release command.
-- **Today:** `runtime/internal/signing` signs and verifies compact JWS with ES256 and RS256 (`jwt.go`); images are signed and checked with cosign (`runtime/internal/imagesig`). No DSSE and no Sigstore bundle verification exist in `runtime/`, `packages/baori/src` or `packages/contract/src` (search, 25 November 2026).
+- **Today:** Built 25 November 2026 (change 01M89HTRXP29V1Q0SWGP814FR5). DSSE, ECDSA P-256, RSA-2048 under a declared scheme and offline keyless Sigstore verification are in `packages/contract/src/signing` and `runtime/internal/dsse`, with one shared kit in `packages/contract/conformance/signing/` that both languages run (`test/cross-language-signing.test.ts`). `runtime/internal/signing` keeps compact JWS for third-party tokens only. S6 waits for the owner's signatures.
 - **Done when:** a DSSE envelope signed with a P-256 key, an RSA-2048 key and a keyless GitHub Actions identity each verifies in Go and TypeScript; a wrong key, a changed byte, a wrong payload type, an expired trusted root and a claim that matches only by name are each refused with a named code; one signature from each operating system passes (S6).
 - **Depends on:** I2.
 
@@ -159,7 +159,7 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 - **Why:** one signing family everywhere; and it is cheapest now, while the only consumer is Egret's own test server (spike S9: about 2 to 4 developer days).
 - **Business context:** Egret's signer moves in the same step (Egret's side); doing both before launch means no customer ever runs a connector that must support two formats for 24 months.
 - **Makes Baori solid:** freshness and sequence are inside the signed bytes, so replaying an old document is refused by the same check that verifies it.
-- **Today:** C9 is built and proven end to end in Docker on compact JWS (`runtime/internal/egret`, `runtime/internal/signing`, E3); its schemas are unversioned.
+- **Today:** Built 25 November 2026 (change 01M89HTRXP29V1Q0SWGP814FR5). Every C9 document, the sign-in identity statement and the step-up confirmation are DSSE with freshness inside the payload; a JWS is refused with `jws-refused`; `protocol/*` is at 1.0.0; the contract pack job also pushes the OCI artifact to ghcr.io. The `contract-v1.0.0` tag is cut after merge.
 - **Done when:** the E3 compose proofs (`TestComposeConnectorEnrolsSyncsAndDrivesARun` and the four refusal tests) pass on DSSE; a JWS document is refused; the `contract-v1.0.0` tag exists with its tarball and OCI artifact; Egret's pin reads versions, not only hashes (Egret's side).
 - **Depends on:** I1, I3.
 
@@ -434,8 +434,8 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 1. **Signing for a linked project (I15).** The research places the per-OS signing helpers and the silent test key in Egret's client, while `baori release` writes the signed bundle and Baori must not call Egret's client (AF-D15). Which component performs the signature for a project linked to Egret: Baori's release command through a documented signer contract, or Egret's client signing the payload Baori wrote?
 2. **The attack library (I8):** its name and where it is published (the research proposes an OCI artifact, like the catalog).
 3. **Erase on the server (I21):** how the laptop authenticates the erase request to the runtime.
-4. **Launch-path schemas (I1):** which of the eight schemas Egret's screens read (`connections`, `connector`, `approvers`, `controls`, `models`, `tools`, `usage`, `verified`) Egret needs published at launch. The C9 research note says "published before launch"; AF-D66 says only launch-path schemas are published. Until ruled, they are versioned and marked `internal`.
-5. **Baori state (I1, I2):** the C1b state file is read by `baseplate` in session one, so this document publishes it; design section 11 lists "C1 summary", which named Paqad's replaced file. Confirm.
+4. **Launch-path schemas (I1). Closed 25 November 2026 (owner-delegated ruling):** the eight schemas Egret's screens read (`connections`, `connector`, `approvers`, `controls`, `models`, `tools`, `usage`, `verified`) stay `internal` at launch. A 24-month promise costs maintenance on each one; promoting a schema later is additive; Egret pins them by version; and a smaller published surface is less to secure.
+5. **Baori state (I1, I2). Closed 25 November 2026 (owner-delegated ruling):** confirmed. The C1b state file is published, because `baseplate` reads it in session one.
 6. **Keep-awake:** step 4 of the journey requests keep-awake during the build. Which product requests it: Paqad's lane or Baori's plugin?
 7. **Plugin names and folder (I11):** the plugin repo names and the source folder are proposed, not ruled.
 8. **Local MCP tools (I10):** the tool list is proposed.
