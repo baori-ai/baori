@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
@@ -51,14 +52,53 @@ func TestAC6ADataapiStoreConnectionMissingItsSettingsIsRefusedByConnection(t *te
 
 func TestAC6ADataapiStoreTargetsTheEndpointSeamAndNamesTheConnectionOnFailure(t *testing.T) {
 	s := dataapiServing(t, map[string]string{aws.EndpointKey: "http://127.0.0.1:1"})
-	table := dataapiTable(map[string]any{
-		"region": sampleRegion, "resourceArn": "arn:cluster", "secretArn": "arn:secret", "database": "runs",
-	})
+	table := dataapiTable(baseSettings())
 	_, err := openStore(context.Background(), s, table)
 	if err == nil || !strings.Contains(err.Error(), "aurora") {
 		t.Fatalf("an unreachable dataapi store gave %v", err)
 	}
 	if strings.Contains(err.Error(), "127.0.0.1") || strings.Contains(err.Error(), "arn:secret") {
 		t.Fatalf("the error leaked the endpoint or the secret: %v", err)
+	}
+}
+
+// baseSettings are the four settings every dataapi connection needs.
+func baseSettings() map[string]any {
+	return map[string]any{
+		"region": sampleRegion, "resourceArn": "arn:cluster", "secretArn": "arn:secret", "database": "runs",
+	}
+}
+
+// fullSettings are the settings a dataapi connection needs, with the resume budget given when it is not nil.
+func fullSettings(budget any) map[string]any {
+	settings := baseSettings()
+	if budget != nil {
+		settings[resumeBudgetKey] = budget
+	}
+	return settings
+}
+
+// @obligation AC-56 AC-59
+// Covers AC-56
+// Covers AC-59
+func TestAC56AC59TheGuardPassesResumeBudgetSecondsThroughWithNoUpperBound(t *testing.T) {
+	cases := map[any]time.Duration{nil: 0, 90.0: 90 * time.Second, 86400.0: 24 * time.Hour}
+	for given, want := range cases {
+		got, err := resumeBudgetOf(dataapiTable(fullSettings(given)).Connections["aurora"], "aurora")
+		if err != nil || got != want {
+			t.Fatalf("resumeBudgetSeconds %v gave %v %v, want %v", given, got, err, want)
+		}
+	}
+}
+
+// @obligation AC-57
+// Covers AC-57
+func TestAC57AResumeBudgetThatIsNotAPositiveWholeNumberRefusesTheGuardStart(t *testing.T) {
+	for _, given := range []any{0.0, -5.0, 1.5, "60", true} {
+		s := dataapiServing(t, nil)
+		_, err := openStore(context.Background(), s, dataapiTable(fullSettings(given)))
+		if err == nil || !strings.Contains(err.Error(), "aurora") || !strings.Contains(err.Error(), resumeBudgetKey) {
+			t.Fatalf("resumeBudgetSeconds %v gave %v", given, err)
+		}
 	}
 }

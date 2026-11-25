@@ -10,7 +10,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/proxied"
 )
 
-// event is a function URL request in Lambda's payload format 2.0. Only the fields the proxy reads are kept.
+// event is one invocation's event as far as the bootstrap reads it: a function URL or API Gateway HTTP front door
+// request in Lambda's payload format 2.0. Only the fields the proxy and the classifier read are kept.
 type event struct {
 	Version  string            `json:"version"`
 	RawPath  string            `json:"rawPath"`
@@ -26,6 +27,16 @@ type requestContext struct {
 	DomainName string      `json:"domainName"`
 	HTTP       httpContext `json:"http"`
 	Authorizer *authorizer `json:"authorizer"`
+	// EventType and ConnectionID are set only on an API Gateway WebSocket route event, which has no version.
+	EventType    string   `json:"eventType"`
+	ConnectionID string   `json:"connectionId"`
+	RouteKey     string   `json:"routeKey"`
+	Identity     identity `json:"identity"`
+}
+
+// identity is where a WebSocket route event names the caller's address.
+type identity struct {
+	SourceIP string `json:"sourceIp"`
 }
 
 type httpContext struct {
@@ -45,6 +56,21 @@ type authorizer struct {
 func (e event) functionAddress() bool {
 	return e.Version == "2.0" && strings.Contains(e.Context.DomainName, ".lambda-url.") &&
 		e.Context.HTTP.Method != "" && e.Context.Authorizer != nil && e.Context.Authorizer.IAM != nil
+}
+
+// frontDoor says whether the event is a request through the API Gateway HTTP front door: payload 2.0 from an
+// execute-api domain with a method. It is told apart from a function address request by its requestContext (the
+// domain), never by the version, which both send, and from a WebSocket route event, which carries an event type.
+func (e event) frontDoor() bool {
+	return e.Version == "2.0" && strings.Contains(e.Context.DomainName, ".execute-api.") &&
+		e.Context.HTTP.Method != "" && e.Context.EventType == ""
+}
+
+// socket says whether the event is an API Gateway WebSocket route event: no version, an execute-api domain, an event
+// type, a route key and a connection id.
+func (e event) socket() bool {
+	return e.Version == "" && strings.Contains(e.Context.DomainName, ".execute-api.") && e.Context.EventType != "" &&
+		e.Context.RouteKey != "" && e.Context.ConnectionID != ""
 }
 
 // forwarded says whether the proxy forwards a header. It never forwards the hop-by-hop headers, which belong to the

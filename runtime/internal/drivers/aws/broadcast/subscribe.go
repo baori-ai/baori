@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/socketroute"
 	"github.com/baori-ai/baori/runtime/internal/stream"
 	"github.com/baori-ai/baori/runtime/internal/stream/pages"
 )
@@ -19,8 +20,8 @@ import (
 // WebSocket API's integration posts each connection's route message, its connection id in ConnectionHeader.
 const (
 	TicketPattern    = "POST /api/streams/websocket/ticket"
-	MessagePattern   = "POST /api/streams/websocket/messages"
-	ConnectionHeader = "X-Baori-Connection-Id"
+	MessagePattern   = "POST " + socketroute.MessagesPath
+	ConnectionHeader = socketroute.ConnectionHeader
 	ticketLife       = 5 * time.Minute
 	errorKey         = "error"
 	actionSubscribe  = "subscribe"

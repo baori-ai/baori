@@ -1,8 +1,13 @@
 // Package lambdart is the Lambda Runtime API loop of the runtime image. It reads each invocation from the Runtime API
-// and answers it. A request to the function address (a function URL event signed with IAM) is sent to the guard on the
-// loopback, and the guard's answer is streamed back with the Runtime API's streaming response protocol, so one long
-// answer can last until Lambda's 15 minute ceiling. Every other invocation (the front door, the WebSocket API, the
-// scheduler, a wake) gets the image's fixed answer, as before. It uses the standard library alone.
+// and answers it, after sorting it into one kind with one handler each. A request to the function address (a function
+// URL event signed with IAM) is sent to the guard on the loopback, and the guard's answer is streamed back with the
+// Runtime API's streaming response protocol, so one long answer can last until Lambda's 15 minute ceiling. A request
+// through the API Gateway HTTP front door is sent to the guard under the same header, key and caller-address rules and
+// answered buffered, since an HTTP API does not stream. A WebSocket API route event is answered for $connect and
+// $disconnect, and a $default message is posted to the guard's broadcaster. A scheduler wake is handed to the guard's
+// wake handler through the Wake seam. The driver's own warm-up ping gets the image's fixed answer. An invocation of
+// any other kind is answered on the Runtime API's error path, never with the fixed answer. It uses the standard
+// library alone.
 package lambdart
 
 import (
@@ -11,7 +16,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -49,8 +56,8 @@ func Under(getenv func(string) string) (string, bool) {
 }
 
 // Loop answers invocations from the Runtime API at API (host:port). Guard is the guard's loopback base URL, Fallback
-// the fixed answer every invocation that is not a function address request gets. Client, Now, Margin and MaxStream
-// default to a client with no timeout, the system clock, DefaultMargin and DefaultMaxStream.
+// the fixed answer the driver's warm-up ping gets. Client, Now, Margin, MaxStream and Logf default to a client with no
+// timeout, the system clock, DefaultMargin, DefaultMaxStream and the standard logger.
 type Loop struct {
 	API       string
 	Guard     string
@@ -59,6 +66,9 @@ type Loop struct {
 	Now       func() time.Time
 	Margin    time.Duration
 	MaxStream int64
+	Logf      func(format string, args ...any)
+	// Wake hands a scheduler wake to the guard's wake handler; nil reports every wake as failed.
+	Wake WakeFunc
 }
 
 // Run answers invocations until the context ends. A Runtime API that cannot be reached is tried again after a pause.
@@ -80,18 +90,78 @@ func (l Loop) Once(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if !next.event.functionAddress() {
+	switch next.kind() {
+	case kindFunctionAddress:
+		return l.stream(ctx, next)
+	case kindFrontDoor:
+		return l.frontDoor(ctx, next)
+	case kindSocket:
+		return l.socket(ctx, next)
+	case kindWake:
+		return l.runWake(ctx, next)
+	case kindPing:
 		return l.post(ctx, next.id, "/response", jsonType, l.Fallback, nil)
+	case kindUnknown:
 	}
-	return l.stream(ctx, next)
+	return l.unknown(ctx, next)
 }
 
-// invoked is one invocation as the Runtime API handed it over. An event that is not JSON reads as an empty event, which
-// is not a function address request and gets the fixed answer.
+// kind is what an invocation is, as far as the bootstrap knows how to answer it.
+type kind int
+
+// The kinds of invocation, each with its own handler. kindUnknown is every event no handler knows.
+const (
+	kindUnknown kind = iota
+	kindFunctionAddress
+	kindFrontDoor
+	kindSocket
+	kindWake
+	kindPing
+)
+
+// ping is the driver's own warm-up event (Driver.Wake), the one event that keeps the image's fixed answer.
+const ping = `"wake"`
+
+// invoked is one invocation as the Runtime API handed it over: its event, and the event's top-level keys, which the
+// classifier and the unknown-event log read. An event that is not a JSON object has no keys and is unknown.
 type invoked struct {
 	id       string
 	deadline time.Time
 	event    event
+	keys     map[string]json.RawMessage
+	raw      []byte
+}
+
+// kind sorts the invocation by its shape. A function address request and a front door request both carry payload
+// 2.0; their requestContext tells them apart.
+func (next invoked) kind() kind {
+	switch {
+	case next.keys == nil:
+		return kindUnknown
+	case next.event.functionAddress():
+		return kindFunctionAddress
+	case next.event.frontDoor():
+		return kindFrontDoor
+	case next.event.socket() && routed(next.event.Context.RouteKey):
+		return kindSocket
+	case next.wake():
+		return kindWake
+	case len(next.keys) == 1 && string(next.keys["baori"]) == ping:
+		return kindPing
+	}
+	return kindUnknown
+}
+
+// unknown logs the top-level keys of an event no handler knows, never their values, and answers it on the Runtime
+// API's error path.
+func (l Loop) unknown(ctx context.Context, next invoked) error {
+	keys := make([]string, 0, len(next.keys))
+	for key := range next.keys {
+		keys = append(keys, key)
+	}
+	slices.Sort(keys)
+	l.logf("lambdart: invocation %s is of no kind the runtime knows; its keys are %q", next.id, keys)
+	return l.fail(ctx, next.id, errUnknownEvent)
 }
 
 func (l Loop) next(ctx context.Context) (invoked, error) {
@@ -108,14 +178,18 @@ func (l Loop) next(ctx context.Context) (invoked, error) {
 	if err != nil {
 		return invoked{}, fmt.Errorf("reading the next invocation: %w", err)
 	}
-	next := invoked{id: resp.Header.Get(headerRequestID)}
+	next := invoked{id: resp.Header.Get(headerRequestID), raw: body}
 	if next.id == "" {
 		return invoked{}, errors.New("the Runtime API gave an invocation with no request id")
 	}
 	if ms, err := strconv.ParseInt(resp.Header.Get(headerDeadline), 10, 64); err == nil {
 		next.deadline = time.UnixMilli(ms)
 	}
-	_ = json.Unmarshal(body, &next.event)
+	if json.Unmarshal(body, &next.keys) == nil && next.keys != nil {
+		_ = json.Unmarshal(body, &next.event)
+	} else {
+		next.keys = nil
+	}
 	return next, nil
 }
 
@@ -162,6 +236,14 @@ func (l Loop) margin() time.Duration {
 		return l.Margin
 	}
 	return DefaultMargin
+}
+
+func (l Loop) logf(format string, args ...any) {
+	if l.Logf != nil {
+		l.Logf(format, args...)
+		return
+	}
+	log.Printf(format, args...)
 }
 
 func (l Loop) maxStream() int64 {

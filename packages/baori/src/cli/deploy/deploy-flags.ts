@@ -10,6 +10,8 @@ export interface DeployFlags {
   readonly environment: string
   readonly company?: string
   readonly credentials?: string
+  readonly account?: string
+  readonly region?: string
   readonly state?: string
   readonly rollback: boolean
   readonly estimate: boolean
@@ -24,13 +26,15 @@ const deployOptions = {
   environment: { type: 'string' },
   company: { type: 'string' },
   credentials: { type: 'string' },
+  account: { type: 'string' },
+  region: { type: 'string' },
   state: { type: 'string' },
   rollback: { type: 'boolean' },
   estimate: { type: 'boolean' },
 } as const
 
 const deployUsage =
-  'baori deploy --target server --image <repository@sha256:...> --payload <file> --signature <bundle> --key <public key> [--rollback | --estimate]'
+  'baori deploy --target server|aws --image <repository@sha256:...> --payload <file> --signature <bundle> --key <public key> [--credentials env|env:<PREFIX> --account <id> --region <name>] [--rollback | --estimate]'
 
 const named = [
   'target',
@@ -40,6 +44,8 @@ const named = [
   'key',
   'company',
   'credentials',
+  'account',
+  'region',
   'state',
 ] as const
 

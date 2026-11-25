@@ -47,8 +47,7 @@ EventBridge Scheduler requires. [The AWS driver](aws.md) describes each fix.
 ## The final run, 24 November 2026
 
 The deployer held exactly the 53 actions `Needed()` returned on `main` at commit 0d0d160d. Run from `runtime/` with
-`go test -tags awssandbox -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness)$'
-./internal/drivers/aws/sandbox/`, with `BAORI_AWS_BASE_IMAGE` set to the signed sandbox image.
+`go test -tags awssandbox -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness)/drivers/aws/sandbox/`, with `BAORI_AWS_BASE_IMAGE` set to the signed sandbox image.
 
 | Item | Test                           | Result                                                                                                          |
 | ---- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
@@ -172,12 +171,15 @@ two sandbox roles. A person runs, in this order:
 1. `node scripts/aws-sandbox.mjs setup --account <account> --alert-email <address> --dry-run` and reads the plan.
 2. The same with `--yes` instead of `--dry-run`, with administrator credentials (add `--github-repo <owner>/<repo>`
    for the manual workflow).
+   Behind a TLS-inspecting proxy, add `--ca-file <proxy CA PEM>`: the image build trusts it in its build stages
+   alone, never in the runtime image. If IAM still refuses the deployer role's trust policy with `Invalid principal`
+   while the new operator user propagates, setup tries `create-role` again for about a minute and prints each attempt.
 3. Wait 6 to 9 minutes for the new IAM rights to reach every service.
 4. `set -a; . ~/.baori-sandbox/env; set +a` (or `node scripts/aws-sandbox.mjs env`), as the deployer role.
 5. From `runtime/`, as the deployer role:
 
    ```sh
-   go test -tags awssandbox -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness)$' ./internal/drivers/aws/sandbox/
+   go test -tags awssandbox -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness|FrontDeskConformance|StoreConformance)$' ./internal/drivers/aws/sandbox/
    ```
 
 6. `node scripts/aws-sandbox.mjs sweep --account <account> --yes` as the `sandbox-sweeper` role.
@@ -187,3 +189,45 @@ On a new account the cost allocation tag `baori:sandbox` cannot be activated unt
 which can take up to 24 hours. Setup then warns and carries on; until the tag is active the budget's tag filter matches
 nothing, so the budget reads zero. Run setup again the next day, or activate the tag under Billing, Cost allocation
 tags.
+
+## Fixes since the run
+
+The faults above are fixed on the branch `fix/real-aws-sandbox-faults`, one commit each; none of the fixes has been
+deployed to the sandbox yet, so each is proven on the fakes and the emulator only until the next real run.
+
+- **The front door reaches the guard.** `lambdart` proxies a front door request (payload 2.0 from an `execute-api`
+  domain) to the guard under the function address's header, key and caller-address rules, so `POST /api/runs`
+  without a key gets the guard's 401. An event no handler knows is an invocation error (`Baori.UnknownEvent`); only
+  the driver's warm-up ping keeps the fixed answer.
+- **WebSocket connections are answered.** `$connect` gets 200, `$default` reaches the broadcaster's message route
+  with the connection id from the event, and `$disconnect` gets 200, so API Gateway no longer refuses every connection
+  with 502 (TD-01M86VNJ400XH15GRSK9YDB4FV). A4 is ready to measure again.
+- **Scheduler wakes reach the guard.** A wake in the shape the wakes driver writes is handed to the guard's
+  `guard wake` command with the invocation's time left; a wake the guard does not handle is `Baori.WakeFailed`, so the
+  scheduler retries it. With the front door and WebSockets fixed, this closes TD-01M87HTKWDEX570Y91D63Y8EPY.
+- **`baori deploy --target aws` works from the CLI.** `--credentials` passes through as `env` or `env:<PREFIX>`,
+  `--account` and `--region` exist and reach the Go command, and `--state` with `--target aws` is refused by name
+  (TD-01M87HTMACH6NQG3H7T7JRXY6X).
+- **One signature format, and an honest error.** The cosign bundle is the one format for build, ship, deploy,
+  `imagesig` and the sandbox setup, which now signs with `sign-blob --bundle` and so works on cosign 3.1 without
+  `--new-bundle-format=false`; a plain base64 signature made earlier still verifies. A failed check names the check
+  (TD-01M87HTMR7E7NW8XV6ZTKWDP0T).
+- **The estimate says whose prices it uses, rounded.** Every region is still priced at the us-east-1 list prices, and
+  the estimate line now says so; the monthly figure is rounded to the cent in the estimate itself, so the JSON reads
+  3.6, not 3.6033399999999998 (TD-01M87HTN6ACA9V37RCN3RD8VRE).
+- **The tooling's three first-run failures are fixed.** Setup retries `iam create-role` on `MalformedPolicyDocument:
+Invalid principal` for about a minute, printing the attempts and the wait; `--ca-file` adds a proxy's CA to the
+  image build's golang and amazonlinux stages only; signing writes a bundle, which cosign 3.1 accepts offline; and
+  teardown deletes an unassigned virtual MFA device named with the sandbox prefix, leaving any assigned device or one
+  it did not name (TD-01M87576FMQ5Y9MSPS83WAYSVV).
+- **The real-AWS suite runs are kept, and sandbox names are unique.** `TestSandboxFrontDeskConformance` (a DynamoDB table
+  per test) and `TestSandboxStoreConformance` (a database per test, made and dropped through `execute-statement` on
+  the `postgres` database, the store opened on the endpoint the region gives) are committed under the `awssandbox` tag
+  and join the nightly list; each table and database is removed in `t.Cleanup`, even when the test fails.
+  `drivertest.Run` is left out: its setup counts every change and output through seams a real deploy does not have. The
+  sandbox company name now carries a random suffix after the time to the second, so two `go test` processes no longer
+  collide on one bucket (TD-01M87HTNKK4EHXD9PHTH5VQF41).
+- **A2: the resume budget is 60 s and configurable.** The owner chose (D-01M87K252XY0RW5CVXAG9S6VNJ) to make the
+  Data API resume budget a store setting: 60 s by default, set by the dataapi connection's `resumeBudgetSeconds`, a
+  positive whole number with no upper bound, checked when the guard starts. The four samples, 15.9, 18.7, 19.8 and
+  32.7 s, now sit well inside the default.

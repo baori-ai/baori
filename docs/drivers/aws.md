@@ -49,8 +49,12 @@ message naming the instance. local-data-api puts the code in the body's `__type`
 proofs did not catch that the store read only the body: on 23 November 2026 in eu-west-3 `TestSandboxAuroraResume`
 failed after 3.4 seconds with `refused a statement with status 400 (unknown)`. The store now reads the header first,
 cut at the first `:` and keeping the part after the last `#`, and falls back to the body's `__type`. It retries only
-an exact `DatabaseResumingException`, with backoff from one second up to eight, inside a 35 second budget, and gives
-`ErrResuming` once the budget is spent. Every other answer is refused at once, naming the connection, the status and
+an exact `DatabaseResumingException`, with backoff from one second up to eight, inside the resume budget, and gives
+`ErrResuming` once the budget is spent. The budget is 60 seconds unless the dataapi connection in
+`config/connections.ts` sets `resumeBudgetSeconds`, a positive whole number of seconds with no upper bound (the Lambda
+function timeout caps the wait); the guard refuses any other value when it starts, naming the connection and the
+setting. Real resumes took 15.9, 18.7, 19.8 and 32.7 seconds; the last, a fresh cluster's first resume, came within
+2.3 seconds of the earlier 35 second budget, so the owner raised the default and made it configurable. Every other answer is refused at once, naming the connection, the status and
 the code, never the message. `TestTheRealAWSResumingAnswerIsRetriedUntilTheStatementRunsOnce` and
 `TestTheRealAWSResumingAnswerPastTheBudgetGivesErrResuming` feed the captured answer word for word.
 
@@ -85,10 +89,16 @@ The image's bootstrap (`runtime/cmd/bootstrap`, with the Runtime API loop in `ru
 sends a function address request (payload 2.0 from a `lambda-url` domain with an IAM caller) to the guard on the
 loopback and streams the guard's answer back with the Runtime API's streaming response protocol: one chunked answer in
 `streaming` mode, a JSON prelude with the guard's status, headers and cookies, eight NUL bytes, then the body as it
-comes. Every other invocation (the front door, the WebSocket API, the scheduler, a wake) gets the image's fixed answer
-as before. On real AWS that means the front door answers every request 200 without reaching the guard
-(TD-01M87HTKWDEX570Y91D63Y8EPY). The proxy drops the caller's AWS signature and hop-by-hop headers; a caller sends its guard key as
-`Baori-Authorization: Bearer <key>`, which the bootstrap hands to the guard as `Authorization`. It sets
+comes. A request through the API Gateway HTTP front door (payload 2.0 from an `execute-api` domain, told apart from a
+function address request by its `requestContext`, never by the version) goes to the guard on the loopback under the
+same header and caller-address rules, and comes back buffered as a payload 2.0 answer with the guard's status,
+headers, cookies and body (base64 for a body that is not text), since an HTTP API does not stream. A front door answer
+over Lambda's 6 MB buffered limit is an invocation error (`Baori.SizeLimit`), never a cut-short body, and a guard
+that cannot be reached gives 502 with a fixed body. Only the driver's own warm-up ping (`{"baori":"wake"}`, sent by
+`Driver.Wake`) gets the image's fixed answer. Any other invocation no handler knows, a payload 1.0 event or one that
+is not JSON included, is answered on the Runtime API's error path as `Baori.UnknownEvent`, never 200, and its
+top-level keys (never their values) are logged. The proxy drops the caller's AWS signature and hop-by-hop headers; a caller sends its guard key as
+`Baori-Authorization: Bearer <key>`, which the bootstrap hands to the guard as `Authorization`. Through the front door, which carries no IAM signature, the caller's own `Authorization: Bearer <key>` (what every Baori client sends) is passed on too, and `Baori-Authorization` wins when both are sent. It sets
 `Baori-Caller-Address` to the caller's source address, and the guard treats a loopback call carrying it as a remote
 caller, counted under that address (`runtime/internal/proxied`), so no caller of the address gets the powers of a
 caller on the guard's own machine. A request path that does not start with `/` is refused, so no request leaves the
@@ -108,7 +118,14 @@ open item A8. A fake Runtime API that refuses what Lambda refuses holds the prot
 The environment has an API Gateway WebSocket API whose `$connect`, `$disconnect` and `$default` routes reach the live
 alias, on a `live` stage that deploys every change. Event bodies over 8192 bytes go as references (`stream.MaxInline`),
 under the API Gateway frame limit. The idle limit, the connection limit and the heartbeat that keeps a connection are
-open item A4 below, which real AWS cannot measure yet (TD-01M86VNJ400XH15GRSK9YDB4FV); the broadcaster itself is workstream F's `drivers/aws/broadcast`.
+open item A4 below; the broadcaster itself is workstream F's `drivers/aws/broadcast`. The image's bootstrap
+(`lambdart`) answers the route events: `$connect` gets 200 without calling the guard, since the subscribe message
+carries the run's ticket the guard checks; `$default` posts the message body (decoded when API Gateway sent it base64)
+to the guard's `/api/streams/websocket/messages` with `X-Baori-Connection-Id` set from the event's
+`requestContext.connectionId` alone, never a value the client wrote, and answers the guard's status, or 502 when the
+guard cannot be reached; `$disconnect` gets 200 and forwards nothing, since API Gateway delivers it only best effort and
+the broadcaster forgets a connection when posting to it says it is gone. The path and the header are one contract in
+`runtime/internal/drivers/aws/socketroute`, which both sides read. Any other route key is an unknown event.
 
 ### One-time and repeating wakes
 
@@ -118,6 +135,17 @@ repeating wake is a `cron()` schedule. Each schedule is named from its wake id, 
 run or approval, so arming the same wake twice keeps one schedule. A one-time wake settles the store when it fires, so a
 late firing after its run finished does nothing. Every schedule invokes the live alias even while no copy runs, so the
 approval expiry, the agent schedules and the syncs fire with the runtime process stopped (proven on the emulator).
+
+When a schedule fires, the image's bootstrap (`lambdart`) recognises the wake by the shape the wakes driver writes
+(only `kind`, `name`, `at` and an optional `step`, with kind `sweep` or `route`; an HTTP or WebSocket event whose body
+looks like one is never read as a wake) and runs the guard's own `guard wake` command with the same mode, plans,
+entries, worker and store flags as `serve`, the payload as `--wake` and the invocation's time left as `--time-left`.
+The guard's wake handler claims each wake by its route and time, so a wake delivered twice does its work once. A
+handled wake answers `{"wake":"handled"}`; one the guard did not handle is answered on the Runtime API's error path as
+`Baori.WakeFailed`, so the scheduler's retry policy delivers it again. `guard wake` needs a durable store it can share
+with `serve`, so a wake reaches its work only once the image's guard runs on the Data API store; on `--store memory`
+it refuses, the invocation fails and the scheduler retries. A7 times the scheduler's lateness from Lambda's `START`
+line until a sandbox run times the wake's own work.
 
 ### Queue
 
@@ -149,22 +177,22 @@ are open item A3 below.
 
 ## How the methods behave
 
-| Method              | What the AWS driver does                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `VerifyAccess`      | Signs in through STS and simulates every needed action with IAM; the missing ones are listed. The root user holds `*`.   |
-| `CreateLocation`    | Creates the runtime role and the scheduler role for the account and region, tagged.                                      |
-| `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function, both APIs and the group; see below.      |
-| `Deploy`            | Checks the cosign signature with `imagesig` before any call, publishes the image as a version and points the live alias. |
-| `ApplyScaling`      | Lanes are reserved concurrency, `Reserved` is provisioned concurrency on the live alias, `MemoryMB` is the memory.       |
-| `Wake` / `Sleep`    | Invokes the live alias once / removes every warm copy.                                                                   |
-| `Schedule`          | Arms the wake in EventBridge Scheduler under its name; `Unschedule` deletes it, one already gone counting as deleted.    |
-| `Pause` / `Stop`    | `ErrNotSupported`: pausing one agent or run is a B7 control the runtime console applies in the run database.             |
-| `EmergencyStop`     | Caps the function at zero lanes and removes warm copies; nothing starts until scaling is applied again.                  |
-| `Health`            | Reads the function and its alias without invoking anything.                                                              |
-| `Metrics`           | Reads the function's memory and lanes cap without invoking anything.                                                     |
-| `EstimateCost`      | Works an estimate out from list prices and the scaling, always labelled `estimate`, with every assumption in its basis.  |
-| `Inventory`         | Lists every resource tagged `baori:managed` through the tagging API.                                                     |
-| `Remove`            | Deletes the group, both APIs and the function, trying each even when one fails; keeps every piece of data.               |
+| Method              | What the AWS driver does                                                                                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VerifyAccess`      | Signs in through STS and simulates every needed action with IAM; the missing ones are listed. The root user holds `*`.                                                                                                    |
+| `CreateLocation`    | Creates the runtime role and the scheduler role for the account and region, tagged.                                                                                                                                       |
+| `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function, both APIs and the group; see below.                                                                                                       |
+| `Deploy`            | Checks the cosign signature with `imagesig` before any call, publishes the image as a version and points the live alias.                                                                                                  |
+| `ApplyScaling`      | Lanes are reserved concurrency, `Reserved` is provisioned concurrency on the live alias, `MemoryMB` is the memory.                                                                                                        |
+| `Wake` / `Sleep`    | Invokes the live alias once / removes every warm copy.                                                                                                                                                                    |
+| `Schedule`          | Arms the wake in EventBridge Scheduler under its name; `Unschedule` deletes it, one already gone counting as deleted.                                                                                                     |
+| `Pause` / `Stop`    | `ErrNotSupported`: pausing one agent or run is a B7 control the runtime console applies in the run database.                                                                                                              |
+| `EmergencyStop`     | Caps the function at zero lanes and removes warm copies; nothing starts until scaling is applied again.                                                                                                                   |
+| `Health`            | Reads the function and its alias without invoking anything.                                                                                                                                                               |
+| `Metrics`           | Reads the function's memory and lanes cap without invoking anything.                                                                                                                                                      |
+| `EstimateCost`      | Works an estimate out from the us-east-1 list prices, whatever the region, and the scaling, always labelled `estimate`, rounded to the cent, with every assumption in its basis; deploy's estimate line names the prices. |
+| `Inventory`         | Lists every resource tagged `baori:managed` through the tagging API.                                                                                                                                                      |
+| `Remove`            | Deletes the group, both APIs and the function, trying each even when one fails; keeps every piece of data.                                                                                                                |
 
 Every call retries only throttling and server errors, with capped exponential backoff and full jitter
 (`runtime/internal/drivers/aws/call`), and every create is idempotent: an idempotency token where the service has one
@@ -204,7 +232,28 @@ it, and `Remove` stopped at the first piece it could not stop. `TestRemoveCarrie
 `TestRemoveCleansUpAPartWayAttachOnTheEmulatorAndRunsAgain` proves a part-way attach removed twice on Floci.
 
 `baori deploy --target aws` runs `driver.ForDeploy` with the customer's own credentials, read from the source
-`--credentials` names (`env`, or `env:<PREFIX>`).
+`--credentials` names (`env`, or `env:<PREFIX>`):
+
+```sh
+baori deploy --target aws --credentials env:<PREFIX> --account <12-digit id> --region <name> \
+  --image <repository@sha256:...> --payload <file> --signature <bundle> --key <public key>
+```
+
+The CLI builds the Go command's argument list per target in one function (`argsOf` in
+`packages/baori/src/cli/deploy/deploy-command.ts`): `--credentials` goes through unchanged as a reference, never a value,
+and `--account` and `--region` reach `runtime/cmd/deploy` as given. Before anything is checked or run, it refuses
+`--target aws` without `--account` or `--region`, and either flag with another target (`deploy-flag-for-target`), and
+`--state` with `--target aws` (`deploy-aws-state`): AWS keeps what deploy made in the account, tagged with the
+environment, never in a local file. `packages/baori/test/cli-deploy-aws-args.test.ts` runs the built list through the Go
+command's own flag parser.
+
+The signature is one format everywhere: the cosign sign-blob bundle, cosign 3's default, which `baori ship` writes,
+`baori deploy` passes to the Go command as given and the sandbox setup writes as `payload.bundle`. `imagesig` is the one
+reader: it parses a bundle (the newer `messageSignature` or the older `base64Signature` form) and falls back to a plain
+base64 signature only when the input is not JSON, so an image signed before the bundle still deploys without signing it
+again. The key or certificate a bundle carries is never read; only the pinned `--key` can make a signature pass. A
+failed check names itself: `deploy-signature-unreadable`, `deploy-payload-digest`, `deploy-cosign-failed`, and
+`deploy-wrong-key` only when cosign ran and the signature was made by another key.
 
 ## The rights the customer grants
 
@@ -303,16 +352,16 @@ runs; without `BAORI_AWS_SANDBOX_ACCOUNT` and `BAORI_AWS_SANDBOX_REGION` the tes
 deploys also needs `BAORI_AWS_BASE_IMAGE`. A4 and A8 are ready to measure (see "Measuring A4" and the A8 paragraph below), and no
 open item is left under `awssandboxopen`. The sandbox tests never run locally, in the Docker proofs or in CI.
 
-| Item | Real-AWS number                                                                                                                                        | Sandbox test                   |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 1.03 and 1.06 s for a prepared version; 65 to 85 ms warm | `TestSandboxColdStart`         |
-| A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9 s, 18.7 s, 19.8 s and 32.7 s in four runs, against a 35 s budget                | `TestSandboxAuroraResume`      |
-| A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                                                               | `TestSandboxConcurrency`       |
-| A4   | API Gateway WebSocket limits: not measurable yet, real API Gateway refuses every connection with 502 (TD-01M86VNJ400XH15GRSK9YDB4FV)                   | `TestSandboxWebSocketLimits`   |
-| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown                                      | `TestSandboxLifecycleTiming`   |
-| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item                                                                                      | `TestSandboxDynamoTTLLag`      |
-| A7   | EventBridge Scheduler lateness: 21 s, 26 s and 43 s for three `at()` schedules; `cron()` still owed                                                    | `TestSandboxSchedulerLateness` |
-| A8   | Response streaming through the function address up to the 15 minute ceiling: ready to measure, owed (see below)                                        | `TestSandboxStreamingCeiling`  |
+| Item | Real-AWS number                                                                                                                                                        | Sandbox test                   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| A1   | Cold start of the runtime image as a Lambda container: 12.6 s for a new version's first call, 1.03 and 1.06 s for a prepared version; 65 to 85 ms warm                 | `TestSandboxColdStart`         |
+| A2   | Aurora Serverless v2 resume time on the first Data API statement: 15.9 s, 18.7 s, 19.8 s and 32.7 s in four runs; budget 60 s by default, set by `resumeBudgetSeconds` | `TestSandboxAuroraResume`      |
+| A3   | Account concurrency limit: 400, all unreserved; provisioned copies under load still owed                                                                               | `TestSandboxConcurrency`       |
+| A4   | API Gateway WebSocket limits: ready to measure once run again; the first run's 502 at `$connect` is fixed, the bootstrap now answers the route events                  | `TestSandboxWebSocketLimits`   |
+| A5   | S3 lifecycle timing: how long after the rule's day an object moves; owed, the probe object went with the teardown                                                      | `TestSandboxLifecycleTiming`   |
+| A6   | DynamoDB TTL lag: how long after expiry the sweep removes an item; owed, a run waits up to 49 hours                                                                    | `TestSandboxDynamoTTLLag`      |
+| A7   | EventBridge Scheduler lateness: 21 s, 26 s and 43 s for three `at()` schedules; `cron()` still owed                                                                    | `TestSandboxSchedulerLateness` |
+| A8   | Response streaming through the function address up to the 15 minute ceiling: ready to measure, owed (see below)                                                        | `TestSandboxStreamingCeiling`  |
 
 A1, A3, A5 and A7 were run on 24 November 2026 in eu-west-3 as `baori-deployer`, holding exactly `Needed()` plus its
 harness-only policy, each once, after the fixes in "The rights the customer grants" above:
@@ -353,7 +402,7 @@ A2 is measured by `TestSandboxAuroraResume`: it opens the Data API store on a pa
 first statement took to resume and answer. Measured on AWS on 24 November 2026 in eu-west-3, one run: 18.7 seconds
 from a paused cluster (cluster `baori-sandbox`, instance `baori-sandbox-1`, minimum capacity 0, auto-pause after 300
 seconds) to the store opened and answering, with the store retrying `DatabaseResumingException` read from the header.
-That is inside the 35 second budget, so the budget stays. The first run, on 23 November 2026, found the header bug
+That was inside the 35 second budget of the time; a later 32.7 second resume led the owner to raise the default to 60 seconds and make it configurable. The first run, on 23 November 2026, found the header bug
 above instead of a number. To measure again, wait until CloudWatch `ServerlessDatabaseCapacity` for the instance
 `baori-sandbox-1` reads 0, then run `go test -tags awssandbox -run TestSandboxAuroraResume ./internal/drivers/aws/sandbox/`
 from `runtime/` with `BAORI_AWS_SANDBOX_CLUSTER_ARN` and `BAORI_AWS_SANDBOX_SECRET_ARN` set. A resume longer than 35
@@ -394,6 +443,6 @@ close, 32 KiB frame), in the normal Go test run. The `dockerproofs` test
 `TestA4ProbesRunAgainstADeployedEnvironmentsWebSocketAPI` deploys an environment on Floci and runs the probes through
 the emulator's `/ws/<api>/<stage>` address: the connection is accepted, the idle and kept-alive connections were still
 open at 3 and 4 seconds and every frame up to 256 KiB was taken: Floci enforced no limit within those bounds. Only
-real AWS can show the three numbers, and whether the stage accepts `$connect` at all: the runtime image answers every
-Lambda invocation with a body that has no `statusCode`, and if API Gateway refuses the connection for it, the test
-fails at its first dial naming the status, which is then the A4 finding (TD-01M86VNJ400XH15GRSK9YDB4FV).
+real AWS can show the three numbers. The first real run failed at its first dial with 502, since the runtime image
+answered `$connect` with a body that had no `statusCode`; the bootstrap now answers each route event, so the next run
+can measure them.

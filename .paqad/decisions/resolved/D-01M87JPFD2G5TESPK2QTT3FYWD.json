@@ -1,0 +1,60 @@
+{
+  "id": "D-01M87JPFD2G5TESPK2QTT3FYWD",
+  "category": "architecture-path",
+  "title": "Data API resume budget: keep 35 s, raise to 60 s, or make it configurable",
+  "context": "The store's resumeBudget (runtime/internal/store/dataapi/resume.go) is 35 s. Measured Aurora Serverless v2 resumes on real AWS, eu-west-3: 15.9 s, 18.7 s, 19.8 s, and 32.7 s for a fresh cluster's first resume on 24 November 2026 (2.3 s inside the budget). A slower resume makes the first statement after an auto-pause fail with ErrResuming. Four samples are too few to set a budget from statistically. Keep 35 s: no change, risk of ErrResuming on a slow first resume. 60 s: nearly double the worst sample, first request after a pause waits longer before failing, Lambda timeouts must allow it. Configurable: a store option (default 35 s or 60 s) set per deployment, more surface to document and test.",
+  "options": [
+    {
+      "option_key": "keep35",
+      "label": "Keep 35 s",
+      "one_line_preview": "Keep 35 s",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "raise60",
+      "label": "Raise to 60 s",
+      "one_line_preview": "Raise to 60 s",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "configurable",
+      "label": "Make it configurable (default 60 s)",
+      "one_line_preview": "Make it configurable (default 60 s)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "raise60",
+  "created_at": "2026-11-24T20:07:01.795Z",
+  "status": "resolved",
+  "change": "01M87JPD1XPW3XQZ3RT7FQ6ABT",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "No earlier question set the Data API resume budget; the closest (RDS Data API transport, B25 wait cap) decide other things."
+  },
+  "chosen": "configurable",
+  "rationale": "Owner chose Configurable on 24 Nov 2026 (AskUserQuestion). Default 60 s, set per deployment through a store setting the guard reads; the chair picked the 60 s default for margin over the 32.7 s sample.",
+  "resolved_at": "2026-11-24T20:15:15.900Z",
+  "decision_id": "D-01M87JPFD2G5TESPK2QTT3FYWD",
+  "fingerprint": "sha256:dca650a9160e13e461099385eface59f7635548c2a405562037af993e709034a",
+  "question": "Data API resume budget: keep 35 s, raise to 60 s, or make it configurable",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M87JPD1XPW3XQZ3RT7FQ6ABT",
+  "ttl_until": "2027-02-22T20:07:01.795Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "configurable",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T20:15:15.900Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose Configurable on 24 Nov 2026 (AskUserQuestion). Default 60 s, set per deployment through a store setting the guard reads; the chair picked the 60 s default for margin over the 32.7 s sample."
+  }
+}

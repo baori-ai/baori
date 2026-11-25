@@ -172,3 +172,37 @@ func TestOnlyANonLoopbackGuardIsAllowedRemoteCallersAndTheModeIsPassedOn(t *test
 		t.Fatalf("the server guard got %v", server)
 	}
 }
+
+// modeLive is the guard mode the wake command must carry over from serve.
+const modeLive = "live"
+
+// @obligation AC-26
+// Covers AC-26
+func TestAC26TheWakeCommandCarriesServesFlagsThePayloadAndTheTimeLeft(t *testing.T) {
+	img := imageFiles()
+	serve := guardArgs(env(map[string]string{"BAORI_GUARD_MODE": modeLive}), img, serverGuard)
+	got := wakeArgs(serve, []byte(`{"kind":"sweep","name":"daily","at":"2026-11-24T03:00:00Z"}`), 90*time.Second)
+	want := []string{
+		"wake", "--store", "memory", "--worker", img.workerBase, "--plans", img.plans, "--entries", img.entries,
+		"--mode", modeLive, "--wake", `{"kind":"sweep","name":"daily","at":"2026-11-24T03:00:00Z"}`, "--time-left", "1m30s",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("the wake command is %v, want %v", got, want)
+	}
+	if none := wakeArgs(serve, []byte("{}"), 0); slices.Contains(none, "--time-left") {
+		t.Fatalf("a wake with no deadline got %v", none)
+	}
+}
+
+func TestTheWakerRunsTheGuardsWakeCommandAndReportsAFailure(t *testing.T) {
+	log := &lockedLog{}
+	serve := guardArgs(env(nil), imageFiles(), loopbackGuard)
+	t.Setenv(helperKey, "exit")
+	if err := waker(log, os.Args[0], serve)(t.Context(), []byte("{}"), time.Minute); err != nil {
+		t.Fatalf("a wake the guard handled gave %v", err)
+	}
+	t.Setenv(helperKey, "fail")
+	if err := waker(log, os.Args[0], serve)(t.Context(), []byte("{}"), time.Minute); err == nil {
+		t.Fatal("a wake the guard did not handle gave no error")
+	}
+}

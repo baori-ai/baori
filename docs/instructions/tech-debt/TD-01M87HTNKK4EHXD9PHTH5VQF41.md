@@ -3,7 +3,7 @@ id: "TD-01M87HTNKK4EHXD9PHTH5VQF41"
 title: "Keep the real-AWS front desk and Data API suite runs, and make sandbox names unique per process"
 kind: "follow-up"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/drivers/aws/sandbox/sandbox_test.go"
 found_in:
@@ -15,7 +15,7 @@ session: "56293b89-2446-4c00-8fb2-d8013d46aa72"
 created_at: "2026-11-24T19:51:50.595Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "the front desk and store conformance suites on real AWS are committed under awssandbox and in the nightly list, drivertest.Run left out with the reason recorded, and sandbox company names carry a random suffix (fix 8 of fix/real-aws-sandbox-faults)"
 ---
 
 ## What

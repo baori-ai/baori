@@ -44,7 +44,14 @@ type Config struct {
 	Env         func(string) string
 	Client      *http.Client
 	Clock       scheduler.Clock
+	// ResumeBudget is how long a statement is retried while the cluster resumes from an auto-pause;
+	// DefaultResumeBudget when zero.
+	ResumeBudget time.Duration
 }
+
+// DefaultResumeBudget is the resume budget of a connection that sets none. Real Aurora Serverless v2 resumes took
+// 15.9, 18.7, 19.8 and 32.7 s on the first statement (docs/drivers/aws.md, A2), the last close to the earlier 35 s.
+const DefaultResumeBudget = 60 * time.Second
 
 // Connector opens connections on the Data API with one shared configuration and transport.
 type Connector struct {
@@ -61,6 +68,9 @@ func NewConnector(cfg Config) *Connector {
 	}
 	if cfg.Clock == nil {
 		cfg.Clock = scheduler.SystemClock{}
+	}
+	if cfg.ResumeBudget <= 0 {
+		cfg.ResumeBudget = DefaultResumeBudget
 	}
 	return &Connector{transport: &transport{cfg: cfg}}
 }

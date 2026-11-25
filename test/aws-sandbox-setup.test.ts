@@ -230,7 +230,7 @@ void test('AC-19: the key pair sits outside the repository and sign-blob signs o
   }
   const write = plan.find((step) => step.kind === 'write-env')
   const paths = Object.values(write?.values ?? {})
-  for (const file of ['payload.json', 'payload.sig', 'cosign.pub']) {
+  for (const file of ['payload.json', 'payload.bundle', 'cosign.pub']) {
     assert.ok(paths.includes(join(inputs.keyDir, file)), `AC-19 the env file lacks ${file}`)
   }
   assert.ok(!paths.some((path) => path.endsWith('cosign.key')))
@@ -270,4 +270,22 @@ void test('AC-4: a cost allocation tag AWS has not seen yet is warned about, say
   assert.throws(() => {
     run([after], { runner: refused, kinds: {}, log: () => undefined })
   }, /AccessDenied/u)
+})
+
+// @obligation AC-37
+void test('AC-37: setup signs the payload into a cosign bundle offline, the file the sandbox tests and baori deploy read', async () => {
+  const inputs = await inputsFor(base)
+  const plan = setup.planSetup(inputs)
+  const sign = plan.find((step) => step.argv?.[1] === 'sign-blob')
+  const bundle = join(inputs.keyDir, 'payload.bundle')
+  assert.equal(flag(sign ?? { resource: '' }, '--bundle'), bundle)
+  assert.ok(
+    sign?.argv?.includes('--output-signature') === false,
+    'sign-blob still writes a bare signature',
+  )
+  for (const offline of ['--use-signing-config=false', '--tlog-upload=false']) {
+    assert.ok(sign.argv.includes(offline), `sign-blob lacks ${offline}`)
+  }
+  const write = plan.find((step) => step.kind === 'write-env')
+  assert.equal(write?.values?.BAORI_AWS_SANDBOX_SIGNATURE, bundle)
 })

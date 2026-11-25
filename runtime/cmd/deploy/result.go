@@ -21,9 +21,11 @@ const (
 	CodeWrongKey       = "deploy-wrong-key"
 	CodeDigestMismatch = "deploy-digest-mismatch"
 	CodeTampered       = "deploy-tampered"
-	CodeNoEngine       = "deploy-no-engine"
-	CodeAccess         = "deploy-access-missing"
-	CodeFailed         = "deploy-failed"
+	// CodeSignatureUnreadable names a signature that is neither a cosign bundle nor an ECDSA signature.
+	CodeSignatureUnreadable = "deploy-signature-unreadable"
+	CodeNoEngine            = "deploy-no-engine"
+	CodeAccess              = "deploy-access-missing"
+	CodeFailed              = "deploy-failed"
 )
 
 // The steps a deploy goes through, named in every failure.
@@ -56,10 +58,16 @@ type EstimateOut struct {
 	Line     string   `json:"line"`
 }
 
+// estimateOf is the estimate as deploy prints it: the line names the label, the figure to the cent and the first line
+// of its basis, which says what prices it was worked out from (on AWS, the us-east-1 list prices, whatever the region).
 func estimateOf(e drivers.Estimate) *EstimateOut {
+	priced := ""
+	if len(e.Basis) > 0 {
+		priced = "; " + e.Basis[0]
+	}
 	return &EstimateOut{
 		Label: e.Label, Currency: e.Currency, Monthly: e.Monthly, Basis: e.Basis,
-		Line: fmt.Sprintf("%s: %.2f %s a month (%s)", e.Label, e.Monthly, e.Currency, e.Label),
+		Line: fmt.Sprintf("%s: %.2f %s a month%s (%s)", e.Label, e.Monthly, e.Currency, priced, e.Label),
 	}
 }
 
@@ -88,6 +96,8 @@ func imageRefusal(err error) *refusal {
 		{imagesig.ErrWrongKey, CodeWrongKey, "Give --key the public key beside the key that signed the image, or " +
 			"sign it again with your key."},
 		{imagesig.ErrDigestMismatch, CodeDigestMismatch, resign},
+		{imagesig.ErrSignatureUnreadable, CodeSignatureUnreadable, "Give --signature the cosign bundle baori ship " +
+			"wrote, or a base64 signature made before the bundle."},
 	}
 	for _, c := range codes {
 		if errors.Is(err, c.is) {

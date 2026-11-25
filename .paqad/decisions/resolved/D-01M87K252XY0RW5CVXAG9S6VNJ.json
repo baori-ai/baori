@@ -1,0 +1,65 @@
+{
+  "id": "D-01M87K252XY0RW5CVXAG9S6VNJ",
+  "category": "spec.change",
+  "title": "Data API resume budget after a 32.7 s first resume",
+  "context": "The store's resumeBudget (runtime/internal/store/dataapi/resume.go) is 35 s. Real-AWS Aurora Serverless v2 resumes on the first Data API statement took 15.9 s, 18.7 s, 19.8 s and, for a fresh cluster's first pause on 24 November 2026, 32.7 s (2.3 s inside the budget). A slower resume makes the first statement after an auto-pause fail with ErrResuming. Four samples are too few to set a budget from. This is the owner's decision; the High Table does not auto-resolve it. Only the chosen option is committed.",
+  "options": [
+    {
+      "option_key": "keep-35",
+      "label": "Keep 35 s and gather more samples (no code change)",
+      "one_line_preview": "Keep 35 s and gather more samples (no code change)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "raise-60",
+      "label": "Raise the budget to 60 s (one constant, its test and the A2 row in docs/drivers/aws.md)",
+      "one_line_preview": "Raise the budget to 60 s (one constant, its test and the A2 row in docs/drivers/aws.md)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "configurable",
+      "label": "Make it configurable with 35 s as the default (a store setting the guard reads, with tests and docs)",
+      "one_line_preview": "Make it configurable with 35 s as the default (a store setting the guard reads, with tests and docs)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Configurable, default 60 s: a store setting the guard reads (owner chose Configurable on 24 Nov 2026; duplicate of D-01M87JPFD2G5TESPK2QTT3FYWD; the chair set the default to 60 s for margin over the 32.7 s sample)",
+      "one_line_preview": "Configurable, default 60 s: a store setting the guard reads (owner chose Configurable on 24 Nov 2026; duplicate of D-01M87JPFD2G5TESPK2QTT3FYWD; the chair set the default to 60 s for margin over the 32.7 s sample)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-24T20:13:24.445Z",
+  "status": "resolved",
+  "change": "01M87JPD1XPW3XQZ3RT7FQ6ABT",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "No earlier packet decided the Data API resume budget; the closest, D-01M7TN2HWNFHY0C69BV439X06A, chose the transport, not how long it waits for a resume."
+  },
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-24T20:15:30.018Z",
+  "decision_id": "D-01M87K252XY0RW5CVXAG9S6VNJ",
+  "fingerprint": "sha256:28bb6b32cb2efa936c28ad859418e57d8dcd1b5b139cc73043f65cf3fa6cafd6",
+  "question": "Data API resume budget after a 32.7 s first resume",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M87JPD1XPW3XQZ3RT7FQ6ABT",
+  "ttl_until": "2026-12-24T20:13:24.445Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-24T20:15:30.018Z",
+    "responded_by": "human",
+    "carry_over_scope": "task"
+  }
+}

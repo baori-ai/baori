@@ -109,9 +109,35 @@ const clearUser = (inputs) => (step, runner) => {
   call(runner, ['aws', 'iam', 'delete-login-profile', ...tail], { ...step, missingOk: true })
 }
 
+/** The name part of a virtual MFA device's serial, arn:aws:iam::<account>:mfa/<name>. */
+const deviceName = (serial) => serial.slice(serial.indexOf(':mfa/') + ':mfa/'.length)
+
+/**
+ * Deletes the virtual MFA devices a sandbox setup left behind: unassigned, and named with the sandbox prefix
+ * (step.prefix). A device assigned to anyone, or one the sandbox did not name, is left alone.
+ */
+const clearUnassignedMfa = (inputs) => (step, runner) => {
+  const list = ['aws', 'iam', 'list-virtual-mfa-devices', '--assignment-status', 'Unassigned']
+  const devices = json(call(runner, [...list, '--region', inputs.region, '--output', 'json'], step))
+  for (const device of devices.VirtualMFADevices ?? []) {
+    const serial = device.SerialNumber ?? ''
+    if (device.User !== undefined || !serial.includes(':mfa/')) continue
+    if (!deviceName(serial).startsWith(step.prefix)) continue
+    call(
+      runner,
+      [
+        ...['aws', 'iam', 'delete-virtual-mfa-device', '--serial-number', serial],
+        ...['--region', inputs.region],
+      ],
+      { ...step, missingOk: true },
+    )
+  }
+}
+
 /** The composite steps for one region. */
 export const kindsFor = (inputs) => ({
   'empty-bucket': emptyBucket(inputs),
   'prune-policy-versions': pruneVersions(inputs),
   'clear-user': clearUser(inputs),
+  'clear-unassigned-mfa': clearUnassignedMfa(inputs),
 })

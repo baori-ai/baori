@@ -51,6 +51,7 @@ func run(ctx context.Context, getenv func(string) string, img image, log io.Writ
 	}
 	err := lambdart.Loop{
 		API: api, Guard: "http://" + probeAddr(addr), Fallback: answer(guardUp, workerUp, version),
+		Wake: waker(log, img.guard, guardArgs(getenv, img, addr)),
 	}.Run(ctx)
 	_, _ = fmt.Fprintf(log, "bootstrap: the Runtime API loop ended: %v\n", err)
 	return 1
@@ -71,6 +72,39 @@ func guardArgs(getenv func(string) string, img image, addr string) []string {
 		args = append(args, "--mode", mode)
 	}
 	return args
+}
+
+// wakeArgs is the guard's wake command for one scheduler wake: the same mode, plans, entries, worker and store flags
+// as serve, less the listening address serve alone takes, then the payload as --wake and the invocation's time left.
+func wakeArgs(serve []string, payload []byte, timeLeft time.Duration) []string {
+	args := []string{"wake"}
+	for i := 1; i < len(serve); i++ {
+		switch serve[i] {
+		case "--addr":
+			i++
+		case "--allow-remote":
+		default:
+			args = append(args, serve[i])
+		}
+	}
+	args = append(args, "--wake", string(payload))
+	if timeLeft > 0 {
+		args = append(args, "--time-left", timeLeft.String())
+	}
+	return args
+}
+
+// waker runs the guard's own wake command for each scheduler wake, its output to the log; a wake the command does
+// not handle is an error, which the Runtime API loop reports so the scheduler retries.
+func waker(log io.Writer, guard string, serve []string) lambdart.WakeFunc {
+	return func(ctx context.Context, payload []byte, timeLeft time.Duration) error {
+		cmd := exec.CommandContext(ctx, guard, wakeArgs(serve, payload, timeLeft)...) //nolint:gosec // fixed image path
+		cmd.Stdout, cmd.Stderr = log, log
+		if err := cmd.Run(); err != nil {
+			return fmt.Errorf("bootstrap: guard wake: %w", err)
+		}
+		return nil
+	}
 }
 
 // guardAddr serves on the loopback under Lambda, and on every interface as a server so the published port reaches it.

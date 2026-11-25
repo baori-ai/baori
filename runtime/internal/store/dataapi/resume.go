@@ -16,10 +16,10 @@ const resumeType = "DatabaseResumingException"
 // unknownCode is the code an answer reads as when neither its error type header nor its body names one.
 const unknownCode = "unknown"
 
-// The retry of a resuming cluster: exponential backoff on a roughly 35 second budget. It is retry-safe only because
-// the Data API cancels the statement before it runs, so no write is applied twice.
+// The retry of a resuming cluster: exponential backoff within Config.ResumeBudget, DefaultResumeBudget unless the
+// connection sets resumeBudgetSeconds. It is retry-safe only because the Data API cancels the statement before it
+// runs, so no write is applied twice.
 const (
-	resumeBudget  = 35 * time.Second
 	resumeInitial = time.Second
 	resumeCeiling = 8 * time.Second
 )
@@ -33,7 +33,7 @@ var ErrResuming = errors.New("the Data API store was resuming and did not answer
 // call sends one action, retrying only the DatabaseResumingException within the budget on the injectable clock.
 func (t *transport) call(ctx context.Context, path string, body []byte) ([]byte, error) {
 	wait := resumeInitial
-	deadline := t.cfg.Clock.Now().Add(resumeBudget)
+	deadline := t.cfg.Clock.Now().Add(t.cfg.ResumeBudget)
 	for {
 		answer, err := t.post(ctx, path, body)
 		if err != nil {

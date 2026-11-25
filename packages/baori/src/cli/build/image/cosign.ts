@@ -13,17 +13,24 @@ interface SignRequest {
   readonly keyPath: string
 }
 
-/** What to verify: the signed blob, the customer's public key and the signature bundle to check. */
+/** The form of a signature: the cosign bundle, the one format, or a plain base64 signature made before it. */
+export type SignatureForm = 'bundle' | 'base64'
+
+/** What to verify: the signed blob, the customer's public key and the signature to check, a bundle unless named. */
 interface VerifyRequest {
   readonly digest: string
   readonly keyPath: string
   readonly signature: string
+  readonly form?: SignatureForm
 }
 
 /** How an image is signed. The real one shells cosign; a test gives its own. The result is a bundle. */
 export type SignImage = (request: SignRequest) => Promise<string>
 
-/** How a signature bundle is checked. True means it is signed with that key over that digest. */
+/**
+ * How a signature is checked. True means it is signed with that key over that digest, false that
+ * cosign ran and said no; a rejection means cosign could not be run or failed for another reason.
+ */
 export type VerifyImage = (request: VerifyRequest) => Promise<boolean>
 
 const passwordless = { COSIGN_PASSWORD: '' }
@@ -82,30 +89,33 @@ export function signWith(run: RunTool): SignImage {
 
 /** Verifies through a tool runner. The default runs cosign; a test gives its own runner. */
 export function verifyWith(run: RunTool): VerifyImage {
-  return async ({ digest, keyPath, signature }) => {
+  return async ({ digest, keyPath, signature, form = 'bundle' }) => {
     const { dir, drop } = scratch()
     try {
       const blob = join(dir, 'digest')
-      const bundle = join(dir, 'bundle')
+      const file = join(dir, form)
       writeFileSync(blob, digest)
-      writeFileSync(bundle, signature)
+      writeFileSync(file, signature)
+      const given = form === 'bundle' ? '--bundle' : '--signature'
       const got = await run('cosign', {
-        args: [
-          'verify-blob',
-          '--insecure-ignore-tlog=true',
-          '--key',
-          keyPath,
-          '--bundle',
-          bundle,
-          blob,
-        ],
+        args: ['verify-blob', '--insecure-ignore-tlog=true', '--key', keyPath, given, file, blob],
+      }).catch((error: unknown) => {
+        throw new Error(
+          `cosign could not be run: ${error instanceof Error ? error.message : String(error)}`,
+        )
       })
-      return got.code === 0
+      if (got.code === 0) return true
+      if (refusal.test(got.stderr)) return false
+      throw new Error(`cosign verify-blob failed: ${redacted(got.stderr.trim(), keyPath)}`)
     } finally {
       drop()
     }
   }
 }
+
+/** What cosign says when it ran and the signature was not made by the key over the blob. */
+const refusal =
+  /invalid signature|signature.*(?:not|failed).*verif|failed to verify|error verifying|verification failed/iu
 
 /** The real seam: cosign signs the blob with the private key into a bundle, offline, no registry. */
 export const cosignSign: SignImage = signWith(runTool)

@@ -36,8 +36,8 @@ void test(
 )
 
 void test(
-  'AC-6: every other invocation gets the fixed answer and never reaches the guard',
-  goProof(lambdart('TestAC6EveryOtherInvocationGetsTheFixedAnswerBufferedAndNeverReachesTheGuard')),
+  'AC-6: only the warm-up ping gets the fixed answer, buffered, and it never reaches the guard',
+  goProof(lambdart('TestAC6OnlyTheWarmUpPingGetsTheFixedAnswerBufferedAndItNeverReachesTheGuard')),
 )
 
 void test(
