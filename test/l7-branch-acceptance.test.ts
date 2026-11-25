@@ -40,6 +40,7 @@ const LATER = [
   '01M7XNEFT9AVY1HTKAD9JWX7SH',
   '01M7YRSJ3006C4YRC6KKZX16VW',
   '01M804BX743JSRJZK9P7MTRT0E',
+  '01M89HTRXP29V1Q0SWGP814FR5',
 ]
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
@@ -48,6 +49,8 @@ const PINS_REPLACED = new Set([
   'TD-01M7ASCM0G8X5QEZ36QZH3K6X2: a page is read in one call of its block list, at most a hundred blocks and no children',
   'TestAC11ARunFoundRunningAtStartIsShownInterruptedAndNotResumed',
   'TestARunThatCannotBeMarkedInterruptedStopsTheStart',
+  'the package runs nothing on install and is private',
+  'AC-4: the Go lint config enables the rules linters and go.mod requires only the two ruled store drivers',
 ])
 
 const titlesOf = (source: string): string[] => [

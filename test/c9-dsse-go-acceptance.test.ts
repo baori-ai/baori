@@ -122,7 +122,7 @@ void test(
 void test(
   'AC-54: the Go runner gives every case of the C9 kit on DSSE its expected verdict, code and class',
   goProof(
-    conformance('TestKitOnDSSE'),
+    conformance('TestKitVerdicts'),
     conformance('TestRunnerRefusalClasses'),
     conformance('TestGoTypesMatchProtocolSchemas'),
   ),
