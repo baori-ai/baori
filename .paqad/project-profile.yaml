@@ -6,7 +6,7 @@ commands:
   install: npm install
   dev: npm run dev
   test: npm run test:tap
-  test_single: npx tsx --test --test-reporter=tap <pattern>
+  test_single: node scripts/slice-tests.mjs <pattern>
   lint: npm run lint
   format: npm run format:check
   migrate: ""
