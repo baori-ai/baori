@@ -54,9 +54,15 @@ export const digestOf = (bytes: Uint8Array): string =>
 export const matchesDigest = (bytes: Uint8Array, digest: string): boolean =>
   digestOf(bytes) === digest
 
-/** Standard base64 with padding, or undefined. */
-export const strictBase64 = (value: unknown): Buffer | undefined =>
-  typeof value === 'string' && BASE64.test(value) ? Buffer.from(value, 'base64') : undefined
+/**
+ * Standard base64 with padding, or undefined. The decoded bytes must encode back to the exact text, so non-zero
+ * padding bits are refused as Go's StdEncoding.Strict refuses them and one payload has one envelope text.
+ */
+export const strictBase64 = (value: unknown): Buffer | undefined => {
+  if (typeof value !== 'string' || !BASE64.test(value)) return undefined
+  const bytes = Buffer.from(value, 'base64')
+  return bytes.toString('base64') === value ? bytes : undefined
+}
 
 /** A DSSE envelope after its shape checks, with the decoded payload and signatures. */
 interface ParsedEnvelope {

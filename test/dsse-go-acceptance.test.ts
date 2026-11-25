@@ -4,6 +4,7 @@ import { goProof } from './go-proofs/runner.js'
 
 const dsse = (name: string): string => `internal/dsse/${name}`
 const keyless = (name: string): string => `internal/dsse/keyless/${name}`
+const egret = (name: string): string => `internal/egret/${name}`
 
 // @obligation AC-16
 void test(
@@ -64,6 +65,12 @@ void test(
 void test(
   'AC-27: in Go the trusted root only moves forward and an accepted serial is never reset to the shipped root',
   goProof(keyless('TestRootOnlyMovesForward')),
+)
+
+// @obligation AC-27
+void test(
+  'AC-27: in Go a saved trusted root that no longer reads fails closed and never falls back to the shipped root',
+  goProof(egret('TestUnreadableSavedRootFailsClosed')),
 )
 
 // @obligation AC-28

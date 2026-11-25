@@ -55,6 +55,18 @@
       "type": "ed25519",
       "size": 0,
       "scheme": "ecdsa-p256-sha256"
+    },
+    "p256-text-after-block": {
+      "type": "ec",
+      "size": "P-256",
+      "scheme": "ecdsa-p256-sha256",
+      "pem_after": "trailing text\n"
+    },
+    "p256-two-blocks": {
+      "type": "ec",
+      "size": "P-256",
+      "scheme": "ecdsa-p256-sha256",
+      "pem_twice": true
     }
   },
   "roots": {
@@ -228,6 +240,26 @@
       "criteria": "AC-31"
     },
     {
+      "name": "malformed-payload-padding-bits",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"e31=\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"AAAA\"}]}",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-33"
+    },
+    {
+      "name": "malformed-signature-padding-bits",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted"],
+      "input": "{\"payloadType\":\"application/vnd.baori.c9.desired-state.v1+json\",\"payload\":\"e30=\",\"signatures\":[{\"keyid\":\"p256-trusted\",\"sig\":\"QR==\"}]}",
+      "verdict": "refuse",
+      "code": "malformed-envelope",
+      "criteria": "AC-33"
+    },
+    {
       "name": "jws",
       "kind": "envelope",
       "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
@@ -294,6 +326,30 @@
       "kind": "envelope",
       "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
       "keys": ["p256-trusted", "rsa2048-as-ecdsa"],
+      "make": {
+        "sign": "p256-trusted"
+      },
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29"
+    },
+    {
+      "name": "unsupported-key-text-after-block",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "p256-text-after-block"],
+      "make": {
+        "sign": "p256-trusted"
+      },
+      "verdict": "refuse",
+      "code": "unsupported-key",
+      "criteria": "AC-29"
+    },
+    {
+      "name": "unsupported-key-two-blocks",
+      "kind": "envelope",
+      "payload_type": "application/vnd.baori.c9.desired-state.v1+json",
+      "keys": ["p256-trusted", "p256-two-blocks"],
       "make": {
         "sign": "p256-trusted"
       },
