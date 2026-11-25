@@ -57,8 +57,8 @@ jobs:
         with:
           node-version: 25
           registry-url: https://registry.npmjs.org
-      - name: Use npm 11.5.1 or later, which trusted publishing needs
-        run: npm install --global npm@^11.5.1
+      - name: Use an exact npm, 11.5.1 or later, which trusted publishing needs
+        run: npm install --global npm@11.21.3
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
       - name: Build the contract, the framework and the view

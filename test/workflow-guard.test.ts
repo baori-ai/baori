@@ -100,8 +100,11 @@ void test('AC-61: the npm release is locked down', () => {
   assert.equal(publish.environment, 'npm-publish')
   assert.equal(publish.needs, 'verify')
   const npm = runs(publish).find((command) => command.startsWith('npm install --global npm@'))
-  const wanted = /npm@\^?(\d+)\.(\d+)\.(\d+)/.exec(npm ?? '')
-  assert.ok(wanted !== null, 'the publish job does not install npm 11.5.1 or later')
+  const wanted = /^npm install --global npm@(\d+)\.(\d+)\.(\d+)$/.exec(npm ?? '')
+  assert.ok(
+    wanted !== null,
+    `the publish job installs ${npm ?? 'no npm'}: pin an exact npm version, 11.5.1 or later, such as npm@11.21.3`,
+  )
   const [major, minor, patch] = wanted.slice(1).map(Number) as [number, number, number]
   assert.ok(
     major > 11 || (major === 11 && (minor > 5 || (minor === 5 && patch >= 1))),
