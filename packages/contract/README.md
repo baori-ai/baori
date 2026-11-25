@@ -37,6 +37,14 @@ A published schema is supported for at least 24 months after a later major versi
 major version: `https://baori.ai/schema/<name>/v<major>.json`, so `common/v1.json` and `common/v2.json` live side by
 side while both are supported.
 
+## Source upload
+
+`schema/source-upload.json` is the OpenAPI 3.1 contract for `PUT /_baori/v1/sources/{source_digest}`, served by the
+customer's runtime. The path parameter is a common `digest`. The request body declares its maximum size in
+`x-baori-max-body-bytes` (2147483648 bytes, 2 GiB), and each refusal response lists the codes it answers with in
+`x-baori-refusals`: `digest-mismatch`, `bad-bundle` and `wrong-media-type` on 400, `signer-not-trusted` on 403,
+`body-too-large` on 413 and `too-many-uploads` on 429.
+
 ## Example
 
 ```ts

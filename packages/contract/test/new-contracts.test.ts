@@ -186,3 +186,63 @@ void test('AC-14: the case fingerprint rule', () => {
     assert.ok(rule.includes(words), `the rule says "${words}"`)
   }
 })
+
+interface UploadOperation {
+  operationId: string
+  parameters: { name: string; in: string; required: boolean; schema: { $ref: string } }[]
+  requestBody: { required: boolean; 'x-baori-max-body-bytes': number; content: object }
+  responses: Record<string, { description: string; 'x-baori-refusals'?: string[] }>
+}
+
+interface UploadDocument {
+  openapi: string
+  jsonSchemaDialect: string
+  paths: Record<string, Record<string, UploadOperation>>
+  components: { schemas: Record<string, { $ref?: string }> }
+}
+
+const UPLOAD_PATH = '/_baori/v1/sources/{source_digest}'
+
+/** The digest path parameter names a common digest, which takes sha256:<64 lowercase hex> and nothing else. */
+const checkDigestParameter = (document: UploadDocument, put: UploadOperation): void => {
+  const digest = put.parameters.find((p) => p.name === 'source_digest')
+  assert.ok(digest !== undefined, 'the source_digest parameter')
+  assert.deepEqual({ in: digest.in, required: digest.required }, { in: 'path', required: true })
+  assert.equal(digest.schema.$ref, '#/components/schemas/SourceDigest')
+  const digestRef = document.components.schemas.SourceDigest?.$ref ?? ''
+  assert.equal(digestRef, 'https://baori.ai/schema/common/v1.json#/$defs/digest')
+  const ajv = newAjv()
+  ajv.addSchema(contractSchemas.common)
+  const isDigest = ajv.compile({ $ref: digestRef })
+  assert.equal(isDigest(`sha256:${'a'.repeat(64)}`), true)
+  for (const bad of [`sha256:${'A'.repeat(64)}`, 'a'.repeat(64), 'sha256:abc', '../etc']) {
+    assert.equal(isDigest(bad), false, bad)
+  }
+}
+
+/** The body has a declared maximum size, and every refusal response names its refusal codes. */
+const checkLimitAndRefusals = (put: UploadOperation): void => {
+  assert.equal(put.requestBody.required, true)
+  assert.equal(put.requestBody['x-baori-max-body-bytes'], 2 * 1024 ** 3)
+  assert.deepEqual(Object.keys(put.requestBody.content), ['application/zstd'])
+  assert.equal(put.responses['400']?.['x-baori-refusals']?.includes('digest-mismatch'), true)
+  assert.deepEqual(put.responses['413']?.['x-baori-refusals'], ['body-too-large'])
+  const named = Object.entries(put.responses).filter(([code]) => Number(code) >= 400)
+  for (const [code, response] of named) {
+    assert.ok((response['x-baori-refusals'] ?? []).length > 0, `${code} names its refusals`)
+  }
+}
+
+// @obligation AC-17
+void test('AC-17: the C11 source upload contract', () => {
+  const document = contractSchemas.sourceUpload as unknown as UploadDocument
+  assert.equal(document.openapi, '3.1.0')
+  assert.equal(document.jsonSchemaDialect, 'https://json-schema.org/draft/2020-12/schema')
+  assert.deepEqual(Object.keys(document.paths), [UPLOAD_PATH])
+  const path = document.paths[UPLOAD_PATH] ?? {}
+  assert.deepEqual(Object.keys(path), ['put'])
+  const put = path.put
+  assert.ok(put !== undefined, 'the PUT operation')
+  checkDigestParameter(document, put)
+  checkLimitAndRefusals(put)
+})

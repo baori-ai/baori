@@ -114,6 +114,47 @@ func runFixture(t *testing.T, checkers map[Kind]*Checker, name, side, file strin
 	})
 }
 
+// researchExamples are the research examples of the seven contracts, committed as pass fixtures; the TS test
+// 'AC-7: the seven schemas validate their research examples' validates the same list.
+func researchExamples() [][2]string {
+	const example = "example"
+	return [][2]string{
+		{"release", "image-target"},
+		{"release", "source-target"},
+		{"trust-policy", example},
+		{"state", example},
+		{"case", example},
+		{"receipt", example},
+		{"source-upload", "request"},
+	}
+}
+
+// @obligation AC-8
+func TestResearchExamplesValidate(t *testing.T) {
+	for _, kind := range []Kind{Writer, Reader} {
+		c, err := New(kind)
+		if err != nil {
+			t.Fatalf("the %s schemas must compile with santhosh-tekuri/jsonschema: %v", kind, err)
+		}
+		for _, example := range researchExamples() {
+			file := filepath.Join(conformanceDir, example[0], "pass", example[1]+".json")
+			if err := c.CheckBytes(example[0], "", readFile(t, file)); err != nil {
+				t.Errorf("the %s schema refused the research example %s/%s: %v", kind, example[0], example[1], err)
+			}
+		}
+	}
+	covered := map[string]bool{"common": true}
+	for _, example := range researchExamples() {
+		covered[example[0]] = true
+	}
+	for _, name := range Names() {
+		if !covered[name] {
+			t.Errorf("the %s contract has no research example in this test", name)
+		}
+	}
+}
+
+// @obligation AC-6
 func TestEmbeddedCopiesMatchPackagesContract(t *testing.T) {
 	sources := map[Kind]string{Writer: "schema", Reader: "reader"}
 	for kind, dir := range sources {

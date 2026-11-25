@@ -198,3 +198,103 @@ void test('AC-3 I1-c: a missing row or mark fails, naming the file, and the unmo
     'gone.json has a row in schema-versions.json but no schema file',
   ])
 })
+
+// @obligation AC-4
+void test('AC-4: published rows only grow', () => {
+  const removed = Object.fromEntries(Object.entries(record).filter(([n]) => n !== 'plan.json'))
+  const withoutFile = { ...files }
+  delete withoutFile['plan.json']
+  assert.deepEqual(versionProblems({ files: withoutFile, record: removed, baseline: record }), [
+    'plan.json was published and its row is gone from schema-versions.json: published rows only grow. Restore its row and schema file.',
+  ])
+  assert.deepEqual(versionProblems({ files, record: removed, baseline: record }), [
+    'plan.json has no row in schema-versions.json',
+    'plan.json was published and its row is gone from schema-versions.json: published rows only grow. Restore its row and schema file.',
+  ])
+  const internal = Object.fromEntries(Object.entries(record).filter(([n]) => n !== 'brain.json'))
+  const noBrain = { ...files }
+  delete noBrain['brain.json']
+  assert.deepEqual(versionProblems({ files: noBrain, record: internal, baseline: record }), [])
+
+  const changed = planText.replace('"title": "Baori plan"', '"title": "Baori plan, changed"')
+  assert.deepEqual(
+    versionProblems({
+      files: { ...files, 'plan.json': changed },
+      record: rowFor(changed, '1.0.0'),
+      baseline: record,
+    }),
+    ['plan.json changed without a version bump: it is still 1.0.0. Raise its version.'],
+  )
+  const minor = withPlan(changed, '1.1.0')
+  const minorText = minor['plan.json'] ?? ''
+  assert.deepEqual(
+    versionProblems({ files: minor, record: rowFor(minorText, '1.1.0'), baseline: record }),
+    [],
+  )
+})
+
+// @obligation AC-4
+void test('AC-4: a major bump must change the id to v<major>.json', () => {
+  const sameId = withPlan(planText, '2.0.0')
+  const sameIdText = sameId['plan.json'] ?? ''
+  assert.deepEqual(
+    versionProblems({ files: sameId, record: rowFor(sameIdText, '2.0.0'), baseline: record }),
+    [
+      'plan.json is at major 2 but its $id is https://baori.ai/schema/plan.json: a major version needs its own id. Set $id to https://baori.ai/schema/plan/v2.json.',
+    ],
+  )
+  const newId = sameIdText.replace(
+    '"$id": "https://baori.ai/schema/plan.json"',
+    '"$id": "https://baori.ai/schema/plan/v2.json"',
+  )
+  assert.notEqual(newId, sameIdText)
+  assert.deepEqual(
+    versionProblems({
+      files: { ...files, 'plan.json': newId },
+      record: rowFor(newId, '2.0.0'),
+      baseline: record,
+    }),
+    [],
+  )
+  const caseText = files['case.json'] ?? ''
+  const wrongMajor = caseText.replace('/case/v1.json', '/case/v2.json')
+  assert.deepEqual(
+    versionProblems({
+      files: { ...files, 'case.json': wrongMajor },
+      record: {
+        ...record,
+        'case.json': { version: '1.0.0', sha256: sha256Of(wrongMajor), mark: 'internal' },
+      },
+    }),
+    [
+      'case.json is at major 1 but its $id is https://baori.ai/schema/case/v2.json: a major version needs its own id. Set $id to https://baori.ai/schema/case/v1.json.',
+    ],
+  )
+})
+
+// @obligation AC-5
+void test('AC-5: the README lists the published set', () => {
+  const readme = read('README.md')
+  const section = readme.slice(readme.indexOf('## Versions and the published set'))
+  const list = section.slice(
+    section.indexOf('The published set'),
+    section.indexOf('Every other schema is internal'),
+  )
+  const published = Object.keys(record).filter((name) => record[name]?.mark === 'published')
+  assert.ok(published.length > 0)
+  for (const name of published) {
+    const shown = name.startsWith('protocol/')
+      ? 'all ten schemas under `schema/protocol/`'
+      : `\`${name.replace(/\.json$/, '')}\``
+    assert.ok(list.includes(shown), `the README lists ${name} as published`)
+  }
+  assert.equal(published.filter((name) => name.startsWith('protocol/')).length, 10)
+  for (const name of ['key-rotation', 'trusted-root']) {
+    assert.ok(list.includes(`\`${name}\``), `the README names protocol/${name}`)
+  }
+  for (const name of Object.keys(record).filter((n) => record[n]?.mark === 'internal')) {
+    assert.ok(!list.includes(`\`${name.replace(/\.json$/, '')}\``), `${name} is not listed`)
+  }
+  assert.match(section, /supported for at least 24 months after a later major version replaces it/)
+  assert.ok(section.includes('`https://baori.ai/schema/<name>/v<major>.json`'), 'the id layout')
+})
