@@ -78,7 +78,7 @@ func NewPeers(in Inputs) (*Peers, error) {
 	}
 	list, err := peers.NewList(peers.ListConfig{
 		Keys: documentKeys, Issuer: issuer, Environment: environment, Store: peers.NewFileStore(path),
-		Logger: in.Logger,
+		Clock: in.Now, Logger: in.Logger,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("framewire: the calls list: %w", err)

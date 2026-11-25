@@ -18,6 +18,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/door"
+	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/peers"
 	"github.com/baori-ai/baori/runtime/internal/signing"
 )
@@ -49,7 +51,7 @@ func jwkOf(public *ecdsa.PublicKey) json.RawMessage {
 	return encoded
 }
 
-func listFor(t *testing.T, document *ecdsa.PrivateKey, environment, token string) *peers.List {
+func listFor(t *testing.T, document *ecdsa.PrivateKey, environment, envelope string) *peers.List {
 	t.Helper()
 	keys := func(asked string) (signing.JWK, error) {
 		if asked != kid {
@@ -63,7 +65,7 @@ func listFor(t *testing.T, document *ecdsa.PrivateKey, environment, token string
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := list.Offer(token, time.Now()); err != nil {
+	if err := list.Offer(envelope, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	return list
@@ -100,11 +102,16 @@ type bench struct {
 	tls   *httptest.Server
 }
 
-func newBench(t *testing.T) *bench {
+// benchList is the list Egret signs for the bench, a DSSE envelope with the calls-list payload type: shop may call
+// desk's refund entry, and desk is named so shop checks its replies.
+func benchList(t *testing.T, document, shopKey, deskKey *ecdsa.PrivateKey) string {
 	t.Helper()
-	document, shopKey, deskKey := newKey(t), newKey(t), newKey(t)
-	token, err := signing.SignJWT(document, kid, peers.Document{
-		Issuer: issuer, Seq: 1, IssuedAt: time.Now().Unix(), ContractVersion: peers.ContractVersion,
+	signer, err := dsse.NewSigner(kid, dsse.SchemeECDSAP256SHA256, document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9CallsList, peers.Document{
+		Issuer: issuer, Freshness: egret.NewFreshness(time.Now(), time.Hour, 1), ContractVersion: peers.ContractVersion,
 		Entries: []peers.Entry{
 			{
 				CallerEnvironment: shop, CallerKey: jwkOf(&shopKey.PublicKey), CalleeEnvironment: desk,
@@ -119,9 +126,16 @@ func newBench(t *testing.T) *bench {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return string(envelope)
+}
+
+func newBench(t *testing.T) *bench {
+	t.Helper()
+	document, shopKey, deskKey := newKey(t), newKey(t), newKey(t)
+	envelope := benchList(t, document, shopKey, deskKey)
 	b := &bench{front: &front{runs: map[string]bool{}, status: http.StatusOK, body: `{"runId":"run-1"}`}, sent: new(int)}
 	inbound, err := peers.NewInbound(peers.Inbound{
-		Environment: desk, Signer: deskKey, AgentKey: agentKey, List: listFor(t, document, desk, token), Front: b.front,
+		Environment: desk, Signer: deskKey, AgentKey: agentKey, List: listFor(t, document, desk, envelope), Front: b.front,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -135,7 +149,7 @@ func newBench(t *testing.T) *bench {
 		"mail":    {Driver: "http"},
 	}}
 	b.seam = &Seam{
-		Table: table, List: listFor(t, document, shop, token), Environment: shop, Key: shopKey,
+		Table: table, List: listFor(t, document, shop, envelope), Environment: shop, Key: shopKey,
 		Network: func(string, connections.Server) http.RoundTripper {
 			return counted{next: b.tls.Client().Transport, sent: b.sent}
 		},

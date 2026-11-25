@@ -9,6 +9,11 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
 // @obligation AC-94
@@ -65,14 +70,25 @@ func listRefusals(t *testing.T, egretKey *ecdsa.PrivateKey, caller *ecdsa.Public
 	key := func(raw string) func(*Document) {
 		return func(d *Document) { d.Entries[0].CallerKey = json.RawMessage(raw) }
 	}
+	jws, err := signing.SignJWT(egretKey, egretKid, grantDoc(7, caller, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
 	return []refusal{
 		{"a bad signature", signDoc(t, newKey(t), grantDoc(6, caller, nil)), ErrBadList},
-		{"an older sequence", signed(func(d *Document) { d.Seq = 4 }), ErrOlder},
-		{"the same sequence", signed(func(d *Document) { d.Seq = 5; d.IssuedAt++ }), ErrOlder},
-		{"not a token", "not.a.token", ErrBadList},
+		{"a compact JWS signed by the pinned key", jws, ErrBadList},
+		{"another payload type", otherType(t, egretKey, grantDoc(6, caller, nil)), ErrBadList},
+		{"an older sequence", signed(func(d *Document) { d.Sequence = 4 }), ErrOlder},
+		{"the same sequence", signed(func(d *Document) { d.Sequence = 5 }), ErrOlder},
+		{"not an envelope", "not.a.token", ErrBadList},
 		{"another issuer", signed(func(d *Document) { d.Issuer = "https://other.example" }), ErrBadList},
 		{"another contract", signed(func(d *Document) { d.ContractVersion = "2" }), ErrBadList},
-		{"an expired list", signed(func(d *Document) { d.Expires = fixedUnix - 3600 }), ErrBadList},
+		{"an expired list", signed(func(d *Document) {
+			d.Freshness = egret.NewFreshness(clock().Add(-2*time.Hour), time.Hour, 6)
+		}), ErrBadList},
+		{"a list living past an hour", signed(func(d *Document) {
+			d.Freshness = egret.NewFreshness(clock(), 2*time.Hour, 6)
+		}), ErrBadList},
 		{"a bad caller key", signed(key(`{"kty":"EC"}`)), ErrBadList},
 		{"a key that is not json", signed(key(`1`)), ErrBadList},
 		{"an RSA caller key", signed(key(`{"kty":"RSA","n":"AQAB","e":"AQAB"}`)), ErrBadList},
@@ -80,7 +96,22 @@ func listRefusals(t *testing.T, egretKey *ecdsa.PrivateKey, caller *ecdsa.Public
 	}
 }
 
+// otherType signs a list with the desired-state payload type, which a calls list never verifies under.
+func otherType(t *testing.T, key *ecdsa.PrivateKey, doc Document) string {
+	t.Helper()
+	signer, err := dsse.NewSigner(egretKid, dsse.SchemeECDSAP256SHA256, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9DesiredState, doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(envelope)
+}
+
 // @obligation AC-95
+// @obligation AC-42
 func TestListRefusals(t *testing.T) {
 	egretKey, caller := newKey(t), newKey(t)
 	list := newList(t, egretKey, calleeEnv, &MemoryStore{})
@@ -201,6 +232,29 @@ func TestMayCallIsTheCallersOwnCheck(t *testing.T) {
 	for callee, entry := range map[string]string{calleeEnv: "support/cancel", "other-production": refundEntry} {
 		if err := list.MayCall(callee, entry); !errors.Is(err, ErrNotCalling) {
 			t.Fatalf("%s %s gave %v", callee, entry, err)
+		}
+	}
+}
+
+// @obligation AC-45
+// TestAKeptListPastItsWindowIsRefusedOnRestart reads the kept list again on start at the clock: within its window it
+// serves calls with Egret down, and past expires_at plus 60 seconds the same check that verifies it refuses it.
+func TestAKeptListPastItsWindowIsRefusedOnRestart(t *testing.T) {
+	egretKey, caller := newKey(t), newKey(t)
+	kept := &MemoryStore{Token: signDoc(t, egretKey, grantDoc(2, &caller.PublicKey, nil))}
+	for _, c := range []struct {
+		at   time.Time
+		want int64
+	}{{clock().Add(30 * time.Minute), 2}, {clock().Add(time.Hour + 2*time.Minute), 0}} {
+		list, err := NewList(ListConfig{
+			Keys: egretKeys(egretKey.Public()), Issuer: egretIssuer, Environment: calleeEnv, Store: kept,
+			Clock: func() time.Time { return c.at }, Logger: quiet(),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if list.Seq() != c.want {
+			t.Errorf("a kept list read at %s held %d, want %d", c.at, list.Seq(), c.want)
 		}
 	}
 }
