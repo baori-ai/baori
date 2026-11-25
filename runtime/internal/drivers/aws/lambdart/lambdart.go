@@ -119,8 +119,9 @@ const (
 	kindPing
 )
 
-// ping is the driver's own warm-up event (Driver.Wake), the one event that keeps the image's fixed answer.
-const ping = `"wake"`
+// PingEvent is the driver's own warm-up event (Driver.Wake), the one event that keeps the image's fixed answer. The
+// driver sends it, the classifier reads it and the Lambda proofs post it, so the three cannot drift apart.
+const PingEvent = `{"baori":"wake"}`
 
 // invoked is one invocation as the Runtime API handed it over: its event, and the event's top-level keys, which the
 // classifier and the unknown-event log read. An event that is not a JSON object has no keys and is unknown.
@@ -146,10 +147,16 @@ func (next invoked) kind() kind {
 		return kindSocket
 	case next.wake():
 		return kindWake
-	case len(next.keys) == 1 && string(next.keys["baori"]) == ping:
+	case next.ping():
 		return kindPing
 	}
 	return kindUnknown
+}
+
+// ping says whether the invocation is exactly PingEvent: one key, baori, holding wake.
+func (next invoked) ping() bool {
+	value, ok := next.keys["baori"]
+	return ok && len(next.keys) == 1 && `{"baori":`+string(value)+`}` == PingEvent
 }
 
 // unknown logs the top-level keys of an event no handler knows, never their values, and answers it on the Runtime
