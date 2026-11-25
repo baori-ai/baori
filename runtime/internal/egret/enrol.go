@@ -35,7 +35,8 @@ func (r Refusal) Unwrap() error {
 
 // The named refusals: a reply on another contract version, a document whose freshness or shape does not read, one
 // outside its window, one whose nonce was seen before, one whose sequence is not above the last accepted, an enrolment
-// code that expired, was used, or was tried too often, and fingerprints that do not match the two a person confirmed.
+// code that expired, was used, or was tried too often, fingerprints that do not match the two a person confirmed, and a
+// saved trusted root that no longer reads.
 // A signature failure is a Refusal carrying the dsse code itself, such as wrong-key or jws-refused.
 var (
 	ErrContractVersion     = Refusal{Code: "contract-version"}
@@ -47,6 +48,7 @@ var (
 	ErrCodeUsed            = Refusal{Code: "enrol-code-used"}
 	ErrCodeRateLimited     = Refusal{Code: "enrol-rate-limited"}
 	ErrFingerprintMismatch = Refusal{Code: "fingerprint-mismatch"}
+	ErrRootUnreadable      = Refusal{Code: "trusted-root-unreadable"}
 )
 
 // Fingerprint is the SHA-256 of a public key's PKIX DER, as grouped lowercase hex for a person to read and confirm.

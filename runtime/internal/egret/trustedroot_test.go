@@ -12,6 +12,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,6 +21,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 )
+
+const production = "production"
 
 const recordedBundle = "../../../packages/contract/conformance/signing/keyless/" +
 	"sigstore-js-2.0.0-provenance.sigstore.json"
@@ -97,7 +100,7 @@ func TestRootRefreshThroughC9(t *testing.T) {
 	_ = store.Save(egret.State{Trust: egret.Confirmed})
 	pipeline := &apply.Pipeline{
 		Pinned: egret.NewPinned(nil, map[string]crypto.PublicKey{"egret-1": doc.Public()}), Store: store,
-		Executor: ranAll{}, Clock: rootClock{now: now}, Root: current, Environment: "production",
+		Executor: ranAll{}, Clock: rootClock{now: now}, Root: current, Environment: production,
 	}
 	desired := func(seq int64, ref egret.RootRef) string { return desiredWithRoot(t, doc, now, seq, ref) }
 	ref := egret.RootRef{Serial: newer.Serial(), ExpiresAt: newer.ExpiresAt().Format(time.RFC3339), Digest: newer.Digest()}
@@ -173,7 +176,49 @@ func loadRoot(t *testing.T, serial int64, now time.Time, refreshKey *ecdsa.Priva
 func desiredWithRoot(t *testing.T, doc *ecdsa.PrivateKey, now time.Time, seq int64, ref egret.RootRef) string {
 	t.Helper()
 	return sign(t, doc, "egret-1", dsse.PayloadTypeC9DesiredState, egret.DesiredState{
-		Environment: "production", TrustedRootRef: ref, Actions: []egret.Action{egret.ActionReport},
+		Environment: production, TrustedRootRef: ref, Actions: []egret.Action{egret.ActionReport},
 		Freshness: egret.NewFreshness(now, 10*time.Minute, seq), ContractVersion: egret.ContractVersion,
 	})
 }
+
+// @obligation AC-27
+// AC-27: a saved trusted root that no longer reads never falls back to the shipped root: the root in force is nil and
+// every desired state is refused with trusted-root-unreadable, whose sentence says the fix, and the bytes stay saved.
+func TestUnreadableSavedRootFailsClosed(t *testing.T) {
+	now := time.Now().UTC().Truncate(time.Second)
+	refreshKey, doc := p256(t), p256(t)
+	shipped := loadRoot(t, 5, now, refreshKey)
+	store := &egret.MemoryStore{}
+	broken := []byte(`{"serial":9,"not":"a trusted root"`)
+	_ = store.Save(egret.State{Trust: egret.Confirmed, TrustedRoot: broken})
+	recorder := &rootRecorder{}
+	pipeline := &apply.Pipeline{
+		Pinned: egret.NewPinned(nil, map[string]crypto.PublicKey{"egret-1": doc.Public()}), Store: store,
+		Executor: ranAll{}, Clock: rootClock{now: now}, Root: shipped, Environment: production, Record: recorder,
+	}
+	state, _ := store.Load()
+	if root := pipeline.InForce(state); root != nil {
+		t.Fatalf("an unreadable saved root fell back to a root with serial %d, want none in force", root.Serial())
+	}
+	ref := egret.RootRef{
+		Serial: shipped.Serial(), ExpiresAt: shipped.ExpiresAt().Format(time.RFC3339), Digest: shipped.Digest(),
+	}
+	outcomes := pipeline.Apply(context.Background(), egret.Reply{Desired: desiredWithRoot(t, doc, now, 1, ref)})
+	if len(outcomes) != 1 || outcomes[0].Code != egret.ErrRootUnreadable.Code {
+		t.Fatalf("got %+v, want trusted-root-unreadable", outcomes)
+	}
+	if recorder.class != apply.ClassSignature || recorder.code != egret.ErrRootUnreadable.Code {
+		t.Fatalf("recorded %s/%s, want signature/trusted-root-unreadable", recorder.class, recorder.code)
+	}
+	if after, _ := store.Load(); string(after.TrustedRoot) != string(broken) || after.Held.DesiredSeq != 0 {
+		t.Fatalf("a refused desired state changed the saved state: %+v", after)
+	}
+	sentence := egret.ErrRootUnreadable.Sentence()
+	if !strings.Contains(sentence, "restore the connector's state file") || !strings.Contains(sentence, "enrol") {
+		t.Fatalf("the sentence does not say the fix: %q", sentence)
+	}
+}
+
+type rootRecorder struct{ class, code string }
+
+func (r *rootRecorder) Refused(class, code string) { r.class, r.code = class, code }

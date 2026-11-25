@@ -85,7 +85,26 @@ func VerifyDocument(pinned Pinned, pt dsse.PayloadType, raw string, now time.Tim
 	return verifyUnder(pinned.keys, pt, raw, now, into)
 }
 
+// VerifyKept checks a signed document this runtime accepted before and kept on disk, read again after a restart: the
+// payload type, the signature under a pinned key and the shape, in VerifyDocument's order, but not the window. Its
+// expiry and freshness were checked when it was accepted, so a kept document holds after a restart exactly as it holds
+// while the runtime runs; its sequence still orders it against any newer one.
+func VerifyKept(pinned Pinned, pt dsse.PayloadType, raw string, into any) (Verified, error) {
+	return verifyShape(pinned.keys, pt, raw, into)
+}
+
 func verifyUnder(keys []dsse.Key, pt dsse.PayloadType, raw string, now time.Time, into any) (Verified, error) {
+	verified, err := verifyShape(keys, pt, raw, into)
+	if err != nil {
+		return Verified{}, err
+	}
+	if err := verified.Fresh.Within(now, LifetimeOf(pt)); err != nil {
+		return Verified{}, err
+	}
+	return verified, nil
+}
+
+func verifyShape(keys []dsse.Key, pt dsse.PayloadType, raw string, into any) (Verified, error) {
 	set, err := dsse.NewKeySet(keys...)
 	if err != nil {
 		return Verified{}, signatureRefusal(err)
@@ -100,9 +119,6 @@ func verifyUnder(keys []dsse.Key, pt dsse.PayloadType, raw string, now time.Time
 	}
 	if into != nil && strictDecode(payload, into) != nil {
 		return Verified{}, ErrShape
-	}
-	if err := verified.Fresh.Within(now, LifetimeOf(pt)); err != nil {
-		return Verified{}, err
 	}
 	return verified, nil
 }
@@ -220,6 +236,8 @@ func (r Refusal) Sentence() string {
 		ErrOlder.Code:           "The document is not newer than the last applied; send one with a higher sequence.",
 		ErrShape.Code:           "The document does not have its schema shape; send the shape of its schema version.",
 		ErrContractVersion.Code: "The other side speaks another contract version; update the older side.",
+		ErrRootUnreadable.Code: "The trusted root this connector saved does not read; restore the connector's state " +
+			"file from a backup or enrol the connector again, then sync again.",
 	}
 	if text, ok := sentences[r.Code]; ok {
 		return text
