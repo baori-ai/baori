@@ -1,7 +1,9 @@
 // Package peers carries calls between agents: runtime to runtime over HTTPS, signed both ways, checked against the
 // who-may-call-whom list Egret signs with its document key, and landed on the callee's front door. The list is a DSSE
-// envelope with the calls-list payload type, verified once per version and kept on disk, so calls work with Egret down
-// for the list's lifetime, and a runtime holding no verified list refuses every call.
+// envelope with the calls-list payload type, verified once per version and kept on disk. One rule holds while running
+// and after a restart: the last verified list serves calls until a newer one is accepted, its expiry and freshness are
+// checked when it is accepted and not at use, and a list with a sequence not above the one held is refused. A runtime
+// holding no verified list refuses every call.
 package peers
 
 import (
@@ -67,8 +69,6 @@ type ListConfig struct {
 	Issuer      string
 	Environment string
 	Store       Store
-	// Clock is the time the kept list's window is checked at on start; nil is time.Now.
-	Clock func() time.Time
 	// Logger is told when the kept list cannot be read or does not verify. Nil logs to the default logger.
 	Logger *slog.Logger
 }
@@ -90,8 +90,10 @@ type List struct {
 	verified int
 }
 
-// NewList returns the list over its config and reads the last verified list from the store. A stored list that cannot
-// be read or does not verify is logged and left out, so the runtime refuses every call until Egret delivers one.
+// NewList returns the list over its config and reads the last verified list from the store. The kept list is checked
+// for its signature under a pinned key, its payload type and its shape, not its window: it was within its window when
+// it was accepted, and it serves after a restart exactly as it served before. A stored list that cannot be read or
+// does not verify is logged and left out, so the runtime refuses every call until Egret delivers one.
 func NewList(config ListConfig) (*List, error) {
 	if config.Keys == nil || config.Environment == "" || config.Store == nil {
 		return nil, errors.New("peers: a list needs the Egret keys, this runtime's environment and a store")
@@ -99,13 +101,10 @@ func NewList(config ListConfig) (*List, error) {
 	if config.Logger == nil {
 		config.Logger = slog.Default()
 	}
-	if config.Clock == nil {
-		config.Clock = time.Now
-	}
 	list := &List{config: config}
 	envelope, err := config.Store.Load()
 	if err == nil && envelope != "" {
-		err = list.take(envelope, config.Clock())
+		err = list.take(envelope, nil)
 	}
 	if err != nil {
 		config.Logger.Warn("the kept who-may-call-whom list was not taken, so every call is refused until one verifies",
@@ -121,7 +120,7 @@ func (l *List) Offer(envelope string, now time.Time) error {
 	if l.same(envelope) {
 		return nil
 	}
-	if err := l.take(envelope, now); err != nil {
+	if err := l.take(envelope, &now); err != nil {
 		return err
 	}
 	return l.config.Store.Save(envelope)
@@ -142,9 +141,16 @@ func (l *List) same(envelope string) bool {
 	return l.grants != nil && l.digest == sha256.Sum256([]byte(envelope))
 }
 
-func (l *List) take(envelope string, now time.Time) error {
+// take verifies a list and holds it. A new list is checked at now, its window included; a nil now is the kept list
+// read on start, whose window was checked when it was accepted.
+func (l *List) take(envelope string, now *time.Time) error {
 	var doc Document
-	_, err := egret.VerifyDocument(l.pinned(envelope), dsse.PayloadTypeC9CallsList, envelope, now, &doc)
+	var err error
+	if now == nil {
+		_, err = egret.VerifyKept(l.pinned(envelope), dsse.PayloadTypeC9CallsList, envelope, &doc)
+	} else {
+		_, err = egret.VerifyDocument(l.pinned(envelope), dsse.PayloadTypeC9CallsList, envelope, *now, &doc)
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.verified++

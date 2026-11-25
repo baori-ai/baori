@@ -237,24 +237,50 @@ func TestMayCallIsTheCallersOwnCheck(t *testing.T) {
 }
 
 // @obligation AC-45
-// TestAKeptListPastItsWindowIsRefusedOnRestart reads the kept list again on start at the clock: within its window it
-// serves calls with Egret down, and past expires_at plus 60 seconds the same check that verifies it refuses it.
-func TestAKeptListPastItsWindowIsRefusedOnRestart(t *testing.T) {
+// TestAKeptListOlderThanAnHourServesAfterARestart proves one rule on both paths: a list is window-checked when it is
+// accepted and not at use, so a runtime restarted with a kept list issued more than an hour ago, its one-hour lifetime
+// long past, serves listed calls exactly as a running one does. A new list past its window is still refused with
+// document-window, a list at or below the held sequence is still refused, and a kept list under another key is left
+// out.
+func TestAKeptListOlderThanAnHourServesAfterARestart(t *testing.T) {
 	egretKey, caller := newKey(t), newKey(t)
-	kept := &MemoryStore{Token: signDoc(t, egretKey, grantDoc(2, &caller.PublicKey, nil))}
-	for _, c := range []struct {
-		at   time.Time
-		want int64
-	}{{clock().Add(30 * time.Minute), 2}, {clock().Add(time.Hour + 2*time.Minute), 0}} {
-		list, err := NewList(ListConfig{
-			Keys: egretKeys(egretKey.Public()), Issuer: egretIssuer, Environment: calleeEnv, Store: kept,
-			Clock: func() time.Time { return c.at }, Logger: quiet(),
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if list.Seq() != c.want {
-			t.Errorf("a kept list read at %s held %d, want %d", c.at, list.Seq(), c.want)
-		}
+	issued := clock().Add(-3 * time.Hour)
+	old := grantDoc(2, &caller.PublicKey, nil)
+	old.Freshness = egret.NewFreshness(issued, time.Hour, 2)
+	kept := &MemoryStore{Token: signDoc(t, egretKey, old)}
+	restarted := newList(t, egretKey, calleeEnv, kept)
+	if restarted.Seq() != 2 {
+		t.Fatalf("a kept list issued three hours ago held %d after a restart, want 2", restarted.Seq())
+	}
+	if key, err := restarted.Allow(callerEnv, refundEntry); err != nil || !key.Equal(&caller.PublicKey) {
+		t.Fatalf("a listed call after the restart gave %v", err)
+	}
+	if _, err := restarted.Allow("stranger", refundEntry); !errors.Is(err, ErrNotListed) {
+		t.Fatalf("an unlisted call after the restart gave %v", err)
+	}
+	newListsAfterARestart(t, restarted, egretKey, caller, issued)
+
+	other := newList(t, newKey(t), calleeEnv, &MemoryStore{Token: signDoc(t, egretKey, old)})
+	if _, err := other.Allow(callerEnv, refundEntry); !errors.Is(err, ErrNoList) {
+		t.Fatalf("a kept list under another key served a call: %v", err)
+	}
+}
+
+// newListsAfterARestart offers new lists to a restarted list holding sequence 2: one past its window is refused with
+// document-window, one at the held sequence is refused as older, and a newer one within its window is taken.
+func newListsAfterARestart(t *testing.T, restarted *List, egretKey, caller *ecdsa.PrivateKey, issued time.Time) {
+	t.Helper()
+	late := grantDoc(3, &caller.PublicKey, nil)
+	late.Freshness = egret.NewFreshness(issued, time.Hour, 3)
+	err := restarted.Offer(signDoc(t, egretKey, late), clock())
+	if !errors.Is(err, ErrBadList) || !errors.Is(err, egret.ErrWindow) || restarted.Seq() != 2 {
+		t.Fatalf("a new list past its window gave %v and held %d, want document-window and 2", err, restarted.Seq())
+	}
+	same := grantDoc(2, &caller.PublicKey, nil)
+	if err := restarted.Offer(signDoc(t, egretKey, same), clock()); !errors.Is(err, ErrOlder) {
+		t.Fatalf("a new list at the held sequence gave %v, want ErrOlder", err)
+	}
+	if err := restarted.Offer(signDoc(t, egretKey, grantDoc(3, &caller.PublicKey, nil)), clock()); err != nil {
+		t.Fatalf("a newer list within its window was refused: %v", err)
 	}
 }
