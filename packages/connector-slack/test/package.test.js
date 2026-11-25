@@ -113,7 +113,7 @@ void test('the fake sends a message, a reply in its thread, and finds a person a
   assert.deepEqual([place.ok, place.channel.id, place.channel.name], [true, channel, 'general'])
 })
 
-void test('the package runs nothing on install and is private', () => {
+void test('the package runs nothing on install and is published with provenance', () => {
   assertInstallsNothing(folder)
 })
 

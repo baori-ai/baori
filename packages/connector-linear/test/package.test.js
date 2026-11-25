@@ -102,9 +102,11 @@ void test('AC-24: no Linear key or secret appears in the pin, the answers or the
   )
 })
 
-void test('the Linear package is private, runs nothing on install and ships its data files', () => {
+void test('the Linear package is public with provenance, runs nothing on install and ships its data files', () => {
   const manifest = JSON.parse(read('package.json'))
-  assert.equal(manifest.private, true)
+  assert.notEqual(manifest.private, true)
+  assert.deepEqual(manifest.publishConfig, { access: 'public', provenance: true })
+  assert.equal(manifest.repository.directory, `packages/${manifest.name.split('/').pop()}`)
   assert.deepEqual(Object.keys(manifest.scripts), ['test'])
   for (const file of ['pinned.json', 'answers.json', 'events.js', 'README.md']) {
     assert.ok(manifest.files.includes(file), file)

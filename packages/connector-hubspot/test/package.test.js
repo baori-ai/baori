@@ -111,8 +111,10 @@ void test('FR-14: the README records the inferred notes path, the sources dated 
   })
 })
 
-void test('the package runs nothing on install and is private', () => {
+void test('the package runs nothing on install and is published with provenance', () => {
   const manifest = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
   assert.deepEqual(Object.keys(manifest.scripts), ['test'])
-  assert.equal(manifest.private, true)
+  assert.notEqual(manifest.private, true)
+  assert.deepEqual(manifest.publishConfig, { access: 'public', provenance: true })
+  assert.equal(manifest.repository.directory, `packages/${manifest.name.split('/').pop()}`)
 })

@@ -88,6 +88,6 @@ void test('AC-43: the README records the facts with their sources and date, the 
   }
 })
 
-void test('the package runs nothing on install and is private', () => {
+void test('the package runs nothing on install and is published with provenance', () => {
   support.assertInstallsNothing(folder)
 })

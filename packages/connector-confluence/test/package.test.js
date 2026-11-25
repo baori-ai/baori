@@ -79,9 +79,11 @@ void test('AC-24: no Confluence key appears in the pin, the answers or the packa
   }
 })
 
-void test('the Confluence package is private, runs nothing on install and ships its data files', () => {
+void test('the Confluence package is public with provenance, runs nothing on install and ships its data files', () => {
   const manifest = parsed('package.json')
-  assert.equal(manifest.private, true)
+  assert.notEqual(manifest.private, true)
+  assert.deepEqual(manifest.publishConfig, { access: 'public', provenance: true })
+  assert.equal(manifest.repository.directory, `packages/${manifest.name.split('/').pop()}`)
   assert.deepEqual(Object.keys(manifest.scripts), ['test'])
   for (const file of ['pinned.json', 'answers.json', 'README.md'])
     assert.ok(manifest.files.includes(file), file)
