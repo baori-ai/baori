@@ -27,17 +27,18 @@ Updated on 17 November 2026: the L1, L3, L4 and L7 rows say what is built today,
 
 ## The remaining build before release
 
-On 17 November 2026 the owner set out everything Baori still needs before release in [the remaining build](design/remaining-build.md). It is the build instruction for that work: build what it says, in its order. None of it is built yet.
+On 17 November 2026 the owner set out everything Baori still needs before release in [the remaining build](design/remaining-build.md). It is the build instruction for that work: build what it says, in its order. Most of it is built since; [the progress tracker](progress.md) says what is built and what is left, item by item. On 25 November 2026 the owner added the AI First work as Phase I ([AI First](design/ai-first.md)).
 
-| Phase   | What                                                                                                      | Read       |
-| ------- | --------------------------------------------------------------------------------------------------------- | ---------- |
-| A       | The store spike, and Baori's part of the Lambda spike                                                     | Section 5  |
-| B       | The run engine for short processes: park, resume, tickets, deadlines, timers from outside, the front desk | Section 6  |
-| C       | Big work: pages, bookmarks, loop shapes, checkpoints, the slice policy, the run folder                    | Section 7  |
-| D       | Memory and knowledge on the cloud                                                                         | Section 8  |
-| E       | Shipping: the runtime image, signing, ship, deploy, the driver contract and the drivers                   | Section 9  |
-| H       | The learning hooks, Momo and the Business Brain picture, built last                                       | Section 10 |
-| Testing | Three layers: no cloud, an AWS emulator, a real AWS sandbox account                                       | Section 11 |
+| Phase   | What                                                                                                      | Read                           |
+| ------- | --------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| A       | The store spike, and Baori's part of the Lambda spike                                                     | Section 5                      |
+| B       | The run engine for short processes: park, resume, tickets, deadlines, timers from outside, the front desk | Section 6                      |
+| C       | Big work: pages, bookmarks, loop shapes, checkpoints, the slice policy, the run folder                    | Section 7                      |
+| D       | Memory and knowledge on the cloud                                                                         | Section 8                      |
+| E       | Shipping: the runtime image, signing, ship, deploy, the driver contract and the drivers                   | Section 9                      |
+| H       | The learning hooks, Momo and the Business Brain picture, built last                                       | Section 10                     |
+| I       | AI First: contracts and one signing family, session one, going live                                       | [AI First](design/ai-first.md) |
+| Testing | Three layers: no cloud, an AWS emulator, a real AWS sandbox account                                       | Section 11                     |
 
 ## L1 in detail: the three layers of connectors
 
@@ -78,6 +79,23 @@ Since 12 November 2026 both contracts are designed: [memory and knowledge: the c
 - A tool call uses the token of the run's actor. When that person has not signed in, the call is refused with a sentence and the address of the sign-in page.
 - A person can withdraw their sign-in, and the owner can withdraw anyone's.
 - **Done when:** one example agent reads a calendar or a mailbox for two different end users, and each sees only their own.
+
+## AI First items (L11 to L20)
+
+On 25 November 2026 the owner added the AI First work to the launch scope: everything in it ships at launch (design decision AF-D32). Each row points to the Phase I items of [AI First](design/ai-first.md), where every item has its goal, its reason and its check. "Today" is commit `4b439f74` of 25 November 2026.
+
+| ID  | Item                                         | What it means in the framework                                                                                                                                                                                                                         | Today                                                               | Done when        |
+| --- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | ---------------- |
+| L11 | Contracts that last                          | Every schema versioned; the new release, trust policy, source upload, state, case and receipt schemas written first; one signing family (DSSE, RSA-2048, keyless Sigstore); the connector protocol on DSSE with the first `contract-v1` tag (I1 to I4) | 5 of 32 schemas versioned; the connector protocol signs compact JWS | I1 to I4 done    |
+| L12 | A new project by code                        | `baori create`, with `npm create baori` as a thin shim, makes the project and a draft agent from the person's words, Paqad's files pre-made, the sandbox always on (I5, I6)                                                                            | No `create` command                                                 | I5 and I6 done   |
+| L13 | The person's case, private and proven        | The scrub hook, the case file kept out of git with a committed made-up copy, erase, the frozen case test and the attack library (I7, I8)                                                                                                               | None                                                                | I7 and I8 done   |
+| L14 | Watch the agent appear                       | Draft steps in their own style with the word "draft", turning solid as each is built and tested (I9)                                                                                                                                                   | Dashed lines mean run state only                                    | I9 done          |
+| L15 | Baori inside the coding agent                | The Baori local MCP, the Baori plugin built per host from one source, one band per project, the state file (I10 to I13)                                                                                                                                | None                                                                | I10 to I13 done  |
+| L16 | The local peak                               | The session receipt and the animated preview (I14)                                                                                                                                                                                                     | None                                                                | I14 done         |
+| L17 | A signed release with no server call         | `baori release` writes the signed release bundle and posts nothing; `ship` becomes an alias (I15)                                                                                                                                                      | `baori ship` posts to `/api/releases`, which Egret does not serve   | I15 done         |
+| L18 | The customer's server decides trust          | The signed trust policy and machine-checked enrolment; the connector runs only releases the policy allows (I16, I19)                                                                                                                                   | Two fingerprints compared by eye; one image key file                | I16 and I19 done |
+| L19 | Source to the customer's server, built there | Source upload straight to the runtime and the sandboxed server builder, after spike S14 (I17, I18)                                                                                                                                                     | Images are built on the laptop                                      | I17 and I18 done |
+| L20 | Safe test environments                       | Reach, held messages and run ceilings in the guard; erase reaches the server (I20, I21)                                                                                                                                                                | None                                                                | I20 and I21 done |
 
 ## What does not change
 
