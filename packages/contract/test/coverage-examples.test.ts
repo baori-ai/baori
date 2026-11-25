@@ -4,7 +4,21 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
-import { checkEvent, checkManifest, checkPlan, explain, schemas } from '../src/index.js'
+import {
+  checkBaoriState,
+  checkCaseFile,
+  checkEvent,
+  checkManifest,
+  checkPlan,
+  checkReceipt,
+  checkRelease,
+  checkTrustPolicy,
+  contractSchemas,
+  explain,
+  schemas,
+  type Checked,
+} from '../src/index.js'
+import { commonChecker } from '../src/pinning/fixtures.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const examples = join(here, '..', 'examples')
@@ -79,9 +93,40 @@ void test('AC-18: every coverage event is valid and each run counts from one', (
 void test('AC-18: every schema enum value and step kind occurs in an example', () => {
   const seen = scalarsOf(parsedExamples(examples), new Set())
   const wanted = new Set<unknown>(stepKinds())
-  for (const schema of Object.values(schemas)) enumValues(schema, wanted)
+  for (const schema of [...Object.values(schemas), ...Object.values(contractSchemas)]) {
+    enumValues(schema, wanted)
+  }
   assert.deepEqual(
     [...wanted].filter((value) => !seen.has(value)),
     [],
   )
+})
+
+const newContractCheckers: Record<string, (value: unknown) => Checked<unknown>> = {
+  release: checkRelease,
+  'trust-policy': checkTrustPolicy,
+  state: checkBaoriState,
+  case: checkCaseFile,
+  receipt: checkReceipt,
+}
+
+void test('AC-18: every example of the new contracts is a valid writer document', () => {
+  for (const [folder, check] of Object.entries(newContractCheckers)) {
+    const names = readdirSync(join(examples, folder)).filter((name) => name.endsWith('.json'))
+    assert.ok(names.length > 0, folder)
+    for (const name of names) {
+      const result = check(JSON.parse(readFileSync(join(examples, folder, name), 'utf8')))
+      assert.ok(result.ok, result.ok ? '' : `${folder}/${name}: ${explain(result.problems)}`)
+    }
+  }
+})
+
+void test('AC-18: every common building block example is valid under its definition', () => {
+  const entries = JSON.parse(readFileSync(join(examples, 'common', 'signing.json'), 'utf8')) as {
+    def: string
+    value: unknown
+  }[]
+  for (const { def, value } of entries) {
+    assert.ok(commonChecker(def, 'writer')(value), `${def}: ${JSON.stringify(value).slice(0, 80)}`)
+  }
 })

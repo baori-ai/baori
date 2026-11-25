@@ -1,0 +1,136 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.trust-policy",
+  "project": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+  "sequence": 2,
+  "previous": "sha256:5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+  "created_at": "2026-11-26T09:12:00Z",
+  "expires_at": "2027-12-26T09:12:00Z",
+  "signers_required": 1,
+  "releases_from": "ci",
+  "production": {
+    "min_presence_keys": 2,
+    "two_person_rule": false,
+    "approval_expires_after_days": 7
+  },
+  "environments": {
+    "staging": {
+      "rules": "test",
+      "reach": {
+        "people": ["qa.lead@gmail.com", "teams:19:agent-tests@thread.tacv2"],
+        "domains": ["acme-shop.com"],
+        "systems": [
+          {
+            "host": "staging.crm.acme-shop.com",
+            "data": "real_copy"
+          }
+        ]
+      },
+      "max_runs_per_day": 1000
+    },
+    "bank-sandbox": {
+      "rules": "strict",
+      "reach": {
+        "people": ["finance.test@acme-shop.com"],
+        "domains": [],
+        "systems": [
+          {
+            "host": "api.sandbox.bank.example",
+            "data": "test"
+          }
+        ]
+      },
+      "max_runs_per_day": 200
+    }
+  },
+  "keys": [
+    {
+      "key_id": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+      "algorithm": "ecdsa-p256-sha256",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexample",
+      "store": "hardware-key",
+      "label": "Release YubiKey",
+      "added_at": "2026-11-24T16:00:00Z",
+      "scope": ["test", "strict"],
+      "presence": true,
+      "person": "01J8A2B3C4D5E6F7G8H9J0K1M2"
+    }
+  ],
+  "ci_identities": [
+    {
+      "provider": "gitlab",
+      "issuer": "https://gitlab.com",
+      "signing": "keyless",
+      "claims": {
+        "project_id": "4711",
+        "namespace_id": "815",
+        "ref": "main",
+        "ref_type": "branch",
+        "ref_protected": "true"
+      },
+      "scope": ["test"],
+      "label": "GitLab CI, main",
+      "added_at": "2026-11-26T09:12:00Z"
+    },
+    {
+      "provider": "circleci",
+      "issuer": "https://oidc.circleci.com/org/0b8f2d6a-1c3e-4f5a-9b7c-2d4e6f8a0b1c",
+      "signing": "key",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexample",
+      "key_id": "sha256:3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c",
+      "claims": {
+        "oidc.circleci.com/project-id": "6c1a2b3d-4e5f-4a7b-8c9d-0e1f2a3b4c5d",
+        "oidc.circleci.com/vcs-ref": "refs/heads/main",
+        "oidc.circleci.com/context-ids": "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"
+      },
+      "scope": ["test"],
+      "label": "CircleCI, main",
+      "added_at": "2026-11-26T09:12:00Z"
+    },
+    {
+      "provider": "buildkite",
+      "issuer": "https://agent.buildkite.com",
+      "signing": "key",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexample",
+      "key_id": "sha256:3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c",
+      "claims": {
+        "organization_slug": "acme",
+        "pipeline_slug": "refund-helper",
+        "build_branch": "main"
+      },
+      "scope": ["test"],
+      "label": "Buildkite, main",
+      "added_at": "2026-11-26T09:12:00Z"
+    },
+    {
+      "provider": "azure-devops",
+      "issuer": "https://vstoken.dev.azure.com/0b8f2d6a-1c3e-4f5a-9b7c-2d4e6f8a0b1c",
+      "signing": "key",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexample",
+      "key_id": "sha256:3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c",
+      "claims": {
+        "sub": "sc://acme/refund-helper/release",
+        "aud": "api://AzureADTokenExchange",
+        "ref": "refs/heads/main"
+      },
+      "scope": ["test"],
+      "label": "Azure Pipelines, release",
+      "added_at": "2026-11-26T09:12:00Z"
+    },
+    {
+      "provider": "other",
+      "issuer": "https://ci.acme.example",
+      "signing": "key",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexample",
+      "key_id": "sha256:3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c",
+      "claims": {
+        "sub": "refund-helper:main",
+        "aud": "baori",
+        "ref": "main"
+      },
+      "scope": ["test"],
+      "label": "Our own CI, main",
+      "added_at": "2026-11-26T09:12:00Z"
+    }
+  ]
+}

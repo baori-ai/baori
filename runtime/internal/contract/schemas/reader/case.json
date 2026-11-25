@@ -38,7 +38,8 @@
     },
     "input": {
       "type": "object",
-      "description": "What the agent receives, in the shape of the agent's entry; checked against the agent's input schema by the test runner. Scanned like the summary; may not hold .inf, .nan or non-string keys.",
+      "description": "What the agent receives, in the shape of the agent's entry; checked against the agent's input schema by the test runner. Scanned like the summary; may not hold .inf, .nan or non-string keys. Open on purpose: its shape is the agent's input schema, not this one.",
+      "additionalProperties": true,
       "maxProperties": 50
     },
     "amounts": {

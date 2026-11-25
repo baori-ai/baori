@@ -5001,9 +5001,11 @@ export interface MoneyMinor1 {
   currency: string
 }
 /**
- * Room for a product to add its own fields under a domain-qualified key, such as example.com/field.
+ * Room for a product to add its own fields under a domain-qualified key, such as example.com/field. Open on purpose: the extension point of schema-common, the only place a writer may add a field without a new version.
  */
-export interface Extensions {}
+export interface Extensions {
+  [k: string]: unknown
+}
 /**
  * One fixture of an attack library, by library, id and version.
  */
@@ -5128,7 +5130,7 @@ export interface TrustPolicy {
   extensions?: Extensions
 }
 /**
- * Room for a product to add its own fields under a domain-qualified key, such as example.com/field.
+ * Room for a product to add its own fields under a domain-qualified key, such as example.com/field. Open on purpose: the extension point of schema-common, the only place a writer may add a field without a new version.
  */
 /**
  * Baori's state for the band (C1b): what runs, what waits for the person and which chapter the project is in. Machine-written, git-ignored, and never trusted for any link, command or prompt.
@@ -5218,7 +5220,7 @@ export interface BaoriState {
   parked_count?: number
 }
 /**
- * Room for a product to add its own fields under a domain-qualified key, such as example.com/field.
+ * Room for a product to add its own fields under a domain-qualified key, such as example.com/field. Open on purpose: the extension point of schema-common, the only place a writer may add a field without a new version.
  */
 /**
  * The case file: the person's own example of what the agent must handle, after the laptop scanner removed personal data. The case digest is sha256 of the file's normalised bytes (UTF-8, LF line endings, no byte-order mark). Case fingerprint rule: the fingerprint of a case is the sha256 of the case's fingerprint bytes, written as sha256:<64 lowercase hex>. The fingerprint bytes are the JSON of an object that holds, when present, the fields id, agent, input, amounts and expected, written as RFC 8785 writes JSON: UTF-8, object keys sorted by UTF-16 code unit at every level, no whitespace outside strings, no byte-order mark and no trailing newline. The summary, doc_type, by, scrub, created_at, updated_at, extensions and schema_version fields are outside the fingerprint, so editing them does not change it; an absent field is left out and never written as null or empty. The fingerprint is committed as one line in the test files, 'case-fingerprint: <case id> <fingerprint>'; it names the case and says nothing of its content. The real case file stays out of git (AF-D67); only the made-up copy and this line are committed.
@@ -5239,9 +5241,11 @@ export interface CaseFile {
    */
   summary: string
   /**
-   * What the agent receives, in the shape of the agent's entry; checked against the agent's input schema by the test runner. Scanned like the summary; may not hold .inf, .nan or non-string keys.
+   * What the agent receives, in the shape of the agent's entry; checked against the agent's input schema by the test runner. Scanned like the summary; may not hold .inf, .nan or non-string keys. Open on purpose: its shape is the agent's input schema, not this one.
    */
-  input: {}
+  input: {
+    [k: string]: unknown
+  }
   amounts?: MoneyMinor[]
   expected: {
     outcome: string
