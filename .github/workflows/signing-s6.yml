@@ -1,0 +1,48 @@
+name: signing-s6
+
+# S6: a person signs one envelope with a platform key on a Mac (Secure Enclave), a Windows PC (Windows Hello) and a
+# Linux machine (hardware key), commits the files scripts/s6-signature.mjs assemble writes, and runs this workflow
+# on that ref. Each platform's signature is verified in TypeScript and Go on its own runner. It never runs on its own.
+on:
+  workflow_dispatch:
+    inputs:
+      dir:
+        description: Folder holding <platform>.envelope.json and <platform>.key.json
+        required: true
+        default: s6
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: mac
+          - os: windows-latest
+            platform: windows
+          - os: ubuntu-latest
+            platform: linux
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+      - run: npm ci
+      - run: npm run build -w @baori/contract
+      - name: Verify the ${{ matrix.platform }} signature in TypeScript and Go
+        env:
+          S6_DIR: ${{ inputs.dir }}
+          S6_PLATFORM: ${{ matrix.platform }}
+        shell: bash
+        run: node scripts/s6-signature.mjs verify --platform "$S6_PLATFORM" --dir "$S6_DIR"
