@@ -1,7 +1,6 @@
 package sources
 
 import (
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -95,11 +94,7 @@ func isZstd(header string) bool {
 
 // bundleOf reads the Baori-Release-Bundle header: base64url without padding, at most 1.4 MB.
 func bundleOf(r *http.Request) ([]byte, bool) {
-	header := r.Header.Get(BundleHeader)
-	if header == "" || len(header) > maxBundleB64 {
-		return nil, false
-	}
-	raw, err := base64.RawURLEncoding.DecodeString(header)
+	raw, err := dsse.BundleFromHeader(r.Header.Get(BundleHeader), maxBundleB64)
 	return raw, err == nil
 }
 
