@@ -1,0 +1,86 @@
+/**
+ * What generate-types.ts needs to make types for the seven new contracts: their schemas with the references to
+ * common.json pointed at the file beside them, the source upload as a plain schema, and the signing word lists.
+ */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { JSONSchema } from 'json-schema-to-typescript'
+
+const commonUrl = 'https://baori.ai/schema/common/v1.json#/'
+
+/** The schemas that refer to common.json by its address. */
+export const newContractFiles = /^(release|trust-policy|state|case|receipt)\.json$/
+
+const read = (dir: string, file: string): unknown =>
+  JSON.parse(readFileSync(join(dir, file), 'utf8'))
+
+/** Item limits stay in the schema; a tuple type for every length up to maxItems would only bloat the types. */
+function withoutItemLimits(dir: string, node: unknown): unknown {
+  if (Array.isArray(node)) return node.map((item) => withoutItemLimits(dir, item))
+  if (node === null || typeof node !== 'object') return node
+  if ((node as { $ref?: unknown }).$ref === 'common.json#/$defs/money') {
+    // plan.json already declares a Money of its own, so the common one is named for what it holds.
+    const money = (read(dir, 'common.json') as { $defs: { money: object } }).$defs.money
+    return { ...money, title: 'MoneyMinor' }
+  }
+  const entries = Object.entries(node).filter(([key]) => key !== 'minItems' && key !== 'maxItems')
+  return Object.fromEntries(entries.map(([key, value]) => [key, withoutItemLimits(dir, value)]))
+}
+
+/** A schema that refers to common.json by its address refers to the file next to it while types are made. */
+export function localRefs(dir: string, file: string): JSONSchema {
+  const text = JSON.stringify(read(dir, file)).split(commonUrl).join('common.json#/')
+  return withoutItemLimits(dir, JSON.parse(text)) as JSONSchema
+}
+
+/** The source upload is an OpenAPI document; its checkable schemas sit under components.schemas. */
+export function uploadSchemas(dir: string): JSONSchema {
+  const document = localRefs(dir, 'source-upload.json') as unknown as {
+    components: { schemas: object }
+  }
+  const schemas = JSON.parse(
+    JSON.stringify(document.components.schemas).split('#/components/schemas/').join('#/$defs/'),
+  ) as Record<string, JSONSchema>
+  return { ...schemas.UploadRequest, $defs: schemas }
+}
+
+/** The payload types, refusal codes and signature schemes of common.json as three constant lists. */
+export function signingLists(dir: string): string {
+  const defs = (read(dir, 'common.json') as { $defs: Record<string, { enum: string[] }> }).$defs
+  const list = (def: string, name: string): string => {
+    const items = (defs[def]?.enum ?? []).map((value) => `  '${value}',\n`).join('')
+    return `/** $defs.${def} of schema/common.json, in its order. */\nexport const ${name} = [\n${items}] as const\n`
+  }
+  return [
+    list('payloadType', 'payloadTypes'),
+    list('signatureRefusal', 'refusalCodes'),
+    list('signatureScheme', 'signatureSchemes'),
+  ].join('\n')
+}
+
+interface EventsSchema {
+  $defs: { custom: { properties: { name: { enum: string[] } } } }
+}
+
+/** The names of the CUSTOM events Baori emits, as a list and a type. */
+export function customEvents(dir: string): string {
+  const names = (read(dir, 'events.json') as EventsSchema).$defs.custom.properties.name.enum
+  const items = names.map((name) => `  '${name}',\n`).join('')
+  return [
+    '/**',
+    ' * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.',
+    ' */',
+    `export const customEventNames = [\n${items}] as const\n`,
+    'export type CustomEventName = (typeof customEventNames)[number]\n',
+  ].join('\n')
+}
+
+/** The B7 table of controls.json as one constant. */
+export function controlTableConst(dir: string): string {
+  const table = (read(dir, 'controls.json') as { $defs: { controlTable: { const: unknown } } })
+    .$defs.controlTable.const
+  return [
+    '/** The B7 table, word for word, from the controlTable const in controls.json. */',
+    `export const controlTableData: ControlTable = ${JSON.stringify(table)}\n`,
+  ].join('\n')
+}

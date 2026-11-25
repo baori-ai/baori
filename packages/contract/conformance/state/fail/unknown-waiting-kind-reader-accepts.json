@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.state",
+  "source": "baori",
+  "as_of": "2026-11-24T15:10:00Z",
+  "project": {
+    "name": "refund-helper"
+  },
+  "alive": [
+    {
+      "process": "dev",
+      "pid": 7311,
+      "boot_id": "b1f4e2c0-7d1a-4c3e-9a77-2f0c8e5d6a11",
+      "written_at": "2026-11-24T15:09:58Z",
+      "expires_at": "2026-11-24T15:11:58Z",
+      "port": 4173
+    }
+  ],
+  "chapter": "see",
+  "now": "Running on your case",
+  "next": "Decide the 180 EUR refund",
+  "waiting": [
+    {
+      "kind": "payment",
+      "id": "ap-1",
+      "text": "Refund of 180 EUR is waiting for you",
+      "since": "2026-11-24T15:09:40Z"
+    }
+  ],
+  "run": {
+    "mode": "simulated",
+    "state": "paused_for_person",
+    "case_id": "C-01M8A3V1K2J3H4G5F6D7S8A9P0"
+  },
+  "draft": {
+    "steps": 7,
+    "built_and_tested": 7
+  }
+}
