@@ -31,3 +31,6 @@ packages/view/test-results/
 
 # A plain `go build ./cmd/connector` in runtime/ leaves this binary; never committed.
 /runtime/connector
+
+# paqad session files written when a tool runs from inside a package
+packages/*/.paqad/
