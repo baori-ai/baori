@@ -25,17 +25,43 @@
       "at": 1794999700
     },
     "last_seen": 1794999970,
+    "issued_at": "2026-11-25T14:57:56Z",
+    "expires_at": "2026-11-25T15:57:56Z",
+    "nonce": "q2v7mF0xYp3LkT9wZbN4cA",
+    "sequence": 7,
     "contract_version": "1"
   },
   "report": {
-    "desired_seq": 1794999000000000000,
-    "desired_hash": "h-1",
-    "snapshot_seq": 1794999000000000000,
-    "snapshot_hash": "h-2"
+    "desired_seq": 3,
+    "desired_hash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "snapshot_seq": 2,
+    "snapshot_hash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
   },
   "supplied": {
-    "desired": "example-header.example-payload.example-signature",
-    "snapshot": "example-header.example-payload.example-signature"
+    "desired": {
+      "payloadType": "application/vnd.baori.c9.desired-state.v1+json",
+      "payload": "eyJleGFtcGxlIjp0cnVlfQ==",
+      "signatures": [
+        {
+          "keyid": "egret-document-1",
+          "sig": "MEUCIQDm8D7u0zFGvIHtE8m1r1vC0n4mGbY5k0r9i4c9w2e1aAIgJ6b0rXK8m2F3c5f1q7z9y2a4b6d8e0g2i4k6m8o0q2s="
+        }
+      ]
+    },
+    "snapshot": {
+      "payloadType": "application/vnd.baori.c9.permission-snapshot.v1+json",
+      "payload": "eyJleGFtcGxlIjp0cnVlfQ==",
+      "signatures": [
+        {
+          "keyid": "egret-document-1",
+          "sig": "MEUCIQDm8D7u0zFGvIHtE8m1r1vC0n4mGbY5k0r9i4c9w2e1aAIgJ6b0rXK8m2F3c5f1q7z9y2a4b6d8e0g2i4k6m8o0q2s="
+        }
+      ]
+    }
   },
+  "issued_at": "2026-11-25T14:57:56Z",
+  "expires_at": "2026-11-25T15:57:56Z",
+  "nonce": "Zb3mT9xq2LkY7wF0p4NcAv",
+  "sequence": 7,
   "contract_version": "1"
 }

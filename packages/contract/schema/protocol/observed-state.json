@@ -1,8 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/protocol/observed-state.json",
+  "x-baori-contract-version": "1.0.0",
   "title": "Observed state",
-  "description": "What the connector reports per environment: codes, numbers, identifiers and times alone, never a name of content or a payload.",
+  "description": "What the connector reports per environment: codes, numbers, identifiers and times alone, never a name of content or a payload. Signed as a DSSE envelope with payload type application/vnd.baori.c9.observed-state.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
   "type": "object",
   "required": [
     "environment",
@@ -19,6 +20,10 @@
     "at",
     "refusals",
     "last_seen",
+    "issued_at",
+    "expires_at",
+    "nonce",
+    "sequence",
     "contract_version"
   ],
   "additionalProperties": false,
@@ -85,6 +90,22 @@
       "type": "integer",
       "minimum": 0,
       "description": "When the connector last synced successfully, seconds since the epoch."
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/freshness/properties/issued_at",
+      "description": "When the document was issued, in UTC. Refused with document-window when more than 60 seconds in the future."
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/freshness/properties/expires_at",
+      "description": "When the document expires, in UTC. Refused with document-window when now is more than 60 seconds past it, or when expires_at minus issued_at exceeds the lifetime of this document."
+    },
+    "nonce": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/freshness/properties/nonce",
+      "description": "At least 128 random bits in base64url without padding; a nonce seen again before expires_at plus 60 seconds is refused with document-replay."
+    },
+    "sequence": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/freshness/properties/sequence",
+      "description": "Rises per enrolment, signer keyid and document type; one equal to or below the stored one is refused with document-older."
     },
     "contract_version": {
       "const": "1",
