@@ -12,11 +12,11 @@ import {
   checkRelease,
   checkTrustPolicy,
   type Checked,
-} from '../../src/index.js'
-import { envelopeOfBundle, verifyEnvelope, type PayloadType } from '../../src/signing/index.js'
+} from '../src/index.js'
+import { envelopeOfBundle, verifyEnvelope, type PayloadType } from '../src/signing/index.js'
 
 type Json = Record<string, unknown>
-const root = fileURLToPath(new URL('../..', import.meta.url))
+const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
 
 const regenerated = (script: string): string => {

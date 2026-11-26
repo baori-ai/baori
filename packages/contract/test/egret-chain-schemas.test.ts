@@ -20,12 +20,11 @@ import {
   readPeopleMap,
   readProject,
   readSignerReply,
-} from '../../src/index.js'
-import { loadSchema, newAjv } from '../../src/validate.js'
+} from '../src/index.js'
+import { loadSchema, newAjv } from '../src/validate.js'
 
 type Json = Record<string, unknown>
-const read = (path: string): string =>
-  readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
+const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const readJson = (path: string): Json => JSON.parse(read(path)) as Json
 const rows = readJson('schema-versions.json') as Record<string, Json>
 

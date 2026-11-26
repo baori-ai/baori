@@ -5,14 +5,11 @@ import { join } from 'node:path'
 import type { CatalogCode } from '../../src/index.js'
 import { deployCommand } from '../../src/cli/deploy/deploy-command.js'
 import type { DeployFlags } from '../../src/cli/deploy/deploy-flags.js'
-import { shipCommand } from '../../src/cli/ship/ship-command.js'
 import { payloadOf } from '../../src/cli/ship/simple-signing.js'
-import { step } from '../../src/cli/ship/steps.js'
 import { keep } from '../cli-support.js'
 
 const digest = `sha256:${'cd'.repeat(32)}`
 const io = keep(tmpdir())
-const noGuard = (): Promise<string> => Promise.reject(new Error('no guard'))
 const flags = (more: Partial<DeployFlags>): DeployFlags => ({
   environment: 'production',
   rollback: false,
@@ -34,31 +31,8 @@ function signedFiles(
 const signedImage = (files = signedFiles()): DeployFlags =>
   flags({ target: 'server', key: 'k.pub', image: `shop@${digest}`, ...files })
 
-/** The catalog cases of baori ship and baori deploy. */
+/** The catalog cases of baori deploy. */
 export const deployCases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[] = [
-  [
-    'ship-no-sign-key',
-    'baori ship with no --sign-key',
-    (): Promise<unknown> =>
-      shipCommand({ dryRun: true, environment: 'staging' }, io, { buildGuard: noGuard }),
-  ],
-  [
-    'ship-no-egret',
-    'baori ship with no Egret address or key',
-    (): Promise<unknown> =>
-      shipCommand({ dryRun: false, environment: 'staging', signKey: 'k' }, io, {
-        buildGuard: noGuard,
-        env: () => undefined,
-      }),
-  ],
-  [
-    'ship-step-failed',
-    'a ship step that fails',
-    (): Promise<unknown> =>
-      step({ name: 'sign', recover: 'Check the key.', secrets: [] }, () =>
-        Promise.reject(new Error('cosign is not on your PATH')),
-      ),
-  ],
   [
     'deploy-no-target',
     'baori deploy with no --target',

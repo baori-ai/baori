@@ -37,6 +37,7 @@
     "./tsconfig.starter.json": "./tsconfig.starter.json"
   },
   "files": [
+    "attacks",
     "dist",
     "bin",
     "README.md",

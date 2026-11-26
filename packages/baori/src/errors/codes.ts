@@ -10,7 +10,7 @@ import { memoryCodes } from './memory/codes.js'
 import { planCodes, workerCodes } from './worker.js'
 import { brainCodes } from '../brain/errors.js'
 import { learningCodes } from '../learning/errors.js'
-import { egretChainCodes } from '../seams/errors.js'
+import { laptopCodes } from '../release/release-errors.js'
 import { usageCodes } from '../usage/errors.js'
 
 /** The catalog entries that loading the project and an agent and building its plan raise. */
@@ -133,7 +133,7 @@ export const catalogCodes: readonly [
   ...typeof usageCodes,
   ...typeof learningCodes,
   ...typeof brainCodes,
-  ...typeof egretChainCodes,
+  ...typeof laptopCodes,
 ] = [
   ...declarationCodes,
   ...planCodes,
@@ -151,7 +151,7 @@ export const catalogCodes: readonly [
   ...usageCodes,
   ...learningCodes,
   ...brainCodes,
-  ...egretChainCodes,
+  ...laptopCodes,
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

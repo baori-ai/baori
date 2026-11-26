@@ -14,7 +14,7 @@ import {
   type Signer,
   type SigningKey,
   type Verified,
-} from '../../src/signing/index.js'
+} from '../src/signing/index.js'
 
 const TYPE: PayloadType = 'application/vnd.baori.approval-statement.v1+json'
 const payload = new TextEncoder().encode('{"doc_type":"baori.approval-statement"}')

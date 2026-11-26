@@ -5,6 +5,7 @@ runtime/bin/
 runtime/coverage.out
 **/.baori/*
 !**/.baori/pinned/
+!**/.baori/frozen.json
 *.log
 .DS_Store
 .env
