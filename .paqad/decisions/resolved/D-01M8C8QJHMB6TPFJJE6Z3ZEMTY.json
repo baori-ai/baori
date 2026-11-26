@@ -1,0 +1,61 @@
+{
+  "id": "D-01M8C8QJHMB6TPFJJE6Z3ZEMTY",
+  "category": "architecture-path",
+  "title": "E: the AI diff must read source.tar.zst but Go has no zstd reader",
+  "context": "FR-37 asks aimark to Myers-diff the uploaded source archives. The laptop uploads source.tar.zst (application/zstd, node zstdCompressSync). The Go standard library has no zstd decoder and RL-cc7d forbids a new module. Slice E builds aimark over an injected Unpack seam (archive bytes -> files), with a plain-tar reader built in and zstd refused with a clear error until this is settled.",
+  "options": [
+    {
+      "option_key": "handzstd",
+      "label": "Hand-write a minimal zstd frame decoder in aimark (stdlib only, fuzz-tested; about 800 lines)",
+      "one_line_preview": "Hand-write a minimal zstd frame decoder in aimark (stdlib only, fuzz-tested; about 800 lines)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "builder",
+      "label": "Unpack through the server builder sandbox, which has node zlib zstd",
+      "one_line_preview": "Unpack through the server builder sandbox, which has node zlib zstd",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "upload-tar",
+      "label": "Laptop also uploads an uncompressed diff copy (contract change to C11 source upload)",
+      "one_line_preview": "Laptop also uploads an uncompressed diff copy (contract change to C11 source upload)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "handzstd",
+  "created_at": "2026-11-26T15:49:04.180Z",
+  "status": "resolved",
+  "change": "01M8C40D2S6ANM5SDXQ5VNPSYS",
+  "workstream": "E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 221,
+    "none_reason": "No earlier packet covers decoding zstd source archives in Go; the closest (I3 Sigstore library, W0b Go floor) are about other libraries."
+  },
+  "chosen": "builder",
+  "rationale": "Lead for the Chief (owner-delegated), by security, maintenance and cost: the server builder already unpacks every uploaded source inside its gVisor/Kata sandbox to build it, so it also writes a plain tar of the unpacked tree into the build record, and aimark reads that with its plain-tar reader through the Unpack seam. No hand-written decompressor parses untrusted bytes in the connector process (a zstd parser is a large attack and upkeep surface), no contract change, no new module. A server without the sandbox cannot build source releases anyway (builder-sandbox-missing), so there is no diff to show there; aimark says 'diff not available' plainly.",
+  "resolved_at": "2026-11-26T16:05:32.870Z",
+  "decision_id": "D-01M8C8QJHMB6TPFJJE6Z3ZEMTY",
+  "fingerprint": "sha256:e9c2e500615f44ce3413ef605ec180b448a93b87e0293ac96ee73a2337a060a8",
+  "question": "E: the AI diff must read source.tar.zst but Go has no zstd reader",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8C40D2S6ANM5SDXQ5VNPSYS",
+  "ttl_until": "2027-02-24T15:49:04.180Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "builder",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-26T16:05:32.870Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Lead for the Chief (owner-delegated), by security, maintenance and cost: the server builder already unpacks every uploaded source inside its gVisor/Kata sandbox to build it, so it also writes a plain tar of the unpacked tree into the build record, and aimark reads that with its plain-tar reader through the Unpack seam. No hand-written decompressor parses untrusted bytes in the connector process (a zstd parser is a large attack and upkeep surface), no contract change, no new module. A server without the sandbox cannot build source releases anyway (builder-sandbox-missing), so there is no diff to show there; aimark says 'diff not available' plainly."
+  }
+}
