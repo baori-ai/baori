@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M8CXNAPWCD855WQ4AC9QJ3N4](TD-01M8CXNAPWCD855WQ4AC9QJ3N4.md) (debt, low): Tests leave tmp-egret-* folders under packages/baori/test/__fixtures__, which feed false duplication rows
 - [TD-01M8AY7HKYVJ9XT5BY6H8D8V1V](TD-01M8AY7HKYVJ9XT5BY6H8D8V1V.md) (gap, medium): Host reachability through the build network gateway depends on the Docker engine version
 - [TD-01M8AY7C2R7GTEVHG28AHR5HP6](TD-01M8AY7C2R7GTEVHG28AHR5HP6.md) (gap, medium): Builder egress CONNECT tunnel to the registry is opaque (publish or CDN-fronted exfiltration stays possible)
 - [TD-01M89TWNDP95679PAZXB2CVTXB](TD-01M89TWNDP95679PAZXB2CVTXB.md) (gap, medium): Desired state trust policy envelope is carried but never verified or digest-checked by the runtime
@@ -128,13 +129,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 125 open, 127 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 126 open, 127 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 1    |
 | medium   | 19   |
-| low      | 105  |
+| low      | 106  |
 
 ## Re-rated as features
 
