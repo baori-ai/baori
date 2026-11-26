@@ -18,7 +18,9 @@ const (
 )
 
 // egress makes the build's internal network, with no route out, and starts the egress proxy on it: the connector
-// image on the default bridge, attached to the internal network under the alias proxy.
+// image on the default bridge, attached to the internal network under the alias proxy. It keeps the proxy's address
+// on that network: a sandbox under gVisor cannot use the engine's DNS server, so the builder is told the address in
+// its /etc/hosts. A proxy with no address there fails the build.
 func (b *Builder) egress(ctx context.Context, run *sandboxRun) error {
 	if err := b.docker.CreateNetwork(ctx, engine.Network{Name: run.name, Internal: true}); err != nil {
 		return err
@@ -35,7 +37,18 @@ func (b *Builder) egress(ctx context.Context, run *sandboxRun) error {
 	if err := b.docker.Connect(ctx, run.name, id, "proxy"); err != nil {
 		return err
 	}
-	return b.docker.Start(ctx, id)
+	if err := b.docker.Start(ctx, id); err != nil {
+		return err
+	}
+	address, err := b.docker.Address(ctx, id, run.name)
+	if err != nil {
+		return err
+	}
+	if address == "" {
+		return failed(CodeFailed)
+	}
+	run.proxyAt = address
+	return nil
 }
 
 // sandbox is the builder container: the VM-class runtime, user 2000, the quotas, the scratch at /build, and an

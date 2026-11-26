@@ -7,6 +7,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io/fs"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -197,5 +199,83 @@ func TestModeReadsTheBundleFilesAgain(t *testing.T) {
 	writeBundle(t, filepath.Dir(env["BAORI_STANDIN_RELEASE_BUNDLE"]), "release.json", []byte("nope"))
 	if _, err := stand.setMode(modeGood); err == nil || string(stand.reply) != string(before) {
 		t.Fatalf("a bad file was taken: %v", err)
+	}
+}
+
+// @obligation AC-39
+// TestReplyNamesTheHeldReleaseAndImage proves a stand-in with no release digest set names the digest of the held
+// release bundle's payload, and a mode request may name the image digest, or none for a source target, while a bad
+// image digest is refused with a sentence and changes nothing.
+func TestReplyNamesTheHeldReleaseAndImage(t *testing.T) {
+	release := bundleBytes(t, "application/vnd.baori.release.v1+json", `{"r":1}`)
+	env := bundleEnv(t, release, nil)
+	delete(env, "BAORI_STANDIN_RELEASE_DIGEST")
+	stand, err := newStandIn(lookup(env), time.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ask := func(body string) int { return askMode(t, stand, body) }
+	desiredOf := func() egret.DesiredState { return desiredIn(t, stand) }
+	if ask(`{"mode":"good","image_digest":"none"}`) != http.StatusOK {
+		t.Fatal("a source-target mode was refused")
+	}
+	if desired := desiredOf(); desired.ReleaseDigest != digestOf([]byte(`{"r":1}`)) || desired.ImageDigest != "" {
+		t.Fatalf("the desired state names %s and image %q", desired.ReleaseDigest, desired.ImageDigest)
+	}
+	image := "sha256:" + strings.Repeat("e", 64)
+	if ask(`{"mode":"good","image_digest":"`+image+`"}`) != http.StatusOK || desiredOf().ImageDigest != image {
+		t.Fatal("the image digest asked for is not named")
+	}
+	if ask(`{"mode":"good","image_digest":"latest"}`) != http.StatusBadRequest || desiredOf().ImageDigest != image {
+		t.Fatal("a bad image digest was taken")
+	}
+}
+
+// askMode posts a mode request to the stand-in's routes and gives the status.
+func askMode(t *testing.T, stand *standIn, body string) int {
+	t.Helper()
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/stand-in/mode", strings.NewReader(body))
+	answer := httptest.NewRecorder()
+	stand.routes().ServeHTTP(answer, request)
+	return answer.Code
+}
+
+// desiredIn is the desired state of the stand-in's current reply.
+func desiredIn(t *testing.T, stand *standIn) egret.DesiredState {
+	t.Helper()
+	var typed egret.Reply
+	if err := json.Unmarshal(stand.reply, &typed); err != nil {
+		t.Fatal(err)
+	}
+	_, desired := (&receiver{pinned: pinnedOf(t, stand)}).take(typed.Desired)
+	return desired
+}
+
+// @obligation AC-39
+// TestModeCarriesTheBundles proves a mode request may hand the release and approval bundles over the stand-in's own
+// route, which the reply then carries in place of the files, and a value that is not a bundle is refused with a
+// sentence and changes nothing.
+func TestModeCarriesTheBundles(t *testing.T) {
+	env, _ := standInEnv(t)
+	stand, err := newStandIn(lookup(env), time.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	release := bundleBytes(t, "application/vnd.baori.release.v1+json", `{"r":2}`)
+	carried := base64.StdEncoding.EncodeToString(release)
+	if askMode(t, stand, `{"mode":"good","bundles":true,"release_bundle":"`+carried+`"}`) != http.StatusOK {
+		t.Fatal("a mode with a carried release bundle was refused")
+	}
+	if desired := desiredIn(t, stand); desired.ReleaseDigest != digestOf([]byte(`{"r":2}`)) ||
+		!strings.Contains(string(stand.reply), carried) {
+		t.Fatalf("the reply does not carry the release bundle sent: %s", desired.ReleaseDigest)
+	}
+	for _, bad := range []string{"not base64!", base64.StdEncoding.EncodeToString([]byte("{}"))} {
+		if askMode(t, stand, `{"mode":"good","bundles":true,"approval_bundle":"`+bad+`"}`) != http.StatusBadRequest {
+			t.Fatalf("the approval bundle %q was taken", bad)
+		}
+	}
+	if !strings.Contains(string(stand.reply), carried) {
+		t.Fatal("a refused bundle changed the reply")
 	}
 }

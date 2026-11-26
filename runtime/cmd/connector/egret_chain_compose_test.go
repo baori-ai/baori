@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
@@ -69,8 +71,17 @@ func (p *proof) waitingOn(t *testing.T, first chain.Signed) {
 // stand-in naming the next policy in every desired state.
 func (p *proof) freshChain(t *testing.T, first, next chain.Signed) {
 	t.Helper()
+	p.chainWith(t, first, next, nil)
+}
+
+// chainWith is freshChain with more files in the chain folder the stand-in and the connector read at /run/chain, and
+// more compose settings laid over the proof's. It gives the chain folder.
+func (p *proof) chainWith(t *testing.T, first, next chain.Signed, files map[string][]byte, extra ...string) string {
+	t.Helper()
 	dir := t.TempDir()
-	for name, data := range map[string][]byte{"policy.json": first.Payload, "policy.sigstore.json": first.Bundle} {
+	all := map[string][]byte{"policy.json": first.Payload, "policy.sigstore.json": first.Bundle}
+	maps.Copy(all, files)
+	for name, data := range all {
 		//nolint:gosec // the container user reads it
 		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
 			t.Fatalf("writing %s: %v", name, err)
@@ -83,17 +94,15 @@ func (p *proof) freshChain(t *testing.T, first, next chain.Signed) {
 	p.env = append(p.env, "BAORI_TEST_CHAIN_DIR="+dir,
 		"BAORI_TEST_TRUST_POLICY_FILE=/run/chain/policy.json",
 		"BAORI_TEST_TRUST_POLICY_BUNDLE_FILE=/run/chain/policy.sigstore.json",
-		"BAORI_TEST_STANDIN_POLICY_DIGEST="+next.Digest, "BAORI_TEST_STANDIN_POLICY_SEQUENCE="+strconv.Itoa(2))
+		"BAORI_TEST_STANDIN_POLICY_DIGEST="+next.Digest,
+		"BAORI_TEST_STANDIN_POLICY_SEQUENCE="+strconv.FormatInt(sequenceOf(t, next), 10))
+	p.env = append(p.env, extra...)
 	_ = p.compose("rm", "-sf", "connector")
 	_ = p.run("docker", "volume", "rm", "-f", project+"_connector-state")
 	if err := p.compose("up", "-d", "--wait", "--force-recreate", "stand-in-egret"); err != nil {
 		t.Fatalf("restarting the stand-in: %v", err)
 	}
-	var issued map[string]string
-	if err := p.call(http.MethodPost, standInURL+"/stand-in/codes", nil, &issued); err != nil {
-		t.Fatalf("issuing a code: %v", err)
-	}
-	if err := p.secret("enrol_code", issued["code"]); err != nil {
+	if err := p.secret("enrol_code", p.freshCode(t)); err != nil {
 		t.Fatalf("writing the code: %v", err)
 	}
 	if err := p.compose("up", "-d", "--wait", "connector"); err != nil {
@@ -103,6 +112,37 @@ func (p *proof) freshChain(t *testing.T, first, next chain.Signed) {
 	if err := p.confirm(); err != nil {
 		t.Fatalf("confirming the connector: %v", err)
 	}
+	return dir
+}
+
+// freshCode issues an enrolment code on the stand-in just recreated. The first connection to a port the engine has
+// just published again may be dropped, so a transport failure is tried again within a bounded time.
+func (p *proof) freshCode(t *testing.T) string {
+	t.Helper()
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		var issued map[string]string
+		err := p.call(http.MethodPost, standInURL+"/stand-in/codes", nil, &issued)
+		if err == nil {
+			return issued["code"]
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("issuing a code: %v", err)
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+}
+
+// sequenceOf reads the sequence of a signed policy.
+func sequenceOf(t *testing.T, policy chain.Signed) int64 {
+	t.Helper()
+	var read struct {
+		Sequence int64 `json:"sequence"`
+	}
+	if err := json.Unmarshal(policy.Payload, &read); err != nil {
+		t.Fatalf("reading the policy sequence: %v", err)
+	}
+	return read.Sequence
 }
 
 // putPolicy sends a policy bundle to the connector's public route from outside the containers.

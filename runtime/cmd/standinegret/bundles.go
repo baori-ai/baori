@@ -38,6 +38,7 @@ const (
 type bundles struct {
 	releasePath, approvalPath string
 	release, approval         []byte
+	inline                    bool
 }
 
 func newBundles(env func(string) string) bundles {
@@ -47,6 +48,9 @@ func newBundles(env func(string) string) bundles {
 // load reads both files again. A file that is missing, too big or not a Sigstore bundle gives a sentence that names the
 // setting to fix, and leaves what was held as it was.
 func (b *bundles) load() error {
+	if b.inline {
+		return nil
+	}
 	release, err := readBundle(envReleaseBundle, b.releasePath)
 	if err != nil {
 		return err
@@ -57,6 +61,38 @@ func (b *bundles) load() error {
 	}
 	b.release, b.approval = release, approval
 	return nil
+}
+
+// take holds the bundles a mode request carried, each the standard base64 of its exact bytes, "" for none. From then
+// on the files are not read: a compose test hands the bundles over the stand-in's own route rather than through a
+// folder shared with the Docker machine, whose file cache may serve a file's earlier bytes.
+func (b *bundles) take(release, approval string) error {
+	releaseRaw, err := inlineBundle("release_bundle", release)
+	if err != nil {
+		return err
+	}
+	approvalRaw, err := inlineBundle("approval_bundle", approval)
+	if err != nil {
+		return err
+	}
+	b.release, b.approval, b.inline = releaseRaw, approvalRaw, true
+	return nil
+}
+
+// inlineBundle reads one bundle a mode request carried; "" is no bundle.
+func inlineBundle(field, value string) ([]byte, error) {
+	if value == "" {
+		return nil, nil
+	}
+	raw, err := base64.StdEncoding.DecodeString(value)
+	if err == nil && len(raw) <= maxBundleBytes {
+		_, err = dsse.EnvelopeOfBundle(raw)
+	}
+	if err != nil || len(raw) > maxBundleBytes {
+		return nil, fmt.Errorf("%s is not the base64 of a Sigstore bundle v0.3 of at most 1.4 MB holding a DSSE "+
+			"envelope; send one, or leave it empty", field)
+	}
+	return raw, nil
 }
 
 // readBundle reads one bundle file; an empty path is no bundle.
@@ -89,6 +125,17 @@ func (b *bundles) reference() (string, bool) {
 		return "", false
 	}
 	return digestOf(b.release), true
+}
+
+// payloadDigest is the digest of the release bundle's payload, the release digest a desired state names it by; "" with
+// no release bundle held.
+func (b *bundles) payloadDigest() string {
+	envelope, err := dsse.EnvelopeOfBundle(b.release)
+	payload, decodeErr := base64.StdEncoding.DecodeString(envelope.Payload)
+	if b.release == nil || err != nil || decodeErr != nil {
+		return ""
+	}
+	return digestOf(payload)
 }
 
 // policyRef reads the trust policy the stand-in names from its settings: a digest and a strictly positive sequence.

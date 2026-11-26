@@ -38,7 +38,7 @@ type Builder struct {
 	live     *egret.LiveResult
 	built    map[string]built
 	copies   map[string]string
-	images   map[string]string
+	images   map[string]kept
 }
 
 // built is what a successful build leaves until its image is verified: the scratch volume and the release.
@@ -47,12 +47,13 @@ type built struct {
 	release string
 }
 
-// New returns a builder over the host Docker socket.
+// New returns a builder over the host Docker socket that knows no earlier build; Open also reads the builds an
+// earlier run recorded on the state volume.
 func New(options Options) *Builder {
 	return &Builder{
 		cfg: options.Config, docker: options.Docker, sources: options.Sources, free: FreeBytes,
 		runtimes: []string{RuntimeGVisor, RuntimeKata}, gate: newGate(options.Config.Slots, options.Config.Queue),
-		built: map[string]built{}, copies: map[string]string{}, images: map[string]string{},
+		built: map[string]built{}, copies: map[string]string{}, images: map[string]kept{},
 	}
 }
 

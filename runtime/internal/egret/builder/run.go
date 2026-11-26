@@ -18,17 +18,19 @@ const (
 	cleanupFor = 2 * time.Minute
 )
 
-// sandboxRun is one build's names, canaries and container ids.
+// sandboxRun is one build's names, canaries, container ids and the proxy's address on the build's network.
 type sandboxRun struct {
 	name    string
 	proxy   string
+	proxyAt string
 	builder string
 	marks   canaries
 	full    atomic.Bool
 }
 
 // sandboxed runs one build in its own sandbox: a scratch volume, an internal network with the egress proxy, and the
-// builder container. It always removes the containers and the network; a failed build also removes its scratch.
+// builder container. It always removes the containers and the network; a failed build also removes its scratch. A
+// build that succeeds is recorded on the state volume, so retention removes it after a restart too.
 func (b *Builder) sandboxed(ctx context.Context, release, source string) (chain.BuildResult, error) {
 	marks, err := newCanaries()
 	if err != nil {
@@ -44,9 +46,15 @@ func (b *Builder) sandboxed(ctx context.Context, release, source string) (chain.
 		return chain.BuildResult{}, err
 	}
 	result.ReleaseDigest = release
+	record := kept{Image: result.Image, Volume: run.name}
+	if err := b.keep(release, record); err != nil {
+		_ = b.docker.RemoveImage(cleanup, result.Image)
+		_ = b.docker.RemoveVolume(cleanup, run.name)
+		return chain.BuildResult{}, err
+	}
 	b.mu.Lock()
 	b.built[result.Image] = built{volume: run.name, release: release}
-	b.images[release] = result.Image
+	b.images[release] = record
 	b.mu.Unlock()
 	return result, nil
 }
@@ -80,7 +88,9 @@ func (b *Builder) prepare(ctx context.Context, run *sandboxRun, source string) e
 	if err := b.egress(ctx, run); err != nil {
 		return err
 	}
-	id, err := b.docker.Create(ctx, b.sandbox(run.name, run.name, run.marks, "build"))
+	box := b.sandbox(run.name, run.name, run.marks, "build")
+	box.Hosts = []string{"proxy:" + run.proxyAt}
+	id, err := b.docker.Create(ctx, box)
 	if err != nil {
 		return err
 	}
