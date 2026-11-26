@@ -36,6 +36,7 @@ func get(handler http.Handler, environment, remote string) *httptest.ResponseRec
 }
 
 // @obligation UE-22
+// @obligation AC-32
 // TestUE22TheRouteAnswersTheCountAlone proves GET fix-it answers the failed-try count and nothing else, with no
 // caching, and a count of 0 for an environment with none.
 func TestUE22TheRouteAnswersTheCountAlone(t *testing.T) {
@@ -63,6 +64,7 @@ func TestUE22TheRouteAnswersTheCountAlone(t *testing.T) {
 }
 
 // @obligation UE-22
+// @obligation AC-32
 // TestUE22ThePerCallerLimiterRefusesExtraCalls proves the route sits behind the per-caller limiter: the seventh call
 // of one caller in a minute is refused with 429 too-many-uploads, another caller is not, and the caller is served
 // again once the minute has passed on the injected clock.
@@ -96,6 +98,7 @@ type failing struct{ seams.TryCounter }
 func (failing) Count(context.Context, string) (int, error) { return 0, errors.New("cannot read") }
 
 // @obligation UE-22
+// @obligation AC-32
 // TestUE22AnUnknownNameIsNotFoundAndAFailingCounterIsAnError proves a name that is not an environment is not found
 // and a counter that cannot read answers a sentence, not a number.
 func TestUE22AnUnknownNameIsNotFoundAndAFailingCounterIsAnError(t *testing.T) {

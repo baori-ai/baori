@@ -17,6 +17,7 @@ const viaCli = (): Promise<SignerModule> => import('../src/index.js')
 const viaEgretCli = (): Promise<SignerModule> => import(egretCli)
 
 // @obligation UE-09
+// @obligation AC-14
 void test('UE-09: the CLI import path and a stub egret-cli importer give the same key, payload and verifying envelope', async () => {
   const home = await tempFolder()
   try {

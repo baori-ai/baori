@@ -107,6 +107,7 @@ func newWorld(t *testing.T, sequence int64) world {
 }
 
 // @obligation UE-07
+// @obligation AC-12
 // TestUE07TheFeedRoundTripsAtMode0600 proves a feed written and read back is the same feed, written whole at mode
 // 0600 with no temporary file left, and verifies into the policy and the people of its people document.
 func TestUE07TheFeedRoundTripsAtMode0600(t *testing.T) {
@@ -129,6 +130,7 @@ func TestUE07TheFeedRoundTripsAtMode0600(t *testing.T) {
 }
 
 // @obligation UE-07
+// @obligation AC-12
 // TestUE07AFileNotPrivateIsRefused proves a feed that is not mode 0600, a symlink, a folder, a missing file, one over
 // the size limit and one that does not decode are each refused.
 func TestUE07AFileNotPrivateIsRefused(t *testing.T) {
@@ -245,6 +247,7 @@ func TestUE07PeopleOfAnotherEnvironmentAreRefused(t *testing.T) {
 }
 
 // @obligation UE-07
+// @obligation AC-12
 // TestUE07LoadLogsTheAcceptedDigestAndFailsClosed proves Load logs the digest of a feed it accepts, and a feed it
 // refuses gives the closed feed: no policy, no people, no calls.
 func TestUE07LoadLogsTheAcceptedDigestAndFailsClosed(t *testing.T) {

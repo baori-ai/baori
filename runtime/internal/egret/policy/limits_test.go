@@ -26,6 +26,7 @@ func withEnvironments(n int, limit int64) func(*contract.TrustPolicy) {
 }
 
 // @obligation UE-20
+// @obligation AC-28
 // TestUE20PlanLimitsRefuseAFourthEnvironmentUnderMaxThree proves a policy naming four environments under
 // max_environments 3 is refused with plan-limit-environments and a sentence that carries the policy's own number,
 // that exactly three is accepted, and that no limits is unlimited.

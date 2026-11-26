@@ -161,6 +161,7 @@ func TestUE25ThePageShowsTheHeldReleaseBoundToItsDigest(t *testing.T) {
 }
 
 // @obligation UE-25
+// @obligation AC-35
 // TestUE25APasskeyConfirmationLetsTheReleaseGoLiveOnce proves a passkey assertion bound to the digest confirms the
 // release and runs it, and a second post is one confirmation that runs nothing again.
 func TestUE25APasskeyConfirmationLetsTheReleaseGoLiveOnce(t *testing.T) {
@@ -190,6 +191,7 @@ func TestUE25ACrossSiteFormWithoutAPasskeyChangesNothing(t *testing.T) {
 }
 
 // @obligation UE-25
+// @obligation AC-35
 // TestUE25AOneByteChangeAfterThePageLoadedIsRefused proves a release replaced after the page loaded cannot be
 // confirmed from that page: the old digest no longer waits, and the new digest with the page's digest mismatches.
 func TestUE25AOneByteChangeAfterThePageLoadedIsRefused(t *testing.T) {

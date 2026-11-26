@@ -26,6 +26,7 @@ void test('release and deploy refuse a bad flag or a bad signer scope, naming ea
   }))
 
 // @obligation UE-17
+// @obligation AC-22
 void test('UE-17: ship is an unknown command, and deploy refuses --image --payload --signature --rollback as plain unknown options', () =>
   inShop(async (shop) => {
     const cases: [readonly string[], RegExp][] = [

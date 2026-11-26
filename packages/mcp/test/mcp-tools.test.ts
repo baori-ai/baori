@@ -37,6 +37,7 @@ const run = async (
 }
 
 // @obligation UE-36
+// @obligation AC-49
 void test('UE-36: tools/list names exactly TOOL_NAMES, each with a closed schema', () => {
   assert.deepEqual(
     toolDefinitions.map((one) => one.name),
@@ -49,6 +50,7 @@ void test('UE-36: tools/list names exactly TOOL_NAMES, each with a closed schema
 })
 
 // @obligation UE-36
+// @obligation AC-49
 void test('UE-36: every tool gives the same result as the CLI function it calls, on the same server answers', async () => {
   const root = project()
   try {
@@ -156,6 +158,7 @@ void test('UE-36: release and fix_it sign with the test key at staging; producti
 })
 
 // @obligation UE-36
+// @obligation AC-50
 void test('UE-36: with three failed tries fix_it refuses, releases nothing and names the sentence', async () => {
   const root = project()
   const seen = fresh()
@@ -200,6 +203,7 @@ void test('UE-36: two failed tries still release; with no server the count is ze
 })
 
 // @obligation UE-36
+// @obligation AC-50
 void test('UE-36: no result carries a key, a code or a fingerprint', async () => {
   const root = project()
   const seen = fresh()

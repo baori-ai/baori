@@ -161,6 +161,7 @@ func TestDeployRerunAndEstimate(t *testing.T) {
 }
 
 // @obligation UE-35
+// @obligation AC-48
 // TestDeployHasNoRollbackFlag proves deploy no longer rolls back: the flag is an unknown option, refused before any
 // change, so a rollback can only be asked for on the runtime road.
 func TestDeployHasNoRollbackFlag(t *testing.T) {

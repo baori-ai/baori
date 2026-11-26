@@ -143,6 +143,7 @@ func TestUE23ObservedStateCarriesEveryRoadBlock(t *testing.T) {
 }
 
 // @obligation UE-23
+// @obligation AC-31
 // TestUE23FixItMarkAndProgressBlocks proves the fix-it counts, the AI mark and the progress stage are carried.
 func TestUE23FixItMarkAndProgressBlocks(t *testing.T) {
 	state := observeWith(t, fullRoad(t))
@@ -178,6 +179,7 @@ func TestUE23TestEnvsComeFromTheCountsFile(t *testing.T) {
 var phonePattern = regexp.MustCompile(`\+\d{6,}`)
 
 // @obligation UE-23
+// @obligation AC-33
 // TestUE23NoEmailNumberOrNameIsSerialized is the canary test: with a name, an email, a number to call and a company
 // planted in every part the blocks read from, none of them appears in the serialized observed state, and every block
 // is there.

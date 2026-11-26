@@ -125,6 +125,7 @@ func TestUE33TheReachCeilingAndFirstContactWrapOutboundDelivery(t *testing.T) {
 }
 
 // @obligation UE-34
+// @obligation AC-47
 //
 //nolint:gocyclo // one scenario, read top to bottom
 func TestUE34TheCountsFileHoldsOnlyCountsAndAnOpaqueConnection(t *testing.T) {

@@ -105,6 +105,7 @@ void test('UE-01 AC-42: every schema is 1.0.0, and schema-versions.json records 
 })
 
 // @obligation UE-01
+// @obligation AC-1
 void test('UE-01: with the launch record present and pre-launch mode on, the guard fails', () => {
   assert.deepEqual(launchProblems(launchTag()), [])
   assert.deepEqual(launchProblems(true, true), [
@@ -116,6 +117,7 @@ void test('UE-01: with the launch record present and pre-launch mode on, the gua
 })
 
 // @obligation UE-01
+// @obligation AC-1
 void test('UE-01: before launch any version other than 1.0.0 fails, even with its row and hash recorded', () => {
   for (const version of ['1.1.0', '0.9.0', '2.0.0']) {
     const bumped = withPlan(planText, version)
@@ -128,6 +130,7 @@ void test('UE-01: before launch any version other than 1.0.0 fails, even with it
 })
 
 // @obligation UE-01
+// @obligation AC-1
 void test('UE-01: before launch an unrecorded byte change fails, a recorded one passes, and nothing went back', () => {
   const changed = planText.replace('"title": "Baori plan"', '"title": "Baori plan, changed"')
   assert.deepEqual(versionProblems({ files: { ...files, 'plan.json': changed }, record }), [

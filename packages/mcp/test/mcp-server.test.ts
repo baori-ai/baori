@@ -80,6 +80,7 @@ void test('UE-36: stdout carries frames only, in order, and a line over 1 MiB is
 })
 
 // @obligation UE-36
+// @obligation AC-50
 void test('UE-36: the server refuses to start from a project node_modules path and starts anywhere else', async () => {
   const projectFiles = new Set(['/work/app/package.json'])
   const exists = (path: string): boolean => projectFiles.has(path)

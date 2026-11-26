@@ -40,6 +40,7 @@ func servedParts(t *testing.T) public {
 }
 
 // @obligation UE-37
+// @obligation AC-51
 // TestUE37TheServedWiringHasNoNilSeamAndNoFake proves the parts servePublic serves are all real: the wiring as wire
 // builds it passes, and a seam left nil, a seams fake in its place, a missing road or pipeline, or no server passkey
 // while an origin is set each stop the public address before it serves.

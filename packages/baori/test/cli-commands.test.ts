@@ -26,6 +26,7 @@ void test('AC-81: release is served by the module under src/cli/release', () => 
 })
 
 // @obligation UE-08
+// @obligation AC-13
 void test('UE-08: ship is not in the command table, deploy is unchanged and rollback is registered', () => {
   assert.ok(!main.includes("['ship',"))
   assert.ok(!main.includes('ship/ship-command'))

@@ -21,6 +21,7 @@ func planOf(limit int64, names ...string) contract.TrustPolicy {
 }
 
 // @obligation UE-20
+// @obligation AC-28
 // TestUE20CheckLimitsRefusesBeyondMaxEnvironments proves a policy over max_environments, and a desired state naming an
 // environment beyond the limit, are refused with plan-limit-environments and the policy's own number; exactly the
 // maximum is accepted and no limits is unlimited.

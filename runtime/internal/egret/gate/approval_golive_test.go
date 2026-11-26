@@ -27,6 +27,7 @@ func goLiveWorld(t *testing.T) (*world, *seams.FakeGoLiveConfirmations) {
 }
 
 // @obligation UE-25
+// @obligation AC-35
 // TestUE25TouchIDAloneWaitsForTheGoLiveConfirmation proves a production release with its Touch ID approval is
 // refused with golive-no-passkey, a passing refusal, and waits in its environment; once a person confirms its digest
 // it runs.
@@ -52,6 +53,7 @@ func TestUE25TouchIDAloneWaitsForTheGoLiveConfirmation(t *testing.T) {
 }
 
 // @obligation UE-25
+// @obligation AC-35
 // TestUE25AOneByteChangeIsNotConfirmed proves a confirmation binds the exact release digest: a release one byte
 // different from the confirmed one, here one letter of the name, still waits.
 func TestUE25AOneByteChangeIsNotConfirmed(t *testing.T) {

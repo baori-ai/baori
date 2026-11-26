@@ -17,6 +17,7 @@ const source = [...files('../src'), ...files('../bin')].map(
 )
 
 // @obligation UE-36
+// @obligation AC-50
 void test('UE-36: the MCP never runs a shell and keeps its own code apart from the guard MCP', () => {
   assert.ok(source.length >= 5)
   for (const [file, text] of source) {
@@ -26,6 +27,7 @@ void test('UE-36: the MCP never runs a shell and keeps its own code apart from t
 })
 
 // @obligation UE-36
+// @obligation AC-50
 void test('UE-36: no name, description or message in the MCP says paqad', async () => {
   for (const [file, text] of source) assert.doesNotMatch(text, /paqad/iu, file)
   assert.doesNotMatch(JSON.stringify(toolDefinitions), /paqad/iu)

@@ -67,6 +67,7 @@ func sampleFields(t *testing.T, name string) map[string]bool {
 }
 
 // @obligation UE-35
+// @obligation AC-48
 // TestStandInStatementFollowsTheTrimmedC9 proves a good reply's statement holds only the fields the statement sample
 // names, and the connector's checks accept it for the stand-in's own project and environment.
 func TestStandInStatementFollowsTheTrimmedC9(t *testing.T) {
@@ -87,6 +88,7 @@ func TestStandInStatementFollowsTheTrimmedC9(t *testing.T) {
 }
 
 // @obligation UE-35
+// @obligation AC-48
 // TestStandInKeyRotationNamesTheStatementKeyOnly proves a good reply's key rotation names the statement key as its one
 // key with key_use egret-statement, holds only the fields the key-rotation sample names, and the connector applies it.
 func TestStandInKeyRotationNamesTheStatementKeyOnly(t *testing.T) {

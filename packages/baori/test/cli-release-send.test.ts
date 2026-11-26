@@ -38,6 +38,7 @@ const accepting =
   }
 
 // @obligation UE-19
+// @obligation AC-25
 void test('UE-19: baori release with a connected server puts the source, then the desired state signed at the release scope', async () => {
   const scratch = shopProject(testKey('ec'))
   try {
@@ -96,6 +97,7 @@ void test('UE-19: baori release with a connected server puts the source, then th
 })
 
 // @obligation UE-19
+// @obligation AC-25
 void test('UE-19: baori release with no connected server posts nothing and prints one line saying so', async () => {
   const scratch = shopProject(testKey('ec'))
   try {
@@ -117,6 +119,7 @@ void test('UE-19: baori release with no connected server posts nothing and print
 })
 
 // @obligation UE-19
+// @obligation AC-25
 void test('UE-19: baori release refuses, and does not skip, when the server holds a different policy digest', async () => {
   const scratch = shopProject(testKey('ec'))
   try {
@@ -138,6 +141,7 @@ void test('UE-19: baori release refuses, and does not skip, when the server hold
 })
 
 // @obligation UE-19
+// @obligation AC-26
 void test('UE-19: a source accepted with the desired state refused is a half-send that names the failed part, and a rerun is accepted', async () => {
   const scratch = shopProject(testKey('ec'))
   try {

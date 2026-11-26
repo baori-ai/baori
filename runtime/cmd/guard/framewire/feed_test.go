@@ -148,6 +148,7 @@ func peersSettings(t *testing.T, dir string, _, callee *ecdsa.PrivateKey) settin
 }
 
 // @obligation UE-33
+// @obligation AC-46
 // TestUE33CallsComeOnlyFromTheVerifiedPolicyFeed proves the path end to end: with no feed every call is refused; once
 // the connector writes a feed whose signed policy lists the call, the listed caller's signed call lands and an unlisted
 // one is refused; a feed that goes missing, is not private, does not verify or is older closes the calls again, and the
@@ -208,6 +209,7 @@ func TestUE33CallsComeOnlyFromTheVerifiedPolicyFeed(t *testing.T) {
 }
 
 // @obligation UE-33
+// @obligation AC-46
 func TestUE33AFeedWithNoCallsAdmitsNoCall(t *testing.T) {
 	key, callerKey, calleeKey := newSigner(t), newTestKey(t), newTestKey(t)
 	in := inputs(t, peersSettings(t, t.TempDir(), callerKey, calleeKey))

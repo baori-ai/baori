@@ -15,6 +15,7 @@ const sourceFiles = (folder: string): string[] =>
   )
 
 // @obligation UE-09
+// @obligation AC-11
 void test('UE-09: @baori/signer never imports packages/baori or packages/mcp', () => {
   const files = sourceFiles(sourceFolder)
   assert.ok(files.length > 5)

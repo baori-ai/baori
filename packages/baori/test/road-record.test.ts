@@ -33,6 +33,7 @@ void test('UE-19: the first successful policy:send --to records the server with 
 })
 
 // @obligation UE-19
+// @obligation AC-27
 void test('UE-19: no server record is written for an http non-localhost origin, a redirect, or a reply that does not prove the sent digest', async () => {
   const scratch = scratchProject()
   const other = `sha256:${'f'.repeat(64)}`
