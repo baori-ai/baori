@@ -24,7 +24,7 @@ const egretDir = "egret"
 // protocolNames are the C9 schemas whose Go types the runtime holds.
 func protocolNames() []string {
 	return []string{
-		"desired-state", "permission-snapshot", "sync-call", "sync-reply", "observed-state", "calls-list",
+		"desired-state", "permission-snapshot", "sync-call", "sync-reply", "observed-state",
 		"key-rotation", "trusted-root", "identity-statement", "confirmation",
 	}
 }
