@@ -101,6 +101,7 @@ function seamsOf({ scratch, calls }: Setup, io: { lines: string[] }, given: Give
 }
 
 // @obligation UE-18
+// @obligation AC-23
 void test('UE-18: baori rollback names the target and date, opens one strict presence prompt, sends one signed request and prints the release now running', async () => {
   const setup_ = await setup()
   try {
@@ -146,6 +147,7 @@ void test('UE-18: baori rollback names the target and date, opens one strict pre
 })
 
 // @obligation UE-18
+// @obligation AC-24
 void test('UE-18: with no earlier approved release, baori rollback prints one sentence, opens no prompt and posts nothing', async () => {
   const setup_ = await setup()
   try {
@@ -207,6 +209,7 @@ void test('UE-18: the default target is the newest approved release older than t
 })
 
 // @obligation UE-18
+// @obligation AC-24
 void test('UE-18: a cancelled prompt, a refused test key and no connected server send nothing', async () => {
   const setup_ = await setup()
   try {

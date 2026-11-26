@@ -39,6 +39,7 @@ const base = (): PolicyInput => ({
 })
 
 // @obligation UE-10
+// @obligation AC-15
 void test('UE-10: a policy built without limits or calls has neither and validates', () => {
   const built = buildPolicy(base(), counter(), () => issuedAt)
   assert.equal(checkTrustPolicy(built.policy).ok, true)
@@ -50,6 +51,7 @@ void test('UE-10: a policy built without limits or calls has neither and validat
 })
 
 // @obligation UE-10
+// @obligation AC-15
 void test('UE-10: limits and calls appear when given', () => {
   const input: PolicyInput = {
     ...base(),
@@ -86,6 +88,7 @@ void test('UE-10: limits and calls appear when given', () => {
 })
 
 // @obligation UE-10
+// @obligation AC-15
 void test('UE-10: a new key gets a random person, samePersonAs shares it, a previous key keeps it', () => {
   const first = buildPolicy(base(), counter(), () => issuedAt).policy
   const person = first.keys[0]?.person ?? ''
@@ -130,6 +133,7 @@ void test('UE-10: a new key gets a random person, samePersonAs shares it, a prev
 })
 
 // @obligation UE-10
+// @obligation AC-15
 void test('UE-10: people documents come back by digest and the policy holds no inline people', () => {
   const built = buildPolicy(base(), counter())
   const [document] = built.peopleDocuments

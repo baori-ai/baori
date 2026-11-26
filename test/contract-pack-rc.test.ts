@@ -65,6 +65,7 @@ const withFixture = (body: (root: string) => void, version?: string): void => {
 }
 
 // @obligation UE-02
+// @obligation AC-11
 // @obligation AC-2
 void test('UE-02 AC-2: contract-v1.0.0-rc.1 on main packs the contract and signer tarballs with their sha256', () => {
   withFixture((root) => {

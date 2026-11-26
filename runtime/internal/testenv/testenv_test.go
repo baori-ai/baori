@@ -237,6 +237,7 @@ func TestUE30ViewOfReadsTheReachOutOfAVerifiedFeed(t *testing.T) {
 }
 
 // @obligation UE-31
+// @obligation AC-44
 //
 //nolint:gocyclo // one scenario, read top to bottom
 func TestUE31AHeldMessageIsEncryptedAtRestAndOpensOnlyUnderTheSealingSecret(t *testing.T) {
@@ -275,6 +276,7 @@ func TestUE31AHeldMessageIsEncryptedAtRestAndOpensOnlyUnderTheSealingSecret(t *t
 }
 
 // @obligation UE-31
+// @obligation AC-44
 //
 //nolint:gocyclo // one scenario, read top to bottom
 func TestUE31HeldMessagesAreGroupedByDayAndDeletedAfterSevenDays(t *testing.T) {
@@ -313,6 +315,7 @@ func TestUE31HeldMessagesAreGroupedByDayAndDeletedAfterSevenDays(t *testing.T) {
 }
 
 // @obligation UE-31
+// @obligation AC-44
 func TestUE31SendItToMeDeliversOnlyToThePersonAndOnlyInsideTheReach(t *testing.T) {
 	r := newRig(t)
 	r.checked(mailConn)
@@ -445,6 +448,7 @@ func TestUE32RealCopySystemsKeepMetadataOnlyLogs(t *testing.T) {
 }
 
 // @obligation UE-34
+// @obligation AC-47
 //
 //nolint:gocyclo // one scenario, read top to bottom
 func TestUE34TheFirstMessageOfANewConnectionIsHeldUntilAPersonChecksOne(t *testing.T) {
@@ -479,6 +483,7 @@ func TestUE34TheFirstMessageOfANewConnectionIsHeldUntilAPersonChecksOne(t *testi
 }
 
 // @obligation UE-34
+// @obligation AC-47
 func TestUE34ACheckedConnectionStaysCheckedAfterARestartAndCountsNameNoConnector(t *testing.T) {
 	r := newRig(t)
 	r.checked(mailConn)

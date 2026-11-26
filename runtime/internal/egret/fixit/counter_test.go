@@ -26,6 +26,7 @@ func open(t *testing.T, dir string) *Counter {
 }
 
 // @obligation UE-22
+// @obligation AC-31
 // TestUE22FailedTriesRiseAndResetOnLive proves the count rises on each failed try, is per environment, resets when the
 // environment goes live and is kept across a restart.
 func TestUE22FailedTriesRiseAndResetOnLive(t *testing.T) {
@@ -108,6 +109,7 @@ func TestUE22RecordCountsFailuresAndResetsOnLive(t *testing.T) {
 }
 
 // @obligation UE-22
+// @obligation AC-31
 // TestUE22RowsAreTheObservedBlock proves observed state lists each environment with failed tries, by name, and none
 // when no environment has any.
 func TestUE22RowsAreTheObservedBlock(t *testing.T) {

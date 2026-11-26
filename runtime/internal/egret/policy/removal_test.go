@@ -81,6 +81,7 @@ func countEvents(records []chain.AuditRecord, event string) int {
 }
 
 // @obligation UE-21
+// @obligation AC-29
 // TestUE21TeamOfTwoRemovalPausesTheRemovedKey proves that with exactly two people holding strict keys one removes the
 // other's keys with two of their own devices: the removal is accepted, the removed keys are paused from production
 // at once with their end 72 hours on, and observed state counts the pending removal.
@@ -105,6 +106,7 @@ func TestUE21TeamOfTwoRemovalPausesTheRemovedKey(t *testing.T) {
 }
 
 // @obligation UE-21
+// @obligation AC-29
 // TestUE21EveryKeyHolderGetsANotice proves a notice is audited for each of the five key holders when the removal
 // starts, naming no label, address or key.
 func TestUE21EveryKeyHolderGetsANotice(t *testing.T) {
@@ -146,6 +148,7 @@ func TestUE21NobodyCanShortenThePause(t *testing.T) {
 }
 
 // @obligation UE-21
+// @obligation AC-29
 // TestUE21ThePauseEndsAfter72HoursOnTheInjectedClock proves the removal is final exactly after 72 hours on the clock
 // the keeper reads, with the end audited once and the pending block gone.
 func TestUE21ThePauseEndsAfter72HoursOnTheInjectedClock(t *testing.T) {
@@ -178,6 +181,7 @@ func TestUE21ThePauseEndsAfter72HoursOnTheInjectedClock(t *testing.T) {
 }
 
 // @obligation UE-21
+// @obligation AC-30
 // TestUE21OnlyTheRemoverCancelsWithinThePause proves the remover cancels by signing again with the same two devices
 // and the keys come back, while the removed person, one device of the remover and a late cancel are refused.
 func TestUE21OnlyTheRemoverCancelsWithinThePause(t *testing.T) {
@@ -219,6 +223,7 @@ func TestUE21OnlyTheRemoverCancelsWithinThePause(t *testing.T) {
 }
 
 // @obligation UE-21
+// @obligation AC-30
 // TestUE21ALateCancelIsRefused proves nobody cancels after the 72 hours.
 func TestUE21ALateCancelIsRefused(t *testing.T) {
 	p := seedPair(t)
@@ -249,6 +254,7 @@ func TestUE21ACancelMustRestoreTheKeys(t *testing.T) {
 }
 
 // @obligation UE-21
+// @obligation AC-29
 // TestUE21ThreePeopleKeepTwoDifferentPeople proves the team-of-two path is for two people only: with three people
 // holding strict keys, two devices of one person still do not remove another person's key, and nothing is paused.
 func TestUE21ThreePeopleKeepTwoDifferentPeople(t *testing.T) {

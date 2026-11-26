@@ -20,6 +20,7 @@ func (f fakeInfo) IsDir() bool        { return false }
 func (f fakeInfo) Sys() any           { return f.sys }
 
 // @obligation UE-07
+// @obligation AC-12
 // TestUE07AFileOfAnotherUIDIsRefused proves a file owned by another uid, or whose owner does not read, is not ours.
 func TestUE07AFileOfAnotherUIDIsRefused(t *testing.T) {
 	uid := os.Getuid()

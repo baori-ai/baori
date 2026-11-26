@@ -41,6 +41,8 @@ type releaseSpec struct {
 	sequence int64
 	policy   string
 	image    string
+	// previous is the digest of the release this one continues; empty for the first.
+	previous string
 }
 
 // releaseOf is the exact bytes of a release.json of the project of the test policies with an empty projection and
@@ -48,9 +50,13 @@ type releaseSpec struct {
 func releaseOf(t *testing.T, r releaseSpec) []byte {
 	t.Helper()
 	registry, repository, _ := strings.Cut(agentRepository(), "/")
+	var previous any
+	if r.previous != "" {
+		previous = r.previous
+	}
 	raw, err := json.Marshal(map[string]any{
 		"schema_version": "1.1.0", "doc_type": "baori.release", "release_id": "R-01M8A4ZK3V9Q7W2X5Y6B8C1D0E",
-		fieldSequence: r.sequence, "previous": nil, "created_at": time.Now().UTC().Format(time.RFC3339),
+		fieldSequence: r.sequence, "previous": previous, "created_at": time.Now().UTC().Format(time.RFC3339),
 		"project":      map[string]any{"id": chainProject, "name": "refund-helper"},
 		"source":       map[string]any{"commit": "54f0a084805c20daeb19c7e25dc0f87b714faae2", "dirty": false},
 		"trust_policy": r.policy, "projection": map[string]any{"agents": []any{}},

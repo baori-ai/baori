@@ -34,6 +34,8 @@ func checkShell(t *testing.T, rec *httptest.ResponseRecorder, status int) string
 }
 
 // @obligation UE-07
+// @obligation AC-40
+// @obligation AC-63
 // TestUE07EveryPageRendersThroughTheShell proves a page, a refusal and the not-found page each carry the footer
 // "Baori by Eliyce", the CSP with frame-ancestors 'none', no-store and DENY, a refusal's sentence sits in an element
 // with role="alert", and a page body is escaped unless the caller made it safe HTML.
@@ -110,6 +112,7 @@ func TestUE07AssetsServeTheShellFiles(t *testing.T) {
 }
 
 // @obligation UE-07
+// @obligation AC-58
 // TestUE07PagesUseTheStandardLibraryAndTokensOnly proves the pages package imports the standard library alone, its
 // templates load no script or stylesheet from another host, and the only stylesheets are the shell's and the tokens'.
 func TestUE07PagesUseTheStandardLibraryAndTokensOnly(t *testing.T) {

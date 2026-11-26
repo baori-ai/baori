@@ -53,7 +53,11 @@ func TestComposeLaptopRoadWithNoEgret(t *testing.T) {
 	}
 	releases := [2]string{}
 	for i := range releases {
-		release := releaseOf(t, releaseSpec{sequence: int64(i + 1), policy: first.Digest, image: image})
+		spec := releaseSpec{sequence: int64(i + 1), policy: first.Digest, image: image}
+		if i > 0 {
+			spec.previous = releases[i-1]
+		}
+		release := releaseOf(t, spec)
 		bundle := bundleOf(dsse.PayloadTypeRelease, release, keys.test)
 		up := desiredFor(t, keys.test, desiredSpec{
 			environment: stagingEnv, sequence: int64(i + 1), policy: first, release: release, bundle: bundle,

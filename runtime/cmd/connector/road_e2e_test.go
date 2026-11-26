@@ -105,6 +105,7 @@ func desiredOf(t *testing.T, key signingKey, policy chain.Signed, sequence int64
 }
 
 // @obligation UE-37 UE-12 UE-15 UE-22 UE-01
+// @obligation AC-51
 // TestUE37TheRoadRunsThroughTheRealPublicWiringWithNoEgret proves the laptop's road through the real servePublic
 // wiring with no Egret at all: the first policy writes the guard's policy feed, a people document is stored and fed to
 // the guard, a laptop-signed desired state reaches the real apply runner and release gate (a release bundle that does
@@ -215,6 +216,7 @@ func TestUE37APolicyOverItsPlanLimitIsRefusedOnTheWiredRoad(t *testing.T) {
 }
 
 // @obligation UE-28 UE-24 UE-25 UE-29
+// @obligation AC-40
 // TestUE28EveryServerPageOnTheWiredRoadCarriesTheFooter proves the passkey enrol page, the viewing link page and the
 // Go live and widening pages (here for a release and a policy the server does not hold) are served by the real wiring
 // with the footer, and a server with no origin set serves none of them.

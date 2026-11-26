@@ -34,6 +34,7 @@ void test('UE-36: a request gets its result under the same id, and a notificatio
 })
 
 // @obligation UE-36
+// @obligation AC-50
 void test('UE-36: an unknown method answers -32601 and a bad call answers its own code', async () => {
   const unknown = await say({ jsonrpc: '2.0', id: 'a', method: 'nothing' })
   assert.equal((unknown?.error as { code: number }).code, -32601)
