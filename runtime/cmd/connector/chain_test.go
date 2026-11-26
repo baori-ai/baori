@@ -71,9 +71,11 @@ func policyWith(sequence int64, previous string, keys ...signingKey) contract.Tr
 			Scope: []string{chain.ScopeTest, chain.ScopeStrict}, Store: "secure-enclave",
 		})
 	}
+	now := time.Now().UTC()
 	policy := contract.TrustPolicy{
 		DocType: "baori.trust-policy", SchemaVersion: "1.0.0", Project: "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
-		Sequence: sequence, CreatedAt: "2026-11-26T09:12:00Z", ExpiresAt: "2027-11-26T09:12:00Z",
+		Sequence: sequence, CreatedAt: contract.UtcTime(now.Format(time.RFC3339)),
+		ExpiresAt:       contract.UtcTime(now.AddDate(0, 6, 0).Format(time.RFC3339)),
 		SignersRequired: 1, ReleasesFrom: "both", Keys: entries, CIIdentities: []contract.TrustPolicyCIIdentitiesItem{},
 		Production: contract.TrustPolicyProduction{ApprovalExpiresAfterDays: 7, MinPresenceKeys: 2},
 		Environments: map[string]contract.TrustPolicyEnvironmentsValue{stagingEnv: {
