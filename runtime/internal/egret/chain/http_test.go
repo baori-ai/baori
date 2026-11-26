@@ -131,6 +131,22 @@ func TestLimitAnswersTooManyUploads(t *testing.T) {
 	}
 }
 
+// @obligation AC-48
+// TestIPv6CallersCountByTheirBlock proves the upload limiter counts an IPv6 caller by its /64, so moving to another
+// address of the same block does not start a new count, while IPv4 callers and other blocks count apart.
+func TestIPv6CallersCountByTheirBlock(t *testing.T) {
+	same := callerOf(&http.Request{RemoteAddr: "[2001:db8:1:2::1]:4000"})
+	if other := callerOf(&http.Request{RemoteAddr: "[2001:db8:1:2:ffff::9%eth0]:4001"}); other != same {
+		t.Fatalf("got %q and %q for one /64, want one caller", same, other)
+	}
+	if next := callerOf(&http.Request{RemoteAddr: "[2001:db8:1:3::1]:4000"}); next == same {
+		t.Fatalf("got one caller %q for two /64 blocks", next)
+	}
+	if got := callerOf(&http.Request{RemoteAddr: "[::ffff:192.0.2.1]:4000"}); got != "::ffff:192.0.2.1" {
+		t.Fatalf("got caller %q for a mapped IPv4 address, want the address", got)
+	}
+}
+
 // @obligation AC-36
 // TestBodyLimitRefusesOverTheRouteLimit proves a body declared over the limit is refused with 413 body-too-large
 // before the handler runs, and a body with no length stops at the limit where the handler tells it by IsTooLarge.

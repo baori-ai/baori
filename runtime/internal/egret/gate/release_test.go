@@ -133,7 +133,7 @@ func TestOneReleaseChainPerEnvironment(t *testing.T) {
 	wantCode(t, "the second release", w.admit(second, imageA, nil, w.ring.a), admitted)
 	wantCode(t, "the same release again", w.admit(second, imageA, nil, w.ring.a), admitted)
 	wantCode(t, "an older release", w.admit(w.release(rel{sequence: 1}), imageA, nil, w.ring.a), CodeSequenceOlder)
-	sameNumber := w.release(rel{sequence: 2, projection: `{"agents":[],"extensions":{}}`})
+	sameNumber := w.release(rel{sequence: 2, projection: extendedProjection})
 	wantCode(t, "other bytes at the same sequence", w.admit(sameNumber, imageA, nil, w.ring.a), CodeSequenceOlder)
 	wantCode(t, "the next release", w.admit(w.release(rel{sequence: 3, previous: digestOf(second)}), imageA, nil,
 		w.ring.a), admitted)
@@ -141,22 +141,31 @@ func TestOneReleaseChainPerEnvironment(t *testing.T) {
 
 // @obligation AC-30
 // TestEarlierPolicyStillSignsItsReleases proves rule 4: a release naming a policy accepted earlier verifies under that
-// policy, a key a later policy removed never counts, and once the chain admitted a release under the newer policy a
-// release naming the older one is release-sequence-older.
+// policy only for the release sequence first admitted under it, a key a later policy removed never counts, any other
+// sequence naming the earlier policy is release-outside-policy, and a sequence pinned to the earlier policy cannot be
+// admitted again under the newer one.
 func TestEarlierPolicyStillSignsItsReleases(t *testing.T) {
 	w := newWorld(t, staging, nil)
 	first := w.currentDigest()
+	pinned := w.release(rel{sequence: 2, policy: first})
+	wantCode(t, "a release under the policy in force", w.admit(pinned, imageA, nil, w.ring.a), admitted)
 	next := w.policy
 	next.Sequence, next.Keys = 2, []contract.TrustPolicyKeysItem{w.ring.a.entry, w.ring.c.entry, w.ring.test.entry}
 	w.store.history = append(w.store.history, signedPolicy(t, next))
-	wantCode(t, "a release under the earlier policy", w.admit(w.release(rel{sequence: 2, policy: first}), imageA, nil,
-		w.ring.a), admitted)
-	wantCode(t, "a key removed since", w.admit(w.release(rel{sequence: 3, policy: first}), imageA, nil, w.ring.b),
-		CodeOutsidePolicy)
+	wantCode(t, "the same release under the earlier policy", w.admit(pinned, imageA, nil, w.ring.a), admitted)
+	wantCode(t, "a key removed since", w.admit(w.release(rel{
+		sequence: 2, policy: first, projection: extendedProjection,
+	}), imageA, nil, w.ring.b), CodeOutsidePolicy)
+	wantCode(t, "a new sequence under the earlier policy", w.admit(w.release(rel{
+		sequence: 3, policy: first, previous: digestOf(pinned),
+	}), imageA, nil, w.ring.a), CodeOutsidePolicy)
+	wantCode(t, "the pinned sequence under the newer policy", w.admit(w.release(rel{
+		sequence: 2, projection: extendedProjection,
+	}), imageA, nil, w.ring.a), CodeSequenceOlder)
 	wantCode(t, "a release under the newer policy", w.admit(w.release(rel{sequence: 4}), imageA, nil, w.ring.a),
 		admitted)
 	wantCode(t, "back to the earlier policy", w.admit(w.release(rel{sequence: 5, policy: first}), imageA, nil,
-		w.ring.a), CodeSequenceOlder)
+		w.ring.a), CodeOutsidePolicy)
 }
 
 // TestPolicyStoreFailuresAreTriedAgain proves a store that cannot be read, or holds no policy yet, never admits: the
@@ -173,8 +182,9 @@ func TestPolicyStoreFailuresAreTriedAgain(t *testing.T) {
 }
 
 // @obligation AC-30
-// TestOlderPolicyCannotRestoreTrust proves a release naming an older policy is checked against the current one too: a
-// CI identity the current policy removed and a key it demoted from strict to test no longer count for what they lost.
+// TestOlderPolicyCannotRestoreTrust proves a release naming an older policy, even for the sequence pinned to it, is
+// checked against the current one too: a CI identity the current policy removed and a key it demoted from strict to
+// test no longer sign under the older policy at all.
 func TestOlderPolicyCannotRestoreTrust(t *testing.T) {
 	for _, c := range []struct {
 		name, environment, want string
@@ -184,7 +194,7 @@ func TestOlderPolicyCannotRestoreTrust(t *testing.T) {
 		{"a removed CI identity", staging, CodeOutsidePolicy, func(_ *world, p *contract.TrustPolicy) {
 			p.CIIdentities = []contract.TrustPolicyCIIdentitiesItem{}
 		}, pick("ci")},
-		{"a key demoted to test", bankSandbox, CodeTestKeyScope, func(w *world, p *contract.TrustPolicy) {
+		{"a key demoted to test", bankSandbox, CodeOutsidePolicy, func(w *world, p *contract.TrustPolicy) {
 			demoted := w.ring.a.entry
 			demoted.Scope = []string{chain.ScopeTest}
 			p.Keys = []contract.TrustPolicyKeysItem{demoted, w.ring.b.entry, w.ring.c.entry, w.ring.test.entry}
@@ -194,6 +204,7 @@ func TestOlderPolicyCannotRestoreTrust(t *testing.T) {
 		first, next := w.currentDigest(), w.policy
 		next.Sequence = 2
 		c.next(w, &next)
+		_ = w.store.Pin(c.environment, 1, first)
 		w.store.history = append(w.store.history, signedPolicy(t, next))
 		wantCode(t, c.name, w.admit(w.release(rel{policy: first}), imageA, nil, c.signer(w.ring)), c.want)
 	}
@@ -216,4 +227,34 @@ func TestReleaseDocumentAndChainLink(t *testing.T) {
 	wantCode(t, "no previous", w.admit(w.release(rel{sequence: 4}), imageA, nil, w.ring.a), CodeSequenceOlder)
 	wantCode(t, "the next link", w.admit(w.release(rel{sequence: 4, previous: digestOf(third)}), imageA, nil,
 		w.ring.a), admitted)
+}
+
+// extendedProjection is a projection with other bytes than the default one, for a release of the same sequence.
+const extendedProjection = `{"agents":[],"extensions":{}}`
+
+// failingPins is a pin store that cannot be read or written.
+type failingPins struct{}
+
+func (failingPins) Admits(string, int64, string) (bool, error) { return false, errNotJSON }
+
+func (failingPins) Pin(string, int64, string) error { return errNotJSON }
+
+// @obligation AC-36
+// TestPinsFailClosed proves a gate with no pin store admits no release naming an earlier policy, and a pin store that
+// cannot be read or written admits nothing, an error with no code tried again on the next sync.
+func TestPinsFailClosed(t *testing.T) {
+	w := newWorld(t, staging, nil)
+	first := w.currentDigest()
+	next := w.policy
+	next.Sequence = 2
+	w.store.history = append(w.store.history, signedPolicy(t, next))
+	w.gate.opts.Pins = nil
+	wantCode(t, "no pin store", w.admit(w.release(rel{policy: first}), imageA, nil, w.ring.a), CodeOutsidePolicy)
+	w.gate.opts.Pins = failingPins{}
+	if err := w.admit(w.release(rel{policy: first}), imageA, nil, w.ring.a); err == nil || codeOf(err) != "" {
+		t.Fatalf("an unreadable pin gave %v, want an error with no code", err)
+	}
+	if err := w.admit(w.release(rel{}), imageA, nil, w.ring.a); err == nil || codeOf(err) != "" {
+		t.Fatalf("an unwritable pin gave %v, want an error with no code", err)
+	}
 }

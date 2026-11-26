@@ -13,7 +13,8 @@ import (
 // @obligation AC-31
 // TestLedgerSurvivesARestart proves the release chain head, the production train and the admitted releases are kept
 // on the state volume, so after a restart a replayed approval statement is still refused, and the retention sweep
-// reads every admitted release with its source and whether production approved it.
+// reads every admitted release with its source and whether production approved it: the release production runs, on
+// which the refused statement leaves an approval pending.
 func TestLedgerSurvivesARestart(t *testing.T) {
 	w := newWorld(t, Production, nil)
 	payload := w.release(rel{})
@@ -34,6 +35,7 @@ func TestLedgerSurvivesARestart(t *testing.T) {
 	}
 	want := sources.Release{
 		Digest: digestOf(payload), SourceDigest: sourceA, Environment: Production, Sequence: 1, ProductionApproved: true,
+		Serving: true, AwaitingApproval: true,
 	}
 	if len(got) != 1 || got[0] != want {
 		t.Fatalf("got %+v, want %+v", got, want)
@@ -141,4 +143,38 @@ func TestLatchThatCannotWriteRefuses(t *testing.T) {
 	}
 	blocked.marker = filepath.Join(filepath.Dir(blocked.path), "missing", heldMarker)
 	wantCode(t, "a marker that cannot be written", blocked.Latch(), chain.CodeStateNotWritable)
+}
+
+// @obligation AC-19
+// TestServingReleaseIsKept proves the ledger tells retention which release each environment runs now: the one it
+// admitted last.
+func TestServingReleaseIsKept(t *testing.T) {
+	staged := newWorld(t, staging, nil)
+	one := staged.release(rel{sequence: 1})
+	wantCode(t, "the first release", staged.admit(one, imageA, nil, staged.ring.a), admitted)
+	wantCode(t, "the second release", staged.admit(staged.release(rel{sequence: 2, previous: digestOf(one)}), imageA,
+		nil, staged.ring.a), admitted)
+	got, _ := staged.ledger.Releases()
+	if len(got) != 2 || got[0].Serving || !got[1].Serving {
+		t.Fatalf("got %+v, want only the second release serving", got)
+	}
+}
+
+// @obligation AC-19
+// TestPendingApprovalIsKept proves the ledger tells retention which production release an approval is still pending
+// on, with its source, until that release is admitted.
+func TestPendingApprovalIsKept(t *testing.T) {
+	w := newWorld(t, Production, nil)
+	payload := w.release(rel{})
+	wantCode(t, "no approval yet", w.admit(payload, imageA, nil, w.ring.test, w.ring.b), CodeSignerOutside)
+	wantCode(t, "no approval again", w.admit(payload, imageA, nil, w.ring.test, w.ring.b), CodeSignerOutside)
+	got, _ := w.ledger.Releases()
+	if len(got) != 1 || !got[0].AwaitingApproval || got[0].SourceDigest != sourceA || got[0].Serving {
+		t.Fatalf("got %+v, want the release an approval is pending on with its source", got)
+	}
+	wantCode(t, "approved", w.promote(payload, statement{sequence: 1, releases: []string{digestOf(payload)}}), admitted)
+	got, _ = w.ledger.Releases()
+	if len(got) != 1 || got[0].AwaitingApproval || !got[0].Serving {
+		t.Fatalf("got %+v, want the approved release serving and nothing pending", got)
+	}
 }

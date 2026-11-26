@@ -31,10 +31,12 @@ const (
 	releaseMajor   = "1."
 )
 
-// policies are the policy in force and the policy the release names, which is the same or one accepted earlier.
+// policies are the policy in force and the policy the release names, which is the same or the earlier one its
+// sequence was first admitted under, kept to what the current policy still trusts, with the named policy's digest.
 type policies struct {
 	current policy.Current
 	named   contract.TrustPolicy
+	digest  string
 }
 
 // readRelease reads the release bundle of the sync reply: the sha256 of its exact bytes must equal the desired
@@ -71,9 +73,11 @@ func isRelease(doc contract.Release) bool {
 	return doc.DocType == releaseDocType && strings.HasPrefix(doc.SchemaVersion, releaseMajor) && doc.Sequence > 0
 }
 
-// policiesOf reads the policy in force and the policy the release names: the current one, or one this server
-// accepted earlier. A release naming no policy is checked against the current one. A policy this server has not
-// received refuses with release-policy-unknown, which a later baori policy:send lifts.
+// policiesOf reads the policy in force and the policy the release names: the current one, or the earlier one this
+// server first admitted the same release sequence under (rule 4), kept to the keys and CI identities the current
+// policy still lists unchanged. A release naming no policy is checked against the current one. A policy this server
+// has not received refuses with release-policy-unknown, which a later baori policy:send lifts; any other earlier
+// policy is release-outside-policy.
 func (g *Gate) policiesOf(doc contract.Release) (policies, error) {
 	history, err := g.opts.Policies.History()
 	if err != nil {
@@ -87,20 +91,40 @@ func (g *Gate) policiesOf(doc contract.Release) (policies, error) {
 		return policies{}, chain.Refuse(CodePolicyUnknown)
 	}
 	if doc.TrustPolicy == nil || string(*doc.TrustPolicy) == current.Signed.Digest {
-		return policies{current: current, named: current.Policy}, nil
+		return policies{current: current, named: current.Policy, digest: current.Signed.Digest}, nil
 	}
-	signed, ok, err := g.opts.Policies.Accepted(string(*doc.TrustPolicy))
+	digest := string(*doc.TrustPolicy)
+	signed, ok, err := g.opts.Policies.Accepted(digest)
 	if err != nil {
 		return policies{}, fmt.Errorf("reading the policy the release names: %w", err)
 	}
 	if !ok {
 		return policies{}, chain.Refuse(CodePolicyUnknown)
 	}
+	if err := g.admits(doc.Sequence, digest); err != nil {
+		return policies{}, err
+	}
 	named, err := g.chain.Parse(signed.Payload)
 	if err != nil {
 		return policies{}, fmt.Errorf("reading the policy the release names: %w", err)
 	}
-	return policies{current: current, named: named}, nil
+	return policies{current: current, named: policy.StillTrusted(named, current), digest: digest}, nil
+}
+
+// admits refuses an earlier policy a release names unless its sequence was first admitted under it here
+// (release-outside-policy). With no pins bound, no earlier policy is admitted.
+func (g *Gate) admits(sequence int64, named string) error {
+	if g.opts.Pins == nil {
+		return chain.Refuse(CodeOutsidePolicy)
+	}
+	ok, err := g.opts.Pins.Admits(g.opts.Environment, sequence, named)
+	if err != nil {
+		return fmt.Errorf("reading the policy pin of release sequence %d: %w", sequence, err)
+	}
+	if !ok {
+		return chain.Refuse(CodeOutsidePolicy)
+	}
+	return nil
 }
 
 // signers verifies the release under the policy it names for the rules of an environment. A strict environment takes

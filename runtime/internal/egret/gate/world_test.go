@@ -46,7 +46,7 @@ func newWorld(t *testing.T, environment string, change func(*contract.TrustPolic
 	}
 	w.ledger = ledger
 	w.gate, err = New(Options{
-		Application: application, Environment: environment, Policies: w.store, Builder: w.builder,
+		Application: application, Environment: environment, Policies: w.store, Pins: w.store, Builder: w.builder,
 		Layout: w.layout, Ledger: ledger, Hold: func() error { return w.hold }, Audit: &chain.AuditLog{W: w.audit},
 		Clock: func() time.Time { return w.now },
 	})

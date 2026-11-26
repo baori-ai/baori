@@ -48,9 +48,11 @@ type train struct {
 }
 
 // record is what the ledger keeps: the admitted releases, the head of this server's release chain (its sequence,
-// digest and the sequence of the policy it named), the production train and the last verified-when-live result.
+// digest and the sequence of the policy it named), the production train, the last verified-when-live result and the
+// production release an approval is still pending on.
 type record struct {
 	Releases       []Admitted        `json:"releases"`
+	Pending        *Admitted         `json:"pending,omitempty"`
 	LastSequence   int64             `json:"last_sequence"`
 	LastDigest     string            `json:"last_digest,omitempty"`
 	PolicySequence int64             `json:"policy_sequence"`
@@ -171,17 +173,49 @@ func exists(path string) bool {
 	return !errors.Is(err, fs.ErrNotExist)
 }
 
-// Releases lists every admitted release for the retention sweep (sources.Catalog).
+// Releases lists every admitted release for the retention sweep (sources.Catalog). The release each environment
+// admitted last is the one it runs now (Serving), and the production release an approval is still pending on is
+// listed too (AwaitingApproval), so retention never removes either.
 func (l *Ledger) Releases() ([]sources.Release, error) {
 	rec := l.load()
-	out := make([]sources.Release, 0, len(rec.Releases))
+	out := make([]sources.Release, 0, len(rec.Releases)+1)
+	serving := map[string]int{}
 	for _, one := range rec.Releases {
-		out = append(out, sources.Release{
-			Digest: one.Digest, SourceDigest: one.SourceDigest, Environment: one.Environment,
-			Sequence: one.Sequence, ProductionApproved: one.ProductionApproved,
+		serving[one.Environment] = len(out)
+		out = append(out, catalogued(one))
+	}
+	for _, index := range serving {
+		out[index].Serving = true
+	}
+	if rec.Pending != nil {
+		index := slices.IndexFunc(out, func(one sources.Release) bool {
+			return one.Digest == rec.Pending.Digest && one.Environment == rec.Pending.Environment
 		})
+		if index < 0 {
+			index = len(out)
+			out = append(out, catalogued(*rec.Pending))
+		}
+		out[index].AwaitingApproval = true
 	}
 	return out, nil
+}
+
+func catalogued(one Admitted) sources.Release {
+	return sources.Release{
+		Digest: one.Digest, SourceDigest: one.SourceDigest, Environment: one.Environment, Sequence: one.Sequence,
+		ProductionApproved: one.ProductionApproved,
+	}
+}
+
+// pend records the production release an approval is still pending on, replacing the one before; the same release
+// again writes nothing. A ledger that cannot be written keeps the earlier record: the refusal stands either way.
+func (l *Ledger) pend(waiting Admitted) {
+	rec := l.load()
+	if rec.Pending != nil && rec.Pending.Digest == waiting.Digest && rec.Pending.Environment == waiting.Environment {
+		return
+	}
+	rec.Pending = &waiting
+	_ = l.commit(rec)
 }
 
 // Live is the last verified-when-live result, for observe.Observer.Live; nil before the first build.
@@ -218,6 +252,9 @@ func (r record) with(admitted Admitted) record {
 		return one.Digest == admitted.Digest && one.Environment == admitted.Environment
 	})
 	next.Releases = append(next.Releases, admitted)
+	if next.Pending != nil && next.Pending.Digest == admitted.Digest && next.Pending.Environment == admitted.Environment {
+		next.Pending = nil
+	}
 	if len(next.Releases) > keepAdmitted {
 		next.Releases = next.Releases[len(next.Releases)-keepAdmitted:]
 	}
@@ -233,6 +270,11 @@ func cloneRecord(r record) record {
 		out.Releases = append(out.Releases, copied)
 	}
 	out.Production.Releases = slices.Clone(r.Production.Releases)
+	if r.Pending != nil {
+		pending := *r.Pending
+		pending.Targets = slices.Clone(r.Pending.Targets)
+		out.Pending = &pending
+	}
 	if r.Live != nil {
 		live := *r.Live
 		out.Live = &live

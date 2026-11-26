@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -51,6 +53,62 @@ func TestBreakGlassRunsOnTheServer(t *testing.T) {
 		!strings.Contains(out.String(), "connector break-glass <policy file> <bundle file>") {
 		t.Fatalf("break glass with no files did not say how to run it: %s", out.String())
 	}
+}
+
+// TestBreakGlassRecordsOnlyWhatItStored proves break glass records the hold, the old-device warning and the audit
+// record only after the policy is stored: an append that fails leaves production unheld, and a stored one names the
+// new presence key in the audit even when an old device co-signed, and raises the warning for observed state.
+func TestBreakGlassRecordsOnlyWhatItStored(t *testing.T) {
+	one, two, fresh := newSigningKey(t), newSigningKey(t), newSigningKey(t)
+	c, parts := installed(t, one, two)
+	current, _, _ := parts.current()
+	file, bundle := writeFiles(t, signed(t, policyWith(2, current.Signed.Digest, one, two, fresh), one, fresh))
+	unblock := blockAppends(t, c.dir)
+	run := local{args: []string{file, bundle}, env: envFrom(c.env), out: &bytes.Buffer{}, clock: chainClock{}}
+	if err := breakGlass(t.Context(), run); err == nil {
+		t.Fatal("got break glass through although its policy was not stored")
+	}
+	if err := parts.keeper.Hold(); err != nil {
+		t.Fatalf("got %v, want production unheld when the policy was not stored", err)
+	}
+	unblock()
+	if err := breakGlass(t.Context(), run); err != nil {
+		t.Fatalf("break glass was refused: %v", err)
+	}
+	if audit := auditOf(t, c.dir); !strings.Contains(audit, `"key_id":"`+fresh.id+`"`) || strings.Contains(audit, one.id) {
+		t.Fatalf("got the audit %s, want break glass recorded under the new key alone", audit)
+	}
+	alarm, err := parts.policies.Alarm(chainClock{}.Now())
+	if err != nil || alarm.Glass == nil || alarm.Glass.Warned != 2 {
+		t.Fatalf("got %+v %v, want the warning for two old devices in observed state", alarm, err)
+	}
+}
+
+// blockAppends puts a folder where the policy store's lock file goes, so every append fails, and gives the function
+// that lets appends through again.
+func blockAppends(t *testing.T, dir string) func() {
+	t.Helper()
+	lock := filepath.Join(dir, "policies", ".append.lock")
+	if err := os.RemoveAll(lock); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(lock, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return func() {
+		if err := os.Remove(lock); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func auditOf(t *testing.T, dir string) string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Clean(filepath.Join(dir, "policies", "audit.jsonl")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
 }
 
 // TestBuilderProxyNeedsItsRegistry proves the build's egress proxy refuses to start with no registry named.

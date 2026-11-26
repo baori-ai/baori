@@ -20,19 +20,18 @@ type productionInput struct {
 	rec      record
 }
 
-// production admits a release to production (C10 rules 6, 9, 14, 15 and 17): no break glass hold in force; at least
+// production admits a release to production (C10 rules 6, 9, 14, 15 and 17): no break glass hold in force; a current
+// policy not past its expires_at by the server's clock (production-policy-expired); at least
 // min_presence_keys strict presence keys in the current policy; the staging release verified under the policy it
 // names through an allowed road; a co-signature by a strict presence key of the current policy other than the
 // staging signer, and of another person when the two-person rule is on; an approval statement that passes approve;
 // and the two-person rule when the policy sets it. It gives the train once the release runs. A hold, and an approval
 // statement that is missing, late or does not pass, are passing refusals: the next sync reply may lift them.
 func (g *Gate) production(in productionInput) (approval, error) {
-	if g.opts.Hold != nil {
-		if err := g.opts.Hold(); err != nil {
-			return approval{}, waitFor(err)
-		}
-	}
 	current := in.pols.current
+	if err := g.open(current.Policy); err != nil {
+		return approval{}, err
+	}
 	if presenceKeys(current.Policy, current.Removed) < current.Policy.Production.MinPresenceKeys {
 		return approval{}, chain.Refuse(CodePresenceKeysShort)
 	}
@@ -69,6 +68,17 @@ func (g *Gate) production(in productionInput) (approval, error) {
 	return approved, err
 }
 
+// open refuses production while a break glass hold is in force, a passing refusal, or once the policy in force is
+// past its expires_at by the server's clock (production-policy-expired).
+func (g *Gate) open(current contract.TrustPolicy) error {
+	if g.opts.Hold != nil {
+		if err := g.opts.Hold(); err != nil {
+			return waitFor(err)
+		}
+	}
+	return policy.Expired(current, g.opts.Clock())
+}
+
 // presenceKeys counts the strict presence keys of a policy that no later policy removed.
 func presenceKeys(policy contract.TrustPolicy, removed []string) int64 {
 	var count int64
@@ -103,7 +113,7 @@ func cosigned(in cosign) error {
 	}
 	samePerson := func(id string) bool {
 		return in.current.Policy.Production.TwoPersonRule && in.person != "" &&
-			personOf(id, in.current.Policy) == in.person
+			policy.SamePerson(personOf(id, in.current.Policy), in.person)
 	}
 	for _, id := range ids {
 		if id != in.stager && presenceKey(in.current.Policy, id) && !slices.Contains(in.current.Removed, id) &&
@@ -126,6 +136,20 @@ func (g *Gate) auditApproval(approved approval, current contract.TrustPolicy, er
 		record.Person = personOf(record.KeyID, current)
 	}
 	g.audit(record)
+}
+
+// pending records a production release an approval, a hold or the two-person rule still holds back in the ledger, so
+// retention keeps its source until the next sync reply may lift the refusal.
+func (g *Gate) pending(err error, rel releaseDoc, desired egret.DesiredState) {
+	var wait waiting
+	if g.opts.Environment != Production || !errors.As(err, &wait) {
+		return
+	}
+	held := Admitted{Digest: desired.ReleaseDigest, Environment: g.opts.Environment, Sequence: rel.doc.Sequence}
+	if rel.doc.SourceBuild != nil {
+		held.SourceDigest = string(rel.doc.SourceBuild.Digest)
+	}
+	g.opts.Ledger.pend(held)
 }
 
 // codeOf is the refusal code of an error, or "" for an error with none.

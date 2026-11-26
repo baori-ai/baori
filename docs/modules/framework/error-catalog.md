@@ -395,6 +395,7 @@ The routes `PUT /_baori/v1/policies/{digest}` and `PUT /_baori/v1/sources/{diges
 | `production-break-glass-hold`    | `Wait until the break glass hold ends, then release to production again.`                                    |
 | `production-two-person`          | `Have a person other than the author approve the production release.`                                        |
 | `production-author-unmatched`    | `Link every commit author of the release to a person in the people map, then release again.`                 |
+| `production-policy-expired`      | `Renew the trust policy with baori policy:send, then release to production again.`                           |
 | `builder-sandbox-missing`        | `Release with baori release --image until the sandbox runtime is installed.`                                 |
 | `builder-busy`                   | `Wait for the running builds to finish; the build starts at the next sync.`                                  |
 | `builder-timeout`                | `Make the build finish within the builder's time limit, then release again.`                                 |

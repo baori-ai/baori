@@ -71,11 +71,26 @@ type Refusals struct {
 
 // PolicySummary is the trust policy in force on this server as observed state reports it: the digest of its exact
 // payload bytes, its sequence and how many entries each list holds. It carries integers alone, never a key, a person,
-// an address, a domain or a host. It is $defs/trustPolicy of observed-state 1.1.0.
+// an address, a domain or a host. It is $defs/trustPolicy of observed-state 1.1.0. Since 1.2.0 it also says whether
+// the policy in force is past its expires_at by the server's clock, which holds production, and carries the last
+// break glass; each is left out when false or when break glass never ran.
 type PolicySummary struct {
-	Digest   string       `json:"digest"`
-	Sequence int64        `json:"sequence"`
-	Counts   PolicyCounts `json:"counts"`
+	Digest     string             `json:"digest"`
+	Sequence   int64              `json:"sequence"`
+	Counts     PolicyCounts       `json:"counts"`
+	Expired    bool               `json:"expired,omitempty"`
+	BreakGlass *BreakGlassWarning `json:"break_glass,omitempty"`
+}
+
+// BreakGlassWarning is the last break glass on this server, so Egret and the band warn every device of the policy it
+// replaced: when it ran and until when production is refused, as Unix seconds, the digest of the policy it installed
+// and how many devices of the old policy no longer sign. It holds no key, label or person. It is
+// $defs/trustPolicy.break_glass of observed-state 1.2.0.
+type BreakGlassWarning struct {
+	At           int64  `json:"at"`
+	Digest       string `json:"digest"`
+	BlockedUntil int64  `json:"blocked_until"`
+	Warned       int    `json:"warned"`
 }
 
 // PolicyCounts are how many keys, people, CI identities and reach entries of each kind the trust policy holds.
@@ -203,7 +218,8 @@ func (o ObservedState) validChain() error {
 }
 
 func (p *PolicySummary) valid() bool {
-	return p == nil || (digestPattern.MatchString(p.Digest) && p.Sequence >= 1 && p.Sequence <= maxSequence)
+	return p == nil || (digestPattern.MatchString(p.Digest) && p.Sequence >= 1 && p.Sequence <= maxSequence &&
+		(p.BreakGlass == nil || digestPattern.MatchString(p.BreakGlass.Digest)))
 }
 
 func (b *BuildState) valid() bool {
@@ -216,6 +232,9 @@ func (o ObservedState) chainNumbers() []int64 {
 		c := p.Counts
 		numbers = append(numbers, int64(c.Keys), int64(c.People), int64(c.CIIdentities), int64(c.ReachPeople),
 			int64(c.ReachDomains), int64(c.ReachSystems))
+		if g := p.BreakGlass; g != nil {
+			numbers = append(numbers, g.At, g.BlockedUntil, int64(g.Warned))
+		}
 	}
 	if b := o.Builder; b != nil {
 		numbers = append(numbers, int64(b.BuildsRun), int64(b.BuildsFailed), int64(b.RefusedSandboxMissing),

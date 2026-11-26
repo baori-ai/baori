@@ -23,6 +23,7 @@ const (
 	publicAddr       = "BAORI_CONNECTOR_PUBLIC_ADDR"
 	retentionEvery   = time.Hour
 	publicReadHeader = 10 * time.Second
+	publicRead       = 2 * time.Minute
 	publicIdle       = time.Minute
 )
 
@@ -91,16 +92,16 @@ func (w wiring) releaseGate(p chainParts, environment string) (*chainGate, error
 		return nil, fmt.Errorf("reading the trusted root this build ships: %w", err)
 	}
 	return &chainGate{parts: p, gates: map[string]*gate.Gate{}, opts: gate.Options{
-		Environment: environment, Policies: p.policies, Builder: copiesOf(p.builder, p, environment),
+		Environment: environment, Policies: p.policies, Pins: p.policies, Builder: copiesOf(p.builder, p, environment),
 		Layout: p.layouts, Ledger: p.ledger, Hold: p.keeper.Hold, Keyless: gate.KeylessUnder(root, w.clock.Now),
 		Audit: p.audit, Clock: w.clock.Now,
 	}}, nil
 }
 
 // servePublic serves PUT /_baori/v1/policies/{digest} and PUT /_baori/v1/sources/{source_digest} on the public
-// address, behind the server's own TLS front, each behind its body limit and its per-caller limiter. With no public
-// address set, the server takes no upload.
-func (w wiring) servePublic(addr string, p chainParts) error {
+// address, behind the server's own TLS front, each behind its body limit, its per-caller limiter and its per-signer
+// limiter. With no public address set, the server takes no upload.
+func (w wiring) servePublic(addr string, p chainParts, environment string) error {
 	if addr == "" {
 		_, _ = fmt.Fprintf(w.log, "connector: %s is unset, so this server takes no policy or source upload\n", publicAddr)
 		return nil
@@ -110,14 +111,26 @@ func (w wiring) servePublic(addr string, p chainParts) error {
 		return fmt.Errorf("the connector could not listen on %s=%s: %w", publicAddr, addr, err)
 	}
 	mux := http.NewServeMux()
-	route := policyapi.Options{Store: p.policies, Accept: p.accept, Clock: w.clock, Audit: p.audit}
+	route := policyapi.Options{
+		Store: p.policies, Accept: p.accept, Clock: w.clock, Audit: p.audit, Signers: chain.NewLimiter(w.clock),
+	}
 	mux.Handle(chain.PolicyPattern, policyapi.Route(route, chain.NewLimiter(w.clock)))
 	upload := chain.SourceRoute()
-	handler := sources.Handler{Policies: p.policies, Sources: p.sources}
+	handler := sources.NewHandler(p.policies, p.sources, environment, w.clock)
 	mux.Handle(chain.SourcePattern, chain.Limit(upload, chain.NewLimiter(w.clock), chain.BodyLimit(upload, handler)))
-	server := &http.Server{Handler: mux, ReadHeaderTimeout: publicReadHeader, IdleTimeout: publicIdle}
+	server := publicServer(mux)
 	go func() { _ = server.Serve(listener) }()
 	return nil
+}
+
+// publicServer is the public upload server: the header cap carries the largest source bundle, and a caller that
+// sends its headers, its request or nothing at all too slowly is cut off. The source route sets its own read
+// deadline before each body read, from its idle time and the declared size, so a large upload outlives ReadTimeout.
+func publicServer(handler http.Handler) *http.Server {
+	return &http.Server{
+		Handler: handler, MaxHeaderBytes: sources.MaxHeaderBytes, ReadHeaderTimeout: publicReadHeader,
+		ReadTimeout: publicRead, IdleTimeout: publicIdle,
+	}
 }
 
 // sweep runs the release retention every hour: sources and builds no kept release needs are removed.
@@ -169,23 +182,6 @@ func (p chainParts) accept(_, next chain.Signed, now time.Time) error {
 	return err
 }
 
-// glass is break glass on the server: the chain checks the next policy, the hold is recorded and every device of the
-// previous policy is warned.
-func (p chainParts) glass(_, next chain.Signed, now time.Time) (policyapi.Hold, error) {
-	current, _, err := p.current()
-	if err != nil {
-		return policyapi.Hold{}, err
-	}
-	glass, err := p.chain.BreakGlass(current, next.Bundle, now)
-	if err != nil {
-		return policyapi.Hold{}, err
-	}
-	if err := p.policies.RecordGlass(glass, now); err != nil {
-		return policyapi.Hold{}, err
-	}
-	return policyapi.Hold{Warning: warningOf(glass.Warned), Until: glass.BlockedUntil}, nil
-}
-
 func warningOf(devices []string) string {
 	warning := fmt.Sprintf("%d devices of the previous policy are no longer trusted.", len(devices))
 	for _, device := range devices {
@@ -194,11 +190,12 @@ func warningOf(devices []string) string {
 	return warning
 }
 
-// observeChain binds the observed-state 1.1.0 parts: the policy in force, the builder and the checks re-run live.
-func observeChain(p chainParts) (
+// observeChain binds the observed-state parts: the policy in force with its alarms at the connector's clock, the
+// builder and the checks re-run live.
+func observeChain(p chainParts, clock func() time.Time) (
 	func(context.Context) *egret.PolicySummary,
 	func(context.Context) (*egret.BuildState, *egret.BuilderCounts),
 	func(context.Context) *egret.LiveResult,
 ) {
-	return p.policies.Summary, p.builder.Observe, p.ledger.Live
+	return p.policies.Observed(clock), p.builder.Observe, p.ledger.Live
 }
