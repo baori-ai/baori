@@ -247,3 +247,115 @@ func TestTrustPolicyAlarmsInObservedState(t *testing.T) {
 		}
 	}
 }
+
+// roadObserved is an observed state carrying every runtime road block of observed-state 1.0.0.
+func roadObserved() ObservedState {
+	state := chainObserved()
+	digest := state.TrustPolicy.Digest
+	state.RoadBlocks = RoadBlocks{
+		Limits:          &ObservedLimits{MaxEnvironments: 3, Environments: 2},
+		RemovalsPending: &ObservedRemovals{Count: 1, EarliestFinalAt: 1_800_000_000},
+		FixIt:           []ObservedFixIt{{Environment: "staging", FailedTries: 2}},
+		AIMark:          []ObservedAIMark{{Environment: "staging", ReleasesByAI: 3}},
+		TestEnvs: []ObservedTestEnv{
+			{
+				Environment: "staging", HeldToday: 4, RunsToday: 80, Ceiling: 100, State: TestEnvWarning,
+				FirstContact: []ObservedFirstContact{{Connection: "conn-1", Held: 1, Code: FirstContactHeld}},
+			},
+			{Environment: "qa", Ceiling: 1000, State: TestEnvOK},
+		},
+		Progress:  []ObservedProgress{{Environment: "staging", ReleaseDigest: digest, Stage: "testing"}},
+		Statement: &ObservedStatement{Sequence: 41, Digest: digest, AppliedAt: 1_800_000_000},
+		C9Refused: &ObservedC9Refused{Fields: 1, Statements: 2, KeyRotations: 3},
+	}
+	return state
+}
+
+// @obligation UE-07
+// TestUE07RoadBlocksValidateAgainstObservedState proves the runtime road blocks the connector writes validate against
+// observed-state 1.0.0, read back through ReadObserved, write first_contact as a list even when empty, and are left
+// out when the server has none.
+func TestUE07RoadBlocksValidateAgainstObservedState(t *testing.T) {
+	compiled := observedSchema(t)
+	written := roadObserved()
+	if err := written.Valid(); err != nil {
+		t.Fatalf("got %v, want the road blocks valid", err)
+	}
+	if problems := compiled.Validate(asJSONValue(t, written)); len(problems) > 0 {
+		t.Fatalf("got the road blocks refused by observed-state: %v", problems)
+	}
+	raw, err := json.Marshal(written)
+	if err != nil || !strings.Contains(string(raw), `"first_contact":[]`) {
+		t.Fatalf("got %s, %v, want an empty first_contact list", raw, err)
+	}
+	read, err := ReadObserved(raw)
+	if err != nil || !reflect.DeepEqual(asJSONValue(t, read), asJSONValue(t, written)) {
+		t.Fatalf("got %+v, %v, want the blocks back", read.RoadBlocks, err)
+	}
+	quiet, _ := json.Marshal(chainObserved())
+	for _, block := range []string{
+		"limits", "removals_pending", "fix_it", "ai_mark", "test_envs", "progress",
+		`"statement"`, "c9_refused",
+	} {
+		if strings.Contains(string(quiet), block) {
+			t.Fatalf("got %s in a state with no road blocks", block)
+		}
+	}
+}
+
+// @obligation UE-07
+// TestUE07RoadBlocksOutOfShapeAreRefused proves Valid refuses each runtime road block out of its shape, as the
+// observed-state schema does.
+func TestUE07RoadBlocksOutOfShapeAreRefused(t *testing.T) {
+	cases := map[string]func(*RoadBlocks){
+		"a negative limit":          func(r *RoadBlocks) { r.Limits.Environments = -1 },
+		"a negative removal time":   func(r *RoadBlocks) { r.RemovalsPending.EarliestFinalAt = -1 },
+		"a fix-it name with spaces": func(r *RoadBlocks) { r.FixIt[0].Environment = "two words" },
+		"a negative fix-it count":   func(r *RoadBlocks) { r.FixIt[0].FailedTries = -1 },
+		"an AI mark name in capitals": func(r *RoadBlocks) {
+			r.AIMark[0].Environment = "Staging"
+		},
+		"a ceiling over 1000":         func(r *RoadBlocks) { r.TestEnvs[0].Ceiling = 1001 },
+		"a ceiling state off the set": func(r *RoadBlocks) { r.TestEnvs[0].State = "stopped" },
+		"a test env name off shape":   func(r *RoadBlocks) { r.TestEnvs[0].Environment = "-qa" },
+		"a first contact with a name": func(r *RoadBlocks) {
+			r.TestEnvs[0].FirstContact[0].Connection = "jane@example.test x"
+		},
+		"a first contact code off the const": func(r *RoadBlocks) { r.TestEnvs[0].FirstContact[0].Code = "held" },
+		"a negative held count":              func(r *RoadBlocks) { r.TestEnvs[0].FirstContact[0].Held = -1 },
+		"too many first contacts": func(r *RoadBlocks) {
+			r.TestEnvs[0].FirstContact = make([]ObservedFirstContact, 257)
+			for i := range r.TestEnvs[0].FirstContact {
+				r.TestEnvs[0].FirstContact[i] = ObservedFirstContact{Connection: "c", Code: FirstContactHeld}
+			}
+		},
+		"a stage off the set":         func(r *RoadBlocks) { r.Progress[0].Stage = "done" },
+		"a progress digest off shape": func(r *RoadBlocks) { r.Progress[0].ReleaseDigest = "r-1" },
+		"a progress name off shape":   func(r *RoadBlocks) { r.Progress[0].Environment = "" },
+		"a statement sequence of 0":   func(r *RoadBlocks) { r.Statement.Sequence = 0 },
+		"a statement digest off shape": func(r *RoadBlocks) {
+			r.Statement.Digest = "sha256:AB"
+		},
+		"a negative statement time": func(r *RoadBlocks) { r.Statement.AppliedAt = -1 },
+		"a negative c9 count":       func(r *RoadBlocks) { r.C9Refused.KeyRotations = -1 },
+		"too many fix-it rows": func(r *RoadBlocks) {
+			r.FixIt = make([]ObservedFixIt, 52)
+			for i := range r.FixIt {
+				r.FixIt[i] = ObservedFixIt{Environment: "staging"}
+			}
+		},
+	}
+	compiled := observedSchema(t)
+	for name, change := range cases {
+		t.Run(name, func(t *testing.T) {
+			state := roadObserved()
+			change(&state.RoadBlocks)
+			if err := state.Valid(); err == nil {
+				t.Fatalf("got %s accepted, want it refused", name)
+			}
+			if len(compiled.Validate(asJSONValue(t, state))) == 0 {
+				t.Fatalf("got %s accepted by the schema, want the Go check and the schema to agree", name)
+			}
+		})
+	}
+}

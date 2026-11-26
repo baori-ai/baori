@@ -1,11 +1,15 @@
-// Package apply is the connector's one apply pipeline per sync reply (Egret build-brief section 36): each signed
-// document the reply carries is a DSSE envelope checked, in this order, for its payload type and signature under the
-// pinned keys, its shape, its window, its contract version and environment, a nonce seen before and a sequence not
-// above the last accepted for its enrolment, signer and type; then held back while a reconcile case is open if it
-// would widen anything, then run through the closed action list, and only after a successful apply does the state
-// advance and get persisted. A desired state passes the chain seams, the policy check and then the release gate,
-// before the executor runs anything in it. A compact JWS is refused with jws-refused. Every refusal is reported to a
-// recorder by class and reason code; nothing in a refused document runs.
+// Package apply is the connector's apply pipeline. It has two inputs and keeps them apart.
+//
+// The trimmed C9 sync reply (AF-D125) carries only the Egret statement and a rotation of the statement key. Apply
+// verifies the statement under the pinned statement key, refuses one that is older or expired, records it and shows
+// it in observed state; nothing in it starts, stops or changes a release. A rotation is taken only for the statement
+// key.
+//
+// The runtime road carries the desired state the person's laptop signed. Desired gives the one verify, check, gate and
+// execute path (seams.DesiredRunner) the road handler hands an upload to, after it checked the signer, environment and
+// sequence. A desired state passes the policy check and the release gate before the executor runs anything in it.
+//
+// Every refusal is reported to a recorder by class and reason code; nothing in a refused document runs.
 package apply
 
 import (
@@ -15,17 +19,16 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
-	"slices"
 	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	road "github.com/baori-ai/baori/runtime/internal/egret/seams"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 )
 
-// The refusal classes the observed state counts. Release, policy and approval are the chain classes of
-// observed-state 1.1.0.
+// The refusal classes the observed state counts. Release, policy and approval are the chain classes.
 const (
 	ClassDocument  = "document"
 	ClassSignature = "signature"
@@ -36,24 +39,15 @@ const (
 	ClassApproval  = chain.ClassApproval
 )
 
-// The outcome codes a document reaches besides a refusal: applied, unchanged from the last applied, held back while a
-// reconcile case is open, refused before and not counted again, a document naming another environment, and a document
-// whose apply failed in passing and is tried again on the next sync.
+// The outcome codes a document reaches besides a refusal: applied, unchanged from the last applied, refused before and
+// not counted again, a document naming another environment, and a run whose apply failed in passing.
 const (
 	CodeApplied     = "applied"
 	CodeUnchanged   = "unchanged"
-	CodeHeld        = "reconcile-held"
 	CodeSeen        = "refused-before"
 	CodeEnvironment = "document-environment"
 	CodeRetry       = "retry-next-sync"
 )
-
-// lastingRefusals are the executor codes that refuse the document itself, so the same document is refused again on
-// every sync and is remembered and counted once. Any other code, such as an engine that failed to start a container,
-// is a passing failure: the document is neither remembered nor counted, and the next sync tries it again.
-func lastingRefusals() []string {
-	return []string{egret.CodeActionOffList, egret.CodeImageRefused, egret.CodeRegistryBad}
-}
 
 // rememberRefused bounds how many refused documents are remembered so the same one is not counted on every sync.
 const rememberRefused = 64
@@ -70,9 +64,18 @@ type Executor interface {
 
 // Outcome is what happened to one document of a reply: its stream and a code.
 type Outcome struct {
-	Stream egret.Kind
+	Stream Stream
 	Code   string
 }
+
+// Stream names the document of a sync reply an outcome is about.
+type Stream string
+
+// The documents a trimmed sync reply carries.
+const (
+	StatementStream Stream = "statement"
+	RotationStream  Stream = "key_rotation"
+)
 
 // Pipeline holds what every apply needs: the pinned keys, the durable store, the executor, the clock, the recorder, and
 // the environment the connector serves.
@@ -83,18 +86,24 @@ type Pipeline struct {
 	Clock       seams.Clock
 	Record      Recorder
 	Environment string
-	// Calls is where the verified who-may-call-whom list is handed. Nil serves no calls between agents.
-	Calls CallsSink
-	// Root is the trusted root this build ships; nil reads the shipped one. A root a refresh installed and persisted
-	// stays in force over a shipped root with a lower or equal serial.
+	// Root is the trusted root this build ships; nil reads the shipped one. A root the trusted-root road installed and
+	// persisted stays in force over a shipped root with a lower or equal serial.
 	Root *TrustedRoot
 	// PolicyCheck checks the trust policy a desired state names; nil checks none. The connector wiring always binds it.
 	PolicyCheck chain.PolicyCheck
 	// ReleaseGate admits the release a desired state names; nil admits any. The connector wiring always binds it.
 	ReleaseGate chain.ReleaseGate
-	mu          sync.Mutex
-	refused     map[string]bool
-	waiting     map[string]string
+	// Statements is the log each accepted Egret statement is recorded in besides the state; nil records in the state.
+	Statements road.StatementLog
+	// Tries counts consecutive failed tries of a non-production environment; nil counts none.
+	Tries road.TryCounter
+	// C9 counts what the trimmed C9 refused; nil counts nothing.
+	C9 *C9Refused
+	// Dir is the folder the desired uploads that ran are kept in for a rollback; empty keeps them in memory.
+	Dir     string
+	mu      sync.Mutex
+	refused map[string]bool
+	kept    map[string]kept
 }
 
 // Run is the shape the connector loop calls on every accepted reply.
@@ -102,9 +111,9 @@ func (p *Pipeline) Run(ctx context.Context, reply egret.Reply) {
 	_ = p.Apply(ctx, reply)
 }
 
-// Apply takes one accepted sync reply through the pipeline and gives the outcome of each document it carried. A pending
-// connector applies nothing. A reply asking for reconcile opens the case and a later reply without the ask closes it,
-// the owner having answered on Egret.
+// Apply takes one accepted sync reply through the statement path and gives the outcome of each document it carried:
+// a key rotation first, so a rotation lost while the server was offline is recovered before the statement signed by
+// the new key is read, then the statement. A pending connector applies nothing.
 func (p *Pipeline) Apply(ctx context.Context, reply egret.Reply) []Outcome {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -112,25 +121,18 @@ func (p *Pipeline) Apply(ctx context.Context, reply egret.Reply) []Outcome {
 	if err != nil || state.Trust != egret.Confirmed {
 		return nil
 	}
-	before := state
+	before := cloneState(state)
 	state.Reconciling = reply.Reconcile
-	reconcile := egret.Case{}
-	if state.Reconciling {
-		reconcile.Open()
-	}
+	pinned := p.Pinned.WithRotations(state.Rotations)
 	var outcomes []Outcome
 	var code string
-	if reply.Snapshot != "" {
-		state, code = p.snapshot(state, &reconcile, reply.Snapshot)
-		outcomes = append(outcomes, Outcome{Stream: egret.SnapshotStream, Code: code})
+	if reply.KeyRotation != "" {
+		state, pinned, code = p.rotate(state, pinned, reply.KeyRotation)
+		outcomes = append(outcomes, Outcome{Stream: RotationStream, Code: code})
 	}
-	if reply.Desired != "" {
-		state, code = p.desired(ctx, state, incoming{reply: reply, reconcile: &reconcile})
-		outcomes = append(outcomes, Outcome{Stream: egret.DesiredStream, Code: code})
-	}
-	if reply.Calls != "" {
-		state, code = p.calls(state, &reconcile, reply.Calls)
-		outcomes = append(outcomes, Outcome{Stream: egret.CallsStream, Code: code})
+	if reply.Statement != "" {
+		state, code = p.statement(ctx, state, pinned, reply.Statement)
+		outcomes = append(outcomes, Outcome{Stream: StatementStream, Code: code})
 	}
 	if !reflect.DeepEqual(state, before) {
 		_ = p.Store.Save(state)
@@ -138,135 +140,36 @@ func (p *Pipeline) Apply(ctx context.Context, reply egret.Reply) []Outcome {
 	return outcomes
 }
 
-// incoming is the reply a desired state came in and the reconcile case of this apply.
-type incoming struct {
-	reply     egret.Reply
-	reconcile *egret.Case
-}
-
-func (p *Pipeline) desired(ctx context.Context, state egret.State, in incoming) (egret.State, string) {
-	reply := in.reply
-	var desired egret.DesiredState
-	verified, hash, code := p.verify(state.Desired, dsse.PayloadTypeC9DesiredState, reply.Desired, &desired)
-	if code != "" {
-		return state, code
-	}
-	if code := p.check(desired.ContractVersion, desired.Environment, hash); code != "" {
-		return state, code
-	}
-	if code := p.admit(state, verified, hash); code != "" {
-		return state, code
-	}
-	root, code := p.refreshRoot(state, desired.TrustedRootRef, reply.TrustedRoot, hash)
-	if code != "" {
-		return state, code
-	}
-	if !in.reconcile.Admits(desiredChange(desired)) {
-		return state, CodeHeld
-	}
-	if code, ok := p.gate(ctx, desired, reply); !ok {
-		return state, code
-	}
-	if code := p.execute(desired, hash); code != "" {
-		return state, code
-	}
-	state = p.accepted(state, egret.DesiredStream, verified, hash)
-	state.TrustedRoot = root
-	state.Held.DesiredToken, state.Held.DesiredSeq = reply.Desired, egret.Seq(verified.Fresh.Sequence)
-	state.Held.DesiredHash = digestOf(verified.Payload)
-	return state, CodeApplied
-}
-
-// execute runs a desired state through the executor and gives the code of its first report that was not applied: a
-// lasting refusal is remembered and counted, any other is tried again on the next sync.
-func (p *Pipeline) execute(desired egret.DesiredState, hash string) string {
-	for _, report := range p.Executor.Apply(desired) {
-		if report.Code == egret.CodeApplied {
-			continue
-		}
-		if !slices.Contains(lastingRefusals(), report.Code) {
-			return CodeRetry
-		}
-		return p.refuse(hash, ClassAction, report.Code)
-	}
-	return ""
-}
-
-func (p *Pipeline) snapshot(state egret.State, reconcile *egret.Case, token string) (egret.State, string) {
-	var next egret.PermissionSnapshot
-	verified, hash, code := p.verify(state.Snapshot, dsse.PayloadTypeC9PermissionSnapshot, token, &next)
-	if code != "" {
-		return state, code
-	}
-	if code := p.check(next.ContractVersion, next.Environment, hash); code != "" {
-		return state, code
-	}
-	if code := p.admit(state, verified, hash); code != "" {
-		return state, code
-	}
-	var before egret.PermissionSnapshot
-	_ = json.Unmarshal(PayloadOf(state.Held.SnapshotToken), &before)
-	if !reconcile.Admits(egret.Classify(before, next)) {
-		return state, CodeHeld
-	}
-	state = p.accepted(state, egret.SnapshotStream, verified, hash)
-	state.Held.SnapshotToken, state.Held.SnapshotSeq = token, egret.Seq(verified.Fresh.Sequence)
-	state.Held.SnapshotHash = digestOf(verified.Payload)
-	return state, CodeApplied
-}
-
-// verify checks one envelope: unchanged from the last applied, refused before, or through egret.VerifyDocument for its
-// payload type, shape and window. It gives the verified document, the hash of the envelope text and a code on a stop.
-func (p *Pipeline) verify(last egret.Mark, pt dsse.PayloadType, token string, into any) (egret.Verified, string,
-	string,
-) {
+// rotate takes a rotation of the statement key. One applied before is unchanged, as Egret sends it again until the
+// server reports the new key; one refused before is not counted again.
+func (p *Pipeline) rotate(state egret.State, pinned egret.Pinned, token string) (egret.State, egret.Pinned, string) {
 	hash := hashOf(token)
-	if hash == last.Hash {
-		return egret.Verified{}, hash, CodeUnchanged
+	for _, applied := range state.Rotations {
+		if applied.Hash == hash {
+			return state, pinned, CodeUnchanged
+		}
 	}
 	if p.refused[hash] {
-		return egret.Verified{}, hash, CodeSeen
+		return state, pinned, CodeSeen
 	}
-	verified, err := egret.VerifyDocument(p.Pinned, pt, token, p.Clock.Now(), into)
+	rotated, applied, err := pinned.Rotate(token, p.Clock.Now(), int64(state.Rotation))
 	if err != nil {
 		class, code := classOf(err)
-		return egret.Verified{}, hash, p.refuse(hash, class, code)
+		p.C9.keyRotation()
+		return state, pinned, p.refuse(hash, class, code)
 	}
-	return verified, hash, ""
+	applied.Hash = hash
+	state.Rotations = append(state.Rotations, applied)
+	state.Rotation = egret.Seq(applied.Sequence)
+	return state, rotated, CodeApplied
 }
 
-// admit refuses a document whose nonce was seen before (document-replay) or whose sequence is not above the last
-// accepted for the enrolment, signer and document type (document-older).
-func (p *Pipeline) admit(state egret.State, verified egret.Verified, hash string) string {
-	if err := state.Ledger.Admit(state.Enrolment, verified, p.Clock.Now()); err != nil {
-		class, code := classOf(err)
-		return p.refuse(hash, class, code)
-	}
-	return ""
-}
-
-// accepted advances the stream's mark and records the document's nonce and sequence in the ledger.
-func (p *Pipeline) accepted(state egret.State, kind egret.Kind, verified egret.Verified, hash string) egret.State {
-	state.Ledger = state.Ledger.Record(state.Enrolment, verified, p.Clock.Now())
-	return state.Applied(kind, egret.Seq(verified.Fresh.Sequence), hash)
-}
-
-func (p *Pipeline) check(version, environment, hash string) string {
-	if version != egret.ContractVersion {
-		return p.refuse(hash, ClassDocument, egret.ErrContractVersion.Code)
-	}
-	if p.Environment != "" && environment != p.Environment {
-		return p.refuse(hash, ClassDocument, CodeEnvironment)
-	}
-	return ""
-}
-
+// refuse remembers a refused document so it is counted once, and records the refusal.
 func (p *Pipeline) refuse(hash, class, code string) string {
 	if p.refused == nil || len(p.refused) >= rememberRefused {
 		p.refused = map[string]bool{}
 	}
 	p.refused[hash] = true
-	delete(p.waiting, hash)
 	if p.Record != nil {
 		p.Record.Refused(class, code)
 	}
@@ -300,20 +203,8 @@ func ClassOf(code string) string {
 	}
 }
 
-// desiredChange says whether a desired state only narrows what runs, stopping, draining, checking health and
-// reporting, or may widen it. While a reconcile case is open only a narrowing re-applies by itself.
-func desiredChange(desired egret.DesiredState) egret.Change {
-	narrowing := []egret.Action{egret.ActionStop, egret.ActionDrain, egret.ActionHealth, egret.ActionReport}
-	for _, action := range desired.Actions {
-		if !slices.Contains(narrowing, action) {
-			return egret.Widening
-		}
-	}
-	return egret.Removal
-}
-
 // PayloadOf reads the payload of a held envelope the pipeline verified when it applied it, or nothing for an empty or
-// broken one. It never reads a document that has not passed egret.VerifyDocument.
+// broken one. It never reads a document that has not been verified.
 func PayloadOf(envelope string) []byte {
 	var held dsse.Envelope
 	if envelope == "" || json.Unmarshal([]byte(envelope), &held) != nil {
@@ -346,4 +237,14 @@ func hashOf(token string) string {
 func digestOf(payload []byte) string {
 	sum := sha256.Sum256(payload)
 	return "sha256:" + hex.EncodeToString(sum[:])
+}
+
+// cloneState copies the parts of a state an apply changes in place, so the before and after compare.
+func cloneState(state egret.State) egret.State {
+	state.Rotations = append([]egret.Rotated(nil), state.Rotations...)
+	if state.Statement != nil {
+		held := *state.Statement
+		state.Statement = &held
+	}
+	return state
 }

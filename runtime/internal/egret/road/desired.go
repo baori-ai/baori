@@ -1,0 +1,223 @@
+package road
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"slices"
+	"sync"
+
+	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/gate"
+	"github.com/baori-ai/baori/runtime/internal/egret/seams"
+)
+
+// desiredType is the media type of a desired upload.
+const desiredType = "application/vnd.baori.desired-upload.v1+json"
+
+// streamDesired is the sequence stream of desired states.
+const streamDesired = "desired"
+
+// DesiredOptions is what the desired route needs: the policy store whose digest each reply names, the policy signers,
+// the runner every accepted upload is handed to, the road's sequences, the progress it reports, the environment this
+// server serves, the clock and the per-caller limiter (nil is the route default).
+type DesiredOptions struct {
+	Policies    chain.PolicyStore
+	Signers     seams.PolicySigners
+	Runner      seams.DesiredRunner
+	Sequences   *Sequences
+	Progress    *Progress
+	Environment string
+	Now         seams.Now
+	Limiter     *chain.Limiter
+}
+
+// desiredHandler is PUT /_baori/v1/environments/{environment}/desired.
+type desiredHandler struct {
+	base
+	o DesiredOptions
+}
+
+// NewDesiredHandler is the desired route (FR-24), behind its limiter and 1 MiB body limit. Mount it on
+// chain.DesiredPattern.
+func NewDesiredHandler(o DesiredOptions) http.Handler {
+	if o.Sequences == nil {
+		o.Sequences = &Sequences{}
+	}
+	h := desiredHandler{base: base{policies: o.Policies, now: o.Now}, o: o}
+	return mounted(chain.DesiredRoute(), o.Limiter, o.Now, h)
+}
+
+// desiredBody is the desired-upload.json DesiredUpload component.
+type desiredBody struct {
+	Desired        json.RawMessage `json:"desired"`
+	ReleaseBundle  string          `json:"release_bundle"`
+	ApprovalBundle *string         `json:"approval_bundle,omitempty"`
+}
+
+// ServeHTTP checks, in this order and before anything is stored: the path environment, the media type, the body's
+// shape, the desired state's signature under a key of the current policy (desired-outside-policy), its closed shape
+// (a body carrying company_state is bad-bundle), that it names the path environment and this server
+// (desired-other-environment), and a sequence strictly above the last for the environment (desired-old-sequence).
+// Then the plan limits apply, progress reads received, and the upload goes to the runner. A live run answers 201, a
+// production release waiting for its Go live confirmation 202, and a refused run 409 with the runner's code.
+func (h desiredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	route := chain.DesiredRoute()
+	environment, ok := route.Environment(r)
+	if !ok || (h.o.Environment != "" && environment != h.o.Environment) {
+		h.refuse(w, route, chain.CodeDesiredOtherEnvironment)
+		return
+	}
+	if !mediaIs(r.Header.Get("Content-Type"), desiredType) {
+		h.refuse(w, route, chain.CodeWrongMediaType)
+		return
+	}
+	up, code := h.upload(r, environment)
+	if code != "" {
+		h.refuse(w, route, code)
+		return
+	}
+	taken, err := h.o.Sequences.Take(streamDesired, environment, up.Desired.Sequence)
+	if err != nil {
+		h.refuse(w, route, chain.CodeStateNotWritable)
+		return
+	}
+	if !taken {
+		h.refuse(w, route, chain.CodeDesiredOldSequence)
+		return
+	}
+	if err := gate.CheckLimits(up.Signed.Policy, environment); err != nil {
+		h.refuseErr(w, route, err)
+		return
+	}
+	digest := up.Desired.ReleaseDigest
+	h.o.Progress.Set(environment, digest, seams.StageReceived)
+	up.ReceivedAt = h.now()
+	outcome := h.o.Runner.Run(r.Context(), up)
+	h.o.Progress.Set(environment, digest, outcome.Stage)
+	h.answerOutcome(w, environment, digest, outcome)
+}
+
+// upload reads and verifies the body into the upload the runner takes, or gives the refusal code.
+func (h desiredHandler) upload(r *http.Request, environment string) (seams.DesiredUpload, string) {
+	raw, code := readBody(r)
+	if code != "" {
+		return seams.DesiredUpload{}, code
+	}
+	var body desiredBody
+	if !shaped("desired-upload", "DesiredUpload", raw) || !strict(raw, &body) {
+		return seams.DesiredUpload{}, chain.CodeBadBundle
+	}
+	release, approval, ok := body.bundles()
+	bundle := bundleOf(body.Desired)
+	payload, payloadOK := signedPayload(bundle, dsse.PayloadTypeC9DesiredState)
+	if !ok || !payloadOK {
+		return seams.DesiredUpload{}, chain.CodeBadBundle
+	}
+	signed, err := h.o.Signers(r.Context(), bundle, dsse.PayloadTypeC9DesiredState)
+	if err != nil {
+		return seams.DesiredUpload{}, signerCode(err, chain.CodeDesiredOutsidePolicy)
+	}
+	var desired egret.DesiredState
+	if !strict(payload, &desired) {
+		return seams.DesiredUpload{}, chain.CodeBadBundle
+	}
+	if desired.Environment != environment {
+		return seams.DesiredUpload{}, chain.CodeDesiredOtherEnvironment
+	}
+	return seams.DesiredUpload{
+		Environment: environment, Envelope: slices.Clone([]byte(body.Desired)), Desired: desired,
+		ReleaseBundle: release, ApprovalBundle: approval, Signed: signed,
+	}, ""
+}
+
+// bundles decodes the release bundle and, when sent, the approval bundle from standard base64.
+func (b desiredBody) bundles() ([]byte, []byte, bool) {
+	release, ok := decode64(b.ReleaseBundle)
+	if b.ApprovalBundle == nil {
+		return release, nil, ok
+	}
+	approval, approvalOK := decode64(*b.ApprovalBundle)
+	return release, approval, ok && approvalOK
+}
+
+// signerCode is the code a signer refusal answers: the route's own code for a signature outside the policy or no
+// policy at all, and state-not-writable when the policy in force could not be read.
+func signerCode(err error, outside string) string {
+	var refusal egret.Refusal
+	if !errors.As(err, &refusal) {
+		return chain.CodeStateNotWritable
+	}
+	return outside
+}
+
+// answerOutcome answers what the runner did with the upload.
+func (h desiredHandler) answerOutcome(w http.ResponseWriter, environment, digest string, outcome seams.Outcome) {
+	body := map[string]any{keyEnvironment: environment, "release_digest": digest, "stage": outcome.Stage}
+	switch {
+	case outcome.Pending:
+		body["pending"] = true
+		body["code"] = outcome.Code
+		body["sentence"] = chain.Sentence(outcome.Code)
+		h.answer(w, http.StatusAccepted, body)
+	case outcome.Code != "":
+		body["code"] = outcome.Code
+		body["sentence"] = chain.Sentence(outcome.Code)
+		h.answer(w, http.StatusConflict, body)
+	default:
+		h.answer(w, http.StatusCreated, body)
+	}
+}
+
+func decode64(text string) ([]byte, bool) {
+	raw, err := base64.StdEncoding.DecodeString(text)
+	return raw, err == nil && len(raw) > 0
+}
+
+// Progress is where each environment's latest release stands on the road: the progress block of observed state. The
+// zero value is empty; a nil one records nothing.
+type Progress struct {
+	mu   sync.Mutex
+	last map[string]egret.ObservedProgress
+}
+
+// Set records the stage of an environment's release, replacing the environment's earlier one.
+func (p *Progress) Set(environment, releaseDigest string, stage seams.Stage) {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.last == nil {
+		p.last = map[string]egret.ObservedProgress{}
+	}
+	p.last[environment] = egret.ObservedProgress{
+		Environment: environment, ReleaseDigest: releaseDigest, Stage: string(stage),
+	}
+}
+
+// Blocks gives the progress of each environment, in environment order, for seams.ObservedSources.Progress.
+func (p *Progress) Blocks() []egret.ObservedProgress {
+	if p == nil {
+		return nil
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	out := make([]egret.ObservedProgress, 0, len(p.last))
+	for _, one := range p.last {
+		out = append(out, one)
+	}
+	slices.SortFunc(out, func(a, b egret.ObservedProgress) int {
+		switch {
+		case a.Environment < b.Environment:
+			return -1
+		case a.Environment > b.Environment:
+			return 1
+		}
+		return 0
+	})
+	return out
+}

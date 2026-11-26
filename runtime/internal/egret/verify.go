@@ -19,8 +19,20 @@ const rootKeyID = "egret-root"
 // Pinned is the set of Egret keys a document is checked against: the document keys, each with the scheme its key
 // entry declares, and the root key that alone may sign a rotation of the set. The set changes by no other means.
 type Pinned struct {
-	keys []dsse.Key
-	root *dsse.Key
+	keys    []dsse.Key
+	root    *dsse.Key
+	retired []retiredKey
+}
+
+// retiredKey is a statement key a rotation replaced: it still verifies a statement issued before until, and none after.
+type retiredKey struct {
+	key   dsse.Key
+	until time.Time
+}
+
+// StatementKeys gives the statement keys in force, a copy: what a viewing link Egret signed is verified under.
+func (p Pinned) StatementKeys() []dsse.Key {
+	return slices.Clone(p.keys)
 }
 
 // NewPinnedKeys returns a pinned set over the document key entries and the root key entry, which may be nil. A key
@@ -167,10 +179,11 @@ func signatureCodes() []dsse.Code {
 	}
 }
 
-// KeyRotation is the signed rotation of the pinned document keys: the new key entries, each declaring its scheme. It
-// is the key-rotation.json shape.
+// KeyRotation is the signed rotation of Egret's statement key (AF-D125): the key it rotates, which is always the
+// statement key, and the one new key entry with the scheme it declares. It is the key-rotation.json shape.
 type KeyRotation struct {
-	Keys []KeyEntry `json:"keys"`
+	KeyUse string     `json:"key_use"`
+	Keys   []KeyEntry `json:"keys"`
 	Freshness
 	ContractVersion string `json:"contract_version"`
 }
@@ -183,41 +196,109 @@ type KeyEntry struct {
 	PublicKey string `json:"public_key"`
 }
 
-// maxRotationKeys is the most document keys one rotation may pin.
-const maxRotationKeys = 8
+// statementKeyUse is the only key a rotation may change.
+const statementKeyUse = "egret-statement"
 
-// Rotate returns the pinned set a key-rotation envelope names, when it is signed by the root key alone, in its window,
-// and its sequence is above the last rotation applied. A rotation signed by any other key, out of its window, not
-// newer than the last applied, or naming an unsupported key is refused and the set is unchanged, so an old rotation
-// cannot reinstate a retired document key. It gives the new set and the rotation's sequence.
-func (p Pinned) Rotate(raw string, now time.Time, last int64) (Pinned, int64, error) {
-	if p.root == nil {
-		return Pinned{}, 0, Refusal{Code: string(dsse.CodeWrongKey)}
-	}
+// The refusals of the statement path: a rotation of any key but the statement key, or of more than one key, and a
+// statement past its window.
+var (
+	ErrStatementKeyOnly = Refusal{Code: "statement-key-only"}
+	ErrStatementExpired = Refusal{Code: "statement-expired"}
+)
+
+// Rotate applies a rotation of Egret's statement key: a key-rotation envelope signed by the statement key in force,
+// in its window, with a sequence above the last rotation applied, rotating the statement key (key_use egret-statement)
+// to exactly one new key. Any other key use or key count is statement-key-only; an old rotation is document-older, so
+// it cannot reinstate a retired key. The replaced key is kept only for statements issued before the rotation. It gives
+// the new set and the rotation to persist, whose Sequence is the rotation's own.
+func (p Pinned) Rotate(raw string, now time.Time, last int64) (Pinned, Rotated, error) {
 	var rotation KeyRotation
-	verified, err := verifyUnder([]dsse.Key{*p.root}, dsse.PayloadTypeC9KeyRotation, raw, now, &rotation)
+	verified, err := verifyUnder(p.keys, dsse.PayloadTypeC9KeyRotation, raw, now, &rotation)
 	if err != nil {
-		return Pinned{}, 0, err
+		return Pinned{}, Rotated{}, err
 	}
 	if verified.Fresh.Sequence <= last {
-		return Pinned{}, 0, ErrOlder
+		return Pinned{}, Rotated{}, ErrOlder
 	}
-	if rotation.ContractVersion != ContractVersion || len(rotation.Keys) == 0 || len(rotation.Keys) > maxRotationKeys {
-		return Pinned{}, 0, ErrShape
+	if rotation.ContractVersion != ContractVersion {
+		return Pinned{}, Rotated{}, ErrShape
 	}
-	keys := make([]dsse.Key, 0, len(rotation.Keys))
-	for _, entry := range rotation.Keys {
-		key, err := dsse.KeyFromPEM(entry.KeyID, dsse.Scheme(entry.Scheme), []byte(entry.PublicKey))
-		if err != nil {
-			return Pinned{}, 0, signatureRefusal(err)
-		}
-		keys = append(keys, key)
+	if rotation.KeyUse != statementKeyUse || len(rotation.Keys) != 1 {
+		return Pinned{}, Rotated{}, ErrStatementKeyOnly
 	}
-	rotated, err := NewPinnedKeys(p.root, keys...)
+	applied := Rotated{Key: rotation.Keys[0], IssuedAt: verified.Fresh.IssuedAt, Sequence: verified.Fresh.Sequence}
+	rotated, err := p.with(applied)
 	if err != nil {
-		return Pinned{}, 0, err
+		return Pinned{}, Rotated{}, err
 	}
-	return rotated, verified.Fresh.Sequence, nil
+	return rotated, applied, nil
+}
+
+// WithRotations is the pinned set after the rotations a state kept, oldest first, so a restart pins the statement key
+// in force and keeps each replaced key for the statements issued before its rotation. A kept rotation that no longer
+// reads is skipped.
+func (p Pinned) WithRotations(rotations []Rotated) Pinned {
+	for _, rotation := range rotations {
+		if rotated, err := p.with(rotation); err == nil {
+			p = rotated
+		}
+	}
+	return p
+}
+
+// with is the set after one rotation: the new key in force, and each key it replaced retired at the rotation's issue.
+func (p Pinned) with(rotation Rotated) (Pinned, error) {
+	key, err := dsse.KeyFromPEM(rotation.Key.KeyID, dsse.Scheme(rotation.Key.Scheme), []byte(rotation.Key.PublicKey))
+	if err != nil {
+		return Pinned{}, signatureRefusal(err)
+	}
+	until, ok := readUTC(rotation.IssuedAt)
+	if !ok {
+		return Pinned{}, ErrShape
+	}
+	next := Pinned{keys: []dsse.Key{key}, root: p.root, retired: slices.Clone(p.retired)}
+	for _, old := range p.keys {
+		next.retired = append(next.retired, retiredKey{key: old, until: until})
+	}
+	return next, nil
+}
+
+// VerifyStatement checks a signed Egret statement: its signature under the statement key in force, or under a key a
+// rotation replaced when the statement was issued before that rotation (a statement issued later under a retired key
+// is refused with the dsse code); then the closed statement shape (document-shape), then its window, refused with
+// statement-expired. Nothing reads the payload before the signature passes. Its audit checkpoint is checked against
+// the last recorded by the caller.
+func VerifyStatement(pinned Pinned, raw string, now time.Time) (Verified, EgretStatement, error) {
+	verified, err := verifyShape(pinned.keys, dsse.PayloadTypeC9EgretStatement, raw, nil)
+	if err != nil {
+		verified, err = pinned.verifyRetired(raw, err)
+	}
+	if err != nil {
+		return Verified{}, EgretStatement{}, err
+	}
+	statement, err := ReadEgretStatement(verified.Payload)
+	if err != nil {
+		return Verified{}, EgretStatement{}, ErrShape
+	}
+	if verified.Fresh.Within(now, LifetimeOf(dsse.PayloadTypeC9EgretStatement)) != nil {
+		return Verified{}, EgretStatement{}, ErrStatementExpired
+	}
+	return verified, statement, nil
+}
+
+// verifyRetired verifies a statement under each retired key whose rotation came after the statement was issued. With
+// none, the first refusal stands.
+func (p Pinned) verifyRetired(raw string, first error) (Verified, error) {
+	for _, old := range p.retired {
+		verified, err := verifyShape([]dsse.Key{old.key}, dsse.PayloadTypeC9EgretStatement, raw, nil)
+		if err != nil {
+			continue
+		}
+		if issued, ok := readUTC(verified.Fresh.IssuedAt); ok && issued.Before(old.until) {
+			return verified, nil
+		}
+	}
+	return Verified{}, first
 }
 
 // Sentence says what to fix for a refusal, holding no value the refusal was about. A compact JWS tells the operator to
@@ -236,6 +317,8 @@ func (r Refusal) Sentence() string {
 		ErrOlder.Code:           "The document is not newer than the last applied; send one with a higher sequence.",
 		ErrShape.Code:           "The document does not have its schema shape; send the shape of its schema version.",
 		ErrContractVersion.Code: "The other side speaks another contract version; update the older side.",
+		ErrFieldRefused.Code: "Egret sent a field this connector no longer takes; update Egret so it sends only the " +
+			"statement and the key rotation.",
 		ErrRootUnreadable.Code: "The trusted root this connector saved does not read; restore the connector's state " +
 			"file from a backup or enrol the connector again, then sync again.",
 	}

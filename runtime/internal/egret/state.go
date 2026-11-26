@@ -49,6 +49,33 @@ type State struct {
 	Rotation            Seq    `json:"rotation"`
 	Held                Held   `json:"held"`
 	Reconciling         bool   `json:"reconciling"`
+	// Rotations are the statement-key rotations applied, oldest first, so the pinned set is rebuilt after a restart.
+	Rotations []Rotated `json:"rotations,omitempty"`
+	// Statement is the last Egret statement recorded; it changes nothing that runs.
+	Statement *HeldStatement `json:"statement,omitempty"`
+}
+
+// Rotated is one applied rotation of Egret's statement key: the new key, when the rotation was issued, its sequence
+// and the hash of its envelope. A key it replaced still verifies a statement issued before that instant, and none
+// after.
+type Rotated struct {
+	Key      KeyEntry `json:"key"`
+	IssuedAt string   `json:"issued_at"`
+	Sequence int64    `json:"sequence"`
+	Hash     string   `json:"hash,omitempty"`
+}
+
+// HeldStatement is the last Egret statement the server recorded: its exact envelope, its audit checkpoint sequence,
+// the digest of its payload, the key that signed it, its window, its company state and when it was applied.
+type HeldStatement struct {
+	Envelope     string `json:"envelope"`
+	Sequence     int64  `json:"sequence"`
+	Digest       string `json:"digest"`
+	KeyID        string `json:"key_id"`
+	IssuedAt     string `json:"issued_at"`
+	ExpiresAt    string `json:"expires_at"`
+	CompanyState string `json:"company_state"`
+	AppliedAt    int64  `json:"applied_at"`
 }
 
 // Kind names one of the independent document streams.

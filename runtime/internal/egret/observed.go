@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"regexp"
+	"slices"
 )
 
 // codePattern is the fixed shape every observed-state code, identifier and version must match: letters, digits and a
@@ -12,6 +13,9 @@ var codePattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,64}$`)
 
 // digestPattern is the digest a writer writes: sha256 and 64 lowercase hex digits, $defs.digest of common.json.
 var digestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+
+// environmentPattern is an environment name of the observed-state blocks, at most 64 characters.
+var environmentPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 
 // maxSequence is the largest trust policy sequence observed-state 1.1.0 allows, the largest integer JSON keeps exact.
 const maxSequence = 1<<53 - 1
@@ -52,6 +56,107 @@ type ObservedState struct {
 	Build            *BuildState    `json:"build,omitempty"`
 	Builder          *BuilderCounts `json:"builder,omitempty"`
 	VerifiedWhenLive *LiveResult    `json:"verified_when_live,omitempty"`
+	RoadBlocks
+}
+
+// RoadBlocks are the observed-state blocks of the runtime road, filled only through seams.ObservedSources: the plan
+// limits, the key removals waiting to be final, the failed-try counts, the AI marks, the guard's test environment
+// counts, the progress of each release, the last Egret statement and the C9 refusals. Each holds counts, closed codes
+// and opaque ids alone, never an email, a number or a name, and is left out when the server has none.
+type RoadBlocks struct {
+	Limits          *ObservedLimits    `json:"limits,omitempty"`
+	RemovalsPending *ObservedRemovals  `json:"removals_pending,omitempty"`
+	FixIt           []ObservedFixIt    `json:"fix_it,omitempty"`
+	AIMark          []ObservedAIMark   `json:"ai_mark,omitempty"`
+	TestEnvs        []ObservedTestEnv  `json:"test_envs,omitempty"`
+	Progress        []ObservedProgress `json:"progress,omitempty"`
+	Statement       *ObservedStatement `json:"statement,omitempty"`
+	C9Refused       *ObservedC9Refused `json:"c9_refused,omitempty"`
+}
+
+// ObservedLimits is the plan limit on environments and how many the policy in force holds.
+type ObservedLimits struct {
+	MaxEnvironments int `json:"max_environments"`
+	Environments    int `json:"environments"`
+}
+
+// ObservedRemovals is how many key removals wait to be final and the earliest time one is, in Unix seconds.
+type ObservedRemovals struct {
+	Count           int   `json:"count"`
+	EarliestFinalAt int64 `json:"earliest_final_at"`
+}
+
+// ObservedFixIt is the failed-try count of one non-production environment.
+type ObservedFixIt struct {
+	Environment string `json:"environment"`
+	FailedTries int    `json:"failed_tries"`
+}
+
+// ObservedAIMark is how many releases of one environment the AI made since the last person-signed one.
+type ObservedAIMark struct {
+	Environment  string `json:"environment"`
+	ReleasesByAI int    `json:"releases_by_ai"`
+}
+
+// The states of a test environment's run ceiling and the code of a held first contact.
+const (
+	TestEnvOK          = "ok"
+	TestEnvWarning     = "warning"
+	TestEnvPaused      = "paused"
+	FirstContactHeld   = "first-contact-held"
+	maxFirstContacts   = 256
+	maxEnvironmentRows = 51
+	maxRunCeiling      = 1000
+)
+
+// ObservedTestEnv is the guard's counts of one test environment: messages held today, runs today against the
+// ceiling, the ceiling state and the first messages held per new connection.
+type ObservedTestEnv struct {
+	Environment  string                 `json:"environment"`
+	HeldToday    int                    `json:"held_today"`
+	RunsToday    int                    `json:"runs_today"`
+	Ceiling      int                    `json:"ceiling"`
+	State        string                 `json:"state"`
+	FirstContact []ObservedFirstContact `json:"first_contact"`
+}
+
+// MarshalJSON writes first_contact as an empty list rather than null, since the schema requires the list.
+func (t ObservedTestEnv) MarshalJSON() ([]byte, error) {
+	type plain ObservedTestEnv
+	if t.FirstContact == nil {
+		t.FirstContact = []ObservedFirstContact{}
+	}
+	return json.Marshal(plain(t))
+}
+
+// ObservedFirstContact is how many first messages of one new connection the guard holds, by opaque connection id.
+type ObservedFirstContact struct {
+	Connection string `json:"connection"`
+	Held       int    `json:"held"`
+	Code       string `json:"code"`
+}
+
+// ObservedProgress is the stage of one release on the runtime road.
+type ObservedProgress struct {
+	Environment   string `json:"environment"`
+	ReleaseDigest string `json:"release_digest"`
+	Stage         string `json:"stage"`
+}
+
+// ObservedStatement is the last Egret statement the server recorded: its audit checkpoint sequence, its digest and
+// when it was applied, in Unix seconds.
+type ObservedStatement struct {
+	Sequence  int64  `json:"sequence"`
+	Digest    string `json:"digest"`
+	AppliedAt int64  `json:"applied_at"`
+}
+
+// ObservedC9Refused counts what the trimmed C9 refused: replies carrying a removed field, statements and key
+// rotations.
+type ObservedC9Refused struct {
+	Fields       int `json:"fields"`
+	Statements   int `json:"statements"`
+	KeyRotations int `json:"key_rotations"`
 }
 
 // Refusals counts what the connector refused, by class: a document that did not read or was out of its window or on
@@ -214,7 +319,97 @@ func (o ObservedState) validChain() error {
 			return ErrRefused
 		}
 	}
+	if !o.validRoad() {
+		return ErrRefused
+	}
 	return nil
+}
+
+// validRoad refuses a runtime road block out of its shape: a negative count or time, an environment that is not a name,
+// a digest a writer would not write, a stage or ceiling state off its closed set, a ceiling over 1000, a statement
+// sequence outside 1 to 2^53-1, a first contact that is not an opaque id with its code, or a list over its limit.
+func (r RoadBlocks) validRoad() bool {
+	rows := []int{len(r.FixIt), len(r.AIMark), len(r.TestEnvs), len(r.Progress)}
+	if slices.Max(rows) > maxEnvironmentRows {
+		return false
+	}
+	if s := r.Statement; s != nil &&
+		(s.Sequence < 1 || s.Sequence > maxSequence || !digestPattern.MatchString(s.Digest)) {
+		return false
+	}
+	return r.validRows() && r.namedRows() && !slices.ContainsFunc(r.numbers(), func(n int64) bool { return n < 0 })
+}
+
+// validRows refuses a progress row or a test environment out of its shape.
+func (r RoadBlocks) validRows() bool {
+	badProgress := slices.ContainsFunc(r.Progress, func(p ObservedProgress) bool {
+		return !environmentPattern.MatchString(p.Environment) || !digestPattern.MatchString(p.ReleaseDigest) ||
+			!isStage(p.Stage)
+	})
+	return !badProgress && !slices.ContainsFunc(r.TestEnvs, func(t ObservedTestEnv) bool { return !t.valid() })
+}
+
+func (r RoadBlocks) namedRows() bool {
+	names := make([]string, 0, len(r.FixIt)+len(r.AIMark))
+	for _, f := range r.FixIt {
+		names = append(names, f.Environment)
+	}
+	for _, a := range r.AIMark {
+		names = append(names, a.Environment)
+	}
+	return !slices.ContainsFunc(names, func(name string) bool { return !environmentPattern.MatchString(name) })
+}
+
+func (t ObservedTestEnv) valid() bool {
+	if !environmentPattern.MatchString(t.Environment) || t.Ceiling > maxRunCeiling ||
+		len(t.FirstContact) > maxFirstContacts {
+		return false
+	}
+	switch t.State {
+	case TestEnvOK, TestEnvWarning, TestEnvPaused:
+	default:
+		return false
+	}
+	return !slices.ContainsFunc(t.FirstContact, func(f ObservedFirstContact) bool {
+		return !codePattern.MatchString(f.Connection) || f.Code != FirstContactHeld
+	})
+}
+
+// numbers are every count and time of the runtime road blocks, none of which may be negative.
+func (r RoadBlocks) numbers() []int64 {
+	var numbers []int64
+	if l := r.Limits; l != nil {
+		numbers = append(numbers, int64(l.MaxEnvironments), int64(l.Environments))
+	}
+	if p := r.RemovalsPending; p != nil {
+		numbers = append(numbers, int64(p.Count), p.EarliestFinalAt)
+	}
+	for _, f := range r.FixIt {
+		numbers = append(numbers, int64(f.FailedTries))
+	}
+	for _, a := range r.AIMark {
+		numbers = append(numbers, int64(a.ReleasesByAI))
+	}
+	for _, t := range r.TestEnvs {
+		numbers = append(numbers, int64(t.HeldToday), int64(t.RunsToday), int64(t.Ceiling))
+		for _, f := range t.FirstContact {
+			numbers = append(numbers, int64(f.Held))
+		}
+	}
+	if s := r.Statement; s != nil {
+		numbers = append(numbers, s.AppliedAt)
+	}
+	if c := r.C9Refused; c != nil {
+		numbers = append(numbers, int64(c.Fields), int64(c.Statements), int64(c.KeyRotations))
+	}
+	return numbers
+}
+
+// isStage reports whether a value is one of the progress stages of observed state, the stages seams.Stage names.
+func isStage(value string) bool {
+	return slices.Contains([]string{
+		"received", "building", "installing", "starting", "testing", "live", "failed",
+	}, value)
 }
 
 func (p *PolicySummary) valid() bool {

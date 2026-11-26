@@ -9,11 +9,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
-const envelopeText = `{"payloadType":"desired"}`
+const envelopeText = `{"payloadType":"statement"}`
 
 func TestAReplyRoundTripsEachDocumentAsItsEnvelopeOrItsText(t *testing.T) {
 	sent := Reply{
-		IntervalSeconds: 60, Desired: envelopeText, Snapshot: "a.b.c", TrustedRoot: "",
+		IntervalSeconds: 60, Statement: envelopeText, KeyRotation: "a.b.c",
 		ContractVersion: ContractVersion,
 	}
 	raw, err := json.Marshal(sent)
@@ -24,14 +24,15 @@ func TestAReplyRoundTripsEachDocumentAsItsEnvelopeOrItsText(t *testing.T) {
 	if err := json.Unmarshal(raw, &wire); err != nil {
 		t.Fatal(err)
 	}
-	if string(wire["desired"]) != envelopeText || string(wire["snapshot"]) != `"a.b.c"` {
+	if string(wire["statement"]) != envelopeText || string(wire["key_rotation"]) != `"a.b.c"` {
 		t.Fatalf("got %s, want the envelope as an object and the other text as a string", raw)
 	}
-	if _, present := wire["trusted_root"]; present {
-		t.Fatalf("an absent document was written: %s", raw)
+	if _, present := wire["desired"]; present {
+		t.Fatalf("a removed field was written: %s", raw)
 	}
 	var back Reply
-	if err := json.Unmarshal(raw, &back); err != nil || back.Desired != sent.Desired || back.Snapshot != sent.Snapshot {
+	if err := json.Unmarshal(raw, &back); err != nil || back.Statement != sent.Statement ||
+		back.KeyRotation != sent.KeyRotation {
 		t.Fatalf("got %+v, %v, want the documents back", back, err)
 	}
 }

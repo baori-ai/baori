@@ -24,6 +24,7 @@ func frozenServerCodes() []string {
 		policy-expiry-too-long policy-key-removed policy-widening-one-signature policy-strict-without-presence
 		policy-presence-keys-short policy-ci-name-only policy-ci-not-staging policy-test-key-change
 		policy-remove-needs-two policy-webmail-domain policy-person-unbound policy-break-glass-chain
+		policy-calls-duplicate policy-calls-unknown-environment policy-runs-over-limit
 		policy-unknown policy-sequence-mismatch
 		release-digest-mismatch release-policy-unknown release-outside-policy release-wrong-environment
 		release-test-key-scope release-road release-sequence-older release-projection-differs release-image-not-target
@@ -32,17 +33,24 @@ func frozenServerCodes() []string {
 		production-policy-expired
 		builder-sandbox-missing builder-busy builder-timeout builder-quota builder-host-refused builder-env-read
 		builder-secret-read builder-disk-low builder-scratch-full builder-failed
-		state-not-writable`)
+		state-not-writable
+		desired-outside-policy desired-other-environment desired-old-sequence root-lower-serial root-expired
+		root-not-chained people-not-in-policy rollback-not-approved rollback-not-person rollback-old-sequence
+		rollback-stale rollback-policy-changed plan-limit-environments key-paused-removal golive-no-passkey
+		golive-not-waiting widening-not-waiting passkey-not-registered passkey-challenge-spent passkey-refused
+		passkey-enrol-code view-link-used view-link-expired view-link-in-query view-person-not-in-policy view-link-bad
+		c9-field-refused statement-key-only statement-old statement-expired`)
 }
 
 // @obligation AC-36
-// TestServerCodesEqualTheFrozenList proves the Go server code list equals the frozen list, the first sixteen are the
-// C10 chain codes, and every server and route code has its own sentence that says the fix with no em dash.
+// TestServerCodesEqualTheFrozenList proves the Go server code list equals the frozen list, the first nineteen are the
+// C10 chain codes (with the three policy rule codes), and every server and route code has its own sentence that says
+// the fix with no em dash.
 func TestServerCodesEqualTheFrozenList(t *testing.T) {
 	if got, want := ServerCodes(), frozenServerCodes(); !slices.Equal(got, want) {
 		t.Fatalf("got server codes %v, want %v", got, want)
 	}
-	if got, want := PolicyChainCodes(), frozenServerCodes()[:16]; !slices.Equal(got, want) {
+	if got, want := PolicyChainCodes(), frozenServerCodes()[:19]; !slices.Equal(got, want) {
 		t.Fatalf("got chain codes %v, want %v", got, want)
 	}
 	all := slices.Concat(ServerCodes(), routeCodes(PolicyRoute()), routeCodes(SourceRoute()))

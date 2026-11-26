@@ -12,7 +12,9 @@ func Sentence(code string) string {
 
 func sentences() map[string]string {
 	all := policySentences()
-	for _, part := range []map[string]string{releaseSentences(), builderSentences(), routeSentences()} {
+	for _, part := range []map[string]string{
+		releaseSentences(), builderSentences(), routeSentences(), roadSentences(), passkeySentences(),
+	} {
 		for code, sentence := range part {
 			all[code] = sentence
 		}
@@ -43,7 +45,11 @@ func policySentences() map[string]string {
 		"policy-webmail-domain":    "Use your company's own domain; a webmail domain cannot be approved as a reach domain.",
 		"policy-person-unbound":    "Bind each key to a person the people map lists, then sign the policy again.",
 		"policy-break-glass-chain": "Continue the break glass policy from the current policy's digest and sequence.",
-		CodePolicyUnknown:          "Send the trust policy straight to this server with baori policy:send, then sync again.",
+		"policy-calls-duplicate":   "Keep one calls entry for each caller and callee pair, then sign the policy again.",
+		"policy-calls-unknown-environment": "Name only environments the policy lists in calls, then sign the policy " +
+			"again.",
+		"policy-runs-over-limit": "Lower max_runs_per_day to the plan's limit, then sign the policy again.",
+		CodePolicyUnknown:        "Send the trust policy straight to this server with baori policy:send, then sync again.",
 		"policy-sequence-mismatch": "Name the digest and sequence of the same accepted policy in the desired state, " +
 			"then release again.",
 	}
@@ -94,12 +100,53 @@ func builderSentences() map[string]string {
 
 func routeSentences() map[string]string {
 	return map[string]string{
-		"digest-mismatch":    "Send the body whose sha256 the path names.",
-		"bad-bundle":         "Send a signed Sigstore bundle v0.3 as the body or header the route names.",
-		"wrong-media-type":   "Send the body with the media type the route names.",
-		"signer-not-trusted": "Sign with a key the trust policy on this server lists.",
+		CodeDigestMismatch:   "Send the body whose sha256 the path names.",
+		CodeBadBundle:        "Send a signed Sigstore bundle v0.3 as the body or header the route names.",
+		CodeWrongMediaType:   "Send the body with the media type the route names.",
+		CodeSignerNotTrusted: "Sign with a key the trust policy on this server lists.",
 		CodeChainRefused:     "Fix what the chain code names, sign again and send it again.",
 		CodeBodyTooLarge:     "Send a body within the route's size limit.",
 		CodeTooManyUploads:   "Wait a minute, then send it again.",
+	}
+}
+
+func roadSentences() map[string]string {
+	return map[string]string{
+		CodeDesiredOutsidePolicy:    "Sign the desired state with a key the current trust policy lists, then send it again.",
+		CodeDesiredOtherEnvironment: "Send the desired state to the server of the environment it names.",
+		CodeDesiredOldSequence:      "Release again with a sequence above the last desired state this server took.",
+		CodeRootLowerSerial:         "Send a trusted root with a serial above the one this server holds.",
+		CodeRootExpired:             "Send a trusted root that has not expired yet.",
+		CodeRootNotChained:          "Send a trusted root that Sigstore's own root signs.",
+		CodePeopleNotInPolicy:       "Send the people document whose digest the trust policy names for its environment.",
+		CodeRollbackNotApproved: "Roll back only to an earlier release approved for this environment that the " +
+			"server still holds.",
+		CodeRollbackNotPerson:     "Sign the rollback yourself with your presence key; a test key or CI cannot roll back.",
+		CodeRollbackOldSequence:   "Run baori rollback again so it signs a newer request.",
+		CodeRollbackStale:         "Run baori rollback again; this request is too old.",
+		CodeRollbackPolicyChanged: "Run baori rollback again under the trust policy this server holds now.",
+		CodePlanLimitEnvironments: "Your plan allows fewer environments than this names. Remove one or upgrade.",
+		CodeKeyPausedRemoval:      "Use another key; this key is being removed and cannot release to production.",
+		CodeC9FieldRefused:        "Update Egret; this server takes only the Egret statement and its key rotation.",
+		CodeStatementKeyOnly:      "Rotate only Egret's statement key through Egret.",
+		CodeStatementOld:          "Let Egret send a newer statement; this one is not newer than the last.",
+		CodeStatementExpired:      "Let Egret send a fresh statement; this one has expired.",
+	}
+}
+
+func passkeySentences() map[string]string {
+	return map[string]string{ //nolint:gosec // refusal sentences; the passkey codes name codes, not credentials
+		CodeGoLiveNoPasskey:       "Open the Go live page on this server and confirm the release with your passkey.",
+		CodeGoLiveNotWaiting:      "Release to production first; this release is not waiting to go live.",
+		CodeWideningNotWaiting:    "Send the trust policy again; this change is not waiting for you.",
+		CodePasskeyNotRegistered:  "Add this passkey to the server with a new enrol code, then try again.",
+		CodePasskeyChallengeSpent: "Reload the page and confirm again; each confirmation is used once.",
+		CodePasskeyRefused:        "Confirm again with the passkey you added to this server.",
+		CodePasskeyEnrolCode:      "Ask for a new enrol code on the server; this one is used or older than 10 minutes.",
+		CodeViewLinkUsed:          "Open the view again from Egret; each link works once.",
+		CodeViewLinkExpired:       "Open the view again from Egret; the link lasts one minute.",
+		CodeViewLinkInQuery:       "Open the view from Egret's page; a link in the address is refused.",
+		CodeViewPersonNotInPolicy: "Ask a key holder to add you to the trust policy, then open the view again.",
+		CodeViewLinkBad:           "Open the view again from Egret; this link did not check.",
 	}
 }
