@@ -634,3 +634,21 @@ func TestAHeldFileThatVanishedOrCannotBeReadIsRefused(t *testing.T) {
 		t.Fatalf("a message that opens to nonsense gave %v", err)
 	}
 }
+
+// @obligation UE-31
+// TestUE31TheReferenceAStepIsToldNeverReleasesTheHeldMessage proves the name a step is given for its held message is
+// stable, differs from the id, differs per message and finds no held message when asked for one.
+func TestUE31TheReferenceAStepIsToldNeverReleasesTheHeldMessage(t *testing.T) {
+	r := newRig(t)
+	first, second := r.deliver(mailConn, stranger), r.deliver(mailConn, stranger)
+	store := r.guard.options.Store
+	reference := store.Reference(first.HeldID)
+	stable := reference == store.Reference(first.HeldID)
+	if reference == first.HeldID || strings.Contains(reference, first.HeldID) || !stable ||
+		reference == store.Reference(second.HeldID) {
+		t.Fatalf("the reference %q is not an opaque, stable name of %q", reference, first.HeldID)
+	}
+	if _, err := store.Get(reference); !errors.Is(err, ErrNoHeld) {
+		t.Fatalf("the reference opened a held message: %v", err)
+	}
+}

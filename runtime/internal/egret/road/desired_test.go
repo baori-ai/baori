@@ -18,6 +18,9 @@ import (
 
 const releaseDigest = "sha256:3333333333333333333333333333333333333333333333333333333333333333"
 
+// thisServer is the id of the server the road tests run on, as the connector prints its fingerprint.
+const thisServer = "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+
 type desiredRig struct {
 	runner    *seams.FakeDesiredRunner
 	progress  *Progress
@@ -35,6 +38,7 @@ func newDesiredRig(t *testing.T) *desiredRig {
 	rig.options = DesiredOptions{
 		Policies: policies{digest: policyDigest}, Signers: seams.FakePolicySigners(signedBy(seams.SignerTestKey), nil),
 		Runner: rig.runner, Sequences: rig.sequences, Progress: rig.progress, Environment: staging, Now: clockNow,
+		Server: func() string { return thisServer },
 	}
 	return rig
 }
@@ -43,7 +47,7 @@ func newDesiredRig(t *testing.T) *desiredRig {
 func desiredDoc(environment string, sequence int64) map[string]any {
 	fresh := egret.NewFreshness(now, 30*60e9, sequence)
 	return map[string]any{
-		keyEnvironment: environment, "release_digest": releaseDigest,
+		keyEnvironment: environment, "server": thisServer, "release_digest": releaseDigest,
 		"sigstore_bundle_ref": map[string]any{fieldDigest: releaseDigest, "media_type": dsse.BundleMediaType},
 		"target_platform":     "linux/amd64",
 		"trust_policy":        map[string]any{fieldDigest: policyDigest, fieldSequence: 3},
@@ -257,5 +261,34 @@ func TestUE12TheRunnerOutcomeIsAnswered(t *testing.T) {
 	rig.options.Policies = policies{err: errors.New("disk")}
 	if got := rig.put(t, staging, desiredUpload(t, desiredDoc(staging, 11))); got.header.Get(PolicyDigestHeader) != "" {
 		t.Fatal("a policy that does not read was named")
+	}
+}
+
+// @obligation UE-12
+// TestUE12ADesiredStateForAnotherServerIsRefusedBeforeItsSequenceIsTaken proves FR-24's "names this server": a desired
+// state signed for another server, or for none, is refused with desired-other-server, nothing runs and its sequence
+// is not spent, so the same sequence still runs here when it names this server.
+func TestUE12ADesiredStateForAnotherServerIsRefusedBeforeItsSequenceIsTaken(t *testing.T) {
+	rig := newDesiredRig(t)
+	for _, server := range []string{"6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f", ""} {
+		doc := desiredDoc(staging, 7)
+		doc["server"] = server
+		rig.put(t, staging, desiredUpload(t, doc)).is(t, http.StatusConflict, chain.CodeDesiredOtherServer)
+	}
+	if len(rig.runner.Runs()) != 0 {
+		t.Fatalf("a desired state for another server ran: %d", len(rig.runner.Runs()))
+	}
+	rig.put(t, staging, desiredUpload(t, desiredDoc(staging, 7))).is(t, http.StatusCreated, "")
+}
+
+// @obligation UE-12
+// TestUE12AServerThatDoesNotKnowItsOwnIDRefusesEveryDesiredState proves the check fails closed: a road with no server
+// id, or an empty one, takes no desired state.
+func TestUE12AServerThatDoesNotKnowItsOwnIDRefusesEveryDesiredState(t *testing.T) {
+	for _, server := range []func() string{nil, func() string { return "" }} {
+		rig := newDesiredRig(t)
+		rig.options.Server = server
+		rig.put(t, staging, desiredUpload(t, desiredDoc(staging, 7))).is(t, http.StatusConflict,
+			chain.CodeDesiredOtherServer)
 	}
 }

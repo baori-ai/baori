@@ -121,7 +121,7 @@ func (w wiring) servePublic(addr string, on public) error {
 	if err != nil {
 		return fmt.Errorf("the connector could not listen on %s=%s: %w", publicAddr, addr, err)
 	}
-	server := publicServer(w.publicMux(on))
+	server := publicServer(chain.NamingServer(serverIDOf(on.settings.Store), w.publicMux(on)))
 	go func() { _ = server.Serve(listener) }()
 	return nil
 }

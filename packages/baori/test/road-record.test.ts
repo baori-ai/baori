@@ -86,3 +86,29 @@ void test('UE-19: a reply naming the digest in the baori-policy-digest header al
     scratch.drop()
   }
 })
+
+// @obligation UE-19
+void test('UE-19: policy:send records the server id the reply names in baori-server, and no id that is not one', async () => {
+  const scratch = scratchProject()
+  const id = '5e'.repeat(32)
+  const proved = JSON.stringify({ policy_digest: scratch.policy })
+  const server = await runtime([
+    [201, proved, { 'baori-server': id }],
+    [201, proved, { 'baori-server': 'not an id' }],
+  ])
+  try {
+    await bundleOf(scratch)
+    const io = keep(scratch.root)
+    const flags = policySendFlagsOf(['--to', server.address])
+    await policySendCommand(flags, io, { env: noCi, clock: fixedNow })
+    assert.equal((await readServerRecord(scratch.root))?.server, id)
+    await policySendCommand(flags, io, { env: noCi, clock: fixedNow })
+    const record = await readServerRecord(scratch.root)
+    assert.ok(record !== undefined)
+    assert.equal(record.policyDigest, scratch.policy)
+    assert.equal(record.server, undefined)
+  } finally {
+    await server.close()
+    scratch.drop()
+  }
+})

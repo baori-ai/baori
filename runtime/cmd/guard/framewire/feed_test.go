@@ -19,6 +19,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/callers"
+
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
@@ -322,6 +324,8 @@ type muxServer struct {
 func (m *muxServer) Mount(pattern string, h http.Handler) { m.mux.Handle(pattern, h) }
 func (m *muxServer) FrontDoor() http.Handler              { return m.front }
 func (*muxServer) MayReadRun(*http.Request, string) bool  { return true }
+
+func (*muxServer) SignedIn(*http.Request) (callers.Person, bool) { return callers.Person{}, false }
 
 func nextNonce() func() string {
 	n := 0

@@ -1,5 +1,5 @@
 /**
- * The connected server of a project: its address and the digest of the trust policy it was sent, kept in
+ * The connected server of a project: its address, its id and the digest of the trust policy it was sent, kept in
  * .baori/local/connected-server.json (0600, never committed). The first successful baori policy:send --to writes it.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -8,6 +8,13 @@ import { dirname, join } from 'node:path'
 import { serverRecordPath, type ServerRecord } from '../seams/road.js'
 
 const digestPattern = /^sha256:[0-9a-f]{64}$/u
+
+/** A server id as the baori-server header names it: the server fingerprint, 64 lowercase hex characters. */
+const serverIdPattern = /^[0-9a-f]{64}$/u
+
+/** The server id a reply names, or nothing when it names none or something that is not an id. */
+export const serverIdOf = (named: string | null | undefined): string | undefined =>
+  typeof named === 'string' && serverIdPattern.test(named) ? named : undefined
 
 const isRecord = (value: unknown): value is ServerRecord => {
   const record = value as Partial<Record<keyof ServerRecord, unknown>> | null
@@ -29,9 +36,14 @@ export async function readServerRecord(projectRoot: string): Promise<ServerRecor
   } catch {
     return undefined
   }
-  return isRecord(parsed)
-    ? { origin: parsed.origin, policyDigest: parsed.policyDigest, recordedAt: parsed.recordedAt }
-    : undefined
+  if (!isRecord(parsed)) return undefined
+  const server = serverIdOf(parsed.server)
+  return {
+    origin: parsed.origin,
+    policyDigest: parsed.policyDigest,
+    recordedAt: parsed.recordedAt,
+    ...(server === undefined ? {} : { server }),
+  }
 }
 
 /** Records the connected server, readable by this person alone. */

@@ -96,7 +96,9 @@ func SourceRoute() Route {
 func DesiredRoute() Route {
 	codes := bodyCodes()
 	codes[http.StatusForbidden] = []string{CodeSignerNotTrusted, CodeDesiredOutsidePolicy, CodeKeyPausedRemoval}
-	codes[http.StatusConflict] = []string{CodeDesiredOtherEnvironment, CodeDesiredOldSequence, CodePlanLimitEnvironments}
+	codes[http.StatusConflict] = []string{
+		CodeDesiredOtherEnvironment, CodeDesiredOtherServer, CodeDesiredOldSequence, CodePlanLimitEnvironments,
+	}
 	return Route{Pattern: DesiredPattern, Param: paramEnvironment, MaxBody: DesiredMaxBody, Codes: codes}
 }
 

@@ -7,6 +7,7 @@ import { serverRecordPath } from '../src/seams/road.js'
 
 const codes: readonly RoadCode[] = [
   'road-no-server',
+  'road-no-server-id',
   'road-not-https',
   'road-redirect',
   'road-timeout',

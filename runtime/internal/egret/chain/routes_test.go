@@ -153,7 +153,7 @@ func wantCodesAnswered(t *testing.T, route Route) {
 // sentence, and the plan limit sentence carries the plan's own number.
 func TestUE07RoadCodesAreFrozen(t *testing.T) {
 	want := frozenServerCodes()[len(frozenServerCodes())-len(RoadCodes()):]
-	if got := RoadCodes(); !slices.Equal(got, want) || len(got) != 30 {
+	if got := RoadCodes(); !slices.Equal(got, want) || len(got) != 31 {
 		t.Fatalf("got road codes %v, want %v", got, want)
 	}
 	if got := PlanLimitSentence(3); got != "Your plan allows 3 environments. Remove one or upgrade." {

@@ -73,7 +73,7 @@ interface Seen {
 }
 
 /** A loopback runtime that records every request and answers with the next reply. */
-export async function runtime(replies: [number, string][]): Promise<{
+export async function runtime(replies: [number, string, Record<string, string>?][]): Promise<{
   address: string
   seen: Seen[]
   connections: number
@@ -85,14 +85,13 @@ export async function runtime(replies: [number, string][]): Promise<{
     const chunks: Buffer[] = []
     request.on('data', (chunk: Buffer) => chunks.push(chunk))
     request.on('end', () => {
-      seen.push({
-        method: request.method,
-        url: request.url,
-        type: request.headers['content-type'],
-        body: Buffer.concat(chunks),
-      })
-      const [status, text] = replies[Math.min(seen.length, replies.length) - 1] ?? [500, '']
-      response.writeHead(status, { 'content-type': 'application/json' }).end(text)
+      const { method, url, headers: sent } = request
+      seen.push({ method, url, type: sent['content-type'], body: Buffer.concat(chunks) })
+      const [status, text, headers] = replies[Math.min(seen.length, replies.length) - 1] ?? [
+        500,
+        '',
+      ]
+      response.writeHead(status, { 'content-type': 'application/json', ...headers }).end(text)
     })
   })
   server.on('connection', () => (state.connections += 1))

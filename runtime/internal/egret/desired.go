@@ -7,9 +7,12 @@ package egret
 // simple-signing payload and its signature made with the customer key (both empty for a release the server builds from
 // source), the closed-list actions to apply, the freshness inside the signed bytes and the contract version. It
 // carries no company state (that is the Egret statement's). It travels only on the runtime road, as a DSSE envelope
-// with payload type application/vnd.baori.c9.desired-state.v1+json, and is the desired-state.json shape.
+// with payload type application/vnd.baori.c9.desired-state.v1+json, and is the desired-state.json shape. Server is the
+// id of the server it is for: the server fingerprint the connector prints, as 64 lowercase hex characters; the road
+// refuses a desired state for another server with desired-other-server.
 type DesiredState struct {
 	Environment       string         `json:"environment"`
+	Server            string         `json:"server"`
 	ReleaseDigest     string         `json:"release_digest"`
 	SigstoreBundleRef BundleRef      `json:"sigstore_bundle_ref"`
 	TargetPlatform    string         `json:"target_platform"`

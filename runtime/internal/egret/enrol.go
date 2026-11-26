@@ -63,6 +63,20 @@ func Fingerprint(public crypto.PublicKey) (string, error) {
 	return group(hex.EncodeToString(sum[:])), nil
 }
 
+// ServerID is the id of this server a desired state names and every road reply carries in its baori-server header: the
+// server fingerprint with no spaces, 64 lowercase hex characters. A state with no readable server key has none yet.
+func ServerID(state State) string {
+	key, err := ParseKey(state.ServerKey)
+	if err != nil {
+		return ""
+	}
+	fingerprint, err := Fingerprint(key.Public())
+	if err != nil {
+		return ""
+	}
+	return strings.ReplaceAll(fingerprint, " ", "")
+}
+
 // ParsePublicKey reads a public key from its PKIX DER, so a command can pin Egret's document key from its environment.
 func ParsePublicKey(der []byte) (crypto.PublicKey, error) {
 	return x509.ParsePKIXPublicKey(der)

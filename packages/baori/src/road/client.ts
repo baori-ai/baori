@@ -20,6 +20,8 @@ const desiredType = 'application/vnd.baori.desired-upload.v1+json'
 const rootType = 'application/vnd.dev.sigstore.trustedroot+json;version=0.1'
 /** The header on which a server says which trust policy it holds. */
 export const policyDigestHeader = 'baori-policy-digest'
+/** The header on which a server names itself: its fingerprint id, which a desired state names. */
+export const serverHeader = 'baori-server'
 
 /** A client that can also hand the signed release bundle along with the source, as the source route requires. */
 export interface SourceSending extends RoadClient {

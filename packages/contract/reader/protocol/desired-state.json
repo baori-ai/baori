@@ -3,10 +3,11 @@
   "$id": "https://baori.ai/schema/reader/protocol/desired-state.json",
   "x-baori-contract-version": "1.0.0",
   "title": "Desired state",
-  "description": "What should run in one environment: the release, its platform, the trust policy and the trusted root, the image and the closed list of actions. It travels only on the runtime road (PUT /_baori/v1/environments/{environment}/desired, desired-upload.json), never in a sync reply. Signed as a DSSE envelope with payload type application/vnd.baori.c9.desired-state.v1+json by a key of the current trust policy, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
+  "description": "What should run in one environment of one server: the release, its platform, the trust policy and the trusted root, the image and the closed list of actions. It travels only on the runtime road (PUT /_baori/v1/environments/{environment}/desired, desired-upload.json), never in a sync reply. Signed as a DSSE envelope with payload type application/vnd.baori.c9.desired-state.v1+json by a key of the current trust policy, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
   "type": "object",
   "required": [
     "environment",
+    "server",
     "release_digest",
     "sigstore_bundle_ref",
     "target_platform",
@@ -30,6 +31,11 @@
     "environment": {
       "type": "string",
       "minLength": 1
+    },
+    "server": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The server this desired state is for: the server fingerprint the connector prints (the sha256 of its server key), as 64 lowercase hex characters with no spaces. Every runtime road reply names it in the baori-server header, and baori policy:send records it. A server refuses a desired state that names another server with desired-other-server, before the sequence is taken."
     },
     "release_digest": {
       "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",

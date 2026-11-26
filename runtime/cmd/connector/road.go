@@ -141,7 +141,7 @@ func (w wiring) mountRoad(mux *http.ServeMux, p chainParts, r *roadParts, pipe *
 	name := func(handler http.Handler) http.Handler { return chain.NamingPolicy(p.policies, handler) }
 	mux.Handle(chain.DesiredPattern, road.NewDesiredHandler(road.DesiredOptions{
 		Policies: p.policies, Signers: signers, Runner: runner, Sequences: r.sequences, Progress: r.progress,
-		Environment: s.Environment, Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
+		Environment: s.Environment, Server: serverIDOf(s.Store), Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
 	}))
 	mux.Handle(chain.TrustedRootPattern, road.NewTrustedRootHandler(road.RootOptions{
 		Policies: p.policies, Roots: pipe, Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
@@ -207,6 +207,25 @@ func (w wiring) policyOptions(p chainParts, r *roadParts) policyapi.Options {
 			}
 			r.feed.write()
 		},
+	}
+}
+
+// serverIDOf gives this server's id, the server fingerprint with no spaces, read from the connector state once it holds
+// the server key and kept from then on: the key is made after the routes are mounted, on the first start, and never
+// changes after. None while there is no key yet.
+func serverIDOf(store egret.Store) func() string {
+	var mu sync.Mutex
+	var id string
+	return func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		if id != "" || store == nil {
+			return id
+		}
+		if state, err := store.Load(); err == nil {
+			id = egret.ServerID(state)
+		}
+		return id
 	}
 }
 

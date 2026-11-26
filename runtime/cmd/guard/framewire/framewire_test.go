@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/callers"
+
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/broadcast"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -45,6 +47,8 @@ func (f *fakeServer) Mount(pattern string, h http.Handler) {
 func (f *fakeServer) FrontDoor() http.Handler { return f.front }
 
 func (*fakeServer) MayReadRun(*http.Request, string) bool { return true }
+
+func (*fakeServer) SignedIn(*http.Request) (callers.Person, bool) { return callers.Person{}, false }
 
 func inputs(t *testing.T, s settings) Inputs {
 	t.Helper()

@@ -31,8 +31,11 @@ type DesiredOptions struct {
 	Sequences   *Sequences
 	Progress    *Progress
 	Environment string
-	Now         seams.Now
-	Limiter     *chain.Limiter
+	// Server is the id of this server, as the connector prints its fingerprint. A desired state for another server is
+	// refused; a nil or empty one refuses every desired state, since the server cannot tell whose it is.
+	Server  func() string
+	Now     seams.Now
+	Limiter *chain.Limiter
 }
 
 // desiredHandler is PUT /_baori/v1/environments/{environment}/desired.
@@ -61,9 +64,10 @@ type desiredBody struct {
 // ServeHTTP checks, in this order and before anything is stored: the path environment, the media type, the body's
 // shape, the desired state's signature under a key of the current policy (desired-outside-policy), its closed shape
 // (a body carrying company_state is bad-bundle), that it names the path environment and this server
-// (desired-other-environment), and a sequence strictly above the last for the environment (desired-old-sequence).
-// Then the plan limits apply, progress reads received, and the upload goes to the runner. A live run answers 201, a
-// production release waiting for its Go live confirmation 202, and a refused run 409 with the runner's code.
+// (desired-other-environment, desired-other-server), and a sequence strictly above the last for the environment
+// (desired-old-sequence). Then the plan limits apply, progress reads received, and the upload goes to the runner. A
+// live run answers 201, a production release waiting for its Go live confirmation 202, and a refused run 409 with the
+// runner's code.
 func (h desiredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	route := chain.DesiredRoute()
 	environment, ok := route.Environment(r)
@@ -125,13 +129,25 @@ func (h desiredHandler) upload(r *http.Request, environment string) (seams.Desir
 	if !strict(payload, &desired) {
 		return seams.DesiredUpload{}, chain.CodeBadBundle
 	}
-	if desired.Environment != environment {
-		return seams.DesiredUpload{}, chain.CodeDesiredOtherEnvironment
+	if code := h.names(desired, environment); code != "" {
+		return seams.DesiredUpload{}, code
 	}
 	return seams.DesiredUpload{
 		Environment: environment, Envelope: slices.Clone([]byte(body.Desired)), Desired: desired,
 		ReleaseBundle: release, ApprovalBundle: approval, Signed: signed,
 	}, ""
+}
+
+// names gives the refusal of a desired state that names another environment or another server than this one, or
+// nothing when it names both. A server that does not know its own id takes none.
+func (h desiredHandler) names(desired egret.DesiredState, environment string) string {
+	if desired.Environment != environment {
+		return chain.CodeDesiredOtherEnvironment
+	}
+	if h.o.Server == nil || desired.Server == "" || desired.Server != h.o.Server() {
+		return chain.CodeDesiredOtherServer
+	}
+	return ""
 }
 
 // bundles decodes the release bundle and, when sent, the approval bundle from standard base64.

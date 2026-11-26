@@ -230,6 +230,6 @@
     "packages/baori/src/seams/road.ts": ["types"]
   },
   "treatConfigHintsAsErrors": true,
-  "ignoreBinaries": ["go", "golangci-lint", "osv-scanner", "ffmpeg", "paqad-ai"],
+  "ignoreBinaries": ["go", "golangci-lint", "osv-scanner", "ffmpeg", "openssl", "paqad-ai"],
   "ignoreUnresolved": ["tap"]
 }
