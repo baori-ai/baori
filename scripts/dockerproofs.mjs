@@ -6,7 +6,7 @@ import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 // Runs every Go test tagged dockerproofs with the containers it needs: builds the runtime image (also the Lambda
-// image), brings up Postgres with pgvector, the Data API in front of it, the floci AWS emulator, the image registry
+// image), the server builder image and the connector image the builder's egress proxy runs from, brings up Postgres with pgvector, the Data API in front of it, the floci AWS emulator, the image registry
 // and Soketi, waits until each answers, exports the values the proofs read, runs the tests under -race and always
 // takes the services down. The connector profile and the two peers runtimes are brought up by their own proofs, under
 // their own compose projects, from the images built here.
@@ -14,6 +14,10 @@ import { setTimeout as sleep } from 'node:timers/promises'
 const root = join(import.meta.dirname, '..')
 const PROJECT = 'baori-dockerproofs'
 const IMAGE = 'baori-runtime'
+const BUILDER_IMAGES = [
+  ['docker/runtime/builder.Dockerfile', 'baori-builder'],
+  ['docker/runtime/connector.Dockerfile', 'baori-connector'],
+]
 const WAIT_MS = 180_000
 const FILES = ['docker/compose.yaml', 'docker/compose.aws.yaml', 'docker/compose.streams.yaml']
 const SERVICES = ['postgres', 'local-data-api', 'aws-emulator', 'image-registry', 'soketi']
@@ -28,6 +32,14 @@ const PROOF_ENV = {
   BAORI_TEST_AWS_EMULATOR: 'http://127.0.0.1:4566',
   BAORI_TEST_IMAGE_REGISTRY: '127.0.0.1:5055',
   BAORI_TEST_SOKETI_URL: 'http://127.0.0.1:6001',
+  BAORI_TEST_BUILDER_IMAGE: 'baori-builder',
+  BAORI_TEST_PROXY_IMAGE: 'baori-connector',
+  BAORI_TEST_DOCKER_SOCKET: process.env.DOCKER_HOST?.startsWith('unix://')
+    ? process.env.DOCKER_HOST.slice('unix://'.length)
+    : '',
+  // Empty lets the builder proofs adapt: with runsc registered they run in the sandbox, without it they prove the
+  // builder fails closed. The CI job that installs runsc sets runsc here so a missing runtime fails the proofs.
+  BAORI_TEST_BUILDER_RUNTIME: process.env.BAORI_TEST_BUILDER_RUNTIME ?? '',
 }
 
 const READY = [
@@ -109,6 +121,9 @@ const waitFor = async (name, url) => {
 const proofs = async () => {
   if (run('docker', ['build', '-q', '-f', 'docker/runtime/Dockerfile', '-t', IMAGE, '.']) !== 0)
     throw new Error(`building the ${IMAGE} image failed`)
+  for (const [file, tag] of BUILDER_IMAGES)
+    if (run('docker', ['build', '-q', '-f', file, '-t', tag, '.']) !== 0)
+      throw new Error(`building the ${tag} image failed`)
   compose('down', '-v', '--remove-orphans')
   if (compose('up', '-d', '--wait', ...SERVICES) !== 0)
     throw new Error(`the services ${SERVICES.join(', ')} did not come up healthy`)
