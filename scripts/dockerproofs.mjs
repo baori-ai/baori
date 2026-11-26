@@ -10,7 +10,9 @@ import { setTimeout as sleep } from 'node:timers/promises'
 // and Soketi, waits until each answers, exports the values the proofs read, runs the tests under -race and always
 // takes the services down. The connector profile and the two peers runtimes are brought up by their own proofs, under
 // their own compose projects, from the images built here. The release compose proof drives the real baori CLI
-// (policy:send) against the compose connector, so the CLI is built before the services come up.
+// (policy:send) against the compose connector, so the CLI is built before the services come up. At most four test
+// packages run at once beside the containers, since more starve them on a 16 GB machine; BAORI_DOCKERPROOFS_PACKAGES
+// sets another number.
 
 const root = join(import.meta.dirname, '..')
 const PROJECT = 'baori-dockerproofs'
@@ -20,6 +22,7 @@ const BUILDER_IMAGES = [
   ['docker/runtime/connector.Dockerfile', 'baori-connector'],
 ]
 const WAIT_MS = 180_000
+const JOBS = `-p=${process.env.BAORI_DOCKERPROOFS_PACKAGES || '4'}`
 const FILES = ['docker/compose.yaml', 'docker/compose.aws.yaml', 'docker/compose.streams.yaml']
 const SERVICES = ['postgres', 'local-data-api', 'aws-emulator', 'image-registry', 'soketi']
 
@@ -132,7 +135,7 @@ const proofs = async () => {
     throw new Error(`the services ${SERVICES.join(', ')} did not come up healthy`)
   for (const [name, url] of READY) await waitFor(name, url)
   return goTest(
-    ['test', '-race', '-tags', 'dockerproofs', '-count=1', '-timeout', '45m', './...'],
+    ['test', '-race', '-tags', 'dockerproofs', '-count=1', JOBS, '-timeout', '45m', './...'],
     {
       cwd: join(root, 'runtime'),
       env: { ...process.env, ...PROOF_ENV, CGO_ENABLED: '1' },
