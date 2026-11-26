@@ -38,9 +38,13 @@ const (
 	personTwo   = "01J8A2B3C4D5E6F7G8H9J0K1M3"
 )
 
+// testNow is the time the chain tests read, cut to the hour: a policy dated from it and the clock that judges it later
+// never drift apart, and a real clock is never behind it.
+func testNow() time.Time { return time.Now().UTC().Truncate(time.Hour) }
+
 type chainClock struct{}
 
-func (chainClock) Now() time.Time                             { return time.Date(2026, 11, 26, 10, 0, 0, 0, time.UTC) }
+func (chainClock) Now() time.Time                             { return testNow() }
 func (chainClock) Sleep(context.Context, time.Duration) error { return nil }
 
 // signingKey is a generated P-256 presence key and the id a policy lists it under.
@@ -71,7 +75,7 @@ func policyWith(sequence int64, previous string, keys ...signingKey) contract.Tr
 			Scope: []string{chain.ScopeTest, chain.ScopeStrict}, Store: "secure-enclave",
 		})
 	}
-	now := time.Now().UTC()
+	now := testNow()
 	policy := contract.TrustPolicy{
 		DocType: "baori.trust-policy", SchemaVersion: "1.0.0", Project: "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
 		Sequence: sequence, CreatedAt: contract.UtcTime(now.Format(time.RFC3339)),
