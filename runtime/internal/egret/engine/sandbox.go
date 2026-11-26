@@ -15,8 +15,9 @@ import (
 const maxLogs = 1 << 20
 
 // Sandbox is one container the builder runs: its image, the VM-class runtime, the user, the command and the only
-// environment values it gets, the CPU (in billionths of a CPU), memory and process quotas, the network, the one named
-// volume and where it is mounted, and its labels. Every sandbox has a read-only root, a small /tmp, every capability
+// environment values it gets, the CPU (in billionths of a CPU), memory and process quotas, the network, the host
+// names it resolves without a DNS server (name:address, written to its /etc/hosts), the one named volume and where
+// it is mounted, and its labels. Every sandbox has a read-only root, a small /tmp, every capability
 // dropped and no new privileges; nothing else of the host is mounted.
 type Sandbox struct {
 	Name     string
@@ -29,6 +30,7 @@ type Sandbox struct {
 	Memory   int64
 	Pids     int64
 	Network  string
+	Hosts    []string
 	Volume   string
 	Target   string
 	Labels   map[string]string
@@ -53,6 +55,7 @@ type sandboxHost struct {
 	CapDrop        []string          `json:"CapDrop"`
 	SecurityOpt    []string          `json:"SecurityOpt"`
 	NetworkMode    string            `json:"NetworkMode"`
+	ExtraHosts     []string          `json:"ExtraHosts,omitempty"`
 	Tmpfs          map[string]string `json:"Tmpfs"`
 	Mounts         []mount           `json:"Mounts"`
 }
@@ -75,7 +78,7 @@ func (c *Client) Create(ctx context.Context, box Sandbox) (string, error) {
 		HostConfig: sandboxHost{
 			Runtime: box.Runtime, NanoCPUs: box.NanoCPUs, Memory: box.Memory, MemorySwap: box.Memory,
 			PidsLimit: box.Pids, ReadonlyRootfs: true, CapDrop: []string{"ALL"},
-			SecurityOpt: []string{"no-new-privileges"}, NetworkMode: box.Network,
+			SecurityOpt: []string{"no-new-privileges"}, NetworkMode: box.Network, ExtraHosts: box.Hosts,
 			Tmpfs: map[string]string{"/tmp": "rw,noexec,nosuid,size=64m"}, Mounts: mounts,
 		},
 	}

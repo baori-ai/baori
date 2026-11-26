@@ -62,6 +62,7 @@ type documents struct {
 	policy        egret.TrustPolicyRef
 	root          egret.RootRef
 	releaseDigest string
+	heldRelease   string
 	bundleRef     string
 	issued        int64
 	lastGood      egret.Freshness
@@ -190,11 +191,15 @@ func digestOf(data []byte) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
-// releaseDigestFor is the release digest a desired state names: the one the test set, else one derived from the image
-// and config version so each config names a different release.
+// releaseDigestFor is the release digest a desired state names: the one the test set, else the digest of the payload
+// of the release bundle held, else one derived from the image and config version so each config names a different
+// release.
 func (d *documents) releaseDigestFor(config string) string {
 	if d.releaseDigest != "" {
 		return d.releaseDigest
+	}
+	if d.heldRelease != "" {
+		return d.heldRelease
 	}
 	return digestOf([]byte(d.image.digest + "\n" + config))
 }

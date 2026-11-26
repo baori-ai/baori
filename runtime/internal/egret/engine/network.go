@@ -51,6 +51,22 @@ func (c *Client) Connect(ctx context.Context, network, container, alias string) 
 	return c.exchange(ctx, http.MethodPost, "/networks/"+url.PathEscape(network)+"/connect", body, nil)
 }
 
+// Address gives a container's IP address on a network, or "" when it has none there. A sandbox under gVisor cannot
+// use the engine's own DNS server, so the builder names the proxy to it by this address.
+func (c *Client) Address(ctx context.Context, id, network string) (string, error) {
+	var read struct {
+		NetworkSettings struct {
+			Networks map[string]struct {
+				IPAddress string `json:"IPAddress"`
+			} `json:"Networks"`
+		} `json:"NetworkSettings"`
+	}
+	if err := c.exchange(ctx, http.MethodGet, "/containers/"+url.PathEscape(id)+"/json", nil, &read); err != nil {
+		return "", err
+	}
+	return read.NetworkSettings.Networks[network].IPAddress, nil
+}
+
 // RemoveNetwork removes a network. A network that is gone is not an error.
 func (c *Client) RemoveNetwork(ctx context.Context, name string) error {
 	return gone(c.exchange(ctx, http.MethodDelete, "/networks/"+url.PathEscape(name), nil, nil))

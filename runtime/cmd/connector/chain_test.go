@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -98,14 +99,24 @@ func signed(t *testing.T, policy contract.TrustPolicy, keys ...signingKey) chain
 
 // bundleOver is a Sigstore bundle of a trust-policy DSSE envelope over payload, signed by each key.
 func bundleOver(payload []byte, keys ...signingKey) []byte {
-	kind := string(dsse.PayloadTypeTrustPolicy)
-	env := dsse.Envelope{PayloadType: kind, Payload: base64.StdEncoding.EncodeToString(payload)}
-	digest := sha256.Sum256(dsse.PAE(kind, payload))
+	return bundleOf(dsse.PayloadTypeTrustPolicy, payload, keys...)
+}
+
+// bundleOf is a Sigstore bundle v0.3 of a DSSE envelope of kind over payload, signed by each key, with the first
+// key's id as the public-key hint the laptop's reader asks for.
+func bundleOf(kind dsse.PayloadType, payload []byte, keys ...signingKey) []byte {
+	env := dsse.Envelope{PayloadType: string(kind), Payload: base64.StdEncoding.EncodeToString(payload)}
+	digest := sha256.Sum256(dsse.PAE(string(kind), payload))
+	hint := ""
 	for _, key := range keys {
 		sig, _ := ecdsa.SignASN1(crand.Reader, key.private, digest[:])
 		env.Signatures = append(env.Signatures, dsse.Signature{KeyID: key.id, Sig: base64.StdEncoding.EncodeToString(sig)})
+		hint = cmp.Or(hint, key.id)
 	}
-	bundle, _ := json.Marshal(map[string]any{"mediaType": dsse.BundleMediaType, "dsseEnvelope": env})
+	bundle, _ := json.Marshal(map[string]any{
+		"mediaType": dsse.BundleMediaType, "dsseEnvelope": env,
+		"verificationMaterial": map[string]any{"publicKey": map[string]string{"hint": hint}},
+	})
 	return bundle
 }
 

@@ -70,10 +70,14 @@ func (w wiring) chainOf(env func(string) string, dir string) (chainParts, error)
 	}
 	cfg.StateDir = dir
 	docker := engine.Dial(or(env("BAORI_DOCKER_SOCKET"), engine.DefaultSocket))
+	built, err := builder.Open(builder.Options{Config: cfg, Docker: docker, Sources: held})
+	if err != nil {
+		return chainParts{}, err
+	}
 	return chainParts{
 		chain: verifier, policies: policies, audit: audit, sources: held, ledger: ledger,
 		keeper:  &policy.Keeper{Chain: verifier, Store: policies, Audit: audit, Clock: w.clock.Now},
-		builder: builder.New(builder.Options{Config: cfg, Docker: docker, Sources: held}),
+		builder: built,
 		layouts: builder.Layouts{Docker: docker},
 	}, nil
 }

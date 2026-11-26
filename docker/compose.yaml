@@ -85,6 +85,8 @@ services:
       BAORI_STANDIN_RELEASE_DIGEST: '${BAORI_TEST_STANDIN_RELEASE_DIGEST:-}'
       BAORI_STANDIN_POLICY_DIGEST: '${BAORI_TEST_STANDIN_POLICY_DIGEST:-}'
       BAORI_STANDIN_POLICY_SEQUENCE: '${BAORI_TEST_STANDIN_POLICY_SEQUENCE:-}'
+      # The environment the stand-in enrols and signs for: the same as the connector's.
+      BAORI_STANDIN_ENVIRONMENT: '${BAORI_TEST_CONNECTOR_ENVIRONMENT:-production}'
     volumes:
       - ${BAORI_TEST_CHAIN_DIR:-/dev/null}:/run/chain:ro
     read_only: true
@@ -144,9 +146,15 @@ services:
       - /tmp
     ports:
       - '8444:8444'
+    # The Docker socket is not mounted by default (an empty file stands in, so the builder and the image layout
+    # reader find no engine and a source target fails closed with builder-sandbox-missing). The release compose proof
+    # mounts the engine's socket and adds its group, so the release gate reads the /var/task layout of a local image.
+    group_add:
+      - '${BAORI_TEST_CONNECTOR_DOCKER_GROUP:-65532}'
     volumes:
       - connector-state:/var/lib/connector
       - ${BAORI_TEST_CHAIN_DIR:-/dev/null}:/run/chain:ro
+      - ${BAORI_TEST_CONNECTOR_DOCKER_SOCKET:-/dev/null}:/var/run/docker.sock
     healthcheck:
       test: ['CMD', '/connector', 'health']
       interval: 2s

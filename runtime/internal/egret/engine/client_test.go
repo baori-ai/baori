@@ -88,7 +88,7 @@ func TestCreateSendsTheSandboxWithItsQuotas(t *testing.T) {
 	id, err := client.Create(t.Context(), engine.Sandbox{
 		Name: "b1", Image: "img", Runtime: runsc, User: "2000:2000", Cmd: []string{"node"},
 		Env: []string{"A=1"}, NanoCPUs: 1e9, Memory: 768 << 20, Pids: 512, Network: "n1",
-		Volume: "v1", Target: "/build", Labels: map[string]string{"k": "v"},
+		Hosts: []string{"proxy:172.30.0.2"}, Volume: "v1", Target: "/build", Labels: map[string]string{"k": "v"},
 	})
 	if err != nil || id != "c1" {
 		t.Fatalf("got %q %v", id, err)
@@ -106,6 +106,30 @@ func TestCreateSendsTheSandboxWithItsQuotas(t *testing.T) {
 	mounts, _ := host["Mounts"].([]any)
 	if len(mounts) != 1 {
 		t.Fatalf("mounts = %v", mounts)
+	}
+	if hosts, _ := host["ExtraHosts"].([]any); len(hosts) != 1 || hosts[0] != "proxy:172.30.0.2" {
+		t.Fatalf("ExtraHosts = %v, want the proxy's address", host["ExtraHosts"])
+	}
+}
+
+// @obligation AC-28
+// TestAddressReadsTheContainerOnTheNetwork proves a container's address on one network is read, a network it is not
+// on gives "", and a failed inspect is an error: the builder names the proxy by this address under gVisor.
+func TestAddressReadsTheContainerOnTheNetwork(t *testing.T) {
+	fake := newCanned(map[string]answer{
+		"GET /containers/p1/json": {http.StatusOK, `{"NetworkSettings":{"Networks":{"n1":{"IPAddress":"172.30.0.2"},` +
+			`"bridge":{"IPAddress":"172.17.0.3"}}}}`},
+		"GET /containers/p2/json": {http.StatusNotFound, `{"message":"gone"}`},
+	})
+	client := engine.Over(fake)
+	if address, err := client.Address(t.Context(), "p1", "n1"); err != nil || address != "172.30.0.2" {
+		t.Fatalf("got %q %v", address, err)
+	}
+	if address, err := client.Address(t.Context(), "p1", "n2"); err != nil || address != "" {
+		t.Fatalf("a network the container is not on: %q %v", address, err)
+	}
+	if _, err := client.Address(t.Context(), "p2", "n1"); err == nil {
+		t.Fatal("a failed inspect gave no address error")
 	}
 }
 

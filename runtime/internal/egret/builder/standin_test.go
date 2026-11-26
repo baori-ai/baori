@@ -69,6 +69,10 @@ type standin struct {
 	inside   map[string]bool
 	fails    string
 	layout   map[string]string
+	// joined is the network each container was connected to, under the address the stand-in gave it there.
+	joined map[string]string
+	// unaddressed, when set, gives no container an address on any network.
+	unaddressed bool
 	// rawArchive, when set, is what every archive read answers.
 	rawArchive []byte
 }
@@ -77,7 +81,7 @@ func newStandin(runtimes ...string) *standin {
 	return &standin{
 		runtimes: runtimes, boxes: map[string]*box{}, volumes: map[string]int64{}, networks: map[string]bool{},
 		images: map[string][]byte{}, put: map[string][]string{}, made: map[string]*box{}, inside: map[string]bool{},
-		behave: func(string, []string) outcome { return okOutcome() },
+		joined: map[string]string{}, behave: func(string, []string) outcome { return okOutcome() },
 	}
 }
 
@@ -122,6 +126,7 @@ func (s *standin) serve(w http.ResponseWriter, r *http.Request) {
 		s.container(w, r, parts, data)
 	case networks, "volumes":
 		s.resource(w, r, parts, data)
+		s.connect(call, parts, data)
 	case "system":
 		s.usage(w)
 	case "build":
@@ -197,8 +202,7 @@ func (s *standin) act(w http.ResponseWriter, r *http.Request, one *box, action s
 		delete(s.boxes, one.name)
 		s.mu.Unlock()
 	case "GET json":
-		_, _ = fmt.Fprintf(w, `{"State":{"OOMKilled":%t,"ExitCode":%d},"HostConfig":{"Runtime":"runsc"}}`,
-			one.does.oom, one.does.exit)
+		s.inspect(w, one)
 		return
 	case "GET logs":
 		_, _ = w.Write(framed(one.does.logs))
@@ -210,6 +214,18 @@ func (s *standin) act(w http.ResponseWriter, r *http.Request, one *box, action s
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// inspect answers a container's state, runtime and its address on the network it was connected to.
+func (s *standin) inspect(w http.ResponseWriter, one *box) {
+	s.mu.Lock()
+	network := s.joined[one.name]
+	if s.unaddressed {
+		network = "elsewhere"
+	}
+	s.mu.Unlock()
+	_, _ = fmt.Fprintf(w, `{"State":{"OOMKilled":%t,"ExitCode":%d},"HostConfig":{"Runtime":"runsc"},`+
+		`"NetworkSettings":{"Networks":{%q:{"IPAddress":"172.30.0.2"}}}}`, one.does.oom, one.does.exit, network)
 }
 
 func (s *standin) kill(one *box) {
@@ -275,6 +291,20 @@ func (s *standin) resource(w http.ResponseWriter, r *http.Request, parts []strin
 		delete(s.volumes, parts[1])
 	}
 	w.WriteHeader(http.StatusOK)
+}
+
+// connect records the network a container was connected to, so inspect gives it an address there.
+func (s *standin) connect(call string, parts []string, data []byte) {
+	if !strings.HasSuffix(call, "/connect") {
+		return
+	}
+	var body struct {
+		Container string `json:"Container"`
+	}
+	_ = json.Unmarshal(data, &body)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.joined[body.Container] = parts[1]
 }
 
 func (s *standin) usage(w http.ResponseWriter) {
@@ -422,6 +452,7 @@ func fixture(t *testing.T, docker *standin, words ...string) *Builder {
 	}
 	cfg := Defaults()
 	cfg.EnvNames = []string{"BAORI_CONNECTOR_KEY", "BAORI_EGRET_TOKEN"}
+	cfg.StateDir = t.TempDir()
 	b := New(Options{Config: cfg, Docker: docker.client(), Sources: sources{held: held}})
 	b.free = func(string) (uint64, error) { return 100 << 30, nil }
 	return b

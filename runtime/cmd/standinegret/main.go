@@ -29,7 +29,11 @@ import (
 )
 
 // keyCode is the field a refusal or an issued code answers in.
-const keyCode = "code"
+// The keys of a refusal the stand-in answers: its code and the sentence that says the fix.
+const (
+	keyCode     = "code"
+	keySentence = "sentence"
+)
 
 func main() {
 	os.Exit(runMain(os.Args[1:], os.Getenv, listenAndServe))
@@ -190,7 +194,7 @@ func refuse(w http.ResponseWriter, err error) {
 	if egret.IsSignatureCode(refusal.Code) {
 		status = http.StatusUnauthorized
 	}
-	writeJSON(w, status, map[string]string{keyCode: refusal.Code, "sentence": refusal.Sentence()})
+	writeJSON(w, status, map[string]string{keyCode: refusal.Code, keySentence: refusal.Sentence()})
 }
 
 // connectorKey is the key entry of the enrolled connector's server key, once both fingerprints are confirmed.
@@ -238,11 +242,27 @@ func (s *standIn) confirm(w http.ResponseWriter, r *http.Request) {
 
 func (s *standIn) mode(w http.ResponseWriter, r *http.Request) {
 	var ask struct {
-		Mode string `json:"mode"`
+		Mode     string  `json:"mode"`
+		Image    *string `json:"image_digest"`
+		Bundles  bool    `json:"bundles"`
+		Release  string  `json:"release_bundle"`
+		Approval string  `json:"approval_bundle"`
 	}
 	_ = json.NewDecoder(io.LimitReader(r.Body, egret.MaxBody)).Decode(&ask)
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if ask.Image != nil && !s.setImage(*ask.Image) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			keyCode: "bad-image", keySentence: "set image_digest to sha256: and 64 lowercase hex characters, or none",
+		})
+		return
+	}
+	if ask.Bundles {
+		if err := s.bundles.take(ask.Release, ask.Approval); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: "bad-bundle", keySentence: err.Error()})
+			return
+		}
+	}
 	if ask.Mode == modeCaptured {
 		s.reply = s.captured
 		writeJSON(w, http.StatusOK, map[string]string{"mode": ask.Mode})
@@ -250,10 +270,24 @@ func (s *standIn) mode(w http.ResponseWriter, r *http.Request) {
 	}
 	config, err := s.setMode(ask.Mode)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{keyCode: "sign-failed", "sentence": err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{keyCode: "sign-failed", keySentence: err.Error()})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"mode": ask.Mode, "config_version": config})
+}
+
+// setImage sets the image digest the next documents name: a digest, or none for a release with a source target and
+// no image. The caller holds the lock.
+func (s *standIn) setImage(value string) bool {
+	switch {
+	case value == "none":
+		s.docs.image.digest = ""
+	case validDigest(value):
+		s.docs.image.digest = value
+	default:
+		return false
+	}
+	return true
 }
 
 // setMode reads the bundle files again, so a compose test may write them after the stand-in starts, signs the mode's
@@ -264,6 +298,7 @@ func (s *standIn) setMode(mode string) (string, error) {
 		return "", err
 	}
 	s.docs.bundleRef, _ = s.bundles.reference()
+	s.docs.heldRelease = s.bundles.payloadDigest()
 	token, config, err := s.docs.forMode(mode)
 	if err != nil {
 		return "", err

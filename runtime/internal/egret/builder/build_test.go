@@ -161,6 +161,29 @@ func TestForeignHostFailsNamingTheHost(t *testing.T) {
 	}
 }
 
+// @obligation AC-28
+// TestBuilderNamesTheProxyByAddress proves the builder reaches the proxy by the proxy's address on the build's
+// network, written to the builder's /etc/hosts under the name proxy: a sandbox under gVisor cannot use the engine's
+// DNS server, so a build asking the proxy by name alone never reached it, and a host the proxy would refuse showed as
+// builder-failed instead of builder-host-refused. A proxy with no address on the build's network fails the build.
+func TestBuilderNamesTheProxyByAddress(t *testing.T) {
+	docker := newStandin(RuntimeGVisor)
+	b := fixture(t, docker, "a")
+	if _, err := b.Build(t.Context(), release("a"), digestOf("a")); err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	host, _ := docker.creates(buildName("a"))["HostConfig"].(map[string]any)
+	if hosts, _ := host["ExtraHosts"].([]any); len(hosts) != 1 || hosts[0] != "proxy:172.30.0.2" {
+		t.Fatalf("the builder's hosts are %v, want the proxy by its address", host["ExtraHosts"])
+	}
+	docker = newStandin(RuntimeGVisor)
+	docker.unaddressed = true
+	b = fixture(t, docker, "a")
+	if _, err := b.Build(t.Context(), release("a"), digestOf("a")); !codeIs(err, CodeFailed) {
+		t.Fatalf("a proxy with no address got %v", err)
+	}
+}
+
 // TestUnsafeOutputFailsTheBuild proves output with a link, without entries.json, or that cannot be read fails with
 // builder-failed, and a source that is not stored or a digest out of shape is refused.
 func TestUnsafeOutputFailsTheBuild(t *testing.T) {

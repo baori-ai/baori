@@ -89,6 +89,8 @@ void test(
   goProof(
     'internal/egret/sources/TestRetentionKeepsFivePlusStaging',
     'internal/egret/builder/TestRemoveBuildRemovesTheImageOfAReleaseOnce',
+    'internal/egret/builder/TestRemoveBuildAfterARestart',
+    'internal/egret/builder/TestBuildRecordsFailClosed',
   ),
 )
 
@@ -114,6 +116,8 @@ void test(
     'internal/egret/builder/TestOnlyRegistry',
     'internal/egret/builder/TestCanariesFailTheBuild',
     'internal/egret/builder/TestForeignHostFailsNamingTheHost',
+    'internal/egret/builder/TestBuilderNamesTheProxyByAddress',
+    'internal/egret/engine/TestAddressReadsTheContainerOnTheNetwork',
   ),
 )
 
@@ -213,6 +217,8 @@ void test(
     'cmd/connector/TestBreakGlassRunsOnTheServer',
     'cmd/connector/TestWiredGateIsMadeForThePolicyProject',
     'cmd/connector/TestSendThenApply',
+    'cmd/standinegret/TestReplyNamesTheHeldReleaseAndImage',
+    'cmd/standinegret/TestModeCarriesTheBundles',
   ),
 )
 
