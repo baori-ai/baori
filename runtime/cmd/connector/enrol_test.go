@@ -7,12 +7,15 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/enrolcode"
+	"github.com/baori-ai/baori/runtime/internal/scheduler"
 )
 
 const (
@@ -168,5 +171,52 @@ func TestEnrollerSendsTheRequest(t *testing.T) {
 	}
 	if enroller("https://bad host", "p")(context.Background(), nil, egret.EnrolRequest{}) == nil {
 		t.Fatalf("a bad address enrolled")
+	}
+}
+
+// lateWriter holds each retention line back for a moment and records any line that lands after the connector returned.
+type lateWriter struct {
+	mu       sync.Mutex
+	returned bool
+	late     []string
+}
+
+func (l *lateWriter) Write(p []byte) (int, error) {
+	if strings.Contains(string(p), "retention") {
+		time.Sleep(200 * time.Millisecond)
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.returned {
+		l.late = append(l.late, string(p))
+	}
+	return len(p), nil
+}
+
+// TestStoppedSweepWritesNothingAfter proves the retention sweep stops with the wiring's context and the caller can
+// wait for it: a sweep that fails on every pass writes nothing once the wait returns.
+func TestStoppedSweepWritesNothingAfter(t *testing.T) {
+	dir := t.TempDir()
+	parts, err := (wiring{clock: chainClock{}}).chainOf(envFrom(nil), dir)
+	if err != nil {
+		t.Fatalf("building the chain: %v", err)
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatalf("removing the state folder: %v", err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	out := &lateWriter{}
+	sweeps := &sync.WaitGroup{}
+	(wiring{clock: scheduler.SystemClock{}, log: out, ctx: ctx, sweeps: sweeps}).sweep(parts)
+	cancel()
+	sweeps.Wait()
+	out.mu.Lock()
+	out.returned = true
+	out.mu.Unlock()
+	time.Sleep(400 * time.Millisecond)
+	out.mu.Lock()
+	defer out.mu.Unlock()
+	if len(out.late) > 0 {
+		t.Fatalf("the sweep wrote after it was stopped: %q", out.late)
 	}
 }

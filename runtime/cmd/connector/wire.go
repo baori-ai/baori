@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/dsse"
@@ -44,6 +45,7 @@ type wiring struct {
 	listen  func(addr string) (net.Listener, error)
 	environ func() []string
 	ctx     context.Context
+	sweeps  *sync.WaitGroup
 }
 
 func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
