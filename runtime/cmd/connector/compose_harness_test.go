@@ -110,7 +110,7 @@ func (p *proof) bringUp() error {
 	if err := p.call(http.MethodPost, standInURL+"/stand-in/codes", nil, &issued); err != nil {
 		return err
 	}
-	if err := p.secret("enrol_code", issued["code"]); err != nil {
+	if err := readable(p.secretDir, "enrol_code", issued["code"]); err != nil {
 		return err
 	}
 	if err := p.compose("up", "-d", "--wait", "connector"); err != nil {
@@ -203,15 +203,11 @@ func (p *proof) secrets(values map[string]string) error {
 	}
 	p.secretDir = dir
 	for name, value := range values {
-		if err := p.secret(name, value); err != nil {
+		if err := readable(p.secretDir, name, value); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-func (p *proof) secret(name, value string) error {
-	return readable(p.secretDir, name, value)
 }
 
 // readable writes a test file the non-root container users can read: the directory and the file are world-readable,
