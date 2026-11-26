@@ -25,6 +25,9 @@ const widenedBy = 2
 // key once two or more people hold strict keys (rule 3). A key entry whose public key, algorithm, person, scope or
 // presence changes is the old key removed and a new one added.
 func authorise(current Current, next contract.TrustPolicy, signers []string, now time.Time) error {
+	if err := CheckPlanLimits(next); err != nil {
+		return err
+	}
 	if addsPeopleInDomain(current.Policy, next) {
 		return nil
 	}
@@ -71,7 +74,9 @@ func strictPresence(keys []contract.TrustPolicyKeysItem) []contract.TrustPolicyK
 // checkRemovals refuses the removal of another person's strict key unless strict presence keys of two different
 // people signed, once two or more people hold strict keys. Only a strict presence key of the current policy counts as
 // a person here, so a test key with a made-up person never stands in for the second one. One's own key, a test key of
-// another person and a CI identity leave with one signature.
+// another person and a CI identity leave with one signature. The one exception is the team of two (AF-D89): with
+// exactly two people holding strict keys, one of them removes the other's key with two of their own devices, and the
+// removal is accepted but paused (removal.go).
 func checkRemovals(current, next contract.TrustPolicy, strictSigners []contract.TrustPolicyKeysItem) error {
 	signedBy := peopleOf(strictSigners)
 	strictPeople := peopleOf(slices.DeleteFunc(slices.Clone(current.Keys), func(key contract.TrustPolicyKeysItem) bool {
@@ -81,7 +86,7 @@ func checkRemovals(current, next contract.TrustPolicy, strictSigners []contract.
 		if !isStrict(key) || keepsEntry(next, key) || slices.Contains(signedBy, personOfKey(key)) {
 			continue
 		}
-		if len(strictPeople) >= widenedBy && len(signedBy) < widenedBy {
+		if len(strictPeople) >= widenedBy && len(signedBy) < widenedBy && !teamOfTwo(strictPeople, strictSigners) {
 			return chain.Refuse(codeRemoveNeedsTwo)
 		}
 	}

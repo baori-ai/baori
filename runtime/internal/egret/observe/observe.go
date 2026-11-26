@@ -22,6 +22,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
+	roadseams "github.com/baori-ai/baori/runtime/internal/egret/seams"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 )
 
@@ -120,8 +121,11 @@ type Observer struct {
 	Policy   func(ctx context.Context) *egret.PolicySummary
 	Build    func(ctx context.Context) (*egret.BuildState, *egret.BuilderCounts)
 	Live     func(ctx context.Context) *egret.LiveResult
-	mu       sync.Mutex
-	latest   egret.ObservedState
+	// Road collects the blocks of the runtime road: limits, removals pending, fix-it, AI mark, test environments,
+	// progress, statement and the refused C9 counts. A nil Road leaves them all out.
+	Road   roadseams.ObservedSources
+	mu     sync.Mutex
+	latest egret.ObservedState
 }
 
 // Observe fills a base observed state with the guard's numbers, the refusals, the last seen time and the applied
@@ -161,6 +165,9 @@ func (o *Observer) chainParts(ctx context.Context, base egret.ObservedState) egr
 	}
 	if o.Live != nil {
 		observed.VerifiedWhenLive = o.Live(ctx)
+	}
+	if o.Road != nil {
+		observed.RoadBlocks = roadseams.BlocksOf(ctx, o.Road)
 	}
 	return observed
 }

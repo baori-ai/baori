@@ -81,8 +81,9 @@ func (c *Chain) next(current Current, payload []byte, sequenceCode, previousCode
 	return next, nil
 }
 
-// shape checks the rules any policy keeps on its own: it lives at most 12 months, keeps the shape rules and reads
-// under the trust-policy schema.
+// shape checks the rules any policy keeps on its own: it lives at most 12 months, keeps the shape rules, reads under
+// the trust-policy schema and keeps the C10 rules beside the schema (contract.PolicyRuleProblems), refused with the
+// first one's chain code.
 func (c *Chain) shape(policy contract.TrustPolicy, payload []byte) error {
 	if err := checkLife(policy); err != nil {
 		return err
@@ -90,8 +91,14 @@ func (c *Chain) shape(policy contract.TrustPolicy, payload []byte) error {
 	if err := Check(policy); err != nil {
 		return err
 	}
+	if err := CheckPlanLimits(policy); err != nil {
+		return err
+	}
 	if err := c.checker.CheckBytes("trust-policy", "", payload); err != nil {
 		return ErrNotPolicy
+	}
+	if problems := contract.PolicyRuleProblems(policy); len(problems) > 0 {
+		return chain.Refuse(problems[0].Code)
 	}
 	return nil
 }

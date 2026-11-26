@@ -70,7 +70,9 @@ func TestKeylessCIIdentityReleasesToStaging(t *testing.T) {
 			Issuer: "https://issuer.example", SubjectURI: "https://github.com/" + workflowRef,
 			Claims: map[string]string{keyless.SourceRepositoryIdentifier: "11", keyless.SourceRepositoryOwnerIdentifier: "22"},
 		}
-		if len(pins) != 1 || !reflect.DeepEqual(pins[0], pin) {
+		// The release is checked once to admit it, and again to name its signer kind in the ledger (ruling 16).
+		other := func(got keyless.Identity) bool { return !reflect.DeepEqual(got, pin) }
+		if len(pins) == 0 || slices.ContainsFunc(pins, other) {
 			t.Fatalf("%s: pinned %+v, want %+v", name, pins, pin)
 		}
 	}

@@ -2,11 +2,14 @@ package policy
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
 // The roads of releases_from (rule 8): which signers may lead to production, strict and shared test environments.
@@ -56,14 +59,16 @@ func loosensNumbers(current, next contract.TrustPolicy) bool {
 		(was.TwoPersonRule && !now.TwoPersonRule) || next.SignersRequired < current.SignersRequired
 }
 
-// addsPeopleInDomain reports whether the next policy only adds single email addresses inside a domain the same
-// environment already reaches, with nothing else changed but its sequence and previous: the one change the silent
-// test key may sign (rule 12). Moving created_at or expires_at is a renewal, which needs a presence signature (rule 1).
+// addsPeopleInDomain reports whether the next policy only points one or more environments at a new people document,
+// with nothing else changed but its sequence and previous: the one change the silent test key may sign (rule 12).
+// Whether the new people sit inside a domain the environment reaches is checked on the people document itself when it
+// is uploaded, and a document that adds people is a widening (PeopleAdded). Moving created_at or expires_at is a
+// renewal, which needs a presence signature (rule 1).
 func addsPeopleInDomain(current, next contract.TrustPolicy) bool {
 	if len(next.Environments) != len(current.Environments) {
 		return false
 	}
-	added := 0
+	changed := 0
 	kept := next
 	kept.Environments = make(map[string]contract.TrustPolicyEnvironmentsValue, len(next.Environments))
 	for name, environment := range next.Environments {
@@ -71,24 +76,43 @@ func addsPeopleInDomain(current, next contract.TrustPolicy) bool {
 		if !ok {
 			return false
 		}
-		fresh := slices.DeleteFunc(slices.Clone(environment.Reach.People), func(person string) bool {
-			return slices.Contains(held.Reach.People, person)
-		})
-		if !allInDomains(fresh, held.Reach.Domains) {
-			return false
+		if environment.Reach.PeopleDocument != held.Reach.PeopleDocument {
+			changed++
 		}
-		added += len(fresh)
-		environment.Reach.People = held.Reach.People
+		environment.Reach.PeopleDocument = held.Reach.PeopleDocument
 		kept.Environments[name] = environment
 	}
-	return added > 0 && sameDates(current, next) && sameBody(current, kept)
+	return changed > 0 && sameDates(current, next) && sameBody(current, kept)
 }
 
-func allInDomains(people, domains []string) bool {
-	return !slices.ContainsFunc(people, func(person string) bool {
-		at := strings.LastIndex(person, "@")
-		return at < 0 || !slices.Contains(domains, strings.ToLower(person[at+1:]))
-	})
+// PeopleAdded counts the people the next policy's people documents reach that the current policy's documents of the
+// same environment do not: a new people_document digest whose document adds people is a widening. A document the
+// people store does not hold yet is seams.ErrNotFound, so the caller waits for it rather than guessing.
+func PeopleAdded(ctx context.Context, current, next contract.TrustPolicy, people seams.PeopleStore) (int, error) {
+	added := 0
+	for name, environment := range next.Environments {
+		digest := environment.Reach.PeopleDocument
+		held := current.Environments[name].Reach.PeopleDocument
+		if digest == held {
+			continue
+		}
+		fresh, err := people.Get(ctx, string(digest))
+		if err != nil {
+			return 0, fmt.Errorf("reading the people document of %s: %w", name, err)
+		}
+		var before []string
+		if held != "" {
+			old, err := people.Get(ctx, string(held))
+			if err != nil {
+				return 0, fmt.Errorf("reading the earlier people document of %s: %w", name, err)
+			}
+			before = old.People
+		}
+		added += len(slices.DeleteFunc(slices.Clone(fresh.People), func(person string) bool {
+			return slices.ContainsFunc(before, func(was string) bool { return strings.EqualFold(was, person) })
+		}))
+	}
+	return added, nil
 }
 
 func sameDates(current, next contract.TrustPolicy) bool {

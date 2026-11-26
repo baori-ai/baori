@@ -259,3 +259,26 @@ func (s *stopAfter) Sleep(ctx context.Context, d time.Duration) error {
 	}
 	return s.clock.Sleep(ctx, d)
 }
+
+// @obligation UE-27
+// TestUE27RetentionKeepsTheLastPersonSignedSourceWhileAIReleasesFollow proves the source of an environment's last
+// person-signed release stays while test-key releases follow it, even past the newest 10, and an older person-signed
+// release still goes.
+func TestUE27RetentionKeepsTheLastPersonSignedSourceWhileAIReleasesFollow(t *testing.T) {
+	var releases []Release
+	ages := map[string]time.Duration{}
+	for n := 1; n <= 13; n++ {
+		release := rel(n, "preview", false)
+		release.PersonSigned = n <= 2
+		releases = append(releases, release)
+		ages[srcDigest(n)] = 30 * 24 * time.Hour
+	}
+	store := stock(t, ages)
+	if _, err := sweeper(store, &builds{}, releases, 0).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	got := digestsOf(t, store)
+	if !slices.Contains(got, srcDigest(2)) || slices.Contains(got, srcDigest(1)) || len(got) != 11 {
+		t.Errorf("got %d sources %v, want release 2's source kept and release 1's gone", len(got), got)
+	}
+}

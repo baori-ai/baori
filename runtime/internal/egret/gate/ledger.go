@@ -13,6 +13,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 	"github.com/baori-ai/baori/runtime/internal/egret/sources"
 )
 
@@ -29,13 +30,14 @@ const (
 // sequence, whether a production approval statement named it, the image digests of its targets and the image the
 // server builder made from its source. It holds no key, name or reach value.
 type Admitted struct {
-	Digest             string   `json:"digest"`
-	SourceDigest       string   `json:"source_digest,omitempty"`
-	Environment        string   `json:"environment"`
-	Sequence           int64    `json:"sequence"`
-	ProductionApproved bool     `json:"production_approved,omitempty"`
-	Targets            []string `json:"targets,omitempty"`
-	Built              string   `json:"built,omitempty"`
+	Digest             string           `json:"digest"`
+	SourceDigest       string           `json:"source_digest,omitempty"`
+	Environment        string           `json:"environment"`
+	Sequence           int64            `json:"sequence"`
+	ProductionApproved bool             `json:"production_approved,omitempty"`
+	Targets            []string         `json:"targets,omitempty"`
+	Built              string           `json:"built,omitempty"`
+	Signer             seams.SignerKind `json:"signer"`
 }
 
 // train is the production approval statement in force: its production sequence, the digest of its payload, the
@@ -203,7 +205,7 @@ func (l *Ledger) Releases() ([]sources.Release, error) {
 func catalogued(one Admitted) sources.Release {
 	return sources.Release{
 		Digest: one.Digest, SourceDigest: one.SourceDigest, Environment: one.Environment, Sequence: one.Sequence,
-		ProductionApproved: one.ProductionApproved,
+		ProductionApproved: one.ProductionApproved, PersonSigned: one.Signer == seams.SignerPerson,
 	}
 }
 
@@ -280,4 +282,34 @@ func cloneRecord(r record) record {
 		out.Live = &live
 	}
 	return out
+}
+
+// admittedSince is AdmittedSince: the last release a person signed for the environment, followed by every release
+// admitted after it, oldest first. With no person-signed release kept, it is every release of the environment.
+func (l *Ledger) admittedSince(environment string) ([]Admitted, error) {
+	rec := l.load()
+	var mine []Admitted
+	for _, one := range rec.Releases {
+		if one.Environment == environment {
+			mine = append(mine, one)
+		}
+	}
+	start := 0
+	for i, one := range mine {
+		if one.Signer == seams.SignerPerson {
+			start = i
+		}
+	}
+	return mine[start:], nil
+}
+
+// signerKind is the signer kind an admitted release records (AF-D109): CI when a CI identity signed it, a person when
+// a presence key of the current policy did, the test key otherwise. A release whose signers cannot be read records
+// none. The gate sets Admitted.Signer from it once the release runs.
+func (g *Gate) signerKind(rel releaseDoc, pols policies) seams.SignerKind {
+	signed, err := g.anySigner(rel, pols)
+	if err != nil {
+		return ""
+	}
+	return KindOf(pols.current.Policy, signed.keys, len(signed.ciKeys) > 0 || signed.keyless)
 }
