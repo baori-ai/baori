@@ -173,8 +173,11 @@ func (p *proof) prepare() error {
 	)
 	pool := x509.NewCertPool()
 	pool.AppendCertsFromPEM(certPEM)
+	// Keep-alives are off: Docker's port forwarder may drop an idle pooled connection without a word, and a request
+	// sent on it hangs until the client timeout.
 	p.client = &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{
-		TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12},
+		TLSClientConfig:   &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12},
+		DisableKeepAlives: true,
 	}}
 	return nil
 }
@@ -246,14 +249,13 @@ func (p *proof) output(name string, args ...string) (string, error) {
 	return string(out), err
 }
 
+// call sends one request and reads its JSON answer. A read or a mode switch that met a transport error, never an
+// answer, is tried once more, since sending it twice gives the same result; starting a run or issuing a code is not.
 func (p *proof) call(method, url string, body, into any) error {
-	data, _ := json.Marshal(body)
-	request, _ := http.NewRequestWithContext(context.Background(), method, url, bytes.NewReader(data))
-	request.Header.Set("Content-Type", "application/json")
-	if strings.HasPrefix(url, runtimeURL) {
-		request.Header.Set("Authorization", "Bearer "+p.key)
+	answer, err := p.send(method, url, body)
+	if err != nil && (method == http.MethodGet || strings.HasSuffix(url, "/stand-in/mode")) {
+		answer, err = p.send(method, url, body)
 	}
-	answer, err := p.client.Do(request)
 	if err != nil {
 		return err
 	}
@@ -266,6 +268,17 @@ func (p *proof) call(method, url string, body, into any) error {
 		return nil
 	}
 	return json.Unmarshal(raw, into)
+}
+
+// send makes one request, with the guard key when it goes to the runtime.
+func (p *proof) send(method, url string, body any) (*http.Response, error) {
+	data, _ := json.Marshal(body)
+	request, _ := http.NewRequestWithContext(context.Background(), method, url, bytes.NewReader(data))
+	request.Header.Set("Content-Type", "application/json")
+	if strings.HasPrefix(url, runtimeURL) {
+		request.Header.Set("Authorization", "Bearer "+p.key)
+	}
+	return p.client.Do(request)
 }
 
 // until polls the stand-in's status with a bounded deadline until the condition holds; no fixed sleep is used.
