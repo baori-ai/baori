@@ -16,7 +16,7 @@ import { ulidOf } from './ulid.js'
 export const projectPath = '.baori/pinned/project.json'
 
 /** The person's local signed trust policy: the exact payload bytes. */
-export const trustPolicyPath = '.baori/trust/trust-policy.json'
+const trustPolicyPath = '.baori/trust/trust-policy.json'
 
 /** What creating the project file needs: the clock, ten random bytes and where to say it was made. */
 export interface Creating {

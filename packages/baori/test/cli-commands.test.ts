@@ -25,10 +25,12 @@ void test('AC-81: release is served by the module under src/cli/release', () => 
   )
 })
 
-// @obligation AC-81
-void test('AC-81: ship runs the release module as the alias, and deploy is unchanged', () => {
-  assert.match(rowOf('ship'), /shipCommand\(shipFlagsOf\(rest\), io, released\(seams, io\)\)/u)
-  assert.match(main, /from '\.\/ship\/ship-command\.js'/u)
+// @obligation UE-08
+void test('UE-08: ship is not in the command table, deploy is unchanged and rollback is registered', () => {
+  assert.ok(!main.includes("['ship',"))
+  assert.ok(!main.includes('ship/ship-command'))
+  assert.match(main, /from '\.\/rollback\/rollback-command\.js'/u)
+  assert.match(rowOf('rollback'), /rollbackCommand\(rest, io, seams\)/u)
   assert.equal(
     rowOf('deploy').replace(/\s+/gu, ' ').trim().replace(/,$/u, ''),
     "['deploy', (rest, io, seams) => deployCommand(deployFlagsOf(rest), io, seams)]",

@@ -127,7 +127,7 @@ void test('AC-20: baori release --image --sign strict builds the image and asks 
 
 // @obligation AC-20
 void test('AC-20: release flags default to the source and the test signer, and refuse another scope', () => {
-  assert.deepEqual(releaseFlagsOf([]), { target: 'source', sign: 'test' })
+  assert.deepEqual(releaseFlagsOf([]), { target: 'source', sign: 'test', environment: 'staging' })
   assert.throws(() => releaseFlagsOf(['--sign', 'loud']), /--sign takes test or strict/u)
 })
 

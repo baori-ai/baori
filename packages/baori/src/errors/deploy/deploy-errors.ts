@@ -1,22 +1,18 @@
 import { BuildError } from '../BuildError.js'
 
-/** The catalog entries of baori deploy. */
+/**
+ * The catalog entries of baori deploy. The image checks (tag only, unsigned, wrong key, unreadable signature, payload
+ * digest, cosign failed) are retired: baori deploy takes no image, the server builds and checks it.
+ */
 export const deployCodes = [
   'deploy-no-target',
   'deploy-key-unset',
-  'deploy-tag-only',
-  'deploy-unsigned',
-  'deploy-wrong-key',
   'deploy-step-failed',
   'deploy-aws-state',
   'deploy-flag-for-target',
-  'deploy-signature-unreadable',
-  'deploy-payload-digest',
-  'deploy-cosign-failed',
 ] as const
 
-const deployUsage =
-  'baori deploy --target server --image <repository@sha256:...> --payload <file> --signature <file> --key <public key>'
+const deployUsage = 'baori deploy --target server|aws --key <public key> [--estimate]'
 
 export function deployNoTarget(): BuildError {
   return new BuildError(
@@ -29,27 +25,6 @@ export function deployKeyUnset(): BuildError {
   return new BuildError(
     'deploy-key-unset',
     `baori deploy checks the image against your public key, and no --key was given. There is no default key. Run ${deployUsage}.`,
-  )
-}
-
-export function deployTagOnly(image: string): BuildError {
-  return new BuildError(
-    'deploy-tag-only',
-    `${image || 'The image'} is not named by digest, so it is refused. Name it repository@sha256:<64 hex>, as baori ship prints it.`,
-  )
-}
-
-export function deployUnsigned(image: string): BuildError {
-  return new BuildError(
-    'deploy-unsigned',
-    `${image} has no signed payload and signature, so it is refused before any change. Run baori ship to sign it with your key, then pass --payload and --signature.`,
-  )
-}
-
-export function deployWrongKey(image: string): BuildError {
-  return new BuildError(
-    'deploy-wrong-key',
-    `${image} is not signed with the key given by --key, so it is refused before any change. Give the public key beside the key that signed it, or sign it again.`,
   )
 }
 
@@ -85,29 +60,5 @@ export function deployFlagForTarget(flag: string, target: string, needed: boolea
   return new BuildError(
     'deploy-flag-for-target',
     `${said} Run baori deploy --target aws --credentials env|env:<PREFIX> --account <id> --region <name>, or --target server without them.`,
-  )
-}
-
-/** The signature file is neither a cosign bundle holding a signature nor a base64 signature. */
-export function deploySignatureUnreadable(image: string): BuildError {
-  return new BuildError(
-    'deploy-signature-unreadable',
-    `The signature given for ${image} is neither a cosign bundle nor a base64 signature, so it is refused before any change. Give --signature the bundle baori ship wrote.`,
-  )
-}
-
-/** The signed payload does not name the image's digest. */
-export function deployPayloadDigest(image: string): BuildError {
-  return new BuildError(
-    'deploy-payload-digest',
-    `The payload given for ${image} does not name its digest, so it is refused before any change. Give --payload the payload baori ship wrote for this image.`,
-  )
-}
-
-/** cosign could not be run, or failed for a reason other than the signature. */
-export function deployCosignFailed(said: string): BuildError {
-  return new BuildError(
-    'deploy-cosign-failed',
-    `baori deploy checks the signature with cosign, and cosign did not run to an answer: ${said}. Install cosign 3 or check that it runs, then run baori deploy again.`,
   )
 }

@@ -6,7 +6,7 @@ import { inspect } from 'node:util'
 
 import { releaseCommand } from '../src/cli/release/release-command.js'
 import { policySendCommand, policySendFlagsOf } from '../src/cli/policy/send-command.js'
-import { testKeySigner } from '../src/signer/index.js'
+import { testKeySigner } from '@baori/signer'
 import { keep } from './cli-support.js'
 import { laptopAt, projectIn, tempFolder } from './egret/signer-support.js'
 import { bundleOf, noCi, runtime, scratchProject } from './egret/policy-send-support.js'
@@ -40,7 +40,11 @@ void test('AC-69: the release output names no key path, key bytes, sign-in code 
   const scratch = shopProject()
   try {
     const io = keep(scratch.root)
-    await releaseCommand({ target: 'source', sign: 'test' }, io, commandSeams(scratch))
+    await releaseCommand(
+      { target: 'source', sign: 'test', environment: 'staging' },
+      io,
+      commandSeams(scratch),
+    )
     assert.ok(io.lines.length > 0)
     assertClean([...io.lines, ...io.errors].join('\n'), 'release output', [
       scratch.policy,
