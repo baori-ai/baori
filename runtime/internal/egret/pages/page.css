@@ -1,0 +1,96 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 0;
+  background: var(--color-background, #f7f9f9);
+  color: var(--color-text, #0b1418);
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: var(--text-base, 1rem);
+  line-height: var(--leading-body, 1.5);
+  overflow-wrap: anywhere;
+}
+
+.page {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: var(--space-5, 1.5rem) var(--space-4, 1rem);
+}
+
+.runtime {
+  margin: 0 0 var(--space-3, 0.75rem);
+  color: var(--color-muted, #55606a);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+h1 {
+  margin: 0 0 var(--space-5, 1.5rem);
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-size: var(--text-lg, 1.25rem);
+  font-weight: var(--weight-display-medium, 500);
+  line-height: var(--leading-tight, 1.2);
+}
+
+.restates {
+  margin: 0 0 var(--space-4, 1rem);
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3, 0.75rem);
+}
+
+.answers button {
+  flex: 1 1 8rem;
+  min-height: 2.75rem;
+  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
+  border: var(--border-thick, 2px) solid var(--color-accent, #127370);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-text, #0b1418);
+  font: inherit;
+  font-weight: var(--weight-ui-strong, 600);
+  cursor: pointer;
+}
+
+.answers button:focus-visible,
+.step:focus-visible {
+  outline: var(--focus-width, 3px) solid var(--color-focus, #127370);
+  outline-offset: 2px;
+}
+
+.step {
+  color: var(--color-accent, #127370);
+  font-weight: var(--weight-ui-strong, 600);
+}
+
+.refusal {
+  margin: 0 0 var(--space-4, 1rem);
+  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
+  border-left: var(--border-thick, 2px) solid var(--color-danger, #b3261e);
+  background: var(--color-surface, #ffffff);
+}
+
+.footer {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: var(--space-4, 1rem);
+  color: var(--color-muted, #55606a);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.diff {
+  overflow-x: auto;
+  max-width: 100%;
+  font-family: var(--font-mono, monospace);
+  white-space: pre;
+}

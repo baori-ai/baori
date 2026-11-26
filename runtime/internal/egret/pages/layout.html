@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{{.Title}}</title>
+    <link rel="stylesheet" href="/_baori/v1/pages/style/tokens.css" />
+    <link rel="stylesheet" href="/_baori/v1/pages/style/page.css" />
+  </head>
+  <body>
+    <main class="page">
+      <p class="runtime">Baori</p>
+      <h1>{{.Title}}</h1>
+      {{with .Refusal}}
+      <p class="refusal" role="alert" data-code="{{.Code}}">{{.Sentence}}</p>
+      {{end}} {{.Body}}
+    </main>
+    {{template "footer"}} {{with .ScriptPath}}
+    <script src="{{.}}" integrity="{{$.ScriptHash}}"></script>
+    {{end}}
+  </body>
+</html>
