@@ -7,12 +7,12 @@ import { digestOf, envelopeOfBundle } from '@baori/contract/signing'
 import { badFlag } from '../../errors/cli.js'
 import { sendUsage } from './send-address.js'
 
-export const policyFile = '.baori/trust/trust-policy.json'
-export const bundleFile = '.baori/trust/trust-policy.sigstore.json'
-export const policyType = 'application/vnd.baori.trust-policy.v1+json'
+const policyFile = '.baori/trust/trust-policy.json'
+const bundleFile = '.baori/trust/trust-policy.sigstore.json'
+const policyType = 'application/vnd.baori.trust-policy.v1+json'
 export const bundleType = 'application/vnd.dev.sigstore.bundle.v0.3+json'
 /** The runtime takes a policy body of at most 256 KiB. */
-export const biggestBundle = 262144
+const biggestBundle = 262144
 
 /** The signed trust policy as it goes out. */
 export interface PolicyToSend {

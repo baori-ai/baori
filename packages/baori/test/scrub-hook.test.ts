@@ -10,6 +10,7 @@ import { readPromptInput } from '../src/cli/hook/prompt-input.js'
 import { runScrubHook } from '../src/cli/hook/scrub-hook-entry.js'
 import { scrubHook } from '../src/cli/hook/scrub-hook.js'
 
+const hash = String.fromCharCode(35)
 const store = () => fileAskedStore(mkdtempSync(join(tmpdir(), 'scrub-asked-')))
 const call = (prompt: string, sessionId = 's-1'): string =>
   JSON.stringify({ session_id: sessionId, hook_event_name: 'UserPromptSubmit', prompt })
@@ -41,7 +42,7 @@ void test('AC-10 every structured kind blocks, a lone date does not', () => {
     'card 4111 1111 1111 1111',
     'from 192.168.1.45',
     'send to Hoofdstraat 12',
-    'order #48213',
+    `order ${hash}48213`,
     'customer 4410923',
     'BSN 111222333',
   ]

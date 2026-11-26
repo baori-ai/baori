@@ -1,7 +1,6 @@
-import '../compile/evaluate/resolve-hook.js'
-
 import type { Readable } from 'node:stream'
 
+import '../compile/evaluate/resolve-hook.js'
 import { badCommand } from '../errors/cli.js'
 import { buildCommand } from './build-command.js'
 import type { SignImage, VerifyImage } from './build/image/cosign.js'
@@ -50,7 +49,7 @@ import { runScrubHook } from './hook/scrub-hook-entry.js'
 import { policySendCommand, policySendFlagsOf } from './policy/send-command.js'
 import { releaseCommand } from './release/release-command.js'
 import { releaseFlagsOf } from './release/release-flags.js'
-import { released, testThroughGuard, writerOf } from './egret-chain-seams.js'
+import { released, testThroughGuard, writerOf } from './release/release-seams.js'
 import type { ReleaseSeams } from '../seams/release.js'
 import { scanText } from '../scrub/index.js'
 

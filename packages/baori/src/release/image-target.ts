@@ -11,7 +11,7 @@ import { defaultImagePort, defaultRuntimeImage } from '../cli/build/image/docker
 import { resolveMaxImageMb } from '../cli/build/image/size.js'
 
 /** The registry an image built on the laptop is named under until it is pushed. */
-export const laptopRegistry = 'localhost'
+const laptopRegistry = 'localhost'
 
 /** What building the image needs: the image seam, the platform it builds for and where to warn. */
 export interface ImageBuilding {

@@ -7,8 +7,9 @@ import { randomBytes } from 'node:crypto'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
-import { checkCaseFile, type CaseFile } from '@baori/contract'
 import { stringify } from 'yaml'
+
+import { checkCaseFile, type CaseFile } from '@baori/contract'
 
 import type { BuildError } from '../errors/BuildError.js'
 import { refuseIfFrozen } from '../case-test/freeze.js'
@@ -25,7 +26,7 @@ export interface CaseStoreOptions {
 }
 
 /** The text of a case as it is saved: one document, LF line endings, long lines kept whole. */
-export const caseText = (file: CaseFile): string => stringify(file, { lineWidth: 0 })
+const caseText = (file: CaseFile): string => stringify(file, { lineWidth: 0 })
 
 /** The words of a case that a person wrote, which the scan reads: the case without its record and its stamps. */
 function scannedText(file: CaseFile): string {

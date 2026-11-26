@@ -3,17 +3,17 @@
  * scrub scanner, the clock and .baori/ship), the scrub hook's writer and baori test with its cases run through the
  * guard on fakes (test/guard-runners.ts).
  */
-import { localGateOf } from '../case-test/local-gate.js'
-import type { ReleaseSeams } from '../seams/release.js'
-import { scanText } from '../scrub/index.js'
-import { policyStrictKey, signerChoice, thisLaptop } from '../signer/index.js'
-import type { Io } from './io.js'
-import type { CliSeams } from './main.js'
-import { guardRunners } from './test/guard-runners.js'
-import { testCommand, testFlagsOf } from './test/test-command.js'
+import { localGateOf } from '../../case-test/local-gate.js'
+import type { ReleaseSeams } from '../../seams/release.js'
+import { scanText } from '../../scrub/index.js'
+import { policyStrictKey, signerChoice, thisLaptop } from '../../signer/index.js'
+import type { Io } from '../io.js'
+import type { CliSeams } from '../main.js'
+import { guardRunners } from '../test/guard-runners.js'
+import { testCommand, testFlagsOf } from '../test/test-command.js'
 
 /** The release seams of this laptop. The gate's project checks are the build that runs right after it. */
-export function laptopReleaseSeams(): ReleaseSeams {
+function laptopReleaseSeams(): ReleaseSeams {
   const clock = (): Date => new Date()
   return {
     gate: localGateOf({ checks: () => Promise.resolve({ passed: 0, failed: 0 }), clock }),
@@ -25,18 +25,19 @@ export function laptopReleaseSeams(): ReleaseSeams {
 }
 
 /** The command seams with this laptop's release seams wherever a test gave none. */
-export const released = (seams: CliSeams): CliSeams & { release: ReleaseSeams } => ({
-  ...seams,
-  release: seams.release ?? laptopReleaseSeams(),
-})
+export function released(seams: CliSeams): CliSeams & { release: ReleaseSeams } {
+  return { ...seams, release: seams.release ?? laptopReleaseSeams() }
+}
 
 /** The hook prints whole lines; each reaches the person through the command's own writer. */
-export const writerOf = (io: Io): { write: (text: string | Uint8Array) => boolean } => ({
-  write: (text) => {
-    io.out(String(text).replace(/\n$/u, ''))
-    return true
-  },
-})
+export function writerOf(io: Io): { write: (text: string | Uint8Array) => boolean } {
+  return {
+    write: (text) => {
+      io.out(String(text).replace(/\n$/u, ''))
+      return true
+    },
+  }
+}
 
 /** baori test, its cases run through the guard on fakes unless a test gives its own runners. */
 export async function testThroughGuard(

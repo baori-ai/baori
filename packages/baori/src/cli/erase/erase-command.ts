@@ -32,9 +32,9 @@ export function eraseFlagsOf(args: readonly string[]): EraseFlags {
   return { id, yes: parsed.values.yes === true }
 }
 
-export const historyNote =
+const historyNote =
   'Git history is not touched: if this case was ever committed or pushed, rewriting that history is your own step, for example with git filter-repo.'
-export const bundleNote =
+const bundleNote =
   'The case id and fingerprint (a hash, never the content) stay in the signed release bundles under .baori/ship and wherever they were handed on.'
 
 /** baori erase case: removes the case and everything naming it, then says what it removed and what it could not. */

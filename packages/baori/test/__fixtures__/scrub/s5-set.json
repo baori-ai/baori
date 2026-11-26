@@ -472,7 +472,7 @@
   {
    "id": "S5-053",
    "language": "en",
-   "text": "Why is Order #48213 still open?",
+   "text": "Why is Order \u002348213 still open?",
    "planted": [
     "order_id"
    ],
@@ -976,7 +976,7 @@
   {
    "id": "S5-109",
    "language": "en",
-   "text": "Contact anna@example.com or DE44 5736 8193 0364 2621 29 for order #88123.",
+   "text": "Contact anna@example.com or DE44 5736 8193 0364 2621 29 for order \u002388123.",
    "planted": [
     "email",
     "iban",

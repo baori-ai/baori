@@ -11,7 +11,7 @@ import type { CaseFile } from '@baori/contract'
 import { caseNotFound, caseYamlUnsafe, frozenRecordBroken } from './errors.js'
 
 /** The real case, git-ignored, or the committed made-up copy with the same shape and invented details. */
-export type CaseCopy = 'real' | 'made-up'
+type CaseCopy = 'real' | 'made-up'
 
 /** The files of one case, relative to the project folder. */
 export interface CasePaths {
@@ -50,7 +50,7 @@ export function caseFingerprint(text: string): string {
 }
 
 /** One frozen case: the fingerprint of the case and the digest of its case test. */
-export interface FrozenCase {
+interface FrozenCase {
   readonly fingerprint: string
   readonly case_test: string
 }

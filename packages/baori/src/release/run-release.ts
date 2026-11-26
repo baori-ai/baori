@@ -24,10 +24,10 @@ import { shipStateOf, writeRelease, type ShipState } from './write.js'
 import { BuildError } from '../errors/BuildError.js'
 
 /** The steps of a release, in the order they run. */
-export type ReleaseStep = 'gate' | 'build' | 'projection' | 'c8' | 'sign' | 'write' | 'check'
+type ReleaseStep = 'gate' | 'build' | 'projection' | 'c8' | 'sign' | 'write' | 'check'
 
 /** What the build step gives: the compiled plans and the image ceiling the project sets, if any. */
-export interface BuiltPlans {
+interface BuiltPlans {
   readonly plans: readonly Plan[]
   readonly maxImageMb: number | undefined
 }

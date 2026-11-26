@@ -10,7 +10,7 @@ import type { Release } from '@baori/contract'
 import { ulidOf } from './ulid.js'
 
 /** The release schema version this laptop writes. */
-export const releaseSchemaVersion = '1.1.0'
+const releaseSchemaVersion = '1.1.0'
 
 /** Where a release sits in its chain. */
 export interface Chain {
@@ -52,7 +52,7 @@ const canonical = (value: unknown): unknown => {
 }
 
 /** The digest of what a release says, the same whatever order its fields were written in. */
-export function contentDigestOf(release: object): Buffer {
+function contentDigestOf(release: object): Buffer {
   const content = Object.entries(release).filter(([key]) => !ASIDE.has(key))
   return createHash('sha256')
     .update(JSON.stringify(canonical(Object.fromEntries(content))))
