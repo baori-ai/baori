@@ -49,10 +49,14 @@ export function caseFingerprint(text: string): string {
   return `sha256:${createHash('sha256').update(normalisedBytes(text)).digest('hex')}`
 }
 
-/** One frozen case: the fingerprint of the case and the digest of its case test. */
+/**
+ * One frozen case: the fingerprint of the real case, the digest of its case test and the fingerprint of the
+ * committed made-up copy, so the copy a fresh clone and the release gate run on cannot change after the freeze.
+ */
 interface FrozenCase {
   readonly fingerprint: string
   readonly case_test: string
+  readonly made_up: string
 }
 
 /** The freeze record, .baori/frozen.json: every frozen case by id. */
@@ -65,11 +69,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isFrozenCase = (value: unknown): value is FrozenCase =>
   isRecord(value) &&
-  Object.keys(value).length === 2 &&
-  typeof value.fingerprint === 'string' &&
-  digestPattern.test(value.fingerprint) &&
-  typeof value.case_test === 'string' &&
-  digestPattern.test(value.case_test)
+  Object.keys(value).length === 3 &&
+  [value.fingerprint, value.case_test, value.made_up].every(
+    (digest) => typeof digest === 'string' && digestPattern.test(digest),
+  )
 
 const recordOf = (value: unknown): FrozenRecord => {
   if (!isRecord(value) || Object.keys(value).length !== 1 || !isRecord(value.cases))
@@ -77,7 +80,7 @@ const recordOf = (value: unknown): FrozenRecord => {
   for (const [id, entry] of Object.entries(value.cases)) {
     if (!caseIdPattern.test(id) || !isFrozenCase(entry))
       throw frozenRecordBroken(
-        'a case entry is not a case id with fingerprint and case_test digests',
+        'a case entry is not a case id with fingerprint, case_test and made_up digests',
       )
   }
   return { cases: value.cases as Record<string, FrozenCase> }

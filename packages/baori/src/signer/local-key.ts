@@ -8,11 +8,12 @@ import {
   createPrivateKey,
   createPublicKey,
   generateKeyPairSync,
+  randomBytes,
   sign,
 } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
 import { constants, type Stats } from 'node:fs'
-import { lstat, mkdir, open } from 'node:fs/promises'
+import { link, lstat, mkdir, open, rm } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 import { signerKeyInProject, signerKeyPermissions, signerKeySymlink } from '../seams/errors.js'
@@ -84,21 +85,30 @@ async function readKey(path: string, laptop: Laptop): Promise<KeyObject> {
   }
 }
 
+/**
+ * Creates the test key crash-safe: the key is written whole into a 0600 temporary file in the same 0700 folder, then
+ * hard-linked into place, which fails when another process got there first. A crash leaves no empty key file, and a
+ * second process never reads a half-written one.
+ */
 async function createKey(path: string, laptop: Laptop): Promise<KeyObject> {
   const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
   const pem = privateKey.export({ type: 'pkcs8', format: 'pem' })
-  let file
+  const temp = `${path}.${randomBytes(8).toString('hex')}.tmp`
   try {
-    file = await open(path, 'wx', 0o600)
+    const file = await open(temp, 'wx', 0o600)
+    try {
+      await file.chmod(0o600)
+      await file.writeFile(pem)
+      await file.sync()
+    } finally {
+      await file.close()
+    }
+    await link(temp, path)
   } catch (error) {
-    if (errorCode(error) === 'EEXIST') return readKey(path, laptop)
+    if (errorCode(error) === 'EEXIST') return await readKey(path, laptop)
     throw unreadable()
-  }
-  try {
-    await file.chmod(0o600)
-    await file.writeFile(pem)
   } finally {
-    await file.close()
+    await rm(temp, { force: true })
   }
   return privateKey
 }

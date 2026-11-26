@@ -11,6 +11,13 @@ const ciVariables = [
   'BITBUCKET_BUILD_NUMBER',
   'DRONE',
   'TRAVIS',
+  'CODEBUILD_BUILD_ID',
+  'BITRISE_IO',
+  'APPVEYOR',
+  'SEMAPHORE',
+  'BUDDY',
+  'CF_BUILD_ID',
+  'HARNESS_BUILD_ID',
 ] as const
 
 /** A variable counts as set when it holds text other than the usual spellings of "off". */

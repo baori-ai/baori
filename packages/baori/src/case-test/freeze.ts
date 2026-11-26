@@ -15,13 +15,13 @@ import {
   readFrozen,
   type FrozenRecord,
 } from '../seams/case.js'
+import { safeCaseYaml } from '../case/safe-yaml.js'
 import {
   caseFrozen,
   caseNotFound,
   caseYamlUnsafe,
   freezeOtherFingerprint,
 } from '../seams/errors.js'
-import { yamlOf } from '../project/yaml-text.js'
 
 const digestOf = (text: string): string =>
   `sha256:${createHash('sha256').update(text).digest('hex')}`
@@ -40,9 +40,9 @@ const writeText = async (file: string, text: string): Promise<void> => {
   await writeFile(file, text)
 }
 
-/** The case yaml as a value, refused with case-yaml-unsafe when it does not parse. */
+/** The case yaml as a value, read with the safe case reader and refused with case-yaml-unsafe when it is not one. */
 export function caseValueOf(text: string): Record<string, unknown> {
-  const value = yamlOf(text, (problem) => caseYamlUnsafe(problem))
+  const value = safeCaseYaml(text)
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw caseYamlUnsafe('is not one YAML mapping')
   }
@@ -94,9 +94,9 @@ function caseTestOf(
 export async function freezeCase(input: FreezeInput): Promise<string> {
   const paths = casePathsOf(input.id)
   const real = await readIfThere(join(input.root, paths.real))
-  if (real === undefined || (await readIfThere(join(input.root, paths.madeUp))) === undefined) {
-    throw caseNotFound(input.id)
-  }
+  const madeUp = await readIfThere(join(input.root, paths.madeUp))
+  if (real === undefined || madeUp === undefined) throw caseNotFound(input.id)
+  caseValueOf(madeUp)
   const fingerprint = caseFingerprint(real)
   const record = await readFrozen(input.root)
   const frozen = record.cases[input.id]
@@ -108,21 +108,29 @@ export async function freezeCase(input: FreezeInput): Promise<string> {
   const test = `${JSON.stringify(caseTestOf(input, fingerprint, caseValueOf(real)), null, 2)}\n`
   await writeText(join(input.root, paths.caseTest), test)
   const next: FrozenRecord = {
-    cases: { ...record.cases, [input.id]: { fingerprint, case_test: digestOf(test) } },
+    cases: {
+      ...record.cases,
+      [input.id]: { fingerprint, case_test: digestOf(test), made_up: caseFingerprint(madeUp) },
+    },
   }
   await writeText(join(input.root, frozenPath), `${JSON.stringify(next, null, 2)}\n`)
   return fingerprint
 }
 
-/** What a frozen case holds when it is checked: the frozen test, and whether the real case was there to compare. */
+/**
+ * What a frozen case holds when it is checked: the frozen test, the real case text when it was there to compare, and
+ * the made-up copy's text, checked against its frozen fingerprint.
+ */
 export interface Verified {
   readonly test: CaseTest
-  readonly real: boolean
+  readonly real: string | undefined
+  readonly madeUp: string
 }
 
 /**
- * Checks one frozen case against the freeze record: the case test bytes must match their digest, and when the real
- * case is present its fingerprint must match too. A fresh clone has no real case, so only the test is checked.
+ * Checks one frozen case against the freeze record: the case test bytes and the made-up copy must match their
+ * digests, and when the real case is present its fingerprint must match too. A fresh clone has no real case, so the
+ * test and the made-up copy are checked.
  */
 export async function verifyFrozen(root: string, id: string): Promise<Verified> {
   const frozen = (await readFrozen(root)).cases[id]
@@ -130,7 +138,9 @@ export async function verifyFrozen(root: string, id: string): Promise<Verified> 
   const paths = casePathsOf(id)
   const testText = await readIfThere(join(root, paths.caseTest))
   if (testText === undefined || digestOf(testText) !== frozen.case_test) throw caseFrozen(id)
+  const madeUp = await readIfThere(join(root, paths.madeUp))
+  if (madeUp === undefined || caseFingerprint(madeUp) !== frozen.made_up) throw caseFrozen(id)
   const real = await readIfThere(join(root, paths.real))
   if (real !== undefined && caseFingerprint(real) !== frozen.fingerprint) throw caseFrozen(id)
-  return { test: JSON.parse(testText) as CaseTest, real: real !== undefined }
+  return { test: JSON.parse(testText) as CaseTest, real, madeUp }
 }

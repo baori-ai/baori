@@ -308,3 +308,19 @@ void test('this laptop reads the person home folder and operating system (AC-24)
   assert.equal(laptop.platform, process.platform)
   assert.equal(laptop.env('BAORI_NO_SUCH_VARIABLE'), undefined)
 })
+
+// @obligation AC-24
+// @obligation AC-82
+void test('two signers made at once share one whole key and leave no temporary file behind (AC-24, AC-82)', async () => {
+  const at = await fresh()
+  const [one, two] = await Promise.all([
+    testKeySigner(at.project, at.laptop),
+    testKeySigner(at.project, at.laptop),
+  ])
+  assert.equal(one.keyid, two.keyid)
+  const folder = keyFolderOf(at.home, at.project.id)
+  assert.deepEqual(await readdir(folder), ['test-key.pem'])
+  const pem = await readFile(at.keyPath, 'utf8')
+  assert.ok(pem.endsWith('-----\n') && pem.split('\n').length > 3)
+  assert.equal((await stat(at.keyPath)).mode & 0o777, 0o600)
+})

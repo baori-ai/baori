@@ -26,7 +26,7 @@
   },
   "case-test.json": {
     "version": "1.0.0",
-    "sha256": "f4eafacc793abac08e5f8139e20c30cad465ef3267454f8fbe5e561334a72144",
+    "sha256": "e6d0d6bc6e558591b2a10dd61f71a13070380cbfc1e8550c5a3892507c3efa43",
     "mark": "internal"
   },
   "case.json": {
@@ -196,7 +196,7 @@
   },
   "release.json": {
     "version": "1.1.0",
-    "sha256": "3cf537c7c72554634d8f87dbc514ce696027e2c7803f1a38dc6b228820eaefd3",
+    "sha256": "b892cbb9c8e71511d0cb4130c262ea35538517a7fe8598bca5118060d005eb3c",
     "mark": "published"
   },
   "signer-helper.json": {

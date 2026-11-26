@@ -154,16 +154,20 @@ void test('a project with no agent stops with a sentence that says the fix', () 
     assert.match(String(io.errors[0]), /^There is no agent under app\/ in tmp-/)
   }))
 
+const keeps =
+  '!.baori/pinned/\n!.baori/frozen.json\n!.baori/attacks-seen.json\n!.baori/last-release.json\n'
+
 const gitignoreCases: readonly [string, string | undefined, string][] = [
-  ['no file', undefined, '.baori/*\n!.baori/pinned/\nstorage/\n'],
-  ['no final newline', 'dist/', 'dist/\n.baori/*\n!.baori/pinned/\nstorage/\n'],
-  ['already .baori/*', '.baori/*\n!.baori/pinned/\n', '.baori/*\n!.baori/pinned/\nstorage/\n'],
+  ['no file', undefined, `.baori/*\n${keeps}storage/\n`],
+  ['no final newline', 'dist/', `dist/\n.baori/*\n${keeps}storage/\n`],
+  ['already .baori/*', '.baori/*\n!.baori/pinned/\n', `.baori/*\n${keeps}storage/\n`],
   ['already .baori', '.baori\n', '.baori\nstorage/\n'],
   ['already .baori/', 'x\n.baori/\n', 'x\n.baori/\nstorage/\n'],
 ]
 
 for (const [name, before, after] of gitignoreCases) {
-  void test(`AC-22: .gitignore with ${name} ends listing .baori once`, () => {
+  // @obligation AC-12
+  void test(`AC-12 AC-22: .gitignore with ${name} ends listing .baori once`, () => {
     const folder = mkdtempSync(join(tmpdir(), 'baori-ignore-'))
     if (before !== undefined) writeFileSync(join(folder, '.gitignore'), before)
     ensureIgnored(folder)

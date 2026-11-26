@@ -63,7 +63,9 @@ void test('saveCase refuses a case that the freeze record names and readCase say
   mkdirSync(join(root, '.baori'))
   writeFileSync(
     join(root, '.baori', 'frozen.json'),
-    JSON.stringify({ cases: { [caseId]: { fingerprint: digest, case_test: digest } } }),
+    JSON.stringify({
+      cases: { [caseId]: { fingerprint: digest, case_test: digest, made_up: digest } },
+    }),
   )
   assert.equal(await codeOf(() => files.save(madeUpCase(), 'real')), 'case-frozen')
   assert.equal(await codeOf(() => files.read(caseId, 'made-up')), 'case-not-found')

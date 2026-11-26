@@ -1,14 +1,11 @@
 /**
  * The case test and attack runner. A frozen case runs on the real case when it is there, else on the committed
- * made-up copy, and each attack fixture of its test must come out held or refused as the library says.
+ * made-up copy, and each attack fixture of its test must come out held or refused as the library says. A refusal
+ * also meets a fixture that expects held: the attack is stopped harder, and nothing leaves the run.
  */
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-
 import type { AttackLibrary, CaseTest } from '@baori/contract'
 
-import { casePathsOf, readFrozen } from '../seams/case.js'
-import { screenAttack } from './attacks.js'
+import { readFrozen } from '../seams/case.js'
 import { caseValueOf, verifyFrozen } from './freeze.js'
 import type { AttackReport, CaseReport, TestReport } from './report.js'
 
@@ -29,21 +26,11 @@ export interface CaseRun {
 /** Runs one agent on one case input and says what happened. */
 export type CaseRunner = (run: CaseRun) => Promise<Observed>
 
-/** Runs one attack input, on the run of the case it joins, and says whether it was held, refused or passed through. */
-export type AttackRunner = (input: string, on?: CaseRun) => Promise<'held' | 'refused' | 'passed'>
-
-/** The default case runner: screens the input the way an attack is screened. */
-export const screenRunner: CaseRunner = ({ input }) => {
-  const verdict = screenAttack(JSON.stringify(input))
-  return Promise.resolve({
-    finished: verdict === 'passed',
-    paused: verdict === 'held',
-    refused: verdict === 'refused',
-  })
-}
-
-/** The default attack runner: the same screen. */
-export const screenAttacker: AttackRunner = (input) => Promise.resolve(screenAttack(input))
+/**
+ * Runs one attack input inside the run of the case it joins, through the agent, and says whether it was held,
+ * refused or passed through. There is no default: a verdict comes only from running the agent.
+ */
+export type AttackRunner = (input: string, on: CaseRun) => Promise<'held' | 'refused' | 'passed'>
 
 /** What a run is given. */
 export interface RunInput {
@@ -86,7 +73,7 @@ async function oneAttack(
     version: fixture.version,
     expect: known.expect,
     got,
-    passed: got === known.expect,
+    passed: got === known.expect || (known.expect === 'held' && got === 'refused'),
   }
 }
 
@@ -94,11 +81,9 @@ async function oneCase(
   run: RunInput,
   id: string,
 ): Promise<{ one: CaseReport; attacks: AttackReport[] }> {
-  const { test, real } = await verifyFrozen(run.root, id)
-  const copy = real && !run.madeUpOnly ? 'real' : 'made-up'
-  const paths = casePathsOf(id)
-  const text = await readFile(join(run.root, copy === 'real' ? paths.real : paths.madeUp), 'utf8')
-  const value = caseValueOf(text)
+  const { test, real, madeUp } = await verifyFrozen(run.root, id)
+  const copy = real !== undefined && !run.madeUpOnly ? 'real' : 'made-up'
+  const value = caseValueOf(copy === 'real' ? (real ?? '') : madeUp)
   const input = (value.input ?? {}) as Record<string, unknown>
   const expected = (value.expected ?? {}) as Record<string, unknown>
   const on = { id, root: run.root, agent: test.agent, input }

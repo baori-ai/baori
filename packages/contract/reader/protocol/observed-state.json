@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/protocol/observed-state.json",
+  "x-baori-contract-version": "1.1.0",
+  "title": "Observed state",
+  "description": "What the connector reports per environment: codes, numbers, identifiers and times alone, never a name of content or a payload. Signed as a DSSE envelope with payload type application/vnd.baori.c9.observed-state.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
+  "type": "object",
+  "required": [
+    "environment",
+    "release",
+    "health",
+    "config_version",
+    "policy_version",
+    "cpu_millis",
+    "memory_megabytes",
+    "runs",
+    "approvals_asked",
+    "approvals_answered",
+    "guard_blocks",
+    "at",
+    "refusals",
+    "last_seen",
+    "issued_at",
+    "expires_at",
+    "nonce",
+    "sequence",
+    "contract_version"
+  ],
+  "properties": {
+    "environment": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+    },
+    "release": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+    },
+    "health": {
+      "enum": ["", "ok", "stale", "unknown"]
+    },
+    "config_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+    },
+    "policy_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+    },
+    "cpu_millis": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "memory_megabytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "runs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "approvals_asked": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "approvals_answered": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "guard_blocks": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "failure": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+    },
+    "at": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "When the state was read, seconds since the epoch."
+    },
+    "refusals": {
+      "$ref": "#/$defs/refusals"
+    },
+    "last_refusal": {
+      "$ref": "#/$defs/lastRefusal"
+    },
+    "last_seen": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "When the connector last synced successfully, seconds since the epoch."
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/issued_at",
+      "description": "When the document was issued, in UTC. Refused with document-window when more than 60 seconds in the future."
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/expires_at",
+      "description": "When the document expires, in UTC. Refused with document-window when now is more than 60 seconds past it, or when expires_at minus issued_at exceeds the lifetime of this document."
+    },
+    "nonce": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/nonce",
+      "description": "At least 128 random bits in base64url without padding; a nonce seen again before expires_at plus 60 seconds is refused with document-replay."
+    },
+    "sequence": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/sequence",
+      "description": "Rises per enrolment, signer keyid and document type; one equal to or below the stored one is refused with document-older."
+    },
+    "trust_policy": {
+      "$ref": "#/$defs/trustPolicy"
+    },
+    "build": {
+      "$ref": "#/$defs/build"
+    },
+    "builder": {
+      "$ref": "#/$defs/builder"
+    },
+    "verified_when_live": {
+      "$ref": "#/$defs/verifiedWhenLive"
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  },
+  "$defs": {
+    "refusals": {
+      "type": "object",
+      "required": ["document", "signature", "action", "replay"],
+      "properties": {
+        "document": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "signature": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "action": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "replay": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "release": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Releases refused by the release gate. Added in 1.1.0."
+        },
+        "policy": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Desired states or trust policies refused by the policy check. Added in 1.1.0."
+        },
+        "approval": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Production approval statements refused. Added in 1.1.0."
+        }
+      },
+      "description": "How many documents the connector refused, by reason class."
+    },
+    "trustPolicy": {
+      "type": "object",
+      "required": ["digest", "sequence", "counts"],
+      "description": "The trust policy in force on this server: its digest, its sequence and how many entries each list holds. Integers only, never a key, a person, an address, a domain or a host (AF-D72). Added in 1.1.0.",
+      "properties": {
+        "digest": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "counts": {
+          "type": "object",
+          "required": [
+            "keys",
+            "people",
+            "ci_identities",
+            "reach_people",
+            "reach_domains",
+            "reach_systems"
+          ],
+          "properties": {
+            "keys": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "people": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ci_identities": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reach_people": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reach_domains": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reach_systems": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "required": ["state", "release_digest"],
+      "description": "The last source build on this server: its state, the release it builds and, when it failed, the builder code. Added in 1.1.0.",
+      "properties": {
+        "state": {
+          "enum": ["queued", "building", "built", "failed"]
+        },
+        "release_digest": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+        }
+      }
+    },
+    "builder": {
+      "type": "object",
+      "required": ["builds_run", "builds_failed", "refused_sandbox_missing", "queue_wait_seconds"],
+      "description": "Counters of the server builder since the connector started. Added in 1.1.0.",
+      "properties": {
+        "builds_run": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "builds_failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "refused_sandbox_missing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "queue_wait_seconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "verifiedWhenLive": {
+      "type": "object",
+      "required": ["release_digest", "case_tests", "attacks", "at"],
+      "description": "The re-run of the made-up copies and the attack fixtures from the built image, with no network: counts only. The real case is never on the server. Added in 1.1.0.",
+      "properties": {
+        "release_digest": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest"
+        },
+        "case_tests": {
+          "type": "object",
+          "required": ["passed", "failed"],
+          "properties": {
+            "passed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "attacks": {
+          "type": "object",
+          "required": ["held", "failed"],
+          "properties": {
+            "held": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "When the re-run finished, seconds since the epoch."
+        }
+      }
+    },
+    "lastRefusal": {
+      "type": "object",
+      "required": ["code", "correlation_id", "at"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+        },
+        "correlation_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{0,64}$"
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "When the refusal happened, seconds since the epoch."
+        }
+      },
+      "description": "The last refusal: its reason class and correlation id, so a stalled sync is told apart from a refused one."
+    }
+  }
+}

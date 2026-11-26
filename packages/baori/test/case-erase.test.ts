@@ -33,8 +33,8 @@ async function seeded(): Promise<string> {
     '.baori/frozen.json',
     JSON.stringify({
       cases: {
-        [caseId]: { fingerprint: digest, case_test: digest },
-        [other]: { fingerprint: digest, case_test: digest },
+        [caseId]: { fingerprint: digest, case_test: digest, made_up: digest },
+        [other]: { fingerprint: digest, case_test: digest, made_up: digest },
       },
     }),
   )
@@ -93,7 +93,8 @@ void test('erase case says plainly that history needs the own rewrite and the fi
   const root = await seeded()
   const result = await erase(root, ['case', caseId, '--yes'])
   assert.match(result.out, /Git history is not touched.*your own step/u)
-  assert.match(result.out, /fingerprint.*stay in the signed release bundles/u)
+  assert.match(result.out, /signed release bundles.*keep the case id and fingerprint/u)
+  assert.match(result.out, /source archive.*keeps the made-up copy/u)
 })
 
 // @obligation AC-13
@@ -149,4 +150,24 @@ void test('erase case of an unknown case says case-not-found, and bad flags and 
       () => eraseFlagsOf(args),
       (e: BuildError) => e.code === 'bad-flag',
     )
+})
+
+// @obligation AC-13
+void test('erase case keeps a shared test naming other cases and lists it, lists build output, bundles and big files (AC-13)', async () => {
+  const root = await seeded()
+  put(root, 'tests/cases/index.test.ts', `// ${caseId}\n// ${other}\n`)
+  put(root, 'dist/cases.js', `"${caseId}"`)
+  put(root, '.baori/ship/1/release.json', `{"case_id": "${caseId}"}`)
+  put(root, 'tests/big.fixture.bin', `${'x'.repeat(17 * 1024 * 1024)}${caseId}`)
+  const result = await erase(root, ['case', caseId, '--yes'])
+  assert.equal(result.code, 1)
+  assert.ok(existsSync(join(root, 'tests/cases/index.test.ts')))
+  assert.match(result.err, /Still names the case: tests\/cases\/index\.test\.ts/u)
+  assert.match(result.err, /Still names the case: dist\/cases\.js/u)
+  assert.ok(existsSync(join(root, 'dist/cases.js')))
+  assert.match(
+    result.out,
+    /A signed release still names the case: \.baori\/ship\/1\/release\.json/u,
+  )
+  assert.equal(existsSync(join(root, 'tests/big.fixture.bin')), false)
 })

@@ -18,9 +18,9 @@ import type { ImageBuilding } from './image-target.js'
 import { projectionOf } from './projection.js'
 import { releaseSignFailed, releaseTooLarge } from './release-errors.js'
 import { checkRules, MAX_RELEASE_BYTES } from './rules.js'
-import { checkWritten, releaseFiles, signRelease } from './sign.js'
+import { checkPrevious, checkWritten, releaseFiles, signRelease } from './sign.js'
 import type { Git } from './source/git.js'
-import { shipStateOf, writeRelease, type ShipState } from './write.js'
+import { shipStateOf, writeLastRelease, writeRelease, type ShipState } from './write.js'
 import { BuildError } from '../errors/BuildError.js'
 
 /** The steps of a release, in the order they run. */
@@ -67,12 +67,23 @@ const signerOf = async (run: ReleaseRun, project: string): Promise<Signer> => {
   }
 }
 
-const keysOf = (signer: Signer, policy: readonly PublicKeyRef[]): PublicKeyRef[] => {
+/**
+ * The keys a written release is checked with: the policy's entry for the signing key. A test-scope release signed by
+ * this laptop's test key before the trust policy lists it is checked with that key alone, and the person is told so;
+ * a strict release gets no such fallback, so its check refuses a key outside the policy.
+ */
+const keysOf = (
+  run: ReleaseRun,
+  signer: Signer,
+  policy: readonly PublicKeyRef[],
+): PublicKeyRef[] => {
   const own = (signer as Signer & { readonly publicKeyPem?: unknown }).publicKeyPem
   const listed = policy.filter((key) => key.keyid === signer.keyid)
-  return typeof own === 'string' && listed.length === 0
-    ? [{ keyid: signer.keyid, scheme: signer.scheme, publicKeyPem: own }]
-    : listed
+  if (listed.length > 0 || typeof own !== 'string' || run.scope !== 'test') return listed
+  run.say(
+    "This release is signed by this laptop's test key, which .baori/trust/trust-policy.json does not list, so it is checked against that key alone. Add the key to the trust policy with Egret's client before Egret runs this release.",
+  )
+  return [{ keyid: signer.keyid, scheme: signer.scheme, publicKeyPem: own }]
 }
 
 const builtOf = async (run: ReleaseRun, project: Release['project']) => {
@@ -99,13 +110,13 @@ const prepare = async (run: ReleaseRun): Promise<Prepared> => {
   checkGate(gate)
   const project = pinnedProject(run.root, run)
   const policy = localPolicy(run.root)
-  const ship = shipStateOf(shipDir(run))
+  const ship = shipStateOf(shipDir(run), run.root)
   const { built, projection } = await builtOf(run, project)
   const since = ship.last?.release.source.commit
   const gathering = { ...run, project, trustPolicy: policy.digest, since, projection, gate }
   const content = await gather({ ...gathering, warn: run.image.warn }, built)
   run.trace?.('c8')
-  const chain = { sequence: ship.sequence, previous: ship.last?.digest ?? null }
+  const chain = { sequence: ship.sequence, previous: ship.previous }
   const release = releaseOf(content, { ...chain, createdAt: run.clock() })
   const bytes = releaseBytesOf(release)
   checkRules(release, bytes, run.scanner)
@@ -124,13 +135,13 @@ const reused = (run: ReleaseRun, { ship, release }: Prepared): Released | undefi
   }
 }
 
-/** A signed release: the signer and the exact bytes of its Sigstore bundle. */
+/** A signed release: the keys it is checked with and the exact bytes of its Sigstore bundle. */
 interface Signed {
-  readonly signer: Signer
+  readonly keys: readonly PublicKeyRef[]
   readonly bundle: Uint8Array
 }
 
-const write = async (run: ReleaseRun, prepared: Prepared, { signer, bundle }: Signed) => {
+const write = async (run: ReleaseRun, prepared: Prepared, { keys, bundle }: Signed) => {
   run.trace?.('write')
   const { archive } = prepared.built
   const files = {
@@ -140,7 +151,7 @@ const write = async (run: ReleaseRun, prepared: Prepared, { signer, bundle }: Si
   }
   const check = async (folder: string): Promise<void> => {
     run.trace?.('check')
-    await checkWritten(folder, { keys: keysOf(signer, prepared.keys) })
+    await checkWritten(folder, { keys })
   }
   return writeRelease(shipDir(run), { sequence: prepared.ship.sequence, files, check })
 }
@@ -148,14 +159,24 @@ const write = async (run: ReleaseRun, prepared: Prepared, { signer, bundle }: Si
 /** Runs one release and gives where it is. Refuses with a sentence that says the fix, leaving nothing behind. */
 export async function runRelease(run: ReleaseRun): Promise<Released> {
   const prepared = await prepare(run)
-  const again = reused(run, prepared)
-  if (again !== undefined) return again
   run.trace?.('sign')
   const signer = await signerOf(run, prepared.project.id)
+  const keys = keysOf(run, signer, prepared.keys)
+  const known = new Set(keys.map((key) => key.keyid))
+  const { last } = prepared.ship
+  if (last !== undefined)
+    await checkPrevious(last.folder, prepared.ship.sequence - 1, [
+      ...keys,
+      ...prepared.keys.filter((key) => !known.has(key.keyid)),
+    ])
+  const again = reused(run, prepared)
+  if (again !== undefined) return again
   const bundle = await signRelease(prepared.bytes, signer)
   if (bundle.length > MAX_RELEASE_BYTES) throw releaseTooLarge(bundle.length)
-  const folder = await write(run, prepared, { signer, bundle })
+  const folder = await write(run, prepared, { keys, bundle })
   const { sequence } = prepared.ship
+  const digest = digestOf(prepared.bytes)
+  writeLastRelease(run.root, { sequence, digest })
   run.say(`Release ${String(sequence)} is written to ${folder}`)
-  return { folder, digest: digestOf(prepared.bytes), sequence, written: true }
+  return { folder, digest, sequence, written: true }
 }

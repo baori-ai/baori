@@ -11,7 +11,10 @@ import { bank, ci, entries, PROJECT, staging, type Json } from './chain-kit-entr
 
 export { keys, type Json } from './chain-kit-entries.js'
 
-/** The current policy of most cases; two-required asks for two signatures on the next one. */
+/**
+ * The current policy of most cases; two-required asks for two signatures on the next one, and with-k also lists a
+ * test-scoped presence key of a made-up person.
+ */
 export const bases: Record<string, Json> = {
   current: {
     schema_version: '1.0.0',
@@ -30,6 +33,7 @@ export const bases: Record<string, Json> = {
   },
 }
 bases['two-required'] = { ...bases.current, signers_required: 2 }
+bases['with-k'] = { ...bases.current, keys: [entries.A, entries.B, entries.T, entries.K] }
 
 const OTHER = `sha256:${'6b'.repeat(32)}`
 const pick = <T>(table: Record<string, T>, names: unknown): T[] =>

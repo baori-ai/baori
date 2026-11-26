@@ -18,7 +18,7 @@ import {
 } from '@baori/contract/signing'
 
 import { BuildError } from '../errors/BuildError.js'
-import { releaseCheckFailed, releaseSignFailed } from './release-errors.js'
+import { releaseCheckFailed, releaseInputBroken, releaseSignFailed } from './release-errors.js'
 
 /** The payload type of a release envelope. */
 const releasePayloadType = 'application/vnd.baori.release.v1+json'
@@ -78,4 +78,20 @@ export async function checkWritten(folder: string, { keys }: WrittenCheck): Prom
   })
   if (!verified.ok) throw releaseCheckFailed(verified.refusal.sentence.replace(/\.$/u, ''))
   checkSource(folder, release)
+}
+
+/** Checks the release before this one, held on this laptop, the way a written release is checked. */
+export async function checkPrevious(
+  folder: string,
+  sequence: number,
+  keys: readonly PublicKeyRef[],
+): Promise<void> {
+  try {
+    await checkWritten(folder, { keys })
+  } catch {
+    throw releaseInputBroken(
+      `.baori/ship/${String(sequence)}`,
+      'its signed bundle or files do not check out, so it cannot be the release before this one',
+    )
+  }
 }

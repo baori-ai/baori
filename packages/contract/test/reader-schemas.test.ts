@@ -19,6 +19,10 @@ const readerSources = [
   'case.json',
   'receipt.json',
   'source-upload.json',
+  'protocol/desired-state.json',
+  'protocol/sync-reply.json',
+  'protocol/observed-state.json',
+  'protocol/sync-call.json',
 ]
 const script = new URL('../scripts/generate-readers.ts', import.meta.url).pathname
 

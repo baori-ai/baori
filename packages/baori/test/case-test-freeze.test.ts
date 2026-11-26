@@ -131,3 +131,43 @@ void test('AC-15: a case that is not one YAML mapping is refused with case-yaml-
     project.drop()
   }
 })
+
+// @obligation AC-15
+// @obligation AC-12
+void test('AC-15 AC-12: the made-up copy is fingerprinted at the freeze, and an edit to it is refused on a fresh clone too', async () => {
+  const project = await frozen()
+  try {
+    const record = JSON.parse(readFileSync(join(project.root, frozenPath), 'utf8')) as {
+      cases: Record<string, { made_up: string }>
+    }
+    assert.equal(record.cases[caseId]?.made_up, caseFingerprint(caseText))
+    const { rmSync } = await import('node:fs')
+    rmSync(join(project.root, casePathsOf(caseId).real))
+    assert.equal((await verifyFrozen(project.root, caseId)).real, undefined)
+    const madeUp = join(project.root, casePathsOf(caseId).madeUp)
+    writeFileSync(madeUp, caseText.replace('made-up-order', 'another-order'))
+    await assert.rejects(verifyFrozen(project.root, caseId), { code: 'case-frozen' })
+    rmSync(madeUp)
+    await assert.rejects(verifyFrozen(project.root, caseId), { code: 'case-frozen' })
+  } finally {
+    project.drop()
+  }
+})
+
+// @obligation AC-15
+// @obligation AC-64
+void test('AC-15 AC-64: a made-up copy with a tag is refused by the safe reader before it is frozen', async () => {
+  const project = projectWithCase()
+  try {
+    writeFileSync(
+      join(project.root, casePathsOf(caseId).madeUp),
+      `${caseText}note: !!binary aGVsbG8=\n`,
+    )
+    const library = await loadAttacks({ clock })
+    await assert.rejects(freezeCase({ root: project.root, id: caseId, library, clock }), {
+      code: 'case-yaml-unsafe',
+    })
+  } finally {
+    project.drop()
+  }
+})

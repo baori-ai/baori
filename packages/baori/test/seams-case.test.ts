@@ -111,7 +111,9 @@ void test('no freeze record means no case is frozen (AC-35)', async () => {
 
 // @obligation AC-35
 void test('the freeze record gives each frozen case its fingerprint and test digest (AC-35)', async () => {
-  const cases = { [caseId]: { fingerprint: digest('a'), case_test: digest('b') } }
+  const cases = {
+    [caseId]: { fingerprint: digest('a'), case_test: digest('b'), made_up: digest('c') },
+  }
   assert.deepEqual(await readFrozen(projectWith(JSON.stringify({ cases }))), { cases })
 })
 
@@ -132,10 +134,12 @@ void test('a freeze record with another shape is refused with case-frozen (AC-35
 // @obligation AC-35
 void test('a freeze entry with a bad id or digest is refused with case-frozen (AC-35)', async () => {
   const entries = [
-    { 'C-bad': { fingerprint: digest('a'), case_test: digest('b') } },
-    { [caseId]: { fingerprint: 'sha256:short', case_test: digest('b') } },
-    { [caseId]: { fingerprint: digest('a'), case_test: 7 } },
-    { [caseId]: { fingerprint: digest('a'), case_test: digest('b'), more: 1 } },
+    { 'C-bad': { fingerprint: digest('a'), case_test: digest('b'), made_up: digest('c') } },
+    { [caseId]: { fingerprint: 'sha256:short', case_test: digest('b'), made_up: digest('c') } },
+    { [caseId]: { fingerprint: digest('a'), case_test: 7, made_up: digest('c') } },
+    {
+      [caseId]: { fingerprint: digest('a'), case_test: digest('b'), made_up: digest('c'), more: 1 },
+    },
     { [caseId]: 'frozen' },
   ]
   for (const cases of entries) {
@@ -162,4 +166,24 @@ void test('the scan kinds are exactly the scrub kinds of case.json (AC-35)', () 
   }
   const kinds = schema.properties.scrub.properties.replaced.items.properties.kind.enum
   assert.deepEqual([...scanKinds], kinds)
+})
+
+// @obligation AC-35
+void test('case-test.json names what the code records: the case digest of case.json, sha256 of the whole normalised file (AC-35)', async () => {
+  const { contractSchemas } = await import('@baori/contract')
+  assert.match(
+    String(contractSchemas.case.description),
+    /The case digest is sha256 of the file's normalised bytes/u,
+  )
+  const caseTest = createRequire(import.meta.url)('@baori/contract/schema/case-test.json') as {
+    properties: { fingerprint: { description: string } }
+  }
+  assert.match(
+    caseTest.properties.fingerprint.description,
+    /^The case digest of case\.json: sha256 of the whole normalised bytes/u,
+  )
+  const text = 'agent: refund\nsummary: one\n'
+  const { createHash } = await import('node:crypto')
+  assert.equal(caseFingerprint(text), `sha256:${createHash('sha256').update(text).digest('hex')}`)
+  assert.notEqual(caseFingerprint(text), caseFingerprint(text.replace('one', 'two')))
 })

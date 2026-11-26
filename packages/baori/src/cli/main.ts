@@ -120,8 +120,8 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],
   ['subject:show', (rest, io) => subjectCommand(subjectFlagsOf('show', rest), io)],
   ['subject:erase', (rest, io) => subjectCommand(subjectFlagsOf('erase', rest), io)],
-  ['release', (rest, io, seams) => releaseCommand(releaseFlagsOf(rest), io, released(seams))],
-  ['ship', (rest, io, seams) => shipCommand(shipFlagsOf(rest), io, released(seams))],
+  ['release', (rest, io, seams) => releaseCommand(releaseFlagsOf(rest), io, released(seams, io))],
+  ['ship', (rest, io, seams) => shipCommand(shipFlagsOf(rest), io, released(seams, io))],
   ['deploy', (rest, io, seams) => deployCommand(deployFlagsOf(rest), io, seams)],
   [
     'case:add',

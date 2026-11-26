@@ -19,12 +19,15 @@ void test('AC-81: release is served by the module under src/cli/release', () => 
   assert.ok(
     existsSync(join(import.meta.dirname, '..', 'src', 'cli', 'release', 'release-command.ts')),
   )
-  assert.match(rowOf('release'), /releaseCommand\(releaseFlagsOf\(rest\), io, released\(seams\)\)/u)
+  assert.match(
+    rowOf('release'),
+    /releaseCommand\(releaseFlagsOf\(rest\), io, released\(seams, io\)\)/u,
+  )
 })
 
 // @obligation AC-81
 void test('AC-81: ship runs the release module as the alias, and deploy is unchanged', () => {
-  assert.match(rowOf('ship'), /shipCommand\(shipFlagsOf\(rest\), io, released\(seams\)\)/u)
+  assert.match(rowOf('ship'), /shipCommand\(shipFlagsOf\(rest\), io, released\(seams, io\)\)/u)
   assert.match(main, /from '\.\/ship\/ship-command\.js'/u)
   assert.equal(
     rowOf('deploy').replace(/\s+/gu, ' ').trim().replace(/,$/u, ''),
