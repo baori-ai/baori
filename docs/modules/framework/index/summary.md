@@ -1,6 +1,6 @@
 # The framework (SDK and CLI)
 
-**State:** built (step classes, flow builder, compiler, the worker in `baori/worker` and the fakes in `baori/testing`). The [CLI](../features/cli/business.md) is built; driver discovery is still planned. **Package:** `baori`. API: [api.md](../../../../packages/baori/api.md); errors: [error catalog](../error-catalog.md).
+**State:** built (step classes, flow builder, compiler, the worker in `baori/worker` and the fakes in `baori/testing`). The [CLI](../features/cli/business.md) is built, including `baori release` and the case commands; driver discovery is still planned. **Package:** `baori`. API: [api.md](../../../../packages/baori/api.md); errors: [error catalog](../error-catalog.md).
 
 ## What it will be for
 
@@ -59,6 +59,15 @@ Has a `tsconfig.json` in the root project references, so `npm run typecheck` cov
 Features are added to the module map as the code arrives.
 
 The `Knowledge` class, `entry.schedule(Policies)` and `baori knowledge:sync` are described with their module: see [knowledge](../../knowledge/index/summary.md).
+
+## Cases, the scrub hook and release
+
+- **The case file.** `baori case:add <file>` saves a real example as `.baori/cases/<id>.yaml` (git-ignored, mode 0600) after the scanner has checked every word of it, and the made-up copy under `tests/cases/`. A host without the scrub hook is asked for a made-up case. `baori erase case <id>` removes the case and every file that names it on the laptop.
+- **The scrub hook** (`src/scrub`, `src/cli/hook`) blocks a prompt that holds emails, phone numbers, bank and card numbers, addresses, dates, network addresses, order or account numbers or national ids, with a friendly sentence that never repeats the prompt. The Baori plugin wires it in.
+- **The frozen case test.** `baori test --freeze <case id>` freezes the case and its case test in `.baori/frozen.json` (committed), and `baori test` runs them with the `baori-attacks` library through the guard on fakes. `baori test --scale` is unchanged.
+- **Release.** `baori release` runs the local gate and writes the signed release bundle to `.baori/ship/<n>/` and posts nothing. It signs with the project's silent test key (kept in the user's own config folder, never in the project) or, for a strict environment, through the presence helper found at a fixed install path or `BAORI_PRESENCE_HELPER`. The source goes in as a git archive with the lockfile digest, and the authors as person ids through `.baori/people.json`. `baori ship` is an alias that prints a pointer line; `baori deploy` is unchanged.
+- **`baori policy:send --to <address>`** sends the signed trust policy from `.baori/trust/` straight to the server; it refuses to run in CI and refuses an address that is not https (loopback excepted).
+- The laptop's refusals are in the [error catalog](../error-catalog.md); the seams are in `src/seams`.
 
 ## The scale test
 

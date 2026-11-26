@@ -110,7 +110,7 @@ func (p *proof) bringUp() error {
 	if err := p.call(http.MethodPost, standInURL+"/stand-in/codes", nil, &issued); err != nil {
 		return err
 	}
-	if err := p.secret("enrol_code", issued["code"]); err != nil {
+	if err := readable(p.secretDir, "enrol_code", issued["code"]); err != nil {
 		return err
 	}
 	if err := p.compose("up", "-d", "--wait", "connector"); err != nil {
@@ -139,6 +139,9 @@ func (p *proof) confirm() error {
 	return p.compose("up", "-d", "--wait", "connector")
 }
 
+// prepare makes the TLS pair, the guard keys and the environment compose runs with, and the test's client. The client
+// keeps no connection alive: Docker's port forwarder may drop an idle pooled connection without a word, and a request
+// sent on it hangs until the client timeout.
 func (p *proof) prepare() error {
 	certPEM, keyPEM, err := selfSigned()
 	if err != nil {
@@ -174,7 +177,8 @@ func (p *proof) prepare() error {
 	pool := x509.NewCertPool()
 	pool.AppendCertsFromPEM(certPEM)
 	p.client = &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{
-		TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12},
+		TLSClientConfig:   &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12},
+		DisableKeepAlives: true,
 	}}
 	return nil
 }
@@ -199,15 +203,11 @@ func (p *proof) secrets(values map[string]string) error {
 	}
 	p.secretDir = dir
 	for name, value := range values {
-		if err := p.secret(name, value); err != nil {
+		if err := readable(p.secretDir, name, value); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-func (p *proof) secret(name, value string) error {
-	return readable(p.secretDir, name, value)
 }
 
 // readable writes a test file the non-root container users can read: the directory and the file are world-readable,
@@ -246,14 +246,13 @@ func (p *proof) output(name string, args ...string) (string, error) {
 	return string(out), err
 }
 
+// call sends one request and reads its JSON answer. A read or a mode switch that met a transport error, never an
+// answer, is tried once more, since sending it twice gives the same result; starting a run or issuing a code is not.
 func (p *proof) call(method, url string, body, into any) error {
-	data, _ := json.Marshal(body)
-	request, _ := http.NewRequestWithContext(context.Background(), method, url, bytes.NewReader(data))
-	request.Header.Set("Content-Type", "application/json")
-	if strings.HasPrefix(url, runtimeURL) {
-		request.Header.Set("Authorization", "Bearer "+p.key)
+	answer, err := p.send(method, url, body)
+	if err != nil && (method == http.MethodGet || strings.HasSuffix(url, "/stand-in/mode")) {
+		answer, err = p.send(method, url, body)
 	}
-	answer, err := p.client.Do(request)
 	if err != nil {
 		return err
 	}
@@ -266,6 +265,17 @@ func (p *proof) call(method, url string, body, into any) error {
 		return nil
 	}
 	return json.Unmarshal(raw, into)
+}
+
+// send makes one request, with the guard key when it goes to the runtime.
+func (p *proof) send(method, url string, body any) (*http.Response, error) {
+	data, _ := json.Marshal(body)
+	request, _ := http.NewRequestWithContext(context.Background(), method, url, bytes.NewReader(data))
+	request.Header.Set("Content-Type", "application/json")
+	if strings.HasPrefix(url, runtimeURL) {
+		request.Header.Set("Authorization", "Bearer "+p.key)
+	}
+	return p.client.Do(request)
 }
 
 // until polls the stand-in's status with a bounded deadline until the condition holds; no fixed sleep is used.

@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/protocol/desired-state.json",
+  "x-baori-contract-version": "1.2.0",
+  "title": "Desired state",
+  "description": "What should run in one environment: the release, its platform, the trust policy and the trusted root, the image and the closed list of actions. Signed as a DSSE envelope with payload type application/vnd.baori.c9.desired-state.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
+  "type": "object",
+  "required": [
+    "environment",
+    "release_digest",
+    "sigstore_bundle_ref",
+    "target_platform",
+    "trust_policy",
+    "trusted_root_ref",
+    "registry",
+    "image_signature",
+    "image_payload",
+    "projection_hash",
+    "config_version",
+    "policy_version",
+    "snapshot_version",
+    "company_state",
+    "actions",
+    "issued_at",
+    "expires_at",
+    "nonce",
+    "sequence",
+    "contract_version"
+  ],
+  "properties": {
+    "environment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "release_digest": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+      "description": "The sha256 of the exact bytes of release.json, never re-serialised."
+    },
+    "sigstore_bundle_ref": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/sigstoreBundleRef",
+      "description": "The content-addressed reference to the Sigstore bundle (DSSE) of the release."
+    },
+    "target_platform": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+/[a-z0-9_]+(/[a-z0-9]+)?$",
+      "description": "The OCI platform chosen for this environment, os/arch with an optional variant, one of the release targets."
+    },
+    "trust_policy": {
+      "type": "object",
+      "required": ["digest", "sequence"],
+      "properties": {
+        "digest": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+          "description": "The sha256 of the exact payload bytes of the current trust policy (C10). The policy itself goes from the laptop straight to the server and never travels through Egret."
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The sequence of the current trust policy, one or more."
+        }
+      },
+      "description": "The digest and sequence of the current trust policy, never the policy: it holds personal data, and Egret keeps every desired state it sends."
+    },
+    "trusted_root_ref": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/trustedRootRef",
+      "description": "The newest trusted root: its serial, expiry and the digest of its exact bytes. A newer root than the one in force travels as a protocol/trusted-root document with this digest."
+    },
+    "image_digest": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+      "description": "The digest of the image to run. Present and a digest for an image target; absent for a source target, which has no image until the customer's server builds it. Never an empty string."
+    },
+    "registry": {
+      "type": "string",
+      "minLength": 1
+    },
+    "image_signature": {
+      "type": "string",
+      "description": "The cosign signature of image_payload made with the customer key, base64."
+    },
+    "image_payload": {
+      "type": "string",
+      "description": "The cosign simple-signing payload of the image, base64."
+    },
+    "projection_hash": {
+      "type": "string"
+    },
+    "config_version": {
+      "type": "string"
+    },
+    "policy_version": {
+      "type": "string"
+    },
+    "snapshot_version": {
+      "type": "string"
+    },
+    "company_state": {
+      "type": "string"
+    },
+    "connector_version": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "pull",
+          "verify-image",
+          "start",
+          "stop",
+          "replace",
+          "drain",
+          "write-config",
+          "write-policy",
+          "health",
+          "report"
+        ]
+      },
+      "description": "Actions from the closed list; anything else is refused and reported, never run."
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/issued_at",
+      "description": "When the document was issued, in UTC. Refused with document-window when more than 60 seconds in the future."
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/expires_at",
+      "description": "When the document expires, in UTC. Refused with document-window when now is more than 60 seconds past it, or when expires_at minus issued_at exceeds the lifetime of this document."
+    },
+    "nonce": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/nonce",
+      "description": "At least 128 random bits in base64url without padding; a nonce seen again before expires_at plus 60 seconds is refused with document-replay."
+    },
+    "sequence": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/sequence",
+      "description": "Rises per enrolment, signer keyid and document type; one equal to or below the stored one is refused with document-older."
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  }
+}

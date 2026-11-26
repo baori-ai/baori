@@ -1,0 +1,13 @@
+{
+  "name": "spike-s14-fixture",
+  "version": "1.0.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "spike-s14-fixture",
+      "version": "1.0.0",
+      "hasInstallScript": true
+    }
+  }
+}

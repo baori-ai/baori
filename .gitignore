@@ -5,6 +5,9 @@ runtime/bin/
 runtime/coverage.out
 **/.baori/*
 !**/.baori/pinned/
+!**/.baori/frozen.json
+!**/.baori/attacks-seen.json
+!**/.baori/last-release.json
 *.log
 .DS_Store
 .env
@@ -31,3 +34,7 @@ packages/view/test-results/
 
 # A plain `go build ./cmd/connector` in runtime/ leaves this binary; never committed.
 /runtime/connector
+
+# paqad session files written when a tool runs from inside a package
+packages/*/.paqad/
+runtime/.paqad/

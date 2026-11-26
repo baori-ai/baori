@@ -1,0 +1,159 @@
+{
+  "$id": "https://baori.ai/schema/reader/policy-upload/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "openapi": "3.1.0",
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "info": {
+    "title": "Baori runtime trust policy upload",
+    "version": "v1",
+    "description": "Served by the connector on the customer's own server, on the same HTTPS address as the guard and path-routed, never through the guard and never by Egret or Eliyce (AF-D72). Accepts the next trust policy as its Sigstore bundle. There is no token or password: the signatures are the authentication, and a policy signed outside the current policy is refused before anything is stored."
+  },
+  "paths": {
+    "/_baori/v1/policies/{digest}": {
+      "put": {
+        "operationId": "uploadPolicy",
+        "summary": "Send the next trust policy to this server",
+        "description": "The path digest is sha256 of the exact policy payload bytes inside the bundle and is checked against ^sha256:[0-9a-f]{64}$ before any storage lookup. The body is at most 256 KiB (x-baori-max-body-bytes on the request body). The same policy again answers 200. A chain refusal answers 409 with the C10 code in chain_code. Each refusal names its code in x-baori-refusals, and its sentence says the fix and never echoes the body.",
+        "parameters": [
+          {
+            "name": "digest",
+            "in": "path",
+            "required": true,
+            "description": "sha256 of the exact policy payload bytes.",
+            "schema": {
+              "$ref": "#/components/schemas/PolicyDigest"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "x-baori-max-body-bytes": 262144,
+          "content": {
+            "application/vnd.dev.sigstore.bundle.v0.3+json": {
+              "schema": {
+                "type": "object",
+                "description": "A Sigstore bundle v0.3 whose DSSE envelope carries the policy with payload type application/vnd.baori.trust-policy.v1+json."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Already stored (same digest); nothing changed."
+          },
+          "201": {
+            "description": "Stored; the policy is now the current one."
+          },
+          "400": {
+            "description": "Digest mismatch, bad bundle or wrong media type.",
+            "x-baori-refusals": ["digest-mismatch", "bad-bundle", "wrong-media-type"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No signature by a key of the current trust policy.",
+            "x-baori-refusals": ["signer-not-trusted"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The policy does not continue the chain; chain_code names the C10 rule.",
+            "x-baori-refusals": ["chain-refused"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 256 KiB.",
+            "x-baori-refusals": ["body-too-large"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many uploads.",
+            "x-baori-refusals": ["too-many-uploads"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PolicyDigest": {
+        "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+        "description": "The digest of the exact policy payload bytes, as the path names it."
+      },
+      "UploadRequest": {
+        "type": "object",
+        "description": "The parts of a policy upload the connector checks before it reads the body.",
+        "required": ["digest", "content_type"],
+        "properties": {
+          "digest": {
+            "$ref": "#/components/schemas/PolicyDigest"
+          },
+          "content_type": {
+            "const": "application/vnd.dev.sigstore.bundle.v0.3+json"
+          },
+          "content_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 262144
+          }
+        }
+      },
+      "Refusal": {
+        "type": "object",
+        "description": "The body of every refusal: the route code, one sentence that says the fix, and on 409 the C10 chain code.",
+        "required": ["code", "sentence"],
+        "properties": {
+          "code": {
+            "enum": [
+              "digest-mismatch",
+              "bad-bundle",
+              "wrong-media-type",
+              "signer-not-trusted",
+              "chain-refused",
+              "body-too-large",
+              "too-many-uploads"
+            ]
+          },
+          "sentence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "chain_code": {
+            "type": "string",
+            "pattern": "^policy-[a-z0-9-]{1,56}$"
+          }
+        }
+      }
+    }
+  }
+}

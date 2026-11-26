@@ -35,12 +35,11 @@ async function inShop(body: (root: string) => Promise<void>): Promise<void> {
   }
 }
 
-void test('AC-39: baori test without --scale is refused with a sentence naming --scale', async () => {
+void test('AC-39: baori test refuses a flag it does not know and reads --scale', async () => {
   const io = keep(process.cwd())
-  assert.equal(await main(['test'], io), 1)
-  assert.match(io.errors.join('\n'), /baori test runs only the scale test: add --scale/)
-  assert.throws(() => testFlagsOf(['--fast']), /baori test has no --fast\. Run baori test --scale/)
-  assert.deepEqual(testFlagsOf(['--scale']), { scale: true })
+  assert.equal(await main(['test', '--fast'], io), 1)
+  assert.match(io.errors.join('\n'), /baori test has no --fast\. Run baori test/)
+  assert.deepEqual(testFlagsOf(['--scale']), { scale: true, madeUp: false, json: false })
 })
 
 void test('AC-18: baori test --scale reports each acceptance test per agent and lists the deferred ones', () =>
@@ -49,7 +48,7 @@ void test('AC-18: baori test --scale reports each acceptance test per agent and 
     writeFileSync(join(root, 'scale', 'alpha.json'), '{"input":{}}')
     const asked: string[] = []
     const io = keep(root)
-    const code = await testCommand({ scale: true }, io, {
+    const code = await testCommand({ scale: true, madeUp: false, json: false }, io, {
       buildGuard: fakeGuard,
       runScale: (run) => {
         asked.push(run.agent)
@@ -80,7 +79,7 @@ void test('AC-18 AC-28: a failed check makes the exit code non-zero, a warning n
       checks: [{ acceptance: '16', status: 'fail', reason: 'repeated action at made/s1/create' }],
       warnings: [],
     }
-    const code = await testCommand({ scale: true }, keep(root), {
+    const code = await testCommand({ scale: true, madeUp: false, json: false }, keep(root), {
       buildGuard: fakeGuard,
       runScale: () => Promise.resolve(failing),
     })
@@ -91,7 +90,10 @@ void test('AC-18 AC-28: a failed check makes the exit code non-zero, a warning n
 void test('AC-18: a project with no scale file is told to add one', () =>
   inShop(async (root) => {
     const io = keep(root)
-    assert.equal(await testCommand({ scale: true }, io, { buildGuard: fakeGuard }), 1)
+    assert.equal(
+      await testCommand({ scale: true, madeUp: false, json: false }, io, { buildGuard: fakeGuard }),
+      1,
+    )
     assert.match(io.errors.join('\n'), /found no scale\/<agent>\.json/)
   }))
 

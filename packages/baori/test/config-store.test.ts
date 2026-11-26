@@ -86,7 +86,7 @@ void test('AC-26: the build adds storage/ to .gitignore once and keeps a line al
     ensureIgnored(root)
     assert.equal(
       readFileSync(join(root, '.gitignore'), 'utf8'),
-      'node_modules/\n.baori/*\n!.baori/pinned/\nstorage/\n',
+      'node_modules/\n.baori/*\n!.baori/pinned/\n!.baori/frozen.json\n!.baori/attacks-seen.json\n!.baori/last-release.json\nstorage/\n',
     )
     writeFileSync(join(root, '.gitignore'), '.baori/\n/storage\n')
     ensureIgnored(root)

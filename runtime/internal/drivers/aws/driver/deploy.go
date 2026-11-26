@@ -2,12 +2,14 @@ package driver
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/apigw"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambdart"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
@@ -126,7 +128,7 @@ func (d *Driver) Wake(ctx context.Context, environment drivers.EnvironmentRef) e
 	if err != nil {
 		return err
 	}
-	_, err = d.functions(n).Invoke(ctx, n.function(), map[string]string{"baori": "wake"})
+	_, err = d.functions(n).Invoke(ctx, n.function(), json.RawMessage(lambdart.PingEvent))
 	return err
 }
 

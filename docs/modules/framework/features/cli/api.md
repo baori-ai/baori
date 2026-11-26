@@ -88,3 +88,23 @@ Asks the built guard for a personal sign-in address for the connection, prints i
 ## `baori make:memory <Name> [--module <module>] [--agent <agent>] [--subject <kind>]` and `baori make:knowledge <Name> [--module <module>] [--agent <agent>]`
 
 Writes one class into the folder of its layer: `app/memory/` or `app/knowledge/` for the whole business, `app/<module>/memory/` or `app/<module>/knowledge/` for a module, and `app/<module>/agents/<agent>/` for one agent. The name is a noun for what is kept, such as `CustomerNotes` or `Policies`; a name ending in `Memory` or `Knowledge`, or the reserved `Conversation`, is refused. A memory gets a subject (`customer` unless `--subject` names another), a purpose sentence, `keepDays = 365` and a shape whose free text has a maximum length; a knowledge set gets a purpose and `from = 'knowledge/<name>'`. A file that is already there stops it and is not touched. It then prints the flow lines and the grant: a memory is recalled before the reply and remembered after it with `.orContinue()`, so a failed note never fails the reply.
+
+## `baori release [--image] [--sign test|strict]`
+
+Runs the local gate, builds, checks the release rules, signs through the chosen signer and writes the signed release bundle to `.baori/ship/<n>/`. It posts nothing: handing the bundle on is Egret's client's step. Without `--image` the bundle names the source and the server builds it in its sandbox; `--image` builds and signs the image on this machine instead. `--sign` picks the signer scope: `test` (the default) or `strict`.
+
+## `baori ship`
+
+The alias of `baori release` for one minor version: it prints one pointer line, then runs the same release with the same flags. It is removed in the next minor version.
+
+## `baori policy:send --to https://<your runtime address>`
+
+Puts the project's signed trust policy on the customer's own runtime and prints what it answered, or its refusal with the runtime's own code and sentence. It connects to the given address only (https, or http on a loopback address for a local test), never follows a redirect, and refuses to run when a CI variable is set: the policy goes from a person's machine.
+
+## `baori case:add <file> [--made-up-of <case id>] [--host claude|codex|gemini]`
+
+Saves a real case under `.baori/cases/`, which it adds to the project's `.gitignore` when missing. With `--made-up-of` it saves the committed made-up copy of that case instead. A host with no scrub hook gets a sentence asking for a made-up case, not a real save.
+
+## `baori erase case <case id> [--yes]`
+
+Removes the case, its made-up copy and case test, every test, eval, fixture and local receipt naming it, and its freeze entry, then says what it removed and lists any other file that still names the case. It never prints what a file holds and does not touch git history. Signed release bundles keep the case id and fingerprint, never the content. With a terminal it asks first; without one it needs `--yes`. Nothing naming the case stops it with `case-not-found`.

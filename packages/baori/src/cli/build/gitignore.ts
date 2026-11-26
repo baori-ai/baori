@@ -13,8 +13,20 @@ const storageLine = 'storage/'
 
 const storage = new Set(['storage', 'storage/', '/storage', '/storage/', 'storage/*', '/storage/*'])
 
-/** The two lines that ignore the build output and keep the pinned folder in git. */
-const ignoreLines = ['.baori/*', '!.baori/pinned/'] as const
+/**
+ * The lines that keep the committed records of .baori/ in git: the pinned folder, the freeze record of the case
+ * tests, the highest attack library serial run, and the record of the last release (the release chain's head), so a
+ * fresh clone checks the frozen tests, refuses an older library and continues the release numbers.
+ */
+const keepLines = [
+  '!.baori/pinned/',
+  '!.baori/frozen.json',
+  '!.baori/attacks-seen.json',
+  '!.baori/last-release.json',
+] as const
+
+/** The lines that ignore the build output and keep the committed records in git. */
+const ignoreLines = ['.baori/*', ...keepLines] as const
 
 const IGNORED = 0
 const NOT_IGNORED = 1
@@ -33,15 +45,23 @@ const linesOf = (root: string): string[] =>
     .split('\n')
     .map((line) => line.trim())
 
+/** The .baori lines to add: all of them when no line lists .baori, the missing keep lines after a .baori/* line. */
+function baoriLinesToAdd(lines: readonly string[]): readonly string[] {
+  if (lines.some((line) => inside.has(line)))
+    return keepLines.filter((keep) => !lines.includes(keep))
+  return lines.some((line) => whole.has(line)) ? [] : ignoreLines
+}
+
 /**
- * Ensures the build output under .baori/ and the store folder storage/ are ignored and the pinned
- * folder is not: it adds the two .baori lines when no line lists .baori and the storage/ line when
- * no line lists storage, and nothing twice. A project's own lines are left as they are.
+ * Ensures the build output under .baori/ and the store folder storage/ are ignored and the committed
+ * records are not: it adds the .baori lines when no line lists .baori, the missing keep lines after a
+ * .baori/* line, and the storage/ line when no line lists storage, and nothing twice. A project's own
+ * lines are left as they are.
  */
 export function ensureIgnored(root: string): void {
   const lines = linesOf(root)
   const added = [
-    ...(lines.some((line) => whole.has(line) || inside.has(line)) ? [] : ignoreLines),
+    ...baoriLinesToAdd(lines),
     ...(lines.some((line) => storage.has(line)) ? [] : [storageLine]),
   ]
   if (added.length === 0) return

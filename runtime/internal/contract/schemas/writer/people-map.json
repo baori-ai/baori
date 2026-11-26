@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/people-map/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori people map",
+  "description": "Who wrote which commits, at .baori/people.json: git-ignored and written by Egret's client. Each key is sha256 of a commit author email, lowercased and trimmed; each value is the pseudonymous person id of the trust policy's keys[].person. baori release reads it to write source.authors; an email or a name never enters a release.",
+  "type": "object",
+  "required": ["schema_version", "doc_type", "people"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.people-map"
+    },
+    "people": {
+      "type": "object",
+      "maxProperties": 1000,
+      "propertyNames": {
+        "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest"
+      },
+      "additionalProperties": {
+        "$ref": "https://baori.ai/schema/common/v1.json#/$defs/ulid"
+      },
+      "description": "sha256 of a normalised author email to a person id."
+    }
+  }
+}

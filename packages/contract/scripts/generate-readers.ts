@@ -1,11 +1,12 @@
 /**
- * Generates reader/*.json from the writer schemas of the new contracts.
+ * Generates reader/*.json from the writer schemas of the new contracts, and reader/protocol/*.json from the
+ * connector protocol schemas, so a connector or Egret built on an older minor version reads a newer document.
  * A writer schema is strict: closed objects and closed enums. A reader schema is its tolerant twin, made
  * mechanically so a newer writer never breaks an older reader: every closed object opens, every enum marked
  * x-open: true becomes a string that lists its x-known-values, a digest accepts its x-reader-pattern, and
  * required is kept. The output is committed and a test fails when it differs from a fresh run.
  *
- * With no argument it writes the seven readers into reader/. With --in <writer.json> --out <reader.json> it
+ * With no argument it writes every reader into reader/. With --in <writer.json> --out <reader.json> it
  * makes one reader, which is how a test tries the rules on a schema of its own.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -19,7 +20,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const schemaDir = join(here, '..', 'schema')
 const readerDir = join(here, '..', 'reader')
 
-/** The seven schemas that have a reader, by file name. */
+/** The schemas that have a reader, by file name. */
 const sources: readonly string[] = [
   'common.json',
   'release.json',
@@ -28,6 +29,24 @@ const sources: readonly string[] = [
   'case.json',
   'receipt.json',
   'source-upload.json',
+  'approval-statement.json',
+  'policy-upload.json',
+  'case-test.json',
+  'attack-library.json',
+  'signer-helper.json',
+  'project.json',
+  'people-map.json',
+  'erase-request.json',
+  'protocol/calls-list.json',
+  'protocol/confirmation.json',
+  'protocol/desired-state.json',
+  'protocol/identity-statement.json',
+  'protocol/key-rotation.json',
+  'protocol/observed-state.json',
+  'protocol/permission-snapshot.json',
+  'protocol/sync-call.json',
+  'protocol/sync-reply.json',
+  'protocol/trusted-root.json',
 ]
 
 const writerHost = 'https://baori.ai/schema/'
@@ -99,6 +118,7 @@ async function main(args: string[]): Promise<void> {
   mkdirSync(readerDir, { recursive: true })
   for (const file of sources) {
     const target = join(readerDir, file)
+    mkdirSync(dirname(target), { recursive: true })
     writeFileSync(target, await formatted(readJson(join(schemaDir, file)), target))
   }
   console.log(`wrote ${String(sources.length)} reader schemas to ${readerDir}`)

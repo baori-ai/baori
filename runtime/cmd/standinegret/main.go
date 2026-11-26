@@ -29,7 +29,11 @@ import (
 )
 
 // keyCode is the field a refusal or an issued code answers in.
-const keyCode = "code"
+// The keys of a refusal the stand-in answers: its code and the sentence that says the fix.
+const (
+	keyCode     = "code"
+	keySentence = "sentence"
+)
 
 func main() {
 	os.Exit(runMain(os.Args[1:], os.Getenv, listenAndServe))
@@ -83,6 +87,7 @@ type standIn struct {
 	mu          sync.Mutex
 	registry    *enrolcode.Registry
 	docs        *documents
+	bundles     bundles
 	ledger      egret.Ledger
 	environment string
 	documentFP  string
@@ -111,9 +116,19 @@ func newStandIn(env func(string) string, now func() time.Time) (*standIn, error)
 	if err != nil {
 		return nil, fmt.Errorf("the stand-in document signer does not load: %w", err)
 	}
+	policy, err := policyRef(env, docs.policy)
+	if err != nil {
+		return nil, err
+	}
+	docs.policy, docs.releaseDigest = policy, env(envReleaseDigest)
+	held := newBundles(env)
+	if err := held.load(); err != nil {
+		return nil, err
+	}
+	docs.bundleRef, _ = held.reference()
 	return &standIn{
-		registry: enrolcode.New(), docs: docs, environment: environment, documentFP: documentFP,
-		reply: replyBody(""), now: now,
+		registry: enrolcode.New(), docs: docs, bundles: held, environment: environment, documentFP: documentFP,
+		reply: held.replyBody(""), now: now,
 	}, nil
 }
 
@@ -149,24 +164,40 @@ func (s *standIn) enrol(w http.ResponseWriter, r *http.Request) {
 // refused envelope is answered with its code and the sentence that says the fix, and changes nothing.
 func (s *standIn) sync(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(io.LimitReader(r.Body, egret.MaxBody))
+	reply, err := s.accept(body)
+	if errors.Is(err, errNotConfirmed) {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{keyCode: "request-refused"})
+		return
+	}
+	if err != nil {
+		refuse(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(reply)
+}
+
+// errNotConfirmed is a sync before both fingerprints are confirmed.
+var errNotConfirmed = errors.New("the enrolment is not confirmed")
+
+// accept verifies and records a sync call under the lock and gives the reply to send. The reply, up to a sync reply's
+// size, is written after the lock is let go, so a slow reader never holds up the test's own calls.
+func (s *standIn) accept(body []byte) ([]byte, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	key := s.connectorKey()
 	if key == nil {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{keyCode: "request-refused"})
-		return
+		return nil, errNotConfirmed
 	}
 	call, ledger, err := egret.VerifySyncCall(*key, body, s.environment, s.ledger, s.now())
 	if err != nil {
-		refuse(w, err)
-		return
+		return nil, err
 	}
 	s.ledger = ledger
 	s.observed, _ = json.Marshal(call.Observed)
 	s.syncs++
 	s.lastCall = body
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(s.reply)
+	return s.reply, nil
 }
 
 // refuse answers a refused sync call with its code and sentence: a signature code as 401, any other as 409.
@@ -179,7 +210,7 @@ func refuse(w http.ResponseWriter, err error) {
 	if egret.IsSignatureCode(refusal.Code) {
 		status = http.StatusUnauthorized
 	}
-	writeJSON(w, status, map[string]string{keyCode: refusal.Code, "sentence": refusal.Sentence()})
+	writeJSON(w, status, map[string]string{keyCode: refusal.Code, keySentence: refusal.Sentence()})
 }
 
 // connectorKey is the key entry of the enrolled connector's server key, once both fingerprints are confirmed.
@@ -223,58 +254,6 @@ func (s *standIn) confirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{keyCode: "enrol-complete"})
-}
-
-func (s *standIn) mode(w http.ResponseWriter, r *http.Request) {
-	var ask struct {
-		Mode string `json:"mode"`
-	}
-	_ = json.NewDecoder(io.LimitReader(r.Body, egret.MaxBody)).Decode(&ask)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if ask.Mode == modeCaptured {
-		s.reply = s.captured
-		writeJSON(w, http.StatusOK, map[string]string{"mode": ask.Mode})
-		return
-	}
-	token, config, err := s.docs.forMode(ask.Mode)
-	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{keyCode: "sign-failed"})
-		return
-	}
-	s.reply = replyBody(token)
-	if ask.Mode == modeGood && s.captured == nil {
-		s.captured = s.reply
-	}
-	writeJSON(w, http.StatusOK, map[string]string{"mode": ask.Mode, "config_version": config})
-}
-
-// replayRequest offers the last accepted sync-call envelope again, as an attacker who captured it would: the ledger
-// still holds its nonce, so it is refused with document-replay and counted.
-func (s *standIn) replayRequest(w http.ResponseWriter, _ *http.Request) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	key := s.connectorKey()
-	refused := key == nil
-	if !refused {
-		_, _, err := egret.VerifySyncCall(*key, s.lastCall, s.environment, s.ledger, s.now())
-		refused = err != nil
-	}
-	if refused {
-		s.replays++
-	}
-	writeJSON(w, http.StatusOK, map[string]bool{"refused": refused})
-}
-
-func (s *standIn) status(w http.ResponseWriter, _ *http.Request) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	pending, enrolled := s.registry.Enrolment(s.environment)
-	writeJSON(w, http.StatusOK, map[string]any{
-		"syncs": s.syncs, "observed": s.observed, "enrolled": enrolled, "confirmed": pending.Confirmed,
-		"replays_refused": s.replays, "server_fingerprint": fingerprintOf(pending.PublicKey),
-		"document_fingerprint": s.documentFP,
-	})
 }
 
 func fingerprintOf(publicKey string) string {

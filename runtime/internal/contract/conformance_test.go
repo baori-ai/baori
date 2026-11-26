@@ -48,6 +48,7 @@ func verdict(t *testing.T, c *Checker, name string, raw []byte) bool {
 
 // @obligation AC-7
 // @obligation AC-9
+// @obligation AC-34
 // @obligation AC-10
 // @obligation AC-11
 // @obligation AC-12
@@ -69,8 +70,8 @@ func TestEveryConformanceFixtureGetsItsExpectedWriterAndReaderResult(t *testing.
 			}
 		}
 	}
-	if total < 80 {
-		t.Errorf("ran %d fixtures, want every one of the 86 in packages/contract/conformance", total)
+	if total < 140 {
+		t.Errorf("ran %d fixtures, want every one in packages/contract/conformance", total)
 	}
 }
 
@@ -117,7 +118,7 @@ func runFixture(t *testing.T, checkers map[Kind]*Checker, name, side, file strin
 // researchExamples are the research examples of the seven contracts, committed as pass fixtures; the TS test
 // 'AC-7: the seven schemas validate their research examples' validates the same list.
 func researchExamples() [][2]string {
-	const example = "example"
+	const example, request = "example", "request"
 	return [][2]string{
 		{"release", "image-target"},
 		{"release", "source-target"},
@@ -125,7 +126,15 @@ func researchExamples() [][2]string {
 		{"state", example},
 		{"case", example},
 		{"receipt", example},
-		{"source-upload", "request"},
+		{"source-upload", request},
+		{"approval-statement", "train-of-three"},
+		{"policy-upload", request},
+		{"case-test", "frozen"},
+		{"attack-library", "baori-attacks"},
+		{"signer-helper", "sign-request"},
+		{"project", "project"},
+		{"people-map", "two-people"},
+		{"erase-request", request},
 	}
 }
 
@@ -217,5 +226,42 @@ func TestADefinitionThatDoesNotExistCannotBeCompiled(t *testing.T) {
 	}
 	if err := c.Check("common", "nothing", "x"); err == nil {
 		t.Error("a missing definition must be an error")
+	}
+}
+
+// TestTheEgretChainContractsAreCheckedInGo proves the new and bumped schemas in Go: a two-release train passes and an
+// empty one fails, a policy body over 256 KiB fails, and a helper reply is checked on its own definition.
+//
+// @obligation AC-34
+func TestTheEgretChainContractsAreCheckedInGo(t *testing.T) {
+	c, err := New(Writer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	statement := func(releases string) []byte {
+		return []byte(`{"schema_version":"1.0.0","doc_type":"baori.approval-statement",` +
+			`"application":"P-01M8A2B3C4D5E6F7G8H9J0K1M2","environment":"production","sequence":2,` +
+			`"issued_at":"2026-11-25T14:57:56Z","policy_digest":"sha256:` + strings.Repeat("a", 64) + `",` +
+			`"releases":[` + releases + `]}`)
+	}
+	train := `"sha256:` + strings.Repeat("b", 64) + `","sha256:` + strings.Repeat("c", 64) + `"`
+	if err := c.CheckBytes("approval-statement", "", statement(train)); err != nil {
+		t.Errorf("a train of two must pass: %v", err)
+	}
+	if c.CheckBytes("approval-statement", "", statement("")) == nil {
+		t.Error("an empty train must fail")
+	}
+	upload := `{"digest":"sha256:` + strings.Repeat("a", 64) + `",` +
+		`"content_type":"application/vnd.dev.sigstore.bundle.v0.3+json","content_length":262145}`
+	if c.CheckBytes(policyUpload, "", []byte(upload)) == nil {
+		t.Error("a policy body over 256 KiB must fail")
+	}
+	reply := `{"ok":false,"code":"cancelled","sentence":"Confirm on the device and run it again."}`
+	if err := c.CheckBytes("signer-helper", "reply", []byte(reply)); err != nil {
+		t.Errorf("a refused reply must pass the reply definition: %v", err)
+	}
+	request := `{"protocol":1,"op":"public-key","key_id":"k1"}`
+	if c.CheckBytes("signer-helper", "reply", []byte(request)) == nil {
+		t.Error("a request is not a reply")
 	}
 }

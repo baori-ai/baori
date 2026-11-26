@@ -41,6 +41,21 @@ func KeyFromPEM(id string, scheme Scheme, pemBytes []byte) (Key, error) {
 	return Key{ID: id, Scheme: scheme, Public: public}, nil
 }
 
+// SchemeOfAlgorithm returns the signature scheme of a trust-policy key algorithm label, and false for a label this
+// build does not know. It is the one place a trust-policy label becomes a scheme of common.json.
+func SchemeOfAlgorithm(label string) (Scheme, bool) {
+	switch label {
+	case "ecdsa-p256-sha256":
+		return SchemeECDSAP256SHA256, true
+	case "rsa-2048-pss-sha256":
+		return SchemeRSAPSSSHA256, true
+	case "rsa-2048-pkcs1-sha256":
+		return SchemeRSAPKCS1v15SHA256, true
+	default:
+		return "", false
+	}
+}
+
 // Fits reports whether a public key fits a declared scheme: P-256 ECDSA for ecdsa-p256-sha256, RSA of at least 2048
 // bits for rsa-pkcs1v15-sha256 and rsa-pss-sha256. Every other key or scheme does not fit.
 func Fits(public crypto.PublicKey, scheme Scheme) bool {

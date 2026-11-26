@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-25T16:45:50.759Z
-rule_files_hash: sha256-f087ec01658622919d521a4a5ddb6e86794a4e4b165e175d571bb0117711a68d
+generated_at: 2026-11-26T01:47:19.107Z
+rule_files_hash: sha256-30313101465625181b0511adc0ff150f0d8c613a477afe373672b00b6806cb8d
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1641,8 +1641,8 @@ rules:
     scripts: []
   - id: RL-cdbf
     source: docs/instructions/rules/baori/security-by-default.md
-    text: "Keys never live in code. MUST NOT commit a value that looks like a provider key or token (`sk-`, `ghp_`, `xoxb-`, `AKIA`, a JWT, a 32-plus character hex or base64 secret) anywhere in the repository, including tests and fixtures; fakes use obviously fake values such as `fake-key`. A public key is not a secret: under `packages/contract/trust/`, `packages/contract/conformance/signing/`, `packages/contract/conformance/trust-policy/` and `runtime/internal/dsse/keyless/` only, a `public_key` may hold a base64 SubjectPublicKeyInfo and a `keyId` or `key_id` a 32-byte key digest. The signing kit's private keys live only in `packages/contract/conformance/signing/test-keys.json`, marked as test keys that are never real."
-    text_hash: 72573fa9b21e2fe70efbb7ab990596c5a6a2aff31d9c62236dc3d981b68bd76e
+    text: "Keys never live in code. MUST NOT commit a value that looks like a provider key or token (`sk-`, `ghp_`, `xoxb-`, `AKIA`, a JWT, a 32-plus character hex or base64 secret) anywhere in the repository, including tests and fixtures; fakes use obviously fake values such as `fake-key`. A public key is not a secret: under `packages/contract/trust/`, `packages/contract/conformance/signing/`, `packages/contract/conformance/trust-policy/`, `packages/contract/conformance/c10-chain/`, `packages/contract/conformance/signer-helper/` and `runtime/internal/dsse/keyless/` only, a `public_key` or `public_key_base64` may hold a base64 SubjectPublicKeyInfo and a `keyId` or `key_id` a 32-byte key digest. The signing kit's private keys live only in `packages/contract/conformance/signing/test-keys.json`, marked as test keys that are never real."
+    text_hash: 0bbec9e62b1c2f0ba5d14075ecdf3fa38d6b0074816bbe59c75487d35e7b9068
     verifiability:
       kind: deterministic
     enforced_by: []

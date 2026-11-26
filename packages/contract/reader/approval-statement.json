@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/approval-statement/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori production approval statement",
+  "description": "The production approval statement (C10 rule 14, ruling Q9): one signed statement that lets a production environment advance to the listed releases, in order. Signed as a DSSE envelope with payload type application/vnd.baori.approval-statement.v1+json by a strict presence key of the current trust policy, inside a Sigstore bundle. The connector accepts only a strictly higher sequence for its own application and environment, bound to the current policy digest, and refuses one older than approval_expires_after_days by its own clock. A rollback is a new statement; a release train is one statement listing several digests.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_type",
+    "application",
+    "environment",
+    "sequence",
+    "issued_at",
+    "policy_digest",
+    "releases"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.approval-statement"
+    },
+    "application": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/projectId",
+      "description": "The project the statement approves releases for."
+    },
+    "environment": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "description": "The environment name, as the trust policy and the desired state name it."
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "The production sequence of this application and environment; only a strictly higher one is accepted."
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
+    },
+    "policy_digest": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+      "description": "The digest of the trust policy the signer belongs to; it must be the current policy of the server."
+    },
+    "releases": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest"
+      },
+      "description": "The release digests this statement approves, applied in this order."
+    }
+  }
+}

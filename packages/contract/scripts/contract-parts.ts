@@ -8,8 +8,27 @@ import type { JSONSchema } from 'json-schema-to-typescript'
 
 const commonUrl = 'https://baori.ai/schema/common/v1.json#/'
 
+/** The AI First contracts whose types are added after the original ones, by file and type name. */
+export const addedContracts: Readonly<Record<string, string>> = {
+  'release.json': 'Release',
+  'trust-policy.json': 'TrustPolicy',
+  'state.json': 'BaoriState',
+  'case.json': 'CaseFile',
+  'receipt.json': 'Receipt',
+  'source-upload.json': 'SourceUpload',
+  'approval-statement.json': 'ApprovalStatement',
+  'policy-upload.json': 'PolicyUpload',
+  'case-test.json': 'CaseTest',
+  'attack-library.json': 'AttackLibrary',
+  'signer-helper.json': 'SignerHelperLine',
+  'project.json': 'PinnedProject',
+  'people-map.json': 'PeopleMap',
+  'erase-request.json': 'EraseRequest',
+}
+
 /** The schemas that refer to common.json by its address. */
-export const newContractFiles = /^(release|trust-policy|state|case|receipt)\.json$/
+export const newContractFiles =
+  /^(release|trust-policy|state|case|receipt|approval-statement|case-test|attack-library|signer-helper|project|people-map|erase-request)\.json$/
 
 const read = (dir: string, file: string): unknown =>
   JSON.parse(readFileSync(join(dir, file), 'utf8'))
@@ -32,9 +51,9 @@ export function localRefs(dir: string, file: string): JSONSchema {
   return withoutItemLimits(dir, JSON.parse(text)) as JSONSchema
 }
 
-/** The source upload is an OpenAPI document; its checkable schemas sit under components.schemas. */
-export function uploadSchemas(dir: string): JSONSchema {
-  const document = localRefs(dir, 'source-upload.json') as unknown as {
+/** A route upload is an OpenAPI document; its checkable schemas sit under components.schemas. */
+export function uploadSchemas(dir: string, file = 'source-upload.json'): JSONSchema {
+  const document = localRefs(dir, file) as unknown as {
     components: { schemas: object }
   }
   const schemas = JSON.parse(

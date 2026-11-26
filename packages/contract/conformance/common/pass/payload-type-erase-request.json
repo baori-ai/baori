@@ -1,0 +1,4 @@
+{
+  "def": "payloadType",
+  "value": "application/vnd.baori.erase-request.v1+json"
+}

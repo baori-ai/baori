@@ -17,9 +17,6 @@ import (
 // goodKey is the only guard key the fake guard of these tests takes.
 const goodKey = "Bearer good-key"
 
-// pingEvent is the driver's own warm-up ping.
-const pingEvent = `{"baori":"wake"}`
-
 // unknownReport is the error an event no handler knows is answered with.
 const unknownReport = `{"errorType":"Baori.UnknownEvent",` +
 	`"errorMessage":"The runtime does not know this kind of invocation."}`
@@ -316,9 +313,18 @@ func TestFrontDoorARequestTheGuardCannotTakeGets400(t *testing.T) {
 // Covers AC-10
 func TestFrontDoorAC10TheDriversWarmUpPingStillGetsTheFixedAnswer(t *testing.T) {
 	g := guard(t, func(http.ResponseWriter, *http.Request) { t.Error("the guard was reached") })
-	api := newFakeAPI(t, queued{id: "ping", event: pingEvent})
+	api := newFakeAPI(t, queued{id: "ping", event: lambdart.PingEvent})
 	once(t, loop(api, g))
 	if a := api.answered("ping"); a.kind != kindReply || a.errorType != "" || string(a.raw) != fixed {
 		t.Fatalf("the warm-up ping got %+v", a)
+	}
+}
+
+func TestPingEventStillGetsTheFixedFallbackAnswerAndNotAnError(t *testing.T) {
+	g := guard(t, func(http.ResponseWriter, *http.Request) { t.Error("the guard was reached") })
+	api := newFakeAPI(t, queued{id: "drift", event: lambdart.PingEvent})
+	once(t, loop(api, g))
+	if a := api.answered("drift"); a.kind != kindReply || a.errorType != "" || string(a.raw) != fixed {
+		t.Fatalf("PingEvent got %+v, want the fixed answer and no error", a)
 	}
 }

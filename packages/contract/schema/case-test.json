@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/case-test/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori frozen case test",
+  "description": "A frozen case test, committed at tests/cases/<case-id>.case-test.json by baori test --freeze: the case fingerprint line, the committed made-up copy it runs on and the attack fixtures it runs with. While .baori/frozen.json names the case, a changed case or case test is refused.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_type",
+    "case_id",
+    "agent",
+    "fingerprint",
+    "made_up",
+    "frozen_at",
+    "attack_fixtures"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.case-test"
+    },
+    "case_id": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/caseId"
+    },
+    "agent": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name"
+    },
+    "fingerprint": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+      "description": "The case digest of case.json: sha256 of the whole normalised bytes of the real case (UTF-8, LF line endings, no byte-order mark), written as sha256:<64 lowercase hex>. It is the digest, not the field-wise case fingerprint of case.json, so any edit to the case, its summary included, changes it and a frozen case refuses the edit."
+    },
+    "made_up": {
+      "type": "string",
+      "pattern": "^tests/cases/C-[0-7][0-9A-HJKMNP-TV-Z]{25}\\.made-up\\.yaml$",
+      "description": "The path of the committed made-up copy, relative to the project."
+    },
+    "frozen_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime"
+    },
+    "case_schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "The version of case.json the case was written under, so a later bump is visible in the frozen test."
+    },
+    "attack_fixtures": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "https://baori.ai/schema/common/v1.json#/$defs/attackFixture"
+      }
+    }
+  }
+}

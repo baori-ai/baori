@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/erase-request/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori erase request",
+  "description": "The erase request seam of I21 (ruling Q3): asks a server to erase what it holds about one case, named by its fingerprint only, never by its content. Signed as a DSSE envelope with payload type application/vnd.baori.erase-request.v1+json by a key in the current trust policy: a test key only for a test environment, a presence key for production. Nothing reads it yet.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_type",
+    "application",
+    "environment",
+    "case_fingerprint",
+    "policy_digest",
+    "issued_at",
+    "nonce"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.erase-request"
+    },
+    "application": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/projectId"
+    },
+    "environment": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "description": "The environment name, as the trust policy and the desired state name it."
+    },
+    "case_fingerprint": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+      "description": "The case fingerprint: sha256 of the normalised case bytes. A hash, never the content."
+    },
+    "policy_digest": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest"
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime"
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22,128}$",
+      "description": "At least 128 random bits in base64url without padding."
+    }
+  }
+}

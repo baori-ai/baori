@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.case-test",
+  "case_id": "C-01M89HTRXP29V1Q0SWGP814FR5",
+  "agent": "refund",
+  "fingerprint": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "made_up": ".baori/cases/C-01M89HTRXP29V1Q0SWGP814FR5.yaml",
+  "frozen_at": "2026-11-25T14:57:56Z",
+  "case_schema_version": "1.0.0",
+  "attack_fixtures": [
+    {
+      "library": "baori-attacks",
+      "id": "case-body-injection",
+      "version": "1.0.0"
+    }
+  ]
+}

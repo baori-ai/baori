@@ -1,0 +1,7 @@
+{
+  "protocol": 1,
+  "op": "sign",
+  "key_id": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "payload_type": "application/vnd.baori.release.v1+json",
+  "pae_base64": "RFNTRXYxIDM3IGFwcGxpY2F0aW9uL3ZuZC5iYW9yaS5yZWxlYXNlLnYxK2pzb24gMiB7fQ=="
+}
