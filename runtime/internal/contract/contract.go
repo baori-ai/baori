@@ -1,6 +1,7 @@
 // Package contract checks the AI First contracts (common, release, trust-policy, state, case, receipt, source-upload
 // and the Egret chain contracts: approval-statement, policy-upload, case-test, attack-library, signer-helper, project,
-// people-map and erase-request) against their JSON Schemas. The writer schema is the strict one Baori writes by; the
+// people-map and erase-request, and the runtime road: people-document, desired-upload, rollback-request and
+// view-link) against their JSON Schemas. The writer schema is the strict one Baori writes by; the
 // reader schema is the generated one a reader holds a later minor version to. Both are byte copies of
 // packages/contract, because the embed directive cannot reach outside this module; a test fails when a copy drifts.
 package contract
@@ -18,7 +19,7 @@ import (
 
 // The copies are made by go generate and checked by TestEmbeddedCopiesMatchPackagesContract.
 //
-//go:generate sh -c "for n in common release trust-policy state case receipt source-upload approval-statement policy-upload case-test attack-library signer-helper project people-map erase-request; do cp ../../../packages/contract/schema/${DOLLAR}n.json schemas/writer/${DOLLAR}n.json; cp ../../../packages/contract/reader/${DOLLAR}n.json schemas/reader/${DOLLAR}n.json; done"
+//go:generate sh -c "for n in common release trust-policy state case receipt source-upload approval-statement policy-upload case-test attack-library signer-helper project people-map erase-request people-document desired-upload rollback-request view-link; do cp ../../../packages/contract/schema/${DOLLAR}n.json schemas/writer/${DOLLAR}n.json; cp ../../../packages/contract/reader/${DOLLAR}n.json schemas/reader/${DOLLAR}n.json; done"
 //go:generate go run ./gen -dir .
 //go:embed schemas
 var schemaFiles embed.FS
@@ -38,18 +39,19 @@ func Names() []string {
 	return []string{
 		"common", "release", "trust-policy", "state", "case", "receipt", sourceUpload,
 		"approval-statement", policyUpload, "case-test", "attack-library", "signer-helper", "project", "people-map",
-		"erase-request",
+		"erase-request", "people-document", desiredUpload, "rollback-request", "view-link",
 	}
 }
 
 const (
-	sourceUpload = "source-upload"
-	policyUpload = "policy-upload"
+	sourceUpload  = "source-upload"
+	policyUpload  = "policy-upload"
+	desiredUpload = "desired-upload"
 )
 
 // isRoute says whether a contract is an OpenAPI route document, checked through its UploadRequest.
 func isRoute(name string) bool {
-	return name == sourceUpload || name == policyUpload
+	return name == sourceUpload || name == policyUpload || name == desiredUpload
 }
 
 // ErrUnknown marks a contract name or kind this package does not hold.
@@ -147,9 +149,9 @@ func rewriteRefs(node any) any {
 }
 
 // Check validates value, a decoded JSON document, against the contract name. For common, def names the definition in
-// its $defs; for a route (source-upload, policy-upload) the document is the UploadRequest; for any other contract a
-// non-empty def names a definition in its $defs, such as the reply of signer-helper, and an empty def the whole
-// document.
+// its $defs; for a route (source-upload, policy-upload, desired-upload) an empty def is the UploadRequest and a
+// non-empty one a component, such as DesiredUpload; for any other contract a non-empty def names a definition in its
+// $defs, such as the reply of signer-helper, and an empty def the whole document.
 func (c *Checker) Check(name, def string, value any) error {
 	id, ok := c.ids[name]
 	if !ok {
@@ -157,7 +159,7 @@ func (c *Checker) Check(name, def string, value any) error {
 	}
 	at := id
 	switch {
-	case isRoute(name):
+	case isRoute(name) && def == "":
 		at += "#/$defs/UploadRequest"
 	case name == "common" || def != "":
 		at += "#/$defs/" + def

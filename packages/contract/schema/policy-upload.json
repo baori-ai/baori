@@ -44,6 +44,19 @@
           "200": {
             "description": "Already stored (same digest); nothing changed."
           },
+          "202": {
+            "description": "Held as a widening: it adds people, domains or environments, or raises a limit. It takes effect only after a person confirms it with a passkey on the page named in Location.",
+            "headers": {
+              "Location": {
+                "description": "The widening page: /_baori/v1/widening/{digest}.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^/_baori/v1/widening/sha256:[0-9a-f]{64}$"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Digest mismatch, bad bundle or wrong media type.",
             "x-baori-refusals": ["digest-mismatch", "bad-bundle", "wrong-media-type"],

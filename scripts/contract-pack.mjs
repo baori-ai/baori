@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// npm run contract:pack: reproducible tarballs of @baori/contract, @baori/view and @baori/tokens and the pins.json
-// that names each by version and sha256, for the git tag contract-v<version>. Nothing here publishes to a registry.
+// npm run contract:pack: reproducible tarballs of @baori/contract, @baori/signer, @baori/view and @baori/tokens, the
+// sha256 of each beside it, and the pins.json that names each by version and sha256. Before launch (AF-D125) the tag
+// is a release candidate contract-v1.0.0-rc.<N> cut from main; after launch it is contract-v<version>. Nothing here
+// publishes to a registry.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { Buffer } from 'node:buffer'
@@ -9,9 +11,10 @@ import { join, resolve } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
+import { checkOnMain, preLaunchOf, tagFor } from './contract-pack/tag.mjs'
 import { tarball } from './contract-pack/tarball.mjs'
 
-export const PACKAGES = ['packages/contract', 'packages/view', 'packages/tokens']
+export const PACKAGES = ['packages/contract', 'packages/signer', 'packages/view', 'packages/tokens']
 export const DEFAULT_OUT = 'dist/contract-pack'
 
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
@@ -42,10 +45,13 @@ export const checkTag = (root, tag) => {
 }
 
 /** Builds every tarball in memory and the pins that name them. */
-export const build = (root) => {
+export const build = (root, wanted) => {
   const version = JSON.parse(readFileSync(join(root, PACKAGES[0], 'package.json'), 'utf8')).version
-  const tag = `contract-v${version}`
+  const tag = tagFor({ version, wanted, preLaunch: preLaunchOf(root) })
   const built = PACKAGES.map((dir) => {
+    if (!existsSync(join(root, dir, 'package.json'))) {
+      throw new Error(`${dir} is missing: every tag ships its tarball`)
+    }
     const manifest = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8'))
     const bytes = tarball(join(root, dir))
     const file = `${manifest.name.replace(/^@/, '').replace('/', '-')}-${manifest.version}.tgz`
@@ -79,14 +85,15 @@ const writeOnce = (path, bytes) => {
 
 /** Packs into out: refuses an existing tag at another commit and any file that would change. */
 export const pack = ({ root, out, tag: wanted }) => {
-  const { tag, built, pins } = build(root)
-  if (wanted !== undefined && wanted !== tag) {
-    throw new Error(`the tag is ${wanted} but the packages are ${tag}`)
-  }
+  const { tag, built, pins } = build(root, wanted)
+  if (preLaunchOf(root)) checkOnMain(root, tag)
   checkTag(root, tag)
   mkdirSync(out, { recursive: true })
   const pinsBytes = Buffer.from(`${JSON.stringify(pins, null, 2)}\n`)
-  for (const one of built) writeOnce(join(out, one.file), one.bytes)
+  for (const one of built) {
+    writeOnce(join(out, one.file), one.bytes)
+    writeOnce(join(out, `${one.file}.sha256`), Buffer.from(`${one.sha256}  ${one.file}\n`))
+  }
   writeOnce(join(out, 'pins.json'), pinsBytes)
   return pins
 }
@@ -94,7 +101,7 @@ export const pack = ({ root, out, tag: wanted }) => {
 /** Builds again and compares with the pins.json already in out. */
 export const checkPins = ({ root, out }) => {
   const recorded = JSON.parse(readFileSync(join(out, 'pins.json'), 'utf8'))
-  const { built } = build(root)
+  const { built } = build(root, recorded.tag)
   for (const one of built) {
     const pin = recorded.packages[one.name]
     if (pin === undefined) throw new Error(`pins.json has no pin for ${one.name}`)

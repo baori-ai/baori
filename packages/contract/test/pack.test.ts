@@ -31,6 +31,14 @@ const fixture = (): string => {
   write(root, 'packages/contract/dist/z/deep.js', 'export const z = 1\n')
   write(root, 'packages/contract/dist/x.tsbuildinfo', '{}')
   write(root, 'packages/contract/schema/plan.json', '{}\n')
+  // These tests hold the launch rules (contract-v<version>); test/contract-pack-rc.test.ts holds the pre-launch ones.
+  write(
+    root,
+    'packages/contract/src/pinning/schema-versions.ts',
+    'export const PRE_LAUNCH = false as boolean\n',
+  )
+  write(root, 'packages/signer/package.json', manifest('@baori/signer', ['dist']))
+  write(root, 'packages/signer/dist/index.js', 'export const s = 1\n')
   write(root, 'packages/view/package.json', manifest('@baori/view', ['static']))
   write(root, 'packages/view/static/index.html', '<!doctype html>\n')
   write(root, 'packages/tokens/package.json', manifest('@baori/tokens', ['src']))
@@ -80,11 +88,16 @@ void test('AC-44: contract:pack packs twice and compares: identical sha256 value
     assert.equal(pins.tag, 'contract-v0.1.0')
     assert.deepEqual(Object.keys(pins.packages), [
       '@baori/contract',
+      '@baori/signer',
       '@baori/view',
       '@baori/tokens',
     ])
     for (const pin of Object.values(pins.packages)) {
       assert.equal(sha(join(one, pin.file)), pin.sha256, pin.file)
+      assert.equal(
+        readFileSync(join(one, `${pin.file}.sha256`), 'utf8'),
+        `${pin.sha256}  ${pin.file}\n`,
+      )
       assert.equal(sha(join(two, pin.file)), pin.sha256, pin.file)
     }
     const { names, mtimes } = entries(join(one, 'baori-contract-0.1.0.tgz'))

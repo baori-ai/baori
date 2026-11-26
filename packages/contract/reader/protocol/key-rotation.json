@@ -3,18 +3,30 @@
   "$id": "https://baori.ai/schema/reader/protocol/key-rotation.json",
   "x-baori-contract-version": "1.0.0",
   "title": "Key rotation",
-  "description": "The new set of document keys the connector pins, signed by the pinned root key alone. A rotation not newer than the last applied is refused, so an old rotation cannot reinstate a retired key. Signed as a DSSE envelope with payload type application/vnd.baori.c9.key-rotation.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
+  "description": "The new Egret statement key the connector pins (AF-D125): key_rotation rotates the statement key and no other. Signed by the current statement key; the previous key is kept only for statements issued before the rotation. A rotation not newer than the last applied is refused, so an old rotation cannot reinstate a retired key. Signed as a DSSE envelope with payload type application/vnd.baori.c9.key-rotation.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
   "type": "object",
-  "required": ["keys", "issued_at", "expires_at", "nonce", "sequence", "contract_version"],
+  "required": [
+    "key_use",
+    "keys",
+    "issued_at",
+    "expires_at",
+    "nonce",
+    "sequence",
+    "contract_version"
+  ],
   "properties": {
+    "key_use": {
+      "const": "egret-statement",
+      "description": "The only key a rotation may change: Egret's statement key."
+    },
     "keys": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 8,
+      "maxItems": 1,
       "items": {
         "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/keyEntry"
       },
-      "description": "The document keys after the rotation, each with the scheme it declares."
+      "description": "The Egret statement key after the rotation, with the scheme it declares."
     },
     "issued_at": {
       "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/issued_at",

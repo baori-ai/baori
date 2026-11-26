@@ -11,8 +11,11 @@ export const PINS_TYPE = 'application/vnd.baori.contract.pins.v1+json'
 export const TARBALL_TYPE = 'application/vnd.baori.contract.tarball.v1+gzip'
 export const ARTIFACT_TYPE = 'application/vnd.baori.contract.v1'
 
-/** The OCI tag for a pins.json: the contract version. */
-export const referenceFor = (pins) => `${REPOSITORY}:${pins.version}`
+/**
+ * The OCI tag for a pins.json: the git tag without its contract-v prefix, so a release
+ * candidate (contract-v1.0.0-rc.2) lands at :1.0.0-rc.2 and never overwrites :1.0.0.
+ */
+export const referenceFor = (pins) => `${REPOSITORY}:${pins.tag.replace(/^contract-v/, '')}`
 
 /** The manifest annotations: the git tag and the sha256 of the contract tarball. */
 export const annotationsFor = (pins) => {

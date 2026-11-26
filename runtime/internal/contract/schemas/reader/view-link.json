@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/view-link/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori viewing link",
+  "description": "A single-use link Egret mints so one person of the current trust policy can see names or changes on their own server (I27). Signed as a DSSE envelope with payload type application/vnd.baori.c9.view-link.v1+json by Egret's statement key. The page sends it only in the Baori-View-Link header with a passkey assertion bound to its nonce; a link in the query string is refused. expires_at is at most 60 seconds after issued_at, and the server allows 5 seconds of clock skew.",
+  "x-baori-route": "POST /_baori/v1/view",
+  "x-baori-max-body-bytes": 16384,
+  "x-baori-refusals": [
+    "view-link-used",
+    "view-link-expired",
+    "view-link-in-query",
+    "view-person-not-in-policy",
+    "view-link-bad",
+    "passkey-refused",
+    "passkey-not-registered",
+    "passkey-challenge-spent",
+    "body-too-large",
+    "too-many-uploads"
+  ],
+  "type": "object",
+  "required": ["nonce", "person", "environment", "purpose", "audience", "issued_at", "expires_at"],
+  "properties": {
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22,128}$",
+      "description": "At least 128 random bits in base64url without padding; spent on first use and kept until expiry, so the link works once."
+    },
+    "person": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+      "description": "The Baori person id (keys[].person of the current policy) the link is for."
+    },
+    "environment": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The environment whose names or changes are shown."
+    },
+    "purpose": {
+      "type": "string",
+      "enum": ["names", "changes"],
+      "description": "names: the people of the reach. changes: the AI diff."
+    },
+    "audience": {
+      "type": "object",
+      "required": ["project", "server"],
+      "properties": {
+        "project": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/projectId"
+        },
+        "server": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "description": "The one project and server the link opens on."
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime",
+      "description": "At most 60 seconds after issued_at; else view-link-expired."
+    }
+  }
+}

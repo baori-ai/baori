@@ -35,6 +35,7 @@
     "./schema/*": "./schema/*",
     "./reader/*": "./reader/*",
     "./examples/*": "./examples/*",
+    "./trust/*": "./trust/*",
     "./controls": {
       "types": "./dist/controls/table.d.ts",
       "import": "./dist/controls/table.js"
@@ -49,6 +50,7 @@
     "schema-versions.json",
     "conformance",
     "examples",
+    "trust",
     "README.md"
   ],
   "scripts": {

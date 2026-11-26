@@ -91,19 +91,6 @@
   {
     "def": "dsseEnvelope",
     "value": {
-      "payloadType": "application/vnd.baori.c9.calls-list.v1+json",
-      "payload": "ewogICJpc3MiOiAiaHR0cHM6Ly9lZ3JldC5leGFtcGxlLmNvbSIsCiAgImVudHJpZXMiOiBbCiAgICB7CiAgICAgICJjYWxsZXJfZW52aXJvbm1lbnQiOiAiZW52LXNhbGVzIiwKICAgICAgImNhbGxlcl9rZXkiOiB7CiAgICAgICAgImt0eSI6ICJFQyIsCiAgICAgICAgImNydiI6ICJQLTI1NiIsCiAgICAgICAgIngiOiAiX25LNHQtSks1VVhBUDQtZERIUlBxTVZmVHh1OWhzUDdXdkhLMmRBN2ZvMCIsCiAgICAgICAgInkiOiAiX1l4ZWFPeWJDYnVuNC16bkhERF91b1NHYkJuV2hZQ0pkN1ZHdHpyVUpiRSIKICAgICAgfSwKICAgICAgImNhbGxlZV9lbnZpcm9ubWVudCI6ICJlbnYtc3VwcG9ydCIsCiAgICAgICJlbnRyaWVzIjogWyJvcGVuLXRpY2tldCJdCiAgICB9CiAgXSwKICAiaXNzdWVkX2F0IjogIjIwMjYtMTEtMjVUMTQ6NTc6NTZaIiwKICAiZXhwaXJlc19hdCI6ICIyMDI2LTExLTI1VDE1OjU3OjU2WiIsCiAgIm5vbmNlIjogInEydjdtRjB4WXAzTGtUOXdaYk40Y0EiLAogICJzZXF1ZW5jZSI6IDIsCiAgImNvbnRyYWN0X3ZlcnNpb24iOiAiMSIKfQo=",
-      "signatures": [
-        {
-          "keyid": "rsa2048-pss",
-          "sig": "FlqZL5tc2LzVqEEaMFghNI5iGsbC4KcQ7T3MjW0p7PyuIhubJfU1b79D3yYIUS2In4Y9h0FNo68c7HT6frNrfwKQwO20iFxv5rSvh7ury1jAqluThFjkw75kwDDFJcHSgXMq+mKXj4Bi+kilwXgVGm3TVZQqfHJXnaVF1hiDmuYo3FI7U90VZfDnsH9HrOSNbBXA5fsEFxqBCy4CgtsG9LoCZ2RerrHbouaXi//iSExCiWGbCiopDW8qIb2oOHWshgktH6UhG5EiW2c2P98Yz4XPTjSZEYq9q5jOnH2fAHAZ6NPWamNwOVKuGOvIhRRINlHa6aR08UUVNvSItlWg8A=="
-        }
-      ]
-    }
-  },
-  {
-    "def": "dsseEnvelope",
-    "value": {
       "payloadType": "application/vnd.baori.c9.sync-call.v1+json",
       "payload": "ewogICJvYnNlcnZlZCI6IHsKICAgICJlbnZpcm9ubWVudCI6ICJlbnYtcHJvZC0xIiwKICAgICJyZWxlYXNlIjogInItNDIiLAogICAgImhlYWx0aCI6ICJvayIsCiAgICAiY29uZmlnX3ZlcnNpb24iOiAiYy0xMiIsCiAgICAicG9saWN5X3ZlcnNpb24iOiAicC00IiwKICAgICJjcHVfbWlsbGlzIjogMjUwLAogICAgIm1lbW9yeV9tZWdhYnl0ZXMiOiA1MTIsCiAgICAicnVucyI6IDMxLAogICAgImFwcHJvdmFsc19hc2tlZCI6IDQsCiAgICAiYXBwcm92YWxzX2Fuc3dlcmVkIjogMywKICAgICJndWFyZF9ibG9ja3MiOiAxLAogICAgImZhaWx1cmUiOiAiaW1hZ2UtcmVmdXNlZCIsCiAgICAiYXQiOiAxNzk0OTk5OTcwLAogICAgInJlZnVzYWxzIjogewogICAgICAiZG9jdW1lbnQiOiAyLAogICAgICAic2lnbmF0dXJlIjogMSwKICAgICAgImFjdGlvbiI6IDEsCiAgICAgICJyZXBsYXkiOiAwCiAgICB9LAogICAgImxhc3RfcmVmdXNhbCI6IHsKICAgICAgImNvZGUiOiAic2lnbmF0dXJlIiwKICAgICAgImNvcnJlbGF0aW9uX2lkIjogImNvcnItMDEiLAogICAgICAiYXQiOiAxNzk0OTk5NzAwCiAgICB9LAogICAgImxhc3Rfc2VlbiI6IDE3OTQ5OTk5NzAsCiAgICAiaXNzdWVkX2F0IjogIjIwMjYtMTEtMjVUMTQ6NTc6NTZaIiwKICAgICJleHBpcmVzX2F0IjogIjIwMjYtMTEtMjVUMTU6NTc6NTZaIiwKICAgICJub25jZSI6ICJxMnY3bUYweFlwM0xrVDl3WmJONGNBIiwKICAgICJzZXF1ZW5jZSI6IDcsCiAgICAiY29udHJhY3RfdmVyc2lvbiI6ICIxIgogIH0sCiAgInJlcG9ydCI6IHsKICAgICJkZXNpcmVkX3NlcSI6IDMsCiAgICAiZGVzaXJlZF9oYXNoIjogInNoYTI1Njo5Zjg2ZDA4MTg4NGM3ZDY1OWEyZmVhYTBjNTVhZDAxNWEzYmY0ZjFiMmIwYjgyMmNkMTVkNmMxNWIwZjAwYTA4IiwKICAgICJzbmFwc2hvdF9zZXEiOiAyLAogICAgInNuYXBzaG90X2hhc2giOiAic2hhMjU2OjlmODZkMDgxODg0YzdkNjU5YTJmZWFhMGM1NWFkMDE1YTNiZjRmMWIyYjBiODIyY2QxNWQ2YzE1YjBmMDBhMDgiCiAgfSwKICAic3VwcGxpZWQiOiB7CiAgICAiZGVzaXJlZCI6IHsKICAgICAgInBheWxvYWRUeXBlIjogImFwcGxpY2F0aW9uL3ZuZC5iYW9yaS5jOS5kZXNpcmVkLXN0YXRlLnYxK2pzb24iLAogICAgICAicGF5bG9hZCI6ICJleUpsZUdGdGNHeGxJanAwY25WbGZRPT0iLAogICAgICAic2lnbmF0dXJlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAia2V5aWQiOiAiZWdyZXQtZG9jdW1lbnQtMSIsCiAgICAgICAgICAic2lnIjogIk1FVUNJUURtOEQ3dTB6Rkd2SUh0RThtMXIxdkMwbjRtR2JZNWswcjlpNGM5dzJlMWFBSWdKNmIwclhLOG0yRjNjNWYxcTd6OXkyYTRiNmQ4ZTBnMmk0azZtOG8wcTJzPSIKICAgICAgICB9CiAgICAgIF0KICAgIH0sCiAgICAic25hcHNob3QiOiB7CiAgICAgICJwYXlsb2FkVHlwZSI6ICJhcHBsaWNhdGlvbi92bmQuYmFvcmkuYzkucGVybWlzc2lvbi1zbmFwc2hvdC52MStqc29uIiwKICAgICAgInBheWxvYWQiOiAiZXlKbGVHRnRjR3hsSWpwMGNuVmxmUT09IiwKICAgICAgInNpZ25hdHVyZXMiOiBbCiAgICAgICAgewogICAgICAgICAgImtleWlkIjogImVncmV0LWRvY3VtZW50LTEiLAogICAgICAgICAgInNpZyI6ICJNRVVDSVFEbThEN3UwekZHdklIdEU4bTFyMXZDMG40bUdiWTVrMHI5aTRjOXcyZTFhQUlnSjZiMHJYSzhtMkYzYzVmMXE3ejl5MmE0YjZkOGUwZzJpNGs2bThvMHEycz0iCiAgICAgICAgfQogICAgICBdCiAgICB9CiAgfSwKICAiaXNzdWVkX2F0IjogIjIwMjYtMTEtMjVUMTQ6NTc6NTZaIiwKICAiZXhwaXJlc19hdCI6ICIyMDI2LTExLTI1VDE1OjU3OjU2WiIsCiAgIm5vbmNlIjogIlpiM21UOXhxMkxrWTd3RjBwNE5jQXYiLAogICJzZXF1ZW5jZSI6IDcsCiAgImNvbnRyYWN0X3ZlcnNpb24iOiAiMSIKfQo=",
       "signatures": [
@@ -233,5 +220,21 @@
   {
     "def": "payloadType",
     "value": "application/vnd.baori.erase-request.v1+json"
+  },
+  {
+    "def": "payloadType",
+    "value": "application/vnd.baori.c9.egret-statement.v1+json"
+  },
+  {
+    "def": "payloadType",
+    "value": "application/vnd.baori.people-document.v1+json"
+  },
+  {
+    "def": "payloadType",
+    "value": "application/vnd.baori.rollback-request.v1+json"
+  },
+  {
+    "def": "payloadType",
+    "value": "application/vnd.baori.c9.view-link.v1+json"
   }
 ]

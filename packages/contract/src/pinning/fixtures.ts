@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ValidateFunction } from 'ajv/dist/2020.js'
 
-import { newAjv } from '../validate.js'
+import { newAjv, run, type Checked } from '../validate.js'
+import { policyRuleProblems } from './policy-rules.js'
 
 /**
  * The conformance fixtures of the AI First contracts: conformance/<contract>/<pass|fail>/<name>.json with
@@ -32,10 +33,22 @@ export const contractNames = [
   'project',
   'people-map',
   'erase-request',
+  'people-document',
+  'desired-upload',
+  'trusted-root-upload',
+  'people-upload',
+  'rollback-request',
+  'view-link',
 ] as const
 
 /** The contracts that are OpenAPI documents: a fixture is the UploadRequest the runtime checks before the body. */
-const routeContracts: ReadonlySet<string> = new Set(['source-upload', 'policy-upload'])
+const routeContracts: ReadonlySet<string> = new Set([
+  'source-upload',
+  'policy-upload',
+  'desired-upload',
+  'trusted-root-upload',
+  'people-upload',
+])
 
 /** One of the contracts with conformance fixtures. */
 export type ContractName = (typeof contractNames)[number]
@@ -87,10 +100,7 @@ function uploadRequest(document: Node): Node {
 const compiled = new Map<string, ValidateFunction>()
 
 /** Compiles the schema of one contract in one mode. Common is checked by naming one of its definitions. */
-export function checker(
-  contract: Exclude<ContractName, 'common'>,
-  mode: SchemaMode,
-): ValidateFunction {
+function checker(contract: Exclude<ContractName, 'common'>, mode: SchemaMode): ValidateFunction {
   const key = `${contract}/${mode}`
   const known = compiled.get(key)
   if (known !== undefined) return known
@@ -114,7 +124,7 @@ export function defChecker(
   const ajv = newAjv()
   ajv.addSchema(read(`${dirOf[mode]}/common.json`))
   const document = read(`${dirOf[mode]}/${contract}.json`)
-  ajv.addSchema(document)
+  ajv.addSchema(routeContracts.has(contract) ? uploadRequest(document) : document)
   const check = ajv.compile({ $ref: `${String(document.$id)}#/$defs/${def}` })
   compiled.set(key, check)
   return check
@@ -133,13 +143,27 @@ export function commonChecker(def: string, mode: SchemaMode): ValidateFunction {
   return check
 }
 
-/** Gives the verdict of one mode for a fixture's document. */
+/** Checks a value against one contract in one mode and gives the value or the problems found. */
+export function checked<T>(
+  contract: Exclude<ContractName, 'common'>,
+  mode: SchemaMode,
+  value: unknown,
+): Checked<T> {
+  return run(checker(contract, mode) as ValidateFunction<T>, value)
+}
+
+/**
+ * Gives the verdict of one mode for a fixture's document. A trust policy's writer verdict also holds the C10 rules
+ * beside the schema (policy-rules.ts); a reader reads by the schema alone.
+ */
 export function verdict(contract: ContractName, value: unknown, mode: SchemaMode): boolean {
   if (contract === 'common') {
     const { def, value: inner } = value as { def: string; value: unknown }
     return commonChecker(def, mode)(inner)
   }
-  return checker(contract, mode)(value)
+  const schema = checker(contract, mode)(value)
+  if (!schema || contract !== 'trust-policy' || mode === 'reader') return schema
+  return policyRuleProblems(value).length === 0
 }
 
 /** Reads every fixture of the contracts under conformance/, in a fixed order. */

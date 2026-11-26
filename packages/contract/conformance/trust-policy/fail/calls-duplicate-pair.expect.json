@@ -1,0 +1,6 @@
+{
+  "writer": false,
+  "reader": true,
+  "rule": "policy",
+  "code": "policy-calls-duplicate"
+}

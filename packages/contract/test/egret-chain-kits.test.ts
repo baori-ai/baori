@@ -11,6 +11,8 @@ import {
   checkApprovalStatement,
   checkRelease,
   checkTrustPolicy,
+  policyRuleCodes,
+  readTrustPolicy,
   type Checked,
 } from '../src/index.js'
 import { envelopeOfBundle, verifyEnvelope, type PayloadType } from '../src/signing/index.js'
@@ -65,6 +67,7 @@ const chainCodes = [
   'approval-binding',
   'approval-replayed',
   'approval-expired',
+  ...policyRuleCodes,
 ]
 
 const checkerOf: Record<ChainCase['kind'], (value: unknown) => Checked<unknown>> = {
@@ -105,7 +108,13 @@ void test('AC-34: every C10 chain case validates, names a frozen code and is sig
     const envelope = envelopeOfBundle(new TextEncoder().encode(one.bundle))
     assert.equal(envelope.payloadType, typeOf(one.kind), one.name)
     const document = JSON.parse(Buffer.from(envelope.payload, 'base64').toString()) as Json
-    assert.ok(checkerOf[one.kind](document).ok, `${one.name} document`)
+    const ruleCase = (policyRuleCodes as readonly string[]).includes(one.code ?? '')
+    if (ruleCase) {
+      assert.equal(checkTrustPolicy(document).ok, false, `${one.name} breaks a rule`)
+      assert.ok(readTrustPolicy(document).ok, `${one.name} reads`)
+    } else {
+      assert.ok(checkerOf[one.kind](document).ok, `${one.name} document`)
+    }
     assert.equal(one.verdict === 'accept', one.code === undefined, one.name)
     if (one.code !== undefined) assert.ok(chainCodes.includes(one.code), `${one.name} ${one.code}`)
     const known = [
@@ -127,6 +136,24 @@ void test('AC-34: every C10 chain case validates, names a frozen code and is sig
   assert.ok(outside !== undefined)
   const signer = envelopeOfBundle(new TextEncoder().encode(outside.bundle)).signatures[0]?.keyid
   assert.ok(!keysOf(outside.current).some((key) => key.keyid === signer))
+})
+
+// @obligation UE-03
+// @obligation AC-59
+void test('UE-03 AC-59: the C10 kit refuses calls naming another environment, a duplicate pair and runs over the plan', () => {
+  const codeOf = (name: string): string | undefined =>
+    chain.cases.find((one) => one.name === name)?.code
+  assert.equal(codeOf('calls-unknown-environment'), 'policy-calls-unknown-environment')
+  assert.equal(codeOf('calls-duplicate-pair'), 'policy-calls-duplicate')
+  assert.equal(codeOf('runs-over-plan-limit'), 'policy-runs-over-limit')
+  const accepted = chain.cases.find((one) => one.name === 'limits-and-calls-accepted')
+  assert.equal(accepted?.verdict, 'accept')
+  for (const one of chain.cases) {
+    assert.ok(
+      !JSON.stringify(one.current).includes('"people":'),
+      `${one.name} has no inline people`,
+    )
+  }
 })
 
 interface ProjectionCase {

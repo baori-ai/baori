@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/people-document/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori people document",
+  "description": "The people one test environment may reach (AF-D93): the only place their addresses live, erasable on its own. The trust policy holds only its sha256 in environments.<name>.reach.people_document. Signed as a DSSE envelope with payload type application/vnd.baori.people-document.v1+json by a key of the current policy. The project and environment sit inside the hashed bytes, so one environment's list cannot be replayed under another's digest.",
+  "type": "object",
+  "required": ["project", "environment", "people", "issued_at", "contract_version"],
+  "properties": {
+    "project": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/projectId"
+    },
+    "environment": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]*(\\{match\\}[a-z0-9-]*)?$",
+      "description": "The environment of the trust policy this list belongs to."
+    },
+    "people": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "string",
+        "maxLength": 254,
+        "pattern": "^[^ \\t\\n\\r@]+@[^ \\t\\n\\r@]+$|^\\+[0-9]{6,15}$|^(teams|slack):[!-~]{1,200}$"
+      },
+      "description": "Single addresses, phone numbers, or chat channel ids this environment may reach. The signed-in people of the company are always included (D62)."
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The people document contract version."
+    }
+  }
+}

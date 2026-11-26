@@ -9,6 +9,13 @@ var _ json.RawMessage
 // TrustPolicyExtensionsDef Room for a product to add its own fields under a domain-qualified key, such as example.com/field....
 type TrustPolicyExtensionsDef map[string]json.RawMessage
 
+type TrustPolicyCallsItem struct {
+	CalleeEnvironment string   `json:"callee_environment"`
+	CallerEnvironment string   `json:"caller_environment"`
+	CallerKey         string   `json:"caller_key"`
+	Entries           []string `json:"entries"`
+}
+
 type TrustPolicyCIIdentitiesItem struct {
 	AddedAt   UtcTime                    `json:"added_at"`
 	Claims    map[string]json.RawMessage `json:"claims"`
@@ -27,9 +34,9 @@ type TrustPolicyEnvironmentsValueReachSystemsItem struct {
 }
 
 type TrustPolicyEnvironmentsValueReach struct {
-	Domains []string                                       `json:"domains"`
-	People  []string                                       `json:"people"`
-	Systems []TrustPolicyEnvironmentsValueReachSystemsItem `json:"systems"`
+	Domains        []string                                       `json:"domains"`
+	PeopleDocument Digest                                         `json:"people_document"`
+	Systems        []TrustPolicyEnvironmentsValueReachSystemsItem `json:"systems"`
 }
 
 type TrustPolicyEnvironmentsValue struct {
@@ -43,11 +50,17 @@ type TrustPolicyKeysItem struct {
 	Algorithm string   `json:"algorithm"`
 	KeyID     Digest   `json:"key_id"`
 	Label     string   `json:"label"`
-	Person    Ulid     `json:"person"`
+	Person    string   `json:"person"`
 	Presence  bool     `json:"presence"`
 	PublicKey string   `json:"public_key"`
 	Scope     []string `json:"scope"`
 	Store     string   `json:"store"`
+}
+
+// TrustPolicyLimits The plan limits the customer signs (AF-D105). Absent means unlimited. max_environments counts every...
+type TrustPolicyLimits struct {
+	MaxEnvironments int64  `json:"max_environments"`
+	MaxRunsPerDay   *int64 `json:"max_runs_per_day,omitempty"`
 }
 
 type TrustPolicyProduction struct {
@@ -56,8 +69,9 @@ type TrustPolicyProduction struct {
 	TwoPersonRule            bool  `json:"two_person_rule"`
 }
 
-// TrustPolicy The signed trust policy (C10): who may sign releases for a project, which environments exist and...
+// TrustPolicy The signed trust policy (C10): who may sign releases for a project, which environments exist, whom...
 type TrustPolicy struct {
+	Calls           []TrustPolicyCallsItem                  `json:"calls,omitempty"`
 	CIIdentities    []TrustPolicyCIIdentitiesItem           `json:"ci_identities"`
 	CreatedAt       UtcTime                                 `json:"created_at"`
 	DocType         string                                  `json:"doc_type"`
@@ -65,6 +79,7 @@ type TrustPolicy struct {
 	ExpiresAt       UtcTime                                 `json:"expires_at"`
 	Extensions      *TrustPolicyExtensionsDef               `json:"extensions,omitempty"`
 	Keys            []TrustPolicyKeysItem                   `json:"keys"`
+	Limits          *TrustPolicyLimits                      `json:"limits,omitempty"`
 	Previous        *Digest                                 `json:"previous"`
 	Production      TrustPolicyProduction                   `json:"production"`
 	Project         ProjectId                               `json:"project"`
