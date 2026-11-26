@@ -6,13 +6,8 @@ import { setImmediate } from 'node:timers/promises'
 
 import { pae, signEnvelopeWith, verifyEnvelope } from '@baori/contract/signing'
 
-import type { ProjectRef, Signer } from '../src/seams/signer.js'
-import {
-  helperReplyBytes,
-  helperWaitMs,
-  presenceSigner,
-  type PresenceKey,
-} from '../src/signer/index.js'
+import type { ProjectRef, Signer } from '../src/types.js'
+import { helperReplyBytes, helperWaitMs, presenceSigner, type PresenceKey } from '../src/index.js'
 import {
   fakeHelper,
   fakeKey,
@@ -25,7 +20,7 @@ import {
   releaseType,
   tempFolder,
   type FakeKey,
-} from './egret/signer-support.js'
+} from './signer-support.js'
 
 interface Bench {
   readonly base: string
@@ -251,7 +246,7 @@ void test('a strict key whose id is not the digest of its public key is refused 
 // @obligation AC-41
 void test('a strict key that is not a public key is refused with signer-helper-key-mismatch (AC-41)', async () => {
   const at = await bench()
-  const { keyIdOf } = await import('../src/signer/index.js')
+  const { keyIdOf } = await import('../src/index.js')
   const junk = Buffer.from('not a key')
   await assert.rejects(
     signerWith(at, goodBody, { keyid: keyIdOf(junk), publicKey: junk.toString('base64') }),

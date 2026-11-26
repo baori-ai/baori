@@ -16,8 +16,8 @@ import { constants, type Stats } from 'node:fs'
 import { link, lstat, mkdir, open, rm } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
-import { signerKeyInProject, signerKeyPermissions, signerKeySymlink } from '../seams/errors.js'
-import type { ProjectRef, Signer } from '../seams/signer.js'
+import { signerKeyInProject, signerKeyPermissions, signerKeySymlink } from './errors.js'
+import type { ProjectRef, Signer } from './types.js'
 import { insideProject, testKeyPath, thisLaptop, type Laptop } from './places.js'
 
 /**
