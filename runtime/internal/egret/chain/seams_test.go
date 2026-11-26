@@ -29,6 +29,7 @@ func frozenServerCodes() []string {
 		release-test-key-scope release-road release-sequence-older release-projection-differs release-image-not-target
 		approval-signer-outside approval-binding approval-replayed approval-expired production-no-cosignature
 		production-presence-keys-short production-break-glass-hold production-two-person production-author-unmatched
+		production-policy-expired
 		builder-sandbox-missing builder-busy builder-timeout builder-quota builder-host-refused builder-env-read
 		builder-secret-read builder-disk-low builder-scratch-full builder-failed
 		state-not-writable`)

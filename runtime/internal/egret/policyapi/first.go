@@ -11,16 +11,20 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
 
-// The environment names of the install command that carry the first trust policy and its Sigstore bundle as files.
+// The environment names of the install command that carry the first trust policy and its Sigstore bundle as files,
+// and the digest of that first policy the install command carries.
 const (
-	EnvPolicyFile = "BAORI_TRUST_POLICY_FILE"
-	EnvBundleFile = "BAORI_TRUST_POLICY_BUNDLE_FILE"
+	EnvPolicyFile   = "BAORI_TRUST_POLICY_FILE"
+	EnvBundleFile   = "BAORI_TRUST_POLICY_BUNDLE_FILE"
+	EnvPolicyDigest = "BAORI_TRUST_POLICY_DIGEST"
 )
 
-// Files names a trust policy file and its Sigstore bundle file on the server.
+// Files names a trust policy file and its Sigstore bundle file on the server, and the digest the policy must have when
+// the command that names them carries one.
 type Files struct {
 	Policy string
 	Bundle string
+	Digest string
 }
 
 // signedFiles is a policy and its bundle as read from files: the policy file holds the exact payload bytes the bundle
@@ -42,13 +46,17 @@ type Install struct {
 	First First
 }
 
-// Run reads the policy and its bundle, lets the chain verifier check the first policy and stores it. Run again with
-// the policy already in force it changes nothing; a server already holding another policy refuses it, because only a
+// Run reads the policy and its bundle, checks the policy's digest against the one the install command carries when it
+// carries one (digest-mismatch), lets the chain verifier check the first policy and stores it. Run again with the
+// policy already in force it changes nothing; a server already holding another policy refuses it, because only a
 // signed upload or break glass continues a chain.
 func (i Install) Run(ctx context.Context, files Files) error {
 	read, err := readFiles(ctx, files)
 	if err != nil {
 		return err
+	}
+	if files.Digest != "" && chain.DigestOf(read.payload) != files.Digest {
+		return chain.Refuse(CodeDigestMismatch)
 	}
 	first, err := i.First(read.bundle)
 	if err != nil {
@@ -71,10 +79,11 @@ func (i Install) Run(ctx context.Context, files Files) error {
 }
 
 // FromEnv is Run over the files the install command names in BAORI_TRUST_POLICY_FILE and
-// BAORI_TRUST_POLICY_BUNDLE_FILE, as the connector runs it before it sends the enrol request.
+// BAORI_TRUST_POLICY_BUNDLE_FILE, with the digest it carries in BAORI_TRUST_POLICY_DIGEST, as the connector runs it
+// before it sends the enrol request.
 func (i Install) FromEnv(env func(string) string) func(context.Context) error {
 	return func(ctx context.Context) error {
-		files := Files{Policy: env(EnvPolicyFile), Bundle: env(EnvBundleFile)}
+		files := Files{Policy: env(EnvPolicyFile), Bundle: env(EnvBundleFile), Digest: env(EnvPolicyDigest)}
 		if files.Policy == "" || files.Bundle == "" {
 			return errors.New("the install command names no first trust policy; run the install command Egret " +
 				"wrote again, which sets " + EnvPolicyFile + " and " + EnvBundleFile)

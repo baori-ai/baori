@@ -174,3 +174,26 @@ func TestFirstPolicyFileRefusals(t *testing.T) {
 		t.Fatalf("a cancelled install passed")
 	}
 }
+
+// TestFirstPolicyDigestFromTheInstallCommand proves the first policy is checked against the digest the install command
+// carries: another digest is digest-mismatch with nothing stored, and the policy's own digest installs it.
+func TestFirstPolicyDigestFromTheInstallCommand(t *testing.T) {
+	first, second := newTestKey(t), newTestKey(t)
+	policy := signedPolicy(t, policyOfKeys(1, "", first, second), first)
+	files := writeSigned(t, policy.Payload, policy.Bundle)
+	store := &memoryStore{}
+	env := map[string]string{
+		EnvPolicyFile: files.Policy, EnvBundleFile: files.Bundle, EnvPolicyDigest: chain.DigestOf([]byte("stale")),
+	}
+	install := installOn(store).FromEnv(func(name string) string { return env[name] })
+	if err := install(context.Background()); codeOf(err) != CodeDigestMismatch {
+		t.Fatalf("got %v, want digest-mismatch", err)
+	}
+	if history, _ := store.History(); len(history) != 0 {
+		t.Fatal("got a policy stored under another digest")
+	}
+	env[EnvPolicyDigest] = policy.Digest
+	if err := install(context.Background()); err != nil {
+		t.Fatalf("got %v, want the policy installed", err)
+	}
+}

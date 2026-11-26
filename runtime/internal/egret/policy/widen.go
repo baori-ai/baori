@@ -24,11 +24,11 @@ func widens(current, next contract.TrustPolicy) bool {
 		!roadsWithin(next.ReleasesFrom, current.ReleasesFrom) || loosensNumbers(current, next)
 }
 
+// addsStrictKey reports whether the next policy lists a strict key the current one does not hold unchanged: a new key,
+// or a held key whose public key, algorithm, person, scope or presence changed.
 func addsStrictKey(current, next contract.TrustPolicy) bool {
 	return slices.ContainsFunc(next.Keys, func(key contract.TrustPolicyKeysItem) bool {
-		return isStrict(key) && !slices.ContainsFunc(current.Keys, func(held contract.TrustPolicyKeysItem) bool {
-			return held.KeyID == key.KeyID && isStrict(held)
-		})
+		return isStrict(key) && !keepsEntry(current, key)
 	})
 }
 

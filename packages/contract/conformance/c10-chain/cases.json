@@ -688,7 +688,7 @@
         ],
         "ci_identities": []
       },
-      "bundle": "{\"mediaType\":\"application/vnd.dev.sigstore.bundle.v0.3+json\",\"verificationMaterial\":{\"publicKey\":{\"hint\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"},\"timestampVerificationData\":{}},\"dsseEnvelope\":{\"payload\":\"eyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwiZG9jX3R5cGUiOiJiYW9yaS50cnVzdC1wb2xpY3kiLCJwcm9qZWN0IjoiUC0wMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiIsInNlcXVlbmNlIjo0LCJwcmV2aW91cyI6InNoYTI1Njo5OTQyNWM5Yzg5ZjgzZmQ4NjlkY2YzOGFjZmU5YTIwMTE4YjE0Yjc0NmMyNzgxMDk3MGVmMTM3OGNmZjljYTkxIiwiY3JlYXRlZF9hdCI6IjIwMjctMDUtMDJUMDk6MDA6MDBaIiwiZXhwaXJlc19hdCI6IjIwMjgtMDUtMDJUMDk6MDA6MDBaIiwic2lnbmVyc19yZXF1aXJlZCI6MiwicmVsZWFzZXNfZnJvbSI6ImJvdGgiLCJwcm9kdWN0aW9uIjp7Im1pbl9wcmVzZW5jZV9rZXlzIjoyLCJ0d29fcGVyc29uX3J1bGUiOmZhbHNlLCJhcHByb3ZhbF9leHBpcmVzX2FmdGVyX2RheXMiOjd9LCJlbnZpcm9ubWVudHMiOnsic3RhZ2luZyI6eyJydWxlcyI6InRlc3QiLCJyZWFjaCI6eyJwZW9wbGUiOlsicWEubGVhZEBhY21lLXNob3AuY29tIl0sImRvbWFpbnMiOlsiYWNtZS1zaG9wLmNvbSJdLCJzeXN0ZW1zIjpbXX0sIm1heF9ydW5zX3Blcl9kYXkiOjEwMDB9LCJiYW5rLXNhbmRib3giOnsicnVsZXMiOiJzdHJpY3QiLCJyZWFjaCI6eyJwZW9wbGUiOltdLCJkb21haW5zIjpbXSwic3lzdGVtcyI6W3siaG9zdCI6ImFwaS5zYW5kYm94LmJhbmsuZXhhbXBsZSIsImRhdGEiOiJ0ZXN0In1dfSwibWF4X3J1bnNfcGVyX2RheSI6MjAwfX0sImtleXMiOlt7ImtleV9pZCI6InNoYTI1NjoyNjYzMWEwYTg5NmFiOGQ0YzBjNzZhNzJiN2Y3MGMwZmNkMDM3YzA3YWU2MTc4MTUwMzMzZDliYWUxZmNkMDYzIiwiYWxnb3JpdGhtIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNfa2V5IjoiTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFR2VWRGtMVVYrMTJpOVdKMy9xRU5JRWlEdnMwSEw2cE1laktBNFhLcUVjbzBrMXJGbjBJaFNRSE5Za25nNHdZck1pektXZ3BsbldmVnBqR0pkMEQvVFE9PSIsInN0b3JlIjoic2VjdXJlLWVuY2xhdmUiLCJsYWJlbCI6ImxhcHRvcC1hIiwiYWRkZWRfYXQiOiIyMDI2LTA2LTAxVDA5OjAwOjAwWiIsInNjb3BlIjpbInRlc3QiLCJzdHJpY3QiXSwicHJlc2VuY2UiOnRydWUsInBlcnNvbiI6IjAxTThBMkIzQzRENUU2RjdHOEg5SjBLMU0yIn0seyJrZXlfaWQiOiJzaGEyNTY6MTQwNjUyMGM3ZTdmNzc5OWUxOTYxZTU0ZWYzYmI1ZGYyMjU5MzQ5YTg4YzlhOWUyNDIwMTc4YzM2MTQ5MDllMyIsImFsZ29yaXRobSI6ImVjZHNhLXAyNTYtc2hhMjU2IiwicHVibGljX2tleSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRU9kS25PZTh2d2FxMlJDSTdNUDc5K3U2YXY0N3ZQZHc1eDBJSTZueHJrcFkxeXFGdFRKVU4yaXMwaGF3ekc4VzVETnVaMlJtRzNWQ1VnV2Q1NW4rR2JRPT0iLCJzdG9yZSI6ImhhcmR3YXJlLWtleSIsImxhYmVsIjoiaGFyZHdhcmUtYiIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Iiwic3RyaWN0Il0sInByZXNlbmNlIjp0cnVlLCJwZXJzb24iOiIwMU04OUhUUlhQMjlWMVEwU1dHUDgxNEZSNSJ9LHsia2V5X2lkIjoic2hhMjU2OmEwZTg1ZDJkY2RlMDlmMWU1OWM3ZjlhMTY0NTJkN2I0YTVhY2I4MDY4OTljMTYyYmY5NWZhNTIyYzJmODllZGUiLCJhbGdvcml0aG0iOiJlY2RzYS1wMjU2LXNoYTI1NiIsInB1YmxpY19rZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUUxNy9BaC9hOEhiMjJGbTlqTkhlNkxiQThGeHByVnJkdG1kdDdoMjBLOUJxaFV0NEJBVGRjSjNFWHJxaGNpc3Z1cy9naHpsUmlXOU5QR0V0UEhxVjJTUT09Iiwic3RvcmUiOiJzb2Z0d2FyZSIsImxhYmVsIjoidGVzdC1rZXktYSIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Il0sInByZXNlbmNlIjpmYWxzZSwicGVyc29uIjoiMDFNOEEyQjNDNEQ1RTZGN0c4SDlKMEsxTTIifV0sImNpX2lkZW50aXRpZXMiOltdfQ==\",\"payloadType\":\"application/vnd.baori.trust-policy.v1+json\",\"signatures\":[{\"sig\":\"MEQCIAmXA9LX9vQNzU6yqgGa3yieTRNN1jaWd1pc/qeiYGryAiAQKyoEWFhcy6tF9dymLQg2PMyZ0xL0ArDfyAJgvHZVtg==\",\"keyid\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"}]}}",
+      "bundle": "{\"mediaType\":\"application/vnd.dev.sigstore.bundle.v0.3+json\",\"verificationMaterial\":{\"publicKey\":{\"hint\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"},\"timestampVerificationData\":{}},\"dsseEnvelope\":{\"payload\":\"eyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwiZG9jX3R5cGUiOiJiYW9yaS50cnVzdC1wb2xpY3kiLCJwcm9qZWN0IjoiUC0wMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiIsInNlcXVlbmNlIjo0LCJwcmV2aW91cyI6InNoYTI1Njo5OTQyNWM5Yzg5ZjgzZmQ4NjlkY2YzOGFjZmU5YTIwMTE4YjE0Yjc0NmMyNzgxMDk3MGVmMTM3OGNmZjljYTkxIiwiY3JlYXRlZF9hdCI6IjIwMjctMDQtMzBUMDk6MDA6MDBaIiwiZXhwaXJlc19hdCI6IjIwMjgtMDQtMzBUMDk6MDA6MDBaIiwic2lnbmVyc19yZXF1aXJlZCI6MiwicmVsZWFzZXNfZnJvbSI6ImJvdGgiLCJwcm9kdWN0aW9uIjp7Im1pbl9wcmVzZW5jZV9rZXlzIjoyLCJ0d29fcGVyc29uX3J1bGUiOmZhbHNlLCJhcHByb3ZhbF9leHBpcmVzX2FmdGVyX2RheXMiOjd9LCJlbnZpcm9ubWVudHMiOnsic3RhZ2luZyI6eyJydWxlcyI6InRlc3QiLCJyZWFjaCI6eyJwZW9wbGUiOlsicWEubGVhZEBhY21lLXNob3AuY29tIl0sImRvbWFpbnMiOlsiYWNtZS1zaG9wLmNvbSJdLCJzeXN0ZW1zIjpbXX0sIm1heF9ydW5zX3Blcl9kYXkiOjEwMDB9LCJiYW5rLXNhbmRib3giOnsicnVsZXMiOiJzdHJpY3QiLCJyZWFjaCI6eyJwZW9wbGUiOltdLCJkb21haW5zIjpbXSwic3lzdGVtcyI6W3siaG9zdCI6ImFwaS5zYW5kYm94LmJhbmsuZXhhbXBsZSIsImRhdGEiOiJ0ZXN0In1dfSwibWF4X3J1bnNfcGVyX2RheSI6MjAwfX0sImtleXMiOlt7ImtleV9pZCI6InNoYTI1NjoyNjYzMWEwYTg5NmFiOGQ0YzBjNzZhNzJiN2Y3MGMwZmNkMDM3YzA3YWU2MTc4MTUwMzMzZDliYWUxZmNkMDYzIiwiYWxnb3JpdGhtIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNfa2V5IjoiTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFR2VWRGtMVVYrMTJpOVdKMy9xRU5JRWlEdnMwSEw2cE1laktBNFhLcUVjbzBrMXJGbjBJaFNRSE5Za25nNHdZck1pektXZ3BsbldmVnBqR0pkMEQvVFE9PSIsInN0b3JlIjoic2VjdXJlLWVuY2xhdmUiLCJsYWJlbCI6ImxhcHRvcC1hIiwiYWRkZWRfYXQiOiIyMDI2LTA2LTAxVDA5OjAwOjAwWiIsInNjb3BlIjpbInRlc3QiLCJzdHJpY3QiXSwicHJlc2VuY2UiOnRydWUsInBlcnNvbiI6IjAxTThBMkIzQzRENUU2RjdHOEg5SjBLMU0yIn0seyJrZXlfaWQiOiJzaGEyNTY6MTQwNjUyMGM3ZTdmNzc5OWUxOTYxZTU0ZWYzYmI1ZGYyMjU5MzQ5YTg4YzlhOWUyNDIwMTc4YzM2MTQ5MDllMyIsImFsZ29yaXRobSI6ImVjZHNhLXAyNTYtc2hhMjU2IiwicHVibGljX2tleSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRU9kS25PZTh2d2FxMlJDSTdNUDc5K3U2YXY0N3ZQZHc1eDBJSTZueHJrcFkxeXFGdFRKVU4yaXMwaGF3ekc4VzVETnVaMlJtRzNWQ1VnV2Q1NW4rR2JRPT0iLCJzdG9yZSI6ImhhcmR3YXJlLWtleSIsImxhYmVsIjoiaGFyZHdhcmUtYiIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Iiwic3RyaWN0Il0sInByZXNlbmNlIjp0cnVlLCJwZXJzb24iOiIwMU04OUhUUlhQMjlWMVEwU1dHUDgxNEZSNSJ9LHsia2V5X2lkIjoic2hhMjU2OmEwZTg1ZDJkY2RlMDlmMWU1OWM3ZjlhMTY0NTJkN2I0YTVhY2I4MDY4OTljMTYyYmY5NWZhNTIyYzJmODllZGUiLCJhbGdvcml0aG0iOiJlY2RzYS1wMjU2LXNoYTI1NiIsInB1YmxpY19rZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUUxNy9BaC9hOEhiMjJGbTlqTkhlNkxiQThGeHByVnJkdG1kdDdoMjBLOUJxaFV0NEJBVGRjSjNFWHJxaGNpc3Z1cy9naHpsUmlXOU5QR0V0UEhxVjJTUT09Iiwic3RvcmUiOiJzb2Z0d2FyZSIsImxhYmVsIjoidGVzdC1rZXktYSIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Il0sInByZXNlbmNlIjpmYWxzZSwicGVyc29uIjoiMDFNOEEyQjNDNEQ1RTZGN0c4SDlKMEsxTTIifV0sImNpX2lkZW50aXRpZXMiOltdfQ==\",\"payloadType\":\"application/vnd.baori.trust-policy.v1+json\",\"signatures\":[{\"sig\":\"MEUCIQD6wXVAQ8UHJlG2UZ+JJ4g6EWfcdGc9sS6ncp0JWb4gowIgOaZM7LJvkm8Qo4DlzVhjKab2x44iTs+y0NrRElD60qU=\",\"keyid\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"}]}}",
       "verdict": "refuse",
       "code": "policy-signatures-short"
     },
@@ -1718,6 +1718,704 @@
       "bundle": "{\"mediaType\":\"application/vnd.dev.sigstore.bundle.v0.3+json\",\"verificationMaterial\":{\"publicKey\":{\"hint\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"},\"timestampVerificationData\":{}},\"dsseEnvelope\":{\"payload\":\"eyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwiZG9jX3R5cGUiOiJiYW9yaS50cnVzdC1wb2xpY3kiLCJwcm9qZWN0IjoiUC0wMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiIsInNlcXVlbmNlIjo0LCJwcmV2aW91cyI6InNoYTI1NjoyYTA5MGY4ZTNhNjdhNWQ1MDQwNGRkNzRhMzUzNzg4MjI2ZDUwZTJkNWE1YzFkYjM5M2VmM2MzNjFjNDhiOWUwIiwiY3JlYXRlZF9hdCI6IjIwMjYtMDktMDFUMDk6MDA6MDBaIiwiZXhwaXJlc19hdCI6IjIwMjctMDktMDFUMDk6MDA6MDBaIiwic2lnbmVyc19yZXF1aXJlZCI6MSwicmVsZWFzZXNfZnJvbSI6ImJvdGgiLCJwcm9kdWN0aW9uIjp7Im1pbl9wcmVzZW5jZV9rZXlzIjoyLCJ0d29fcGVyc29uX3J1bGUiOmZhbHNlLCJhcHByb3ZhbF9leHBpcmVzX2FmdGVyX2RheXMiOjd9LCJlbnZpcm9ubWVudHMiOnsic3RhZ2luZyI6eyJydWxlcyI6InRlc3QiLCJyZWFjaCI6eyJwZW9wbGUiOlsicWEubGVhZEBhY21lLXNob3AuY29tIl0sImRvbWFpbnMiOlsiYWNtZS1zaG9wLmNvbSIsImdtYWlsLmNvbSJdLCJzeXN0ZW1zIjpbXX0sIm1heF9ydW5zX3Blcl9kYXkiOjEwMDB9LCJiYW5rLXNhbmRib3giOnsicnVsZXMiOiJzdHJpY3QiLCJyZWFjaCI6eyJwZW9wbGUiOltdLCJkb21haW5zIjpbXSwic3lzdGVtcyI6W3siaG9zdCI6ImFwaS5zYW5kYm94LmJhbmsuZXhhbXBsZSIsImRhdGEiOiJ0ZXN0In1dfSwibWF4X3J1bnNfcGVyX2RheSI6MjAwfX0sImtleXMiOlt7ImtleV9pZCI6InNoYTI1NjoyNjYzMWEwYTg5NmFiOGQ0YzBjNzZhNzJiN2Y3MGMwZmNkMDM3YzA3YWU2MTc4MTUwMzMzZDliYWUxZmNkMDYzIiwiYWxnb3JpdGhtIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNfa2V5IjoiTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFR2VWRGtMVVYrMTJpOVdKMy9xRU5JRWlEdnMwSEw2cE1laktBNFhLcUVjbzBrMXJGbjBJaFNRSE5Za25nNHdZck1pektXZ3BsbldmVnBqR0pkMEQvVFE9PSIsInN0b3JlIjoic2VjdXJlLWVuY2xhdmUiLCJsYWJlbCI6ImxhcHRvcC1hIiwiYWRkZWRfYXQiOiIyMDI2LTA2LTAxVDA5OjAwOjAwWiIsInNjb3BlIjpbInRlc3QiLCJzdHJpY3QiXSwicHJlc2VuY2UiOnRydWUsInBlcnNvbiI6IjAxTThBMkIzQzRENUU2RjdHOEg5SjBLMU0yIn0seyJrZXlfaWQiOiJzaGEyNTY6MTQwNjUyMGM3ZTdmNzc5OWUxOTYxZTU0ZWYzYmI1ZGYyMjU5MzQ5YTg4YzlhOWUyNDIwMTc4YzM2MTQ5MDllMyIsImFsZ29yaXRobSI6ImVjZHNhLXAyNTYtc2hhMjU2IiwicHVibGljX2tleSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRU9kS25PZTh2d2FxMlJDSTdNUDc5K3U2YXY0N3ZQZHc1eDBJSTZueHJrcFkxeXFGdFRKVU4yaXMwaGF3ekc4VzVETnVaMlJtRzNWQ1VnV2Q1NW4rR2JRPT0iLCJzdG9yZSI6ImhhcmR3YXJlLWtleSIsImxhYmVsIjoiaGFyZHdhcmUtYiIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Iiwic3RyaWN0Il0sInByZXNlbmNlIjp0cnVlLCJwZXJzb24iOiIwMU04OUhUUlhQMjlWMVEwU1dHUDgxNEZSNSJ9LHsia2V5X2lkIjoic2hhMjU2OmEwZTg1ZDJkY2RlMDlmMWU1OWM3ZjlhMTY0NTJkN2I0YTVhY2I4MDY4OTljMTYyYmY5NWZhNTIyYzJmODllZGUiLCJhbGdvcml0aG0iOiJlY2RzYS1wMjU2LXNoYTI1NiIsInB1YmxpY19rZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUUxNy9BaC9hOEhiMjJGbTlqTkhlNkxiQThGeHByVnJkdG1kdDdoMjBLOUJxaFV0NEJBVGRjSjNFWHJxaGNpc3Z1cy9naHpsUmlXOU5QR0V0UEhxVjJTUT09Iiwic3RvcmUiOiJzb2Z0d2FyZSIsImxhYmVsIjoidGVzdC1rZXktYSIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Il0sInByZXNlbmNlIjpmYWxzZSwicGVyc29uIjoiMDFNOEEyQjNDNEQ1RTZGN0c4SDlKMEsxTTIifV0sImNpX2lkZW50aXRpZXMiOltdfQ==\",\"payloadType\":\"application/vnd.baori.trust-policy.v1+json\",\"signatures\":[{\"sig\":\"MEQCIFQj9pJz33GYnTt8z4MXUlJIhKUMpF3X9I/se0WXGAuKAiB+z2m6nzdSyT4QGAqwwevnLYIgkmjLMNYsJItZlzoj+A==\",\"keyid\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"}]}}",
       "verdict": "refuse",
       "code": "policy-webmail-domain"
+    },
+    {
+      "name": "created-within-clock-skew",
+      "rule": 1,
+      "kind": "policy",
+      "now": "2026-09-01T10:00:00Z",
+      "current": {
+        "schema_version": "1.0.0",
+        "doc_type": "baori.trust-policy",
+        "project": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "sequence": 3,
+        "previous": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "created_at": "2026-06-01T09:00:00Z",
+        "expires_at": "2027-06-01T09:00:00Z",
+        "signers_required": 1,
+        "releases_from": "both",
+        "production": {
+          "min_presence_keys": 2,
+          "two_person_rule": false,
+          "approval_expires_after_days": 7
+        },
+        "environments": {
+          "staging": {
+            "rules": "test",
+            "reach": {
+              "people": ["qa.lead@acme-shop.com"],
+              "domains": ["acme-shop.com"],
+              "systems": []
+            },
+            "max_runs_per_day": 1000
+          },
+          "bank-sandbox": {
+            "rules": "strict",
+            "reach": {
+              "people": [],
+              "domains": [],
+              "systems": [
+                {
+                  "host": "api.sandbox.bank.example",
+                  "data": "test"
+                }
+              ]
+            },
+            "max_runs_per_day": 200
+          }
+        },
+        "keys": [
+          {
+            "key_id": "sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGeVDkLUV+12i9WJ3/qENIEiDvs0HL6pMejKA4XKqEco0k1rFn0IhSQHNYkng4wYrMizKWgplnWfVpjGJd0D/TQ==",
+            "store": "secure-enclave",
+            "label": "laptop-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          },
+          {
+            "key_id": "sha256:1406520c7e7f7799e1961e54ef3bb5df2259349a88c9a9e2420178c3614909e3",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOdKnOe8vwaq2RCI7MP79+u6av47vPdw5x0II6nxrkpY1yqFtTJUN2is0hawzG8W5DNuZ2RmG3VCUgWd55n+GbQ==",
+            "store": "hardware-key",
+            "label": "hardware-b",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M89HTRXP29V1Q0SWGP814FR5"
+          },
+          {
+            "key_id": "sha256:a0e85d2dcde09f1e59c7f9a16452d7b4a5acb806899c162bf95fa522c2f89ede",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE17/Ah/a8Hb22Fm9jNHe6LbA8FxprVrdtmdt7h20K9BqhUt4BATdcJ3EXrqhcisvus/ghzlRiW9NPGEtPHqV2SQ==",
+            "store": "software",
+            "label": "test-key-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test"],
+            "presence": false,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          }
+        ],
+        "ci_identities": []
+      },
+      "bundle": "{\"mediaType\":\"application/vnd.dev.sigstore.bundle.v0.3+json\",\"verificationMaterial\":{\"publicKey\":{\"hint\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"},\"timestampVerificationData\":{}},\"dsseEnvelope\":{\"payload\":\"eyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwiZG9jX3R5cGUiOiJiYW9yaS50cnVzdC1wb2xpY3kiLCJwcm9qZWN0IjoiUC0wMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiIsInNlcXVlbmNlIjo0LCJwcmV2aW91cyI6InNoYTI1NjoyYTA5MGY4ZTNhNjdhNWQ1MDQwNGRkNzRhMzUzNzg4MjI2ZDUwZTJkNWE1YzFkYjM5M2VmM2MzNjFjNDhiOWUwIiwiY3JlYXRlZF9hdCI6IjIwMjYtMDktMDFUMTA6MDU6MDBaIiwiZXhwaXJlc19hdCI6IjIwMjctMDktMDFUMTA6MDU6MDBaIiwic2lnbmVyc19yZXF1aXJlZCI6MSwicmVsZWFzZXNfZnJvbSI6ImJvdGgiLCJwcm9kdWN0aW9uIjp7Im1pbl9wcmVzZW5jZV9rZXlzIjoyLCJ0d29fcGVyc29uX3J1bGUiOmZhbHNlLCJhcHByb3ZhbF9leHBpcmVzX2FmdGVyX2RheXMiOjd9LCJlbnZpcm9ubWVudHMiOnsic3RhZ2luZyI6eyJydWxlcyI6InRlc3QiLCJyZWFjaCI6eyJwZW9wbGUiOltdLCJkb21haW5zIjpbImFjbWUtc2hvcC5jb20iXSwic3lzdGVtcyI6W119LCJtYXhfcnVuc19wZXJfZGF5IjoxMDAwfSwiYmFuay1zYW5kYm94Ijp7InJ1bGVzIjoic3RyaWN0IiwicmVhY2giOnsicGVvcGxlIjpbXSwiZG9tYWlucyI6W10sInN5c3RlbXMiOlt7Imhvc3QiOiJhcGkuc2FuZGJveC5iYW5rLmV4YW1wbGUiLCJkYXRhIjoidGVzdCJ9XX0sIm1heF9ydW5zX3Blcl9kYXkiOjIwMH19LCJrZXlzIjpbeyJrZXlfaWQiOiJzaGEyNTY6MjY2MzFhMGE4OTZhYjhkNGMwYzc2YTcyYjdmNzBjMGZjZDAzN2MwN2FlNjE3ODE1MDMzM2Q5YmFlMWZjZDA2MyIsImFsZ29yaXRobSI6ImVjZHNhLXAyNTYtc2hhMjU2IiwicHVibGljX2tleSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRUdlVkRrTFVWKzEyaTlXSjMvcUVOSUVpRHZzMEhMNnBNZWpLQTRYS3FFY28wazFyRm4wSWhTUUhOWWtuZzR3WXJNaXpLV2dwbG5XZlZwakdKZDBEL1RRPT0iLCJzdG9yZSI6InNlY3VyZS1lbmNsYXZlIiwibGFiZWwiOiJsYXB0b3AtYSIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Iiwic3RyaWN0Il0sInByZXNlbmNlIjp0cnVlLCJwZXJzb24iOiIwMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiJ9LHsia2V5X2lkIjoic2hhMjU2OjE0MDY1MjBjN2U3Zjc3OTllMTk2MWU1NGVmM2JiNWRmMjI1OTM0OWE4OGM5YTllMjQyMDE3OGMzNjE0OTA5ZTMiLCJhbGdvcml0aG0iOiJlY2RzYS1wMjU2LXNoYTI1NiIsInB1YmxpY19rZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUVPZEtuT2U4dndhcTJSQ0k3TVA3OSt1NmF2NDd2UGR3NXgwSUk2bnhya3BZMXlxRnRUSlVOMmlzMGhhd3pHOFc1RE51WjJSbUczVkNVZ1dkNTVuK0diUT09Iiwic3RvcmUiOiJoYXJkd2FyZS1rZXkiLCJsYWJlbCI6ImhhcmR3YXJlLWIiLCJhZGRlZF9hdCI6IjIwMjYtMDYtMDFUMDk6MDA6MDBaIiwic2NvcGUiOlsidGVzdCIsInN0cmljdCJdLCJwcmVzZW5jZSI6dHJ1ZSwicGVyc29uIjoiMDFNODlIVFJYUDI5VjFRMFNXR1A4MTRGUjUifSx7ImtleV9pZCI6InNoYTI1NjphMGU4NWQyZGNkZTA5ZjFlNTljN2Y5YTE2NDUyZDdiNGE1YWNiODA2ODk5YzE2MmJmOTVmYTUyMmMyZjg5ZWRlIiwiYWxnb3JpdGhtIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNfa2V5IjoiTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFMTcvQWgvYThIYjIyRm05ak5IZTZMYkE4RnhwclZyZHRtZHQ3aDIwSzlCcWhVdDRCQVRkY0ozRVhycWhjaXN2dXMvZ2h6bFJpVzlOUEdFdFBIcVYyU1E9PSIsInN0b3JlIjoic29mdHdhcmUiLCJsYWJlbCI6InRlc3Qta2V5LWEiLCJhZGRlZF9hdCI6IjIwMjYtMDYtMDFUMDk6MDA6MDBaIiwic2NvcGUiOlsidGVzdCJdLCJwcmVzZW5jZSI6ZmFsc2UsInBlcnNvbiI6IjAxTThBMkIzQzRENUU2RjdHOEg5SjBLMU0yIn1dLCJjaV9pZGVudGl0aWVzIjpbXX0=\",\"payloadType\":\"application/vnd.baori.trust-policy.v1+json\",\"signatures\":[{\"sig\":\"MEYCIQDJmRWWkLWWF0mjeSpPoh61ezgllS3/PZ/4z8OhuYwToAIhAI0fJlkFy4QsjUIZvDcVTmKZaivXZMznl4V1xJPu5LCN\",\"keyid\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"}]}}",
+      "verdict": "accept"
+    },
+    {
+      "name": "created-in-the-future",
+      "rule": 1,
+      "kind": "policy",
+      "now": "2026-09-01T10:00:00Z",
+      "current": {
+        "schema_version": "1.0.0",
+        "doc_type": "baori.trust-policy",
+        "project": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "sequence": 3,
+        "previous": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "created_at": "2026-06-01T09:00:00Z",
+        "expires_at": "2027-06-01T09:00:00Z",
+        "signers_required": 1,
+        "releases_from": "both",
+        "production": {
+          "min_presence_keys": 2,
+          "two_person_rule": false,
+          "approval_expires_after_days": 7
+        },
+        "environments": {
+          "staging": {
+            "rules": "test",
+            "reach": {
+              "people": ["qa.lead@acme-shop.com"],
+              "domains": ["acme-shop.com"],
+              "systems": []
+            },
+            "max_runs_per_day": 1000
+          },
+          "bank-sandbox": {
+            "rules": "strict",
+            "reach": {
+              "people": [],
+              "domains": [],
+              "systems": [
+                {
+                  "host": "api.sandbox.bank.example",
+                  "data": "test"
+                }
+              ]
+            },
+            "max_runs_per_day": 200
+          }
+        },
+        "keys": [
+          {
+            "key_id": "sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGeVDkLUV+12i9WJ3/qENIEiDvs0HL6pMejKA4XKqEco0k1rFn0IhSQHNYkng4wYrMizKWgplnWfVpjGJd0D/TQ==",
+            "store": "secure-enclave",
+            "label": "laptop-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          },
+          {
+            "key_id": "sha256:1406520c7e7f7799e1961e54ef3bb5df2259349a88c9a9e2420178c3614909e3",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOdKnOe8vwaq2RCI7MP79+u6av47vPdw5x0II6nxrkpY1yqFtTJUN2is0hawzG8W5DNuZ2RmG3VCUgWd55n+GbQ==",
+            "store": "hardware-key",
+            "label": "hardware-b",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M89HTRXP29V1Q0SWGP814FR5"
+          },
+          {
+            "key_id": "sha256:a0e85d2dcde09f1e59c7f9a16452d7b4a5acb806899c162bf95fa522c2f89ede",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE17/Ah/a8Hb22Fm9jNHe6LbA8FxprVrdtmdt7h20K9BqhUt4BATdcJ3EXrqhcisvus/ghzlRiW9NPGEtPHqV2SQ==",
+            "store": "software",
+            "label": "test-key-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test"],
+            "presence": false,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          }
+        ],
+        "ci_identities": []
+      },
+      "bundle": "{\"mediaType\":\"application/vnd.dev.sigstore.bundle.v0.3+json\",\"verificationMaterial\":{\"publicKey\":{\"hint\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"},\"timestampVerificationData\":{}},\"dsseEnvelope\":{\"payload\":\"eyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwiZG9jX3R5cGUiOiJiYW9yaS50cnVzdC1wb2xpY3kiLCJwcm9qZWN0IjoiUC0wMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiIsInNlcXVlbmNlIjo0LCJwcmV2aW91cyI6InNoYTI1NjoyYTA5MGY4ZTNhNjdhNWQ1MDQwNGRkNzRhMzUzNzg4MjI2ZDUwZTJkNWE1YzFkYjM5M2VmM2MzNjFjNDhiOWUwIiwiY3JlYXRlZF9hdCI6IjIwMjYtMDktMDFUMTA6MDU6MDFaIiwiZXhwaXJlc19hdCI6IjIwMjctMDktMDFUMDk6MDA6MDBaIiwic2lnbmVyc19yZXF1aXJlZCI6MSwicmVsZWFzZXNfZnJvbSI6ImJvdGgiLCJwcm9kdWN0aW9uIjp7Im1pbl9wcmVzZW5jZV9rZXlzIjoyLCJ0d29fcGVyc29uX3J1bGUiOmZhbHNlLCJhcHByb3ZhbF9leHBpcmVzX2FmdGVyX2RheXMiOjd9LCJlbnZpcm9ubWVudHMiOnsic3RhZ2luZyI6eyJydWxlcyI6InRlc3QiLCJyZWFjaCI6eyJwZW9wbGUiOltdLCJkb21haW5zIjpbImFjbWUtc2hvcC5jb20iXSwic3lzdGVtcyI6W119LCJtYXhfcnVuc19wZXJfZGF5IjoxMDAwfSwiYmFuay1zYW5kYm94Ijp7InJ1bGVzIjoic3RyaWN0IiwicmVhY2giOnsicGVvcGxlIjpbXSwiZG9tYWlucyI6W10sInN5c3RlbXMiOlt7Imhvc3QiOiJhcGkuc2FuZGJveC5iYW5rLmV4YW1wbGUiLCJkYXRhIjoidGVzdCJ9XX0sIm1heF9ydW5zX3Blcl9kYXkiOjIwMH19LCJrZXlzIjpbeyJrZXlfaWQiOiJzaGEyNTY6MjY2MzFhMGE4OTZhYjhkNGMwYzc2YTcyYjdmNzBjMGZjZDAzN2MwN2FlNjE3ODE1MDMzM2Q5YmFlMWZjZDA2MyIsImFsZ29yaXRobSI6ImVjZHNhLXAyNTYtc2hhMjU2IiwicHVibGljX2tleSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRUdlVkRrTFVWKzEyaTlXSjMvcUVOSUVpRHZzMEhMNnBNZWpLQTRYS3FFY28wazFyRm4wSWhTUUhOWWtuZzR3WXJNaXpLV2dwbG5XZlZwakdKZDBEL1RRPT0iLCJzdG9yZSI6InNlY3VyZS1lbmNsYXZlIiwibGFiZWwiOiJsYXB0b3AtYSIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Iiwic3RyaWN0Il0sInByZXNlbmNlIjp0cnVlLCJwZXJzb24iOiIwMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiJ9LHsia2V5X2lkIjoic2hhMjU2OjE0MDY1MjBjN2U3Zjc3OTllMTk2MWU1NGVmM2JiNWRmMjI1OTM0OWE4OGM5YTllMjQyMDE3OGMzNjE0OTA5ZTMiLCJhbGdvcml0aG0iOiJlY2RzYS1wMjU2LXNoYTI1NiIsInB1YmxpY19rZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUVPZEtuT2U4dndhcTJSQ0k3TVA3OSt1NmF2NDd2UGR3NXgwSUk2bnhya3BZMXlxRnRUSlVOMmlzMGhhd3pHOFc1RE51WjJSbUczVkNVZ1dkNTVuK0diUT09Iiwic3RvcmUiOiJoYXJkd2FyZS1rZXkiLCJsYWJlbCI6ImhhcmR3YXJlLWIiLCJhZGRlZF9hdCI6IjIwMjYtMDYtMDFUMDk6MDA6MDBaIiwic2NvcGUiOlsidGVzdCIsInN0cmljdCJdLCJwcmVzZW5jZSI6dHJ1ZSwicGVyc29uIjoiMDFNODlIVFJYUDI5VjFRMFNXR1A4MTRGUjUifSx7ImtleV9pZCI6InNoYTI1NjphMGU4NWQyZGNkZTA5ZjFlNTljN2Y5YTE2NDUyZDdiNGE1YWNiODA2ODk5YzE2MmJmOTVmYTUyMmMyZjg5ZWRlIiwiYWxnb3JpdGhtIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNfa2V5IjoiTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFMTcvQWgvYThIYjIyRm05ak5IZTZMYkE4RnhwclZyZHRtZHQ3aDIwSzlCcWhVdDRCQVRkY0ozRVhycWhjaXN2dXMvZ2h6bFJpVzlOUEdFdFBIcVYyU1E9PSIsInN0b3JlIjoic29mdHdhcmUiLCJsYWJlbCI6InRlc3Qta2V5LWEiLCJhZGRlZF9hdCI6IjIwMjYtMDYtMDFUMDk6MDA6MDBaIiwic2NvcGUiOlsidGVzdCJdLCJwcmVzZW5jZSI6ZmFsc2UsInBlcnNvbiI6IjAxTThBMkIzQzRENUU2RjdHOEg5SjBLMU0yIn1dLCJjaV9pZGVudGl0aWVzIjpbXX0=\",\"payloadType\":\"application/vnd.baori.trust-policy.v1+json\",\"signatures\":[{\"sig\":\"MEUCIFT7sal3LmfPNJz564X9kyHiFsf2wCMTvv3MmAoIano/AiEA/vDqiVlWwAS6KUcVz/xwRsv8vZ/SJjPNkOPs7fJuBPQ=\",\"keyid\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"}]}}",
+      "verdict": "refuse",
+      "code": "policy-expiry-too-long"
+    },
+    {
+      "name": "renewal-dated-years-ahead",
+      "rule": 1,
+      "kind": "policy",
+      "now": "2027-05-02T10:00:00Z",
+      "current": {
+        "schema_version": "1.0.0",
+        "doc_type": "baori.trust-policy",
+        "project": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "sequence": 3,
+        "previous": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "created_at": "2026-06-01T09:00:00Z",
+        "expires_at": "2027-06-01T09:00:00Z",
+        "signers_required": 2,
+        "releases_from": "both",
+        "production": {
+          "min_presence_keys": 2,
+          "two_person_rule": false,
+          "approval_expires_after_days": 7
+        },
+        "environments": {
+          "staging": {
+            "rules": "test",
+            "reach": {
+              "people": ["qa.lead@acme-shop.com"],
+              "domains": ["acme-shop.com"],
+              "systems": []
+            },
+            "max_runs_per_day": 1000
+          },
+          "bank-sandbox": {
+            "rules": "strict",
+            "reach": {
+              "people": [],
+              "domains": [],
+              "systems": [
+                {
+                  "host": "api.sandbox.bank.example",
+                  "data": "test"
+                }
+              ]
+            },
+            "max_runs_per_day": 200
+          }
+        },
+        "keys": [
+          {
+            "key_id": "sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGeVDkLUV+12i9WJ3/qENIEiDvs0HL6pMejKA4XKqEco0k1rFn0IhSQHNYkng4wYrMizKWgplnWfVpjGJd0D/TQ==",
+            "store": "secure-enclave",
+            "label": "laptop-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          },
+          {
+            "key_id": "sha256:1406520c7e7f7799e1961e54ef3bb5df2259349a88c9a9e2420178c3614909e3",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOdKnOe8vwaq2RCI7MP79+u6av47vPdw5x0II6nxrkpY1yqFtTJUN2is0hawzG8W5DNuZ2RmG3VCUgWd55n+GbQ==",
+            "store": "hardware-key",
+            "label": "hardware-b",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M89HTRXP29V1Q0SWGP814FR5"
+          },
+          {
+            "key_id": "sha256:a0e85d2dcde09f1e59c7f9a16452d7b4a5acb806899c162bf95fa522c2f89ede",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE17/Ah/a8Hb22Fm9jNHe6LbA8FxprVrdtmdt7h20K9BqhUt4BATdcJ3EXrqhcisvus/ghzlRiW9NPGEtPHqV2SQ==",
+            "store": "software",
+            "label": "test-key-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test"],
+            "presence": false,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          }
+        ],
+        "ci_identities": []
+      },
+      "bundle": "{\"mediaType\":\"application/vnd.dev.sigstore.bundle.v0.3+json\",\"verificationMaterial\":{\"publicKey\":{\"hint\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"},\"timestampVerificationData\":{}},\"dsseEnvelope\":{\"payload\":\"eyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwiZG9jX3R5cGUiOiJiYW9yaS50cnVzdC1wb2xpY3kiLCJwcm9qZWN0IjoiUC0wMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiIsInNlcXVlbmNlIjo0LCJwcmV2aW91cyI6InNoYTI1Njo5OTQyNWM5Yzg5ZjgzZmQ4NjlkY2YzOGFjZmU5YTIwMTE4YjE0Yjc0NmMyNzgxMDk3MGVmMTM3OGNmZjljYTkxIiwiY3JlYXRlZF9hdCI6IjIwMzYtMDEtMDFUMDk6MDA6MDBaIiwiZXhwaXJlc19hdCI6IjIwMzYtMTItMzFUMDk6MDA6MDBaIiwic2lnbmVyc19yZXF1aXJlZCI6MiwicmVsZWFzZXNfZnJvbSI6ImJvdGgiLCJwcm9kdWN0aW9uIjp7Im1pbl9wcmVzZW5jZV9rZXlzIjoyLCJ0d29fcGVyc29uX3J1bGUiOmZhbHNlLCJhcHByb3ZhbF9leHBpcmVzX2FmdGVyX2RheXMiOjd9LCJlbnZpcm9ubWVudHMiOnsic3RhZ2luZyI6eyJydWxlcyI6InRlc3QiLCJyZWFjaCI6eyJwZW9wbGUiOlsicWEubGVhZEBhY21lLXNob3AuY29tIl0sImRvbWFpbnMiOlsiYWNtZS1zaG9wLmNvbSJdLCJzeXN0ZW1zIjpbXX0sIm1heF9ydW5zX3Blcl9kYXkiOjEwMDB9LCJiYW5rLXNhbmRib3giOnsicnVsZXMiOiJzdHJpY3QiLCJyZWFjaCI6eyJwZW9wbGUiOltdLCJkb21haW5zIjpbXSwic3lzdGVtcyI6W3siaG9zdCI6ImFwaS5zYW5kYm94LmJhbmsuZXhhbXBsZSIsImRhdGEiOiJ0ZXN0In1dfSwibWF4X3J1bnNfcGVyX2RheSI6MjAwfX0sImtleXMiOlt7ImtleV9pZCI6InNoYTI1NjoyNjYzMWEwYTg5NmFiOGQ0YzBjNzZhNzJiN2Y3MGMwZmNkMDM3YzA3YWU2MTc4MTUwMzMzZDliYWUxZmNkMDYzIiwiYWxnb3JpdGhtIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNfa2V5IjoiTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFR2VWRGtMVVYrMTJpOVdKMy9xRU5JRWlEdnMwSEw2cE1laktBNFhLcUVjbzBrMXJGbjBJaFNRSE5Za25nNHdZck1pektXZ3BsbldmVnBqR0pkMEQvVFE9PSIsInN0b3JlIjoic2VjdXJlLWVuY2xhdmUiLCJsYWJlbCI6ImxhcHRvcC1hIiwiYWRkZWRfYXQiOiIyMDI2LTA2LTAxVDA5OjAwOjAwWiIsInNjb3BlIjpbInRlc3QiLCJzdHJpY3QiXSwicHJlc2VuY2UiOnRydWUsInBlcnNvbiI6IjAxTThBMkIzQzRENUU2RjdHOEg5SjBLMU0yIn0seyJrZXlfaWQiOiJzaGEyNTY6MTQwNjUyMGM3ZTdmNzc5OWUxOTYxZTU0ZWYzYmI1ZGYyMjU5MzQ5YTg4YzlhOWUyNDIwMTc4YzM2MTQ5MDllMyIsImFsZ29yaXRobSI6ImVjZHNhLXAyNTYtc2hhMjU2IiwicHVibGljX2tleSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRU9kS25PZTh2d2FxMlJDSTdNUDc5K3U2YXY0N3ZQZHc1eDBJSTZueHJrcFkxeXFGdFRKVU4yaXMwaGF3ekc4VzVETnVaMlJtRzNWQ1VnV2Q1NW4rR2JRPT0iLCJzdG9yZSI6ImhhcmR3YXJlLWtleSIsImxhYmVsIjoiaGFyZHdhcmUtYiIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Iiwic3RyaWN0Il0sInByZXNlbmNlIjp0cnVlLCJwZXJzb24iOiIwMU04OUhUUlhQMjlWMVEwU1dHUDgxNEZSNSJ9LHsia2V5X2lkIjoic2hhMjU2OmEwZTg1ZDJkY2RlMDlmMWU1OWM3ZjlhMTY0NTJkN2I0YTVhY2I4MDY4OTljMTYyYmY5NWZhNTIyYzJmODllZGUiLCJhbGdvcml0aG0iOiJlY2RzYS1wMjU2LXNoYTI1NiIsInB1YmxpY19rZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUUxNy9BaC9hOEhiMjJGbTlqTkhlNkxiQThGeHByVnJkdG1kdDdoMjBLOUJxaFV0NEJBVGRjSjNFWHJxaGNpc3Z1cy9naHpsUmlXOU5QR0V0UEhxVjJTUT09Iiwic3RvcmUiOiJzb2Z0d2FyZSIsImxhYmVsIjoidGVzdC1rZXktYSIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Il0sInByZXNlbmNlIjpmYWxzZSwicGVyc29uIjoiMDFNOEEyQjNDNEQ1RTZGN0c4SDlKMEsxTTIifV0sImNpX2lkZW50aXRpZXMiOltdfQ==\",\"payloadType\":\"application/vnd.baori.trust-policy.v1+json\",\"signatures\":[{\"sig\":\"MEUCIQCmXYcOzJTkyUe4aWMWNQOMV1LWG1/XR5z5Y1hariJL0QIgOLJcZOnvxPFG4iJqndgKYZlrX+ENA27Fbjmv/KrfcYw=\",\"keyid\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"}]}}",
+      "verdict": "refuse",
+      "code": "policy-expiry-too-long"
+    },
+    {
+      "name": "other-key-rewritten-with-other-bytes",
+      "rule": 3,
+      "kind": "policy",
+      "now": "2026-09-01T10:00:00Z",
+      "current": {
+        "schema_version": "1.0.0",
+        "doc_type": "baori.trust-policy",
+        "project": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "sequence": 3,
+        "previous": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "created_at": "2026-06-01T09:00:00Z",
+        "expires_at": "2027-06-01T09:00:00Z",
+        "signers_required": 1,
+        "releases_from": "both",
+        "production": {
+          "min_presence_keys": 2,
+          "two_person_rule": false,
+          "approval_expires_after_days": 7
+        },
+        "environments": {
+          "staging": {
+            "rules": "test",
+            "reach": {
+              "people": ["qa.lead@acme-shop.com"],
+              "domains": ["acme-shop.com"],
+              "systems": []
+            },
+            "max_runs_per_day": 1000
+          },
+          "bank-sandbox": {
+            "rules": "strict",
+            "reach": {
+              "people": [],
+              "domains": [],
+              "systems": [
+                {
+                  "host": "api.sandbox.bank.example",
+                  "data": "test"
+                }
+              ]
+            },
+            "max_runs_per_day": 200
+          }
+        },
+        "keys": [
+          {
+            "key_id": "sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGeVDkLUV+12i9WJ3/qENIEiDvs0HL6pMejKA4XKqEco0k1rFn0IhSQHNYkng4wYrMizKWgplnWfVpjGJd0D/TQ==",
+            "store": "secure-enclave",
+            "label": "laptop-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          },
+          {
+            "key_id": "sha256:1406520c7e7f7799e1961e54ef3bb5df2259349a88c9a9e2420178c3614909e3",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOdKnOe8vwaq2RCI7MP79+u6av47vPdw5x0II6nxrkpY1yqFtTJUN2is0hawzG8W5DNuZ2RmG3VCUgWd55n+GbQ==",
+            "store": "hardware-key",
+            "label": "hardware-b",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M89HTRXP29V1Q0SWGP814FR5"
+          },
+          {
+            "key_id": "sha256:a0e85d2dcde09f1e59c7f9a16452d7b4a5acb806899c162bf95fa522c2f89ede",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE17/Ah/a8Hb22Fm9jNHe6LbA8FxprVrdtmdt7h20K9BqhUt4BATdcJ3EXrqhcisvus/ghzlRiW9NPGEtPHqV2SQ==",
+            "store": "software",
+            "label": "test-key-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test"],
+            "presence": false,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          }
+        ],
+        "ci_identities": []
+      },
+      "bundle": "{\"mediaType\":\"application/vnd.dev.sigstore.bundle.v0.3+json\",\"verificationMaterial\":{\"publicKey\":{\"hint\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"},\"timestampVerificationData\":{}},\"dsseEnvelope\":{\"payload\":\"eyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwiZG9jX3R5cGUiOiJiYW9yaS50cnVzdC1wb2xpY3kiLCJwcm9qZWN0IjoiUC0wMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiIsInNlcXVlbmNlIjo0LCJwcmV2aW91cyI6InNoYTI1NjoyYTA5MGY4ZTNhNjdhNWQ1MDQwNGRkNzRhMzUzNzg4MjI2ZDUwZTJkNWE1YzFkYjM5M2VmM2MzNjFjNDhiOWUwIiwiY3JlYXRlZF9hdCI6IjIwMjYtMDktMDFUMDk6MDA6MDBaIiwiZXhwaXJlc19hdCI6IjIwMjctMDktMDFUMDk6MDA6MDBaIiwic2lnbmVyc19yZXF1aXJlZCI6MSwicmVsZWFzZXNfZnJvbSI6ImJvdGgiLCJwcm9kdWN0aW9uIjp7Im1pbl9wcmVzZW5jZV9rZXlzIjoyLCJ0d29fcGVyc29uX3J1bGUiOmZhbHNlLCJhcHByb3ZhbF9leHBpcmVzX2FmdGVyX2RheXMiOjd9LCJlbnZpcm9ubWVudHMiOnsic3RhZ2luZyI6eyJydWxlcyI6InRlc3QiLCJyZWFjaCI6eyJwZW9wbGUiOlsicWEubGVhZEBhY21lLXNob3AuY29tIl0sImRvbWFpbnMiOlsiYWNtZS1zaG9wLmNvbSJdLCJzeXN0ZW1zIjpbXX0sIm1heF9ydW5zX3Blcl9kYXkiOjEwMDB9LCJiYW5rLXNhbmRib3giOnsicnVsZXMiOiJzdHJpY3QiLCJyZWFjaCI6eyJwZW9wbGUiOltdLCJkb21haW5zIjpbXSwic3lzdGVtcyI6W3siaG9zdCI6ImFwaS5zYW5kYm94LmJhbmsuZXhhbXBsZSIsImRhdGEiOiJ0ZXN0In1dfSwibWF4X3J1bnNfcGVyX2RheSI6MjAwfX0sImtleXMiOlt7ImtleV9pZCI6InNoYTI1NjoyNjYzMWEwYTg5NmFiOGQ0YzBjNzZhNzJiN2Y3MGMwZmNkMDM3YzA3YWU2MTc4MTUwMzMzZDliYWUxZmNkMDYzIiwiYWxnb3JpdGhtIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNfa2V5IjoiTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFR2VWRGtMVVYrMTJpOVdKMy9xRU5JRWlEdnMwSEw2cE1laktBNFhLcUVjbzBrMXJGbjBJaFNRSE5Za25nNHdZck1pektXZ3BsbldmVnBqR0pkMEQvVFE9PSIsInN0b3JlIjoic2VjdXJlLWVuY2xhdmUiLCJsYWJlbCI6ImxhcHRvcC1hIiwiYWRkZWRfYXQiOiIyMDI2LTA2LTAxVDA5OjAwOjAwWiIsInNjb3BlIjpbInRlc3QiLCJzdHJpY3QiXSwicHJlc2VuY2UiOnRydWUsInBlcnNvbiI6IjAxTThBMkIzQzRENUU2RjdHOEg5SjBLMU0yIn0seyJrZXlfaWQiOiJzaGEyNTY6MTQwNjUyMGM3ZTdmNzc5OWUxOTYxZTU0ZWYzYmI1ZGYyMjU5MzQ5YTg4YzlhOWUyNDIwMTc4YzM2MTQ5MDllMyIsImFsZ29yaXRobSI6ImVjZHNhLXAyNTYtc2hhMjU2IiwicHVibGljX2tleSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRTlTaDlybGI5WVZRWnB4dGQ4WUkwOHNtbXdnOHhIRFRja1ptQnlQeWhTcmdLU1JuSk04dDI2SHNyczVyV0M2d3BpSUhRTUUvQWlzaUFab2lmM0tqa25nPT0iLCJzdG9yZSI6ImhhcmR3YXJlLWtleSIsImxhYmVsIjoiaGFyZHdhcmUtYiIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Iiwic3RyaWN0Il0sInByZXNlbmNlIjp0cnVlLCJwZXJzb24iOiIwMU04OUhUUlhQMjlWMVEwU1dHUDgxNEZSNSJ9LHsia2V5X2lkIjoic2hhMjU2OmEwZTg1ZDJkY2RlMDlmMWU1OWM3ZjlhMTY0NTJkN2I0YTVhY2I4MDY4OTljMTYyYmY5NWZhNTIyYzJmODllZGUiLCJhbGdvcml0aG0iOiJlY2RzYS1wMjU2LXNoYTI1NiIsInB1YmxpY19rZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUUxNy9BaC9hOEhiMjJGbTlqTkhlNkxiQThGeHByVnJkdG1kdDdoMjBLOUJxaFV0NEJBVGRjSjNFWHJxaGNpc3Z1cy9naHpsUmlXOU5QR0V0UEhxVjJTUT09Iiwic3RvcmUiOiJzb2Z0d2FyZSIsImxhYmVsIjoidGVzdC1rZXktYSIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Il0sInByZXNlbmNlIjpmYWxzZSwicGVyc29uIjoiMDFNOEEyQjNDNEQ1RTZGN0c4SDlKMEsxTTIifV0sImNpX2lkZW50aXRpZXMiOltdfQ==\",\"payloadType\":\"application/vnd.baori.trust-policy.v1+json\",\"signatures\":[{\"sig\":\"MEQCID1X90WWfM2wTvzP2rrAqF5EvuRqTm+xHUvNworLgWaNAiBj1zplpxmdrXxyzBGL8k8PRzxeRSk4y6mqY2V9DToPVA==\",\"keyid\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"}]}}",
+      "verdict": "refuse",
+      "code": "policy-person-unbound"
+    },
+    {
+      "name": "one-device-under-two-key-ids",
+      "rule": 3,
+      "kind": "policy",
+      "now": "2026-09-01T10:00:00Z",
+      "current": {
+        "schema_version": "1.0.0",
+        "doc_type": "baori.trust-policy",
+        "project": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "sequence": 3,
+        "previous": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "created_at": "2026-06-01T09:00:00Z",
+        "expires_at": "2027-06-01T09:00:00Z",
+        "signers_required": 1,
+        "releases_from": "both",
+        "production": {
+          "min_presence_keys": 2,
+          "two_person_rule": false,
+          "approval_expires_after_days": 7
+        },
+        "environments": {
+          "staging": {
+            "rules": "test",
+            "reach": {
+              "people": ["qa.lead@acme-shop.com"],
+              "domains": ["acme-shop.com"],
+              "systems": []
+            },
+            "max_runs_per_day": 1000
+          },
+          "bank-sandbox": {
+            "rules": "strict",
+            "reach": {
+              "people": [],
+              "domains": [],
+              "systems": [
+                {
+                  "host": "api.sandbox.bank.example",
+                  "data": "test"
+                }
+              ]
+            },
+            "max_runs_per_day": 200
+          }
+        },
+        "keys": [
+          {
+            "key_id": "sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGeVDkLUV+12i9WJ3/qENIEiDvs0HL6pMejKA4XKqEco0k1rFn0IhSQHNYkng4wYrMizKWgplnWfVpjGJd0D/TQ==",
+            "store": "secure-enclave",
+            "label": "laptop-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          },
+          {
+            "key_id": "sha256:1406520c7e7f7799e1961e54ef3bb5df2259349a88c9a9e2420178c3614909e3",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOdKnOe8vwaq2RCI7MP79+u6av47vPdw5x0II6nxrkpY1yqFtTJUN2is0hawzG8W5DNuZ2RmG3VCUgWd55n+GbQ==",
+            "store": "hardware-key",
+            "label": "hardware-b",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M89HTRXP29V1Q0SWGP814FR5"
+          },
+          {
+            "key_id": "sha256:a0e85d2dcde09f1e59c7f9a16452d7b4a5acb806899c162bf95fa522c2f89ede",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE17/Ah/a8Hb22Fm9jNHe6LbA8FxprVrdtmdt7h20K9BqhUt4BATdcJ3EXrqhcisvus/ghzlRiW9NPGEtPHqV2SQ==",
+            "store": "software",
+            "label": "test-key-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test"],
+            "presence": false,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          }
+        ],
+        "ci_identities": []
+      },
+      "bundle": "{\"mediaType\":\"application/vnd.dev.sigstore.bundle.v0.3+json\",\"verificationMaterial\":{\"publicKey\":{\"hint\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"},\"timestampVerificationData\":{}},\"dsseEnvelope\":{\"payload\":\"eyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwiZG9jX3R5cGUiOiJiYW9yaS50cnVzdC1wb2xpY3kiLCJwcm9qZWN0IjoiUC0wMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiIsInNlcXVlbmNlIjo0LCJwcmV2aW91cyI6InNoYTI1NjoyYTA5MGY4ZTNhNjdhNWQ1MDQwNGRkNzRhMzUzNzg4MjI2ZDUwZTJkNWE1YzFkYjM5M2VmM2MzNjFjNDhiOWUwIiwiY3JlYXRlZF9hdCI6IjIwMjYtMDktMDFUMDk6MDA6MDBaIiwiZXhwaXJlc19hdCI6IjIwMjctMDktMDFUMDk6MDA6MDBaIiwic2lnbmVyc19yZXF1aXJlZCI6MSwicmVsZWFzZXNfZnJvbSI6ImJvdGgiLCJwcm9kdWN0aW9uIjp7Im1pbl9wcmVzZW5jZV9rZXlzIjoyLCJ0d29fcGVyc29uX3J1bGUiOmZhbHNlLCJhcHByb3ZhbF9leHBpcmVzX2FmdGVyX2RheXMiOjd9LCJlbnZpcm9ubWVudHMiOnsic3RhZ2luZyI6eyJydWxlcyI6InRlc3QiLCJyZWFjaCI6eyJwZW9wbGUiOlsicWEubGVhZEBhY21lLXNob3AuY29tIl0sImRvbWFpbnMiOlsiYWNtZS1zaG9wLmNvbSJdLCJzeXN0ZW1zIjpbXX0sIm1heF9ydW5zX3Blcl9kYXkiOjEwMDB9LCJiYW5rLXNhbmRib3giOnsicnVsZXMiOiJzdHJpY3QiLCJyZWFjaCI6eyJwZW9wbGUiOltdLCJkb21haW5zIjpbXSwic3lzdGVtcyI6W3siaG9zdCI6ImFwaS5zYW5kYm94LmJhbmsuZXhhbXBsZSIsImRhdGEiOiJ0ZXN0In1dfSwibWF4X3J1bnNfcGVyX2RheSI6MjAwfX0sImtleXMiOlt7ImtleV9pZCI6InNoYTI1NjoyNjYzMWEwYTg5NmFiOGQ0YzBjNzZhNzJiN2Y3MGMwZmNkMDM3YzA3YWU2MTc4MTUwMzMzZDliYWUxZmNkMDYzIiwiYWxnb3JpdGhtIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNfa2V5IjoiTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFR2VWRGtMVVYrMTJpOVdKMy9xRU5JRWlEdnMwSEw2cE1laktBNFhLcUVjbzBrMXJGbjBJaFNRSE5Za25nNHdZck1pektXZ3BsbldmVnBqR0pkMEQvVFE9PSIsInN0b3JlIjoic2VjdXJlLWVuY2xhdmUiLCJsYWJlbCI6ImxhcHRvcC1hIiwiYWRkZWRfYXQiOiIyMDI2LTA2LTAxVDA5OjAwOjAwWiIsInNjb3BlIjpbInRlc3QiLCJzdHJpY3QiXSwicHJlc2VuY2UiOnRydWUsInBlcnNvbiI6IjAxTThBMkIzQzRENUU2RjdHOEg5SjBLMU0yIn0seyJrZXlfaWQiOiJzaGEyNTY6MTQwNjUyMGM3ZTdmNzc5OWUxOTYxZTU0ZWYzYmI1ZGYyMjU5MzQ5YTg4YzlhOWUyNDIwMTc4YzM2MTQ5MDllMyIsImFsZ29yaXRobSI6ImVjZHNhLXAyNTYtc2hhMjU2IiwicHVibGljX2tleSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRU9kS25PZTh2d2FxMlJDSTdNUDc5K3U2YXY0N3ZQZHc1eDBJSTZueHJrcFkxeXFGdFRKVU4yaXMwaGF3ekc4VzVETnVaMlJtRzNWQ1VnV2Q1NW4rR2JRPT0iLCJzdG9yZSI6ImhhcmR3YXJlLWtleSIsImxhYmVsIjoiaGFyZHdhcmUtYiIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Iiwic3RyaWN0Il0sInByZXNlbmNlIjp0cnVlLCJwZXJzb24iOiIwMU04OUhUUlhQMjlWMVEwU1dHUDgxNEZSNSJ9LHsia2V5X2lkIjoic2hhMjU2OmEwZTg1ZDJkY2RlMDlmMWU1OWM3ZjlhMTY0NTJkN2I0YTVhY2I4MDY4OTljMTYyYmY5NWZhNTIyYzJmODllZGUiLCJhbGdvcml0aG0iOiJlY2RzYS1wMjU2LXNoYTI1NiIsInB1YmxpY19rZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUUxNy9BaC9hOEhiMjJGbTlqTkhlNkxiQThGeHByVnJkdG1kdDdoMjBLOUJxaFV0NEJBVGRjSjNFWHJxaGNpc3Z1cy9naHpsUmlXOU5QR0V0UEhxVjJTUT09Iiwic3RvcmUiOiJzb2Z0d2FyZSIsImxhYmVsIjoidGVzdC1rZXktYSIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Il0sInByZXNlbmNlIjpmYWxzZSwicGVyc29uIjoiMDFNOEEyQjNDNEQ1RTZGN0c4SDlKMEsxTTIifSx7ImtleV9pZCI6InNoYTI1Njo4M2MyMWYwMzFjZGVhODliOTAwNDFkNzM1NDVlZTUwY2IzYWQ2OTE1N2VlYmI3OWI4M2NjYWQ2MWM0ZGE3ODdlIiwiYWxnb3JpdGhtIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNfa2V5IjoiTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFR2VWRGtMVVYrMTJpOVdKMy9xRU5JRWlEdnMwSEw2cE1laktBNFhLcUVjbzBrMXJGbjBJaFNRSE5Za25nNHdZck1pektXZ3BsbldmVnBqR0pkMEQvVFE9PSIsInN0b3JlIjoic2VjdXJlLWVuY2xhdmUiLCJsYWJlbCI6ImxhcHRvcC1hIiwiYWRkZWRfYXQiOiIyMDI2LTA2LTAxVDA5OjAwOjAwWiIsInNjb3BlIjpbInRlc3QiXSwicHJlc2VuY2UiOnRydWUsInBlcnNvbiI6IjAxTThDMDAwMDAwMDAwMDAwMDAwMDAwMEswIn1dLCJjaV9pZGVudGl0aWVzIjpbXX0=\",\"payloadType\":\"application/vnd.baori.trust-policy.v1+json\",\"signatures\":[{\"sig\":\"MEUCIAb3wHwC0ExN4dySSGPsorxwjVkswQ6z0r7cBNs1ZoZwAiEA/PGbxUP2vETCeeJQpfnAIGc5U5cZt1rP4WKpWrqXv7c=\",\"keyid\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"}]}}",
+      "verdict": "refuse",
+      "code": "policy-person-unbound"
+    },
+    {
+      "name": "other-key-moved-to-signer",
+      "rule": 7,
+      "kind": "policy",
+      "now": "2026-09-01T10:00:00Z",
+      "current": {
+        "schema_version": "1.0.0",
+        "doc_type": "baori.trust-policy",
+        "project": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "sequence": 3,
+        "previous": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "created_at": "2026-06-01T09:00:00Z",
+        "expires_at": "2027-06-01T09:00:00Z",
+        "signers_required": 1,
+        "releases_from": "both",
+        "production": {
+          "min_presence_keys": 2,
+          "two_person_rule": false,
+          "approval_expires_after_days": 7
+        },
+        "environments": {
+          "staging": {
+            "rules": "test",
+            "reach": {
+              "people": ["qa.lead@acme-shop.com"],
+              "domains": ["acme-shop.com"],
+              "systems": []
+            },
+            "max_runs_per_day": 1000
+          },
+          "bank-sandbox": {
+            "rules": "strict",
+            "reach": {
+              "people": [],
+              "domains": [],
+              "systems": [
+                {
+                  "host": "api.sandbox.bank.example",
+                  "data": "test"
+                }
+              ]
+            },
+            "max_runs_per_day": 200
+          }
+        },
+        "keys": [
+          {
+            "key_id": "sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGeVDkLUV+12i9WJ3/qENIEiDvs0HL6pMejKA4XKqEco0k1rFn0IhSQHNYkng4wYrMizKWgplnWfVpjGJd0D/TQ==",
+            "store": "secure-enclave",
+            "label": "laptop-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          },
+          {
+            "key_id": "sha256:1406520c7e7f7799e1961e54ef3bb5df2259349a88c9a9e2420178c3614909e3",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOdKnOe8vwaq2RCI7MP79+u6av47vPdw5x0II6nxrkpY1yqFtTJUN2is0hawzG8W5DNuZ2RmG3VCUgWd55n+GbQ==",
+            "store": "hardware-key",
+            "label": "hardware-b",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M89HTRXP29V1Q0SWGP814FR5"
+          },
+          {
+            "key_id": "sha256:a0e85d2dcde09f1e59c7f9a16452d7b4a5acb806899c162bf95fa522c2f89ede",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE17/Ah/a8Hb22Fm9jNHe6LbA8FxprVrdtmdt7h20K9BqhUt4BATdcJ3EXrqhcisvus/ghzlRiW9NPGEtPHqV2SQ==",
+            "store": "software",
+            "label": "test-key-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test"],
+            "presence": false,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          }
+        ],
+        "ci_identities": []
+      },
+      "bundle": "{\"mediaType\":\"application/vnd.dev.sigstore.bundle.v0.3+json\",\"verificationMaterial\":{\"publicKey\":{\"hint\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"},\"timestampVerificationData\":{}},\"dsseEnvelope\":{\"payload\":\"eyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwiZG9jX3R5cGUiOiJiYW9yaS50cnVzdC1wb2xpY3kiLCJwcm9qZWN0IjoiUC0wMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiIsInNlcXVlbmNlIjo0LCJwcmV2aW91cyI6InNoYTI1NjoyYTA5MGY4ZTNhNjdhNWQ1MDQwNGRkNzRhMzUzNzg4MjI2ZDUwZTJkNWE1YzFkYjM5M2VmM2MzNjFjNDhiOWUwIiwiY3JlYXRlZF9hdCI6IjIwMjYtMDktMDFUMDk6MDA6MDBaIiwiZXhwaXJlc19hdCI6IjIwMjctMDktMDFUMDk6MDA6MDBaIiwic2lnbmVyc19yZXF1aXJlZCI6MSwicmVsZWFzZXNfZnJvbSI6ImJvdGgiLCJwcm9kdWN0aW9uIjp7Im1pbl9wcmVzZW5jZV9rZXlzIjoyLCJ0d29fcGVyc29uX3J1bGUiOmZhbHNlLCJhcHByb3ZhbF9leHBpcmVzX2FmdGVyX2RheXMiOjd9LCJlbnZpcm9ubWVudHMiOnsic3RhZ2luZyI6eyJydWxlcyI6InRlc3QiLCJyZWFjaCI6eyJwZW9wbGUiOlsicWEubGVhZEBhY21lLXNob3AuY29tIl0sImRvbWFpbnMiOlsiYWNtZS1zaG9wLmNvbSJdLCJzeXN0ZW1zIjpbXX0sIm1heF9ydW5zX3Blcl9kYXkiOjEwMDB9LCJiYW5rLXNhbmRib3giOnsicnVsZXMiOiJzdHJpY3QiLCJyZWFjaCI6eyJwZW9wbGUiOltdLCJkb21haW5zIjpbXSwic3lzdGVtcyI6W3siaG9zdCI6ImFwaS5zYW5kYm94LmJhbmsuZXhhbXBsZSIsImRhdGEiOiJ0ZXN0In1dfSwibWF4X3J1bnNfcGVyX2RheSI6MjAwfX0sImtleXMiOlt7ImtleV9pZCI6InNoYTI1NjoyNjYzMWEwYTg5NmFiOGQ0YzBjNzZhNzJiN2Y3MGMwZmNkMDM3YzA3YWU2MTc4MTUwMzMzZDliYWUxZmNkMDYzIiwiYWxnb3JpdGhtIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNfa2V5IjoiTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFR2VWRGtMVVYrMTJpOVdKMy9xRU5JRWlEdnMwSEw2cE1laktBNFhLcUVjbzBrMXJGbjBJaFNRSE5Za25nNHdZck1pektXZ3BsbldmVnBqR0pkMEQvVFE9PSIsInN0b3JlIjoic2VjdXJlLWVuY2xhdmUiLCJsYWJlbCI6ImxhcHRvcC1hIiwiYWRkZWRfYXQiOiIyMDI2LTA2LTAxVDA5OjAwOjAwWiIsInNjb3BlIjpbInRlc3QiLCJzdHJpY3QiXSwicHJlc2VuY2UiOnRydWUsInBlcnNvbiI6IjAxTThBMkIzQzRENUU2RjdHOEg5SjBLMU0yIn0seyJrZXlfaWQiOiJzaGEyNTY6MTQwNjUyMGM3ZTdmNzc5OWUxOTYxZTU0ZWYzYmI1ZGYyMjU5MzQ5YTg4YzlhOWUyNDIwMTc4YzM2MTQ5MDllMyIsImFsZ29yaXRobSI6ImVjZHNhLXAyNTYtc2hhMjU2IiwicHVibGljX2tleSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRU9kS25PZTh2d2FxMlJDSTdNUDc5K3U2YXY0N3ZQZHc1eDBJSTZueHJrcFkxeXFGdFRKVU4yaXMwaGF3ekc4VzVETnVaMlJtRzNWQ1VnV2Q1NW4rR2JRPT0iLCJzdG9yZSI6ImhhcmR3YXJlLWtleSIsImxhYmVsIjoiaGFyZHdhcmUtYiIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Iiwic3RyaWN0Il0sInByZXNlbmNlIjp0cnVlLCJwZXJzb24iOiIwMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiJ9LHsia2V5X2lkIjoic2hhMjU2OmEwZTg1ZDJkY2RlMDlmMWU1OWM3ZjlhMTY0NTJkN2I0YTVhY2I4MDY4OTljMTYyYmY5NWZhNTIyYzJmODllZGUiLCJhbGdvcml0aG0iOiJlY2RzYS1wMjU2LXNoYTI1NiIsInB1YmxpY19rZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUUxNy9BaC9hOEhiMjJGbTlqTkhlNkxiQThGeHByVnJkdG1kdDdoMjBLOUJxaFV0NEJBVGRjSjNFWHJxaGNpc3Z1cy9naHpsUmlXOU5QR0V0UEhxVjJTUT09Iiwic3RvcmUiOiJzb2Z0d2FyZSIsImxhYmVsIjoidGVzdC1rZXktYSIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Il0sInByZXNlbmNlIjpmYWxzZSwicGVyc29uIjoiMDFNOEEyQjNDNEQ1RTZGN0c4SDlKMEsxTTIifV0sImNpX2lkZW50aXRpZXMiOltdfQ==\",\"payloadType\":\"application/vnd.baori.trust-policy.v1+json\",\"signatures\":[{\"sig\":\"MEYCIQD8rf+DzxrNobs2hMINd9Ek4hHoUA7CMZ/GF9ru4CXLPwIhAMvgMWFqMCyxsIaF2KGYF4AEMkf0kk420aVoSOFRgrpo\",\"keyid\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"}]}}",
+      "verdict": "refuse",
+      "code": "policy-widening-one-signature"
+    },
+    {
+      "name": "other-key-demoted-to-test",
+      "rule": 13,
+      "kind": "policy",
+      "now": "2026-09-01T10:00:00Z",
+      "current": {
+        "schema_version": "1.0.0",
+        "doc_type": "baori.trust-policy",
+        "project": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "sequence": 3,
+        "previous": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "created_at": "2026-06-01T09:00:00Z",
+        "expires_at": "2027-06-01T09:00:00Z",
+        "signers_required": 1,
+        "releases_from": "both",
+        "production": {
+          "min_presence_keys": 2,
+          "two_person_rule": false,
+          "approval_expires_after_days": 7
+        },
+        "environments": {
+          "staging": {
+            "rules": "test",
+            "reach": {
+              "people": ["qa.lead@acme-shop.com"],
+              "domains": ["acme-shop.com"],
+              "systems": []
+            },
+            "max_runs_per_day": 1000
+          },
+          "bank-sandbox": {
+            "rules": "strict",
+            "reach": {
+              "people": [],
+              "domains": [],
+              "systems": [
+                {
+                  "host": "api.sandbox.bank.example",
+                  "data": "test"
+                }
+              ]
+            },
+            "max_runs_per_day": 200
+          }
+        },
+        "keys": [
+          {
+            "key_id": "sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGeVDkLUV+12i9WJ3/qENIEiDvs0HL6pMejKA4XKqEco0k1rFn0IhSQHNYkng4wYrMizKWgplnWfVpjGJd0D/TQ==",
+            "store": "secure-enclave",
+            "label": "laptop-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          },
+          {
+            "key_id": "sha256:1406520c7e7f7799e1961e54ef3bb5df2259349a88c9a9e2420178c3614909e3",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOdKnOe8vwaq2RCI7MP79+u6av47vPdw5x0II6nxrkpY1yqFtTJUN2is0hawzG8W5DNuZ2RmG3VCUgWd55n+GbQ==",
+            "store": "hardware-key",
+            "label": "hardware-b",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M89HTRXP29V1Q0SWGP814FR5"
+          },
+          {
+            "key_id": "sha256:a0e85d2dcde09f1e59c7f9a16452d7b4a5acb806899c162bf95fa522c2f89ede",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE17/Ah/a8Hb22Fm9jNHe6LbA8FxprVrdtmdt7h20K9BqhUt4BATdcJ3EXrqhcisvus/ghzlRiW9NPGEtPHqV2SQ==",
+            "store": "software",
+            "label": "test-key-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test"],
+            "presence": false,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          }
+        ],
+        "ci_identities": []
+      },
+      "bundle": "{\"mediaType\":\"application/vnd.dev.sigstore.bundle.v0.3+json\",\"verificationMaterial\":{\"publicKey\":{\"hint\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"},\"timestampVerificationData\":{}},\"dsseEnvelope\":{\"payload\":\"eyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwiZG9jX3R5cGUiOiJiYW9yaS50cnVzdC1wb2xpY3kiLCJwcm9qZWN0IjoiUC0wMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiIsInNlcXVlbmNlIjo0LCJwcmV2aW91cyI6InNoYTI1NjoyYTA5MGY4ZTNhNjdhNWQ1MDQwNGRkNzRhMzUzNzg4MjI2ZDUwZTJkNWE1YzFkYjM5M2VmM2MzNjFjNDhiOWUwIiwiY3JlYXRlZF9hdCI6IjIwMjYtMDktMDFUMDk6MDA6MDBaIiwiZXhwaXJlc19hdCI6IjIwMjctMDktMDFUMDk6MDA6MDBaIiwic2lnbmVyc19yZXF1aXJlZCI6MSwicmVsZWFzZXNfZnJvbSI6ImJvdGgiLCJwcm9kdWN0aW9uIjp7Im1pbl9wcmVzZW5jZV9rZXlzIjoyLCJ0d29fcGVyc29uX3J1bGUiOmZhbHNlLCJhcHByb3ZhbF9leHBpcmVzX2FmdGVyX2RheXMiOjd9LCJlbnZpcm9ubWVudHMiOnsic3RhZ2luZyI6eyJydWxlcyI6InRlc3QiLCJyZWFjaCI6eyJwZW9wbGUiOlsicWEubGVhZEBhY21lLXNob3AuY29tIl0sImRvbWFpbnMiOlsiYWNtZS1zaG9wLmNvbSJdLCJzeXN0ZW1zIjpbXX0sIm1heF9ydW5zX3Blcl9kYXkiOjEwMDB9LCJiYW5rLXNhbmRib3giOnsicnVsZXMiOiJzdHJpY3QiLCJyZWFjaCI6eyJwZW9wbGUiOltdLCJkb21haW5zIjpbXSwic3lzdGVtcyI6W3siaG9zdCI6ImFwaS5zYW5kYm94LmJhbmsuZXhhbXBsZSIsImRhdGEiOiJ0ZXN0In1dfSwibWF4X3J1bnNfcGVyX2RheSI6MjAwfX0sImtleXMiOlt7ImtleV9pZCI6InNoYTI1NjoyNjYzMWEwYTg5NmFiOGQ0YzBjNzZhNzJiN2Y3MGMwZmNkMDM3YzA3YWU2MTc4MTUwMzMzZDliYWUxZmNkMDYzIiwiYWxnb3JpdGhtIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNfa2V5IjoiTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFR2VWRGtMVVYrMTJpOVdKMy9xRU5JRWlEdnMwSEw2cE1laktBNFhLcUVjbzBrMXJGbjBJaFNRSE5Za25nNHdZck1pektXZ3BsbldmVnBqR0pkMEQvVFE9PSIsInN0b3JlIjoic2VjdXJlLWVuY2xhdmUiLCJsYWJlbCI6ImxhcHRvcC1hIiwiYWRkZWRfYXQiOiIyMDI2LTA2LTAxVDA5OjAwOjAwWiIsInNjb3BlIjpbInRlc3QiLCJzdHJpY3QiXSwicHJlc2VuY2UiOnRydWUsInBlcnNvbiI6IjAxTThBMkIzQzRENUU2RjdHOEg5SjBLMU0yIn0seyJrZXlfaWQiOiJzaGEyNTY6MTQwNjUyMGM3ZTdmNzc5OWUxOTYxZTU0ZWYzYmI1ZGYyMjU5MzQ5YTg4YzlhOWUyNDIwMTc4YzM2MTQ5MDllMyIsImFsZ29yaXRobSI6ImVjZHNhLXAyNTYtc2hhMjU2IiwicHVibGljX2tleSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRU9kS25PZTh2d2FxMlJDSTdNUDc5K3U2YXY0N3ZQZHc1eDBJSTZueHJrcFkxeXFGdFRKVU4yaXMwaGF3ekc4VzVETnVaMlJtRzNWQ1VnV2Q1NW4rR2JRPT0iLCJzdG9yZSI6ImhhcmR3YXJlLWtleSIsImxhYmVsIjoiaGFyZHdhcmUtYiIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Il0sInByZXNlbmNlIjp0cnVlLCJwZXJzb24iOiIwMU04OUhUUlhQMjlWMVEwU1dHUDgxNEZSNSJ9LHsia2V5X2lkIjoic2hhMjU2OmEwZTg1ZDJkY2RlMDlmMWU1OWM3ZjlhMTY0NTJkN2I0YTVhY2I4MDY4OTljMTYyYmY5NWZhNTIyYzJmODllZGUiLCJhbGdvcml0aG0iOiJlY2RzYS1wMjU2LXNoYTI1NiIsInB1YmxpY19rZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUUxNy9BaC9hOEhiMjJGbTlqTkhlNkxiQThGeHByVnJkdG1kdDdoMjBLOUJxaFV0NEJBVGRjSjNFWHJxaGNpc3Z1cy9naHpsUmlXOU5QR0V0UEhxVjJTUT09Iiwic3RvcmUiOiJzb2Z0d2FyZSIsImxhYmVsIjoidGVzdC1rZXktYSIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Il0sInByZXNlbmNlIjpmYWxzZSwicGVyc29uIjoiMDFNOEEyQjNDNEQ1RTZGN0c4SDlKMEsxTTIifV0sImNpX2lkZW50aXRpZXMiOltdfQ==\",\"payloadType\":\"application/vnd.baori.trust-policy.v1+json\",\"signatures\":[{\"sig\":\"MEQCIGhj5SimuWN4yPPr6DrqYuxgAUw7vlc1uGcN/uVxSwwgAiBx505jEAVgL+SkewMlz4FVLvlt0O+8n/KRbO2cmJPnnw==\",\"keyid\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"}]}}",
+      "verdict": "refuse",
+      "code": "policy-remove-needs-two"
+    },
+    {
+      "name": "test-presence-key-as-second-person",
+      "rule": 13,
+      "kind": "policy",
+      "now": "2026-09-01T10:00:00Z",
+      "current": {
+        "schema_version": "1.0.0",
+        "doc_type": "baori.trust-policy",
+        "project": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+        "sequence": 3,
+        "previous": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+        "created_at": "2026-06-01T09:00:00Z",
+        "expires_at": "2027-06-01T09:00:00Z",
+        "signers_required": 1,
+        "releases_from": "both",
+        "production": {
+          "min_presence_keys": 2,
+          "two_person_rule": false,
+          "approval_expires_after_days": 7
+        },
+        "environments": {
+          "staging": {
+            "rules": "test",
+            "reach": {
+              "people": ["qa.lead@acme-shop.com"],
+              "domains": ["acme-shop.com"],
+              "systems": []
+            },
+            "max_runs_per_day": 1000
+          },
+          "bank-sandbox": {
+            "rules": "strict",
+            "reach": {
+              "people": [],
+              "domains": [],
+              "systems": [
+                {
+                  "host": "api.sandbox.bank.example",
+                  "data": "test"
+                }
+              ]
+            },
+            "max_runs_per_day": 200
+          }
+        },
+        "keys": [
+          {
+            "key_id": "sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGeVDkLUV+12i9WJ3/qENIEiDvs0HL6pMejKA4XKqEco0k1rFn0IhSQHNYkng4wYrMizKWgplnWfVpjGJd0D/TQ==",
+            "store": "secure-enclave",
+            "label": "laptop-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          },
+          {
+            "key_id": "sha256:1406520c7e7f7799e1961e54ef3bb5df2259349a88c9a9e2420178c3614909e3",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOdKnOe8vwaq2RCI7MP79+u6av47vPdw5x0II6nxrkpY1yqFtTJUN2is0hawzG8W5DNuZ2RmG3VCUgWd55n+GbQ==",
+            "store": "hardware-key",
+            "label": "hardware-b",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test", "strict"],
+            "presence": true,
+            "person": "01M89HTRXP29V1Q0SWGP814FR5"
+          },
+          {
+            "key_id": "sha256:a0e85d2dcde09f1e59c7f9a16452d7b4a5acb806899c162bf95fa522c2f89ede",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE17/Ah/a8Hb22Fm9jNHe6LbA8FxprVrdtmdt7h20K9BqhUt4BATdcJ3EXrqhcisvus/ghzlRiW9NPGEtPHqV2SQ==",
+            "store": "software",
+            "label": "test-key-a",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test"],
+            "presence": false,
+            "person": "01M8A2B3C4D5E6F7G8H9J0K1M2"
+          },
+          {
+            "key_id": "sha256:83c21f031cdea89b90041d73545ee50cb3ad69157eebb79b83ccad61c4da787e",
+            "algorithm": "ecdsa-p256-sha256",
+            "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9Sh9rlb9YVQZpxtd8YI08smmwg8xHDTckZmByPyhSrgKSRnJM8t26Hsrs5rWC6wpiIHQME/AisiAZoif3Kjkng==",
+            "store": "secure-enclave",
+            "label": "outside",
+            "added_at": "2026-06-01T09:00:00Z",
+            "scope": ["test"],
+            "presence": true,
+            "person": "01M8C0000000000000000000K0"
+          }
+        ],
+        "ci_identities": []
+      },
+      "bundle": "{\"mediaType\":\"application/vnd.dev.sigstore.bundle.v0.3+json\",\"verificationMaterial\":{\"publicKey\":{\"hint\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"},\"timestampVerificationData\":{}},\"dsseEnvelope\":{\"payload\":\"eyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwiZG9jX3R5cGUiOiJiYW9yaS50cnVzdC1wb2xpY3kiLCJwcm9qZWN0IjoiUC0wMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiIsInNlcXVlbmNlIjo0LCJwcmV2aW91cyI6InNoYTI1NjoyM2I5OTE5MGUyZDMyMDJmNTc2NzY5MmQyMzU4ZThlYjQ2M2E4ZGEzYWU1Zjk2Y2NlMzU1YjA0NzFkMDQwMDZlIiwiY3JlYXRlZF9hdCI6IjIwMjYtMDktMDFUMDk6MDA6MDBaIiwiZXhwaXJlc19hdCI6IjIwMjctMDktMDFUMDk6MDA6MDBaIiwic2lnbmVyc19yZXF1aXJlZCI6MSwicmVsZWFzZXNfZnJvbSI6ImJvdGgiLCJwcm9kdWN0aW9uIjp7Im1pbl9wcmVzZW5jZV9rZXlzIjoyLCJ0d29fcGVyc29uX3J1bGUiOmZhbHNlLCJhcHByb3ZhbF9leHBpcmVzX2FmdGVyX2RheXMiOjd9LCJlbnZpcm9ubWVudHMiOnsic3RhZ2luZyI6eyJydWxlcyI6InRlc3QiLCJyZWFjaCI6eyJwZW9wbGUiOlsicWEubGVhZEBhY21lLXNob3AuY29tIl0sImRvbWFpbnMiOlsiYWNtZS1zaG9wLmNvbSJdLCJzeXN0ZW1zIjpbXX0sIm1heF9ydW5zX3Blcl9kYXkiOjEwMDB9LCJiYW5rLXNhbmRib3giOnsicnVsZXMiOiJzdHJpY3QiLCJyZWFjaCI6eyJwZW9wbGUiOltdLCJkb21haW5zIjpbXSwic3lzdGVtcyI6W3siaG9zdCI6ImFwaS5zYW5kYm94LmJhbmsuZXhhbXBsZSIsImRhdGEiOiJ0ZXN0In1dfSwibWF4X3J1bnNfcGVyX2RheSI6MjAwfX0sImtleXMiOlt7ImtleV9pZCI6InNoYTI1NjoyNjYzMWEwYTg5NmFiOGQ0YzBjNzZhNzJiN2Y3MGMwZmNkMDM3YzA3YWU2MTc4MTUwMzMzZDliYWUxZmNkMDYzIiwiYWxnb3JpdGhtIjoiZWNkc2EtcDI1Ni1zaGEyNTYiLCJwdWJsaWNfa2V5IjoiTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFR2VWRGtMVVYrMTJpOVdKMy9xRU5JRWlEdnMwSEw2cE1laktBNFhLcUVjbzBrMXJGbjBJaFNRSE5Za25nNHdZck1pektXZ3BsbldmVnBqR0pkMEQvVFE9PSIsInN0b3JlIjoic2VjdXJlLWVuY2xhdmUiLCJsYWJlbCI6ImxhcHRvcC1hIiwiYWRkZWRfYXQiOiIyMDI2LTA2LTAxVDA5OjAwOjAwWiIsInNjb3BlIjpbInRlc3QiLCJzdHJpY3QiXSwicHJlc2VuY2UiOnRydWUsInBlcnNvbiI6IjAxTThBMkIzQzRENUU2RjdHOEg5SjBLMU0yIn0seyJrZXlfaWQiOiJzaGEyNTY6YTBlODVkMmRjZGUwOWYxZTU5YzdmOWExNjQ1MmQ3YjRhNWFjYjgwNjg5OWMxNjJiZjk1ZmE1MjJjMmY4OWVkZSIsImFsZ29yaXRobSI6ImVjZHNhLXAyNTYtc2hhMjU2IiwicHVibGljX2tleSI6Ik1Ga3dFd1lIS29aSXpqMENBUVlJS29aSXpqMERBUWNEUWdBRTE3L0FoL2E4SGIyMkZtOWpOSGU2TGJBOEZ4cHJWcmR0bWR0N2gyMEs5QnFoVXQ0QkFUZGNKM0VYcnFoY2lzdnVzL2doemxSaVc5TlBHRXRQSHFWMlNRPT0iLCJzdG9yZSI6InNvZnR3YXJlIiwibGFiZWwiOiJ0ZXN0LWtleS1hIiwiYWRkZWRfYXQiOiIyMDI2LTA2LTAxVDA5OjAwOjAwWiIsInNjb3BlIjpbInRlc3QiXSwicHJlc2VuY2UiOmZhbHNlLCJwZXJzb24iOiIwMU04QTJCM0M0RDVFNkY3RzhIOUowSzFNMiJ9LHsia2V5X2lkIjoic2hhMjU2OjgzYzIxZjAzMWNkZWE4OWI5MDA0MWQ3MzU0NWVlNTBjYjNhZDY5MTU3ZWViYjc5YjgzY2NhZDYxYzRkYTc4N2UiLCJhbGdvcml0aG0iOiJlY2RzYS1wMjU2LXNoYTI1NiIsInB1YmxpY19rZXkiOiJNRmt3RXdZSEtvWkl6ajBDQVFZSUtvWkl6ajBEQVFjRFFnQUU5U2g5cmxiOVlWUVpweHRkOFlJMDhzbW13Zzh4SERUY2tabUJ5UHloU3JnS1NSbkpNOHQyNkhzcnM1cldDNndwaUlIUU1FL0Fpc2lBWm9pZjNLamtuZz09Iiwic3RvcmUiOiJzZWN1cmUtZW5jbGF2ZSIsImxhYmVsIjoib3V0c2lkZSIsImFkZGVkX2F0IjoiMjAyNi0wNi0wMVQwOTowMDowMFoiLCJzY29wZSI6WyJ0ZXN0Il0sInByZXNlbmNlIjp0cnVlLCJwZXJzb24iOiIwMU04QzAwMDAwMDAwMDAwMDAwMDAwMDBLMCJ9XSwiY2lfaWRlbnRpdGllcyI6W119\",\"payloadType\":\"application/vnd.baori.trust-policy.v1+json\",\"signatures\":[{\"sig\":\"MEYCIQCoZ2qFiuYwZFfgs8mKQjDIKAdpMBbmGUKFjcW013Se/AIhAIcuo3TasYFmQFs9rnxjjSDUwKY+ESdhUxDxFbKN07Sf\",\"keyid\":\"sha256:26631a0a896ab8d4c0c76a72b7f70c0fcd037c07ae6178150333d9bae1fcd063\"},{\"sig\":\"MEUCIQDf29K+7o9EEEUjQxgkwZCaX/bQpLOcQuSXBAVjb4sNUwIgF8RhJWysCf4S2j7jkCphS5flJtzOcypc4ZbWEZsu1Qg=\",\"keyid\":\"sha256:83c21f031cdea89b90041d73545ee50cb3ad69157eebb79b83ccad61c4da787e\"}]}}",
+      "verdict": "refuse",
+      "code": "policy-remove-needs-two"
     },
     {
       "name": "break-glass-continues-chain",

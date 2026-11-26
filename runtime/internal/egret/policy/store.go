@@ -26,6 +26,7 @@ const (
 	digestPrefix   = "sha256:"
 	folderMode     = 0o700
 	fileMode       = 0o600
+	lockName       = ".append.lock"
 )
 
 // ErrRewrite marks a write under a name the store already holds with other bytes: an accepted policy is never
@@ -106,10 +107,21 @@ func (s *Store) History() ([]chain.Signed, error) {
 }
 
 // Append adds the next accepted policy: its sequence must be one more than the last (1 for the first), its digest
-// must be that of its payload, and a second append of the same digest changes nothing.
-func (s *Store) Append(policy chain.Signed) error {
+// must be that of its payload, and a second append of the same digest changes nothing. It holds the store's lock file
+// while it reads and writes, so the server and break glass, run as another process on the same state volume, never
+// both continue the same policy.
+func (s *Store) Append(policy chain.Signed) (err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	unlock, err := chain.Lock(filepath.Join(s.dir, lockName))
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, unlock()) }()
+	return s.appendLocked(policy)
+}
+
+func (s *Store) appendLocked(policy chain.Signed) error {
 	if policy.Digest != chain.DigestOf(policy.Payload) {
 		return fmt.Errorf("appending policy %s: the digest is not that of its payload: %w", policy.Digest, ErrRewrite)
 	}
@@ -172,20 +184,13 @@ func sequenceOf(payload []byte) (int64, error) {
 	return head.Sequence, nil
 }
 
-// writeOnce creates a file that must not exist, so an accepted policy is never rewritten.
+// writeOnce creates a file that must not exist, atomically, so an accepted policy is never rewritten.
 func writeOnce(path string, data []byte) error {
-	file, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_CREATE|os.O_EXCL, fileMode)
+	err := chain.WriteOnce(path, data)
 	if errors.Is(err, fs.ErrExist) {
 		return fmt.Errorf("writing %s: %w", filepath.Base(path), ErrRewrite)
 	}
-	if err != nil {
-		return fmt.Errorf("writing %s: %w", filepath.Base(path), err)
-	}
-	_, written := file.Write(data)
-	if err := errors.Join(written, file.Sync(), file.Close()); err != nil {
-		return fmt.Errorf("writing %s: %w", filepath.Base(path), err)
-	}
-	return nil
+	return err
 }
 
 func (s *Store) payloadNames() ([]string, error) {
@@ -201,6 +206,13 @@ func (s *Store) payloadNames() ([]string, error) {
 		}
 	}
 	slices.SortFunc(names, func(a, b string) int { return cmp.Compare(sequenceIn(a), sequenceIn(b)) })
+	for i := 1; i < len(names); i++ {
+		if sequenceIn(names[i]) == sequenceIn(names[i-1]) {
+			return nil, fmt.Errorf("the policy folder holds two policies with sequence %d, so the chain forked; "+
+				"keep the one Egret shows, restore the folder from a backup and start the connector again",
+				sequenceIn(names[i]))
+		}
+	}
 	return names, nil
 }
 

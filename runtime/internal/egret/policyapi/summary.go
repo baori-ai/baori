@@ -3,6 +3,7 @@ package policyapi
 import (
 	"context"
 	"log/slog"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret"
@@ -32,7 +33,7 @@ func Summary(store chain.PolicyStore) func(context.Context) *egret.PolicySummary
 
 // SummaryOf is one accepted policy as observed state reports it: integers alone, never a key, a person, an address,
 // a domain or a host. People counts the distinct people holding keys; each reach count adds up every environment's
-// list.
+// list. Person ids that differ only by case are one person.
 func SummaryOf(signed chain.Signed) (*egret.PolicySummary, error) {
 	policy, err := policyOf(signed.Payload)
 	if err != nil {
@@ -42,9 +43,9 @@ func SummaryOf(signed chain.Signed) (*egret.PolicySummary, error) {
 }
 
 func countsOf(policy contract.TrustPolicy) egret.PolicyCounts {
-	people := map[contract.Ulid]bool{}
+	people := map[string]bool{}
 	for _, key := range policy.Keys {
-		people[key.Person] = true
+		people[strings.ToUpper(string(key.Person))] = true
 	}
 	counts := egret.PolicyCounts{Keys: len(policy.Keys), People: len(people), CIIdentities: len(policy.CIIdentities)}
 	for _, environment := range policy.Environments {

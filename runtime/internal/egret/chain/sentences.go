@@ -72,6 +72,7 @@ func releaseSentences() map[string]string {
 		"production-two-person":       "Have a person other than the author approve the production release.",
 		"production-author-unmatched": "Link every commit author of the release to a person in the people map, " +
 			"then release again.",
+		CodePolicyExpired: "Renew the trust policy with baori policy:send, then release to production again.",
 	}
 }
 

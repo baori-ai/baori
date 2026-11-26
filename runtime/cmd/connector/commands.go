@@ -35,8 +35,10 @@ type local struct {
 }
 
 // breakGlass runs break glass on this server from local files: never an HTTP route and never reachable through the
-// AI. It appends the next policy signed by one new presence key, writes the audit record, prints the warning for
-// every device of the previous policy and holds production for 72 hours; staging is unaffected.
+// AI. The keeper checks the next policy signed by one new presence key and appends it under the store's lock file,
+// which the server's policy route takes too, and only then records the 72 hour production hold, the warning observed
+// state carries and the audit record naming the new key; this prints the warning for every device of the previous
+// policy. Staging is unaffected.
 func breakGlass(ctx context.Context, run local) error {
 	if len(run.args) != 2 {
 		return errBreakGlassUsage
@@ -54,11 +56,20 @@ func breakGlass(ctx context.Context, run local) error {
 		return err
 	}
 	defer func() { _ = file.Close() }()
-	parts := chainParts{chain: verifier, policies: store}
-	opts := policyapi.GlassOptions{
-		Store: store, Glass: parts.glass, Clock: run.clock, Audit: &chain.AuditLog{W: file}, Out: run.out,
-	}
+	keeper := &policy.Keeper{Chain: verifier, Store: store, Audit: &chain.AuditLog{W: file}, Clock: run.clock.Now}
+	opts := policyapi.GlassOptions{Store: store, Glass: glassOf(keeper), Out: run.out}
 	return policyapi.BreakGlass(ctx, opts, policyapi.Files{Policy: run.args[0], Bundle: run.args[1]})
+}
+
+// glassOf is the keeper's break glass as the break glass command calls it, with the warning for the old devices.
+func glassOf(keeper *policy.Keeper) policyapi.Glass {
+	return func(bundle []byte) (policyapi.Hold, error) {
+		glass, err := keeper.Glass(bundle)
+		if err != nil {
+			return policyapi.Hold{}, err
+		}
+		return policyapi.Hold{Warning: warningOf(glass.Warned), Until: glass.BlockedUntil}, nil
+	}
 }
 
 // builderProxy runs the build's egress proxy: the connector image on a build's internal network, letting the

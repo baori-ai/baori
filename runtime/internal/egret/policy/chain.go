@@ -25,13 +25,19 @@ const (
 	codeBreakGlassChain = "policy-break-glass-chain"
 )
 
-// maxLifeMonths is how long a policy may live: expires_at at most 12 months after created_at.
+// maxLifeMonths is how long a policy may live: expires_at at most 12 months after created_at, and at most 12 months
+// after the server's own clock when it is accepted.
 const maxLifeMonths = 12
+
+// clockSkew is how far created_at may run ahead of the server's own clock: a laptop clock a little fast is accepted,
+// a policy dated in the future to stretch its life is not.
+const clockSkew = 5 * time.Minute
 
 // Accept checks the next policy, as the exact bytes of its Sigstore bundle, against the policy in force at now, and
 // returns it signed when the chain holds: no removed key signs or comes back, the signatures verify under keys of the
-// current policy, the sequence is one more, previous is the current digest, it lives at most 12 months, it keeps the
-// shape rules, and its signers are enough for what it changes. A refusal carries its C10 code.
+// current policy, the sequence is one more, previous is the current digest, it lives at most 12 months from created_at
+// and from now, created_at is not ahead of now, it keeps the shape rules, and its signers are enough for what it
+// changes. A refusal carries its C10 code.
 func (c *Chain) Accept(current Current, bundle []byte, now time.Time) (chain.Signed, error) {
 	if err := refuseRemovedSigners(current.Removed, bundle); err != nil {
 		return chain.Signed{}, err
@@ -42,6 +48,9 @@ func (c *Chain) Accept(current Current, bundle []byte, now time.Time) (chain.Sig
 	}
 	next, err := c.next(current, payload, codeSequenceSkipped, codePreviousWrong)
 	if err != nil {
+		return chain.Signed{}, err
+	}
+	if err := checkClock(next, now); err != nil {
 		return chain.Signed{}, err
 	}
 	if err := authorise(current, next, signers, now); err != nil {
@@ -63,7 +72,7 @@ func (c *Chain) next(current Current, payload []byte, sequenceCode, previousCode
 	if next.Previous == nil || string(*next.Previous) != current.Signed.Digest {
 		return contract.TrustPolicy{}, chain.Refuse(previousCode)
 	}
-	if slices.ContainsFunc(current.Removed, func(id string) bool { return holdsKey(next, id) }) {
+	if listsRemoved(next, current.Removed) {
 		return contract.TrustPolicy{}, chain.Refuse(codeKeyRemoved)
 	}
 	if err := c.shape(next, payload); err != nil {
@@ -97,6 +106,24 @@ func checkLife(policy contract.TrustPolicy) error {
 		return err
 	}
 	if expires.After(created.AddDate(0, maxLifeMonths, 0)) {
+		return chain.Refuse(codeExpiryTooLong)
+	}
+	return nil
+}
+
+// checkClock holds a policy to the server's own clock when it is accepted: created_at no later than now plus the
+// allowed skew, and expires_at at most 12 months after now plus the same skew, so no date in the future stretches a
+// policy's life.
+func checkClock(policy contract.TrustPolicy, now time.Time) error {
+	created, err := instant(policy.CreatedAt)
+	if err != nil {
+		return err
+	}
+	expires, err := instant(policy.ExpiresAt)
+	if err != nil {
+		return err
+	}
+	if created.After(now.Add(clockSkew)) || expires.After(now.AddDate(0, maxLifeMonths, 0).Add(clockSkew)) {
 		return chain.Refuse(codeExpiryTooLong)
 	}
 	return nil

@@ -17,6 +17,7 @@ const (
 	CodeChainRefused         = "chain-refused"
 	CodeBodyTooLarge         = "body-too-large"
 	CodeTooManyUploads       = "too-many-uploads"
+	CodePolicyExpired        = "production-policy-expired"
 )
 
 // The refusal classes observed state counts the server codes under.
@@ -47,7 +48,7 @@ func ServerCodes() []string {
 		"release-image-not-target",
 		"approval-signer-outside", "approval-binding", "approval-replayed", "approval-expired",
 		"production-no-cosignature", "production-presence-keys-short", "production-break-glass-hold",
-		"production-two-person", "production-author-unmatched",
+		"production-two-person", "production-author-unmatched", CodePolicyExpired,
 		"builder-sandbox-missing", CodeBuilderBusy, "builder-timeout", "builder-quota", "builder-host-refused",
 		"builder-env-read", "builder-secret-read", "builder-disk-low", "builder-scratch-full", "builder-failed",
 		CodeStateNotWritable,
