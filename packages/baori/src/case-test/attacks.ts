@@ -11,12 +11,12 @@ import { checkAttackLibrary, type AttackLibrary } from '@baori/contract'
 import { attacksExpired, attacksSerialOlder } from '../seams/errors.js'
 
 /** Where the shipped library is, next to the package's src and dist folders. */
-export const shippedAttacks: string = fileURLToPath(
+const shippedAttacks: string = fileURLToPath(
   new URL('../../attacks/baori-attacks.json', import.meta.url),
 )
 
 /** The record of the highest serial this project has run, relative to the project folder. */
-export const seenSerialPath = '.baori/attacks-seen.json'
+const seenSerialPath = '.baori/attacks-seen.json'
 
 /** What loadAttacks reads: the file, the clock and the serial last seen. */
 export interface AttackLoad {

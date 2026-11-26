@@ -6,6 +6,9 @@ import { parseEnv } from 'node:util'
 export const coverageFolder: string | undefined = process.env.NODE_V8_COVERAGE
 
 /** Reads one variable of this process's environment, as baori ship and baori deploy read their secrets by name. */
+/** This process's whole environment, for a command that tests it for a marker. */
+export const processEnvironment = (): NodeJS.ProcessEnv => process.env
+
 export const readEnvironment = (name: string): string | undefined => process.env[name]
 
 /** The environment of a go build: this one, with go's temporary work inside the given folder. */

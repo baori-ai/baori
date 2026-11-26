@@ -10,7 +10,9 @@ export const caseHosts = ['claude', 'codex', 'gemini'] as const
 export type CaseHost = (typeof caseHosts)[number]
 
 /** True when the host has the scrub hook. */
-export const hasScrubHook = (host: CaseHost): boolean => host === 'claude'
+export function hasScrubHook(host: CaseHost): boolean {
+  return host === 'claude'
+}
 
 /** What a host without the scrub hook says instead of saving a real case. */
 export const madeUpCaseSentence =

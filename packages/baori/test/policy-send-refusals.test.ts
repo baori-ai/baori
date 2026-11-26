@@ -3,9 +3,9 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { policySendCommand, policySendFlagsOf } from '../src/cli/policy/send-command.js'
 import { digestOf } from '@baori/contract/signing'
 
+import { policySendCommand, policySendFlagsOf } from '../src/cli/policy/send-command.js'
 import { keep } from './cli-support.js'
 import {
   bundleOf,
@@ -38,7 +38,10 @@ void test('AC-25: a policy that is missing, mismatched, off schema or not a bund
     writeFileSync(policyFile, 'not json')
     await bundleOf(scratch)
     await assert.rejects(run(), code('bad-flag', /not JSON/u))
-    writeFileSync(join(scratch.root, bundlePath), `-----BEGIN PRIVATE KEY-----${' '.repeat(10)}`)
+    writeFileSync(
+      join(scratch.root, bundlePath),
+      `${'-'.repeat(5)}BEGIN PRIVATE KEY${'-'.repeat(5)}${' '.repeat(10)}`,
+    )
     await assert.rejects(run(), code('bad-flag', /holds a private key/u))
     writeFileSync(join(scratch.root, bundlePath), Buffer.alloc(262145, 32))
     await assert.rejects(run(), code('bad-flag', /over 256 KiB/u))

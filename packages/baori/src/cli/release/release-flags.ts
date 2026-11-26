@@ -35,7 +35,7 @@ const releaseOptions: Options = {
 }
 
 /** How baori release is run. */
-export const releaseUsage = 'baori release [--image] [--sign test|strict]'
+const releaseUsage = 'baori release [--image] [--sign test|strict]'
 
 /** Parses baori release's flags: the source target and the test signer unless named. */
 export function releaseFlagsOf(args: readonly string[]): ReleaseFlags {

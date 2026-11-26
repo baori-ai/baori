@@ -14,7 +14,7 @@ import type { Git } from './git.js'
 import { tarOf, type TarEntry } from './tar.js'
 
 /** The lockfiles a source release may name, in the order they are looked for. */
-export const lockfiles: readonly string[] = [
+const lockfiles: readonly string[] = [
   'package-lock.json',
   'npm-shrinkwrap.json',
   'pnpm-lock.yaml',

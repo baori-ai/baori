@@ -23,7 +23,7 @@ import { releaseInputBroken } from './release-errors.js'
 import { releaseFiles } from './sign.js'
 
 /** The last written release: its folder, its exact bytes and what they say. */
-export interface LastRelease {
+interface LastRelease {
   readonly folder: string
   readonly digest: string
   readonly release: Release

@@ -25,57 +25,67 @@ export const laptopCodes: readonly [...typeof egretChainCodes, ...typeof release
 ]
 
 /** One code of baori release. */
-export type ReleaseCode = (typeof releaseCodes)[number]
+type ReleaseCode = (typeof releaseCodes)[number]
 
 /** Makes the BuildError of one release code. */
-const refusal = (code: ReleaseCode, sentence: string): BuildError => new BuildError(code, sentence)
+function refusal(code: ReleaseCode, sentence: string): BuildError {
+  return new BuildError(code, sentence)
+}
 
 const again = 'then run baori release again.'
 
-export const releaseNoTrustPolicy = (): BuildError =>
-  refusal(
+export function releaseNoTrustPolicy(): BuildError {
+  return refusal(
     'release-no-trust-policy',
     `There is no trust policy at .baori/trust/trust-policy.json, so the release cannot name the policy it is signed under. Link this project with Egret's client, which writes it, ${again}`,
   )
+}
 
-export const releaseNoGit = (): BuildError =>
-  refusal(
+export function releaseNoGit(): BuildError {
+  return refusal(
     'release-no-git',
     `baori release reads the source from git, and this folder has no git commit. Commit the project with git, ${again}`,
   )
+}
 
-export const releaseNoLockfile = (): BuildError =>
-  refusal(
+export function releaseNoLockfile(): BuildError {
+  return refusal(
     'release-no-lockfile',
     `A source release names its exact lockfile, and git tracks none in the project folder. Run npm install, commit package-lock.json, ${again}`,
   )
+}
 
-export const releaseNoBudget = (agent: string): BuildError =>
-  refusal(
+export function releaseNoBudget(agent: string): BuildError {
+  return refusal(
     'release-no-budget',
     `Agent ${agent} has no money budget per run, and a release states what each agent may spend. Add budget: run: money to its agent.yaml, ${again}`,
   )
+}
 
-export const releaseInputBroken = (file: string, reason: string): BuildError =>
-  refusal(
+export function releaseInputBroken(file: string, reason: string): BuildError {
+  return refusal(
     'release-input-broken',
     `${file} cannot be read: ${reason}. Restore or rewrite ${file}, ${again}`,
   )
+}
 
-export const releaseTooLarge = (bytes: number): BuildError =>
-  refusal(
+export function releaseTooLarge(bytes: number): BuildError {
+  return refusal(
     'release-c8-too-large',
     `The release bundle would be ${String(bytes)} bytes, over the 1 MiB a bundle may hold. Remove agents or rules from the project, ${again}`,
   )
+}
 
-export const releaseSignFailed = (reason: string): BuildError =>
-  refusal(
+export function releaseSignFailed(reason: string): BuildError {
+  return refusal(
     'release-sign-failed',
     `Signing the release failed: ${reason}. Check the signer chosen by --sign, ${again}`,
   )
+}
 
-export const releaseCheckFailed = (reason: string): BuildError =>
-  refusal(
+export function releaseCheckFailed(reason: string): BuildError {
+  return refusal(
     'release-check-failed',
     `The release did not pass its C8 check, so nothing was kept: ${reason}. Fix what it names, ${again}`,
   )
+}

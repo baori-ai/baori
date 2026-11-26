@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -55,7 +55,6 @@ const find = (root: string, id: string): string[] => {
   return hits
 }
 
-import { readdirSync, statSync } from 'node:fs'
 const readdirSyncText = (folder: string): string[] => readdirSync(folder)
 const isDir = (path: string): boolean => statSync(path).isDirectory()
 

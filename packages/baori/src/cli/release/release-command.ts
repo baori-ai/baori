@@ -35,7 +35,7 @@ export interface ReleaseCommandSeams {
  * The builder a source release names: until the signed builder image is published, the digest of the B26 layout the
  * server builds with, conformance/image-layout/Dockerfile.
  */
-export const sourceBuilding: SourceBuilding = {
+const sourceBuilding: SourceBuilding = {
   builderImage: digestOf(
     new TextEncoder().encode(
       agentDockerfile({ runtimeImage: defaultRuntimeImage, port: defaultImagePort }),
@@ -45,8 +45,9 @@ export const sourceBuilding: SourceBuilding = {
 }
 
 /** The OCI platform of an image built on this machine. */
-export const laptopPlatform = (arch: string): string =>
-  `linux/${arch === 'arm64' ? 'arm64' : 'amd64'}`
+export function laptopPlatform(arch: string): string {
+  return `linux/${arch === 'arm64' ? 'arm64' : 'amd64'}`
+}
 
 const runOf = (flags: ReleaseFlags, io: Io, seams: ReleaseCommandSeams): ReleaseRun => ({
   ...seams.release,

@@ -21,7 +21,7 @@ import { BuildError } from '../errors/BuildError.js'
 import { releaseCheckFailed, releaseSignFailed } from './release-errors.js'
 
 /** The payload type of a release envelope. */
-export const releasePayloadType = 'application/vnd.baori.release.v1+json'
+const releasePayloadType = 'application/vnd.baori.release.v1+json'
 
 /** The file names of a written release. */
 export const releaseFiles = {

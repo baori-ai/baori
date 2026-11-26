@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util'
 import { badFlag } from '../../errors/cli.js'
 import { policySendCi, policySendRefused } from '../../seams/errors.js'
 import type { Io } from '../io.js'
+import { processEnvironment } from '../../config.js'
 import { ciIsSet } from './send-ci.js'
 import { runtimeOrigin, sendUsage } from './send-address.js'
 import { bundleType, readPolicy } from './send-policy.js'
@@ -47,7 +48,7 @@ export async function policySendCommand(
   io: Io,
   seams: PolicySendSeams = {},
 ): Promise<number> {
-  if (ciIsSet(seams.env ?? process.env)) throw policySendCi()
+  if (ciIsSet(seams.env ?? processEnvironment())) throw policySendCi()
   const origin = runtimeOrigin(flags.to)
   const policy = await readPolicy(io.cwd)
   const send = seams.fetch ?? fetch
