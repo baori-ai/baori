@@ -129,6 +129,30 @@ func SummaryOf(signed chain.Signed) (*egret.PolicySummary, error) {
 	return &egret.PolicySummary{Digest: signed.Digest, Sequence: policy.Sequence, Counts: counts}, nil
 }
 
+// Observed is the observed summary of the policy in force with its alarms at the clock's time: whether it has expired
+// and the last break glass, as observe.Observer.Policy asks for it. Alarms that do not read are logged by their error
+// alone and left out; the summary stays.
+func (s *Store) Observed(clock func() time.Time) func(context.Context) *egret.PolicySummary {
+	return func(ctx context.Context) *egret.PolicySummary {
+		summary := s.Summary(ctx)
+		if summary == nil {
+			return nil
+		}
+		alarm, err := s.Alarm(clock())
+		if err != nil {
+			slog.WarnContext(ctx, "the trust policy alarms do not read for observed state", "error", err)
+			return summary
+		}
+		summary.Expired = alarm.Expired
+		if glass := alarm.Glass; glass != nil {
+			summary.BreakGlass = &egret.BreakGlassWarning{
+				At: glass.At.Unix(), Digest: glass.Digest, BlockedUntil: glass.BlockedUntil.Unix(), Warned: glass.Warned,
+			}
+		}
+		return summary
+	}
+}
+
 // Summary is the observed summary of the policy in force, as observe.Observer.Policy asks for it; nil leaves the part
 // out before the first policy. A store that does not read is logged by its error alone and also leaves it out.
 func (s *Store) Summary(ctx context.Context) *egret.PolicySummary {
