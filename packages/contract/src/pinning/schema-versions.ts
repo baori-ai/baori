@@ -38,7 +38,7 @@ export interface VersionInput {
 }
 
 /**
- * Pre-launch mode (AF-D125). Baori is not live, so every contract changes in place at 1.0.0: every version must be
+ * Pre-launch mode (AF-D164). Baori is not live, so every contract changes in place at 1.0.0: every version must be
  * exactly 1.0.0 and every file's bytes must match the recorded sha256; the "went back", "bump without new hash" and
  * "published rows only grow" rules are off. Turn it off when the final contract-v1.0.0 is cut at launch.
  */

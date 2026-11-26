@@ -37,7 +37,7 @@ export function readSyncReply(body: string): unknown {
 Every schema file under `schema/`, `schema/protocol/` included, carries `x-baori-contract-version` and has a row in
 `schema-versions.json` with its version, the sha256 of its bytes and a mark, `published` or `internal`.
 
-Baori is not live yet, so every contract changes in place at 1.0.0 until launch (AF-D125). While `PRE_LAUNCH` is on,
+Baori is not live yet, so every contract changes in place at 1.0.0 until launch (AF-D164). While `PRE_LAUNCH` is on,
 `test/schema-version-guard.test.ts` fails when a schema carries any version other than 1.0.0, when its bytes change
 and its sha256 is not recorded, when a schema has no row and when a row has no mark. Change the 1.0.0 schema, then
 record the new sha256. Until launch Egret pins release candidates `contract-v1.0.0-rc.N`, N rising from 1, each cut

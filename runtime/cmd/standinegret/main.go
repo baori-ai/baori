@@ -3,7 +3,7 @@
 // takes the connector's enrol request, confirms both fingerprints when the test says so, verifies every sync-call DSSE
 // envelope under the enrolled server key with a nonce and sequence ledger so a replayed call is refused, answers a
 // refused call with its code, keeps the last observed state, and answers each sync with the Egret statement and its
-// key rotation (AF-D125), signed with its test statement key in the mode the test sets: good, wrong signature, rotated
+// key rotation (AF-D164), signed with its test statement key in the mode the test sets: good, wrong signature, rotated
 // out, older, replay, a captured reply or a compact JWS. It serves no desired state, release, approval or calls: those
 // travel on the runtime road. It is a test image and never part of a release.
 package main

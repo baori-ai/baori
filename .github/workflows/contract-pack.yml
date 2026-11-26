@@ -1,6 +1,6 @@
 name: contract-pack
 
-# Before launch (AF-D125) Egret pins release candidates contract-v1.0.0-rc.N cut from main; the final
+# Before launch (AF-D164) Egret pins release candidates contract-v1.0.0-rc.N cut from main; the final
 # contract-v1.0.0 is cut at launch. contract:pack refuses any other form and a commit that is not on main.
 on:
   push:

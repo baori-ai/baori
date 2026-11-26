@@ -3,7 +3,7 @@
   "$id": "https://baori.ai/schema/protocol/sync-reply.json",
   "x-baori-contract-version": "1.0.0",
   "title": "Sync reply",
-  "description": "What Egret answers a sync with (C9, AF-D125): status goes up in the sync call, and only the Egret statement and a rotation of the statement key come down. Nothing in a reply can start, stop or change a release: desired state, the trusted root and the release and approval bundles travel only on the runtime road. The reply itself is not signed; each document it carries is a DSSE envelope verified with its own payload type before it is parsed.",
+  "description": "What Egret answers a sync with (C9, AF-D164): status goes up in the sync call, and only the Egret statement and a rotation of the statement key come down. Nothing in a reply can start, stop or change a release: desired state, the trusted root and the release and approval bundles travel only on the runtime road. The reply itself is not signed; each document it carries is a DSSE envelope verified with its own payload type before it is parsed.",
   "type": "object",
   "required": ["interval_seconds", "fast", "reconcile", "dropped", "contract_version"],
   "additionalProperties": false,

@@ -83,7 +83,7 @@ const markOf = (name: string): string => (publishedSet.includes(name) ? 'publish
 
 const planText = files['plan.json'] ?? ''
 
-// Pre-launch mode (AF-D125): every contract changes in place at 1.0.0 until launch. The version-bump tests that held
+// Pre-launch mode (AF-D164): every contract changes in place at 1.0.0 until launch. The version-bump tests that held
 // AC-43 ("a schema change needs a version bump", "a bump with no new hash", "a version that goes back fails") are
 // retired before launch: they run below in launch mode (preLaunch: false) under UE-01, and AC-43 is no longer claimed.
 

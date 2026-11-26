@@ -179,7 +179,7 @@ func signatureCodes() []dsse.Code {
 	}
 }
 
-// KeyRotation is the signed rotation of Egret's statement key (AF-D125): the key it rotates, which is always the
+// KeyRotation is the signed rotation of Egret's statement key (AF-D164): the key it rotates, which is always the
 // statement key, and the one new key entry with the scheme it declares. It is the key-rotation.json shape.
 type KeyRotation struct {
 	KeyUse string     `json:"key_use"`

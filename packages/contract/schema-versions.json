@@ -161,7 +161,7 @@
   },
   "protocol/egret-statement.json": {
     "version": "1.0.0",
-    "sha256": "58b578f066f00e2875e67606ac50a19beed231364444991e33511b1ff38350a5",
+    "sha256": "8fc9606ec3b955b341c602976794569df380717a72c273471e6bfc5789f72b62",
     "mark": "published"
   },
   "protocol/identity-statement.json": {
@@ -171,7 +171,7 @@
   },
   "protocol/key-rotation.json": {
     "version": "1.0.0",
-    "sha256": "8c23af624ebf63a6e7c155e12341c5b49987fde464b9a3cdfa9aef9e0380c83a",
+    "sha256": "9d4ad61dcc8fe123aa7d7bb5ff4d42244a6382e141758b2d39bf6c862c79d6b3",
     "mark": "published"
   },
   "protocol/observed-state.json": {
@@ -191,7 +191,7 @@
   },
   "protocol/sync-reply.json": {
     "version": "1.0.0",
-    "sha256": "8796143b800cdf8f73f2393e7b24e1c45ffdf7da06c352b6746427c9bcc141a5",
+    "sha256": "a944bb85c6eb8cc564626ce819866d0c8b0a2e2caadac1b0e2c6cbef60c57616",
     "mark": "published"
   },
   "protocol/trusted-root.json": {

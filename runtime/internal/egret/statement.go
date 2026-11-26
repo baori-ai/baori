@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 )
 
-// EgretStatement is Egret's business facts for one server (AF-D113, AF-D125), the protocol/egret-statement.json
+// EgretStatement is Egret's business facts for one server (AF-D113, AF-D164), the protocol/egret-statement.json
 // shape: who it is for, the company's state, the permission snapshot of each environment, the console sign-in identity
 // when a person is signing in, where Egret's audit log stood, and the freshness inside the signed bytes. The server
 // records and shows it; nothing in it starts, stops or changes a release, so it carries no release digest, desired

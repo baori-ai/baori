@@ -1,4 +1,4 @@
-// The tag contract:pack packs for (AF-D125): before launch only a release candidate contract-v1.0.0-rc.<N> cut from
+// The tag contract:pack packs for (AF-D164): before launch only a release candidate contract-v1.0.0-rc.<N> cut from
 // main; after launch contract-v<version>.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'

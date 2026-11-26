@@ -3,7 +3,7 @@
   "$id": "https://baori.ai/schema/protocol/key-rotation.json",
   "x-baori-contract-version": "1.0.0",
   "title": "Key rotation",
-  "description": "The new Egret statement key the connector pins (AF-D125): key_rotation rotates the statement key and no other. Signed by the current statement key; the previous key is kept only for statements issued before the rotation. A rotation not newer than the last applied is refused, so an old rotation cannot reinstate a retired key. Signed as a DSSE envelope with payload type application/vnd.baori.c9.key-rotation.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
+  "description": "The new Egret statement key the connector pins (AF-D164): key_rotation rotates the statement key and no other. Signed by the current statement key; the previous key is kept only for statements issued before the rotation. A rotation not newer than the last applied is refused, so an old rotation cannot reinstate a retired key. Signed as a DSSE envelope with payload type application/vnd.baori.c9.key-rotation.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
   "type": "object",
   "required": [
     "key_use",
