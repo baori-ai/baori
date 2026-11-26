@@ -14,6 +14,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
@@ -32,8 +33,15 @@ func runMain(args []string, env func(string) string, stderr io.Writer,
 			return runLocal(command, local{args: args[1:], env: env, out: stderr, clock: scheduler.SystemClock{}})
 		}
 	}
-	w := wiring{clock: scheduler.SystemClock{}, log: stderr, listen: listenTCP, environ: os.Environ}
-	if err := serve(env, w.wire); err != nil {
+	ctx, cancel := context.WithCancel(context.Background())
+	sweeps := &sync.WaitGroup{}
+	w := wiring{
+		clock: scheduler.SystemClock{}, log: stderr, listen: listenTCP, environ: os.Environ, ctx: ctx, sweeps: sweeps,
+	}
+	err := serve(env, w.wire)
+	cancel()
+	sweeps.Wait()
+	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "connector: stopped:", err)
 		return 1
 	}

@@ -133,15 +133,23 @@ func publicServer(handler http.Handler) *http.Server {
 	}
 }
 
-// sweep runs the release retention every hour: sources and builds no kept release needs are removed.
+// sweep runs the release retention every hour: sources and builds no kept release needs are removed. It runs until
+// the wiring's context ends, counted in sweeps when the caller waits for it to stop.
 func (w wiring) sweep(p chainParts) {
 	retention := sources.Retention{
 		Sources: p.sources, Builds: p.builder, Catalog: p.ledger, Clock: w.clock,
 		RollbackKeep: sources.DefaultRollbackKeep,
 	}
-	go retention.Every(w.context(), retentionEvery, func(err error) {
-		_, _ = fmt.Fprintln(w.log, "connector: retention:", err)
-	})
+	every := func() {
+		retention.Every(w.context(), retentionEvery, func(err error) {
+			_, _ = fmt.Fprintln(w.log, "connector: retention:", err)
+		})
+	}
+	if w.sweeps == nil {
+		go every()
+		return
+	}
+	w.sweeps.Go(every)
 }
 
 // current is the policy in force with its parsed document; found is false before the first policy.
