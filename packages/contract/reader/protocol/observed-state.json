@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/reader/protocol/observed-state.json",
-  "x-baori-contract-version": "1.1.0",
+  "x-baori-contract-version": "1.2.0",
   "title": "Observed state",
   "description": "What the connector reports per environment: codes, numbers, identifiers and times alone, never a name of content or a payload. Signed as a DSSE envelope with payload type application/vnd.baori.c9.observed-state.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
   "type": "object",
@@ -174,6 +174,34 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991
+        },
+        "expired": {
+          "type": "boolean",
+          "description": "True once the policy in force is past its expires_at by the server's clock; production is refused with production-policy-expired until a renewal. Left out when false. Added in 1.2.0."
+        },
+        "break_glass": {
+          "type": "object",
+          "required": ["at", "digest", "blocked_until", "warned"],
+          "description": "The last break glass on this server: when it ran and until when production is refused (Unix seconds), the digest of the policy it installed and how many devices of the old policy no longer sign. No key, label or person. Added in 1.2.0.",
+          "properties": {
+            "at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "digest": {
+              "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest"
+            },
+            "blocked_until": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "warned": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         },
         "counts": {
           "type": "object",

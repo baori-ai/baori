@@ -55,9 +55,9 @@ void test('I4-c AC-53: protocol v1: one payload type per signed document, freshn
     const schema = schemas[name] ?? {}
     assert.equal(
       schema['x-baori-contract-version'],
-      name === 'desired-state'
+      name === 'desired-state' || name === 'observed-state'
         ? '1.2.0'
-        : ['sync-reply', 'observed-state'].includes(name)
+        : name === 'sync-reply'
           ? '1.1.0'
           : '1.0.0',
       name,

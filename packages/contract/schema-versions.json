@@ -160,8 +160,8 @@
     "mark": "published"
   },
   "protocol/observed-state.json": {
-    "version": "1.1.0",
-    "sha256": "7644c62dec37e16d5c06e882954a88b12e813fb9b211223f0c2961ff3d1c813b",
+    "version": "1.2.0",
+    "sha256": "ff15189f851f8c0e96c891762844a68a7ec28a2fe4a4cef3ce1d5e4648c16f09",
     "mark": "published"
   },
   "protocol/permission-snapshot.json": {
