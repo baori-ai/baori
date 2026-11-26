@@ -23,28 +23,25 @@ type Options struct {
 	Sources chain.SourceStore
 }
 
-// Builder is the server builder. It is safe for concurrent use; every build runs in its own sandbox.
+// Builder is the server builder. It is safe for concurrent use; every build runs in its own sandbox. images holds the
+// build of each release by its digest, latest the release an image was last adopted for, and copyOf the release each
+// test copy keeps. measuring keeps the builder's own scratch measurements from overlapping, which the engine refuses.
 type Builder struct {
-	cfg      Config
-	docker   *engine.Client
-	sources  chain.SourceStore
-	free     func(dir string) (uint64, error)
-	runtimes []string
-	gate     *gate
-	mu       sync.Mutex
-	counts   egret.BuilderCounts
-	waited   time.Duration
-	last     *egret.BuildState
-	live     *egret.LiveResult
-	built    map[string]built
-	copies   map[string]string
-	images   map[string]kept
-}
-
-// built is what a successful build leaves until its image is verified: the scratch volume and the release.
-type built struct {
-	volume  string
-	release string
+	cfg       Config
+	docker    *engine.Client
+	sources   chain.SourceStore
+	free      func(dir string) (uint64, error)
+	runtimes  []string
+	gate      *gate
+	mu        sync.Mutex
+	measuring sync.Mutex
+	counts    egret.BuilderCounts
+	waited    time.Duration
+	last      *egret.BuildState
+	live      *egret.LiveResult
+	images    map[string]kept
+	latest    map[string]string
+	copyOf    map[string]string
 }
 
 // New returns a builder over the host Docker socket that knows no earlier build; Open also reads the builds an
@@ -53,14 +50,16 @@ func New(options Options) *Builder {
 	return &Builder{
 		cfg: options.Config, docker: options.Docker, sources: options.Sources, free: FreeBytes,
 		runtimes: []string{RuntimeGVisor, RuntimeKata}, gate: newGate(options.Config.Slots, options.Config.Queue),
-		built: map[string]built{}, copies: map[string]string{}, images: map[string]kept{},
+		images: map[string]kept{}, latest: map[string]string{}, copyOf: map[string]string{},
 	}
 }
 
 // Build builds the source archive a signed release names into the B26 agent image. It refuses before anything
 // starts when the sandbox runtime is missing (builder-sandbox-missing) or the state volume is low on space
 // (builder-disk-low); joins a build of the same source already running or waiting; waits for one of the slots; and
-// refuses with builder-busy when the queue is full. A failure is a Failure with its builder code.
+// refuses with builder-busy when the queue is full. The build runs to its end even when the caller that started it
+// stops waiting, so a caller that joined it still gets its result. Every caller's release is recorded with the
+// image, so each release's build is removed on its own. A failure is a Failure with its builder code.
 func (b *Builder) Build(ctx context.Context, release chain.Signed, source string) (chain.BuildResult, error) {
 	if !digestShape.MatchString(source) || !digestShape.MatchString(release.Digest) {
 		return chain.BuildResult{}, failed(CodeFailed)
@@ -73,23 +72,35 @@ func (b *Builder) Build(ctx context.Context, release chain.Signed, source string
 	if err != nil {
 		return chain.BuildResult{}, err
 	}
-	if !owner {
-		return run.wait(ctx)
+	if owner {
+		go b.own(context.WithoutCancel(ctx), run, release.Digest, source)
 	}
+	result, err := run.wait(ctx)
+	if err != nil {
+		return chain.BuildResult{}, err
+	}
+	if err := b.adopt(ctx, release.Digest, source, result.Image); err != nil {
+		return chain.BuildResult{}, err
+	}
+	return chain.BuildResult{Image: result.Image, ReleaseDigest: release.Digest}, nil
+}
+
+// own runs a build for everyone who asks for its source: it waits in the queue for a slot, builds within the time
+// limit and hands the result to every caller.
+func (b *Builder) own(ctx context.Context, run *job, release, source string) {
 	defer b.gate.finish(source, run)
-	b.state(egret.BuildState{State: egret.BuildQueued, ReleaseDigest: release.Digest})
+	b.state(egret.BuildState{State: egret.BuildQueued, ReleaseDigest: release})
 	waited, err := b.gate.take(ctx)
 	b.gate.leave()
 	b.addWait(waited)
 	if err != nil {
 		run.err = err
-		return chain.BuildResult{}, err
+		return
 	}
 	defer b.gate.release()
-	b.state(egret.BuildState{State: egret.BuildBuilding, ReleaseDigest: release.Digest})
-	run.result, run.err = b.sandboxed(ctx, release.Digest, source)
-	b.ran(release.Digest, run.err)
-	return run.result, run.err
+	b.state(egret.BuildState{State: egret.BuildBuilding, ReleaseDigest: release})
+	run.result, run.err = b.sandboxed(ctx, release, source)
+	b.ran(release, run.err)
 }
 
 // admit checks the sandbox runtime, then the free space.

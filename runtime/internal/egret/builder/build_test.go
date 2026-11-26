@@ -52,7 +52,7 @@ func TestSameLayoutAsB26(t *testing.T) {
 	if files["Dockerfile"] != string(kit) || Dockerfile(Defaults()) != string(kit) || !slices.Equal(names, want) {
 		t.Fatalf("the context holds %v with Dockerfile:\n%s", names, files["Dockerfile"])
 	}
-	name := "baori-build-" + strings.TrimPrefix(digestOf("a"), "sha256:")[:16]
+	name := buildName("a")
 	if got := docker.put[name]; !slices.Equal(got, []string{".canary/", ".canary/secret", "source.tar.zst"}) {
 		t.Fatalf("the scratch got %v", got)
 	}
@@ -214,7 +214,7 @@ func TestUnsafeOutputFailsTheBuild(t *testing.T) {
 
 // TestEngineFailuresFailTheBuild proves a failing engine call at any step fails the build and leaves no scratch.
 func TestEngineFailuresFailTheBuild(t *testing.T) {
-	name := "baori-build-" + strings.TrimPrefix(digestOf("a"), "sha256:")[:16]
+	name := buildName("a")
 	for _, fails := range []string{
 		"POST /volumes", "POST /networks/create", createCall, "POST /networks/" + name + "/connect",
 		"POST /containers/" + name + "-proxy/start", "PUT /containers/" + name, "POST /containers/" + name + "/start",

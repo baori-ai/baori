@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"context"
 	"io"
+	"strconv"
 	"strings"
 	"time"
 
@@ -18,7 +19,8 @@ const (
 )
 
 // egress makes the build's internal network, with no route out, and starts the egress proxy on it: the connector
-// image on the default bridge, attached to the internal network under the alias proxy. It keeps the proxy's address
+// image on the default bridge, under the same VM-class runtime as the build, attached to the internal network under
+// the alias proxy. It keeps the proxy's address
 // on that network: a sandbox under gVisor cannot use the engine's DNS server, so the builder is told the address in
 // its /etc/hosts. A proxy with no address there fails the build.
 func (b *Builder) egress(ctx context.Context, run *sandboxRun) error {
@@ -26,7 +28,8 @@ func (b *Builder) egress(ctx context.Context, run *sandboxRun) error {
 		return err
 	}
 	id, err := b.docker.Create(ctx, engine.Sandbox{
-		Name: run.name + "-proxy", Image: b.cfg.ProxyImage, User: proxyUser, Cmd: []string{"builder-proxy"},
+		Name: run.name + "-proxy", Image: b.cfg.ProxyImage, Runtime: b.cfg.Runtime, User: proxyUser,
+		Cmd: []string{"builder-proxy"},
 		Env: []string{"BAORI_BUILDER_REGISTRY=" + b.cfg.Registry}, NanoCPUs: 500_000_000, Memory: 128 * mib, Pids: 64,
 		Network: "bridge", Labels: map[string]string{"baori.build": run.name},
 	})
@@ -52,13 +55,17 @@ func (b *Builder) egress(ctx context.Context, run *sandboxRun) error {
 }
 
 // sandbox is the builder container: the VM-class runtime, user 2000, the quotas, the scratch at /build, and an
-// environment of a canary for every BAORI_* name and, for a build, the proxy alone. A verify run has no network.
+// environment of a canary for every BAORI_* name, the floor of free space on the engine's disk and, for a build, the
+// proxy alone. A verify run and the runtime probe have no network; the probe has no scratch and no canary either.
 func (b *Builder) sandbox(name, volume string, marks canaries, mode string) engine.Sandbox {
-	env := make([]string, 0, len(b.cfg.EnvNames)+8)
+	env := make([]string, 0, len(b.cfg.EnvNames)+9)
 	for _, key := range b.cfg.EnvNames {
-		env = append(env, key+"="+marks.env)
+		if mode != "probe" {
+			env = append(env, key+"="+marks.env)
+		}
 	}
-	env = append(env, "HOME="+buildDir+"/home", "npm_config_cache="+buildDir+"/cache")
+	env = append(env, "HOME="+buildDir+"/home", "npm_config_cache="+buildDir+"/cache",
+		"BUILDER_MIN_FREE="+strconv.FormatInt(b.cfg.MinFree, 10))
 	network := "none"
 	if mode == "build" {
 		proxy := "http://proxy:" + ProxyPort
@@ -70,12 +77,13 @@ func (b *Builder) sandbox(name, volume string, marks canaries, mode string) engi
 		Name: name, Image: b.cfg.Image, Runtime: b.cfg.Runtime, User: builderUser,
 		Cmd: []string{"node", "/opt/builder/builder.mjs", mode}, Env: env, NanoCPUs: b.cfg.NanoCPUs,
 		Memory: b.cfg.Memory, Pids: b.cfg.Pids, Network: network, Volume: volume, Target: buildDir,
-		Labels: map[string]string{"baori.build": volume},
+		Labels: map[string]string{"baori.build": name},
 	}
 }
 
-// putSource streams the source archive and the planted secret into the build's scratch, owned by the build's user.
-func (b *Builder) putSource(ctx context.Context, run *sandboxRun, source string) error {
+// putSource streams the source archive and the planted secret into the scratch of a created container, owned by the
+// build's user.
+func (b *Builder) putSource(ctx context.Context, container, secret, source string) error {
 	size, err := b.sourceSize(source)
 	if err != nil {
 		return err
@@ -88,11 +96,11 @@ func (b *Builder) putSource(ctx context.Context, run *sandboxRun, source string)
 	reader, writer := io.Pipe()
 	written := make(chan error, 1)
 	go func() {
-		err := writeScratch(writer, run.marks.secret, archive, size)
+		err := writeScratch(writer, secret, archive, size)
 		_ = writer.CloseWithError(err)
 		written <- err
 	}()
-	put := b.docker.PutArchive(ctx, run.builder, buildDir, reader)
+	put := b.docker.PutArchive(ctx, container, buildDir, reader)
 	_ = reader.Close()
 	if err := <-written; err != nil {
 		return failed(CodeFailed)

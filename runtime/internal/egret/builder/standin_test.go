@@ -75,6 +75,19 @@ type standin struct {
 	unaddressed bool
 	// rawArchive, when set, is what every archive read answers.
 	rawArchive []byte
+	// tags names images: each tag and the image it names.
+	tags map[string]string
+	// forced is set when any image removal asks for force.
+	forced bool
+	// kernel is the kernel the engine runs on, and landed the one a probe container prints.
+	kernel string
+	landed string
+	// inUse holds the images a container runs, which the engine will not delete.
+	inUse map[string]bool
+	// dfFails, when set, makes every disk usage report fail.
+	dfFails bool
+	// stall, when set, makes every call with this prefix wait until its caller gives up.
+	stall string
 }
 
 func newStandin(runtimes ...string) *standin {
@@ -82,6 +95,7 @@ func newStandin(runtimes ...string) *standin {
 		runtimes: runtimes, boxes: map[string]*box{}, volumes: map[string]int64{}, networks: map[string]bool{},
 		images: map[string][]byte{}, put: map[string][]string{}, made: map[string]*box{}, inside: map[string]bool{},
 		joined: map[string]string{}, behave: func(string, []string) outcome { return okOutcome() },
+		tags: map[string]string{}, kernel: "6.8.0-host", landed: "4.4.0", inUse: map[string]bool{},
 	}
 }
 
@@ -114,7 +128,7 @@ func (s *standin) record(r *http.Request) (string, []byte) {
 
 func (s *standin) serve(w http.ResponseWriter, r *http.Request) {
 	call, data := s.record(r)
-	if s.fails != "" && strings.HasPrefix(call, s.fails) {
+	if s.refused(r, call) {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
@@ -130,12 +144,9 @@ func (s *standin) serve(w http.ResponseWriter, r *http.Request) {
 	case "system":
 		s.usage(w)
 	case "build":
-		s.build(w, data)
+		s.build(w, r, data)
 	case "images":
-		s.mu.Lock()
-		delete(s.images, parts[1])
-		s.mu.Unlock()
-		w.WriteHeader(http.StatusOK)
+		s.image(w, r, parts)
 	default:
 		w.WriteHeader(http.StatusNotImplemented)
 	}
@@ -146,7 +157,9 @@ func (s *standin) info(w http.ResponseWriter) {
 	for _, name := range s.runtimes {
 		runtimes[name] = map[string]any{"path": "/usr/local/bin/" + name}
 	}
-	_ = json.NewEncoder(w).Encode(map[string]any{"Runtimes": runtimes, "ServerVersion": "27.0"})
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"Runtimes": runtimes, "ServerVersion": "27.0", "KernelVersion": s.kernel,
+	})
 }
 
 func (s *standin) container(w http.ResponseWriter, r *http.Request, parts []string, data []byte) {
@@ -190,6 +203,9 @@ func (s *standin) act(w http.ResponseWriter, r *http.Request, one *box, action s
 	case "POST start":
 		s.mu.Lock()
 		one.started, one.does = true, s.behave(one.name, one.env)
+		if strings.HasSuffix(one.name, "-probe") {
+			one.does = outcome{logs: s.landed + "\n"}
+		}
 		s.starts = append(s.starts, one.name)
 		s.mu.Unlock()
 	case "POST wait":
@@ -310,6 +326,10 @@ func (s *standin) connect(call string, parts []string, data []byte) {
 func (s *standin) usage(w http.ResponseWriter) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.dfFails {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
 	volumes := []any{}
 	for name, size := range s.volumes {
 		volumes = append(volumes, map[string]any{"Name": name, "UsageData": map[string]any{"Size": size}})
@@ -317,15 +337,82 @@ func (s *standin) usage(w http.ResponseWriter) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"Volumes": volumes})
 }
 
-func (s *standin) build(w http.ResponseWriter, data []byte) {
+func (s *standin) build(w http.ResponseWriter, r *http.Request, data []byte) {
 	sum := sha256.Sum256(data)
 	id := "sha256:" + hex.EncodeToString(sum[:])
 	s.mu.Lock()
 	s.images[id] = data
+	if tag := r.URL.Query().Get("t"); tag != "" {
+		s.tags[tag] = id
+	}
 	s.mu.Unlock()
 	encoder := json.NewEncoder(w)
 	_ = encoder.Encode(map[string]string{"stream": "Step 1/7"})
 	_ = encoder.Encode(map[string]any{"aux": map[string]string{"ID": id}})
+}
+
+// refused says whether a call fails: one that stalls fails once its caller gives up.
+func (s *standin) refused(r *http.Request, call string) bool {
+	if s.stall != "" && strings.HasPrefix(call, s.stall) {
+		<-r.Context().Done()
+		return true
+	}
+	return s.fails != "" && strings.HasPrefix(call, s.fails)
+}
+
+// image tags an image, or removes one name of it as the engine does without force: the image goes with its last name
+// unless a container runs it, which is a 409; an id that other names hold is a 409 too.
+func (s *standin) image(w http.ResponseWriter, r *http.Request, parts []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r.URL.Query().Has("force") {
+		s.forced = true
+	}
+	if len(parts) > 2 && parts[2] == "tag" {
+		s.tags[r.URL.Query().Get("repo")+":"+r.URL.Query().Get("tag")] = parts[1]
+		w.WriteHeader(http.StatusCreated)
+		return
+	}
+	w.WriteHeader(s.untag(parts[1]))
+}
+
+// untag removes one name, or an image by id, and gives the engine's status.
+func (s *standin) untag(ref string) int {
+	id, tagged := s.tags[ref]
+	if !tagged {
+		id = ref
+	}
+	names := s.names(id)
+	last := !tagged || names == 1
+	switch {
+	case !tagged && s.images[id] == nil:
+		return http.StatusNotFound
+	case last && s.inUse[id], !tagged && names > 0:
+		return http.StatusConflict
+	}
+	delete(s.tags, ref)
+	if last {
+		delete(s.images, id)
+	}
+	return http.StatusOK
+}
+
+// names counts the names an image has.
+func (s *standin) names(id string) int {
+	names := 0
+	for _, named := range s.tags {
+		if named == id {
+			names++
+		}
+	}
+	return names
+}
+
+// held reports whether the engine still holds an image.
+func (s *standin) held(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.images[id] != nil
 }
 
 func (s *standin) has(call string) bool {
@@ -431,9 +518,9 @@ func holding(docker *standin) chan struct{} {
 	return hold
 }
 
-// buildName is the name of the scratch, network and builder container of the build of word.
+// buildName is the name of the scratch, network and builder container of the build of release word.
 func buildName(word string) string {
-	return "baori-build-" + strings.TrimPrefix(digestOf(word), "sha256:")[:16]
+	return "baori-build-" + strings.TrimPrefix(release(word).Digest, "sha256:")[:16]
 }
 
 // digestOf is a sha256 digest of a short word, for sources and releases.

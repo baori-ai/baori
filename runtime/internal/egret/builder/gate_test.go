@@ -15,7 +15,9 @@ import (
 
 // builders lists the started builder containers, leaving the proxies out.
 func builders(docker *standin) []string {
-	return slices.DeleteFunc(docker.started(), func(name string) bool { return strings.HasSuffix(name, "-proxy") })
+	return slices.DeleteFunc(docker.started(), func(name string) bool {
+		return strings.HasSuffix(name, "-proxy") || strings.HasSuffix(name, "-probe")
+	})
 }
 
 // held makes every builder container wait for its own channel, so a test decides when each build ends.
@@ -24,7 +26,7 @@ func held(docker *standin) map[string]chan struct{} {
 	var mu sync.Mutex
 	docker.behave = func(name string, _ []string) outcome {
 		does := okOutcome()
-		if strings.HasSuffix(name, "-proxy") {
+		if strings.HasSuffix(name, "-proxy") || strings.HasSuffix(name, "-probe") {
 			return does
 		}
 		mu.Lock()
@@ -137,7 +139,7 @@ func TestQueueAndJoin(t *testing.T) {
 		running := strings.TrimPrefix(builders(docker)[0], "baori-build-")
 		joined := make(chan chain.BuildResult, 1)
 		for _, word := range words {
-			if strings.HasPrefix(strings.TrimPrefix(digestOf(word), "sha256:"), running) {
+			if strings.HasPrefix(strings.TrimPrefix(release(word).Digest, "sha256:"), running) {
 				go func() {
 					result, _ := b.Build(t.Context(), release(word), digestOf(word))
 					joined <- result

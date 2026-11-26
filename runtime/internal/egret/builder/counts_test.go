@@ -87,9 +87,16 @@ func TestBuiltStateAndTestCopies(t *testing.T) {
 			t.Fatalf("keeping %s: %v", image, err)
 		}
 	}
-	_, kept := docker.images[first.Image]
-	_, latest := docker.images[second.Image]
-	if kept || !latest || docker.calls[len(docker.calls)-1] != "DELETE /images/"+first.Image {
-		t.Fatalf("the test copy kept the earlier build %t and the latest %t", kept, latest)
+	onlyLatestKept(t, docker, first.Image, second.Image)
+}
+
+// onlyLatestKept fails the test unless the engine holds the latest image alone, the earlier one went by its release's
+// name, and nothing was forced.
+func onlyLatestKept(t *testing.T, docker *standin, earlier, latest string) {
+	t.Helper()
+	removed := docker.calls[len(docker.calls)-1] == "DELETE /images/"+imageName(release("a").Digest)+":"+builtTag
+	if docker.held(earlier) || !docker.held(latest) || docker.forced || !removed {
+		t.Fatalf("the test copy kept the earlier build %t and the latest %t, forced %t", docker.held(earlier),
+			docker.held(latest), docker.forced)
 	}
 }

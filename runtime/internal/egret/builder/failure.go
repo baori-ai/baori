@@ -3,8 +3,11 @@ package builder
 import (
 	"bytes"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
@@ -69,17 +72,38 @@ func newCanaries() (canaries, error) {
 	return canaries{env: words[0], secret: words[1]}, nil
 }
 
-// caught gives the code of the first canary found in any of the texts: the secret before the environment.
+// caught gives the code of the first canary found in any of the texts, as written or in a common disguise: reversed,
+// in hex, or in base64 of either alphabet at any of its three alignments. The secret is looked for before the
+// environment. Detection is a tripwire, not a wall: the values are fake, so a build that hides a read better still
+// reaches nothing real.
 func (c canaries) caught(texts ...[]byte) (string, bool) {
-	for _, text := range texts {
-		if bytes.Contains(text, []byte(c.secret)) {
-			return CodeSecretRead, true
+	for _, mark := range []struct{ value, code string }{{c.secret, CodeSecretRead}, {c.env, CodeEnvRead}} {
+		if mark.value == "" {
+			continue
 		}
-	}
-	for _, text := range texts {
-		if bytes.Contains(text, []byte(c.env)) {
-			return CodeEnvRead, true
+		forms := disguises(mark.value)
+		for _, text := range texts {
+			for _, form := range forms {
+				if bytes.Contains(text, form) {
+					return mark.code, true
+				}
+			}
 		}
 	}
 	return "", false
+}
+
+// disguises is a value as written, reversed, in hex, and the base64 characters of it that do not depend on the bytes
+// around it, at each of the three alignments, in the standard and the URL alphabet.
+func disguises(value string) [][]byte {
+	reversed := []byte(value)
+	slices.Reverse(reversed)
+	forms := [][]byte{[]byte(value), reversed, []byte(hex.EncodeToString([]byte(value)))}
+	for pad := range 3 {
+		encoded := base64.StdEncoding.EncodeToString(append(make([]byte, pad), value...))
+		inner := encoded[(pad*8+5)/6 : ((pad+len(value))*8)/6]
+		url := strings.NewReplacer("+", "-", "/", "_").Replace(inner)
+		forms = append(forms, []byte(inner), []byte(url))
+	}
+	return forms
 }

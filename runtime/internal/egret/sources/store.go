@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
@@ -38,6 +39,12 @@ var digestPattern = regexp.MustCompile(`^sha256:([0-9a-f]{64})$`)
 type Store struct {
 	root     string
 	MaxBytes int64
+	// Floor is what the state volume keeps free beside every upload reserved; free reads the volume's free bytes.
+	Floor    int64
+	free     func(dir string) (uint64, error)
+	mu       sync.Mutex
+	reserved int64
+	writing  [64]sync.Mutex
 }
 
 // BodyError is a failure reading the upload body, such as a connection cut off halfway. Put leaves nothing behind.
@@ -59,11 +66,35 @@ func NewStore(dir string) (*Store, error) {
 		return nil, fmt.Errorf("the source folder %s is not writable; make it writable for the connector or set "+
 			"BAORI_CONNECTOR_DIR to a folder that is: %w", root, err)
 	}
-	s := &Store{root: root, MaxBytes: chain.SourceMaxBody}
+	s := &Store{root: root, MaxBytes: chain.SourceMaxBody, Floor: DefaultFloor, free: freeBytes}
 	if err := s.clearTemp(); err != nil {
 		return nil, err
 	}
+	if err := s.clearOrphans(); err != nil {
+		return nil, err
+	}
 	return s, nil
+}
+
+// clearOrphans removes a release bundle whose archive is not there: what a stop between the two renames of a write
+// leaves.
+func (s *Store) clearOrphans() error {
+	entries, err := os.ReadDir(s.root)
+	if err != nil {
+		return fmt.Errorf("listing the source folder %s: %w", s.root, err)
+	}
+	for _, entry := range entries {
+		name, ok := strings.CutSuffix(entry.Name(), bundleSuffix)
+		if !ok {
+			continue
+		}
+		if _, err := os.Stat(s.archive(name)); errors.Is(err, fs.ErrNotExist) {
+			if err := os.Remove(filepath.Join(s.root, entry.Name())); err != nil {
+				return fmt.Errorf("removing a release bundle with no archive in %s: %w", s.root, err)
+			}
+		}
+	}
+	return nil
 }
 
 func (s *Store) clearTemp() error {
@@ -103,7 +134,7 @@ func (s *Store) Has(digest string) bool {
 	if !ok {
 		return false
 	}
-	info, err := os.Stat(s.archive(hexDigest))
+	info, err := os.Stat(s.archive(hexDigest)) //nolint:gosec,nolintlint // hexOf lets 64 hex digits alone through
 	return err == nil && info.Mode().IsRegular()
 }
 
@@ -125,6 +156,8 @@ func (s *Store) Put(ctx context.Context, digest string, bundle []byte, body io.R
 	if !ok {
 		return chain.Refuse("digest-mismatch")
 	}
+	unlock := s.lock(hexDigest)
+	defer unlock()
 	if s.Has(digest) {
 		return nil
 	}
@@ -132,7 +165,7 @@ func (s *Store) Put(ctx context.Context, digest string, bundle []byte, body io.R
 	if err != nil {
 		return fmt.Errorf("creating a temp file for the source upload: %w", err)
 	}
-	defer func() { _ = os.Remove(temp.Name()) }()
+	defer func() { _ = os.Remove(temp.Name()) }() //nolint:gosec,nolintlint // a temp name the store made
 	if err := s.copyChecked(ctx, temp, digest, body); err != nil {
 		_ = temp.Close()
 		return err
@@ -176,24 +209,53 @@ func (l *limited) Read(p []byte) (int, error) {
 	return l.r.Read(p)
 }
 
+// keep renames the bundle and then the archive into place. Writes of one digest hold its lock, so the bundle a failed
+// archive rename removes is always this write's own.
 func (s *Store) keep(tempPath, hexDigest string, bundle []byte) error {
 	bundleTemp, err := os.CreateTemp(filepath.Join(s.root, tempname), "bundle-*")
 	if err != nil {
 		return fmt.Errorf("creating a temp file for the release bundle: %w", err)
 	}
-	defer func() { _ = os.Remove(bundleTemp.Name()) }()
+	defer func() { _ = os.Remove(bundleTemp.Name()) }() //nolint:gosec,nolintlint // a temp name the store made
 	_, werr := bundleTemp.Write(bundle)
 	if err := errors.Join(werr, bundleTemp.Close()); err != nil {
 		return fmt.Errorf("writing the release bundle: %w", err)
 	}
+	//nolint:gosec,nolintlint // hexOf lets 64 hex digits alone through
 	if err := os.Rename(bundleTemp.Name(), s.bundle(hexDigest)); err != nil {
 		return fmt.Errorf("storing the release bundle: %w", err)
 	}
+	//nolint:gosec,nolintlint // hexOf lets 64 hex digits alone through
 	if err := os.Rename(tempPath, s.archive(hexDigest)); err != nil {
 		_ = os.Remove(s.bundle(hexDigest))
 		return fmt.Errorf("storing the source archive: %w", err)
 	}
-	return nil
+	return syncDir(s.root)
+}
+
+// syncDir flushes a folder, so the renames in it survive a power loss.
+func syncDir(dir string) error {
+	folder, err := os.Open(dir) //nolint:gosec // the store's own folder
+	if err != nil {
+		return fmt.Errorf("opening the source folder to flush it: %w", err)
+	}
+	err = folder.Sync()
+	return errors.Join(err, folder.Close())
+}
+
+// lock serialises the writes and removals of one digest, so two uploads of the same archive never undo each other's
+// renames. Digests share 64 locks by their first two hex digits, which bounds the locks whatever is uploaded.
+func (s *Store) lock(hexDigest string) func() {
+	one := &s.writing[(hexValue(hexDigest[0])<<4|hexValue(hexDigest[1]))%uint8(len(s.writing))]
+	one.Lock()
+	return one.Unlock
+}
+
+func hexValue(c byte) uint8 {
+	if c >= 'a' {
+		return c - 'a' + 10
+	}
+	return c - '0'
 }
 
 // Remove deletes a stored archive and its bundle. A digest not stored is not an error.
@@ -202,6 +264,8 @@ func (s *Store) Remove(digest string) error {
 	if !ok {
 		return chain.Refuse("digest-mismatch")
 	}
+	unlock := s.lock(hexDigest)
+	defer unlock()
 	err := os.Remove(s.archive(hexDigest))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("removing the source archive %s: %w", digest, err)

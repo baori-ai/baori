@@ -144,11 +144,15 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    # The public listener speaks plain HTTP, so it is published on the host's loopback alone: the server's own TLS
+    # front on the host forwards the policy and source uploads to it, and nothing reaches it from outside unencrypted.
     ports:
-      - '8444:8444'
+      - '127.0.0.1:8444:8444'
     # The Docker socket is not mounted by default (an empty file stands in, so the builder and the image layout
     # reader find no engine and a source target fails closed with builder-sandbox-missing). The release compose proof
     # mounts the engine's socket and adds its group, so the release gate reads the /var/task layout of a local image.
+    # Mounting the socket gives the connector, an internet-facing service, control of the host's engine, which is
+    # root on the host. The server builder needs it, so a server that builds sources takes that trade-off knowingly.
     group_add:
       - '${BAORI_TEST_CONNECTOR_DOCKER_GROUP:-65532}'
     volumes:
