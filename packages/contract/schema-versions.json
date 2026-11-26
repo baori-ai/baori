@@ -145,8 +145,8 @@
     "mark": "published"
   },
   "protocol/desired-state.json": {
-    "version": "1.1.0",
-    "sha256": "e1b12407d9bde893a6b53b3fb5a098e589b8fd583d3be70fc075550c9c14e82f",
+    "version": "1.2.0",
+    "sha256": "0e30391304657f9ffb75cb638d65a1900b656858da79523ce76684ac3172bc18",
     "mark": "published"
   },
   "protocol/identity-statement.json": {
