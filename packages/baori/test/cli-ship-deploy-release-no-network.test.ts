@@ -53,7 +53,11 @@ void test('AC-22: with node:net, node:http, node:https and fetch blocked, a full
     assert.throws(() => fetch('https://example.test'), /blocked/)
     blocked.attempts.length = 0
     const io = keep(scratch.root)
-    const code = await releaseCommand({ target: 'source', sign: 'test' }, io, commandSeams(scratch))
+    const code = await releaseCommand(
+      { target: 'source', sign: 'test', environment: 'staging' },
+      io,
+      commandSeams(scratch),
+    )
     assert.equal(code, 0, io.errors.join('\n'))
     assert.ok(existsSync(join(scratch.root, '.baori/ship/1/release.sigstore.json')))
     assert.deepEqual(blocked.attempts, [])

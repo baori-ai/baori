@@ -4,10 +4,12 @@ import { badFlag } from '../../errors/cli.js'
 import type { ReleaseTarget } from '../../release/content.js'
 import type { SignerScope } from '../../seams/signer.js'
 
-/** The flags of baori release: the target and the signer scope. */
+/** The flags of baori release: the target, the signer scope and the environment. */
 export interface ReleaseFlags {
   readonly target: ReleaseTarget
   readonly sign: SignerScope
+  /** The environment the release goes to: staging for a test signature, production for a strict one. */
+  readonly environment: string
 }
 
 type Options = NonNullable<ParseArgsConfig['options']>
@@ -32,10 +34,11 @@ export const text = (value: unknown): string | undefined =>
 const releaseOptions: Options = {
   image: { type: 'boolean' },
   sign: { type: 'string' },
+  env: { type: 'string' },
 }
 
 /** How baori release is run. */
-const releaseUsage = 'baori release [--image] [--sign test|strict]'
+const releaseUsage = 'baori release [--image] [--sign test|strict] [--env <name>]'
 
 /** Parses baori release's flags: the source target and the test signer unless named. */
 export function releaseFlagsOf(args: readonly string[]): ReleaseFlags {
@@ -43,5 +46,11 @@ export function releaseFlagsOf(args: readonly string[]): ReleaseFlags {
   const sign = text(values.sign) ?? 'test'
   if (sign !== 'test' && sign !== 'strict')
     throw badFlag(`--sign takes test or strict, and ${sign} is neither`, releaseUsage)
-  return { target: values.image === true ? 'image' : 'source', sign }
+  const environment = text(values.env) ?? (sign === 'strict' ? 'production' : 'staging')
+  if (!/^[a-z0-9][a-z0-9-]{0,63}$/u.test(environment))
+    throw badFlag(
+      `--env takes a lowercase name of letters, digits and hyphens, not ${environment}`,
+      releaseUsage,
+    )
+  return { target: values.image === true ? 'image' : 'source', sign, environment }
 }

@@ -38,8 +38,6 @@ import { makeConnectorCommand, scaffoldOf } from './make/connector-command.js'
 import { withPackage } from './connections/into-package.js'
 import { makeKnowledgeCommand } from './make/knowledge-command.js'
 import { makeMemoryCommand } from './make/memory-command.js'
-import { shipCommand } from './ship/ship-command.js'
-import { shipFlagsOf } from './ship/ship-flags.js'
 import { storyCommand } from './story/story-command.js'
 import { subjectCommand, subjectFlagsOf } from './subject/subject-command.js'
 import type { CaseSeams } from './test/case-mode.js'
@@ -47,6 +45,8 @@ import { caseAddCommand, caseAddFlagsOf } from './case/case-add-command.js'
 import { eraseCommand, eraseFlagsOf } from './erase/erase-command.js'
 import { runScrubHook } from './hook/scrub-hook-entry.js'
 import { policySendCommand, policySendFlagsOf } from './policy/send-command.js'
+import type { RoadClientFor } from '../seams/road.js'
+import { rollbackCommand } from './rollback/rollback-command.js'
 import { releaseCommand } from './release/release-command.js'
 import { releaseFlagsOf } from './release/release-flags.js'
 import { released, testThroughGuard, writerOf } from './release/release-seams.js'
@@ -68,6 +68,9 @@ export interface CliSeams {
   readonly runDeploy?: RunDeploy
   readonly env?: ((name: string) => string | undefined) | undefined
   readonly release?: ReleaseSeams
+  /** The one HTTP call of the road commands, and the client they send through; a test gives its own. */
+  readonly fetch?: typeof fetch
+  readonly road?: RoadClientFor
   readonly cases?: CaseSeams
   readonly stdin?: Readable
 }
@@ -121,7 +124,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['subject:show', (rest, io) => subjectCommand(subjectFlagsOf('show', rest), io)],
   ['subject:erase', (rest, io) => subjectCommand(subjectFlagsOf('erase', rest), io)],
   ['release', (rest, io, seams) => releaseCommand(releaseFlagsOf(rest), io, released(seams, io))],
-  ['ship', (rest, io, seams) => shipCommand(shipFlagsOf(rest), io, released(seams, io))],
+  ['rollback', (rest, io, seams) => rollbackCommand(rest, io, seams)],
   ['deploy', (rest, io, seams) => deployCommand(deployFlagsOf(rest), io, seams)],
   [
     'case:add',

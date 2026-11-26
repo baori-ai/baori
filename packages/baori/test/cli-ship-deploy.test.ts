@@ -1,18 +1,16 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { goDeploy } from '../src/cli/deploy/deploy-command.js'
 import {
-  bundleOf,
   customerSecret,
   deployArgs,
   digest,
   fresh,
   goAnswers,
   inShop,
-  keepSigned,
   printed,
   runIn,
   seamsOf,
@@ -20,20 +18,25 @@ import {
 } from './ship/ship-deploy-support.js'
 
 // @obligation AC-57
-void test('AC-57: release, ship and deploy are *-command.ts files registered once in main.ts', () => {
+// @obligation UE-17
+void test('AC-57: release, rollback and deploy are *-command.ts files registered once in main.ts, and ship is gone (UE-17)', () => {
   const source = readFileSync(join(import.meta.dirname, '../src/cli/main.ts'), 'utf8')
-  assert.equal(source.split("['ship',").length - 1, 1)
   assert.equal(source.split("['deploy',").length - 1, 1)
+  assert.equal(source.split("['rollback',").length - 1, 1)
+  assert.equal(source.split("['ship',").length - 1, 0)
   const files: [string, string][] = [
     ['release', 'release-command.ts'],
     ['release', 'release-flags.ts'],
-    ['ship', 'ship-command.ts'],
-    ['ship', 'ship-flags.ts'],
+    ['rollback', 'rollback-command.ts'],
+    ['rollback', 'rollback-flags.ts'],
     ['deploy', 'deploy-command.ts'],
     ['deploy', 'deploy-flags.ts'],
   ]
   for (const [folder, file] of files) {
     assert.ok(existsSync(join(import.meta.dirname, '../src/cli', folder, file)), file)
+  }
+  for (const gone of ['ship-command.ts', 'ship-flags.ts']) {
+    assert.ok(!existsSync(join(import.meta.dirname, '../src/cli/ship', gone)), gone)
   }
 })
 
@@ -41,7 +44,6 @@ void test('AC-57: release, ship and deploy are *-command.ts files registered onc
 void test('AC-56: a failed deploy step is named with how to recover, and a rerun of deploy is safe', () =>
   inShop(async (shop) => {
     const sent = fresh()
-    keepSigned(shop)
     const noEngine = goAnswers(
       sent,
       '{"ok":false,"step":"reach the target","code":"deploy-no-engine","message":"no engine","recover":"Start docker."}',
@@ -70,29 +72,16 @@ async function refuses(shop: Shop, args: readonly string[], want: RegExp): Promi
 }
 
 // @obligation AC-55
-void test('AC-55: deploy --target server refuses an unset key, a tag-only, unsigned or wrong-key image before any change', () =>
+void test('AC-55: deploy --target server refuses an unset key or no target before any change', () =>
   inShop(async (shop) => {
-    keepSigned(shop)
     const args = deployArgs(shop)
     const keyAt = args.indexOf('--key')
     const noKey = args.filter((_arg, at) => at !== keyAt && at !== keyAt + 1)
-    const tagOnly = args.map((arg) => (arg.includes('@sha256') ? 'registry.test/shop:latest' : arg))
-    const unsigned = args.map((arg) =>
-      arg.endsWith('signature.bundle') ? join(shop.root, 'none') : arg,
-    )
     const cases: [readonly string[], RegExp][] = [
       [noKey, /no --key was given\. There is no default key/],
-      [tagOnly, /not named by digest/],
-      [unsigned, /no signed payload and signature/],
-      [deployArgs(shop, join(shop.root, 'wrong.pub')), /not signed with the key given by --key/],
-      [['deploy', '--image', 'x'], /needs a target/],
+      [['deploy', '--key', 'k.pub'], /needs a target/],
     ]
     for (const [given, want] of cases) assert.equal(await refuses(shop, given, want), 0)
-    writeFileSync(
-      join(shop.root, '.baori/ship/signature.bundle'),
-      bundleOf('another payload', true),
-    )
-    assert.equal(await refuses(shop, args, /not signed with the key given by --key/), 0)
   }))
 
 // @obligation AC-55
@@ -107,7 +96,6 @@ void test('AC-55: the Go deploy command has no default key in any environment', 
 void test('AC-59: no secret value reaches the output, an error or anything sent to the Go command', () =>
   inShop(async (shop) => {
     const sent = fresh()
-    keepSigned(shop)
     const echoing = goAnswers(
       sent,
       `{"ok":false,"step":"deploy","code":"deploy-failed","message":"saw ${customerSecret}","recover":"Again."}`,

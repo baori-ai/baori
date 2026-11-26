@@ -1,10 +1,9 @@
 import { generateKeyPairSync, sign, verify } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { RunDeploy } from '../../src/cli/deploy/deploy-command.js'
 import { main, type CliSeams } from '../../src/cli/main.js'
-import { payloadOf, signatureOf } from '../../src/cli/ship/simple-signing.js'
+import { signatureOf } from '../../src/cli/ship/simple-signing.js'
 import { copyOf, keep, type Kept } from '../cli-support.js'
 
 export const digest = `sha256:${'ab'.repeat(32)}`
@@ -101,27 +100,12 @@ export async function runIn(shop: Shop, args: readonly string[], seams: CliSeams
   return { io, code }
 }
 
-/** Keeps a signed simple-signing payload of the image where deploy reads it, signed by mine. */
-export function keepSigned(shop: Shop): void {
-  const folder = join(shop.root, '.baori/ship')
-  const payload = payloadOf('registry.test/shop', digest)
-  mkdirSync(folder, { recursive: true })
-  writeFileSync(join(folder, 'payload.json'), payload)
-  writeFileSync(join(folder, 'signature.bundle'), bundleOf(payload))
-}
-
-/** baori deploy of the kept signed image, checked against key. */
+/** baori deploy of this shop to a server, checked against key. */
 export function deployArgs(shop: Shop, key = shop.trusted): string[] {
   return [
     'deploy',
     '--target',
     'server',
-    '--image',
-    `registry.test/shop@${digest}`,
-    '--payload',
-    join(shop.root, '.baori/ship/payload.json'),
-    '--signature',
-    join(shop.root, '.baori/ship/signature.bundle'),
     '--key',
     key,
     '--company',

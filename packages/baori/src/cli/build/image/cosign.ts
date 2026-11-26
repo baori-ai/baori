@@ -14,7 +14,7 @@ interface SignRequest {
 }
 
 /** The form of a signature: the cosign bundle, the one format, or a plain base64 signature made before it. */
-export type SignatureForm = 'bundle' | 'base64'
+type SignatureForm = 'bundle' | 'base64'
 
 /** What to verify: the signed blob, the customer's public key and the signature to check, a bundle unless named. */
 interface VerifyRequest {
