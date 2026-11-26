@@ -5,10 +5,8 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -51,7 +49,7 @@ type testKey struct {
 	public string
 }
 
-func newKey(t *testing.T, name string) testKey {
+func newKey(t *testing.T, _ string) testKey {
 	t.Helper()
 	private, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -61,8 +59,7 @@ func newKey(t *testing.T, name string) testKey {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sum := sha256.Sum256([]byte(name))
-	id := "sha256:" + hex.EncodeToString(sum[:])
+	id := chain.DigestOf(der)
 	signer, err := dsse.NewSigner(id, dsse.SchemeECDSAP256SHA256, private)
 	if err != nil {
 		t.Fatal(err)

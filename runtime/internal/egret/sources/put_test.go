@@ -27,8 +27,8 @@ const codeTooLarge = chain.CodeBodyTooLarge
 
 func trusted(t *testing.T) (testKey, *policyStore) {
 	t.Helper()
-	key := newKey(t, "laptop")
-	return key, policyWith(t, map[string][]string{"laptop": {"strict"}}, map[string]testKey{"laptop": key})
+	key := newKey(t, keyLaptop)
+	return key, policyWith(t, map[string][]string{keyLaptop: {"strict"}}, map[string]testKey{keyLaptop: key})
 }
 
 func dirEntries(t *testing.T, dir string) []string {
@@ -157,12 +157,14 @@ func TestRefusedBeforeWriting(t *testing.T) {
 	}
 }
 
-// TestTestScopeKeyAndTamperedBundle proves a key of the test scope is accepted for a source upload, and a bundle
-// whose payload changed after signing is bad-bundle.
+// TestTestScopeKeyAndTamperedBundle proves a key of the test scope is accepted for a source upload on a test
+// environment, and a bundle whose payload changed after signing is bad-bundle.
 func TestTestScopeKeyAndTamperedBundle(t *testing.T) {
-	key := newKey(t, "tester")
-	policy := policyWith(t, map[string][]string{"tester": {"test"}}, map[string]testKey{"tester": key})
+	key := newKey(t, keyTester)
+	policy := policyWith(t, map[string][]string{keyTester: {chain.ScopeTest}}, map[string]testKey{keyTester: key})
+	policy = withEnvironments(t, policy, map[string]string{envPreview: chain.ScopeTest})
 	s := newServer(t, policy)
+	s.handler.Environment = envPreview
 	header := signedRelease(t, key, archiveDigest(), -1)
 	withCharset := "application/zstd; charset=binary"
 	if got := s.put(archiveDigest(), header, withCharset, strings.NewReader(archiveBody)); got.Code != 201 {
@@ -171,6 +173,7 @@ func TestTestScopeKeyAndTamperedBundle(t *testing.T) {
 	changed := `{"source_build":{"digest":"` + archiveDigest() + `","size_bytes":1}}`
 	tampered := swapPayload(t, signedRelease(t, key, archiveDigest(), -1), changed)
 	other := newServer(t, policy)
+	other.handler.Environment = envPreview
 	got := other.putBody(archiveDigest(), tampered, mediaType, tripwire{t}, 5)
 	if got.Code != 400 || codeOf(t, got) != codeBadBundle {
 		t.Errorf("got %d %s, want 400 bad-bundle", got.Code, got.Body)

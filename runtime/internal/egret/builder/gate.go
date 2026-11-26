@@ -57,6 +57,21 @@ func (g *gate) take(ctx context.Context) (time.Duration, error) {
 	}
 }
 
+// queued waits for a slot as a queued request: refused with builder-busy when every slot is taken and the queue is
+// full, and otherwise counted on the queue until a slot is free. It ends early with ctx.
+func (g *gate) queued(ctx context.Context) error {
+	g.mu.Lock()
+	if len(g.slots) == cap(g.slots) && g.waiting >= g.queue {
+		g.mu.Unlock()
+		return failed(CodeBusy)
+	}
+	g.waiting++
+	g.mu.Unlock()
+	_, err := g.take(ctx)
+	g.leave()
+	return err
+}
+
 // leave takes a build that waited off the queue.
 func (g *gate) leave() {
 	g.mu.Lock()

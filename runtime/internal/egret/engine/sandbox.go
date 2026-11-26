@@ -11,14 +11,19 @@ import (
 	"net/url"
 )
 
-// maxLogs bounds how much of a container's output the client reads.
-const maxLogs = 1 << 20
+// The log limits: the engine keeps at most logFiles files of logSize of a sandbox's output on the host, and the
+// client reads at most maxLogs of it, which is all the engine keeps.
+const (
+	logSize  = "4m"
+	logFiles = "2"
+	maxLogs  = 8 << 20
+)
 
 // Sandbox is one container the builder runs: its image, the VM-class runtime, the user, the command and the only
 // environment values it gets, the CPU (in billionths of a CPU), memory and process quotas, the network, the host
 // names it resolves without a DNS server (name:address, written to its /etc/hosts), the one named volume and where
 // it is mounted, and its labels. Every sandbox has a read-only root, a small /tmp, every capability
-// dropped and no new privileges; nothing else of the host is mounted.
+// dropped and no new privileges; nothing else of the host is mounted, and its logs are capped on the host.
 type Sandbox struct {
 	Name     string
 	Image    string
@@ -58,6 +63,14 @@ type sandboxHost struct {
 	ExtraHosts     []string          `json:"ExtraHosts,omitempty"`
 	Tmpfs          map[string]string `json:"Tmpfs"`
 	Mounts         []mount           `json:"Mounts"`
+	LogConfig      logConfig         `json:"LogConfig"`
+}
+
+// logConfig is the sandbox's log driver: the engine's local driver with a size cap, so a build that prints without
+// end fills at most 8 MiB of the host's disk.
+type logConfig struct {
+	Type   string            `json:"Type"`
+	Config map[string]string `json:"Config"`
 }
 
 type mount struct {
@@ -80,6 +93,7 @@ func (c *Client) Create(ctx context.Context, box Sandbox) (string, error) {
 			PidsLimit: box.Pids, ReadonlyRootfs: true, CapDrop: []string{"ALL"},
 			SecurityOpt: []string{"no-new-privileges"}, NetworkMode: box.Network, ExtraHosts: box.Hosts,
 			Tmpfs: map[string]string{"/tmp": "rw,noexec,nosuid,size=64m"}, Mounts: mounts,
+			LogConfig: logConfig{Type: "local", Config: map[string]string{"max-size": logSize, "max-file": logFiles}},
 		},
 	}
 	var made struct {
@@ -154,8 +168,8 @@ func (c *Client) Inspect(ctx context.Context, id string) (State, error) {
 	}, nil
 }
 
-// Logs reads up to 1 MiB of a container's standard output and error, in the order written, with the engine's stream
-// headers taken off.
+// Logs reads up to 8 MiB, all the engine keeps, of a container's standard output and error, in the order written,
+// with the engine's stream headers taken off.
 func (c *Client) Logs(ctx context.Context, id string) ([]byte, error) {
 	answer, err := c.send(ctx, request{
 		method: http.MethodGet, path: "/containers/" + url.PathEscape(id) + "/logs?stdout=1&stderr=1",

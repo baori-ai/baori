@@ -2,7 +2,6 @@ package builder
 
 import (
 	"errors"
-	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -32,7 +31,7 @@ func TestDiskFloorAndScratch(t *testing.T) {
 	}
 	synctest.Test(t, func(t *testing.T) {
 		docker := newStandin(RuntimeGVisor)
-		name := "baori-build-" + strings.TrimPrefix(digestOf("a"), "sha256:")[:16]
+		name := buildName("a")
 		docker.behave = func(box string, _ []string) outcome {
 			if box == name {
 				docker.volumes[name] = 4<<30 + 1
@@ -55,7 +54,7 @@ func TestScratchUnderTheCapIsLeftRunning(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		docker := newStandin(RuntimeGVisor)
 		hold := make(chan struct{})
-		name := "baori-build-" + strings.TrimPrefix(digestOf("a"), "sha256:")[:16]
+		name := buildName("a")
 		docker.behave = func(box string, _ []string) outcome {
 			if box == name {
 				docker.volumes[name] = 4 << 30

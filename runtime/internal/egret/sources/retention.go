@@ -23,13 +23,16 @@ const (
 )
 
 // Release is one release as retention sees it: its digest, the digest of its source archive, its environment, its
-// sequence and whether production approved it. It carries no key, name or reach value.
+// sequence, whether production approved it, whether it is the release an environment runs now, and whether an
+// approval is still pending on it. It carries no key, name or reach value.
 type Release struct {
 	Digest             string
 	SourceDigest       string
 	Environment        string
 	Sequence           int64
 	ProductionApproved bool
+	Serving            bool
+	AwaitingApproval   bool
 }
 
 // Catalog lists every release the server has admitted, in any order.
@@ -43,9 +46,11 @@ type Builds interface {
 }
 
 // Retention sweeps the sources and builds no release needs. It keeps the sources and builds of the last RollbackKeep
-// production-approved releases and of every release among the last 10 of staging; the sources and builds of an older
-// production-approved release are removed at once; an archive named by none of the last 10 releases of any
-// environment is removed once it is older than 7 days. Removal goes through the SourceStore and Builds seams.
+// production-approved releases, of every release on staging, of every release an environment runs now and of every
+// release an approval is pending on; the build of any other production-approved release, and of any other release
+// outside the newest 10 of its environment, is removed at once, with its source when no kept release names it; an
+// archive named by none of the newest 10 releases of any environment is removed once it is older than 7 days.
+// Removal goes through the SourceStore and Builds seams.
 type Retention struct {
 	Sources      chain.SourceStore
 	Builds       Builds
@@ -77,14 +82,15 @@ func (r Retention) Run(ctx context.Context) (Report, error) {
 	return report, errors.Join(failures...)
 }
 
-// dropAgedOut removes the build, and the source when no kept release names it, of each production-approved release
-// that is no longer kept.
+// dropAgedOut removes the build, and the source when no kept release names it, of each release that is not kept
+// and is production-approved or outside the newest 10 of its environment.
 func (r Retention) dropAgedOut(ctx context.Context, releases []Release, kept map[string]bool,
 	entries []chain.SourceEntry, report *Report,
 ) []error {
 	var failures []error
+	recent := window(releases)
 	for _, release := range releases {
-		if kept[release.Digest] || !release.ProductionApproved {
+		if kept[release.Digest] || (!release.ProductionApproved && recent[release.Digest]) {
 			continue
 		}
 		failures = append(failures, r.dropBuild(ctx, release.Digest, report))
@@ -139,30 +145,47 @@ func (r Retention) dropSource(digest string, entries []chain.SourceEntry, report
 	return nil
 }
 
-// plan gives the release digests to keep (the newest keep production-approved ones and the staging ones among the
-// newest NamedWindow of staging) and the source digests the newest NamedWindow releases of any environment name.
+// plan gives the release digests to keep (the newest keep production-approved ones, every staging one, the ones an
+// environment runs now and the ones an approval is pending on) and the source digests the newest NamedWindow
+// releases of any environment name.
 func plan(releases []Release, keep int) (map[string]bool, map[string]bool) {
-	byEnv := map[string][]Release{}
 	var production []Release
+	kept, named := map[string]bool{}, map[string]bool{}
 	for _, release := range releases {
-		byEnv[release.Environment] = append(byEnv[release.Environment], release)
 		if release.ProductionApproved {
 			production = append(production, release)
 		}
+		if release.Environment == EnvStaging || release.Serving || release.AwaitingApproval {
+			kept[release.Digest] = true
+		}
 	}
-	kept, named := map[string]bool{}, map[string]bool{}
 	for _, release := range newest(production, keep) {
 		kept[release.Digest] = true
 	}
-	for env, list := range byEnv {
-		for _, release := range newest(list, NamedWindow) {
-			named[release.SourceDigest] = true
-			if env == EnvStaging {
-				kept[release.Digest] = true
-			}
-		}
+	for digest := range window(releases) {
+		named[sourceOf(releases, digest)] = true
 	}
 	return kept, named
+}
+
+// window gives the digests of the newest NamedWindow releases of each environment.
+func window(releases []Release) map[string]bool {
+	byEnv := map[string][]Release{}
+	for _, release := range releases {
+		byEnv[release.Environment] = append(byEnv[release.Environment], release)
+	}
+	recent := map[string]bool{}
+	for _, list := range byEnv {
+		for _, release := range newest(list, NamedWindow) {
+			recent[release.Digest] = true
+		}
+	}
+	return recent
+}
+
+func sourceOf(releases []Release, digest string) string {
+	index := slices.IndexFunc(releases, func(r Release) bool { return r.Digest == digest })
+	return releases[index].SourceDigest
 }
 
 func newest(list []Release, n int) []Release {

@@ -3,9 +3,11 @@ package builder
 import (
 	"context"
 	"errors"
+	"net/http"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/engine"
 )
 
 // Observe gives the last build and the builder's counters for observed state, in the shape of Observer.Build: nil
@@ -79,16 +81,24 @@ func codeOf(err error) string {
 	return CodeFailed
 }
 
-// KeepLatestTestCopy records image as the one build a test copy keeps and removes the image it kept before, so a test
-// copy keeps only its latest build. A production or staging image is never passed here; the release retention sweep
-// removes those.
+// KeepLatestTestCopy records the release whose build made image as the one build a test copy keeps, and removes the
+// build of the release it kept before, so a test copy keeps only its latest build. The earlier build is removed by
+// its release's name alone, never with force: an image another release shares keeps its other names, and an image a
+// container still runs stays until the retention sweep removes it later.
 func (b *Builder) KeepLatestTestCopy(ctx context.Context, testCopy, image string) error {
 	b.mu.Lock()
-	previous := b.copies[testCopy]
-	b.copies[testCopy] = image
+	previous, current := b.copyOf[testCopy], b.latest[image]
+	if current != "" {
+		b.copyOf[testCopy] = current
+	}
 	b.mu.Unlock()
-	if previous == "" || previous == image {
+	if previous == "" || current == "" || previous == current {
 		return nil
 	}
-	return b.docker.RemoveImage(ctx, previous)
+	err := b.RemoveBuild(ctx, previous)
+	var said *engine.APIError
+	if errors.As(err, &said) && said.Status == http.StatusConflict {
+		return nil
+	}
+	return err
 }

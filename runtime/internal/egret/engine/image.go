@@ -36,8 +36,8 @@ func (c *Client) Archive(ctx context.Context, id, path string) (io.ReadCloser, e
 	return answer.Body, nil
 }
 
-// ImageBuild is one image build: the tag it gets and the tar context holding its Dockerfile. The engine builds it
-// with no network and pulls nothing.
+// ImageBuild is one image build: the tag it gets, none when empty, and the tar context holding its Dockerfile. The
+// engine builds it with no network and pulls nothing.
 type ImageBuild struct {
 	Tag     string
 	Context io.Reader
@@ -45,7 +45,10 @@ type ImageBuild struct {
 
 // BuildImage builds an image from a tar context and gives the image id the engine names.
 func (c *Client) BuildImage(ctx context.Context, build ImageBuild) (string, error) {
-	query := url.Values{"t": {build.Tag}, "networkmode": {"none"}, "pull": {"0"}, "rm": {"1"}, "forcerm": {"1"}}
+	query := url.Values{"networkmode": {"none"}, "pull": {"0"}, "rm": {"1"}, "forcerm": {"1"}}
+	if build.Tag != "" {
+		query.Set("t", build.Tag)
+	}
 	answer, err := c.send(ctx, request{
 		method: http.MethodPost, path: "/build?" + query.Encode(), body: build.Context, kind: "application/x-tar",
 	})
@@ -89,7 +92,14 @@ func imageOf(stream io.Reader) (string, error) {
 	return id, nil
 }
 
-// RemoveImage removes an image by id or tag. An image that is gone is not an error.
+// TagImage gives an image one more name, repository:tag.
+func (c *Client) TagImage(ctx context.Context, image, repository, tag string) error {
+	query := url.Values{"repo": {repository}, "tag": {tag}}
+	return c.exchange(ctx, http.MethodPost, "/images/"+url.PathEscape(image)+"/tag?"+query.Encode(), nil, nil)
+}
+
+// RemoveImage removes one name of an image, never with force: the engine deletes the image itself only once no other
+// name and no container uses it, and refuses with 409 while a container does. An image that is gone is not an error.
 func (c *Client) RemoveImage(ctx context.Context, ref string) error {
-	return gone(c.exchange(ctx, http.MethodDelete, "/images/"+url.PathEscape(ref)+"?force=true", nil, nil))
+	return gone(c.exchange(ctx, http.MethodDelete, "/images/"+url.PathEscape(ref), nil, nil))
 }

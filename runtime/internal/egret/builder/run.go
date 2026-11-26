@@ -18,49 +18,54 @@ const (
 	cleanupFor = 2 * time.Minute
 )
 
-// sandboxRun is one build's names, canaries, container ids and the proxy's address on the build's network.
+// The exit code builder.mjs ends with when the engine's disk, where the scratch lives, has less free than the floor.
+const exitDiskLow = 75
+
+// sandboxRun is one build's names, canaries, container ids, the proxy's address on the build's network, and the code
+// of the scratch watch that stopped it, if one did.
 type sandboxRun struct {
 	name    string
 	proxy   string
 	proxyAt string
 	builder string
 	marks   canaries
-	full    atomic.Bool
+	stopped atomic.Pointer[string]
+}
+
+// scratchName is the name of the scratch, network and containers of a release's build.
+func scratchName(release string) string {
+	return "baori-build-" + strings.TrimPrefix(release, "sha256:")[:16]
 }
 
 // sandboxed runs one build in its own sandbox: a scratch volume, an internal network with the egress proxy, and the
-// builder container. It always removes the containers and the network; a failed build also removes its scratch. A
-// build that succeeds is recorded on the state volume, so retention removes it after a restart too.
+// builder container, the whole of it within the time limit. It always removes the containers, the network and the
+// scratch: nothing a build wrote outlives it but the image.
 func (b *Builder) sandboxed(ctx context.Context, release, source string) (chain.BuildResult, error) {
 	marks, err := newCanaries()
 	if err != nil {
 		return chain.BuildResult{}, err
 	}
-	run := &sandboxRun{name: "baori-build-" + strings.TrimPrefix(source, "sha256:")[:16], marks: marks}
+	run := &sandboxRun{name: scratchName(release), marks: marks}
+	limited, cancel := context.WithTimeout(ctx, b.cfg.Timeout)
+	defer cancel()
 	cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), cleanupFor)
 	defer stop()
-	defer b.removeRun(cleanup, run)
-	result, err := b.buildIn(ctx, run, source)
-	if err != nil {
+	defer func() {
+		b.removeRun(cleanup, run)
 		_ = b.docker.RemoveVolume(cleanup, run.name)
-		return chain.BuildResult{}, err
+	}()
+	result, err := b.buildIn(limited, run, source)
+	if errors.Is(limited.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
+		return chain.BuildResult{}, failed(CodeTimeout)
 	}
-	result.ReleaseDigest = release
-	record := kept{Image: result.Image, Volume: run.name}
-	if err := b.keep(release, record); err != nil {
-		_ = b.docker.RemoveImage(cleanup, result.Image)
-		_ = b.docker.RemoveVolume(cleanup, run.name)
-		return chain.BuildResult{}, err
-	}
-	b.mu.Lock()
-	b.built[result.Image] = built{volume: run.name, release: release}
-	b.images[release] = record
-	b.mu.Unlock()
-	return result, nil
+	return result, err
 }
 
 func (b *Builder) buildIn(ctx context.Context, run *sandboxRun, source string) (chain.BuildResult, error) {
 	b.removeRun(ctx, run)
+	if err := b.landed(ctx, run.name); err != nil {
+		return chain.BuildResult{}, err
+	}
 	if err := b.prepare(ctx, run, source); err != nil {
 		return chain.BuildResult{}, err
 	}
@@ -71,12 +76,43 @@ func (b *Builder) buildIn(ctx context.Context, run *sandboxRun, source string) (
 	if err != nil {
 		return chain.BuildResult{}, err
 	}
-	built := engine.ImageBuild{Tag: run.name + ":built", Context: imageContext(b.cfg, files)}
-	image, err := b.docker.BuildImage(ctx, built)
+	image, err := b.docker.BuildImage(ctx, engine.ImageBuild{Context: imageContext(b.cfg, files)})
 	if err != nil {
 		return chain.BuildResult{}, failed(CodeFailed)
 	}
 	return chain.BuildResult{Image: image}, nil
+}
+
+// landed runs a probe container on the sandbox runtime, with no network and no scratch, and refuses with
+// builder-sandbox-missing unless it ran on a kernel other than the engine's own: gVisor and Kata each give their
+// sandbox its own kernel, and a runtime entry that points at runc gives the host's. The probe runs builder.mjs alone,
+// before any of the build's code.
+func (b *Builder) landed(ctx context.Context, name string) error {
+	info, err := b.docker.Info(ctx)
+	if err != nil {
+		return failed(CodeSandboxMissing)
+	}
+	probe := name + "-probe"
+	_ = b.docker.Remove(ctx, probe)
+	defer func() { _ = b.docker.Remove(context.WithoutCancel(ctx), probe) }()
+	box := b.sandbox(probe, "", canaries{}, "probe")
+	id, err := b.docker.Create(ctx, box)
+	if err != nil {
+		return err
+	}
+	if err := b.docker.Start(ctx, id); err != nil {
+		return err
+	}
+	exit, err := b.docker.Wait(ctx, id)
+	if err != nil {
+		return err
+	}
+	logs, err := b.docker.Logs(ctx, id)
+	kernel := strings.TrimSpace(string(logs))
+	if err != nil || exit != 0 || kernel == "" || kernel == strings.TrimSpace(info.KernelVersion) {
+		return failed(CodeSandboxMissing)
+	}
+	return nil
 }
 
 // prepare makes the scratch volume, the egress and the builder container, and puts the source archive and the
@@ -95,32 +131,27 @@ func (b *Builder) prepare(ctx context.Context, run *sandboxRun, source string) e
 		return err
 	}
 	run.builder = id
-	return b.putSource(ctx, run, source)
+	return b.putSource(ctx, id, run.marks.secret, source)
 }
 
-// runSandbox starts the build, watches its scratch, waits within the time limit and gives the build's verdict.
+// runSandbox starts the build, watches its scratch and waits for it within the time limit ctx carries, then gives
+// the build's verdict.
 func (b *Builder) runSandbox(ctx context.Context, run *sandboxRun) error {
-	limited, cancel := context.WithTimeout(ctx, b.cfg.Timeout)
-	defer cancel()
-	if err := b.docker.Start(limited, run.builder); err != nil {
+	if err := b.docker.Start(ctx, run.builder); err != nil {
 		return err
 	}
-	watching, stopWatching := context.WithCancel(limited)
+	watching, stopWatching := context.WithCancel(ctx)
 	defer stopWatching()
 	watched := make(chan struct{})
 	go func() {
 		defer close(watched)
-		b.watchScratch(watching, run.name, &run.full, func() { _ = b.docker.Kill(watching, run.builder) })
+		b.watchScratch(watching, run.name, &run.stopped, func() { _ = b.docker.Kill(watching, run.builder) })
 	}()
-	exit, err := b.docker.Wait(limited, run.builder)
+	exit, err := b.docker.Wait(ctx, run.builder)
 	stopWatching()
 	<-watched
-	if errors.Is(limited.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
-		_ = b.docker.Kill(context.WithoutCancel(ctx), run.builder)
-		return failed(CodeTimeout)
-	}
-	if run.full.Load() {
-		return failed(CodeScratchFull)
+	if code := run.stopped.Load(); code != nil {
+		return failed(*code)
 	}
 	if err != nil {
 		return err
@@ -129,7 +160,7 @@ func (b *Builder) runSandbox(ctx context.Context, run *sandboxRun) error {
 }
 
 // verdict reads why a build that stopped failed: the memory quota, a canary in its output, a host the proxy refused,
-// or a non-zero exit.
+// the engine's disk below the floor, or a non-zero exit.
 func (b *Builder) verdict(ctx context.Context, run *sandboxRun, exit int64) error {
 	state, err := b.docker.Inspect(ctx, run.builder)
 	if err != nil {
@@ -152,6 +183,9 @@ func (b *Builder) verdict(ctx context.Context, run *sandboxRun, exit int64) erro
 	if hosts := RefusedHosts(refused); len(hosts) > 0 {
 		return &Failure{Code: CodeHostRefused, Host: hosts[0], Registry: b.cfg.Registry}
 	}
+	if exit == exitDiskLow {
+		return failed(CodeDiskLow)
+	}
 	if exit != 0 {
 		return failed(CodeFailed)
 	}
@@ -160,6 +194,7 @@ func (b *Builder) verdict(ctx context.Context, run *sandboxRun, exit int64) erro
 
 // removeRun removes the build's containers and network; a run that has none yet removes nothing.
 func (b *Builder) removeRun(ctx context.Context, run *sandboxRun) {
+	_ = b.docker.Remove(ctx, run.name+"-probe")
 	_ = b.docker.Remove(ctx, run.name)
 	_ = b.docker.Remove(ctx, run.name+"-proxy")
 	_ = b.docker.RemoveNetwork(ctx, run.name)

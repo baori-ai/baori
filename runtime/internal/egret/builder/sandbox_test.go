@@ -7,6 +7,12 @@ import (
 	"time"
 )
 
+// The create body fields the tests read.
+const (
+	fieldNetwork = "NetworkMode"
+	fieldRuntime = "Runtime"
+)
+
 // fieldsAre fails the test unless every field of want has its value in got.
 func fieldsAre(t *testing.T, got, want map[string]any) {
 	t.Helper()
@@ -25,7 +31,7 @@ func onlyCanariesAndProxy(t *testing.T, env []string) {
 		key, value, _ := strings.Cut(pair, "=")
 		canary := strings.HasPrefix(key, "BAORI_") && strings.HasPrefix(value, "baori-canary-")
 		allowed := strings.HasPrefix(value, "http://proxy:3128") || strings.HasPrefix(value, "/build/") ||
-			value == "https://registry.npmjs.org/"
+			value == "https://registry.npmjs.org/" || key == "BUILDER_MIN_FREE"
 		if !canary && !allowed {
 			t.Fatalf("the sandbox environment holds %s", key)
 		}
@@ -42,12 +48,12 @@ func TestDefaultQuotas(t *testing.T) {
 	if _, err := fixture(t, docker, "a").Build(t.Context(), release("a"), digestOf("a")); err != nil {
 		t.Fatalf("build: %v", err)
 	}
-	name := "baori-build-" + strings.TrimPrefix(digestOf("a"), "sha256:")[:16]
+	name := buildName("a")
 	created := docker.creates(name)
 	host, _ := created["HostConfig"].(map[string]any)
 	fieldsAre(t, host, map[string]any{
-		"Runtime": RuntimeGVisor, "NanoCpus": float64(1e9), "Memory": float64(768 << 20),
-		"MemorySwap": float64(768 << 20), "PidsLimit": float64(512), "ReadonlyRootfs": true, "NetworkMode": name,
+		fieldRuntime: RuntimeGVisor, "NanoCpus": float64(1e9), "Memory": float64(768 << 20),
+		"MemorySwap": float64(768 << 20), "PidsLimit": float64(512), "ReadonlyRootfs": true, fieldNetwork: name,
 	})
 	mounts, _ := host["Mounts"].([]any)
 	if created["User"] != "2000:2000" || len(mounts) != 1 {
@@ -58,6 +64,10 @@ func TestDefaultQuotas(t *testing.T) {
 	onlyCanariesAndProxy(t, docker.boxEnv(name))
 	if !docker.networkInternal(name) {
 		t.Fatal("the build network is not internal")
+	}
+	logs, _ := host["LogConfig"].(map[string]any)
+	if logs["Type"] != "local" {
+		t.Fatalf("the builder's logs are not capped: %v", logs)
 	}
 }
 
