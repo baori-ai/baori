@@ -109,6 +109,18 @@ func (s *Store) ConnectionID(name string) string {
 	return hex.EncodeToString(mac.Sum(nil)[:8])
 }
 
+// referenceLabel keys the reference a step is told for a held message, apart from the connection ids.
+const referenceLabel = "held-reference:"
+
+// Reference is what the step that sent a held message is told it is called: an opaque name derived from the id under
+// the sealing secret. It names the message in the step's own records but cannot be turned back into the id, so the
+// app or agent that sent the message can never ask for it to be sent on.
+func (s *Store) Reference(id string) string {
+	mac := hmac.New(sha256.New, s.conn)
+	mac.Write([]byte(referenceLabel + id))
+	return hex.EncodeToString(mac.Sum(nil)[:12])
+}
+
 // Put keeps a message encrypted under today's folder and gives its id.
 func (s *Store) Put(held Held) (string, error) {
 	at := s.now()

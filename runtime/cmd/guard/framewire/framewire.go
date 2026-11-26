@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -58,6 +59,8 @@ type Server interface {
 	Mount(pattern string, h http.Handler)
 	FrontDoor() http.Handler
 	MayReadRun(r *http.Request, runID string) bool
+	// SignedIn is the console person a call is signed in as; false for a call that carries a key instead.
+	SignedIn(r *http.Request) (callers.Person, bool)
 }
 
 // Wired is what the guard is given besides its own options: the broadcaster for server.Options.Broadcast, and the

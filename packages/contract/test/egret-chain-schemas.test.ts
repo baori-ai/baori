@@ -197,6 +197,24 @@ void test('AC-34: observed state holds the policy counts and the sync reply carr
   assert.equal(reply(readJson('conformance/samples/fail/sync-reply-carrying-desired.json')), false)
 })
 
+// @obligation AC-51
+void test('AC-51: a desired state names the server it is for, as the 64 hex id the connector prints', () => {
+  const desired = protocolCheck('desired-state')
+  const sample = readJson('conformance/samples/desired-state.json') as Record<string, unknown>
+  assert.ok(desired(sample), 'the sample names its server')
+  const { server: named, ...unnamed } = sample
+  assert.equal(named, '5e'.repeat(32))
+  assert.equal(desired(unnamed), false, 'a desired state with no server fails')
+  for (const server of [
+    '5E'.repeat(32),
+    '5e'.repeat(31),
+    `${'5e'.repeat(16)} ${'5e'.repeat(15)}`,
+    '',
+  ]) {
+    assert.equal(desired({ ...sample, server }), false, `the server ${server} fails`)
+  }
+})
+
 // @obligation AC-34
 void test('AC-34: desired state leaves image_digest out for a source target and refuses an empty one', () => {
   const desired = protocolCheck('desired-state')

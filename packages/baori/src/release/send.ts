@@ -3,7 +3,7 @@
  * recorded server, then the desired state, signed through the signer at the release's scope. The desired state is
  * signed before anything is sent, so a refused or cancelled signature leaves the server untouched. A source that
  * arrived with a desired state that did not is a half-send: nothing runs, and the same release sent again is accepted.
- * The desired state names the trusted root the laptop holds, the Sigstore root @baori/contract ships, and that root is
+ * The desired state names the server it is for, by the id policy:send recorded, and the trusted root the laptop holds, the Sigstore root @baori/contract ships, and that root is
  * offered to the server first: the server takes it only when its own serial is lower.
  */
 import { randomBytes } from 'node:crypto'
@@ -41,6 +41,8 @@ export interface SendRun {
   readonly signer: SignerChoice
   readonly client: SourceSending
   readonly server: ServerRecord
+  /** The id of the recorded server, which the desired state names. */
+  readonly serverId: string
   readonly clock: () => Date
   readonly random?: (size: number) => Uint8Array
   readonly say: (line: string) => void
@@ -63,14 +65,15 @@ const policySequence = (root: string): number => {
 function desiredStateOf(
   run: SendRun,
   release: Release,
-  signed: { readonly bundle: Uint8Array; readonly root: LoadedRoot },
+  signed: { readonly bundle: Uint8Array; readonly root: LoadedRoot; readonly server: string },
 ): Record<string, unknown> {
-  const { bundle, root } = signed
+  const { bundle, root, server } = signed
   const now = run.clock()
   const target = release.targets?.[0]
   const random = run.random ?? ((size: number) => new Uint8Array(randomBytes(size)))
   return {
     environment: run.environment,
+    server,
     release_digest: run.digest,
     sigstore_bundle_ref: { digest: digestOf(bundle), media_type: bundleMediaType },
     target_platform: release.source_build?.platform ?? target?.platform ?? 'linux/amd64',
@@ -146,7 +149,7 @@ export async function sendRelease(run: SendRun): Promise<RoadAnswer> {
   const { release, bundle, approval } = filesOf(run)
   const signer = await run.signer(run.scope, { root: run.root, id: release.project.id })
   const root = shippedRoot()
-  const state = desiredStateOf(run, release, { bundle, root })
+  const state = desiredStateOf(run, release, { bundle, root, server: run.serverId })
   const envelope = await signEnvelopeWith(desiredType, Buffer.from(JSON.stringify(state)), [signer])
   await offerRoot(run.client, root, run.say)
   await sendSource(run, release, bundle)

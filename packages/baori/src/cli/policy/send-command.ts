@@ -8,8 +8,8 @@ import { ciIsSet } from './send-ci.js'
 import { runtimeOrigin, sendUsage } from './send-address.js'
 import { bundleType, readPolicy } from './send-policy.js'
 import { answerOf } from './send-reply.js'
-import { policyDigestHeader } from '../../road/client.js'
-import { writeServerRecord } from '../../road/record.js'
+import { policyDigestHeader, serverHeader } from '../../road/client.js'
+import { serverIdOf, writeServerRecord } from '../../road/record.js'
 
 /** What baori policy:send was told. */
 export interface PolicySendFlags {
@@ -71,11 +71,13 @@ export async function policySendCommand(
     )
   }
   io.out(await answerOf(response, policy.sequence))
+  const server = serverIdOf(response.headers.get(serverHeader))
   if (await proves(response, policy.digest))
     await writeServerRecord(io.cwd, {
       origin,
       policyDigest: policy.digest,
       recordedAt: (seams.clock?.() ?? new Date()).toISOString(),
+      ...(server === undefined ? {} : { server }),
     })
   return 0
 }

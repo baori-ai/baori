@@ -8,6 +8,8 @@ export interface ServerRecord {
   readonly origin: string
   readonly policyDigest: string
   readonly recordedAt: string
+  /** The server's id from its baori-server header: the fingerprint the connector prints, 64 hex characters. */
+  readonly server?: string
 }
 
 /** What a server's refusal or acceptance looks like to a person: the status, the server's code and its sentence. */

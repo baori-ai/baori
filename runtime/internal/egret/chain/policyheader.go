@@ -43,3 +43,20 @@ func (n *naming) name() {
 		n.ResponseWriter.Header().Set(PolicyDigestHeader, current.Digest)
 	}
 }
+
+// ServerHeader is the header every runtime road reply names this server's id in: the server fingerprint the connector
+// prints, as 64 lowercase hex characters. baori policy:send records it and baori release puts it in the desired state.
+const ServerHeader = "Baori-Server"
+
+// NamingServer puts this server's id on every reply of next, set before next runs. A nil id, or an empty one while the
+// server has made no key yet, names none.
+func NamingServer(id func() string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if id != nil {
+			if server := id(); server != "" {
+				w.Header().Set(ServerHeader, server)
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}

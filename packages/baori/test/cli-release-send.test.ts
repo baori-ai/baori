@@ -19,11 +19,15 @@ const pem = (der: string): string =>
 
 const staging = { target: 'source', sign: 'test', environment: 'staging' } as const
 
-async function connect(scratch: Scratch): Promise<void> {
+/** The id of the connected server, as the connector prints its fingerprint. */
+const serverId = '5e'.repeat(32)
+
+async function connect(scratch: Scratch, server: string | null = serverId): Promise<void> {
   await writeServerRecord(scratch.root, {
     origin,
     policyDigest: scratch.policy,
     recordedAt: '2026-11-26T09:00:00.000Z',
+    ...(server === null ? {} : { server }),
   })
 }
 
@@ -80,6 +84,7 @@ void test('UE-19: baori release with a connected server puts the source, then th
       unknown
     >
     assert.equal(state.environment, 'staging')
+    assert.equal(state.server, serverId)
     assert.equal(
       state.release_digest,
       digestOf(readFileSync(join(scratch.root, '.baori/ship/1/release.json'))),
@@ -113,6 +118,23 @@ void test('UE-19: baori release with no connected server posts nothing and print
     assert.equal(said.length, 1)
     assert.match(said[0] ?? '', /baori policy:send --to/u)
     assert.ok(existsSync(join(scratch.root, '.baori/ship/1/release.json')))
+  } finally {
+    scratch.drop()
+  }
+})
+
+// @obligation UE-19
+// @obligation AC-25
+void test('UE-19: baori release refuses, before it sends anything, when the recorded server has no id to name', async () => {
+  const scratch = shopProject(testKey('ec'))
+  try {
+    await connect(scratch, null)
+    const network = fakeNetwork(accepting())
+    await assert.rejects(
+      releaseOver(staging, keep(scratch.root), { ...commandSeams(scratch), fetch: network.fetch }),
+      { code: 'road-no-server-id', message: /baori policy:send --to/u },
+    )
+    assert.deepEqual(network.log, [])
   } finally {
     scratch.drop()
   }

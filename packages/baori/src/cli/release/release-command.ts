@@ -7,6 +7,8 @@ import { runRelease, type ReleaseRun } from '../../release/run-release.js'
 import { noServerLine, sendRelease } from '../../release/send.js'
 import { roadClientFor, type SourceSending } from '../../road/client.js'
 import { readServerRecord } from '../../road/record.js'
+import type { ServerRecord } from '../../seams/road.js'
+import { roadError } from '../../errors/road.js'
 import type { RoadAnswer, RoadClientFor } from '../../seams/road.js'
 import { gitAt, type Git } from '../../release/source/git.js'
 import type { ReleaseSeams } from '../../seams/release.js'
@@ -96,12 +98,10 @@ export async function releaseOver(
   io: Io,
   seams: ReleaseCommandSeams,
 ): Promise<ReleaseOutcome> {
-  const server = await readServerRecord(io.cwd)
-  const client: SourceSending | undefined =
-    server === undefined ? undefined : (seams.road ?? roadClientFor)(server, seams.fetch ?? fetch)
+  const { server, client } = await connectedServer(io, seams)
   await client?.approvedReleases(flags.environment)
   const released = await runRelease(runOf(flags, io, seams))
-  if (server === undefined || client === undefined) {
+  if (server?.server === undefined || client === undefined) {
     io.out(noServerLine)
     return {}
   }
@@ -114,11 +114,23 @@ export async function releaseOver(
     signer: seams.release.signer,
     client,
     server,
+    serverId: server.server,
     clock: seams.release.clock,
     ...(seams.random === undefined ? {} : { random: seams.random }),
     say: io.out,
   })
   return { answer }
+}
+
+/** The connected server record and a road client for it, or neither when none is connected. */
+async function connectedServer(
+  io: Io,
+  seams: ReleaseCommandSeams,
+): Promise<{ server?: ServerRecord; client?: SourceSending }> {
+  const server = await readServerRecord(io.cwd)
+  if (server === undefined) return {}
+  if (server.server === undefined) throw roadError('road-no-server-id')
+  return { server, client: (seams.road ?? roadClientFor)(server, seams.fetch ?? fetch) }
 }
 
 /** baori release as a command: the same run, giving the exit code. */

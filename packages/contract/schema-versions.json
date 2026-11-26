@@ -56,7 +56,7 @@
   },
   "desired-upload.json": {
     "version": "1.0.0",
-    "sha256": "52c8f9baab8e9ee5c82735145a96ede5f149d8696684f3972ef4fda88c630b0f",
+    "sha256": "c1eb676a729f4d76c7bd618abda391a8cd6447f10225aceb8b236f38bf10781c",
     "mark": "published"
   },
   "entries.json": {
@@ -156,7 +156,7 @@
   },
   "protocol/desired-state.json": {
     "version": "1.0.0",
-    "sha256": "c2c76aba40d864f40b291990a262ef8a634dcdbcb2c9af09fd7cf3f0f2432cd9",
+    "sha256": "483000037b1c7963ce1afcdd5960b065dac785a5a52bd48c79117142e6405798",
     "mark": "published"
   },
   "protocol/egret-statement.json": {

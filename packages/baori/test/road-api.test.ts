@@ -48,7 +48,11 @@ void test('UE-19: baori/api status, release and the record reader answer as the 
     const first = await release({ projectRoot: scratch.root }, io, seams)
     assert.deepEqual(first, { exitCode: 0 })
     assert.equal(network.log.length, 0)
-    await writeServerRecord(scratch.root, { ...serverOf(), policyDigest: scratch.policy })
+    await writeServerRecord(scratch.root, {
+      ...serverOf(),
+      server: 'ab'.repeat(32),
+      policyDigest: scratch.policy,
+    })
     assert.equal((await status(scratch.root, seams)).fixItCount, 2)
     const sent = await release({ projectRoot: scratch.root, environment: 'qa' }, io, seams)
     assert.equal(sent.answer?.status, 201)

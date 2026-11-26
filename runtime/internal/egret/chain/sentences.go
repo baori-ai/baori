@@ -114,11 +114,13 @@ func roadSentences() map[string]string {
 	return map[string]string{
 		CodeDesiredOutsidePolicy:    "Sign the desired state with a key the current trust policy lists, then send it again.",
 		CodeDesiredOtherEnvironment: "Send the desired state to the server of the environment it names.",
-		CodeDesiredOldSequence:      "Release again with a sequence above the last desired state this server took.",
-		CodeRootLowerSerial:         "Send a trusted root with a serial above the one this server holds.",
-		CodeRootExpired:             "Send a trusted root that has not expired yet.",
-		CodeRootNotChained:          "Send a trusted root that Sigstore's own root signs.",
-		CodePeopleNotInPolicy:       "Send the people document whose digest the trust policy names for its environment.",
+		CodeDesiredOtherServer: "This desired state is for another server. Run baori policy:send --to this server's " +
+			"address, then release again.",
+		CodeDesiredOldSequence: "Release again with a sequence above the last desired state this server took.",
+		CodeRootLowerSerial:    "Send a trusted root with a serial above the one this server holds.",
+		CodeRootExpired:        "Send a trusted root that has not expired yet.",
+		CodeRootNotChained:     "Send a trusted root that Sigstore's own root signs.",
+		CodePeopleNotInPolicy:  "Send the people document whose digest the trust policy names for its environment.",
 		CodeRollbackNotApproved: "Roll back only to an earlier release approved for this environment that the " +
 			"server still holds.",
 		CodeRollbackNotPerson:     "Sign the rollback yourself with your presence key; a test key or CI cannot roll back.",

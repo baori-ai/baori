@@ -56,6 +56,7 @@ func PolicyChainCodes() []string {
 const (
 	CodeDesiredOutsidePolicy    = "desired-outside-policy"
 	CodeDesiredOtherEnvironment = "desired-other-environment"
+	CodeDesiredOtherServer      = "desired-other-server"
 	CodeDesiredOldSequence      = "desired-old-sequence"
 	CodeRootLowerSerial         = "root-lower-serial"
 	CodeRootExpired             = "root-expired"
@@ -89,7 +90,8 @@ const (
 // RoadCodes are the road codes of FR-11, in the frozen spec's order.
 func RoadCodes() []string {
 	return []string{
-		CodeDesiredOutsidePolicy, CodeDesiredOtherEnvironment, CodeDesiredOldSequence, CodeRootLowerSerial,
+		CodeDesiredOutsidePolicy, CodeDesiredOtherEnvironment, CodeDesiredOtherServer, CodeDesiredOldSequence,
+		CodeRootLowerSerial,
 		CodeRootExpired, CodeRootNotChained, CodePeopleNotInPolicy, CodeRollbackNotApproved, CodeRollbackNotPerson,
 		CodeRollbackOldSequence, CodeRollbackStale, CodeRollbackPolicyChanged, CodePlanLimitEnvironments,
 		CodeKeyPausedRemoval, CodeGoLiveNoPasskey, CodeGoLiveNotWaiting, CodeWideningNotWaiting,

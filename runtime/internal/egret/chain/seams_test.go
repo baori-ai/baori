@@ -34,7 +34,8 @@ func frozenServerCodes() []string {
 		builder-sandbox-missing builder-busy builder-timeout builder-quota builder-host-refused builder-env-read
 		builder-secret-read builder-disk-low builder-scratch-full builder-failed
 		state-not-writable
-		desired-outside-policy desired-other-environment desired-old-sequence root-lower-serial root-expired
+		desired-outside-policy desired-other-environment desired-other-server desired-old-sequence root-lower-serial
+		root-expired
 		root-not-chained people-not-in-policy rollback-not-approved rollback-not-person rollback-old-sequence
 		rollback-stale rollback-policy-changed plan-limit-environments key-paused-removal golive-no-passkey
 		golive-not-waiting widening-not-waiting passkey-not-registered passkey-challenge-spent passkey-refused

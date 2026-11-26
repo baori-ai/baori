@@ -34,6 +34,8 @@ type roadRig struct {
 	first    chain.Signed
 	one, two signingKey
 	feed     string
+	// server is this server's id, the fingerprint of the server key its state holds.
+	server string
 }
 
 func newRoadRig(t *testing.T) *roadRig {
@@ -41,14 +43,21 @@ func newRoadRig(t *testing.T) *roadRig {
 	one, two := newSigningKey(t), newSigningKey(t)
 	first := signed(t, policyWith(1, "", one, two), one)
 	feed := filepath.Join(t.TempDir(), "policy-feed.json")
+	store := &egret.MemoryStore{}
+	key, err := egret.MarshalKey(newSigningKey(t).private)
+	if err != nil || store.Save(egret.State{ServerKey: key}) != nil {
+		t.Fatalf("the server key was not kept: %v", err)
+	}
 	c := wireChainWith(t, first, map[string]string{
 		originSetting: serverOrigin, egretOriginSetting: egretOrigin, feedSetting: feed,
 		countsSetting: filepath.Join(t.TempDir(), "counts.json"),
-	}, &egret.MemoryStore{})
+	}, store)
 	if err := c.parts.FirstPolicy(t.Context()); err != nil {
 		t.Fatalf("the first policy was not installed: %v", err)
 	}
-	return &roadRig{wiredChain: c, first: first, one: one, two: two, feed: feed}
+	return &roadRig{
+		wiredChain: c, first: first, one: one, two: two, feed: feed, server: egret.ServerID(egret.State{ServerKey: key}),
+	}
 }
 
 // reply is what one road call answered.
@@ -81,12 +90,12 @@ func (r *roadRig) call(t *testing.T, method, path, contentType string, body []by
 	return got
 }
 
-// desiredOf is a laptop-signed desired-state upload for staging at sequence, naming policy.
-func desiredOf(t *testing.T, key signingKey, policy chain.Signed, sequence int64) []byte {
+// desiredOf is a laptop-signed desired-state upload for staging at sequence, naming policy and the server it is for.
+func desiredOf(t *testing.T, key signingKey, policy chain.Signed, server string, sequence int64) []byte {
 	t.Helper()
 	fresh := egret.NewFreshness(testNow(), 30*time.Minute, sequence)
 	doc := map[string]any{
-		"environment": stagingEnv, "release_digest": releaseOne,
+		"environment": stagingEnv, "server": server, "release_digest": releaseOne,
 		"sigstore_bundle_ref": map[string]any{fieldDigest: releaseOne, "media_type": dsse.BundleMediaType},
 		"target_platform":     "linux/amd64",
 		"trust_policy":        map[string]any{fieldDigest: policy.Digest, "sequence": 1},
@@ -128,7 +137,7 @@ func TestUE37TheRoadRunsThroughTheRealPublicWiringWithNoEgret(t *testing.T) {
 	if err != nil || feed.FeedSequence != 2 || len(feed.People[stagingEnv]) == 0 {
 		t.Fatalf("the policy feed after the people document was %+v %v", feed, err)
 	}
-	upload := desiredOf(t, r.one, r.first, 5)
+	upload := desiredOf(t, r.one, r.first, r.server, 5)
 	desired := r.call(t, http.MethodPut, "/_baori/v1/environments/staging/desired", desiredType, upload)
 	if desired.status != http.StatusConflict || desired.code != "release-digest-mismatch" ||
 		desired.header.Get(digestHeader) != r.first.Digest {
@@ -150,6 +159,21 @@ func TestUE37TheRoadRunsThroughTheRealPublicWiringWithNoEgret(t *testing.T) {
 	observed := r.parts.Observe(t.Context(), egret.ObservedState{Health: egret.HealthOK}, time.Time{})
 	if observed.TrustPolicy == nil || observed.TrustPolicy.Counts.ReachPeople != 1 {
 		t.Fatalf("observed state did not count the reach from the people document: %+v", observed.TrustPolicy)
+	}
+}
+
+// @obligation UE-37 UE-12
+// @obligation AC-51
+// TestUE37ADesiredStateForAnotherServerIsRefusedOnTheWiredRoad proves FR-24's "names this server" through the real
+// wiring: a desired state naming another server is refused with desired-other-server, and the reply names this
+// server's id, the fingerprint of its server key, in the baori-server header.
+func TestUE37ADesiredStateForAnotherServerIsRefusedOnTheWiredRoad(t *testing.T) {
+	r := newRoadRig(t)
+	other := desiredOf(t, r.one, r.first, strings.Repeat("6f", 32), 5)
+	elsewhere := r.call(t, http.MethodPut, "/_baori/v1/environments/staging/desired", desiredType, other)
+	if elsewhere.status != http.StatusConflict || elsewhere.code != chain.CodeDesiredOtherServer ||
+		elsewhere.header.Get(chain.ServerHeader) != r.server || len(r.server) != 64 {
+		t.Fatalf("a desired state for another server answered %+v", elsewhere)
 	}
 }
 

@@ -88,7 +88,7 @@ func (r *testEnvRig) send(to string) map[string]any {
 func (r *testEnvRig) check() {
 	r.t.Helper()
 	first := r.send(qaAddress)
-	id := strings.TrimSuffix(strings.TrimPrefix(first["id"].(string), "<held-"), "@held.invalid>")
+	id := heldID(r.t, r.env, first)
 	if err := r.env.Guard().SendToMe(id, qaAddress, func(string, json.RawMessage) error { return nil }); err != nil {
 		r.t.Fatal(err)
 	}

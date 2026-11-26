@@ -1,14 +1,17 @@
 package framewire
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyfeed"
@@ -201,45 +204,66 @@ func (h *heldMail) Run(ctx context.Context, tool connections.Tool, input any) (a
 	}
 	subject, _ := fields["subject"].(string)
 	return map[string]any{
-		"id": "<held-" + decision.HeldID + "@held.invalid>", "from": "test-environment@held.invalid",
+		"id": "<held-" + h.env.guard.Reference(decision.HeldID) + "@held.invalid>", "from": "test-environment@held.invalid",
 		"to": recipients, "subject": subject, "sentAt": h.env.now().UTC().Format(time.RFC3339), "held": true,
 	}, nil
 }
 
 // HeldPattern is the console route that sends one held message to a person instead of its recipients: "send it to me
-// instead". It sits behind the guard's own sign-in layers, as every mounted route does.
+// instead". Only a signed-in console person may use it, and only for themselves: an API key is refused, and the
+// message goes to the address of the person's own sign-in, never to an address the request names.
 const HeldPattern = "POST /api/test-environment/held/{id}/send-to-me"
 
-// maxSendBody caps the body of a send-to-me: one address.
+// maxSendBody caps the body of a send-to-me, which carries nothing.
 const maxSendBody = 4 << 10
 
-// sendToMe is the body of a send-to-me: the address of the person the held message goes to.
-type sendToMe struct {
-	To string `json:"to"`
-}
+// The codes of a refused send-to-me.
+const (
+	// CodePersonOnly refuses a call that carries an API key, the dev key included: no app or agent may release a held
+	// message, only a person who looks at it.
+	CodePersonOnly = "send-to-me-person-only"
+	// CodeNoTo refuses a body that names an address or anything else: the address is never the caller's choice.
+	CodeNoTo = "send-to-me-no-to"
+	// CodeNoAddress refuses a person whose sign-in carries no address this environment may reach.
+	CodeNoAddress = "send-to-me-no-address"
+)
 
 // routes is the send-to-me route, none on a guard with no test environment.
 func (t *TestEnv) routes() []route {
 	if t == nil {
 		return nil
 	}
-	return []route{{HeldPattern, func(Server) http.Handler { return http.HandlerFunc(t.serveSend) }}}
+	return []route{{HeldPattern, func(s Server) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { t.serveSend(s, w, r) })
+	}}}
 }
 
-func (t *TestEnv) serveSend(w http.ResponseWriter, r *http.Request) {
-	var body sendToMe
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxSendBody))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&body); err != nil || body.To == "" {
-		answer(w, http.StatusBadRequest, "Send the address the held message goes to, as {\"to\": \"you@example.com\"}.")
+func (t *TestEnv) serveSend(s Server, w http.ResponseWriter, r *http.Request) {
+	person, signedIn := s.SignedIn(r)
+	if !signedIn {
+		refuse(w, http.StatusForbidden, CodePersonOnly,
+			"Only a signed-in person can send a held message to themselves. An API key cannot.")
 		return
 	}
-	err := t.SendToMe(r.Context(), r.PathValue("id"), strings.ToLower(strings.TrimSpace(body.To)))
+	if !emptyBody(w, r) {
+		refuse(w, http.StatusBadRequest, CodeNoTo,
+			"A held message goes only to your own address. Send an empty body: the guard reads your address from "+
+				"your sign-in.")
+		return
+	}
+	address, ok := ownAddress(person)
+	if !ok {
+		refuse(w, http.StatusForbidden, CodeNoAddress,
+			"Your sign-in carries no email address, so the message stays held.")
+		return
+	}
+	err := t.SendToMe(r.Context(), r.PathValue("id"), address)
 	switch {
 	case err == nil:
 		answer(w, http.StatusOK, "")
 	case errors.Is(err, testenv.ErrNotHeld):
-		answer(w, http.StatusForbidden, "This test environment may not reach that address, so the message stays held.")
+		refuse(w, http.StatusForbidden, CodeNoAddress,
+			"This test environment may not reach your address, so the message stays held.")
 	case errors.Is(err, testenv.ErrNoHeld):
 		answer(w, http.StatusNotFound, "That held message is not kept any more.")
 	case errors.Is(err, ErrNoMail):
@@ -247,6 +271,32 @@ func (t *TestEnv) serveSend(w http.ResponseWriter, r *http.Request) {
 	default:
 		answer(w, http.StatusBadGateway, "The message could not be sent. It stays held; try again.")
 	}
+}
+
+// emptyBody says whether a send-to-me carries nothing: no body, or an empty JSON object. A body that names an address
+// or anything else is refused.
+func emptyBody(w http.ResponseWriter, r *http.Request) bool {
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxSendBody))
+	if err != nil {
+		return false
+	}
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return true
+	}
+	var fields map[string]json.RawMessage
+	return json.Unmarshal(raw, &fields) == nil && fields != nil && len(fields) == 0
+}
+
+// ownAddress is the email address of a signed-in person: the subject of their sign-in when it is one address. A
+// subject that is not an address (a number some sign-in services give) has none, and the message stays held.
+func ownAddress(person callers.Person) (string, bool) {
+	address := strings.ToLower(strings.TrimSpace(person.Subject))
+	local, domain, found := strings.Cut(address, "@")
+	if !found || local == "" || domain == "" || strings.ContainsAny(address, " \t\r\n") ||
+		strings.Contains(domain, "@") {
+		return "", false
+	}
+	return address, true
 }
 
 // answer writes the send-to-me reply: sent, or the sentence of why not.
@@ -258,4 +308,11 @@ func answer(w http.ResponseWriter, status int, sentence string) {
 		return
 	}
 	_ = json.NewEncoder(w).Encode(map[string]string{"error": sentence})
+}
+
+// refuse writes a refused send-to-me with its code and the sentence of why.
+func refuse(w http.ResponseWriter, status int, code, sentence string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]string{"code": code, "error": sentence})
 }

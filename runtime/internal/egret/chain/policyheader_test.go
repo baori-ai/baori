@@ -28,7 +28,8 @@ func TestUE19EveryRoadReplyNamesThePolicyInForce(t *testing.T) {
 		"body":   func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) },
 	} {
 		recorder := httptest.NewRecorder()
-		NamingPolicy(held, handler).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", http.NoBody))
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", http.NoBody)
+		NamingPolicy(held, handler).ServeHTTP(recorder, request)
 		if got := recorder.Header().Get(PolicyDigestHeader); got != "sha256:aa" {
 			t.Fatalf("%s: the reply named %q", name, got)
 		}
@@ -41,9 +42,31 @@ func TestUE19EveryRoadReplyNamesThePolicyInForce(t *testing.T) {
 		NamingPolicy(store, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusOK)
 			w.WriteHeader(http.StatusOK)
-		})).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", http.NoBody))
+		})).ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", http.NoBody))
 		if _, named := recorder.Header()[PolicyDigestHeader]; named {
 			t.Fatal("a reply named a policy the server does not hold")
+		}
+	}
+}
+
+// @obligation UE-19
+// TestUE19EveryRoadReplyNamesThisServer proves every reply carries the baori-server header with this server's id, so
+// baori policy:send can record which server it connected to, and none while the server has no id yet.
+func TestUE19EveryRoadReplyNamesThisServer(t *testing.T) {
+	id := "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+	refused := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusConflict) })
+	recorder := httptest.NewRecorder()
+	NamingServer(func() string { return id }, refused).ServeHTTP(recorder,
+		httptest.NewRequestWithContext(t.Context(), http.MethodPut, "/", http.NoBody))
+	if got := recorder.Header().Get(ServerHeader); got != id || recorder.Code != http.StatusConflict {
+		t.Fatalf("the reply named %q with %d", got, recorder.Code)
+	}
+	for _, none := range []func() string{nil, func() string { return "" }} {
+		recorder := httptest.NewRecorder()
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodPut, "/", http.NoBody)
+		NamingServer(none, refused).ServeHTTP(recorder, request)
+		if _, named := recorder.Header()[ServerHeader]; named {
+			t.Fatal("a reply named a server id the server does not have")
 		}
 	}
 }

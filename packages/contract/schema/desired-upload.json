@@ -13,7 +13,7 @@
       "put": {
         "operationId": "uploadDesired",
         "summary": "Send the desired state of one environment",
-        "description": "The body is a JSON document of media type application/vnd.baori.desired-upload.v1+json: the DSSE envelope of the desired state, the release bundle and, for production, the approval-statement bundle (DesiredUpload). The desired state is signed by a key of the current trust policy, names the path environment and this server, and has a sequence strictly higher than the last for that environment; all three are checked before the body is stored. The body is at most 1 MiB.",
+        "description": "The body is a JSON document of media type application/vnd.baori.desired-upload.v1+json: the DSSE envelope of the desired state, the release bundle and, for production, the approval-statement bundle (DesiredUpload). The desired state is signed by a key of the current trust policy, names the path environment and this server (its server field is the id this server sends in the baori-server header), and has a sequence strictly higher than the last for that environment; all are checked before the body is stored. The body is at most 1 MiB.",
         "parameters": [
           {
             "name": "environment",
@@ -71,9 +71,10 @@
             }
           },
           "409": {
-            "description": "Another environment, an old sequence or over the plan limit.",
+            "description": "Another environment, another server, an old sequence or over the plan limit.",
             "x-baori-refusals": [
               "desired-other-environment",
+              "desired-other-server",
               "desired-old-sequence",
               "plan-limit-environments"
             ],
@@ -178,6 +179,7 @@
               "desired-outside-policy",
               "key-paused-removal",
               "desired-other-environment",
+              "desired-other-server",
               "desired-old-sequence",
               "plan-limit-environments",
               "body-too-large",

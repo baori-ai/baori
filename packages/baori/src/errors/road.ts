@@ -1,5 +1,6 @@
 export type RoadCode =
   | 'road-no-server'
+  | 'road-no-server-id'
   | 'road-not-https'
   | 'road-redirect'
   | 'road-timeout'
@@ -25,6 +26,8 @@ export class RoadError extends Error {
 export const roadMessages: Readonly<Record<RoadCode, string>> = {
   'road-no-server':
     'This project is not connected to a server. Run baori policy:send --to <server address> first.',
+  'road-no-server-id':
+    'The connected server did not name itself, so a release cannot say which server it is for. Run baori policy:send --to <server address> again.',
   'road-not-https': 'The server address must start with https://. Only localhost may use http://.',
   'road-redirect':
     'The server answered with a redirect, and Baori does not follow it. Use the address the server gave you.',

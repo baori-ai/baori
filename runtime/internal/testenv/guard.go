@@ -178,6 +178,12 @@ func (g *Guard) SendToMe(id, person string, deliver func(recipient string, messa
 	return nil
 }
 
+// Held lists what is held, with no recipient and no body, oldest first: what a person picks one to send from.
+func (g *Guard) Held() []HeldInfo { return g.options.Store.List() }
+
+// Reference is the opaque name the step that sent a held message is told, which never releases it.
+func (g *Guard) Reference(id string) string { return g.options.Store.Reference(id) }
+
 // Admit asks to start one run. Under the ceiling it is allowed and counted; the run that reaches 80 percent warns, and
 // the run that reaches the ceiling is the last of the day: the next is refused until midnight.
 func (g *Guard) Admit() Admission {
