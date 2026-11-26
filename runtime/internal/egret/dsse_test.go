@@ -86,11 +86,7 @@ func checkNoJWS(t *testing.T, path string) error {
 	if err != nil {
 		return err
 	}
-	for _, spec := range file.Imports {
-		if imported, _ := strconv.Unquote(spec.Path.Value); strings.HasSuffix(imported, "/internal/signing") {
-			t.Errorf("%s imports the JWT package", path)
-		}
-	}
+	checkNoJWTImport(t, path, file)
 	ast.Inspect(file, func(node ast.Node) bool {
 		selector, ok := node.(*ast.SelectorExpr)
 		if !ok {
@@ -109,6 +105,16 @@ func checkNoJWS(t *testing.T, path string) error {
 		return true
 	})
 	return nil
+}
+
+// checkNoJWTImport fails when a parsed source file imports the JWT package.
+func checkNoJWTImport(t *testing.T, path string, file *ast.File) {
+	t.Helper()
+	for _, spec := range file.Imports {
+		if imported, _ := strconv.Unquote(spec.Path.Value); strings.HasSuffix(imported, "/internal/signing") {
+			t.Errorf("%s imports the JWT package", path)
+		}
+	}
 }
 
 // webAuthn says whether a file reads WebAuthn fields, which are base64url by the WebAuthn standard and carry no JWS:

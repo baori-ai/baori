@@ -268,6 +268,6 @@ func TestCancelledRequestsLeaveTheQueue(t *testing.T) {
 			t.Fatalf("got %v and %v", first, second)
 		}
 		close(hold)
-		synctest.Wait() // the first build runs to its end and writes its record before the folder is removed
+		synctest.Wait()
 	})
 }

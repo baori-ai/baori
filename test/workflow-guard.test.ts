@@ -144,7 +144,9 @@ void test('AC-62: release workflows pin actions and time out', () => {
 // @obligation AC-63
 void test('AC-63: two release workflows, one build', () => {
   assert.deepEqual(workflow(NPM_RELEASE).on, { push: { tags: ['v*'] } })
-  assert.deepEqual(workflow(CONTRACT_PACK).on, { push: { tags: ['contract-v*'] } })
+  assert.deepEqual(workflow(CONTRACT_PACK).on, {
+    push: { tags: ['contract-v1.0.0-rc.*', 'contract-v*.*.*'] },
+  })
   const release = workflow(NPM_RELEASE)
   const verified = new Set(runs(jobOf(release, 'verify')))
   const own = (command: string): boolean =>

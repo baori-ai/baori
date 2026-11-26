@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-26T01:47:19.107Z
-rule_files_hash: sha256-30313101465625181b0511adc0ff150f0d8c613a477afe373672b00b6806cb8d
+generated_at: 2026-11-26T19:38:45.172Z
+rule_files_hash: sha256-d2582b30265c10ac90263748da2d1be6c07b3894088d3078be95bd5b299e49ef
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1641,8 +1641,8 @@ rules:
     scripts: []
   - id: RL-cdbf
     source: docs/instructions/rules/baori/security-by-default.md
-    text: "Keys never live in code. MUST NOT commit a value that looks like a provider key or token (`sk-`, `ghp_`, `xoxb-`, `AKIA`, a JWT, a 32-plus character hex or base64 secret) anywhere in the repository, including tests and fixtures; fakes use obviously fake values such as `fake-key`. A public key is not a secret: under `packages/contract/trust/`, `packages/contract/conformance/signing/`, `packages/contract/conformance/trust-policy/`, `packages/contract/conformance/c10-chain/`, `packages/contract/conformance/signer-helper/` and `runtime/internal/dsse/keyless/` only, a `public_key` or `public_key_base64` may hold a base64 SubjectPublicKeyInfo and a `keyId` or `key_id` a 32-byte key digest. The signing kit's private keys live only in `packages/contract/conformance/signing/test-keys.json`, marked as test keys that are never real."
-    text_hash: 0bbec9e62b1c2f0ba5d14075ecdf3fa38d6b0074816bbe59c75487d35e7b9068
+    text: "Keys never live in code. MUST NOT commit a value that looks like a provider key or token (`sk-`, `ghp_`, `xoxb-`, `AKIA`, a JWT, a 32-plus character hex or base64 secret) anywhere in the repository, including tests and fixtures; fakes use obviously fake values such as `fake-key`. A public key is not a secret: under `packages/contract/trust/`, `packages/contract/conformance/signing/`, `packages/contract/conformance/trust-policy/`, `packages/contract/conformance/c10-chain/`, `packages/contract/conformance/signer-helper/` and `runtime/internal/dsse/keyless/` and the file `packages/contract/scripts/c10-chain-specs.json` only, a `public_key`, `public_key_base64` or `caller_key` may hold a base64 SubjectPublicKeyInfo and a `keyId` or `key_id` a 32-byte key digest. The signing kit's private keys live only in `packages/contract/conformance/signing/test-keys.json`, marked as test keys that are never real."
+    text_hash: 4b955aebe23cf65ae495aac63871bf8efe53a01dafc20b41c3a3c68d164b112d
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1651,7 +1651,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-25T16:46:12.084Z
+        last_validated_at: 2026-11-26T19:38:44.812Z
         fixtures_passed: true
   - id: RL-7fc7
     source: docs/instructions/rules/baori/security-by-default.md

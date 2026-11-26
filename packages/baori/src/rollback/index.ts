@@ -8,7 +8,7 @@ import { randomBytes } from 'node:crypto'
 
 import { dsseBundleOf, signEnvelopeWith } from '@baori/contract/signing'
 
-import { roadError, RoadError } from '../errors/road.js'
+import { roadError, RoadError } from '../errors/road/road.js'
 import { pinnedProject } from '../release/identity.js'
 import { roadClientFor } from '../road/client.js'
 import { readServerRecord } from '../road/record.js'

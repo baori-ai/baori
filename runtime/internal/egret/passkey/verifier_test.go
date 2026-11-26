@@ -222,7 +222,7 @@ func TestUE24AnEnrolCodeExpiresAtTenMinutes(t *testing.T) {
 	late.clock.advance(CodeLife - time.Second)
 	if _, err := late.v.Enrol(context.Background(), code,
 		newAuthenticator(t).register(late.challenge(PurposeEnrol, ""))); err != nil {
-		t.Fatalf("got %v just before 10 minutes, want it accepted", err)
+		t.Fatalf("got %v before 10 minutes, want it accepted", err)
 	}
 }
 

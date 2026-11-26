@@ -58,9 +58,10 @@ func (f *FakePeopleStore) Get(_ context.Context, digest string) (PeopleDocument,
 // FakePasskeyVerifier is an in-memory PasskeyVerifier: a credential is registered to a person in Credentials, and an
 // assertion verifies when its signature equals the challenge bytes. Each challenge verifies once and lives two minutes.
 type FakePasskeyVerifier struct {
-	Now         Now
-	RPID        string
-	Credentials map[string]string // hex credential id -> policy person id
+	Now  Now
+	RPID string
+	// hex credential id -> policy person id
+	Credentials map[string]string
 	mu          sync.Mutex
 	open        map[string]Challenge
 	spent       map[string]bool

@@ -46,7 +46,8 @@ func keylessCI(provider string, claims map[string]string) contract.TrustPolicyCI
 // @obligation AC-30
 // TestKeylessCIIdentityReleasesToStaging proves a CI identity that signs keylessly releases to staging through
 // dsse/keyless, pinned on its stable ids: GitHub's repository and owner ids as Fulcio claims 1.15 and 1.17 with the
-// workflow as the subject. A keyless bundle that does not match the pin is release-outside-policy.
+// workflow as the subject. A keyless bundle that does not match the pin is release-outside-policy. The release is
+// checked once to admit it, and again to name its signer kind in the ledger (ruling 16).
 func TestKeylessCIIdentityReleasesToStaging(t *testing.T) {
 	github := keylessCI("github", map[string]string{
 		claimRepository: "11", claimOwner: "22", claimWorkflow: workflowRef,
@@ -70,7 +71,6 @@ func TestKeylessCIIdentityReleasesToStaging(t *testing.T) {
 			Issuer: "https://issuer.example", SubjectURI: "https://github.com/" + workflowRef,
 			Claims: map[string]string{keyless.SourceRepositoryIdentifier: "11", keyless.SourceRepositoryOwnerIdentifier: "22"},
 		}
-		// The release is checked once to admit it, and again to name its signer kind in the ledger (ruling 16).
 		other := func(got keyless.Identity) bool { return !reflect.DeepEqual(got, pin) }
 		if len(pins) == 0 || slices.ContainsFunc(pins, other) {
 			t.Fatalf("%s: pinned %+v, want %+v", name, pins, pin)

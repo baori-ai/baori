@@ -14,6 +14,13 @@ import (
 // contractRoot is packages/contract, where the protocol schemas and their samples live.
 const contractRoot = "../../../packages/contract"
 
+// The values the observed-state tests repeat.
+const (
+	envStaging  = "staging"
+	releaseR1   = "r-1"
+	digestUpper = "sha256:AB"
+)
+
 // @obligation AC-6
 // AC-6: a report with an extra field is refused, a failure is a code rather than text, every state-changing call
 // carries an idempotency key and the contract version, and a body over the size limit is refused (INV-5).
@@ -131,7 +138,7 @@ func asJSONValue(t *testing.T, value any) any {
 func chainObserved() ObservedState {
 	digest := "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 	return ObservedState{
-		Environment: "env-1", Release: "r-1", Health: HealthOK, At: 10, LastSeen: 10,
+		Environment: "env-1", Release: releaseR1, Health: HealthOK, At: 10, LastSeen: 10,
 		Freshness: Freshness{
 			IssuedAt: "2026-11-25T14:57:56Z", ExpiresAt: "2026-11-25T15:57:56Z", Nonce: "q2v7mF0xYp3LkT9wZbN4cA",
 			Sequence: 2,
@@ -183,12 +190,12 @@ func TestObservedChainPartsValidateAgainstObservedState110(t *testing.T) {
 // TestObservedChainPartsOutOfShapeAreRefused proves Valid refuses each observed-state 1.1.0 part out of its shape.
 func TestObservedChainPartsOutOfShapeAreRefused(t *testing.T) {
 	cases := map[string]func(*ObservedState){
-		"a policy digest a writer would not write": func(o *ObservedState) { o.TrustPolicy.Digest = "sha256:AB" },
+		"a policy digest a writer would not write": func(o *ObservedState) { o.TrustPolicy.Digest = digestUpper },
 		"a policy sequence of 0":                   func(o *ObservedState) { o.TrustPolicy.Sequence = 0 },
 		"a policy sequence over 2^53-1":            func(o *ObservedState) { o.TrustPolicy.Sequence = maxSequence + 1 },
 		"a negative policy count":                  func(o *ObservedState) { o.TrustPolicy.Counts.ReachSystems = -1 },
 		"a build state off the closed set":         func(o *ObservedState) { o.Build.State = "done" },
-		"a build digest a writer would not write":  func(o *ObservedState) { o.Build.ReleaseDigest = "r-1" },
+		"a build digest a writer would not write":  func(o *ObservedState) { o.Build.ReleaseDigest = releaseR1 },
 		"a build code that is text":                func(o *ObservedState) { o.Build.Code = "it broke" },
 		"a negative builder count":                 func(o *ObservedState) { o.Builder.QueueWaitSeconds = -1 },
 		"a live digest a writer would not write":   func(o *ObservedState) { o.VerifiedWhenLive.ReleaseDigest = "" },
@@ -234,7 +241,7 @@ func TestTrustPolicyAlarmsInObservedState(t *testing.T) {
 		t.Fatalf("got %s, want the alarms written", raw)
 	}
 	for name, change := range map[string]func(*BreakGlassWarning){
-		"a break glass digest a writer would not write": func(g *BreakGlassWarning) { g.Digest = "sha256:AB" },
+		"a break glass digest a writer would not write": func(g *BreakGlassWarning) { g.Digest = digestUpper },
 		"a negative warned count":                       func(g *BreakGlassWarning) { g.Warned = -1 },
 		"a break glass time before the epoch":           func(g *BreakGlassWarning) { g.At = -1 },
 	} {
@@ -255,16 +262,16 @@ func roadObserved() ObservedState {
 	state.RoadBlocks = RoadBlocks{
 		Limits:          &ObservedLimits{MaxEnvironments: 3, Environments: 2},
 		RemovalsPending: &ObservedRemovals{Count: 1, EarliestFinalAt: 1_800_000_000},
-		FixIt:           []ObservedFixIt{{Environment: "staging", FailedTries: 2}},
-		AIMark:          []ObservedAIMark{{Environment: "staging", ReleasesByAI: 3}},
+		FixIt:           []ObservedFixIt{{Environment: envStaging, FailedTries: 2}},
+		AIMark:          []ObservedAIMark{{Environment: envStaging, ReleasesByAI: 3}},
 		TestEnvs: []ObservedTestEnv{
 			{
-				Environment: "staging", HeldToday: 4, RunsToday: 80, Ceiling: 100, State: TestEnvWarning,
+				Environment: envStaging, HeldToday: 4, RunsToday: 80, Ceiling: 100, State: TestEnvWarning,
 				FirstContact: []ObservedFirstContact{{Connection: "conn-1", Held: 1, Code: FirstContactHeld}},
 			},
 			{Environment: "qa", Ceiling: 1000, State: TestEnvOK},
 		},
-		Progress:  []ObservedProgress{{Environment: "staging", ReleaseDigest: digest, Stage: "testing"}},
+		Progress:  []ObservedProgress{{Environment: envStaging, ReleaseDigest: digest, Stage: "testing"}},
 		Statement: &ObservedStatement{Sequence: 41, Digest: digest, AppliedAt: 1_800_000_000},
 		C9Refused: &ObservedC9Refused{Fields: 1, Statements: 2, KeyRotations: 3},
 	}
@@ -307,7 +314,24 @@ func TestUE07RoadBlocksValidateAgainstObservedState(t *testing.T) {
 // TestUE07RoadBlocksOutOfShapeAreRefused proves Valid refuses each runtime road block out of its shape, as the
 // observed-state schema does.
 func TestUE07RoadBlocksOutOfShapeAreRefused(t *testing.T) {
-	cases := map[string]func(*RoadBlocks){
+	compiled := observedSchema(t)
+	for name, change := range roadBlockCases() {
+		t.Run(name, func(t *testing.T) {
+			state := roadObserved()
+			change(&state.RoadBlocks)
+			if err := state.Valid(); err == nil {
+				t.Fatalf("got %s accepted, want it refused", name)
+			}
+			if len(compiled.Validate(asJSONValue(t, state))) == 0 {
+				t.Fatalf("got %s accepted by the schema, want the Go check and the schema to agree", name)
+			}
+		})
+	}
+}
+
+// roadBlockCases are the road blocks out of their shape, each by the change that spoils a valid one.
+func roadBlockCases() map[string]func(*RoadBlocks) {
+	return map[string]func(*RoadBlocks){
 		"a negative limit":          func(r *RoadBlocks) { r.Limits.Environments = -1 },
 		"a negative removal time":   func(r *RoadBlocks) { r.RemovalsPending.EarliestFinalAt = -1 },
 		"a fix-it name with spaces": func(r *RoadBlocks) { r.FixIt[0].Environment = "two words" },
@@ -330,32 +354,19 @@ func TestUE07RoadBlocksOutOfShapeAreRefused(t *testing.T) {
 			}
 		},
 		"a stage off the set":         func(r *RoadBlocks) { r.Progress[0].Stage = "done" },
-		"a progress digest off shape": func(r *RoadBlocks) { r.Progress[0].ReleaseDigest = "r-1" },
+		"a progress digest off shape": func(r *RoadBlocks) { r.Progress[0].ReleaseDigest = releaseR1 },
 		"a progress name off shape":   func(r *RoadBlocks) { r.Progress[0].Environment = "" },
 		"a statement sequence of 0":   func(r *RoadBlocks) { r.Statement.Sequence = 0 },
 		"a statement digest off shape": func(r *RoadBlocks) {
-			r.Statement.Digest = "sha256:AB"
+			r.Statement.Digest = digestUpper
 		},
 		"a negative statement time": func(r *RoadBlocks) { r.Statement.AppliedAt = -1 },
 		"a negative c9 count":       func(r *RoadBlocks) { r.C9Refused.KeyRotations = -1 },
 		"too many fix-it rows": func(r *RoadBlocks) {
 			r.FixIt = make([]ObservedFixIt, 52)
 			for i := range r.FixIt {
-				r.FixIt[i] = ObservedFixIt{Environment: "staging"}
+				r.FixIt[i] = ObservedFixIt{Environment: envStaging}
 			}
 		},
-	}
-	compiled := observedSchema(t)
-	for name, change := range cases {
-		t.Run(name, func(t *testing.T) {
-			state := roadObserved()
-			change(&state.RoadBlocks)
-			if err := state.Valid(); err == nil {
-				t.Fatalf("got %s accepted, want it refused", name)
-			}
-			if len(compiled.Validate(asJSONValue(t, state))) == 0 {
-				t.Fatalf("got %s accepted by the schema, want the Go check and the schema to agree", name)
-			}
-		})
 	}
 }

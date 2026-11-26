@@ -1,0 +1,79 @@
+[
+  {
+    "status": 400,
+    "body": {
+      "code": "bad-bundle",
+      "sentence": "Send a signed Sigstore bundle v0.3 as the body or header the route names."
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "code": "wrong-media-type",
+      "sentence": "Send the body with the media type the route names."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "signer-not-trusted",
+      "sentence": "Sign with a key the trust policy on this server lists."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "desired-outside-policy",
+      "sentence": "Sign the desired state with a key the current trust policy lists, then send it again."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "key-paused-removal",
+      "sentence": "Use another key; this key is being removed and cannot release to production."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "desired-other-environment",
+      "sentence": "Send the desired state to the server of the environment it names."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "desired-other-server",
+      "sentence": "This desired state is for another server. Run baori policy:send --to this server's address, then release again."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "desired-old-sequence",
+      "sentence": "Release again with a sequence above the last desired state this server took."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "plan-limit-environments",
+      "sentence": "Your plan allows 3 environments. Remove one or upgrade."
+    }
+  },
+  {
+    "status": 413,
+    "body": {
+      "code": "body-too-large",
+      "sentence": "Send a body within the route's size limit."
+    }
+  },
+  {
+    "status": 429,
+    "body": {
+      "code": "too-many-uploads",
+      "sentence": "Wait a minute, then send it again."
+    }
+  }
+]

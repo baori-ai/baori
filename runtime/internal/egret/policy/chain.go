@@ -9,6 +9,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy/planlimit"
 )
 
 // The C10 chain codes of rules 1, 3, 7, 10, 12 and 13.
@@ -91,7 +92,7 @@ func (c *Chain) shape(policy contract.TrustPolicy, payload []byte) error {
 	if err := Check(policy); err != nil {
 		return err
 	}
-	if err := CheckPlanLimits(policy); err != nil {
+	if err := planlimit.Check(policy); err != nil {
 		return err
 	}
 	if err := c.checker.CheckBytes("trust-policy", "", payload); err != nil {

@@ -31,7 +31,6 @@ const fixture = (): string => {
   write(root, 'packages/contract/dist/z/deep.js', 'export const z = 1\n')
   write(root, 'packages/contract/dist/x.tsbuildinfo', '{}')
   write(root, 'packages/contract/schema/plan.json', '{}\n')
-  // These tests hold the launch rules (contract-v<version>); test/contract-pack-rc.test.ts holds the pre-launch ones.
   write(
     root,
     'packages/contract/src/pinning/schema-versions.ts',

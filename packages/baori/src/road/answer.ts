@@ -1,5 +1,5 @@
 /** What the server said, read for a person: its answer to a send, and the list of approved releases. */
-import { roadError } from '../errors/road.js'
+import { roadError } from '../errors/road/road.js'
 import type { ApprovedRelease, RoadAnswer } from '../seams/road.js'
 
 const accepted: Readonly<Record<number, string>> = {

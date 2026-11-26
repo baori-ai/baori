@@ -37,12 +37,13 @@ type authenticator struct {
 	key     *ecdsa.PrivateKey
 	id      []byte
 	counter uint32
-	still   bool // an authenticator that does not count, such as a synced platform passkey
-	origin  string
-	rpID    string
-	flags   byte
-	alg     int
-	kind    string
+	// an authenticator that does not count, such as a synced platform passkey
+	still  bool
+	origin string
+	rpID   string
+	flags  byte
+	alg    int
+	kind   string
 }
 
 func newAuthenticator(t *testing.T) *authenticator {

@@ -28,8 +28,8 @@ import {
   recordingRelay,
   type Passed,
   type Project,
-} from './unlock-egret-support.js'
-import { certificate, standInEgret } from './unlock-egret-project.js'
+} from './unlock-egret/support.js'
+import { certificate, standInEgret } from './unlock-egret/fixtures/project.js'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
 const cli = join(repo, 'packages/baori/bin/baori.js')

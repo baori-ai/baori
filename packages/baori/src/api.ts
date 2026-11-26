@@ -1,6 +1,6 @@
 /**
  * The only surface the MCP imports (FR-19), exported as baori/api. Each body delegates to the module the command of
- * the same name runs, so the MCP and the terminal do the same thing: src/release/send.ts and release-command.ts,
+ * the same name runs, so the MCP and the terminal do the same thing: src/release/send/send.ts and release-command.ts,
  * src/rollback, src/road.
  */
 import type { Io } from './cli/io.js'

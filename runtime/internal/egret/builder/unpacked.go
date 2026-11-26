@@ -74,7 +74,7 @@ func (b *Builder) writeUnpacked(release string, stream io.Reader) error {
 // to the source root, leaving out links, folders, climbing paths and what skipped names.
 func plainTree(dst io.Writer, stream io.Reader) error {
 	tr, tw := tar.NewReader(stream), tar.NewWriter(dst)
-	total, count := int64(0), 0
+	var sizes treeSize
 	for {
 		header, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -83,21 +83,50 @@ func plainTree(dst io.Writer, stream io.Reader) error {
 		if err != nil {
 			return err
 		}
-		name := strings.TrimPrefix(path.Clean(header.Name), unpackedFirst)
-		if header.Typeflag != tar.TypeReg || strings.HasPrefix(name, "../") || path.IsAbs(name) || skipped(name) {
+		name, ok := plainName(header)
+		if !ok {
 			continue
 		}
-		total, count = total+header.Size, count+1
-		if total > maxUnpacked || count > maxUnpackedN {
-			return errUnpackedTooBig
-		}
-		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: header.Size}); err != nil {
+		if err := sizes.add(header.Size); err != nil {
 			return err
 		}
-		if _, err := io.CopyN(tw, tr, header.Size); err != nil {
+		if err := copyEntry(tw, tr, name, header.Size); err != nil {
 			return err
 		}
 	}
+}
+
+// plainName is the name of a regular file of the archive relative to the source root, and false for a link, a
+// folder, a climbing or absolute path and a skipped name.
+func plainName(header *tar.Header) (string, bool) {
+	name := strings.TrimPrefix(path.Clean(header.Name), unpackedFirst)
+	if header.Typeflag != tar.TypeReg || strings.HasPrefix(name, "../") || path.IsAbs(name) || skipped(name) {
+		return "", false
+	}
+	return name, true
+}
+
+// treeSize counts the bytes and files kept so far, and refuses a tree over the limits.
+type treeSize struct {
+	total int64
+	count int
+}
+
+func (t *treeSize) add(size int64) error {
+	t.total, t.count = t.total+size, t.count+1
+	if t.total > maxUnpacked || t.count > maxUnpackedN {
+		return errUnpackedTooBig
+	}
+	return nil
+}
+
+// copyEntry writes one file of the archive into the plain tar under its name.
+func copyEntry(tw *tar.Writer, tr io.Reader, name string, size int64) error {
+	if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: size}); err != nil {
+		return err
+	}
+	_, err := io.CopyN(tw, tr, size)
+	return err
 }
 
 // Open opens the unpacked source of a source digest for the AI diff (aimark.Archives): the source.tar of a build
@@ -112,7 +141,7 @@ func (b *Builder) Open(sourceDigest string) (io.ReadCloser, error) {
 	}
 	b.mu.Unlock()
 	for _, release := range releases {
-		file, err := os.Open(filepath.Join(b.recordDir(release), unpackedName)) //nolint:gosec // under the state folder
+		file, err := os.Open(filepath.Join(b.recordDir(release), unpackedName))
 		if err == nil {
 			return file, nil
 		}

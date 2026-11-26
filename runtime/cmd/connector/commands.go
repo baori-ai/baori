@@ -8,7 +8,7 @@ import (
 	"net"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/egret/builder"
+	"github.com/baori-ai/baori/runtime/internal/egret/builder/egressproxy"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/passkey"
 	"github.com/baori-ai/baori/runtime/internal/egret/policy"
@@ -86,7 +86,7 @@ func builderProxy(ctx context.Context, run local) error {
 	if registry == "" {
 		return fmt.Errorf("set BAORI_BUILDER_REGISTRY to the package registry host and port the build may reach")
 	}
-	return builder.ServeProxy(ctx, net.JoinHostPort("", builder.ProxyPort), registry, run.out)
+	return egressproxy.ServeProxy(ctx, net.JoinHostPort("", egressproxy.ProxyPort), registry, run.out)
 }
 
 // passkeyCode prints a single-use enrol code for one person of the policy, good for ten minutes (FR-34). It runs on

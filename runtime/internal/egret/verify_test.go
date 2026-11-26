@@ -12,6 +12,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 )
 
+// companyActive is the company state of a statement for a company in good standing.
+const companyActive = "active"
+
 // @obligation AC-11
 // AC-11: every refusal on the verify and apply paths is ErrRefused, so a wrong key, an older document, a wrong request
 // signature and a pending connector all refuse under the one error class.
@@ -246,7 +249,7 @@ func statementAt(t *testing.T, signer *ecdsa.PrivateKey, kid string, issued time
 	t.Helper()
 	statement := EgretStatement{
 		Audience:     StatementAudience{Project: "P-01M89HTRXP29V1Q0SWGP814FR5", Server: "server-1"},
-		CompanyState: "active",
+		CompanyState: companyActive,
 		AuditCheckpoint: AuditCheckpoint{
 			Sequence: seq, Digest: "sha256:" + strings.Repeat("1", 64), IssuedAt: freshAt(issued, seq).IssuedAt,
 		},
@@ -264,7 +267,7 @@ func TestUE14AStatementVerifiesUnderTheKeyOfItsTime(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	pinned := NewPinned(nil, map[string]crypto.PublicKey{kidEgret1: doc.Public()})
 	before := statementAt(t, doc, kidEgret1, now.Add(-time.Minute), 1)
-	if _, statement, err := VerifyStatement(pinned, before, now); err != nil || statement.CompanyState != "active" {
+	if _, statement, err := VerifyStatement(pinned, before, now); err != nil || statement.CompanyState != companyActive {
 		t.Fatalf("got %v, want the statement verified", err)
 	}
 	rotated, _, err := pinned.Rotate(rotationAt(t, doc, kidEgret1, next, kidEgret2, now, 1), now, 0)

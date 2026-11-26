@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/builder/egressproxy"
 )
 
 // @obligation AC-61
@@ -47,7 +48,7 @@ func TestBuilderCounts(t *testing.T) {
 	})
 	refused := `{"event":"builder-host-refused","host":"example.com:443"}` + "\n" +
 		`{"event":"builder-host-refused","host":"github.com:443"}` + "\n"
-	if got := RefusedHosts([]byte(refused)); len(got) != 2 || got[1] != "github.com:443" {
+	if got := egressproxy.RefusedHosts([]byte(refused)); len(got) != 2 || got[1] != "github.com:443" {
 		t.Fatalf("refused hosts %v", got)
 	}
 }

@@ -179,12 +179,12 @@ func TestUE22FilesThatDoNotReadAreRefused(t *testing.T) {
 func TestUE22AnUnwritableFolderFailsLoudly(t *testing.T) {
 	dir := t.TempDir()
 	counter := open(t, dir)
-	if err := os.Chmod(filepath.Join(dir, folderName), 0o400); err != nil {
+	folder := filepath.Join(dir, folderName)
+	if err := os.RemoveAll(folder); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = os.Chmod(filepath.Join(dir, folderName), folderMode) }()
-	if os.Geteuid() == 0 {
-		t.Skip("root writes anywhere")
+	if err := os.WriteFile(folder, []byte("not a folder"), fileMode); err != nil {
+		t.Fatal(err)
 	}
 	if _, err := counter.Failed(t.Context(), stagingName); err == nil {
 		t.Fatal("got a count kept though the folder cannot be written")

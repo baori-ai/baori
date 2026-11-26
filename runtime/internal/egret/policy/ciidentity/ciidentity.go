@@ -1,4 +1,6 @@
-package policy
+// Package ciidentity holds the CI identities of a trust policy to their rules: test-scoped, and matched on the
+// stable ids of their provider, exactly but for one trailing * on a branch or tag claim.
+package ciidentity
 
 import (
 	"encoding/json"
@@ -11,8 +13,8 @@ import (
 
 // The C10 chain codes of the CI identity rules.
 const (
-	codeCINameOnly   = "policy-ci-name-only"
-	codeCINotStaging = "policy-ci-not-staging"
+	CodeNameOnly   = "policy-ci-name-only"
+	CodeNotStaging = "policy-ci-not-staging"
 )
 
 // minStableIDs is how many id claims a CI identity of a provider without a fixed list must name, a project and a
@@ -40,13 +42,15 @@ func branchClaims() []string {
 	return []string{"ref", "branchName", "build_branch", "oidc.circleci.com/vcs-ref"}
 }
 
-func checkCIIdentities(policy contract.TrustPolicy) error {
+// Check refuses a policy with a CI identity that is not test-scoped, with policy-ci-not-staging, or one not matched
+// exactly on the stable ids of its provider, with policy-ci-name-only.
+func Check(policy contract.TrustPolicy) error {
 	for _, identity := range policy.CIIdentities {
 		if !slices.Equal(identity.Scope, []string{chain.ScopeTest}) {
-			return chain.Refuse(codeCINotStaging)
+			return chain.Refuse(CodeNotStaging)
 		}
 		if !matchedOnIDs(identity) || !exactClaims(identity.Claims) {
-			return chain.Refuse(codeCINameOnly)
+			return chain.Refuse(CodeNameOnly)
 		}
 	}
 	return nil

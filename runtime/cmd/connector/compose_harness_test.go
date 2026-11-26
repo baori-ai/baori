@@ -42,6 +42,7 @@ const (
 	publicURL       = "http://127.0.0.1:8444"
 	waitWithin      = 3 * time.Minute
 	connectorOrigin = "https://localhost:8444"
+	peersAgentKey   = "connector-proof-agent-key-not-a-secret"
 )
 
 // images names each image the proofs build by the variable that overrides its tag, with its default tag and Dockerfile.
@@ -226,6 +227,7 @@ func (p *proof) prepare() error {
 		"BAORI_TEST_EGRET_CA="+base64.StdEncoding.EncodeToString(certPEM),
 		"BAORI_TEST_STANDIN_DOCUMENT_KEY="+documentKey,
 		"BAORI_TEST_GUARD_KEYS_DIR="+keysDir,
+		"BAORI_TEST_PEERS_AGENT_KEY="+peersAgentKey,
 	)
 	pool := x509.NewCertPool()
 	pool.AppendCertsFromPEM(certPEM)
@@ -237,7 +239,8 @@ func (p *proof) prepare() error {
 }
 
 // guardKeys makes the guard key the connector calls the guard with, and the keys directory holding its hash that
-// compose mounts into the runtime.
+// compose mounts into the runtime, with the guard's signing key for calls between agents, which a guard reading the
+// policy feed needs to start.
 func (p *proof) guardKeys() (string, error) {
 	dir, err := os.MkdirTemp("", "baori-keys")
 	if err != nil {
@@ -245,7 +248,12 @@ func (p *proof) guardKeys() (string, error) {
 	}
 	p.key = fmt.Sprintf("proof-%d", time.Now().UnixNano())
 	keysJSON := fmt.Sprintf(`{"keys":[{"name":"proof","hash":%q,"permissions":["operator"]}]}`, keys.Hash(p.key))
-	return dir, readable(dir, "keys.json", keysJSON)
+	if err := readable(dir, "keys.json", keysJSON); err != nil {
+		return "", err
+	}
+	signer, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	encoded, _ := egret.MarshalKey(signer)
+	return dir, readable(dir, "peers-signer", encoded)
 }
 
 // secrets writes the test secret files the connector reads through their _FILE form into a fresh directory.

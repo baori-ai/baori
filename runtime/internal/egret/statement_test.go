@@ -13,7 +13,7 @@ import (
 func TestUE07TheEgretStatementReadsItsSample(t *testing.T) {
 	sample := readContract(t, "conformance/samples/egret-statement.json")
 	statement, err := ReadEgretStatement(sample)
-	if err != nil || statement.CompanyState != "active" || statement.AuditCheckpoint.Sequence != 41 ||
+	if err != nil || statement.CompanyState != companyActive || statement.AuditCheckpoint.Sequence != 41 ||
 		statement.Audience.Server != "env-prod-1" || len(statement.Permissions) != 1 || len(statement.SignIn) == 0 {
 		t.Fatalf("got %+v, %v, want the sample read", statement, err)
 	}

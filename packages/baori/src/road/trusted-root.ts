@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 import { loadTrustedRoot, type LoadedRoot } from '@baori/contract/signing'
 
-import { roadError } from '../errors/road.js'
+import { roadError } from '../errors/road/road.js'
 import { releaseInputBroken } from '../release/release-errors.js'
 import type { RoadClient } from '../seams/road.js'
 

@@ -137,11 +137,12 @@ func headers(w http.ResponseWriter, scriptHash string) {
 }
 
 // Assets serves the shell's stylesheet, the @baori/tokens stylesheet from tokens (nil serves none and the page falls
-// back to its own values) and the scripts under pages/static. Anything else is the not-found page.
+// back to its own values) and the scripts under pages/static. Anything else is the not-found page. The shell's
+// stylesheet is embedded at build time, so it always reads.
 func Assets(tokens fs.FS) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET "+StylePath, func(w http.ResponseWriter, _ *http.Request) {
-		raw, _ := files.ReadFile("page.css") // embedded at build time, so it always reads
+		raw, _ := files.ReadFile("page.css")
 		serve(w, "text/css; charset=utf-8", raw)
 	})
 	mux.HandleFunc("GET "+TokensPath, func(w http.ResponseWriter, r *http.Request) {

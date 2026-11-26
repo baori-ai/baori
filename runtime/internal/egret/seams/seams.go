@@ -53,8 +53,9 @@ const (
 // SignedBy is who signed a bundle under the current trust policy: the key ids that verified, the distinct
 // keys[].person ids in key order, the signer kind and the policy the keys came from.
 type SignedBy struct {
-	KeyIDs         []string
-	Persons        []string // distinct keys[].person ids, in key order
+	KeyIDs []string
+	// distinct keys[].person ids, in key order
+	Persons        []string
 	Kind           SignerKind
 	PolicyDigest   string
 	PolicySequence int64
@@ -68,7 +69,8 @@ type PolicySigners func(ctx context.Context, bundle []byte, pt dsse.PayloadType)
 
 // PeopleDocument is one signed people document as the server stores it.
 type PeopleDocument struct {
-	Digest      string // sha256 of Payload
+	// sha256 of Payload
+	Digest      string
 	Project     string
 	Environment string
 	People      []string
@@ -80,7 +82,8 @@ type PeopleDocument struct {
 type PeopleStore interface {
 	// Put is write-once by digest; same bytes again is nil; other bytes ErrExists.
 	Put(ctx context.Context, doc PeopleDocument) error
-	Get(ctx context.Context, digest string) (PeopleDocument, error) // ErrNotFound
+	// ErrNotFound
+	Get(ctx context.Context, digest string) (PeopleDocument, error)
 }
 
 // Purpose is what a passkey challenge confirms.
@@ -96,12 +99,15 @@ const (
 
 // Challenge is one server-made passkey challenge, bound to one purpose and one digest or nonce.
 type Challenge struct {
-	ID        string
-	Bytes     []byte // 32 random bytes
-	Purpose   Purpose
-	Binding   string // release digest, policy digest or view-link nonce
-	RPID      string
-	ExpiresAt time.Time // issued + 2 minutes
+	ID string
+	// 32 random bytes
+	Bytes   []byte
+	Purpose Purpose
+	// release digest, policy digest or view-link nonce
+	Binding string
+	RPID    string
+	// issued + 2 minutes
+	ExpiresAt time.Time
 }
 
 // Assertion is a WebAuthn assertion answering one challenge.
@@ -128,7 +134,8 @@ type DiffFile struct {
 
 // DiffLine is one line of a source diff.
 type DiffLine struct {
-	Op   byte // '+', '-' or ' '
+	// '+', '-' or ' '
+	Op   byte
 	File string
 	Text string
 }
@@ -137,16 +144,18 @@ type DiffLine struct {
 type Diff struct {
 	FromSource, ToSource string
 	Files                []DiffFile
-	Lines                []DiffLine // at most the maxLines asked for
-	TotalLines           int
-	Cut                  bool
+	// at most the maxLines asked for
+	Lines      []DiffLine
+	TotalLines int
+	Cut        bool
 }
 
 // AIMark is the "changed by the AI" mark of one environment.
 type AIMark struct {
-	Environment      string
-	ReleasesByAI     int
-	LastPersonSigned string // release digest, empty when none
+	Environment  string
+	ReleasesByAI int
+	// release digest, empty when none
+	LastPersonSigned string
 	Current          string
 }
 
@@ -158,9 +167,12 @@ type DiffSource interface {
 
 // TryCounter counts consecutive failed staging tries per environment.
 type TryCounter interface {
-	Failed(ctx context.Context, environment string) (int, error) // returns the new count
-	Live(ctx context.Context, environment string) error          // resets to 0
-	Count(ctx context.Context, environment string) (int, error)  // 0 for unknown or empty
+	// returns the new count
+	Failed(ctx context.Context, environment string) (int, error)
+	// resets to 0
+	Live(ctx context.Context, environment string) error
+	// 0 for unknown or empty
+	Count(ctx context.Context, environment string) (int, error)
 }
 
 // Confirmation is a person's Go live confirmation of one production release.
@@ -175,7 +187,8 @@ type Confirmation struct {
 type GoLiveConfirmations interface {
 	Wait(ctx context.Context, environment, releaseDigest string) error
 	Waiting(ctx context.Context, releaseDigest string) (environment string, ok bool, err error)
-	Confirm(ctx context.Context, c Confirmation) error // a second confirm of the same digest is nil and changes nothing
+	// a second confirm of the same digest is nil and changes nothing
+	Confirm(ctx context.Context, c Confirmation) error
 	Confirmed(ctx context.Context, releaseDigest string) (Confirmation, bool, error)
 }
 
@@ -193,7 +206,8 @@ type Widening struct {
 
 // PendingWidenings holds the one widening waiting for a confirmation.
 type PendingWidenings interface {
-	Hold(ctx context.Context, w Widening) error // replaces any waiting widening
+	// replaces any waiting widening
+	Hold(ctx context.Context, w Widening) error
 	Waiting(ctx context.Context) (Widening, bool, error)
 	// Confirm is ErrNotFound unless digest is the waiting one.
 	Confirm(ctx context.Context, digest, person string) (chain.Signed, error)
@@ -227,7 +241,8 @@ type Statement struct {
 
 // StatementLog records the Egret statements in rising order.
 type StatementLog interface {
-	Record(ctx context.Context, s Statement) error // ErrOld when Sequence <= the last recorded
+	// ErrOld when Sequence <= the last recorded
+	Record(ctx context.Context, s Statement) error
 	Latest(ctx context.Context) (Statement, bool, error)
 }
 
@@ -258,8 +273,9 @@ type ObservedSources interface {
 
 // DesiredUpload is one desired state taken on the runtime road, checked and signed, ready to run.
 type DesiredUpload struct {
-	Environment    string
-	Envelope       []byte // the DSSE desired-state envelope as received
+	Environment string
+	// the DSSE desired-state envelope as received
+	Envelope       []byte
 	Desired        egret.DesiredState
 	ReleaseBundle  []byte
 	ApprovalBundle []byte
@@ -269,9 +285,11 @@ type DesiredUpload struct {
 
 // Outcome is how a desired upload ended.
 type Outcome struct {
-	Stage   Stage
-	Code    string // empty when accepted
-	Pending bool   // production waiting for the Go live confirmation
+	Stage Stage
+	// empty when accepted
+	Code string
+	// production waiting for the Go live confirmation
+	Pending bool
 }
 
 // DesiredRunner runs the verify, check, admit, reconcile, gate and execute pipeline for one desired upload.

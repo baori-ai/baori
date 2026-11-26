@@ -262,7 +262,7 @@ func (s *softPasskey) authData(withKey bool) []byte {
 	out = append(out, s.id...)
 	point, _ := s.key.PublicKey.Bytes()
 	cose := cborHead(cborMap, 5)
-	for _, pair := range [][2]int{{1, 2}, {3, -7}, {-1, 1}} { // kty EC2, alg ES256, crv P-256
+	for _, pair := range [][2]int{{1, 2}, {3, -7}, {-1, 1}} {
 		cose = append(cose, cborInt(pair[0])...)
 		cose = append(cose, cborInt(pair[1])...)
 	}

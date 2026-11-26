@@ -114,14 +114,12 @@ type RemovalState struct {
 // RecordRemoval writes the record of one team-of-two removal beside the policy that made it, write-once, so the end
 // time cannot be moved.
 func (s *Store) RecordRemoval(removal Removal) error {
-	raw, err := json.Marshal(removal)
-	if err != nil {
-		return fmt.Errorf("encoding the removal record: %w", err)
-	}
+	raw, _ := json.Marshal(removal)
 	return writeOnce(s.removalPath(removal, removalSuffix), raw)
 }
 
-// MarkCancelled records that a removal was cancelled by the policy with the digest, write-once.
+// MarkCancelled records that a removal was cancelled by the policy with the digest, write-once. A removal record and
+// its marks hold strings, numbers and times, which always encode.
 func (s *Store) MarkCancelled(removal Removal, digest string, at time.Time) error {
 	return s.mark(removal, cancelledSuffix, digest, at)
 }
@@ -132,10 +130,7 @@ func (s *Store) MarkSettled(removal Removal, at time.Time) error {
 }
 
 func (s *Store) mark(removal Removal, suffix, digest string, at time.Time) error {
-	raw, err := json.Marshal(map[string]any{"digest": digest, "at": at.UTC()})
-	if err != nil {
-		return fmt.Errorf("encoding the removal mark: %w", err)
-	}
+	raw, _ := json.Marshal(map[string]any{"digest": digest, "at": at.UTC()})
 	return writeOnce(s.removalPath(removal, suffix), raw)
 }
 

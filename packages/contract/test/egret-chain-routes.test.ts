@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { checkPolicyUpload, readPolicyUpload } from '../src/index.js'
+import { checkPolicyUpload, checkViewLink, readPolicyUpload, readViewLink } from '../src/index.js'
 import { newAjv } from '../src/validate.js'
 
 type Json = Record<string, unknown>
@@ -91,4 +91,44 @@ void test('AC-34: every policy upload refusal example is a valid refusal body fo
     Object.values(byStatus).flat(),
   )
   assert.equal(refusal({ code: 'chain-refused', sentence: 'x', chain_code: 'release-road' }), false)
+})
+
+const examplesOf = (folder: string, name: string): unknown =>
+  JSON.parse(readFileSync(new URL(`../examples/${folder}/${name}`, import.meta.url), 'utf8'))
+
+// @obligation UE-06
+// @obligation AC-8
+void test('UE-06 AC-8: every road upload refusal example is a valid refusal body for its status, one per code', () => {
+  for (const name of ['desired-upload', 'people-upload', 'trusted-root-upload']) {
+    const road = schema(name)
+    const refusal = newAjv().compile(((road.components as Json).schemas as Json).Refusal as Json)
+    const examples = examplesOf(name, 'refusals.json') as {
+      status: number
+      body: { code: string }
+    }[]
+    const byStatus = refusals(road)
+    for (const { status, body } of examples) {
+      assert.ok(refusal(body), `${name} ${body.code}`)
+      assert.ok(byStatus[String(status)]?.includes(body.code) === true, `${name} ${body.code}`)
+    }
+    assert.deepEqual(
+      examples.map(({ body }) => body.code),
+      Object.values(byStatus).flat(),
+      name,
+    )
+    assert.equal(refusal({ code: 'chain-refused', sentence: 'x' }), false, name)
+  }
+})
+
+// @obligation UE-06
+// @obligation AC-8
+void test('UE-06 AC-8: the viewing link examples show names and changes, each a valid link', () => {
+  const purposes = ['names', 'changes'].map((purpose) => {
+    const link = examplesOf('view-link', `${purpose}.json`)
+    assert.ok(checkViewLink(link).ok, purpose)
+    const read = readViewLink(link)
+    assert.ok(read.ok, purpose)
+    return read.value.purpose
+  })
+  assert.deepEqual(purposes, ['names', 'changes'])
 })

@@ -78,9 +78,10 @@ func (s *SpentLinks) Spend(nonce string, until time.Time) (bool, error) {
 	return true, nil
 }
 
-// write replaces the file atomically: a temp file beside it, mode 0600, then renamed over the old one.
+// write replaces the file atomically: a temp file beside it, mode 0600, then renamed over the old one. A map of hex
+// strings to times always encodes.
 func (s *SpentLinks) write(held map[string]time.Time) error {
-	raw, _ := json.Marshal(spentFile{Spent: held}) // a map of hex strings to times always encodes
+	raw, _ := json.Marshal(spentFile{Spent: held})
 	temp := s.path + ".tmp"
 	if err := os.WriteFile(temp, raw, spentMode); err != nil {
 		return fmt.Errorf("writing the spent viewing links: %w", err)

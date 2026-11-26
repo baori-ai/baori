@@ -26,6 +26,9 @@ func treeTar(files map[string]string) []byte {
 	return out.Bytes()
 }
 
+// unpackedBox is the sandbox the unpacked-source tests read the tree from.
+const unpackedBox = "box"
+
 // @obligation UE-27
 // TestUE27ABuildKeepsItsUnpackedSourceAsAPlainTar proves a build writes the plain tar of the source tree the sandbox
 // unpacked into its build record, named from the source root, with the build's output, node_modules, .git and links
@@ -33,12 +36,12 @@ func treeTar(files map[string]string) []byte {
 func TestUE27ABuildKeepsItsUnpackedSourceAsAPlainTar(t *testing.T) {
 	docker := newStandin(RuntimeGVisor)
 	b := fixture(t, docker, "a")
-	docker.boxes["box"] = &box{name: "box", killed: make(chan struct{})}
+	docker.boxes[unpackedBox] = &box{name: unpackedBox, killed: make(chan struct{})}
 	docker.rawArchive = treeTar(map[string]string{
 		"src/app/agent.ts": "export const a = 1\n", "src/node_modules/x/index.js": "x", "src/.git/HEAD": "ref",
 		"src/.baori/entries.json": "{}",
 	})
-	b.keepUnpacked(t.Context(), &sandboxRun{builder: "box"}, release("a").Digest)
+	b.keepUnpacked(t.Context(), &sandboxRun{builder: unpackedBox}, release("a").Digest)
 	b.images[release("a").Digest] = kept{Image: "sha256:" + strings.Repeat("c", 64), Source: digestOf("a")}
 	file, err := b.Open(digestOf("a"))
 	if err != nil {
@@ -61,7 +64,7 @@ func TestUE27AnUnpackedSourceThatCannotBeKeptLeavesNone(t *testing.T) {
 	docker := newStandin(RuntimeGVisor)
 	docker.fails = "GET /containers/box/archive"
 	b := fixture(t, docker, "a")
-	b.keepUnpacked(t.Context(), &sandboxRun{builder: "box"}, release("a").Digest)
+	b.keepUnpacked(t.Context(), &sandboxRun{builder: unpackedBox}, release("a").Digest)
 	if _, err := os.Stat(filepath.Join(b.recordDir(release("a").Digest), unpackedName)); err == nil {
 		t.Fatal("an engine that did not answer left a source")
 	}
