@@ -139,6 +139,9 @@ func (p *proof) confirm() error {
 	return p.compose("up", "-d", "--wait", "connector")
 }
 
+// prepare makes the TLS pair, the guard keys and the environment compose runs with, and the test's client. The client
+// keeps no connection alive: Docker's port forwarder may drop an idle pooled connection without a word, and a request
+// sent on it hangs until the client timeout.
 func (p *proof) prepare() error {
 	certPEM, keyPEM, err := selfSigned()
 	if err != nil {
@@ -173,8 +176,6 @@ func (p *proof) prepare() error {
 	)
 	pool := x509.NewCertPool()
 	pool.AppendCertsFromPEM(certPEM)
-	// Keep-alives are off: Docker's port forwarder may drop an idle pooled connection without a word, and a request
-	// sent on it hangs until the client timeout.
 	p.client = &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{
 		TLSClientConfig:   &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12},
 		DisableKeepAlives: true,
