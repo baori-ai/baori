@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
+
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/controls"
@@ -34,6 +36,8 @@ import (
 // engineParts are the parts of the engine read from the guard's options and environment: the live models, the month
 // spend record they keep and the memory store.
 type engineParts struct {
+	// testEnv is the test environment the guard enforces on what leaves it; nil on production (ruling 9).
+	testEnv   *framewire.TestEnv
 	live      *engine.Models
 	spend     store.Spend
 	memory    *memorystep.Store

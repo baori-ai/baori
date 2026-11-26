@@ -4,73 +4,33 @@ package peers
 
 import (
 	"context"
-	"errors"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"testing"
 )
 
 // runtimeOver is one runtime of the proof: a real guard whose front door the inbound route lands calls on, served over
-// HTTPS, with its list kept on disk.
+// HTTPS, with the calls of the policy feed.
 type runtimeOver struct {
 	guard *guard
 	list  *List
 	tls   *httptest.Server
 }
 
-// standInEgret serves the signed list over HTTPS until it is stopped.
-func standInEgret(t *testing.T, token string) *httptest.Server {
-	t.Helper()
-	egretServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(token))
-	}))
-	t.Cleanup(egretServer.Close)
-	return egretServer
-}
-
-func fetchFrom(egretServer *httptest.Server) func() (string, error) {
-	return func() (string, error) {
-		request, err := http.NewRequestWithContext(context.Background(), http.MethodGet, egretServer.URL+"/calls-list",
-			http.NoBody)
-		if err != nil {
-			return "", err
-		}
-		response, err := egretServer.Client().Do(request)
-		if err != nil {
-			return "", err
-		}
-		defer func() { _ = response.Body.Close() }()
-		if response.StatusCode != http.StatusOK {
-			return "", errors.New("egret answered " + response.Status)
-		}
-		data, err := io.ReadAll(response.Body)
-		return string(data), err
-	}
-}
-
-// @obligation AC-99
-// TestCallWithEgretDown runs a caller runtime and a callee runtime over HTTPS, lets each fetch the signed list from a
-// stand-in Egret, stops Egret, restarts the callee's list from disk, and makes one call between agents: it is signed
-// both ways, lands on the callee's front door and starts one run.
+// @obligation AC-99 UE-33
+// TestCallWithEgretDown runs a caller runtime and a callee runtime over HTTPS, each holding the calls of its verified
+// policy feed with no Egret running, and makes one call between agents: it is signed both ways, lands on the callee's
+// front door and starts one run.
 func TestCallWithEgretDown(t *testing.T) {
-	egretKey, callerKey, calleeKey := newKey(t), newKey(t), newKey(t)
-	token := signDoc(t, egretKey, grantDoc(7, &callerKey.PublicKey, &calleeKey.PublicKey))
-	egretServer := standInEgret(t, token)
-	callee := &runtimeOver{guard: newGuard(t)}
-	kept := NewFileStore(filepath.Join(t.TempDir(), "calls-list.jws"))
-	callerList := newList(t, egretKey, callerEnv, &MemoryStore{})
-	for _, list := range []*List{newList(t, egretKey, calleeEnv, kept), callerList} {
-		if err := list.Refresh(fetchFrom(egretServer), clock()); err != nil {
-			t.Fatalf("fetching the list from the stand-in Egret: %v", err)
+	callerKey, calleeKey := newKey(t), newKey(t)
+	keys := ring{callerEnv: &callerKey.PublicKey, calleeEnv: &calleeKey.PublicKey}
+	callee := &runtimeOver{guard: newGuard(t), list: newList(t, calleeEnv)}
+	callerList := newList(t, callerEnv)
+	for _, list := range []*List{callee.list, callerList} {
+		if err := list.Set(grantCalls(keys), 7); err != nil {
+			t.Fatal(err)
 		}
-	}
-	egretServer.Close()
-	callee.list = newList(t, egretKey, calleeEnv, kept)
-	if err := callee.list.Refresh(fetchFrom(egretServer), clock()); err == nil {
-		t.Fatal("the stand-in Egret still answered after it was stopped")
 	}
 	inbound, err := NewInbound(Inbound{
 		Environment: calleeEnv, Signer: calleeKey, AgentKey: agentKeyValue, List: callee.list,

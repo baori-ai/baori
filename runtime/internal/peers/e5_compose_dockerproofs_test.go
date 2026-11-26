@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"context"
 	"crypto/ecdsa"
+	"crypto/rand"
+	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
@@ -19,12 +21,17 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/door"
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/policyfeed"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 )
 
@@ -75,7 +82,7 @@ func askRoute(agent string) string {
 
 // runtimeFolder writes what one runtime container reads: keys.json, the kept list, its signing key and any other
 // file, world-readable for the non-root container user, as only throwaway test values may be.
-func runtimeFolder(t *testing.T, key *ecdsa.PrivateKey, token, keysJSON string, more map[string]string) string {
+func runtimeFolder(t *testing.T, key *ecdsa.PrivateKey, keysJSON string, more map[string]string) string {
 	t.Helper()
 	dir, err := os.MkdirTemp("", "baori-peers")
 	if err != nil {
@@ -86,7 +93,7 @@ func runtimeFolder(t *testing.T, key *ecdsa.PrivateKey, token, keysJSON string, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	files := map[string]string{"keys.json": keysJSON, "calls-list.jws": token, "signer": signer}
+	files := map[string]string{"keys.json": keysJSON, "signer": signer}
 	for name, value := range more {
 		files[name] = value
 	}
@@ -114,21 +121,59 @@ func keyLine(name, value, permission string) string {
 	return `{"name":"` + name + `","hash":"` + keys.Hash(value) + `","permissions":["` + permission + `"]}`
 }
 
-func composeList(t *testing.T, document, shop, desk *ecdsa.PrivateKey) string {
+// composeFeed writes the policy feed both runtimes read: a trust policy signed by a person's key whose calls let shop
+// call desk's refund entry under shop's key and name desk's key for its replies, mode 0600 for the container user.
+func composeFeed(t *testing.T, dir string, shop, desk *ecdsa.PrivateKey) {
 	t.Helper()
-	return signDoc(t, document, Document{
-		Issuer: egretIssuer, Freshness: egret.NewFreshness(time.Now(), time.Hour, 3), ContractVersion: ContractVersion,
-		Entries: []Entry{
-			{
-				CallerEnvironment: callerEnv, CallerKey: jwkOf(&shop.PublicKey), CalleeEnvironment: calleeEnv,
-				Entries: []string{composeEntry},
-			},
-			{
-				CallerEnvironment: calleeEnv, CallerKey: jwkOf(&desk.PublicKey), CalleeEnvironment: callerEnv,
-				Entries: []string{},
-			},
+	person := newKey(t)
+	spkiOf := func(key *ecdsa.PrivateKey) string {
+		der, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
+		return base64.StdEncoding.EncodeToString(der)
+	}
+	der, _ := x509.MarshalPKIXPublicKey(&person.PublicKey)
+	keyID := chain.DigestOf(der)
+	people := []byte(`{"contract_version":"1","environment":"shop-production","issued_at":"2026-11-26T09:00:00Z",` +
+		`"people":[],"project":"P-01M8A2B3C4D5E6F7G8H9J0K1M2"}`)
+	reach := contract.TrustPolicyEnvironmentsValueReach{
+		PeopleDocument: contract.Digest(chain.DigestOf(people)), Domains: []string{},
+		Systems: []contract.TrustPolicyEnvironmentsValueReachSystemsItem{},
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	policy := contract.TrustPolicy{
+		DocType: "baori.trust-policy", SchemaVersion: "1.0.0", Project: "P-01M8A2B3C4D5E6F7G8H9J0K1M2", Sequence: 1,
+		CreatedAt: contract.UtcTime(now.Format(time.RFC3339)), SignersRequired: 1, ReleasesFrom: "both",
+		ExpiresAt: contract.UtcTime(now.AddDate(0, 6, 0).Format(time.RFC3339)), CIIdentities: []contract.TrustPolicyCIIdentitiesItem{},
+		Production: contract.TrustPolicyProduction{ApprovalExpiresAfterDays: 7, MinPresenceKeys: 1},
+		Keys: []contract.TrustPolicyKeysItem{{
+			AddedAt: contract.UtcTime(now.Format(time.RFC3339)), Algorithm: "ecdsa-p256-sha256", KeyID: contract.Digest(keyID),
+			Label: "Laptop", Person: "01J8A2B3C4D5E6F7G8H9J0K1M2", Presence: true, PublicKey: base64.StdEncoding.EncodeToString(der),
+			Scope: []string{chain.ScopeStrict, chain.ScopeTest}, Store: "secure-enclave",
+		}},
+		Environments: map[string]contract.TrustPolicyEnvironmentsValue{
+			callerEnv: {Rules: "strict", MaxRunsPerDay: 1000, Reach: reach},
+			calleeEnv: {Rules: "strict", MaxRunsPerDay: 1000, Reach: reach},
+		},
+		Calls: []contract.TrustPolicyCallsItem{
+			{CallerEnvironment: callerEnv, CalleeEnvironment: calleeEnv, Entries: []string{composeEntry}, CallerKey: spkiOf(shop)},
+			{CallerEnvironment: calleeEnv, CalleeEnvironment: callerEnv, Entries: []string{}, CallerKey: spkiOf(desk)},
+		},
+	}
+	payload, _ := json.Marshal(policy)
+	sum := sha256.Sum256(dsse.PAE(string(dsse.PayloadTypeTrustPolicy), payload))
+	sig, _ := ecdsa.SignASN1(rand.Reader, person, sum[:])
+	bundle, _ := json.Marshal(map[string]any{
+		"mediaType": dsse.BundleMediaType, "dsseEnvelope": dsse.Envelope{
+			PayloadType: string(dsse.PayloadTypeTrustPolicy), Payload: base64.StdEncoding.EncodeToString(payload),
+			Signatures: []dsse.Signature{{KeyID: keyID, Sig: base64.StdEncoding.EncodeToString(sig)}},
 		},
 	})
+	feed := policyfeed.Feed{
+		Version: policyfeed.Version, PolicyDigest: chain.DigestOf(payload), PolicySequence: 1, FeedSequence: 1,
+		WrittenAt: now.Add(-time.Minute), PolicyBundle: bundle,
+	}
+	if err := policyfeed.Write(filepath.Join(dir, "policy-feed.json"), feed); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func compose(t *testing.T, env []string, args ...string) {
@@ -217,8 +262,8 @@ func shopJSON(t *testing.T, request *http.Request, into any) {
 // @obligation AC-99
 // @obligation AC-94
 // @obligation AC-93
-// TestComposeCallsBetweenAgentsWithEgretStopped runs two runtime containers with Egret's document key pinned, the last
-// verified list kept on disk and no Egret running. Shop's agent calls desk through shop's own guard: the guard signs
+// TestComposeCallsBetweenAgentsWithEgretStopped runs two runtime containers each reading the policy feed the
+// connector writes, whose person-signed calls name each runtime's key, and no Egret running. Shop's agent calls desk through shop's own guard: the guard signs
 // the call with shop's key, checks the list, sends it over HTTPS to desk's front door and verifies desk's signed
 // reply, so the listed call completes the run. A call to an entry the list does not give shop is refused by shop's
 // guard before it leaves, and after desk restarts with Egret still stopped the listed call lands again.
@@ -226,23 +271,20 @@ func TestComposeCallsBetweenAgentsWithEgretStopped(t *testing.T) {
 	if exec.CommandContext(context.Background(), "docker", "info").Run() != nil {
 		t.Fatal("the calls between agents compose proof needs Docker")
 	}
-	document, shopKey, deskKey := newKey(t), newKey(t), newKey(t)
-	token := composeList(t, document, shopKey, deskKey)
-	der, err := x509.MarshalPKIXPublicKey(&document.PublicKey)
-	if err != nil {
-		t.Fatal(err)
-	}
+	shopKey, deskKey := newKey(t), newKey(t)
 	shopFiles := map[string]string{"roots.pem": deskHTTPS(t)}
 	for name, value := range shopProject() {
 		shopFiles[name] = value
 	}
 	starters := `{"keys":[` + keyLine("starter", starterKey, `ask-refund:run","ask-cancel:run`) + `]}`
 	deskKeys := `{"keys":[` + keyLine(door.AgentPrefix+"peers", composeAgent, composeEntry+":run") + `]}`
+	shopDir, deskDir := runtimeFolder(t, shopKey, starters, shopFiles), runtimeFolder(t, deskKey, deskKeys, nil)
+	composeFeed(t, shopDir, shopKey, deskKey)
+	composeFeed(t, deskDir, shopKey, deskKey)
 	env := []string{
-		"BAORI_TEST_PEERS_DOCUMENT_KEY=" + base64.StdEncoding.EncodeToString(der),
-		"BAORI_TEST_PEERS_AGENT_KEY=" + composeAgent,
-		"BAORI_TEST_PEERS_SHOP_DIR=" + runtimeFolder(t, shopKey, token, starters, shopFiles),
-		"BAORI_TEST_PEERS_DESK_DIR=" + runtimeFolder(t, deskKey, token, deskKeys, nil),
+		"BAORI_TEST_PEERS_AGENT_KEY=" + composeAgent, "BAORI_TEST_PEERS_SHOP_DIR=" + shopDir,
+		"BAORI_TEST_PEERS_DESK_DIR=" + deskDir, "BAORI_TEST_UID=" + strconv.Itoa(os.Getuid()),
+		"BAORI_TEST_GID=" + strconv.Itoa(os.Getgid()),
 	}
 	t.Cleanup(func() { compose(t, env, "down", "-v", "--remove-orphans") })
 	compose(t, env, "down", "-v", "--remove-orphans")

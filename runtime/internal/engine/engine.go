@@ -230,6 +230,11 @@ func (e *Engine) admit(req StartRequest) (bool, []byte, error) {
 	if err := e.checkCompiled(req.Plan.Input, req.Input); err != nil {
 		return false, nil, err
 	}
+	if e.options.Admit != nil {
+		if err := e.options.Admit(); err != nil {
+			return false, nil, err
+		}
+	}
 	queued, err := e.control.Start()
 	if err != nil {
 		return false, nil, err

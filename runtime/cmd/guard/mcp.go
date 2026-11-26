@@ -149,9 +149,11 @@ func runMCP(ctx context.Context, args []string, streams mcpStreams) error {
 
 // connectorOf builds, for a live guard, what calls the connector tools: the mcp tools, each connection held against
 // its pins at start, and the API description and package tools the executor expresses. The key is read here, from the
-// guard's environment, only when a call is made, never by the worker. On fakes nothing is built or reached.
+// guard's environment, only when a call is made, never by the worker. On a test environment, mail goes only inside the
+// reach and the rest is held (testEnv; nil on production). On fakes nothing is built or reached.
 func connectorOf(
 	ctx context.Context, s serving, table *connections.Table, tools *connections.Tools, calls *framewire.Peers,
+	testEnv *framewire.TestEnv,
 ) engine.Connector {
 	if s.options.mode != engine.ModeLive {
 		return nil
@@ -162,8 +164,9 @@ func connectorOf(
 	}
 	return &connector.Live{
 		MCP: connector.Pinned(ctx, source, tools), HTTP: &connector.Executor{Source: source, Tools: tools},
-		Mail: &mail.Executor{Source: source, Tools: tools}, Statements: &statements.Executor{Source: source, Tools: tools},
-		MySQL: &statements.MySQL{Source: source, Tools: tools}, Peers: calls.Seam(table),
+		Mail:       testEnv.Wrap(&mail.Executor{Source: source, Tools: tools}),
+		Statements: &statements.Executor{Source: source, Tools: tools},
+		MySQL:      &statements.MySQL{Source: source, Tools: tools}, Peers: calls.Seam(table),
 	}
 }
 

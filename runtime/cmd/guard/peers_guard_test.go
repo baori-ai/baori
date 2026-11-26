@@ -17,7 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/secrets"
 )
 
-// @obligation AC-93
+// @obligation AC-93 UE-33
 // TestALiveGuardRefusesAgentToolsUntilCallsAreSetUp proves the guard wires calls between agents into its connector:
 // a live guard sends an agent connection's tool only through the peers seam, which refuses it while no calls are set
 // up, and a half-set peers setting stops the guard naming what is missing.
@@ -26,16 +26,16 @@ func TestALiveGuardRefusesAgentToolsUntilCallsAreSetUp(t *testing.T) {
 		deskConnection: {Driver: connector.DriverAgent, Settings: map[string]any{urlSetting: "https://desk.example"}},
 	}}
 	live := serving{options: serveOptions{mode: engine.ModeLive}, logger: discard(), env: osEnv}
-	called := connectorOf(t.Context(), live, table, nil, peersHeld(live))
+	called := connectorOf(t.Context(), live, table, nil, peersHeld(live), nil)
 	tool := connections.Tool{Connection: deskConnection, Source: connections.SourceOpenAPI, Path: "/peers/refund"}
 	_, err := called.Call(connector.WithOperation(context.Background(), "op-1"), tool, nil)
 	var failure *connector.Failure
-	if !errors.As(err, &failure) || !strings.Contains(failure.Message, framewire.PeersList) {
+	if !errors.As(err, &failure) || !strings.Contains(failure.Message, framewire.PolicyFeedPath) {
 		t.Fatalf("an agent tool on a guard with no calls set up gave %v", err)
 	}
 	half := func(key string) string {
-		if key == framewire.PeersList {
-			return "/nowhere/calls-list.jws"
+		if key == framewire.PolicyFeedPath {
+			return "/nowhere/policy-feed.json"
 		}
 		return ""
 	}
