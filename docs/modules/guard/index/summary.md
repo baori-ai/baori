@@ -88,3 +88,7 @@ The engine runs `each` and `reduce` steps a page at a time from a bookmark, in l
 ## The run tenant and learned homes (change 01M804BX743JSRJZK9P7MTRT0E)
 
 Store version 14 adds `runs.tenant`. The guard reads the tenant from `BAORI_TENANT` (`default` when unset) and scopes every wake claim, repeat and status card of the front desk under it; every desk, the DynamoDB desk on AWS included, refuses a key with an empty tenant (D-01M809MZE1QQCSR2WJHTJ3WZC2; `TestRunsKeepTheirTenant`, `TestOnAWSDeskItemsCarryTheRunTenant`). The guard writes each learned knowledge entry as one document in its home's folder; an update checks the version it read and a changed document is a named conflict (`TestAHomeWritesOneDocumentAndRefusesAStaleUpdate`), and a home that cannot be reached fails with nothing (`TestAHomeThatCannotBeReachedFailsWithNothing`). See the [store README](../../../instructions/store/README.md) for version 14.
+
+## Test environments and callers (change 01M8C40D2S6ANM5SDXQ5VNPSYS, 26 November 2026)
+
+A test environment has a reach list, held messages (a "send it to me instead" console route and a purge tick) and a daily run ceiling. "Send it to me instead" needs a signed-in person and delivers only to that person's own address; it refuses an API key and a `to` address in the body. The ceiling is checked before each run (`AdmitRun`). The guard checks agent callers against `calls[].caller_key` in the person-signed policy feed; `BAORI_PEERS_KEYS` is removed. The guard wraps the local MCP in `runtime/cmd/guard/mcp.go`.

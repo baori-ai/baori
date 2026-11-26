@@ -2454,3 +2454,27 @@ Status: accepted (the owner's ruling, 26 November 2026). The specification is th
 - **In place at 1.0.0.** Baori is not live, so every schema in `packages/contract/schema-versions.json` and `packages/contract/package.json` are at 1.0.0 until launch; a change edits the schema and records its new sha256. The 24-month promise (AF-D40) starts at launch.
 - **Release candidates.** The `contract-v1.0.0` tag is deleted. Egret pins `contract-v1.0.0-rc.N` until launch; the final `contract-v1.0.0` is cut at launch.
 - **Superseded in part:** AF-D25 (`ship` kept one minor), AF-D104 and AF-D105 (C10 1.1.0, the inline people list kept empty), AF-D113 (the Egret statement as a 1.1.0 addition), AF-D114 (`calls` kept as "do not use" in `sync-reply.json`), AF-D115 (`keys[].person` changed in 1.1.0), AF-D117 and AF-D122 (pointer lines for the removed `deploy` flags). The same marks are in `docs/design/ai-first.md` and `docs/progress.md`.
+
+## 2026-11-26: The Egret unlock build (change 01M8C40D2S6ANM5SDXQ5VNPSYS)
+
+Status: accepted. Builder choices and the lead's rulings, decided by the High Table on the owner's behalf. The specification stays in `docs/design/ai-first.md` (I1, I4, I10, I15, I16, I19, I20, I25 to I28, with AF-D125).
+
+- **No new third-party dependencies.** Go keeps its module set. Passkeys are checked with the standard library, ES256 only, attestation "none". The local MCP speaks JSON-RPC over stdio, written by hand.
+- **Removed CLI surface (AF-D125, High Table).** `baori ship` and `deploy`'s `--image`, `--payload`, `--signature` and `--rollback` are plain unknown commands and options. No pointer line is printed.
+- **Rollback target (HT-7).** The default is the newest approved release older than the one serving, never forward. The server runs only one of the last five releases approved for that environment.
+- **Release candidate tag (HT-10).** `contract-v1.0.0-rc.1` is tagged on main's merge commit after the merge. The OCI image is tagged by the rc tag.
+- **Plan limits.** For now the limits are signed by the customer inside the trust policy. They are enforced on the first policy and on break-glass policies too.
+- **Signer for egret-cli.** `@baori/signer` ships to egret-cli as a tarball with its sha256 for each rc tag.
+- **Policy feed (HT-6).** The guard reads `calls[]` from the person-signed policy. Each call has a `caller_key` (base64 DER SPKI of the calling guard's key). `BAORI_PEERS_KEYS` is removed. A breached host cannot add a caller without a person's signature.
+- **`baori-policy-digest` header.** Every runtime road reply carries the digest of the policy the server holds (absent when none). The CLI records and compares it.
+- **Desired state names its server (review finding).** Desired state has a required `server` field, the server's fingerprint. Every road reply carries a `baori-server` header; `baori policy:send` records it in `.baori/local/connected-server.json`, and `baori release` fails with `road-no-server-id` when the record has none. The server refuses another server's desired state with `desired-other-server` before taking the sequence.
+- **"Send it to me instead" (review finding).** The route needs a signed-in person and delivers only to that person's own address; it refuses API keys and a `to` address in the body.
+- **End-to-end test.** `test/unlock-egret-e2e.test.ts` drives the built CLI against a Go-built connector (AC-51).
+- **Road details.** `RoadClient.putSource` takes an optional release bundle. A source-target desired state may have an empty image signature and payload; the server builds the image. `trusted_root_ref` names the real shipped Sigstore root, and `baori release` PUTs it first when the server's serial is lower.
+- **Local files and settings.** The connected server is recorded in `.baori/local/connected-server.json`. The connector's public origin comes from `BAORI_CONNECTOR_PUBLIC_ORIGIN`. `baori release` takes `--env`. The connector has a `passkey:code` command that prints a one-time passkey enrolment code.
+- **AI diff source.** The builder writes a plain tar of the unpacked source into the build record; the "changed by the AI" mark reads it. No zstd reader in Go.
+- **Pages.** One copy of each page script (`view.js`, `passkey.js`) lives in the pages package with its CSP hash. A held widening returns 202. The view page is opened by Egret with `window.open` without `noopener`.
+- **Passkey sign counter.** When the stored and received counters are both 0 the authenticator does not count (Apple synced passkeys), so it is accepted. Otherwise the received counter must be greater.
+- **Held first contact.** The counts file stays counts-only. Observed state adds code `first-contact-held` to each connection with a non-zero first-contact count.
+- **Retired error codes.** The six `baori deploy` image-check codes that can no longer happen are removed from the catalog.
+- **Docker proofs.** `TestComposeConnectorEnrolsSyncsAndDrivesARun` and the egret chain release compose test are replaced by `TestComposeLaptopRoadWithNoEgret` and `TestComposeProductionGoLive`.
