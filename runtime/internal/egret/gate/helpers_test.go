@@ -20,6 +20,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/gate/projection"
 	"github.com/baori-ai/baori/runtime/internal/egret/policy"
 )
 
@@ -233,7 +234,7 @@ func (f *fakeLayout) Read(_ context.Context, image string) (chain.Layout, error)
 }
 
 func emptyLayout() *fakeLayout {
-	return &fakeLayout{files: map[string][]byte{entriesFile: []byte(`{}`), toolsFile: []byte(`{}`)}}
+	return &fakeLayout{files: map[string][]byte{projection.EntriesFile: []byte(`{}`), projection.ToolsFile: []byte(`{}`)}}
 }
 
 func at(t *testing.T, text string) time.Time {

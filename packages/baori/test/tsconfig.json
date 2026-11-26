@@ -2,10 +2,17 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "rootDir": ".",
+    "rootDir": "../..",
     "types": ["node"]
   },
-  "include": ["**/*.ts"],
+  "include": ["**/*.ts", "../../signer/test/signer-support.ts"],
   "exclude": ["**/tmp-*"],
-  "references": [{ "path": ".." }]
+  "references": [
+    {
+      "path": ".."
+    },
+    {
+      "path": "../../signer"
+    }
+  ]
 }

@@ -59,7 +59,7 @@ func TestUE29EachRefusalOfTheViewHasItsOwnPlainSentence(t *testing.T) {
 	seen := map[string]string{}
 	for code, prefix := range want {
 		got := sentenceOf(code)
-		failIf(t, !strings.HasPrefix(got, prefix) || strings.Contains(got, "—"), "got %q for %s, want %q", got, code,
+		failIf(t, !strings.HasPrefix(got, prefix) || strings.Contains(got, "\u2014"), "got %q for %s, want %q", got, code,
 			prefix)
 		if other, ok := seen[got]; ok && got != want["view-link-used"] {
 			t.Fatalf("got the same sentence for %s and %s, want each its own", code, other)

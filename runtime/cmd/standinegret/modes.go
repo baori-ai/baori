@@ -34,7 +34,7 @@ func (s *standIn) mode(w http.ResponseWriter, r *http.Request) {
 }
 
 // setMode makes the mode's reply the one the stand-in serves. The first good reply is kept for the captured mode, which
-// serves it again byte for byte. The caller holds the lock.
+// serves it again byte for byte. The caller holds the lock. A reply of strings and numbers always marshals.
 func (s *standIn) setMode(mode string) error {
 	if mode == modeCaptured {
 		if s.captured == nil {
@@ -47,7 +47,7 @@ func (s *standIn) setMode(mode string) error {
 	if err != nil {
 		return err
 	}
-	body, _ := json.Marshal(reply) // a reply of strings and numbers always marshals
+	body, _ := json.Marshal(reply)
 	s.reply = body
 	if mode == modeGood && s.captured == nil {
 		s.captured = body

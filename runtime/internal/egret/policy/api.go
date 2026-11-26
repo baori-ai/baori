@@ -61,7 +61,8 @@ func New() (*Chain, error) {
 }
 
 // CurrentOf reads the policy history, oldest first, into the policy in force, and false for an empty history. Every
-// key listed by one policy and missing from the next is removed for good, by its key id and its public key.
+// key listed by one policy and missing from the next is removed for good, by its key id and its public key. A removal
+// a person cancelled gives the key back: the policy in force lists it again, so it is current.
 func (c *Chain) CurrentOf(history []chain.Signed) (Current, bool, error) {
 	if len(history) == 0 {
 		return Current{}, false, nil
@@ -78,7 +79,6 @@ func (c *Chain) CurrentOf(history []chain.Signed) (Current, bool, error) {
 		}
 		before = &policy
 	}
-	// A removal a person cancelled gives the key back: the policy in force lists it again, so it is current.
 	return forgetRestored(Current{Signed: history[len(history)-1], Policy: *before, Removed: removed}), true, nil
 }
 

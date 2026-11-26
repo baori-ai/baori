@@ -1,4 +1,6 @@
-package builder
+// Package egressproxy is the build sandbox's only way out: the CONNECT proxy that reaches the package registry alone
+// and logs every other host it refuses.
+package egressproxy
 
 import (
 	"bufio"
@@ -31,7 +33,7 @@ type Proxy struct {
 	mu       sync.Mutex
 }
 
-// refusal is one logged refusal: the event and the host and port the build asked for.
+// refusal is one logged refusal: the event and the host and port the build asked for. Two strings always encode.
 type refusal struct {
 	Event string `json:"event"`
 	Host  string `json:"host"`
@@ -56,10 +58,9 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = client.Close() }()
-	if _, err := io.WriteString(client, "HTTP/1.1 200 Connection established\r\n\r\n"); err != nil {
-		return
+	if _, err := io.WriteString(client, "HTTP/1.1 200 Connection established\r\n\r\n"); err == nil {
+		tunnel(client, buffered, upstream)
 	}
-	tunnel(client, buffered, upstream)
 }
 
 // tunnel copies both ways until either side closes.
@@ -86,10 +87,7 @@ func (p *Proxy) refuse(host string) {
 	if !hostShape.MatchString(host) {
 		host = "an unnamed host"
 	}
-	line, err := json.Marshal(refusal{Event: refusedEvent, Host: host})
-	if err != nil {
-		return
-	}
+	line, _ := json.Marshal(refusal{Event: refusedEvent, Host: host})
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	_, _ = p.Log.Write(append(line, '\n'))
@@ -110,9 +108,8 @@ func ServeProxy(ctx context.Context, address, registry string, log io.Writer) er
 	}
 	shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	if err := server.Shutdown(shutdown); err != nil {
-		_ = server.Close()
-	}
+	_ = server.Shutdown(shutdown)
+	_ = server.Close()
 	if err := <-stopped; !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

@@ -2449,7 +2449,7 @@ Status: accepted. The specification is `docs/design/ai-first.md` items I7, I8, I
 
 ## 2026-11-26: AF-D164, every contract changes in place at 1.0.0 until launch
 
-Status: accepted (the owner's ruling, 26 November 2026). The specification is the **Ruled 26 November 2026 (AF-D164)** blocks in `docs/design/ai-first.md` items I1, I4, I15 and I16. Recorded first as AF-D125 on this branch; renumbered AF-D164 because AF-D125 to AF-D163 are the research design's rows (PR #83).
+Status: accepted (the owner's ruling, 26 November 2026). The specification is the **Ruled 26 November 2026 (AF-D164)** blocks in `docs/design/ai-first.md` items I1, I4, I15 and I16. Recorded first as AF-D125 on this branch; renumbered AF-D164 because AF-D125 to AF-D163 are the research design's rows, merged from main before this build.
 
 - **In place at 1.0.0.** Baori is not live, so every schema in `packages/contract/schema-versions.json` and `packages/contract/package.json` are at 1.0.0 until launch; a change edits the schema and records its new sha256. The 24-month promise (AF-D40) starts at launch.
 - **Release candidates.** The `contract-v1.0.0` tag is deleted. Egret pins `contract-v1.0.0-rc.N` until launch; the final `contract-v1.0.0` is cut at launch.

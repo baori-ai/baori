@@ -148,7 +148,8 @@ func personOf(policy contract.TrustPolicy, keyID string) string {
 
 // Appended starts the team-of-two pause for a policy the policy route appended itself (the route checks and appends
 // through the store, not through Offer): it reads the policy in force before that one and records the removal it
-// starts, if any. A policy the store does not hold, or the first one, starts nothing.
+// starts, if any. A policy the store does not hold, or the first one, starts nothing. The stored copy carries no
+// verified signers, so the signers come from the one the policy route verified.
 func (k *Keeper) Appended(signed chain.Signed) error {
 	history, err := k.Store.History()
 	if err != nil {
@@ -162,7 +163,6 @@ func (k *Keeper) Appended(signed chain.Signed) error {
 	if err != nil || !found {
 		return err
 	}
-	// The stored copy carries no verified signers; the policy route hands on the one it verified, which does.
 	held := history[index]
 	held.Signers = signed.Signers
 	return k.pause(before, held)

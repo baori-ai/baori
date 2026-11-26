@@ -4,11 +4,12 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { inspect } from 'node:util'
 
+import { testKeySigner } from '@baori/signer'
+
 import { releaseCommand } from '../src/cli/release/release-command.js'
 import { policySendCommand, policySendFlagsOf } from '../src/cli/policy/send-command.js'
-import { testKeySigner } from '@baori/signer'
 import { keep } from './cli-support.js'
-import { laptopAt, projectIn, tempFolder } from './egret/signer-support.js'
+import { laptopAt, projectIn, tempFolder } from '../../signer/test/signer-support.js'
 import { bundleOf, noCi, runtime, scratchProject } from './egret/policy-send-support.js'
 import { commandSeams, shopProject } from './release/release-projects.js'
 

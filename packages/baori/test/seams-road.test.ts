@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import * as api from '../src/api.js'
-import { roadError, RoadError, roadMessages, type RoadCode } from '../src/errors/road.js'
+import { roadError, RoadError, roadMessages, type RoadCode } from '../src/errors/road/road.js'
 import { serverRecordPath } from '../src/seams/road.js'
 
 const codes: readonly RoadCode[] = [

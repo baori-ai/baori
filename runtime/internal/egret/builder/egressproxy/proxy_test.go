@@ -1,4 +1,4 @@
-package builder
+package egressproxy
 
 import (
 	"bufio"
@@ -16,6 +16,9 @@ import (
 	"testing"
 	"time"
 )
+
+// npmRegistry is the registry host and port the proxy lets a build reach.
+const npmRegistry = "registry.npmjs.org:443"
 
 // lockedLog is a log the proxy writes to while the test reads it.
 type lockedLog struct {
@@ -130,6 +133,20 @@ func TestProxyNamesNoOddHostAndAnswersAFailedDial(t *testing.T) {
 	got := RefusedHosts(append(log.bytes(), []byte("not json\n{\"event\":\"other\",\"host\":\"x\"}\n")...))
 	if len(got) != 1 || got[0] != "an unnamed host" {
 		t.Fatalf("refused hosts %v", got)
+	}
+}
+
+// TestAProxyThatCannotTakeTheConnectionOpensNoTunnel proves a CONNECT to the registry on a connection the proxy cannot
+// take over answers nothing and leaves the registry closed.
+func TestAProxyThatCannotTakeTheConnectionOpensNoTunnel(t *testing.T) {
+	dialled := []string{}
+	proxy := &Proxy{Registry: npmRegistry, Log: &lockedLog{}, Dial: echoDial(&dialled)}
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodConnect, "/", nil)
+	request.Host = npmRegistry
+	proxy.ServeHTTP(recorder, request)
+	if len(dialled) != 1 || recorder.Body.Len() != 0 {
+		t.Fatalf("got %v dialled and %q written", dialled, recorder.Body.String())
 	}
 }
 

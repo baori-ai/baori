@@ -73,22 +73,7 @@ func policyOf(payload []byte) (contract.TrustPolicy, error) {
 // key id whose signature verified. CI identities are never in the set, so a CI identity never signs a policy. No
 // verified signature, or a signature by a listed key that does not verify, is signer-not-trusted.
 func signersUnder(policy contract.TrustPolicy, bundle []byte) ([]string, error) {
-	var signers []string
-	for _, scope := range []string{chain.ScopeStrict, chain.ScopeTest} {
-		keys, err := chain.KeySetOf(policy, scope)
-		if err != nil {
-			return nil, chain.Refuse(CodeSignerNotTrusted)
-		}
-		_, verified, err := dsse.VerifyBundle(bundle, keys, string(dsse.PayloadTypeTrustPolicy))
-		if err != nil && !isWrongKey(err) {
-			return nil, chain.Refuse(CodeSignerNotTrusted)
-		}
-		signers = appendNew(signers, verified)
-	}
-	if len(signers) == 0 {
-		return nil, chain.Refuse(CodeSignerNotTrusted)
-	}
-	return signers, nil
+	return verifiedUnder(policy, bundle, dsse.PayloadTypeTrustPolicy)
 }
 
 func isWrongKey(err error) bool {

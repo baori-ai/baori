@@ -3,6 +3,7 @@ package gate
 import (
 	"bytes"
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
@@ -168,11 +169,14 @@ func TestEarlierPolicyStillSignsItsReleases(t *testing.T) {
 		w.ring.a), CodeOutsidePolicy)
 }
 
+// errStoreBroken is the failure of a store or pins that cannot be read.
+var errStoreBroken = errors.New("the store cannot be read")
+
 // TestPolicyStoreFailuresAreTriedAgain proves a store that cannot be read, or holds no policy yet, never admits: the
 // first is an error with no code, tried again on the next sync, the second release-policy-unknown.
 func TestPolicyStoreFailuresAreTriedAgain(t *testing.T) {
 	w := newWorld(t, staging, nil)
-	w.store.fail = errNotJSON
+	w.store.fail = errStoreBroken
 	if err := w.admit(w.release(rel{}), imageA, nil, w.ring.a); err == nil || codeOf(err) != "" {
 		t.Fatalf("got %v, want an error with no code", err)
 	}
@@ -235,9 +239,9 @@ const extendedProjection = `{"agents":[],"extensions":{}}`
 // failingPins is a pin store that cannot be read or written.
 type failingPins struct{}
 
-func (failingPins) Admits(string, int64, string) (bool, error) { return false, errNotJSON }
+func (failingPins) Admits(string, int64, string) (bool, error) { return false, errStoreBroken }
 
-func (failingPins) Pin(string, int64, string) error { return errNotJSON }
+func (failingPins) Pin(string, int64, string) error { return errStoreBroken }
 
 // @obligation AC-36
 // TestPinsFailClosed proves a gate with no pin store admits no release naming an earlier policy, and a pin store that

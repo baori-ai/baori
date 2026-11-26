@@ -34,7 +34,8 @@ const (
 
 // ErrOff marks a call made on a guard that is not set up for calls between agents.
 var ErrOff = errors.New("this runtime is not set up for calls between agents. Set BAORI_POLICY_FEED, " +
-	"BAORI_ENVIRONMENT and BAORI_PEERS_SIGNER, list the call with its caller_key in the trust policy, then start the guard again")
+	"BAORI_ENVIRONMENT and BAORI_PEERS_SIGNER, " +
+	"list the call with its caller_key in the trust policy, then start the guard again")
 
 // Network gives the fenced network that reaches one declared server of a connection, and nothing else.
 type Network func(connection string, server connections.Server) http.RoundTripper

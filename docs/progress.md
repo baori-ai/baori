@@ -328,7 +328,7 @@ One change on `feature/unlock-egret` builds everything Baori owed Egret: contrac
 
 ### 2026-11-26, AF-D164
 
-The owner's ruling recorded before the Egret unlock build: **Baori is not live, so every contract changes in place at 1.0.0 until launch, and the 24-month promise (AF-D40) starts at launch.** It sits in `design/ai-first.md` as a **Ruled 26 November 2026 (AF-D164)** block in I1, I4, I15 and I16, with a row in section 5; replaced text is marked "Superseded by AF-D164, 2026-11-26". Recorded first as AF-D125 on this branch; renumbered AF-D164 because AF-D125 to AF-D163 are the research design's rows (PR #83).
+The owner's ruling recorded before the Egret unlock build: **Baori is not live, so every contract changes in place at 1.0.0 until launch, and the 24-month promise (AF-D40) starts at launch.** It sits in `design/ai-first.md` as a **Ruled 26 November 2026 (AF-D164)** block in I1, I4, I15 and I16, with a row in section 5; replaced text is marked "Superseded by AF-D164, 2026-11-26". Recorded first as AF-D125 on this branch; renumbered AF-D164 because AF-D125 to AF-D163 are the research design's rows, merged from main before this build.
 
 - **Tags:** the `contract-v1.0.0` tag is deleted; Egret pins `contract-v1.0.0-rc.N` tags until launch; the final `contract-v1.0.0` is cut at launch.
 - **Superseded in part:** AF-D25 (`ship` as an alias for one minor: removed now), AF-D104 and AF-D105 (C10 1.1.0: in place at 1.0.0, `people_document` required, inline `reach.people` removed, `limits` in 1.0.0), AF-D113 (the Egret statement at 1.0.0, not 1.1.0), AF-D114 (`calls` removed from `sync-reply.json`, not "do not use"), AF-D115 (`keys[].person` in C10 1.0.0), AF-D117 and AF-D122 (no pointer lines; the removed `deploy` flags are unknown options).

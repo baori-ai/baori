@@ -9,6 +9,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy/planlimit"
 )
 
 // renewalFromMonths is when renewal opens: from month 11 of the current policy's life, or from its expiry if that is
@@ -25,7 +26,7 @@ const widenedBy = 2
 // key once two or more people hold strict keys (rule 3). A key entry whose public key, algorithm, person, scope or
 // presence changes is the old key removed and a new one added.
 func authorise(current Current, next contract.TrustPolicy, signers []string, now time.Time) error {
-	if err := CheckPlanLimits(next); err != nil {
+	if err := planlimit.Check(next); err != nil {
 		return err
 	}
 	if addsPeopleInDomain(current.Policy, next) {

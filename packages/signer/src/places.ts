@@ -6,6 +6,8 @@ import { homedir } from 'node:os'
 import { realpath } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 
+import { environmentValue } from './config.js'
+
 /** The parts of the laptop a signer reads: the home folder, the environment and the operating system. */
 export interface Laptop {
   readonly home: string
@@ -16,7 +18,7 @@ export interface Laptop {
 /** This laptop: the person's home folder, this process's environment and its operating system. */
 export const thisLaptop = (): Laptop => ({
   home: homedir(),
-  env: (name) => process.env[name],
+  env: environmentValue,
   platform: process.platform,
 })
 

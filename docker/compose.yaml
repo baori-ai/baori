@@ -50,10 +50,14 @@ services:
     # The guard reads the policy feed the connector writes on the shared policy-feed volume (HT-6) and writes its
     # counts beside it. A test environment also names the folder its held messages are kept in; empty leaves the guard
     # untouched. The connector image runs as the runtime image's user (2000), so the 0600 feed is the guard's to read.
+    # A guard that reads the policy feed also serves calls between agents, so it needs its signing key and agent key:
+    # the test writes the key beside keys.json and names the agent key in BAORI_TEST_PEERS_AGENT_KEY.
     environment:
       BAORI_GUARD_ADDR: '0.0.0.0:4317'
       BAORI_ENVIRONMENT: '${BAORI_TEST_CONNECTOR_ENVIRONMENT:-production}'
       BAORI_POLICY_FEED: '/var/lib/policy-feed/policy-feed.json'
+      BAORI_PEERS_SIGNER_FILE: '/var/task/.baori/peers-signer'
+      BAORI_PEERS_AGENT_KEY: '${BAORI_TEST_PEERS_AGENT_KEY:-}'
       BAORI_GUARD_COUNTS: '/var/lib/policy-feed/counts.json'
       BAORI_HELD_DIR: '${BAORI_TEST_HELD_DIR:-}'
     read_only: true

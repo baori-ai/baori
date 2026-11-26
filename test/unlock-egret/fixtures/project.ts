@@ -22,7 +22,7 @@ export const projectFiles: Readonly<Record<string, string>> = {
   'app/tools/lookup.ts':
     "import { z } from 'zod'\nimport { Tool } from '../../../../../dist/index.js'\n" +
     "export class Lookup extends Tool {\n  override readonly key = 'lookup'\n" +
-    '  override readonly input = z.object({ order: z.string() })\n' +
+    '  override readonly input = z.strictObject({ order: z.string() })\n' +
     '  override readonly output = z.object({ status: z.string() })\n' +
     "  override run(): Promise<unknown> {\n    return Promise.resolve({ status: 'delivered' })\n  }\n}\n",
   'app/agents/refund/Refund.ts':

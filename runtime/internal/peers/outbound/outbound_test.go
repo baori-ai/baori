@@ -38,13 +38,14 @@ func newKey(t *testing.T) *ecdsa.PrivateKey {
 	return key
 }
 
+// listFor is the signed list under which shop may call desk's refund entry under its key, and desk names its own key so
+// shop checks its replies.
 func listFor(t *testing.T, shopKey, deskKey *ecdsa.PrivateKey, environment string) *peers.List {
 	t.Helper()
 	list, err := peers.NewList(peers.ListConfig{Environment: environment})
 	if err != nil {
 		t.Fatal(err)
 	}
-	// shop may call desk's refund entry under its key, and desk names its own key so shop checks its replies.
 	spki := func(key *ecdsa.PrivateKey) string {
 		der, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
 		return base64.StdEncoding.EncodeToString(der)

@@ -40,13 +40,14 @@ func checkWired(on public) error {
 	return nil
 }
 
-// nilOrFake names every pointer, interface, map or func field of a struct that is nil or holds a seams fake.
+// nilOrFake names every pointer, interface, map or func field of a struct that is nil or holds a seams fake. The
+// pipeline's unexported fields are its own state, made as it runs, so they are left out.
 func nilOrFake(owner string, value reflect.Value) []string {
 	var problems []string
 	for i := range value.NumField() {
 		field := value.Type().Field(i)
 		if !field.IsExported() && owner == "pipeline" {
-			continue // the pipeline's own state, made as it runs
+			continue
 		}
 		if problem := problemOf(value.Field(i), field.Name); problem != "" {
 			problems = append(problems, owner+"."+problem)

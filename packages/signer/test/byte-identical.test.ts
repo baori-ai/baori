@@ -31,7 +31,6 @@ void test('UE-09: the CLI import path and a stub egret-cli importer give the sam
     assert.equal(cli.presence, egret.presence)
     const one = await signEnvelopeWith(releaseType, payload, [cli])
     const two = await signEnvelopeWith(releaseType, payload, [egret])
-    // ECDSA draws a fresh nonce per signature, so the signature text differs; everything else is the same bytes.
     assert.equal(one.payload, two.payload)
     assert.equal(one.payloadType, two.payloadType)
     assert.equal(one.signatures[0]?.keyid, two.signatures[0]?.keyid)

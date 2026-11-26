@@ -8,6 +8,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy/planlimit"
 )
 
 // withEnvironments is a change that names n environments under a plan limit (no limits when limit is 0).
@@ -42,13 +43,17 @@ func TestUE20PlanLimitsRefuseAFourthEnvironmentUnderMaxThree(t *testing.T) {
 	current := currentOf(t, basePolicy(ring))
 	next := nextOf(t, current, withEnvironments(4, 3))
 	_, err := newChain(t).Accept(current, bundleOf(t, payloadOf(t, next), ring.a, ring.b), at(t, september))
-	sentence, ok := SentenceOf(err)
+	sentence, ok := planlimit.SentenceOf(err)
 	if !ok || sentence != chain.PlanLimitSentence(3) || !strings.Contains(sentence, "3") {
 		t.Fatalf("got %q %v, want the sentence with the number 3", sentence, ok)
 	}
 	var refusal egret.Refusal
 	if !errors.As(err, &refusal) || refusal.Code != chain.CodePlanLimitEnvironments {
 		t.Fatalf("got %v, want a named refusal", err)
+	}
+	signers := []string{string(ring.a.entry.KeyID), string(ring.b.entry.KeyID)}
+	if _, ok := planlimit.SentenceOf(authorise(current, next, signers, at(t, september))); !ok {
+		t.Fatal("got a policy over its limit authorised")
 	}
 }
 
@@ -58,15 +63,15 @@ func TestUE20TheSentenceTakesItsNumberFromThePolicy(t *testing.T) {
 	for _, limit := range []int64{1, 3, 12} {
 		policy := contract.TrustPolicy{Limits: &contract.TrustPolicyLimits{MaxEnvironments: limit}}
 		withEnvironments(13, limit)(&policy)
-		sentence, ok := SentenceOf(CheckPlanLimits(policy))
+		sentence, ok := planlimit.SentenceOf(planlimit.Check(policy))
 		if !ok || sentence != chain.PlanLimitSentence(limit) {
 			t.Fatalf("got %q, want the sentence for %d", sentence, limit)
 		}
 	}
-	if _, ok := SentenceOf(errors.New("other")); ok {
+	if _, ok := planlimit.SentenceOf(errors.New("other")); ok {
 		t.Fatal("got a sentence for an error that is not a plan limit")
 	}
-	if got := (PlanLimitError{Max: 2}).Error(); got != chain.CodePlanLimitEnvironments {
+	if got := (planlimit.Error{Max: 2}).Error(); got != chain.CodePlanLimitEnvironments {
 		t.Fatalf("got %q, want the code", got)
 	}
 }

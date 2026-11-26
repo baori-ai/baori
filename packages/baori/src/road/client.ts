@@ -3,7 +3,7 @@
  * (https only, a loopback address may use http, never an Eliyce, Egret or Baori host), never follows a redirect, and
  * waits 30 seconds at most. It posts to the recorded origin and to no other host.
  */
-import { roadError } from '../errors/road.js'
+import { roadError } from '../errors/road/road.js'
 import { runtimeOrigin } from '../cli/policy/send-address.js'
 import type {
   DesiredSend,

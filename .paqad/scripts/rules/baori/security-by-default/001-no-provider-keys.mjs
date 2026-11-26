@@ -5,7 +5,7 @@
 // scope: changed-files
 // runtime: node
 // per_file: true
-// false_positive_surface: "A long random value assigned to a key/token/secret/password name that is not a secret; mark fakes with fake, dummy or example. Public key material is allowed only under PUBLIC_KEY_FILES: a public_key holding a base64 SubjectPublicKeyInfo (P-256, RSA or Ed25519 prefix, which a private key never has) and a keyId or key_id holding a 32-byte key digest (64 hex or 44 base64). A private key in those folders is still found."
+// false_positive_surface: "A long random value assigned to a key/token/secret/password name that is not a secret; mark fakes with fake, dummy or example. Public key material is allowed only under PUBLIC_KEY_FILES: a public_key or caller_key holding a base64 SubjectPublicKeyInfo (P-256, RSA or Ed25519 prefix, which a private key never has) and a keyId or key_id holding a 32-byte key digest (64 hex or 44 base64). A private key in those folders is still found."
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -30,8 +30,8 @@ const ASSIGN = /([A-Za-z0-9_.-]*(?:key|token|secret|passw(?:or)?d)[A-Za-z0-9_.-]
 const DIGEST_NAME = /hash|digest|integrity|checksum|sha\d*/i;
 
 // Trust roots, trust policies, the chain and signer-helper conformance files and the signing test kit hold public keys and key ids by design (ai-first.md I3, I4).
-const PUBLIC_KEY_FILES = /^packages\/contract\/(trust|conformance\/signing|conformance\/trust-policy|conformance\/c10-chain|conformance\/signer-helper)\/.*\.json$|^runtime\/internal\/dsse\/keyless\/[^/]+\.json$/;
-const PUBLIC_KEY_NAME = /^public_?key(_base64)?$/i;
+const PUBLIC_KEY_FILES = /^packages\/contract\/(trust|conformance\/signing|conformance\/trust-policy|conformance\/c10-chain|conformance\/signer-helper)\/.*\.json$|^runtime\/internal\/dsse\/keyless\/[^/]+\.json$|^packages\/contract\/scripts\/c10-chain-specs\.json$/;
+const PUBLIC_KEY_NAME = /^(public_?key(_base64)?|caller_key)$/i;
 const SPKI = /^(MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE|MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA|MCowBQYDK2VwAyEA)/;
 const KEY_ID_NAME = /^key_?id$/i;
 const KEY_DIGEST = /^([0-9a-f]{64}|[A-Za-z0-9+/_-]{43}=?)$/;

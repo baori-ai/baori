@@ -18,13 +18,13 @@ import {
   type LoadedRoot,
 } from '@baori/contract/signing'
 
-import { roadError, RoadError } from '../errors/road.js'
-import type { SourceSending } from '../road/client.js'
-import { offerRoot, shippedRoot } from '../road/trusted-root.js'
-import type { RoadAnswer, ServerRecord } from '../seams/road.js'
-import type { SignerChoice, SignerScope } from '../seams/signer.js'
-import { releaseInputBroken } from './release-errors.js'
-import { releaseFiles } from './sign.js'
+import { roadError, RoadError } from '../../errors/road/road.js'
+import type { SourceSending } from '../../road/client.js'
+import { offerRoot, shippedRoot } from '../../road/trusted-root.js'
+import type { RoadAnswer, ServerRecord } from '../../seams/road.js'
+import type { SignerChoice, SignerScope } from '../../seams/signer.js'
+import { releaseInputBroken } from '../release-errors.js'
+import { releaseFiles } from '../sign.js'
 
 const desiredType = 'application/vnd.baori.c9.desired-state.v1+json'
 const bundleMediaType = 'application/vnd.dev.sigstore.bundle.v0.3+json'
@@ -52,12 +52,14 @@ const utc = (when: Date): string => when.toISOString().replace(/\.\d{3}Z$/u, 'Z'
 
 const policySequence = (root: string): number => {
   const path = '.baori/trust/trust-policy.json'
-  try {
-    const read = readTrustPolicy(JSON.parse(readFileSync(join(root, path), 'utf8')))
-    if (read.ok) return read.value.sequence
-  } catch {
-    // falls through to the plain refusal below
-  }
+  const read = (() => {
+    try {
+      return readTrustPolicy(JSON.parse(readFileSync(join(root, path), 'utf8')))
+    } catch {
+      return undefined
+    }
+  })()
+  if (read?.ok === true) return read.value.sequence
   throw releaseInputBroken(path, 'it cannot be read as a trust policy')
 }
 

@@ -65,6 +65,39 @@ type Rotated struct {
 	Hash     string   `json:"hash,omitempty"`
 }
 
+// Held is the signed documents the connector keeps: the last desired-state and permission-snapshot tokens, with their
+// sequence numbers and hashes. Every sync reports the numbers and hashes so a restored Egret notices a document it has
+// no record of issuing.
+type Held struct {
+	DesiredToken  string `json:"desired_token,omitempty"`
+	DesiredSeq    Seq    `json:"desired_seq"`
+	DesiredHash   string `json:"desired_hash"`
+	SnapshotToken string `json:"snapshot_token,omitempty"`
+	SnapshotSeq   Seq    `json:"snapshot_seq"`
+	SnapshotHash  string `json:"snapshot_hash"`
+}
+
+// SyncReport is what every sync reports about the last applied documents: the sequence numbers and the hashes alone.
+type SyncReport struct {
+	DesiredSeq   Seq    `json:"desired_seq"`
+	DesiredHash  string `json:"desired_hash"`
+	SnapshotSeq  Seq    `json:"snapshot_seq"`
+	SnapshotHash string `json:"snapshot_hash"`
+}
+
+// Report builds the sync report from the held documents.
+func (h Held) Report() SyncReport {
+	return SyncReport{
+		DesiredSeq: h.DesiredSeq, DesiredHash: h.DesiredHash,
+		SnapshotSeq: h.SnapshotSeq, SnapshotHash: h.SnapshotHash,
+	}
+}
+
+// Supply gives the signed documents the connector holds, for a reconcile case that asks.
+func (h Held) Supply() (desired, snapshot string) {
+	return h.DesiredToken, h.SnapshotToken
+}
+
 // HeldStatement is the last Egret statement the server recorded: its exact envelope, its audit checkpoint sequence,
 // the digest of its payload, the key that signed it, its window, its company state and when it was applied.
 type HeldStatement struct {

@@ -20,15 +20,24 @@ const maxRows = 51
 // email, a number to call, a person's name or the text of a message: the statement's company state, the policy's
 // reach and the keys' labels are never read into a block.
 type Road struct {
-	Policy       func(ctx context.Context) (contract.TrustPolicy, bool) // the policy in force
-	Removals     func(ctx context.Context) *egret.ObservedRemovals      // the team-of-two removals waiting
-	Tries        func(ctx context.Context) []egret.ObservedFixIt        // the failed-try counts
-	Marks        roadseams.DiffSource                                   // the AI mark of an environment
-	Environments func(ctx context.Context) []string                     // the environments whose AI mark is listed
-	CountsPath   string                                                 // the counts file the guard writes
-	Stages       func(ctx context.Context) []egret.ObservedProgress     // where each release stands
-	Statements   roadseams.StatementLog                                 // the Egret statements recorded
-	Refused      func(ctx context.Context) *egret.ObservedC9Refused     // what the trimmed C9 refused
+	// the policy in force
+	Policy func(ctx context.Context) (contract.TrustPolicy, bool)
+	// the team-of-two removals waiting
+	Removals func(ctx context.Context) *egret.ObservedRemovals
+	// the failed-try counts
+	Tries func(ctx context.Context) []egret.ObservedFixIt
+	// the AI mark of an environment
+	Marks roadseams.DiffSource
+	// the environments whose AI mark is listed
+	Environments func(ctx context.Context) []string
+	// the counts file the guard writes
+	CountsPath string
+	// where each release stands
+	Stages func(ctx context.Context) []egret.ObservedProgress
+	// the Egret statements recorded
+	Statements roadseams.StatementLog
+	// what the trimmed C9 refused
+	Refused func(ctx context.Context) *egret.ObservedC9Refused
 }
 
 var _ roadseams.ObservedSources = Road{}
@@ -81,7 +90,8 @@ func (r Road) AIMarks(ctx context.Context) []egret.ObservedAIMark {
 }
 
 // TestEnvs reads the guard's counts file: what was held today, the runs and the ceiling of each test environment, its
-// state, and how many first messages each opaque connection has held. A file that is missing or does not read leaves
+// state, and how many first messages each opaque connection has held; a connection a person checked holds nothing
+// and carries no code. A file that is missing or does not read leaves
 // the block out.
 func (r Road) TestEnvs(_ context.Context) []egret.ObservedTestEnv {
 	if r.CountsPath == "" {
@@ -105,7 +115,7 @@ func (r Road) TestEnvs(_ context.Context) []egret.ObservedTestEnv {
 		}
 		for _, connection := range slices.Sorted(maps.Keys(counted.FirstContact)) {
 			if counted.FirstContact[connection] <= 0 {
-				continue // a connection a person checked holds nothing and carries no code
+				continue
 			}
 			env.FirstContact = append(env.FirstContact, egret.ObservedFirstContact{
 				Connection: connection, Held: counted.FirstContact[connection], Code: egret.FirstContactHeld,

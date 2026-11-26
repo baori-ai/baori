@@ -15,10 +15,13 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/testenv"
 )
 
-// memoryKeyText is a memory key of 32 bytes as 64 hex digits, the guard's sealing secret.
+// qaAddress is the address of the person a test environment sends to.
 const qaAddress = "qa@gmail.com"
 
-const memoryKeyText = "0707070707070707070707070707070707070707070707070707070707070707"
+// memoryKey is a memory key of 32 bytes as 64 hex digits, the guard's sealing secret.
+func memoryKey() string {
+	return strings.Repeat("07", 32)
+}
 
 // mailbox is the mail seam under the wrapper: it counts what it really sends.
 type mailbox struct{ sent []map[string]any }
@@ -57,7 +60,7 @@ func newTestEnvRig(t *testing.T, environment string) *testEnvRig {
 	})
 	in := inputs(t, settings{
 		PolicyFeedPath: r.feedAt, GuardCounts: r.counts, HeldFolder: filepath.Join(dir, "held"),
-		PeersEnvironment: calleeEnv, "BAORI_MEMORY_KEY": memoryKeyText,
+		PeersEnvironment: calleeEnv, "BAORI_MEMORY_KEY": memoryKey(),
 	})
 	in.Logger = slog.New(slog.DiscardHandler)
 	env, err := NewTestEnv(in, func(address string) bool { return address == "boss@company.test" })
@@ -212,7 +215,7 @@ func TestUE33TheWrapperAndTheSettingsHandleWhatIsNotSet(t *testing.T) {
 		"no secret":      {HeldFolder: dir, PolicyFeedPath: filepath.Join(dir, "f"), PeersEnvironment: calleeEnv},
 		"a folder that cannot be made": {
 			HeldFolder: filepath.Join(dir, "plain", "x"), PolicyFeedPath: filepath.Join(dir, "f"),
-			PeersEnvironment: calleeEnv, "BAORI_MEMORY_KEY": memoryKeyText,
+			PeersEnvironment: calleeEnv, "BAORI_MEMORY_KEY": memoryKey(),
 		},
 	} {
 		if name == "a folder that cannot be made" {

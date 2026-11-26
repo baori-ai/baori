@@ -226,8 +226,7 @@
     }
   },
   "ignoreIssues": {
-    "packages/contract/src/types.ts": ["types"],
-    "packages/baori/src/seams/road.ts": ["types"]
+    "packages/contract/src/types.ts": ["types"]
   },
   "treatConfigHintsAsErrors": true,
   "ignoreBinaries": ["go", "golangci-lint", "osv-scanner", "ffmpeg", "openssl", "paqad-ai"],

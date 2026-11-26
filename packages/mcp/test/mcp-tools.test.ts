@@ -53,90 +53,86 @@ void test('UE-36: tools/list names exactly TOOL_NAMES, each with a closed schema
 // @obligation AC-49
 void test('UE-36: every tool gives the same result as the CLI function it calls, on the same server answers', async () => {
   const root = project()
-  try {
-    const tries = fixItFetch(() => 1)
-    const seen = fresh()
-    const made = deps(root, tries.fetch, seen)
-    const place = io(root)
-    const cli = {
-      status: await realApi.status(root, made.seams),
-      release: await made.api.release({ projectRoot: root, sign: 'test' }, place, made.seams),
-      rollback: await made.api.rollback(
-        { projectRoot: root, to: `sha256:${'22'.repeat(32)}` },
-        place,
-        made.seams,
-      ),
-      fixIt: await made.api.release(
-        { projectRoot: root, sign: 'test', environment: 'staging' },
-        place,
-        made.seams,
-      ),
-      tries: await (made.seams.fetch === undefined
-        ? 0
-        : realApi
-            .roadClientFor(
-              { origin: 'https://runtime.example.test', policyDigest, recordedAt: '' },
-              made.seams.fetch,
-            )
-            .fixItCount('staging')),
-    }
-    const table: [string, unknown, (body: Record<string, unknown>) => void][] = [
-      [
-        'status',
-        {},
-        (body) => {
-          assert.equal(body.connected, true)
-          assert.equal(body.server, cli.status.server?.origin)
-          assert.equal(body.failedTries, cli.status.fixItCount)
-        },
-      ],
-      [
-        'release',
-        {},
-        (body) => {
-          assert.equal(body.exitCode, cli.release.exitCode)
-          assert.deepEqual(body.answer, {
-            status: 201,
-            code: 'accepted',
-            sentence: 'The server took it.',
-          })
-        },
-      ],
-      [
-        'rollback',
-        { to: `sha256:${'22'.repeat(32)}` },
-        (body) => {
-          assert.equal(body.target, cli.rollback.target)
-          assert.equal((body.answer as { status: number }).status, cli.rollback.answer.status)
-        },
-      ],
-      [
-        'fix_it',
-        {},
-        (body) => {
-          assert.equal(body.exitCode, cli.fixIt.exitCode)
-        },
-      ],
-      [
-        'fix_it_tries',
-        {},
-        (body) => {
-          assert.equal(body.failedTries, cli.tries)
-          assert.equal(body.stopped, false)
-        },
-      ],
-    ]
-    assert.deepEqual(
-      table.map((row) => row[0]),
-      [...TOOL_NAMES],
-    )
-    for (const [name, args, check] of table) {
-      const result = await run(made, name, args)
-      assert.equal(result.isError, false, name)
-      check(result.body)
-    }
-  } finally {
-    // the folder is a scratch folder under the system temp directory
+  const tries = fixItFetch(() => 1)
+  const seen = fresh()
+  const made = deps(root, tries.fetch, seen)
+  const place = io(root)
+  const cli = {
+    status: await realApi.status(root, made.seams),
+    release: await made.api.release({ projectRoot: root, sign: 'test' }, place, made.seams),
+    rollback: await made.api.rollback(
+      { projectRoot: root, to: `sha256:${'22'.repeat(32)}` },
+      place,
+      made.seams,
+    ),
+    fixIt: await made.api.release(
+      { projectRoot: root, sign: 'test', environment: 'staging' },
+      place,
+      made.seams,
+    ),
+    tries: await (made.seams.fetch === undefined
+      ? 0
+      : realApi
+          .roadClientFor(
+            { origin: 'https://runtime.example.test', policyDigest, recordedAt: '' },
+            made.seams.fetch,
+          )
+          .fixItCount('staging')),
+  }
+  const table: [string, unknown, (body: Record<string, unknown>) => void][] = [
+    [
+      'status',
+      {},
+      (body) => {
+        assert.equal(body.connected, true)
+        assert.equal(body.server, cli.status.server?.origin)
+        assert.equal(body.failedTries, cli.status.fixItCount)
+      },
+    ],
+    [
+      'release',
+      {},
+      (body) => {
+        assert.equal(body.exitCode, cli.release.exitCode)
+        assert.deepEqual(body.answer, {
+          status: 201,
+          code: 'accepted',
+          sentence: 'The server took it.',
+        })
+      },
+    ],
+    [
+      'rollback',
+      { to: `sha256:${'22'.repeat(32)}` },
+      (body) => {
+        assert.equal(body.target, cli.rollback.target)
+        assert.equal((body.answer as { status: number }).status, cli.rollback.answer.status)
+      },
+    ],
+    [
+      'fix_it',
+      {},
+      (body) => {
+        assert.equal(body.exitCode, cli.fixIt.exitCode)
+      },
+    ],
+    [
+      'fix_it_tries',
+      {},
+      (body) => {
+        assert.equal(body.failedTries, cli.tries)
+        assert.equal(body.stopped, false)
+      },
+    ],
+  ]
+  assert.deepEqual(
+    table.map((row) => row[0]),
+    [...TOOL_NAMES],
+  )
+  for (const [name, args, check] of table) {
+    const result = await run(made, name, args)
+    assert.equal(result.isError, false, name)
+    check(result.body)
   }
 })
 
@@ -174,7 +170,6 @@ void test('UE-36: with three failed tries fix_it refuses, releases nothing and n
   assert.deepEqual(seen.releases, [])
   const tries = await run(made, 'fix_it_tries')
   assert.deepEqual(tries.body, { environment: 'staging', failedTries: 3, limit: 3, stopped: true })
-  // a person releasing by hand is not blocked, and production is not held by the staging count
   await run(made, 'release', { environment: 'production' })
   assert.equal(seen.releases.length, 1)
 })

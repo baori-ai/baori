@@ -4,9 +4,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 
 import { pae } from '@baori/contract/signing'
-
-import { keyIdOf, type Laptop } from '../src/index.js'
-import type { ProjectRef } from '../src/types.js'
+import { keyIdOf, type Laptop, type ProjectRef } from '@baori/signer'
 
 export const projectId = 'P-01M89HTRXP29V1Q0SWGP814FR5'
 

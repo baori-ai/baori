@@ -55,13 +55,15 @@ var (
 
 // Feed is the policy feed the connector writes.
 type Feed struct {
-	Version        int               `json:"version"`
-	PolicyDigest   string            `json:"policy_digest"`
-	PolicySequence int64             `json:"policy_sequence"`
-	FeedSequence   int64             `json:"feed_sequence"`
-	WrittenAt      time.Time         `json:"written_at"`
-	PolicyBundle   []byte            `json:"policy_bundle"` // the signed trust policy, as accepted
-	People         map[string][]byte `json:"people"`        // environment -> signed people-document bundle
+	Version        int       `json:"version"`
+	PolicyDigest   string    `json:"policy_digest"`
+	PolicySequence int64     `json:"policy_sequence"`
+	FeedSequence   int64     `json:"feed_sequence"`
+	WrittenAt      time.Time `json:"written_at"`
+	// the signed trust policy, as accepted
+	PolicyBundle []byte `json:"policy_bundle"`
+	// environment -> signed people-document bundle
+	People map[string][]byte `json:"people"`
 }
 
 // Verified is a feed the guard re-checked: the policy, its digest and sequence, the feed sequence and the addresses
@@ -72,16 +74,19 @@ type Verified struct {
 	Digest       string
 	Sequence     int64
 	FeedSequence int64
-	People       map[string][]string // environment -> addresses of the current people document
+	// environment -> addresses of the current people document
+	People map[string][]string
 }
 
 // EnvCounts are the guard's counts of one test environment.
 type EnvCounts struct {
-	HeldToday    int            `json:"held_today"`
-	RunsToday    int            `json:"runs_today"`
-	Ceiling      int            `json:"ceiling"`
-	State        string         `json:"state"`         // ok | warning | paused
-	FirstContact map[string]int `json:"first_contact"` // opaque connection id -> held count
+	HeldToday int `json:"held_today"`
+	RunsToday int `json:"runs_today"`
+	Ceiling   int `json:"ceiling"`
+	// ok | warning | paused
+	State string `json:"state"`
+	// opaque connection id -> held count
+	FirstContact map[string]int `json:"first_contact"`
 }
 
 // Counts is the counts file the guard writes for the connector.

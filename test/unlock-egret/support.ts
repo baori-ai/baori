@@ -16,10 +16,10 @@ import {
 } from '@baori/contract/signing'
 
 import { testKeySigner } from '@baori/signer'
-import { commitAll, contractJson } from './unlock-egret-git.js'
-import { pinned, projectFiles } from './unlock-egret-project.js'
+import { commitAll, contractJson } from './git.js'
+import { pinned, projectFiles } from './fixtures/project.js'
 
-const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
+const repo = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const day = 24 * 60 * 60 * 1000
 const at = (when: number): string => new Date(when).toISOString().replace(/\.\d{3}Z$/u, 'Z')
 const policyType = 'application/vnd.baori.trust-policy.v1+json' as PayloadType

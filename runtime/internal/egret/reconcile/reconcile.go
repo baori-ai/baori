@@ -1,39 +1,12 @@
-package egret
+// Package reconcile is the reconcile case a restored Egret opens: while it is open the connector applies nothing
+// wider, a removal re-applies by itself and a widening waits for an owner.
+package reconcile
 
-import "slices"
+import (
+	"slices"
 
-// Held is the signed documents the connector keeps: the last desired-state and permission-snapshot tokens, with their
-// sequence numbers and hashes. Every sync reports the numbers and hashes so a restored Egret notices a document it has
-// no record of issuing.
-type Held struct {
-	DesiredToken  string `json:"desired_token,omitempty"`
-	DesiredSeq    Seq    `json:"desired_seq"`
-	DesiredHash   string `json:"desired_hash"`
-	SnapshotToken string `json:"snapshot_token,omitempty"`
-	SnapshotSeq   Seq    `json:"snapshot_seq"`
-	SnapshotHash  string `json:"snapshot_hash"`
-}
-
-// SyncReport is what every sync reports about the last applied documents: the sequence numbers and the hashes alone.
-type SyncReport struct {
-	DesiredSeq   Seq    `json:"desired_seq"`
-	DesiredHash  string `json:"desired_hash"`
-	SnapshotSeq  Seq    `json:"snapshot_seq"`
-	SnapshotHash string `json:"snapshot_hash"`
-}
-
-// Report builds the sync report from the held documents.
-func (h Held) Report() SyncReport {
-	return SyncReport{
-		DesiredSeq: h.DesiredSeq, DesiredHash: h.DesiredHash,
-		SnapshotSeq: h.SnapshotSeq, SnapshotHash: h.SnapshotHash,
-	}
-}
-
-// Supply gives the signed documents the connector holds, for a reconcile case that asks.
-func (h Held) Supply() (desired, snapshot string) {
-	return h.DesiredToken, h.SnapshotToken
-}
+	"github.com/baori-ai/baori/runtime/internal/egret"
+)
 
 // Case is a reconcile case: open when a restored Egret reports a document the connector has no record of applying.
 // While a case is open the connector applies nothing wider; a removal re-applies by itself and a widening waits.
@@ -68,7 +41,7 @@ const (
 
 // Classify says whether a new snapshot removes grants, widens them, or does neither. A snapshot that both adds and
 // removes counts as a widening, since it grants something not held before.
-func Classify(before, after PermissionSnapshot) Change {
+func Classify(before, after egret.PermissionSnapshot) Change {
 	widened := false
 	removed := false
 	for _, grant := range after.Grants {

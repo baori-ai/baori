@@ -12,12 +12,12 @@ import { fileURLToPath } from 'node:url'
 
 import { checkRelease } from '@baori/contract'
 import { envelopeOfBundle, verifyEnvelope } from '@baori/contract/signing'
+import { policyStrictKey, testKeySigner, thisLaptop } from '@baori/signer'
 
 import { buildGuard } from '../src/cli/guard-process.js'
 import { main, type CliSeams } from '../src/cli/main.js'
 import { casePathsOf, readFrozen } from '../src/seams/case.js'
 import { guardRunners, withAttack } from '../src/cli/test/guard-runners.js'
-import { policyStrictKey, testKeySigner, thisLaptop } from '@baori/signer'
 import { keep } from './cli-support.js'
 import {
   fakeHelper,
@@ -28,7 +28,7 @@ import {
   refusedWith,
   tempFolder,
   type FakeKey,
-} from './egret/signer-support.js'
+} from '../../signer/test/signer-support.js'
 import { commitAll, contractJson, git, writePolicy } from './release/release-support.js'
 
 const fixtures = fileURLToPath(new URL('./__fixtures__', import.meta.url))

@@ -171,9 +171,9 @@ func (c *Counter) load() (map[string]int, error) {
 }
 
 // store replaces the file whole: the bytes go to a synced temporary file (mode 0600, as CreateTemp makes it) that
-// is then renamed over it, so a crash never leaves part of a count.
+// is then renamed over it, so a crash never leaves part of a count. A map of names to numbers always encodes.
 func (c *Counter) store(counts map[string]int) error {
-	raw, _ := json.Marshal(counts) // a map of names to numbers always encodes
+	raw, _ := json.Marshal(counts)
 	temp, err := os.CreateTemp(filepath.Dir(c.path), ".tries-*")
 	if err != nil {
 		return fmt.Errorf("writing the fix-it counts: %w", err)

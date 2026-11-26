@@ -44,6 +44,7 @@ func TestComposeLaptopRoadWithNoEgret(t *testing.T) {
 	first := signed(t, keys.policy(), keys.one)
 	image := agentImage(t)
 	p := bringUp(t, stagingEnv, first)
+	server := serverOf(t, stagingEnv)
 
 	people := peoplePayload()
 	put := roadCall(t, http.MethodPut, "/_baori/v1/people/"+chain.DigestOf(people), dsse.BundleMediaType,
@@ -51,23 +52,20 @@ func TestComposeLaptopRoadWithNoEgret(t *testing.T) {
 	if put.status != http.StatusCreated || put.header.Get(digestHeader) != first.Digest {
 		t.Fatalf("the people document answered %+v\n%s", put, p.logs())
 	}
-	releases := [2]string{}
+	releases, previous := [2]string{}, ""
 	for i := range releases {
-		spec := releaseSpec{sequence: int64(i + 1), policy: first.Digest, image: image}
-		if i > 0 {
-			spec.previous = releases[i-1]
-		}
-		release := releaseOf(t, spec)
+		release := releaseOf(t, releaseSpec{sequence: int64(i + 1), policy: first.Digest, image: image, previous: previous})
 		bundle := bundleOf(dsse.PayloadTypeRelease, release, keys.test)
 		up := desiredFor(t, keys.test, desiredSpec{
-			environment: stagingEnv, sequence: int64(i + 1), policy: first, release: release, bundle: bundle,
-			image: image,
+			environment: stagingEnv, server: server, sequence: int64(i + 1), policy: first, release: release,
+			bundle: bundle, image: image,
 		})
 		live := roadCall(t, http.MethodPut, "/_baori/v1/environments/staging/desired", desiredType, up)
 		if live.status != http.StatusCreated || !strings.Contains(live.body, `"stage":"live"`) {
 			t.Fatalf("release %d answered %+v\n%s", i+1, live, p.logs())
 		}
 		releases[i] = chain.DigestOf(release)
+		previous = releases[i]
 	}
 	if serving := servingOf(t, stagingEnv); serving != releases[1] {
 		t.Fatalf("the second release is not serving: %s", serving)
@@ -107,11 +105,12 @@ func TestComposeProductionGoLive(t *testing.T) {
 	first := signed(t, keys.policy(), keys.one)
 	image := agentImage(t)
 	p := bringUp(t, gate.Production, first)
+	server := serverOf(t, gate.Production)
 
 	release := releaseOf(t, releaseSpec{sequence: 1, policy: first.Digest, image: image})
 	digest := chain.DigestOf(release)
 	up := desiredFor(t, keys.one, desiredSpec{
-		environment: gate.Production, sequence: 1, policy: first, release: release, image: image,
+		environment: gate.Production, server: server, sequence: 1, policy: first, release: release, image: image,
 		bundle:   bundleOf(dsse.PayloadTypeRelease, release, keys.one, keys.two),
 		approval: approvalOf(t, keys.one, 1, first.Digest, release),
 	})
@@ -206,6 +205,17 @@ func servingOf(t *testing.T, environment string) string {
 	return ""
 }
 
+// serverOf is this server's id as every road reply names it in its Baori-Server header, the id a desired state names.
+func serverOf(t *testing.T, environment string) string {
+	t.Helper()
+	got := roadCall(t, http.MethodGet, "/_baori/v1/environments/"+environment+"/approved", "", nil)
+	server := got.header.Get(chain.ServerHeader)
+	if len(server) != 64 {
+		t.Fatalf("the connector named no server id: %+v", got)
+	}
+	return server
+}
+
 // untilServing waits, bounded, for a release confirmed on the Go live page to serve: the page runs it as it answers.
 func untilServing(t *testing.T, environment, digest string) string {
 	t.Helper()
@@ -223,10 +233,12 @@ func untilServing(t *testing.T, environment, digest string) string {
 	}
 }
 
-// desiredSpec is one desired state the laptop sends: its environment, sequence and policy, the release payload with
-// its bundle and, for production, the approval bundle, and the image digest of the release's target.
+// desiredSpec is one desired state the laptop sends: its environment, the server it is for, its sequence and policy,
+// the release payload with its bundle and, for production, the approval bundle, and the image digest of the release's
+// target.
 type desiredSpec struct {
 	environment string
+	server      string
 	sequence    int64
 	policy      chain.Signed
 	release     []byte
@@ -246,7 +258,7 @@ func desiredFor(t *testing.T, key signingKey, d desiredSpec) []byte {
 	registry, _, _ := strings.Cut(agentRepository(), "/")
 	digest := chain.DigestOf(d.release)
 	payload, err := json.Marshal(egret.DesiredState{
-		Environment: d.environment, ReleaseDigest: digest,
+		Environment: d.environment, Server: d.server, ReleaseDigest: digest,
 		SigstoreBundleRef: egret.BundleRef{Digest: chain.DigestOf(d.bundle), MediaType: dsse.BundleMediaType},
 		TargetPlatform:    targetPlatform,
 		TrustPolicy:       egret.TrustPolicyRef{Digest: d.policy.Digest, Sequence: sequenceOf(t, d.policy)},

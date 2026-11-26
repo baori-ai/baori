@@ -5,7 +5,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
-	"github.com/baori-ai/baori/runtime/internal/egret/policy"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy/planlimit"
 )
 
 func planOf(limit int64, names ...string) contract.TrustPolicy {
@@ -51,7 +51,7 @@ func TestUE20CheckLimitsRefusesBeyondMaxEnvironments(t *testing.T) {
 			if code := codeOf(err); code != chain.CodePlanLimitEnvironments {
 				t.Fatalf("got code %q, want plan-limit-environments", code)
 			}
-			if sentence, ok := policy.SentenceOf(err); !ok || sentence != chain.PlanLimitSentence(3) {
+			if sentence, ok := planlimit.SentenceOf(err); !ok || sentence != chain.PlanLimitSentence(3) {
 				t.Fatalf("got %q, want the sentence with the policy's number", sentence)
 			}
 		})

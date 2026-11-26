@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/egret/builder/egressproxy"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/engine"
 )
@@ -181,7 +182,7 @@ func (b *Builder) verdict(ctx context.Context, run *sandboxRun, exit int64) erro
 	if err != nil {
 		return err
 	}
-	if hosts := RefusedHosts(refused); len(hosts) > 0 {
+	if hosts := egressproxy.RefusedHosts(refused); len(hosts) > 0 {
 		return &Failure{Code: CodeHostRefused, Host: hosts[0], Registry: b.cfg.Registry}
 	}
 	if exit == exitDiskLow {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy/ciidentity"
 )
 
 // The C10 chain codes of the shape rules.
@@ -29,7 +30,7 @@ const personPattern = `^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$`
 // webmail domain (rule 12).
 func Check(policy contract.TrustPolicy) error {
 	for _, rule := range []func(contract.TrustPolicy) error{
-		checkPeople, checkBound, checkStrictPresence, checkPresenceCount, checkCIIdentities, checkWebmail,
+		checkPeople, checkBound, checkStrictPresence, checkPresenceCount, ciidentity.Check, checkWebmail,
 	} {
 		if err := rule(policy); err != nil {
 			return err

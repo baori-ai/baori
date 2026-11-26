@@ -8,6 +8,9 @@ import (
 	"testing"
 )
 
+// stagingName is the environment the call tests name.
+const stagingName = "staging"
+
 func examplePolicy(t *testing.T) TrustPolicy {
 	t.Helper()
 	var policy TrustPolicy
@@ -36,8 +39,8 @@ func TestCallsMustNameEnvironmentsOfThePolicyOnce(t *testing.T) {
 	if got := PolicyRuleProblems(policy); len(got) != 0 {
 		t.Fatalf("the example breaks no rule, got %v", got)
 	}
-	pair := TrustPolicyCallsItem{CallerEnvironment: "staging", CalleeEnvironment: "bank-sandbox", Entries: []string{"x"}}
-	policy.Calls = []TrustPolicyCallsItem{pair, {CallerEnvironment: "production", CalleeEnvironment: "staging"}}
+	pair := TrustPolicyCallsItem{CallerEnvironment: stagingName, CalleeEnvironment: "bank-sandbox", Entries: []string{"x"}}
+	policy.Calls = []TrustPolicyCallsItem{pair, {CallerEnvironment: "production", CalleeEnvironment: stagingName}}
 	if got := PolicyRuleProblems(policy); len(got) != 0 {
 		t.Fatalf("production and listed environments are known, got %v", got)
 	}
@@ -45,7 +48,7 @@ func TestCallsMustNameEnvironmentsOfThePolicyOnce(t *testing.T) {
 	if got := codesOf(PolicyRuleProblems(policy)); !slices.Equal(got, []string{CodePolicyCallsDuplicate}) {
 		t.Fatalf("a duplicate pair, got %v", got)
 	}
-	policy.Calls = []TrustPolicyCallsItem{{CallerEnvironment: "qa", CalleeEnvironment: "staging"}}
+	policy.Calls = []TrustPolicyCallsItem{{CallerEnvironment: "qa", CalleeEnvironment: stagingName}}
 	got := PolicyRuleProblems(policy)
 	if len(got) != 1 || got[0].Code != CodePolicyCallsUnknownEnvironment ||
 		got[0].Path != "/calls/0/caller_environment" || !strings.Contains(got[0].Message, "qa") {
