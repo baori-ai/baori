@@ -167,7 +167,7 @@ const gitignoreCases: readonly [string, string | undefined, string][] = [
 
 for (const [name, before, after] of gitignoreCases) {
   // @obligation AC-12
-  void test(`AC-12 AC-22: .gitignore with ${name} ends listing .baori once`, () => {
+  void test(`AC-22: .gitignore with ${name} ends listing .baori once`, () => {
     const folder = mkdtempSync(join(tmpdir(), 'baori-ignore-'))
     if (before !== undefined) writeFileSync(join(folder, '.gitignore'), before)
     ensureIgnored(folder)

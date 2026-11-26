@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M8AY7HKYVJ9XT5BY6H8D8V1V](TD-01M8AY7HKYVJ9XT5BY6H8D8V1V.md) (gap, medium): Host reachability through the build network gateway depends on the Docker engine version
+- [TD-01M8AY7C2R7GTEVHG28AHR5HP6](TD-01M8AY7C2R7GTEVHG28AHR5HP6.md) (gap, medium): Builder egress CONNECT tunnel to the registry is opaque (publish or CDN-fronted exfiltration stays possible)
 - [TD-01M89TWNDP95679PAZXB2CVTXB](TD-01M89TWNDP95679PAZXB2CVTXB.md) (gap, medium): Desired state trust policy envelope is carried but never verified or digest-checked by the runtime
 - [TD-01M89KN1B5E2PFQKC2114GM69W](TD-01M89KN1B5E2PFQKC2114GM69W.md) (bug, low): A deployed guard tells public visitors to run npm run build
 - [TD-01M89KN0WFZ4SHPYFSXXE0K889](TD-01M89KN0WFZ4SHPYFSXXE0K889.md) (bug, medium): The Data API store fails a statement on one transport error and hides its cause
@@ -126,12 +128,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 123 open, 127 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 125 open, 127 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 1    |
-| medium   | 17   |
+| medium   | 19   |
 | low      | 105  |
 
 ## Re-rated as features

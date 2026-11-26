@@ -2,3 +2,6 @@
 !.baori/pinned/
 .env
 storage/
+!.baori/frozen.json
+!.baori/attacks-seen.json
+!.baori/last-release.json
