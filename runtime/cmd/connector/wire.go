@@ -19,6 +19,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/engine"
 	"github.com/baori-ai/baori/runtime/internal/egret/observe"
+	"github.com/baori-ai/baori/runtime/internal/egret/policyapi"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 	"github.com/baori-ai/baori/runtime/internal/peers"
@@ -34,12 +35,15 @@ const (
 )
 
 // wiring builds the connector's parts over the settings: the apply pipeline over the pinned document key, the cosign
-// image key, the allowed registries and the Docker engine; the observed state read from the guard with the refusal
-// recorder; the production enrol request; and the loopback health endpoint.
+// image key, the allowed registries and the Docker engine; the Egret chain on the state volume (the policy history, the
+// release gate, the sources, the builder and the public upload routes); the observed state read from the guard with
+// the refusal recorder; the production enrol request; and the loopback health endpoint.
 type wiring struct {
-	clock  seams.Clock
-	log    io.Writer
-	listen func(addr string) (net.Listener, error)
+	clock   seams.Clock
+	log     io.Writer
+	listen  func(addr string) (net.Listener, error)
+	environ func() []string
+	ctx     context.Context
 }
 
 func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
@@ -47,28 +51,69 @@ func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	if err != nil {
 		return egret.Parts{}, err
 	}
-	executor, err := w.executor(s)
+	parts, err := w.chainOf(s.Env, dirOf(s.Env))
 	if err != nil {
 		return egret.Parts{}, err
 	}
-	refusals := observe.NewRefusals(w.clock, w.log, nil)
-	pipeline := &apply.Pipeline{
-		Pinned: pinned, Store: s.Store, Executor: executor, Clock: w.clock, Record: refusals, Environment: s.Environment,
-		Calls: callsSinkOf(s.Env),
+	pipeline, refusals, err := w.pipeline(s, pinned, parts)
+	if err != nil {
+		return egret.Parts{}, err
 	}
-	guard := &observe.GuardAPI{
-		Base: or(s.Env("BAORI_GUARD_URL"), defaultGuard), Key: egret.Secret(s.Env, "BAORI_GUARD_API_KEY"),
-	}
-	observer := &observe.Observer{Guard: guard, Refusals: refusals, Current: func() egret.DesiredState {
-		return apply.Current(s.Store)
-	}}
+	observer := w.observer(s, refusals, parts)
 	if err := w.serveHealth(or(s.Env("BAORI_CONNECTOR_HEALTH_ADDR"), defaultHealthAddr), observer); err != nil {
 		return egret.Parts{}, err
 	}
+	if err := w.servePublic(s.Env(publicAddr), parts); err != nil {
+		return egret.Parts{}, err
+	}
+	w.sweep(parts)
 	return egret.Parts{
-		Enrol: enroller(s.Address, s.Environment), Observe: observer.Observe,
-		Apply: pipeline.Run, Refused: refusals.RefusedReply,
+		Enrol: enroller(s.Address, s.Environment), Observe: observer.Observe, Apply: pipeline.Run,
+		Refused: refusals.RefusedReply, FirstPolicy: firstPolicyOf(s.Env, parts),
 	}, nil
+}
+
+// firstPolicyOf installs the first trust policy the install command carries, checked by machine, before enrolment.
+// An install that names neither file enrols as before the chain, with the single BAORI_IMAGE_KEY check.
+func firstPolicyOf(env func(string) string, parts chainParts) func(context.Context) error {
+	if env(policyapi.EnvPolicyFile) == "" && env(policyapi.EnvBundleFile) == "" {
+		return nil
+	}
+	return policyapi.Install{Store: parts.policies, First: parts.chain.First}.FromEnv(env)
+}
+
+// pipeline is the apply pipeline with the chain's policy check, release gate and release-bound executor.
+func (w wiring) pipeline(s egret.Settings, pinned egret.Pinned, parts chainParts) (
+	*apply.Pipeline, *observe.Refusals, error,
+) {
+	legacy, err := w.executor(s)
+	if err != nil {
+		return nil, nil, err
+	}
+	releases, err := w.releaseGate(parts, s.Environment)
+	if err != nil {
+		return nil, nil, err
+	}
+	chained := legacy
+	chained.Releases = parts.ledger
+	refusals := observe.NewRefusals(w.clock, w.log, nil)
+	return &apply.Pipeline{
+		Pinned: pinned, Store: s.Store, Clock: w.clock, Record: refusals, Environment: s.Environment,
+		Executor: chainExecutor{legacy: legacy, chained: chained, parts: parts}, Calls: callsSinkOf(s.Env),
+		PolicyCheck: heldCheck{parts: parts}, ReleaseGate: releases,
+	}, refusals, nil
+}
+
+// observer reads observed state from the guard, the refusals and the chain's providers.
+func (w wiring) observer(s egret.Settings, refusals *observe.Refusals, parts chainParts) *observe.Observer {
+	guard := &observe.GuardAPI{
+		Base: or(s.Env("BAORI_GUARD_URL"), defaultGuard), Key: egret.Secret(s.Env, "BAORI_GUARD_API_KEY"),
+	}
+	policies, builds, live := observeChain(parts)
+	return &observe.Observer{
+		Guard: guard, Refusals: refusals, Policy: policies, Build: builds, Live: live,
+		Current: func() egret.DesiredState { return apply.Current(s.Store) },
+	}
 }
 
 func (w wiring) executor(s egret.Settings) (egret.Executor, error) {
@@ -82,7 +127,7 @@ func (w wiring) executor(s egret.Settings) (egret.Executor, error) {
 			registries[registry] = true
 		}
 	}
-	dir := or(s.Env("BAORI_CONNECTOR_DIR"), filepath.Dir(s.Env("BAORI_CONNECTOR_STATE")))
+	dir := dirOf(s.Env)
 	docker := engine.New(or(s.Env("BAORI_DOCKER_SOCKET"), engine.DefaultSocket), s.Env("BAORI_IMAGE_REPOSITORY"),
 		s.Environment, s.Release)
 	runner := egret.ContainerRunner{Project: "baori", Name: "agent", Dir: dir, Engine: docker}
@@ -90,6 +135,19 @@ func (w wiring) executor(s egret.Settings) (egret.Executor, error) {
 		ImageKey: imageKey, Registries: registries, Dir: dir, Runner: runner, Clock: w.clock,
 		Audit: auditLog{w: w.log},
 	}, nil
+}
+
+// dirOf is the connector's own folder on the state volume: BAORI_CONNECTOR_DIR, else the folder of its state file.
+func dirOf(env func(string) string) string {
+	return or(env("BAORI_CONNECTOR_DIR"), filepath.Dir(env("BAORI_CONNECTOR_STATE")))
+}
+
+// context is what the wiring's background work runs under: the retention sweep stops with it.
+func (w wiring) context() context.Context {
+	if w.ctx == nil {
+		return context.Background()
+	}
+	return w.ctx
 }
 
 func (w wiring) serveHealth(addr string, handler http.Handler) error {
@@ -200,4 +258,12 @@ func or(value, fallback string) string {
 		return fallback
 	}
 	return value
+}
+
+// environOf is the connector's whole environment as os.Environ gives it, or none.
+func environOf(environ func() []string) []string {
+	if environ == nil {
+		return nil
+	}
+	return environ()
 }

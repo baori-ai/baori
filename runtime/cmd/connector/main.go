@@ -2,7 +2,9 @@
 // single-use code and document key from its environment, syncs observed state read from the guard to Egret over HTTPS
 // on the interval Egret sets with jitter, applies each signed reply through the apply pipeline and the Docker engine,
 // and keeps the in-process server-path timers: it reads time through the engine clock seam and arms no outside wake.
-// "connector health" is the container healthcheck against the loopback health endpoint.
+// Local subcommands: "connector health" is the container healthcheck against the loopback health endpoint;
+// "connector break-glass <policy file> <bundle file>" runs break glass on this server; "connector builder-proxy" is
+// the egress proxy of a build's sandbox.
 package main
 
 import (
@@ -11,6 +13,8 @@ import (
 	"io"
 	"net"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
@@ -23,16 +27,35 @@ func main() {
 func runMain(args []string, env func(string) string, stderr io.Writer,
 	serve func(func(string) string, egret.Wire) error,
 ) int {
-	if len(args) > 0 && args[0] == "health" {
-		if err := health(context.Background(), or(env("BAORI_CONNECTOR_HEALTH_ADDR"), defaultHealthAddr)); err != nil {
-			_, _ = fmt.Fprintln(stderr, "connector:", err)
-			return 1
+	if len(args) > 0 {
+		if command, ok := commands()[args[0]]; ok {
+			return runLocal(command, local{args: args[1:], env: env, out: stderr, clock: scheduler.SystemClock{}})
 		}
-		return 0
 	}
-	w := wiring{clock: scheduler.SystemClock{}, log: stderr, listen: listenTCP}
+	w := wiring{clock: scheduler.SystemClock{}, log: stderr, listen: listenTCP, environ: os.Environ}
 	if err := serve(env, w.wire); err != nil {
 		_, _ = fmt.Fprintln(stderr, "connector: stopped:", err)
+		return 1
+	}
+	return 0
+}
+
+// commands are the local subcommands by name.
+func commands() map[string]func(context.Context, local) error {
+	return map[string]func(context.Context, local) error{
+		commandHealth: func(ctx context.Context, run local) error {
+			return health(ctx, or(run.env("BAORI_CONNECTOR_HEALTH_ADDR"), defaultHealthAddr))
+		},
+		commandBreakGlass: breakGlass,
+		commandProxy:      builderProxy,
+	}
+}
+
+func runLocal(command func(context.Context, local) error, run local) int {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	if err := command(ctx, run); err != nil {
+		_, _ = fmt.Fprintln(run.out, "connector:", err)
 		return 1
 	}
 	return 0

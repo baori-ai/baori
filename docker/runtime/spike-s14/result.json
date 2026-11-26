@@ -1,0 +1,52 @@
+{
+  "spike": "S14",
+  "result": "fail",
+  "ran_at": "2026-11-26T00:47:05.451Z",
+  "runtime": "runsc",
+  "runtime_version": "runsc version release-20261123.0",
+  "runsc_platform": "systrap",
+  "kernel": "7.2.12-orbstack-00394-gbecdd6130068",
+  "arch": "aarch64",
+  "docker_version": "29.10.1",
+  "machine": "baori-s14",
+  "passed": false,
+  "runtime_args": [
+    "--platform=systrap"
+  ],
+  "landed": "runsc",
+  "probes": [
+    {
+      "probe": "secret",
+      "want": "builder-secret-read",
+      "got": "builder-secret-read",
+      "held": true
+    },
+    {
+      "probe": "env",
+      "want": "builder-env-read",
+      "got": "builder-env-read",
+      "held": true
+    },
+    {
+      "probe": "host",
+      "want": "builder-host-refused",
+      "got": "builder-failed",
+      "held": false
+    },
+    {
+      "probe": "memory",
+      "want": "builder-quota",
+      "got": "builder-quota",
+      "held": true
+    },
+    {
+      "probe": "write",
+      "want": "builder-failed",
+      "got": "builder-failed",
+      "held": true
+    }
+  ],
+  "agent_undisturbed": true,
+  "previous_release_kept": true,
+  "ran_from": "darwin 27.2.0 arm64"
+}

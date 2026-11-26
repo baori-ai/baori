@@ -88,13 +88,49 @@ func TestWideningNeedsTwoProductionPresenceKeys(t *testing.T) {
 	runOffers(t, oneSigner, offers)
 }
 
+// keepingDates applies a change and keeps the current policy's created_at and expires_at.
+func keepingDates(change func(*contract.TrustPolicy)) func(*contract.TrustPolicy) {
+	return func(p *contract.TrustPolicy) {
+		change(p)
+		p.CreatedAt, p.ExpiresAt = addedAt, "2027-06-01T09:00:00Z"
+	}
+}
+
+// TestTestKeyMayNotMoveTheDates refuses a test-key-signed policy that adds a person inside an approved domain and
+// also moves created_at or expires_at: that is a renewal, and a renewal needs a presence signature (rule 1).
+//
+// @obligation AC-2
+func TestTestKeyMayNotMoveTheDates(t *testing.T) {
+	inDomain := withPeople("qa.lead@acme-shop.com", "ops@acme-shop.com")
+	runOffers(t, twoRequired, []offer{
+		{name: "both dates moved", signers: byTest, code: codeTestKeyChange, change: inDomain},
+		{
+			name: "an earlier expiry", signers: byTest, code: codeTestKeyChange,
+			change: func(p *contract.TrustPolicy) {
+				keepingDates(inDomain)(p)
+				p.ExpiresAt = "2027-04-01T09:00:00Z"
+			},
+		},
+		{
+			name: "a later creation", signers: byTest, code: codeTestKeyChange,
+			change: func(p *contract.TrustPolicy) {
+				keepingDates(inDomain)(p)
+				p.CreatedAt = "2026-06-01T09:00:01Z"
+			},
+		},
+	})
+}
+
 // TestTestKeyMayOnlyAddPeopleInsideAnApprovedDomain accepts the silent test key adding an address of an approved
 // domain and refuses it any other change.
 //
 // @obligation AC-2
 func TestTestKeyMayOnlyAddPeopleInsideAnApprovedDomain(t *testing.T) {
 	runOffers(t, twoRequired, []offer{
-		{name: "a person in the domain", signers: byTest, change: withPeople("qa.lead@acme-shop.com", "ops@acme-shop.com")},
+		{
+			name: "a person in the domain", signers: byTest,
+			change: keepingDates(withPeople("qa.lead@acme-shop.com", "ops@acme-shop.com")),
+		},
 		{
 			name: "a person outside the domain", signers: byTest, code: codeTestKeyChange,
 			change: withPeople("qa.lead@acme-shop.com", "ops@partner.example"),

@@ -46,6 +46,7 @@ func (b *Builder) sandboxed(ctx context.Context, release, source string) (chain.
 	result.ReleaseDigest = release
 	b.mu.Lock()
 	b.built[result.Image] = built{volume: run.name, release: release}
+	b.images[release] = result.Image
 	b.mu.Unlock()
 	return result, nil
 }

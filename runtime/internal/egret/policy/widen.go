@@ -57,8 +57,8 @@ func loosensNumbers(current, next contract.TrustPolicy) bool {
 }
 
 // addsPeopleInDomain reports whether the next policy only adds single email addresses inside a domain the same
-// environment already reaches, with nothing else changed but its sequence, previous and dates: the one change the
-// silent test key may sign (rule 12).
+// environment already reaches, with nothing else changed but its sequence and previous: the one change the silent
+// test key may sign (rule 12). Moving created_at or expires_at is a renewal, which needs a presence signature (rule 1).
 func addsPeopleInDomain(current, next contract.TrustPolicy) bool {
 	if len(next.Environments) != len(current.Environments) {
 		return false
@@ -81,7 +81,7 @@ func addsPeopleInDomain(current, next contract.TrustPolicy) bool {
 		environment.Reach.People = held.Reach.People
 		kept.Environments[name] = environment
 	}
-	return added > 0 && sameBody(current, kept)
+	return added > 0 && sameDates(current, next) && sameBody(current, kept)
 }
 
 func allInDomains(people, domains []string) bool {
@@ -89,4 +89,8 @@ func allInDomains(people, domains []string) bool {
 		at := strings.LastIndex(person, "@")
 		return at < 0 || !slices.Contains(domains, strings.ToLower(person[at+1:]))
 	})
+}
+
+func sameDates(current, next contract.TrustPolicy) bool {
+	return next.CreatedAt == current.CreatedAt && next.ExpiresAt == current.ExpiresAt
 }

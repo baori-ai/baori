@@ -78,6 +78,15 @@ services:
       BAORI_STANDIN_IMAGE_REGISTRY: '${BAORI_TEST_IMAGE_REGISTRY:-}'
       BAORI_STANDIN_IMAGE_PAYLOAD: '${BAORI_TEST_IMAGE_PAYLOAD:-}'
       BAORI_STANDIN_IMAGE_SIGNATURE: '${BAORI_TEST_IMAGE_SIGNATURE:-}'
+      # The Egret chain: the release and approval bundle files the reply carries (read again at each /stand-in/mode),
+      # the release digest, and the trust policy digest and sequence the desired state names. Empty leaves them out.
+      BAORI_STANDIN_RELEASE_BUNDLE: '${BAORI_TEST_STANDIN_RELEASE_BUNDLE:-}'
+      BAORI_STANDIN_APPROVAL_BUNDLE: '${BAORI_TEST_STANDIN_APPROVAL_BUNDLE:-}'
+      BAORI_STANDIN_RELEASE_DIGEST: '${BAORI_TEST_STANDIN_RELEASE_DIGEST:-}'
+      BAORI_STANDIN_POLICY_DIGEST: '${BAORI_TEST_STANDIN_POLICY_DIGEST:-}'
+      BAORI_STANDIN_POLICY_SEQUENCE: '${BAORI_TEST_STANDIN_POLICY_SEQUENCE:-}'
+    volumes:
+      - ${BAORI_TEST_CHAIN_DIR:-/dev/null}:/run/chain:ro
     read_only: true
     ports:
       - '8443:8443'
@@ -114,7 +123,16 @@ services:
       BAORI_EXPECT_SERVER_FINGERPRINT: '${BAORI_EXPECT_SERVER_FINGERPRINT:-}'
       BAORI_EXPECT_DOCUMENT_FINGERPRINT: '${BAORI_EXPECT_DOCUMENT_FINGERPRINT:-}'
       BAORI_CONNECTOR_STATE: '/var/lib/connector/state.json'
-      BAORI_ENVIRONMENT: 'production'
+      BAORI_ENVIRONMENT: '${BAORI_TEST_CONNECTOR_ENVIRONMENT:-production}'
+      # The Egret chain: the policy history, sources, builds and release ledger live on the state volume; the public
+      # listener serves PUT /_baori/v1/policies and /_baori/v1/sources behind the server's own TLS front; the install
+      # command's first trust policy and the machine enrolment proof come as files. Empty files enrol as before.
+      BAORI_CONNECTOR_DIR: '/var/lib/connector'
+      BAORI_CONNECTOR_PUBLIC_ADDR: '0.0.0.0:8444'
+      BAORI_TRUST_POLICY_FILE: '${BAORI_TEST_TRUST_POLICY_FILE:-}'
+      BAORI_TRUST_POLICY_BUNDLE_FILE: '${BAORI_TEST_TRUST_POLICY_BUNDLE_FILE:-}'
+      BAORI_ENROL_PROOF_KEY_FILE: '${BAORI_TEST_ENROL_PROOF_KEY_FILE:-}'
+      BAORI_BUILDER_REGISTRY: '${BAORI_TEST_BUILDER_REGISTRY:-registry.npmjs.org:443}'
       BAORI_RELEASE: 'r1'
     secrets:
       - enrol_code
@@ -124,8 +142,11 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    ports:
+      - '8444:8444'
     volumes:
       - connector-state:/var/lib/connector
+      - ${BAORI_TEST_CHAIN_DIR:-/dev/null}:/run/chain:ro
     healthcheck:
       test: ['CMD', '/connector', 'health']
       interval: 2s
