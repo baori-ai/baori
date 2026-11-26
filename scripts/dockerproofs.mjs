@@ -9,7 +9,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 // image), the server builder image and the connector image the builder's egress proxy runs from, brings up Postgres with pgvector, the Data API in front of it, the floci AWS emulator, the image registry
 // and Soketi, waits until each answers, exports the values the proofs read, runs the tests under -race and always
 // takes the services down. The connector profile and the two peers runtimes are brought up by their own proofs, under
-// their own compose projects, from the images built here.
+// their own compose projects, from the images built here. The release compose proof drives the real baori CLI
+// (policy:send) against the compose connector, so the CLI is built before the services come up.
 
 const root = join(import.meta.dirname, '..')
 const PROJECT = 'baori-dockerproofs'
@@ -124,7 +125,6 @@ const proofs = async () => {
   for (const [file, tag] of BUILDER_IMAGES)
     if (run('docker', ['build', '-q', '-f', file, '-t', tag, '.']) !== 0)
       throw new Error(`building the ${tag} image failed`)
-  // The release compose proof drives the real baori CLI (policy:send) against the compose connector.
   if (run('npm', ['run', 'build', '-w', 'packages/baori']) !== 0)
     throw new Error('building the baori CLI failed')
   compose('down', '-v', '--remove-orphans')

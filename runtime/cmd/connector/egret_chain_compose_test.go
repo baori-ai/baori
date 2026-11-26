@@ -129,7 +129,11 @@ func (p *proof) freshCode(t *testing.T) string {
 		if time.Now().After(deadline) {
 			t.Fatalf("issuing a code: %v", err)
 		}
-		time.Sleep(500 * time.Millisecond)
+		select {
+		case <-t.Context().Done():
+			t.Fatalf("issuing a code: %v", t.Context().Err())
+		case <-time.After(500 * time.Millisecond):
+		}
 	}
 }
 

@@ -64,7 +64,7 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // tunnel copies both ways until either side closes.
 func tunnel(client net.Conn, buffered *bufio.ReadWriter, upstream net.Conn) {
-	done := make(chan struct{}, 2)
+	done := make(chan struct{})
 	go func() {
 		_, _ = io.Copy(upstream, buffered)
 		done <- struct{}{}

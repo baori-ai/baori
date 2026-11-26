@@ -253,7 +253,7 @@ func TestCancelledRequestsLeaveTheQueue(t *testing.T) {
 		go func() { _, _ = b.Build(t.Context(), release("a"), digestOf("a")) }()
 		synctest.Wait()
 		ctx, cancel := context.WithCancel(t.Context())
-		errs := make(chan error, 2)
+		errs := make(chan error)
 		go func() {
 			_, err := b.Build(ctx, release("b"), digestOf("b"))
 			errs <- err
