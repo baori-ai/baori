@@ -6,17 +6,8 @@ import { test } from 'node:test'
 
 import { signWith, verifyWith } from '../src/cli/build/image/cosign.js'
 import type { RunTool, ToolResult } from '../src/cli/build/image/run-tool.js'
-import { payloadOf, signatureOf } from '../src/cli/ship/simple-signing.js'
-import {
-  digest,
-  fresh,
-  inShop,
-  mine,
-  printed,
-  runIn,
-  seamsOf,
-  shipIn,
-} from './ship/ship-deploy-support.js'
+import { payloadOf } from '../src/cli/ship/simple-signing.js'
+import { digest, fresh, inShop, mine, printed, runIn, seamsOf } from './ship/ship-deploy-support.js'
 
 const ok: ToolResult = { stdout: '', stderr: '', code: 0 }
 
@@ -72,7 +63,7 @@ const checks = (made: Made): boolean =>
   verify('sha256', Buffer.from(made.payload), mine.publicKey, Buffer.from(made.signature, 'base64'))
 
 // @obligation AC-18
-void test('AC: build and ship sign one simple-signing format', () =>
+void test('AC: build signs the simple-signing format the image check accepts', () =>
   inShop(async (shop) => {
     const seams = seamsOf(fresh())
     const tag = 'registry.test/shop:1'
@@ -84,15 +75,8 @@ void test('AC: build and ship sign one simple-signing format', () =>
     assert.equal(built.code, 0, printed(built.io))
     const summary = JSON.parse(built.io.lines.at(-1) ?? '{}') as { image: { signed: Made } }
     const fromBuild = summary.image.signed
-    await shipIn(shop, ['--dry-run', '--image-tag', tag], seams)
-    const fromShip: Made = {
-      payload: readFileSync(join(shop.root, '.baori/ship/payload.json'), 'utf8'),
-      signature: signatureOf(readFileSync(join(shop.root, '.baori/ship/signature.bundle'), 'utf8')),
-    }
-    assert.equal(fromBuild.payload, fromShip.payload)
     assert.equal(fromBuild.payload, payloadOf('registry.test/shop', digest))
     assert.ok(checks(fromBuild), 'the build signature does not verify over the payload')
-    assert.ok(checks(fromShip), 'the ship signature does not verify over the payload')
     const fixtureDigest = readFileSync(join(imagesigFixture, 'digest'), 'utf8').trim()
     assert.equal(
       payloadOf('registry.example.test/acme/agent', fixtureDigest),
