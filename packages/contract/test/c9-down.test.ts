@@ -18,7 +18,7 @@ const envelope = (payloadType: string): Json => ({
   signatures: [{ keyid: 'egret-statement-1', sig: 'MEUCIQ==' }],
 })
 
-/** The only documents C9 carries down to a server (AF-D125): the Egret statement and a statement-key rotation. */
+/** The only documents C9 carries down to a server (AF-D164): the Egret statement and a statement-key rotation. */
 const downDocuments = ['key_rotation', 'statement']
 
 // @obligation UE-04

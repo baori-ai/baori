@@ -56,7 +56,7 @@ func NewClient(base string, key *ecdsa.PrivateKey, clock seams.Clock, httpClient
 	return &Client{base: parsed, signer: signer, http: httpClient, clock: clock, nonce: nonce}, nil
 }
 
-// ErrFieldRefused is the refusal of a sync reply carrying a field the trimmed C9 removed (AF-D125): desired state, the
+// ErrFieldRefused is the refusal of a sync reply carrying a field the trimmed C9 removed (AF-D164): desired state, the
 // trusted root, a release or approval bundle, calls or a permission snapshot. Nothing in such a reply is applied, and
 // the refusal is counted in observed state c9_refused.fields.
 var ErrFieldRefused = Refusal{Code: "c9-field-refused"}
@@ -67,7 +67,7 @@ func removedFields() []string {
 	return []string{"desired", "trusted_root", "release_bundle", "approval_bundle", "calls", "snapshot"}
 }
 
-// Reply is what Egret answers a sync with (C9 down, AF-D125): the next interval, whether a person is waiting so a fast
+// Reply is what Egret answers a sync with (C9 down, AF-D164): the next interval, whether a person is waiting so a fast
 // window opens, a reconcile ask that rides the reply over the outbound-only link so no inbound connection is opened,
 // whether a sync or document was dropped so the connector catches up, the signed Egret statement, a signed rotation of
 // the statement key, the contract version, and a Retry-After the client honours over everything else. Nothing in a

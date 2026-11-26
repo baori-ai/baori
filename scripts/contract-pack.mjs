@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // npm run contract:pack: reproducible tarballs of @baori/contract, @baori/signer, @baori/view and @baori/tokens, the
-// sha256 of each beside it, and the pins.json that names each by version and sha256. Before launch (AF-D125) the tag
+// sha256 of each beside it, and the pins.json that names each by version and sha256. Before launch (AF-D164) the tag
 // is a release candidate contract-v1.0.0-rc.<N> cut from main; after launch it is contract-v<version>. Nothing here
 // publishes to a registry.
 import { execFileSync } from 'node:child_process'

@@ -17,7 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
-// The modes the stand-in's next sync replies are in (AF-D125): no statement, a good statement with its key rotation,
+// The modes the stand-in's next sync replies are in (AF-D164): no statement, a good statement with its key rotation,
 // one signed by a key that is not pinned, one signed by a rotated-out key, one whose sequence is not above the last
 // good, one reusing the last good statement's nonce, the first good reply captured and replayed byte for byte, and a
 // statement sent as a compact JWS as an Egret not yet on DSSE would.

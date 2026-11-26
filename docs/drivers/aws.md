@@ -246,7 +246,7 @@ and `--account` and `--region` reach `runtime/cmd/deploy` as given. Before anyth
 environment, never in a local file. `packages/baori/test/cli-deploy-aws-args.test.ts` runs the built list through the Go
 command's own flag parser.
 
-`baori deploy` only sets up the target; it never runs a release (change 01M8C40D2S6ANM5SDXQ5VNPSYS, 26 November 2026, AF-D106, AF-D125). The release flags `--image`, `--payload`, `--signature` and `--rollback` are gone and are plain unknown options. Their six image-check codes (`deploy-unsigned`, `deploy-tag-only`, `deploy-signature-unreadable`, `deploy-payload-digest`, `deploy-cosign-failed`, `deploy-wrong-key`) are retired from the catalog. A release reaches the server with `baori release` on the runtime road.
+`baori deploy` only sets up the target; it never runs a release (change 01M8C40D2S6ANM5SDXQ5VNPSYS, 26 November 2026, AF-D106, AF-D164). The release flags `--image`, `--payload`, `--signature` and `--rollback` are gone and are plain unknown options. Their six image-check codes (`deploy-unsigned`, `deploy-tag-only`, `deploy-signature-unreadable`, `deploy-payload-digest`, `deploy-cosign-failed`, `deploy-wrong-key`) are retired from the catalog. A release reaches the server with `baori release` on the runtime road.
 
 ## The rights the customer grants
 

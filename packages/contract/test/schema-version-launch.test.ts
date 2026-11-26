@@ -11,7 +11,7 @@ import {
   type VersionRecords,
 } from '../src/index.js'
 
-// The launch rules (preLaunch: false): what the guard holds once the final contract-v1.0.0 is cut (AF-D125).
+// The launch rules (preLaunch: false): what the guard holds once the final contract-v1.0.0 is cut (AF-D164).
 
 const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const files = Object.fromEntries(versionedSchemas.map((name) => [name, read(`schema/${name}`)]))

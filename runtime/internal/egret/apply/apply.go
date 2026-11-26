@@ -1,6 +1,6 @@
 // Package apply is the connector's apply pipeline. It has two inputs and keeps them apart.
 //
-// The trimmed C9 sync reply (AF-D125) carries only the Egret statement and a rotation of the statement key. Apply
+// The trimmed C9 sync reply (AF-D164) carries only the Egret statement and a rotation of the statement key. Apply
 // verifies the statement under the pinned statement key, refuses one that is older or expired, records it and shows
 // it in observed state; nothing in it starts, stops or changes a release. A rotation is taken only for the statement
 // key.

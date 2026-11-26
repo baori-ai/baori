@@ -3,7 +3,7 @@
   "$id": "https://baori.ai/schema/protocol/egret-statement.json",
   "x-baori-contract-version": "1.0.0",
   "title": "Egret statement",
-  "description": "Egret's business facts for one server (AF-D113, AF-D125): the console sign-in identity, the permission snapshots, the company's state and the audit checkpoint. The server records and shows them; nothing in it can start, stop or change a release, so it carries no release digest, desired state or calls. Signed as a DSSE envelope with payload type application/vnd.baori.c9.egret-statement.v1+json by Egret's statement key, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
+  "description": "Egret's business facts for one server (AF-D113, AF-D164): the console sign-in identity, the permission snapshots, the company's state and the audit checkpoint. The server records and shows them; nothing in it can start, stop or change a release, so it carries no release digest, desired state or calls. Signed as a DSSE envelope with payload type application/vnd.baori.c9.egret-statement.v1+json by Egret's statement key, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
   "type": "object",
   "required": [
     "audience",
