@@ -164,24 +164,40 @@ func (s *standIn) enrol(w http.ResponseWriter, r *http.Request) {
 // refused envelope is answered with its code and the sentence that says the fix, and changes nothing.
 func (s *standIn) sync(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(io.LimitReader(r.Body, egret.MaxBody))
+	reply, err := s.accept(body)
+	if errors.Is(err, errNotConfirmed) {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{keyCode: "request-refused"})
+		return
+	}
+	if err != nil {
+		refuse(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(reply)
+}
+
+// errNotConfirmed is a sync before both fingerprints are confirmed.
+var errNotConfirmed = errors.New("the enrolment is not confirmed")
+
+// accept verifies and records a sync call under the lock and gives the reply to send. The reply, up to a sync reply's
+// size, is written after the lock is let go, so a slow reader never holds up the test's own calls.
+func (s *standIn) accept(body []byte) ([]byte, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	key := s.connectorKey()
 	if key == nil {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{keyCode: "request-refused"})
-		return
+		return nil, errNotConfirmed
 	}
 	call, ledger, err := egret.VerifySyncCall(*key, body, s.environment, s.ledger, s.now())
 	if err != nil {
-		refuse(w, err)
-		return
+		return nil, err
 	}
 	s.ledger = ledger
 	s.observed, _ = json.Marshal(call.Observed)
 	s.syncs++
 	s.lastCall = body
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(s.reply)
+	return s.reply, nil
 }
 
 // refuse answers a refused sync call with its code and sentence: a signature code as 401, any other as 409.
