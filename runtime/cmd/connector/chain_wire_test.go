@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"maps"
@@ -12,8 +13,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/sources"
 )
 
 // @obligation AC-39
@@ -108,4 +112,68 @@ func codeOf(err error) string {
 		return refusal.Code
 	}
 	return ""
+}
+
+// putSource sends a source archive to the wired public route with a release bundle header and gives the status.
+func (c wiredChain) putSource(t *testing.T, header string, archive []byte) int {
+	t.Helper()
+	url := "http://" + c.public + "/_baori/v1/sources/" + chain.DigestOf(archive)
+	request, _ := http.NewRequestWithContext(t.Context(), http.MethodPut, url, bytes.NewReader(archive))
+	request.Header.Set(sources.BundleHeader, header)
+	request.Header.Set("Content-Type", "application/zstd")
+	answer, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatalf("sending the source: %v", err)
+	}
+	_ = answer.Body.Close()
+	return answer.StatusCode
+}
+
+// @obligation AC-18
+// TestWiredSourceRouteKnowsItsEnvironment proves the wired source route takes a key of test scope on an environment
+// the policy marks test, since the route is built for this connector's own environment.
+func TestWiredSourceRouteKnowsItsEnvironment(t *testing.T) {
+	strict, test := newSigningKey(t), newSigningKey(t)
+	first := policyWith(1, "", strict, test)
+	first.Keys[1].Scope, first.Keys[1].Presence = []string{chain.ScopeTest}, false
+	c := wireChain(t, signed(t, first, strict))
+	if err := c.parts.FirstPolicy(t.Context()); err != nil {
+		t.Fatalf("installing the first policy: %v", err)
+	}
+	archive := []byte("source archive bytes")
+	size := int64(len(archive))
+	release, _ := json.Marshal(contract.Release{SourceBuild: &contract.ReleaseSourceBuild{
+		Digest: contract.Digest(chain.DigestOf(archive)), SizeBytes: &size,
+	}})
+	header := base64.RawURLEncoding.EncodeToString(bundleOf(dsse.PayloadTypeRelease, release, test))
+	if status := c.putSource(t, header, archive); status != http.StatusCreated {
+		t.Fatalf("a source signed by a test key on a test environment got %d, want 201", status)
+	}
+}
+
+// @obligation AC-48
+// TestWiredPublicServerTakesTheLargestBundle proves the wired public server's header cap carries the largest release
+// bundle to the source route, which answers it itself, rather than the server cutting it off with 431.
+func TestWiredPublicServerTakesTheLargestBundle(t *testing.T) {
+	one := newSigningKey(t)
+	c := wireChain(t, signed(t, policyWith(1, "", one, newSigningKey(t)), one))
+	if err := c.parts.FirstPolicy(t.Context()); err != nil {
+		t.Fatalf("installing the first policy: %v", err)
+	}
+	header := base64.RawURLEncoding.EncodeToString(make([]byte, sources.MaxBundle))
+	if status := c.putSource(t, header, []byte("x")); status != http.StatusBadRequest {
+		t.Fatalf("the largest bundle got %d, want the route's 400 bad-bundle", status)
+	}
+}
+
+// @obligation AC-49
+// TestPublicServerCutsOffSlowCallers proves the public server bounds how long a caller may take over its headers, its
+// request and an idle connection.
+func TestPublicServerCutsOffSlowCallers(t *testing.T) {
+	server := publicServer(http.NewServeMux())
+	if server.ReadHeaderTimeout != publicReadHeader || server.ReadTimeout != publicRead ||
+		server.IdleTimeout != publicIdle || server.MaxHeaderBytes != sources.MaxHeaderBytes {
+		t.Fatalf("got header %v, read %v, idle %v, header cap %d", server.ReadHeaderTimeout, server.ReadTimeout,
+			server.IdleTimeout, server.MaxHeaderBytes)
+	}
 }

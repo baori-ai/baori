@@ -63,7 +63,7 @@ func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	if err := w.serveHealth(or(s.Env("BAORI_CONNECTOR_HEALTH_ADDR"), defaultHealthAddr), observer); err != nil {
 		return egret.Parts{}, err
 	}
-	if err := w.servePublic(s.Env(publicAddr), parts); err != nil {
+	if err := w.servePublic(s.Env(publicAddr), parts, s.Environment); err != nil {
 		return egret.Parts{}, err
 	}
 	w.sweep(parts)
@@ -109,7 +109,7 @@ func (w wiring) observer(s egret.Settings, refusals *observe.Refusals, parts cha
 	guard := &observe.GuardAPI{
 		Base: or(s.Env("BAORI_GUARD_URL"), defaultGuard), Key: egret.Secret(s.Env, "BAORI_GUARD_API_KEY"),
 	}
-	policies, builds, live := observeChain(parts)
+	policies, builds, live := observeChain(parts, w.clock.Now)
 	return &observe.Observer{
 		Guard: guard, Refusals: refusals, Policy: policies, Build: builds, Live: live,
 		Current: func() egret.DesiredState { return apply.Current(s.Store) },

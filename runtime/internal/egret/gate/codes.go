@@ -31,6 +31,7 @@ const (
 	CodeAuthorUnmatched   = "production-author-unmatched"
 	CodeBreakGlassHold    = "production-break-glass-hold"
 	CodePolicyUnknown     = chain.CodeReleasePolicyUnknown
+	CodePolicyExpired     = chain.CodePolicyExpired
 )
 
 // Production is the environment name production releases run in. Every other environment is one the trust policy
@@ -51,6 +52,6 @@ func Codes() []string {
 		CodeDigestMismatch, CodePolicyUnknown, CodeOutsidePolicy, CodeWrongEnvironment, CodeTestKeyScope,
 		CodeRoad, CodeSequenceOlder, CodeProjectionDiffers, CodeImageNotTarget, CodeSignerOutside, CodeBinding,
 		CodeReplayed, CodeExpired, CodeNoCosignature, CodePresenceKeysShort, CodeBreakGlassHold, CodeTwoPerson,
-		CodeAuthorUnmatched,
+		CodeAuthorUnmatched, CodePolicyExpired,
 	}
 }

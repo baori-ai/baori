@@ -5,6 +5,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy"
 )
 
 // twoPersonInput is what the two-person rule reads: whether the policy sets it, the release's commit authors as
@@ -35,7 +36,9 @@ func twoPerson(in twoPersonInput) error {
 	}
 	for _, approver := range in.approvers {
 		person := personOf(approver, in.policy)
-		if person != "" && !slices.Contains(excluded, person) {
+		if person != "" && !slices.ContainsFunc(excluded, func(other string) bool {
+			return policy.SamePerson(other, person)
+		}) {
 			return nil
 		}
 	}

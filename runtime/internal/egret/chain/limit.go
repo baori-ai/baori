@@ -3,6 +3,7 @@ package chain
 import (
 	"net"
 	"net/http"
+	"net/netip"
 	"sync"
 	"time"
 
@@ -11,6 +12,9 @@ import (
 
 // limitWindow is the window the per-caller upload count runs over.
 const limitWindow = time.Minute
+
+// ipv6Block is the prefix length one IPv6 caller is counted by.
+const ipv6Block = 64
 
 // maxCallers bounds how many callers the limiter remembers before it drops those with no upload in the window.
 const maxCallers = 4096
@@ -92,11 +96,16 @@ func Limit(route Route, limiter *Limiter, next http.Handler) http.Handler {
 	})
 }
 
-// callerOf is the caller's remote address without its port.
+// callerOf is the caller's remote address without its port. An IPv6 caller counts by its /64, the block one site is
+// given, so a caller cannot dodge the limit by moving to another address of its own block.
 func callerOf(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		host = r.RemoteAddr
 	}
-	return host
+	addr, err := netip.ParseAddr(host)
+	if err != nil || addr.Unmap().Is4() {
+		return host
+	}
+	return netip.PrefixFrom(addr.WithZone(""), ipv6Block).Masked().String()
 }

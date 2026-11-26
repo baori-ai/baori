@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy"
 )
 
 const (
@@ -144,6 +146,33 @@ func bundleOf(t *testing.T, pt dsse.PayloadType, payload []byte, signers ...test
 type memStore struct {
 	history []chain.Signed
 	fail    error
+	pins    map[string]string
+}
+
+// Admits answers as policy.Store does: the current policy, or the one the sequence is pinned to.
+func (m *memStore) Admits(environment string, sequence int64, named string) (bool, error) {
+	current, ok, err := m.Current()
+	if err != nil || !ok {
+		return false, err
+	}
+	return named == current.Digest || m.pins[pinKey(environment, sequence)] == named, nil
+}
+
+// Pin answers as policy.Store does: the first policy a sequence is pinned to stays.
+func (m *memStore) Pin(environment string, sequence int64, digest string) error {
+	if m.pins == nil {
+		m.pins = map[string]string{}
+	}
+	key := pinKey(environment, sequence)
+	if held, ok := m.pins[key]; ok && held != digest {
+		return policy.ErrPinned
+	}
+	m.pins[key] = digest
+	return m.fail
+}
+
+func pinKey(environment string, sequence int64) string {
+	return fmt.Sprintf("%s-%d", environment, sequence)
 }
 
 func (m *memStore) Current() (chain.Signed, bool, error) {

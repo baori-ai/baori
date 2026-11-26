@@ -77,10 +77,10 @@ func TestPublicRoutesNeedTheirAddress(t *testing.T) {
 	w := wiring{clock: chainClock{}, log: &log, listen: func(string) (net.Listener, error) {
 		return nil, errors.New("busy")
 	}}
-	if err := w.servePublic("", chainParts{}); err != nil || !strings.Contains(log.String(), publicAddr) {
+	if err := w.servePublic("", chainParts{}, stagingEnv); err != nil || !strings.Contains(log.String(), publicAddr) {
 		t.Fatalf("an unset public address was not said: %v %s", err, log.String())
 	}
-	if err := w.servePublic("127.0.0.1:1", chainParts{}); err == nil {
+	if err := w.servePublic("127.0.0.1:1", chainParts{}, stagingEnv); err == nil {
 		t.Fatal("a public address that could not listen was wired")
 	}
 }
@@ -173,7 +173,7 @@ func TestChainPartsStopOnABrokenStore(t *testing.T) {
 }
 
 // TestUnreadableHistoryFailsClosed proves a policy history that cannot be read counts as held and refuses the policy
-// route, break glass and the release gate, while the policy check refuses with state-not-writable.
+// route and the release gate, while the policy check refuses with state-not-writable.
 func TestUnreadableHistoryFailsClosed(t *testing.T) {
 	parts := openParts(t)
 	name := "1-" + strings.Repeat("ab", 32) + ".json"
@@ -186,9 +186,6 @@ func TestUnreadableHistoryFailsClosed(t *testing.T) {
 	}
 	if parts.accept(chain.Signed{}, chain.Signed{}, time.Now()) == nil {
 		t.Fatal("the route accepted a policy over an unreadable history")
-	}
-	if _, err := parts.glass(chain.Signed{}, chain.Signed{}, time.Now()); err == nil {
-		t.Fatal("break glass went on over an unreadable history")
 	}
 	admit := &chainGate{parts: parts}
 	if admit.Admit(t.Context(), egret.DesiredState{}, nil, nil) == nil {

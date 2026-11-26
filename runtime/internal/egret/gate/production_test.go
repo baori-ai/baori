@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy"
 )
 
 // promote admits a staged release to production: staged by the test key, co-signed by b, approved by c.
@@ -271,4 +272,37 @@ func wantPassing(t *testing.T, name string, err error, want bool) {
 	if got := errors.As(err, &mark) && mark.Passing(); got != want || codeOf(err) == "" {
 		t.Fatalf("%s: got %v passing %v, want a refusal passing %v", name, err, got, want)
 	}
+}
+
+// @obligation AC-36
+// TestExpiredPolicyRefusesProductionOnly proves a production release under a policy past its expires_at by the
+// server's clock is refused with production-policy-expired, while a staging release at the same time is admitted.
+func TestExpiredPolicyRefusesProductionOnly(t *testing.T) {
+	production := newWorld(t, Production, nil)
+	production.now = at(t, string(production.policy.ExpiresAt))
+	payload := production.release(rel{})
+	wantCode(t, "production after expiry", production.promote(payload, statement{
+		sequence: 1, issued: string(production.policy.ExpiresAt), releases: []string{digestOf(payload)},
+	}), CodePolicyExpired)
+	staged := newWorld(t, staging, nil)
+	staged.now = at(t, string(staged.policy.ExpiresAt))
+	wantCode(t, "staging after expiry", staged.admit(staged.release(rel{}), imageA, nil, staged.ring.a), admitted)
+}
+
+// @obligation AC-6
+// TestCoSignerPersonComparesWithoutCase proves the co-signature check with the two-person rule on compares person
+// ids without case: a co-signer key whose person is the staging signer's in lower case is production-no-cosignature.
+func TestCoSignerPersonComparesWithoutCase(t *testing.T) {
+	ring := newRing(t)
+	current := basePolicy(ring)
+	current.Production.TwoPersonRule = true
+	lower := ring.b
+	lower.entry.Person = contract.Ulid(strings.ToLower(personA))
+	current.Keys = []contract.TrustPolicyKeysItem{ring.a.entry, lower.entry}
+	bundle := bundleOf(t, dsse.PayloadTypeRelease, []byte(`{}`), ring.a, lower)
+	err := cosigned(cosign{
+		rel: releaseDoc{bundle: bundle}, current: policy.Current{Policy: current}, stager: string(ring.a.entry.KeyID),
+		person: personA,
+	})
+	wantCode(t, "a co-signer of the same person in lower case", err, CodeNoCosignature)
 }

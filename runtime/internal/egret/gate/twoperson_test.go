@@ -1,6 +1,7 @@
 package gate
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
@@ -76,4 +77,20 @@ func TestUnmatchedBlocks(t *testing.T) {
 		payload := w.release(rel{authors: c.authors})
 		wantCode(t, c.name, w.promote(payload, statement{sequence: 1, releases: []string{digestOf(payload)}}), c.want)
 	}
+}
+
+// @obligation AC-6
+// TestTwoPersonComparesPersonsWithoutCase proves the two-person rule compares person ids without case: an approver
+// whose key names a commit author's person in lower case is that author, so the approval is production-two-person.
+func TestTwoPersonComparesPersonsWithoutCase(t *testing.T) {
+	ring := newRing(t)
+	current := basePolicy(ring)
+	lower := ring.c.entry
+	lower.Person = contract.Ulid(strings.ToLower(personB))
+	current.Keys = []contract.TrustPolicyKeysItem{ring.a.entry, lower}
+	err := twoPerson(twoPersonInput{
+		rule: true, authors: authors(0, personB), staging: personA, approvers: []string{string(lower.KeyID)},
+		policy: current,
+	})
+	wantCode(t, "an author's person in lower case approves", err, CodeTwoPerson)
 }

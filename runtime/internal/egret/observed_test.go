@@ -210,3 +210,40 @@ func TestObservedChainPartsOutOfShapeAreRefused(t *testing.T) {
 		})
 	}
 }
+
+// @obligation AC-3
+// @obligation AC-36
+// TestTrustPolicyAlarmsInObservedState proves the trust policy summary carries expired and the last break glass as
+// counts, times and a digest, leaves both out when there is nothing to raise, and Valid refuses a break glass digest a
+// writer would not write or a negative break glass number.
+func TestTrustPolicyAlarmsInObservedState(t *testing.T) {
+	quiet, err := json.Marshal(chainObserved().TrustPolicy)
+	if err != nil || strings.Contains(string(quiet), "expired") || strings.Contains(string(quiet), "break_glass") {
+		t.Fatalf("got %s, want no alarm fields when nothing is raised", quiet)
+	}
+	state := chainObserved()
+	state.TrustPolicy.Expired = true
+	state.TrustPolicy.BreakGlass = &BreakGlassWarning{
+		At: 10, Digest: state.TrustPolicy.Digest, BlockedUntil: 20, Warned: 2,
+	}
+	if err := state.Valid(); err != nil {
+		t.Fatalf("got %v for a state with alarms, want it valid", err)
+	}
+	raw, _ := json.Marshal(state.TrustPolicy)
+	if !strings.Contains(string(raw), `"expired":true`) || !strings.Contains(string(raw), `"blocked_until":20`) {
+		t.Fatalf("got %s, want the alarms written", raw)
+	}
+	for name, change := range map[string]func(*BreakGlassWarning){
+		"a break glass digest a writer would not write": func(g *BreakGlassWarning) { g.Digest = "sha256:AB" },
+		"a negative warned count":                       func(g *BreakGlassWarning) { g.Warned = -1 },
+		"a break glass time before the epoch":           func(g *BreakGlassWarning) { g.At = -1 },
+	} {
+		refused := chainObserved()
+		glass := *state.TrustPolicy.BreakGlass
+		change(&glass)
+		refused.TrustPolicy.BreakGlass = &glass
+		if refused.Valid() == nil {
+			t.Fatalf("got %s accepted, want it refused", name)
+		}
+	}
+}

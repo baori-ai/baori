@@ -19,14 +19,16 @@ var errIncomplete = errors.New("the release gate needs the application, the envi
 	"the ledger and a clock; bind each in the connector wiring")
 
 // Options are what the gate is bound to: this connector's own application and environment, the policy store, the
-// server builder and the image layout reader, the gate's ledger, the break glass hold (policy.Keeper.Hold), the
-// keyless verifier factory (KeylessUnder), the audit log and the connector's own clock. Builder, Layout, Hold,
-// Keyless and Audit may be nil: a source target is then refused, every projection differs, no hold applies, no
-// keyless CI identity verifies and nothing is audited.
+// policy pins of each release sequence (policy.Store), the server builder and the image layout reader, the gate's
+// ledger, the break glass hold (policy.Keeper.Hold), the keyless verifier factory (KeylessUnder), the audit log and the
+// connector's own clock. Pins, Builder, Layout, Hold, Keyless and Audit may be nil: a release naming an earlier policy
+// is then refused, a source target is refused, every projection differs, no hold applies, no keyless CI identity
+// verifies and nothing is audited.
 type Options struct {
 	Application string
 	Environment string
 	Policies    chain.PolicyStore
+	Pins        Pins
 	Builder     chain.Builder
 	Layout      chain.LayoutReader
 	Ledger      *Ledger
@@ -34,6 +36,14 @@ type Options struct {
 	Keyless     func(keyless.Identity) Keyless
 	Audit       *chain.AuditLog
 	Clock       func() time.Time
+}
+
+// Pins keeps the policy each release sequence of an environment was first admitted under (rule 4), as policy.Store
+// does: Admits reports whether a release may name a policy, the current one or the one its sequence is pinned to, and
+// Pin records the policy a sequence is admitted under, policy.ErrPinned when it was pinned to another.
+type Pins interface {
+	Admits(environment string, sequence int64, named string) (bool, error)
+	Pin(environment string, sequence int64, digest string) error
 }
 
 // Gate is the release gate (chain.ReleaseGate) of one connector.
@@ -118,6 +128,10 @@ func (g *Gate) admit(ctx context.Context, desired egret.DesiredState, in admissi
 	rec := g.opts.Ledger.load()
 	next, err := g.allowed(productionInput{rel: rel, pols: pols, approval: in.approval, rec: rec})
 	if err != nil {
+		g.pending(err, rel, desired)
+		return err
+	}
+	if err := g.pin(rel, pols); err != nil {
 		return err
 	}
 	admitted, live, err := g.run(ctx, desired, rel)
@@ -130,6 +144,22 @@ func (g *Gate) admit(ctx context.Context, desired egret.DesiredState, in admissi
 		next.Live = live
 	}
 	return g.opts.Ledger.commit(next)
+}
+
+// pin records the policy the release is admitted under for its sequence, so a later release of the same sequence
+// cannot name another policy. A sequence already pinned to another policy is release-sequence-older.
+func (g *Gate) pin(rel releaseDoc, pols policies) error {
+	if g.opts.Pins == nil {
+		return nil
+	}
+	err := g.opts.Pins.Pin(g.opts.Environment, rel.doc.Sequence, pols.digest)
+	if errors.Is(err, policy.ErrPinned) {
+		return chain.Refuse(CodeSequenceOlder)
+	}
+	if err != nil {
+		return fmt.Errorf("pinning the policy of release sequence %d: %w", rel.doc.Sequence, err)
+	}
+	return nil
 }
 
 // allowed runs the production or the staging checks and gives the ledger record once the release runs.
