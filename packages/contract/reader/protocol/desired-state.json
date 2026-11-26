@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/reader/protocol/desired-state.json",
-  "x-baori-contract-version": "1.2.0",
+  "x-baori-contract-version": "1.0.0",
   "title": "Desired state",
-  "description": "What should run in one environment: the release, its platform, the trust policy and the trusted root, the image and the closed list of actions. Signed as a DSSE envelope with payload type application/vnd.baori.c9.desired-state.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
+  "description": "What should run in one environment: the release, its platform, the trust policy and the trusted root, the image and the closed list of actions. It travels only on the runtime road (PUT /_baori/v1/environments/{environment}/desired, desired-upload.json), never in a sync reply. Signed as a DSSE envelope with payload type application/vnd.baori.c9.desired-state.v1+json by a key of the current trust policy, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
   "type": "object",
   "required": [
     "environment",
@@ -19,7 +19,6 @@
     "config_version",
     "policy_version",
     "snapshot_version",
-    "company_state",
     "actions",
     "issued_at",
     "expires_at",
@@ -91,9 +90,6 @@
       "type": "string"
     },
     "snapshot_version": {
-      "type": "string"
-    },
-    "company_state": {
       "type": "string"
     },
     "connector_version": {

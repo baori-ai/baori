@@ -40,9 +40,9 @@ const propertyNames = (node: unknown): string[] => {
 // @obligation AC-53
 void test('I4-c AC-53: protocol v1: one payload type per signed document, freshness inside, no iat, exp or nbf', () => {
   assert.deepEqual(names, [
-    'calls-list',
     'confirmation',
     'desired-state',
+    'egret-statement',
     'identity-statement',
     'key-rotation',
     'observed-state',
@@ -53,15 +53,7 @@ void test('I4-c AC-53: protocol v1: one payload type per signed document, freshn
   ])
   for (const name of names) {
     const schema = schemas[name] ?? {}
-    assert.equal(
-      schema['x-baori-contract-version'],
-      name === 'desired-state' || name === 'observed-state'
-        ? '1.2.0'
-        : name === 'sync-reply'
-          ? '1.1.0'
-          : '1.0.0',
-      name,
-    )
+    assert.equal(schema['x-baori-contract-version'], '1.0.0', name)
     assert.equal(schema.additionalProperties, false, name)
     for (const retired of ['iat', 'exp', 'nbf']) {
       assert.equal(propertyNames(schema).includes(retired), false, `${name} still names ${retired}`)
@@ -94,7 +86,7 @@ void test('I4-c AC-53: every protocol sample validates and keeps its lifetime, a
   }
   const reply = read('conformance/samples/sync-reply.json')
   const jws = 'header.payload.signature'
-  assert.equal(check('sync-reply', { ...reply, desired: jws }), false, 'a JWS is not an envelope')
+  assert.equal(check('sync-reply', { ...reply, statement: jws }), false, 'a JWS is not an envelope')
 })
 
 // @obligation AC-53

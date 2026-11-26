@@ -36,7 +36,6 @@ const base = {
   config_version: 'c-12',
   policy_version: 'p-4',
   snapshot_version: 's-9',
-  company_state: 'active',
   connector_version: '1.4.0',
   actions: ['pull', 'verify-image', 'replace', 'health', 'report'],
   issued_at: '2026-11-25T14:59:00Z',

@@ -28,6 +28,9 @@ export function newAjv(options: Options = {}): Ajv2020 {
   ajv.addKeyword({ keyword: 'x-open', schemaType: 'boolean', valid: true })
   ajv.addKeyword({ keyword: 'x-known-values', schemaType: 'array', valid: true })
   ajv.addKeyword({ keyword: 'x-reader-pattern', schemaType: 'string', valid: true })
+  ajv.addKeyword({ keyword: 'x-baori-route', schemaType: 'string', valid: true })
+  ajv.addKeyword({ keyword: 'x-baori-max-body-bytes', schemaType: 'number', valid: true })
+  ajv.addKeyword({ keyword: 'x-baori-refusals', schemaType: 'array', valid: true })
   return ajv
 }
 

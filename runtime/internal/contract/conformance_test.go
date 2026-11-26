@@ -33,9 +33,20 @@ func readFile(t *testing.T, path string) []byte {
 	return raw
 }
 
-// verdict checks one fixture file with one checker and returns whether the schema accepted it.
+// verdict checks one fixture file with one checker and returns whether the schema accepted it. A trust policy's
+// writer verdict also holds the C10 rules beside the schema; a reader reads by the schema alone.
 func verdict(t *testing.T, c *Checker, name string, raw []byte) bool {
 	t.Helper()
+	if name == "trust-policy" && c.kind == Writer {
+		if c.CheckBytes(name, "", raw) != nil {
+			return false
+		}
+		var policy TrustPolicy
+		if err := json.Unmarshal(raw, &policy); err != nil {
+			t.Fatalf("a policy the schema accepts must decode: %v", err)
+		}
+		return len(PolicyRuleProblems(policy)) == 0
+	}
 	if name != "common" {
 		return c.CheckBytes(name, "", raw) == nil
 	}
@@ -135,6 +146,10 @@ func researchExamples() [][2]string {
 		{"project", "project"},
 		{"people-map", "two-people"},
 		{"erase-request", request},
+		{"people-document", "two-people"},
+		{"desired-upload", request},
+		{"rollback-request", request},
+		{"view-link", "names"},
 	}
 }
 

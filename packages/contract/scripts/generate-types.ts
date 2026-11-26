@@ -13,6 +13,7 @@ import {
   customEvents,
   localRefs,
   newContractFiles,
+  routeContractFiles,
   signingLists,
   uploadSchemas,
 } from './contract-parts.js'
@@ -47,7 +48,7 @@ function open(node: unknown): void {
 
 async function one(file: string, name: string): Promise<string> {
   const schema = (
-    file === 'source-upload.json' || file === 'policy-upload.json'
+    routeContractFiles.has(file)
       ? uploadSchemas(schemaDir, file)
       : newContractFiles.test(file)
         ? localRefs(schemaDir, file)

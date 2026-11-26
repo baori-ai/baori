@@ -16,6 +16,7 @@ interface Step {
   readonly name?: string
   readonly uses?: string
   readonly run?: string
+  readonly with?: Record<string, unknown>
 }
 
 interface Workflow {
@@ -44,9 +45,18 @@ const findingsOf = (projectRoot: string, files: string[]): { file: string; messa
 }
 
 // @obligation AC-45
-void test('AC-45: only a contract-v<version> tag push runs the job that attaches the tarballs', () => {
+// @obligation UE-02
+void test('AC-45 UE-02: only a contract-v1.0.0-rc.<N> or contract-v<version> tag push runs the job that attaches the tarballs', () => {
   const { on, permissions, jobs } = workflow()
-  assert.deepEqual(on, { push: { tags: ['contract-v*'] } })
+  assert.deepEqual(on, { push: { tags: ['contract-v1.0.0-rc.*', 'contract-v*.*.*'] } })
+  for (const job of Object.values(jobs)) {
+    const checkout = job.steps.find((step) => step.uses?.startsWith('actions/checkout@') === true)
+    assert.equal(
+      checkout?.with?.['fetch-depth'],
+      0,
+      'origin/main is fetched for the ancestor check',
+    )
+  }
   assert.deepEqual(permissions, { contents: 'read' })
   const runs = Object.values(jobs).flatMap(({ steps }) => steps.flatMap((step) => step.run ?? []))
   const order = [

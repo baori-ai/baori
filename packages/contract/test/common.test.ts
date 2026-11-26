@@ -75,7 +75,7 @@ const freshness = {
 // @obligation SEAM-common
 void test('SEAM-common: common.json carries its v1 id and contract version and compiles in strict AJV', () => {
   assert.equal(common.$id, 'https://baori.ai/schema/common/v1.json')
-  assert.equal(common['x-baori-contract-version'], '1.1.0')
+  assert.equal(common['x-baori-contract-version'], '1.0.0')
   assert.doesNotThrow(() => strictAjv().compile({ $ref: `${common.$id}#/$defs/dsseEnvelope` }))
   for (const name of Object.keys(defs)) {
     assert.ok(ajv.getSchema(`${common.$id}#/$defs/${name}`), `$defs.${name} compiles`)
@@ -208,7 +208,7 @@ void test('AC-16: one vocabulary', () => {
     'wrong-payload-type',
   ])
   const c9 = payloadTypes.filter((type) => type.startsWith('application/vnd.baori.c9.'))
-  assert.equal(c9.length, 9)
+  assert.equal(c9.length, 10)
   for (const type of payloadTypes) {
     assert.match(type, /^application\/vnd\.baori\.(c9\.)?[a-z-]+\.v1\+json$/u)
   }
