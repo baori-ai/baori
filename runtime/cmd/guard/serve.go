@@ -15,6 +15,7 @@ import (
 
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
+	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 
@@ -214,14 +215,14 @@ type serving struct {
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
 func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error) {
-	table, p, err := partsOf(&s)
+	table, p, err := partsOf(ctx, &s)
 	if err != nil {
 		return nil, nil, err
 	}
 	client, held := worker.New(s.options.worker), peersHeld(s)
 	compiled.CheckWorker(ctx, client, s.options.worker, s.logger)
 	hub, tools := events.NewHub(), compiled.Tools(s.options.tools, s.options.mode == engine.ModeLive, s.logger)
-	memoryStore, live, book := storeOf(s), connectorOf(ctx, s, table, tools, held), bookOf(s)
+	memoryStore, live, book := storeOf(s), connectorOf(ctx, s, table, tools, held, p.testEnv), bookOf(s)
 	phase, phaseErr := phaseOf(s, memoryStore, p, table, tools, live)
 	memoryStore, tools, live = overPhase(phase, memoryStore, tools, live)
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
@@ -230,13 +231,13 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
-		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book,
+		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book, Admit: p.testEnv.AdmitRun,
 		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize, Slices: s.slices,
 	}))
 	plans, routes := server.NewPlans(os.DirFS(s.options.plans), e.Check), loadEntries(s)
 	p.controls.Effect(e.Effects())
 	front, trusted := frontOf(s, memoryStore, hintFetcher(live, tools))
-	extra, extraErr := extraOf(s, memoryStore, hub, e, trusted, held)
+	extra, extraErr := extraOf(s, memoryStore, hub, e, trusted, held, p.testEnv)
 	if err := errors.Join(compiled.Reloaded(plans), refuseOpenRemote(s, routes), extraErr, phaseErr); err != nil {
 		e.Close()
 		return nil, nil, err
@@ -254,6 +255,18 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	})
 	mountRest(s, api, extra, phase, front, routes, plans, e)
 	return e, api, nil
+}
+
+// testEnvOf reads the guard's test environment (ruling 9): with BAORI_HELD_DIR set, mail leaves only inside the reach
+// of the verified policy feed, each run asks the day's ceiling first, and the held messages are purged at seven days
+// each hour until the guard stops. Unset, it is nil and the guard is untouched.
+func testEnvOf(ctx context.Context, s serving) (*framewire.TestEnv, error) {
+	testEnv, err := framewire.NewTestEnv(framewire.Inputs{Env: s.env, Now: s.clockNow(), Logger: s.logger}, nil)
+	if err != nil {
+		return nil, err
+	}
+	go testEnv.Purging(ctx, nil)
+	return testEnv, nil
 }
 
 // start checks where wakes are armed, opens the store, then wires the guard over it. serve and guard wake refuse

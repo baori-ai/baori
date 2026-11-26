@@ -83,6 +83,9 @@ type Options struct {
 	RunFolders seams.RunFolders
 	// Controls is Pause, Stop and Emergency stop, read at every choke point. Nil runs as with no control.
 	Controls seams.Controls
+	// Admit is asked before each run starts, as a test environment's run ceiling: an error refuses the run with its
+	// sentence. Nil admits every run.
+	Admit func() error
 }
 
 // Connector makes the call of a tool on an mcp connection for the guard. An error that is a *connector.Failure is a

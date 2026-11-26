@@ -313,11 +313,13 @@ func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {
 // extraOf builds what the guard serves for Egret and the live-update drivers, each off when its settings are not set.
 func extraOf(
 	s serving, held store.Store, hub *events.Hub, e *engine.Engine, in signedIn, calls *framewire.Peers,
+	testEnv *framewire.TestEnv,
 ) (framewire.Wired, error) {
 	_, spent := framewire.Shared(keptStoreOf(s))
 	return framewire.Build(framewire.Inputs{
 		Env: s.env, Now: s.clockNow(), Logger: s.logger, Store: held, Hub: hub, Answers: e,
 		People: approvers.File{Path: s.options.approvers}, Gate: in.gate, Spent: spent, Fence: fenceTo, Peers: calls,
+		TestEnv: testEnv,
 	})
 }
 

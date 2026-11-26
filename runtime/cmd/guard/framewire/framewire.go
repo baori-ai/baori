@@ -49,6 +49,8 @@ type Inputs struct {
 	// Peers is the calls between agents the guard already read with NewPeers, shared with its outbound seam. Nil reads
 	// them here.
 	Peers *Peers
+	// TestEnv is the test environment the guard enforces, whose send-to-me route is mounted. Nil mounts none.
+	TestEnv *TestEnv
 }
 
 // Server is the guard's API as the wiring mounts on it.
@@ -84,7 +86,7 @@ func Build(in Inputs) (Wired, error) {
 	w.Broadcast, w.routes = broadcast, append(w.routes, mounts...)
 	mail, mailErr := mailOf(in)
 	peers, peersErr := peersOf(in)
-	w.routes = append(append(w.routes, mail...), peers...)
+	w.routes = append(append(append(w.routes, mail...), peers...), in.TestEnv.routes()...)
 	return w, errors.Join(err, mailErr, peersErr)
 }
 

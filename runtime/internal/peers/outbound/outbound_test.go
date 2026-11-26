@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -13,22 +14,17 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/door"
-	"github.com/baori-ai/baori/runtime/internal/dsse"
-	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/peers"
-	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
 const (
 	shop      = "shop-production"
 	desk      = "desk-production"
-	issuer    = "https://egret.example"
-	kid       = "document-1"
 	agentKey  = "outbound-test-agent-key-not-a-secret"
 	connected = "desk"
 )
@@ -42,30 +38,22 @@ func newKey(t *testing.T) *ecdsa.PrivateKey {
 	return key
 }
 
-func jwkOf(public *ecdsa.PublicKey) json.RawMessage {
-	raw, _ := public.Bytes()
-	encoded, _ := json.Marshal(map[string]string{
-		"kty": "EC", "crv": "P-256",
-		"x": base64.RawURLEncoding.EncodeToString(raw[1:33]), "y": base64.RawURLEncoding.EncodeToString(raw[33:]),
-	})
-	return encoded
-}
-
-func listFor(t *testing.T, document *ecdsa.PrivateKey, environment, envelope string) *peers.List {
+func listFor(t *testing.T, shopKey, deskKey *ecdsa.PrivateKey, environment string) *peers.List {
 	t.Helper()
-	keys := func(asked string) (signing.JWK, error) {
-		if asked != kid {
-			return signing.JWK{}, signing.ErrRefused
-		}
-		return signing.JWK{Public: document.Public()}, nil
-	}
-	list, err := peers.NewList(peers.ListConfig{
-		Keys: keys, Issuer: issuer, Environment: environment, Store: &peers.MemoryStore{},
-	})
+	list, err := peers.NewList(peers.ListConfig{Environment: environment})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := list.Offer(envelope, time.Now()); err != nil {
+	// shop may call desk's refund entry under its key, and desk names its own key so shop checks its replies.
+	spki := func(key *ecdsa.PrivateKey) string {
+		der, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
+		return base64.StdEncoding.EncodeToString(der)
+	}
+	calls := []contract.TrustPolicyCallsItem{
+		{CallerEnvironment: shop, CalleeEnvironment: desk, Entries: []string{"refund"}, CallerKey: spki(shopKey)},
+		{CallerEnvironment: desk, CalleeEnvironment: shop, Entries: []string{}, CallerKey: spki(deskKey)},
+	}
+	if err := list.Set(calls, 1); err != nil {
 		t.Fatal(err)
 	}
 	return list
@@ -102,40 +90,12 @@ type bench struct {
 	tls   *httptest.Server
 }
 
-// benchList is the list Egret signs for the bench, a DSSE envelope with the calls-list payload type: shop may call
-// desk's refund entry, and desk is named so shop checks its replies.
-func benchList(t *testing.T, document, shopKey, deskKey *ecdsa.PrivateKey) string {
-	t.Helper()
-	signer, err := dsse.NewSigner(kid, dsse.SchemeECDSAP256SHA256, document)
-	if err != nil {
-		t.Fatal(err)
-	}
-	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9CallsList, peers.Document{
-		Issuer: issuer, Freshness: egret.NewFreshness(time.Now(), time.Hour, 1), ContractVersion: peers.ContractVersion,
-		Entries: []peers.Entry{
-			{
-				CallerEnvironment: shop, CallerKey: jwkOf(&shopKey.PublicKey), CalleeEnvironment: desk,
-				Entries: []string{"refund"},
-			},
-			{
-				CallerEnvironment: desk, CallerKey: jwkOf(&deskKey.PublicKey), CalleeEnvironment: shop,
-				Entries: []string{},
-			},
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(envelope)
-}
-
 func newBench(t *testing.T) *bench {
 	t.Helper()
-	document, shopKey, deskKey := newKey(t), newKey(t), newKey(t)
-	envelope := benchList(t, document, shopKey, deskKey)
+	shopKey, deskKey := newKey(t), newKey(t)
 	b := &bench{front: &front{runs: map[string]bool{}, status: http.StatusOK, body: `{"runId":"run-1"}`}, sent: new(int)}
 	inbound, err := peers.NewInbound(peers.Inbound{
-		Environment: desk, Signer: deskKey, AgentKey: agentKey, List: listFor(t, document, desk, envelope), Front: b.front,
+		Environment: desk, Signer: deskKey, AgentKey: agentKey, List: listFor(t, shopKey, deskKey, desk), Front: b.front,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -149,7 +109,7 @@ func newBench(t *testing.T) *bench {
 		"mail":    {Driver: "http"},
 	}}
 	b.seam = &Seam{
-		Table: table, List: listFor(t, document, shop, envelope), Environment: shop, Key: shopKey,
+		Table: table, List: listFor(t, shopKey, deskKey, shop), Environment: shop, Key: shopKey,
 		Network: func(string, connections.Server) http.RoundTripper {
 			return counted{next: b.tls.Client().Transport, sent: b.sent}
 		},
@@ -238,7 +198,7 @@ func TestAc93CallerRefusesACalleeOffItsList(t *testing.T) {
 	}
 	_, err = (&connector.Live{Peers: off}).Call(context.Background(), tool("refund"), nil)
 	if failure := expectStated(t, err, "a guard with no calls set up"); !strings.Contains(failure.Message,
-		"BAORI_PEERS_LIST") {
+		"BAORI_POLICY_FEED") {
 		t.Fatalf("an unset guard said %q", failure.Message)
 	}
 }

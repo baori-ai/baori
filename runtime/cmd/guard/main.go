@@ -288,10 +288,14 @@ func liveOf(live engine.Connector, router phasehwire.Router) engine.Connector {
 }
 
 // partsOf reads the guard's secrets, its connections table and the parts the engine is built from.
-func partsOf(s *serving) (*connections.Table, engineParts, error) {
+func partsOf(ctx context.Context, s *serving) (*connections.Table, engineParts, error) {
 	withSecrets(s)
 	table := compiled.Connections(s.options.connections, s.options.mode == engine.ModeLive, s.logger)
 	p, err := enginePartsOf(*s, table)
+	if err != nil {
+		return table, p, err
+	}
+	p.testEnv, err = testEnvOf(ctx, *s)
 	return table, p, err
 }
 

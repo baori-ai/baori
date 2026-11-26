@@ -132,9 +132,8 @@ func TestMailConfirmPage(t *testing.T) {
 
 func TestPeersRoute(t *testing.T) {
 	full := settings{
-		PeersList: filepath.Join(t.TempDir(), "calls-list.jws"), PeersDocumentKey: documentKeyOf(t, &newTestKey(t).PublicKey),
-		PeersIssuer: egretOrigin, PeersEnvironment: "env-1", PeersAgentKey: "agent-secret",
-		PeersSigner: signerKey(t),
+		PolicyFeedPath: filepath.Join(t.TempDir(), "policy-feed.json"), PeersEnvironment: "env-1",
+		PeersAgentKey: "agent-secret", PeersSigner: signerKey(t),
 	}
 	w, err := Build(inputs(t, full))
 	if err != nil || !slices.Contains(w.Patterns(), peers.Pattern) {
@@ -142,9 +141,9 @@ func TestPeersRoute(t *testing.T) {
 	}
 	front := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
 	w.Mount(&fakeServer{front: front})
-	partial := settings{PeersList: full[PeersList]}
+	partial := settings{PolicyFeedPath: full[PolicyFeedPath]}
 	if _, err := Build(inputs(t, partial)); err == nil {
-		t.Fatal("a peers list with no other setting was accepted")
+		t.Fatal("a policy feed with no other peers setting was accepted")
 	}
 	bad := settings{}
 	for k, v := range full {

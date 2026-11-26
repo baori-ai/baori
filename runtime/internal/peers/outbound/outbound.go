@@ -1,7 +1,8 @@
 // Package outbound makes the calls between agents a run asks for: a tool of an agent connection, called by the guard
-// through connector.Live, never by the worker. The call is checked against the signed who-may-call-whom list before it
-// leaves, signed with this runtime's key, sent over HTTPS through the connection's own fenced network with the step's
-// operation id as its idempotency key, and its signed reply is checked under the callee's key from the same list.
+// through connector.Live, never by the worker. The call is checked against the who-may-call-whom calls of the verified
+// policy feed before it leaves, signed with this runtime's key, sent over HTTPS through the connection's own fenced
+// network with the step's operation id as its idempotency key, and its signed reply is checked under the callee's key
+// from the same calls.
 package outbound
 
 import (
@@ -32,8 +33,8 @@ const (
 )
 
 // ErrOff marks a call made on a guard that is not set up for calls between agents.
-var ErrOff = errors.New("this runtime is not set up for calls between agents. Set BAORI_PEERS_LIST, " +
-	"BAORI_ENVIRONMENT, BAORI_PEERS_SIGNER and the list's key, then start the guard again")
+var ErrOff = errors.New("this runtime is not set up for calls between agents. Set BAORI_POLICY_FEED, " +
+	"BAORI_ENVIRONMENT and BAORI_PEERS_SIGNER, list the call with its caller_key in the trust policy, then start the guard again")
 
 // Network gives the fenced network that reaches one declared server of a connection, and nothing else.
 type Network func(connection string, server connections.Server) http.RoundTripper
