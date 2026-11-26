@@ -41,7 +41,7 @@ const bumped: Record<string, string> = {
   'common.json': '1.1.0',
   'protocol/desired-state.json': '1.2.0',
   'protocol/sync-reply.json': '1.1.0',
-  'protocol/observed-state.json': '1.1.0',
+  'protocol/observed-state.json': '1.2.0',
 }
 const published = new Set([
   'approval-statement.json',
@@ -182,6 +182,15 @@ void test('AC-34: observed state 1.1.0 holds the policy counts and sync reply 1.
     observed(readJson('conformance/samples/fail/observed-state-counts-as-string.json')),
     false,
     'a string in counts fails',
+  )
+  assert.ok(
+    observed(readJson('conformance/samples/observed-state-break-glass.json')),
+    'expired and break glass',
+  )
+  assert.equal(
+    observed(readJson('conformance/samples/fail/observed-state-break-glass-as-string.json')),
+    false,
+    'a string in the break glass warning fails',
   )
   const reply = protocolCheck('sync-reply')
   assert.ok(reply(readJson('conformance/samples/sync-reply.json')), 'the 1.0.0 sample')
