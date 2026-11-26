@@ -6,11 +6,17 @@ import (
 	"math"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store/dataapi"
+	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
 // openDataAPI opens the store on the Aurora cluster the config/store.ts connection names, reached through the RDS Data
@@ -77,4 +83,44 @@ func settingString(connection connections.Connection, key string) string {
 		return value
 	}
 	return ""
+}
+
+// phased gives the subjects service the parts of every version 14 table.
+func phased(service *subjects.Service, phase *phasehwire.Wired) *subjects.Service {
+	if phase != nil {
+		service.Parts = phase.Parts
+	}
+	return service
+}
+
+// mountRest mounts the sign-in extras and the phase H routes on the server, then watches the routes for a reload.
+func mountRest(s serving, api *server.Server, extra framewire.Wired, phase *phasehwire.Wired, front *door.Door,
+	routes *entries.Source, plans *server.Plans, e *engine.Engine,
+) {
+	extra.Mount(api)
+	if phase != nil {
+		phase.Serving(agentsOf(plans))
+		phase.Mount(api, mountingOf(s, front, routes, plans, e))
+	}
+	watchRoutes(s, routes)
+}
+
+func agentsOf(plans *server.Plans) func() []string {
+	return func() []string {
+		names := []string{}
+		for _, agent := range plans.Agents() {
+			names = append(names, agent.Agent)
+		}
+		return names
+	}
+}
+
+// mountingOf is what the phase H routes take from the guard: its webhook door and routes, its front desk, and its
+// engine and plans, which Momo's teach entry and every replay run on.
+func mountingOf(s serving, front *door.Door, routes *entries.Source, plans *server.Plans, e *engine.Engine,
+) phasehwire.Mounting {
+	return phasehwire.Mounting{
+		Receiver: front, Route: phasehwire.WebhookOf(routes.Table), Desk: deskIn(s), Env: s.env, Version: version,
+		Running: phasehwire.Running{Engine: e, Plans: plans.Lookup},
+	}
 }
