@@ -1,0 +1,100 @@
+package gate
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/sources"
+)
+
+// @obligation AC-31
+// TestLedgerSurvivesARestart proves the release chain head, the production train and the admitted releases are kept
+// on the state volume, so after a restart a replayed approval statement is still refused, and the retention sweep
+// reads every admitted release with its source and whether production approved it.
+func TestLedgerSurvivesARestart(t *testing.T) {
+	w := newWorld(t, Production, nil)
+	payload := w.release(rel{})
+	release := []string{digestOf(payload)}
+	wantCode(t, "approved", w.promote(payload, statement{sequence: 3, releases: release}), admitted)
+	reopened, err := OpenLedger(filepath.Dir(filepath.Dir(w.ledger.path)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.gate.opts.Ledger = reopened
+	wantCode(t, "replayed after a restart", w.promote(payload, statement{
+		sequence: 3, issued: earlier,
+		releases: release,
+	}), CodeReplayed)
+	got, err := reopened.Releases()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := sources.Release{
+		Digest: digestOf(payload), SourceDigest: sourceA, Environment: Production, Sequence: 1, ProductionApproved: true,
+	}
+	if len(got) != 1 || got[0] != want {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+// TestLedgerKeepsTheNewestReleases proves the ledger keeps the newest 100 admitted releases and one entry per release.
+func TestLedgerKeepsTheNewestReleases(t *testing.T) {
+	rec := record{}
+	for sequence := range int64(keepAdmitted + 5) {
+		rec = rec.with(Admitted{Digest: chain.DigestOf([]byte{byte(sequence)}), Environment: staging, Sequence: sequence})
+	}
+	rec = rec.with(Admitted{Digest: chain.DigestOf([]byte{byte(keepAdmitted + 4)}), Environment: staging, Sequence: 7})
+	last := rec.Releases[len(rec.Releases)-1]
+	if len(rec.Releases) != keepAdmitted || last.Sequence != 7 {
+		t.Fatalf("kept %d releases ending at %d, want %d ending at the release admitted again", len(rec.Releases),
+			last.Sequence, keepAdmitted)
+	}
+}
+
+// TestLedgerRefusesAStateFolderItCannotUse proves a state folder that cannot be made, a ledger that does not read
+// and a ledger that cannot be written each refuse with state-not-writable and a sentence naming the fix.
+func TestLedgerRefusesAStateFolderItCannotUse(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := OpenLedger(file)
+	wantCode(t, "a file where the folder goes", err, chain.CodeStateNotWritable)
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, ledgerFolder), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ledgerFolder, ledgerFile), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err = OpenLedger(dir)
+	wantCode(t, "a ledger that does not read", err, chain.CodeStateNotWritable)
+	w := newWorld(t, staging, nil)
+	if err := os.Mkdir(w.ledger.path+".tmp", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	wantCode(t, "a temporary file that cannot be written", w.admit(w.release(rel{}), imageA, nil, w.ring.a),
+		chain.CodeStateNotWritable)
+	if err := os.Remove(w.ledger.path + ".tmp"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(w.ledger.path, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(w.ledger.path, "x"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	wantCode(t, "a ledger that cannot be renamed over", w.admit(w.release(rel{}), imageA, nil, w.ring.a),
+		chain.CodeStateNotWritable)
+}
+
+// TestNewNeedsItsSeams proves the gate refuses to start without the application, environment, policy store, ledger
+// or clock, with a sentence naming the wiring.
+func TestNewNeedsItsSeams(t *testing.T) {
+	if _, err := New(Options{Application: application}); err == nil || !strings.Contains(err.Error(), "wiring") {
+		t.Fatalf("got %v, want the wiring sentence", err)
+	}
+}

@@ -1,0 +1,169 @@
+package gate
+
+import (
+	"crypto/ecdsa"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"slices"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/dsse/keyless"
+	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+)
+
+// The ways a CI identity of the trust policy signs: keyless through Sigstore, or with a key it holds.
+const (
+	signingKey     = "key"
+	signingKeyless = "keyless"
+)
+
+// Keyless verifies a keyless Sigstore bundle for one pinned CI identity; keyless.Verifier is the production one.
+type Keyless interface {
+	Verify(raw []byte, want dsse.PayloadType) ([]byte, error)
+}
+
+// KeylessUnder is the verifier factory the connector binds: keyless.Verifier against the trusted root in force, on
+// the connector's own clock.
+func KeylessUnder(root *keyless.TrustedRoot, clock func() time.Time) func(keyless.Identity) Keyless {
+	return func(id keyless.Identity) Keyless {
+		return keyless.NewVerifier(root, id, clock)
+	}
+}
+
+// verified is who signed a release: the policy keys whose signature verified, the CI identities that sign with a key
+// whose signature verified, and whether a keyless CI identity signed it.
+type verified struct {
+	keys    []string
+	ciKeys  []string
+	keyless bool
+}
+
+func (v verified) none() bool {
+	return len(v.keys) == 0 && len(v.ciKeys) == 0 && !v.keyless
+}
+
+func (v verified) ci() bool {
+	return len(v.ciKeys) > 0 || v.keyless
+}
+
+// signedUnder lists the distinct key ids of a set whose signature verified. A bundle no key of the set signed gives
+// none; any other dsse refusal, such as changed bytes, refuses with its own code.
+func signedUnder(bundle []byte, set *dsse.KeySet, payloadType dsse.PayloadType) ([]string, error) {
+	_, ids, err := dsse.VerifyBundle(bundle, set, string(payloadType))
+	var refusal *dsse.Refusal
+	switch {
+	case err == nil:
+		return ids, nil
+	case errors.As(err, &refusal) && refusal.Code == dsse.CodeWrongKey:
+		return nil, nil
+	case errors.As(err, &refusal):
+		return nil, egret.Refusal{Code: string(refusal.Code)}
+	default:
+		return nil, err
+	}
+}
+
+// keysOf lists the key ids of a policy's scopes that signed a bundle, leaving out every key a later policy removed.
+func keysOf(bundle []byte, policy contract.TrustPolicy, scopes []string, removed []string) ([]string, error) {
+	var out []string
+	for _, scope := range scopes {
+		set, err := chain.KeySetOf(policy, scope)
+		if err != nil {
+			return nil, chain.Refuse(CodeOutsidePolicy)
+		}
+		ids, err := signedUnder(bundle, set, dsse.PayloadTypeRelease)
+		if err != nil {
+			return nil, err
+		}
+		for _, id := range ids {
+			if !slices.Contains(out, id) && !slices.Contains(removed, id) {
+				out = append(out, id)
+			}
+		}
+	}
+	return out, nil
+}
+
+// ciKeySet is the key set of the CI identities that sign with a key. The identity names no algorithm, so the scheme
+// follows the key: ECDSA P-256, or RSA of at least 2048 bits with PKCS#1 v1.5, the one RSA scheme of the signer
+// contract. An identity whose key_id is not the digest of its public key is left out.
+func ciKeySet(policy contract.TrustPolicy) (*dsse.KeySet, error) {
+	var keys []dsse.Key
+	for _, identity := range policy.CIIdentities {
+		if key, ok := ciKey(identity); ok {
+			keys = append(keys, key)
+		}
+	}
+	return dsse.NewKeySet(keys...)
+}
+
+func ciKey(identity contract.TrustPolicyCIIdentitiesItem) (dsse.Key, bool) {
+	if identity.Signing != signingKey || identity.KeyID == nil || identity.PublicKey == nil {
+		return dsse.Key{}, false
+	}
+	der, err := base64.StdEncoding.DecodeString(*identity.PublicKey)
+	if err != nil || chain.DigestOf(der) != string(*identity.KeyID) {
+		return dsse.Key{}, false
+	}
+	public, err := x509.ParsePKIXPublicKey(der)
+	if err != nil {
+		return dsse.Key{}, false
+	}
+	scheme := dsse.SchemeECDSAP256SHA256
+	if _, isRSA := public.(*rsa.PublicKey); isRSA {
+		scheme = dsse.SchemeRSAPKCS1v15SHA256
+	} else if _, isECDSA := public.(*ecdsa.PublicKey); !isECDSA {
+		return dsse.Key{}, false
+	}
+	if !dsse.Fits(public, scheme) {
+		return dsse.Key{}, false
+	}
+	return dsse.Key{ID: string(*identity.KeyID), Scheme: scheme, Public: public}, true
+}
+
+// identityOf is the keyless pin of a CI identity, matched on the stable ids its git host gives out once: for GitHub
+// the repository and owner ids as Fulcio claims 1.15 and 1.17 and the workflow as the subject; for GitLab the project
+// and namespace ids and the CI config as the subject. Another provider has no keyless pin and signs with a key.
+func identityOf(identity contract.TrustPolicyCIIdentitiesItem) (keyless.Identity, bool) {
+	pins := map[string][3]string{
+		"github": {"repository_id", "repository_owner_id", "job_workflow_ref"},
+		"gitlab": {"project_id", "namespace_id", "ci_config_ref_uri"},
+	}
+	names, ok := pins[identity.Provider]
+	if !ok || identity.Signing != signingKeyless {
+		return keyless.Identity{}, false
+	}
+	values := make([]string, 0, len(names))
+	for _, name := range names {
+		var value string
+		if json.Unmarshal(identity.Claims[name], &value) != nil || value == "" {
+			return keyless.Identity{}, false
+		}
+		values = append(values, value)
+	}
+	subject := "https://" + values[2]
+	if identity.Provider == "github" {
+		subject = "https://github.com/" + values[2]
+	}
+	return keyless.Identity{Issuer: identity.Issuer, SubjectURI: subject, Claims: map[string]string{
+		keyless.SourceRepositoryIdentifier: values[0], keyless.SourceRepositoryOwnerIdentifier: values[1],
+	}}, true
+}
+
+// personOf is the pseudonymous person a key id of the policies belongs to, or "" for a CI identity or an unknown key.
+func personOf(keyID string, policies ...contract.TrustPolicy) string {
+	for _, policy := range policies {
+		for _, key := range policy.Keys {
+			if string(key.KeyID) == keyID {
+				return string(key.Person)
+			}
+		}
+	}
+	return ""
+}
