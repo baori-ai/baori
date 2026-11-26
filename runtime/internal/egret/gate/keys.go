@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/dsse/keyless"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy"
 )
 
 // The ways a CI identity of the trust policy signs: keyless through Sigstore, or with a key it holds.
@@ -69,11 +70,12 @@ func signedUnder(bundle []byte, set *dsse.KeySet, payloadType dsse.PayloadType) 
 	}
 }
 
-// keysOf lists the key ids of a policy's scopes that signed a bundle, leaving out every key a later policy removed.
-func keysOf(bundle []byte, policy contract.TrustPolicy, scopes []string, removed []string) ([]string, error) {
+// keysOf lists the key ids of the named policy's scopes that signed a bundle and that the current policy still lists
+// in the same scope, so a key a later policy removed or demoted never counts.
+func keysOf(bundle []byte, pols policies, scopes []string) ([]string, error) {
 	var out []string
 	for _, scope := range scopes {
-		set, err := chain.KeySetOf(policy, scope)
+		set, err := chain.KeySetOf(pols.named, scope)
 		if err != nil {
 			return nil, chain.Refuse(CodeOutsidePolicy)
 		}
@@ -82,7 +84,7 @@ func keysOf(bundle []byte, policy contract.TrustPolicy, scopes []string, removed
 			return nil, err
 		}
 		for _, id := range ids {
-			if !slices.Contains(out, id) && !slices.Contains(removed, id) {
+			if !slices.Contains(out, id) && inScope(pols.current, id, scope) {
 				out = append(out, id)
 			}
 		}
@@ -90,13 +92,44 @@ func keysOf(bundle []byte, policy contract.TrustPolicy, scopes []string, removed
 	return out, nil
 }
 
-// ciKeySet is the key set of the CI identities that sign with a key. The identity names no algorithm, so the scheme
-// follows the key: ECDSA P-256, or RSA of at least 2048 bits with PKCS#1 v1.5, the one RSA scheme of the signer
-// contract. An identity whose key_id is not the digest of its public key is left out.
-func ciKeySet(policy contract.TrustPolicy) (*dsse.KeySet, error) {
+// inScope reports whether the current policy lists a key in a scope and no policy removed it.
+func inScope(current policy.Current, keyID, scope string) bool {
+	return !slices.Contains(current.Removed, keyID) &&
+		slices.ContainsFunc(current.Policy.Keys, func(key contract.TrustPolicyKeysItem) bool {
+			return string(key.KeyID) == keyID && slices.Contains(key.Scope, scope)
+		})
+}
+
+// ciTrusted reports whether a CI identity of the named policy signs for test environments, its one scope, and the
+// current policy still lists the same identity there, so a CI identity a later policy removed never counts.
+func ciTrusted(identity contract.TrustPolicyCIIdentitiesItem, current contract.TrustPolicy) bool {
+	if !slices.Contains(identity.Scope, chain.ScopeTest) {
+		return false
+	}
+	want := ciPin(identity)
+	return slices.ContainsFunc(current.CIIdentities, func(one contract.TrustPolicyCIIdentitiesItem) bool {
+		return slices.Contains(one.Scope, chain.ScopeTest) && ciPin(one) == want
+	})
+}
+
+// ciPin is what makes a CI identity the same one across policies: everything but its label and when it was added.
+func ciPin(identity contract.TrustPolicyCIIdentitiesItem) string {
+	pinned := identity
+	pinned.Label, pinned.AddedAt, pinned.Scope = "", "", nil
+	raw, err := json.Marshal(pinned)
+	if err != nil {
+		return ""
+	}
+	return string(raw)
+}
+
+// ciKeySet is the key set of the CI identities that sign with a key and that ciTrusted keeps. The identity names no
+// algorithm, so the scheme follows the key: ECDSA P-256, or RSA of at least 2048 bits with PKCS#1 v1.5, the one RSA
+// scheme of the signer contract. An identity whose key_id is not the digest of its public key is left out.
+func ciKeySet(pols policies) (*dsse.KeySet, error) {
 	var keys []dsse.Key
-	for _, identity := range policy.CIIdentities {
-		if key, ok := ciKey(identity); ok {
+	for _, identity := range pols.named.CIIdentities {
+		if key, ok := ciKey(identity); ok && ciTrusted(identity, pols.current.Policy) {
 			keys = append(keys, key)
 		}
 	}

@@ -98,3 +98,47 @@ func TestNewNeedsItsSeams(t *testing.T) {
 		t.Fatalf("got %v, want the wiring sentence", err)
 	}
 }
+
+// @obligation AC-31
+// TestLatchedLedgerKeepsTheChainOn proves the ledger latches the chain on once this server held a policy, before any
+// release ran, and that a ledger file lost after the latch refuses to open with state-not-writable rather than start
+// the replay guards over.
+func TestLatchedLedgerKeepsTheChainOn(t *testing.T) {
+	dir := t.TempDir()
+	ledger, err := OpenLedger(dir)
+	if err != nil || ledger.Latched() {
+		t.Fatalf("got %v latched %v, want a fresh ledger not latched", err, ledger.Latched())
+	}
+	if err := ledger.Latch(); err != nil || !ledger.Latched() {
+		t.Fatalf("got %v latched %v, want latched", err, ledger.Latched())
+	}
+	if err := ledger.Latch(); err != nil {
+		t.Fatalf("latching again: %v", err)
+	}
+	if err := os.Remove(ledger.path); err != nil {
+		t.Fatal(err)
+	}
+	if !ledger.Latched() {
+		t.Fatal("the held marker alone did not keep the chain on")
+	}
+	_, err = OpenLedger(dir)
+	wantCode(t, "a ledger lost after the latch", err, chain.CodeStateNotWritable)
+}
+
+// TestLatchThatCannotWriteRefuses proves a latch whose ledger or held marker cannot be written refuses with
+// state-not-writable.
+func TestLatchThatCannotWriteRefuses(t *testing.T) {
+	blocked, err := OpenLedger(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(blocked.path+".tmp", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	wantCode(t, "a ledger that cannot be written", blocked.Latch(), chain.CodeStateNotWritable)
+	if err := os.Remove(blocked.path + ".tmp"); err != nil {
+		t.Fatal(err)
+	}
+	blocked.marker = filepath.Join(filepath.Dir(blocked.path), "missing", heldMarker)
+	wantCode(t, "a marker that cannot be written", blocked.Latch(), chain.CodeStateNotWritable)
+}

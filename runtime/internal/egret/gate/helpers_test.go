@@ -38,6 +38,9 @@ const (
 	earlier         = "2026-09-01T09:00:00Z"
 	claimRepository = "repository_id"
 	claimWorkflow   = "job_workflow_ref"
+	claimOwner      = "repository_owner_id"
+	envelopeField   = "dsseEnvelope"
+	mediaField      = "mediaType"
 )
 
 type testKey struct {
@@ -93,7 +96,7 @@ func basePolicy(ring keyRing) contract.TrustPolicy {
 			Provider: "github", Issuer: "https://token.actions.githubusercontent.com", Label: "release workflow",
 			AddedAt: addedAt, Scope: []string{chain.ScopeTest}, Signing: signingKey, KeyID: &ciKeyID,
 			PublicKey: &ciPublic, Claims: map[string]json.RawMessage{
-				claimRepository: json.RawMessage(`"1"`), "repository_owner_id": json.RawMessage(`"2"`),
+				claimRepository: json.RawMessage(`"1"`), claimOwner: json.RawMessage(`"2"`),
 				claimWorkflow: json.RawMessage(`"acme/shop/.github/workflows/release.yml@refs/heads/main"`),
 			},
 		}},
@@ -131,7 +134,7 @@ func bundleOf(t *testing.T, pt dsse.PayloadType, payload []byte, signers ...test
 	envelope := dsse.Envelope{
 		PayloadType: string(pt), Payload: base64.StdEncoding.EncodeToString(payload), Signatures: signatures,
 	}
-	raw, err := json.Marshal(map[string]any{"mediaType": dsse.BundleMediaType, "dsseEnvelope": envelope})
+	raw, err := json.Marshal(map[string]any{mediaField: dsse.BundleMediaType, envelopeField: envelope})
 	if err != nil {
 		t.Fatal(err)
 	}

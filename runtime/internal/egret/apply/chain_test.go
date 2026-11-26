@@ -168,15 +168,19 @@ func TestGateHandsOnTheReplyBundles(t *testing.T) {
 	}
 }
 
-// TestWaitingMemoryIsBounded proves the memory of desired states waiting on a passing refusal starts over at its bound.
+// TestWaitingMemoryIsBounded proves the memory of desired states waiting on a passing refusal holds at most its bound
+// and forgets one at a time, so the states it still holds are not counted again.
 func TestWaitingMemoryIsBounded(t *testing.T) {
 	f, _, _ := chainFixture(t, chain.Refuse(chain.CodePolicyUnknown), nil)
+	var last egret.Reply
 	for seq := int64(1); seq <= rememberWaiting+1; seq++ {
-		f.apply(egret.Reply{Desired: f.desired(f.doc, seq, egret.ActionHealth)})
+		last = egret.Reply{Desired: f.desired(f.doc, seq, egret.ActionHealth)}
+		f.apply(last)
 	}
-	if len(f.pipeline.waiting) != 1 || len(f.record.refusals) != rememberWaiting+1 {
-		t.Fatalf("got %d remembered and %d counted, want 1 and %d", len(f.pipeline.waiting),
-			len(f.record.refusals), rememberWaiting+1)
+	f.apply(last)
+	if len(f.pipeline.waiting) != rememberWaiting || len(f.record.refusals) != rememberWaiting+1 {
+		t.Fatalf("got %d remembered and %d counted, want %d and %d", len(f.pipeline.waiting),
+			len(f.record.refusals), rememberWaiting, rememberWaiting+1)
 	}
 }
 

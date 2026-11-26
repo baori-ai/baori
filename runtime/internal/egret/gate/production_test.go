@@ -1,11 +1,14 @@
 package gate
 
 import (
+	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
@@ -181,5 +184,91 @@ func TestApprovalAndRefusalAudit(t *testing.T) {
 	}
 	if strings.Contains(w.audit.String(), w.ring.c.entry.PublicKey[:24]) {
 		t.Fatal("an audit record holds key material")
+	}
+}
+
+// junkFirst is a release bundle whose first signature claims a key id with no signature that verifies, followed by
+// the real signatures of the signers.
+func (w *world) junkFirst(payload []byte, signers ...testKey) []byte {
+	w.t.Helper()
+	var parsed struct {
+		Envelope dsse.Envelope `json:"dsseEnvelope"`
+	}
+	if err := json.Unmarshal(bundleOf(w.t, dsse.PayloadTypeRelease, payload, signers...), &parsed); err != nil {
+		w.t.Fatal(err)
+	}
+	junk := dsse.Signature{KeyID: "sha256:" + sixtyFour("0f"), Sig: "AAAA"}
+	parsed.Envelope.Signatures = append([]dsse.Signature{junk}, parsed.Envelope.Signatures...)
+	raw, err := json.Marshal(map[string]any{mediaField: dsse.BundleMediaType, envelopeField: parsed.Envelope})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return raw
+}
+
+// @obligation AC-31
+// @obligation AC-32
+// TestStagingSignerMustHaveVerified proves the staging signer is the first signature that verified under the policy,
+// never a key id the envelope only claims: one presence key behind a junk first signature has no co-signature, and
+// with the two-person rule on a co-signer of the staging signer's own person is no co-signature either, while with
+// the rule off one person may stage with a test key and co-sign with a presence key.
+func TestStagingSignerMustHaveVerified(t *testing.T) {
+	a2 := newKey(t, "laptop-a2", personA, true, chain.ScopeTest, chain.ScopeStrict)
+	alsoA := func(p *contract.TrustPolicy) {
+		p.Production.TwoPersonRule = true
+		p.Keys = append(p.Keys, a2.entry)
+	}
+	cases := []struct {
+		name   string
+		change func(*contract.TrustPolicy)
+		bundle func(w *world, payload []byte) []byte
+		want   string
+	}{
+		{"one presence key behind a junk first signature", twoPersonOn, func(w *world, payload []byte) []byte {
+			return w.junkFirst(payload, w.ring.b)
+		}, CodeNoCosignature},
+		{"a co-signer of the staging signer's person", alsoA, func(w *world, payload []byte) []byte {
+			return bundleOf(w.t, dsse.PayloadTypeRelease, payload, w.ring.test, a2)
+		}, CodeNoCosignature},
+		{"one person with the rule off", nil, func(w *world, payload []byte) []byte {
+			return bundleOf(w.t, dsse.PayloadTypeRelease, payload, w.ring.test, w.ring.a)
+		}, admitted},
+	}
+	for _, c := range cases {
+		w := newWorld(t, Production, c.change)
+		payload := w.release(rel{authors: authors(0)})
+		bundle := c.bundle(w, payload)
+		approval := w.approval(statement{sequence: 1, releases: []string{digestOf(payload)}}, w.ring.b)
+		err := w.gate.Admit(t.Context(), desiredOf(Production, payload, bundle, imageA), bundle, approval)
+		wantCode(t, c.name, err, c.want)
+	}
+}
+
+// @obligation AC-31
+// TestHoldAndApprovalRefusalsArePassing proves a break glass hold, a missing approval statement and an approval by
+// the wrong person are refusals the gate marks Passing, so the same desired state is tried again on the next sync,
+// while a release with no co-signature is a lasting refusal.
+func TestHoldAndApprovalRefusalsArePassing(t *testing.T) {
+	held := newWorld(t, Production, nil)
+	held.hold = chain.Refuse(CodeBreakGlassHold)
+	payload := held.release(rel{})
+	wantPassing(t, "a hold", held.promote(payload, statement{sequence: 1}), true)
+	missing := newWorld(t, Production, nil)
+	wantPassing(t, "no approval yet", missing.admit(missing.release(rel{}), imageA, nil, missing.ring.test,
+		missing.ring.b), true)
+	same := newWorld(t, Production, twoPersonOn)
+	samePayload := same.release(rel{authors: authors(0)})
+	approval := same.approval(statement{sequence: 1, releases: []string{digestOf(samePayload)}}, same.ring.a)
+	wantPassing(t, "the staging signer's person approves", same.admit(samePayload, imageA, approval, same.ring.test,
+		same.ring.b), true)
+	alone := newWorld(t, Production, nil)
+	wantPassing(t, "no co-signature", alone.admit(alone.release(rel{}), imageA, nil, alone.ring.test), false)
+}
+
+func wantPassing(t *testing.T, name string, err error, want bool) {
+	t.Helper()
+	var mark interface{ Passing() bool }
+	if got := errors.As(err, &mark) && mark.Passing(); got != want || codeOf(err) == "" {
+		t.Fatalf("%s: got %v passing %v, want a refusal passing %v", name, err, got, want)
 	}
 }

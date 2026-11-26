@@ -16,10 +16,12 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/sources"
 )
 
-// The ledger lives in releases/gate.json under BAORI_CONNECTOR_DIR and keeps at most keepAdmitted releases.
+// The ledger lives in releases/gate.json under BAORI_CONNECTOR_DIR and keeps at most keepAdmitted releases. The
+// marker releases/held says this server once held a trust policy, so the chain stays on for good.
 const (
 	ledgerFolder = "releases"
 	ledgerFile   = "gate.json"
+	heldMarker   = "held"
 	keepAdmitted = 100
 )
 
@@ -59,9 +61,10 @@ type record struct {
 // Ledger is the gate's own state on the server's state volume, written whole to a temporary file and renamed, so a
 // restart never forgets the release chain head or the production sequence and a replay stays refused.
 type Ledger struct {
-	path string
-	mu   sync.Mutex
-	rec  record
+	path   string
+	marker string
+	mu     sync.Mutex
+	rec    record
 }
 
 // OpenLedger opens releases/gate.json under the connector's state folder, creating the folder. A folder or file that
@@ -72,10 +75,15 @@ func OpenLedger(stateDir string) (*Ledger, error) {
 		return nil, fmt.Errorf("making %s writable by the connector, then starting it again: %w", folder,
 			chain.Refuse(chain.CodeStateNotWritable))
 	}
-	ledger := &Ledger{path: filepath.Join(folder, ledgerFile)}
+	ledger := &Ledger{path: filepath.Join(folder, ledgerFile), marker: filepath.Join(folder, heldMarker)}
 	raw, err := os.ReadFile(ledger.path)
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) && !exists(ledger.marker) {
 		return ledger, nil
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("%s is gone while this server holds a trust policy, so its replay guards would start "+
+			"over; restore it from a backup, then start the connector again: %w", ledger.path,
+			chain.Refuse(chain.CodeStateNotWritable))
 	}
 	if err != nil || json.Unmarshal(raw, &ledger.rec) != nil {
 		return nil, fmt.Errorf("reading %s; restore it from a backup or remove it, then start again: %w",
@@ -90,22 +98,77 @@ func (l *Ledger) load() record {
 	return cloneRecord(l.rec)
 }
 
+// Latch records that this server holds a trust policy: the ledger is written once and the held marker made, each
+// synced to disk. From then on Latched is true even if the policies folder empties, so the chain never falls back to
+// the single BAORI_IMAGE_KEY check.
+func (l *Ledger) Latch() error {
+	if exists(l.marker) {
+		return nil
+	}
+	if !exists(l.path) {
+		if err := l.commit(l.load()); err != nil {
+			return err
+		}
+	}
+	if err := writeSynced(l.marker, nil); err != nil {
+		return fmt.Errorf("writing %s: %w", l.marker, chain.Refuse(chain.CodeStateNotWritable))
+	}
+	return nil
+}
+
+// Latched reports whether this server ever held a trust policy: the held marker or the ledger is on the state volume,
+// or either cannot be checked, so the chain fails closed.
+func (l *Ledger) Latched() bool {
+	return exists(l.marker) || exists(l.path)
+}
+
 func (l *Ledger) commit(next record) error {
 	raw, err := json.Marshal(next)
 	if err != nil {
 		return fmt.Errorf("encoding the release ledger: %w", err)
 	}
 	temp := l.path + ".tmp"
-	if err := os.WriteFile(temp, raw, 0o600); err != nil {
+	if err := writeSynced(temp, raw); err != nil {
 		return fmt.Errorf("writing the release ledger: %w", chain.Refuse(chain.CodeStateNotWritable))
 	}
 	if err := os.Rename(temp, l.path); err != nil {
 		return fmt.Errorf("renaming the release ledger: %w", chain.Refuse(chain.CodeStateNotWritable))
 	}
+	if err := syncFolder(filepath.Dir(l.path)); err != nil {
+		return fmt.Errorf("syncing the release ledger: %w", chain.Refuse(chain.CodeStateNotWritable))
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.rec = cloneRecord(next)
 	return nil
+}
+
+// writeSynced writes a file and syncs it to disk before closing it.
+func writeSynced(path string, raw []byte) error {
+	file, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = file.Write(raw)
+	if err == nil {
+		err = file.Sync()
+	}
+	return errors.Join(err, file.Close())
+}
+
+// syncFolder syncs a folder, so a rename in it survives a crash.
+func syncFolder(path string) error {
+	folder, err := os.Open(filepath.Clean(path))
+	if err != nil {
+		return err
+	}
+	return errors.Join(folder.Sync(), folder.Close())
+}
+
+// exists reports whether a path is there; a path that cannot be checked counts as there.
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return !errors.Is(err, fs.ErrNotExist)
 }
 
 // Releases lists every admitted release for the retention sweep (sources.Catalog).

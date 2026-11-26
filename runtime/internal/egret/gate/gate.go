@@ -42,6 +42,7 @@ type Gate struct {
 	chain   *policy.Chain
 	checker *contract.Checker
 	mu      sync.Mutex
+	audited map[string]string
 }
 
 // New compiles the schemas the gate checks with and returns the gate.
@@ -58,13 +59,13 @@ func New(opts Options) (*Gate, error) {
 	if err != nil {
 		return nil, fmt.Errorf("compiling the approval-statement schema: %w", err)
 	}
-	return &Gate{opts: opts, chain: policies, checker: checker}, nil
+	return &Gate{opts: opts, chain: policies, checker: checker, audited: map[string]string{}}, nil
 }
 
 // Admit admits the release a verified desired state names, with the exact bytes of its release bundle and of the
 // production approval statement's bundle from the sync reply. A refusal is a chain.Refuse with its release, approval,
-// production or builder code and is audited as a refused release. An error with no code is tried again on the next
-// sync.
+// production or builder code and is audited as a refused release, once while the same release keeps the same code.
+// An error with no code is tried again on the next sync.
 func (g *Gate) Admit(ctx context.Context, desired egret.DesiredState, releaseBundle, approvalBundle []byte) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -75,6 +76,19 @@ func (g *Gate) Admit(ctx context.Context, desired egret.DesiredState, releaseBun
 		})
 	}
 	return err
+}
+
+// policyNamed refuses a desired state whose trust policy is not the one its release is verified under, the policy
+// the release names or else the current one (release-digest-mismatch).
+func policyNamed(desired egret.DesiredState, rel releaseDoc, pols policies) error {
+	named := pols.current.Signed.Digest
+	if rel.doc.TrustPolicy != nil {
+		named = string(*rel.doc.TrustPolicy)
+	}
+	if desired.TrustPolicy.Digest != "" && desired.TrustPolicy.Digest != named {
+		return chain.Refuse(CodeDigestMismatch)
+	}
+	return nil
 }
 
 // admission is the two bundles of a sync reply.
@@ -93,6 +107,9 @@ func (g *Gate) admit(ctx context.Context, desired egret.DesiredState, in admissi
 	}
 	pols, err := g.policiesOf(rel.doc)
 	if err != nil {
+		return err
+	}
+	if err := policyNamed(desired, rel, pols); err != nil {
 		return err
 	}
 	if string(rel.doc.Project.ID) != g.opts.Application {
@@ -134,11 +151,17 @@ func (g *Gate) allowed(in productionInput) (record, error) {
 	return next, nil
 }
 
-// audit writes one audit record when the gate has an audit log. A record that cannot be written is dropped: the
-// refusal or acceptance it records stands either way.
+// audit writes one audit record when the gate has an audit log. A refusal the same event gave last time, with the
+// same code and digest, is not written again, so a release tried on every sync leaves one record. A record that cannot
+// be written is dropped: the refusal or acceptance it records stands either way.
 func (g *Gate) audit(record chain.AuditRecord) {
 	if g.opts.Audit == nil {
 		return
 	}
+	key := record.Code + " " + record.Digest + " " + record.KeyID
+	if record.Code != "" && g.audited[record.Event] == key {
+		return
+	}
+	g.audited[record.Event] = key
 	_ = g.opts.Audit.Record(record)
 }
