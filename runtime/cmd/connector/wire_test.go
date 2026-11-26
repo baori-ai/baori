@@ -139,23 +139,6 @@ func TestHealthCommandAnswersFromTheEndpoint(t *testing.T) {
 	}
 }
 
-// @obligation AC-94
-func TestCallsSinkOnlyWhenTheFeedIsSet(t *testing.T) {
-	if callsSinkOf(func(string) string { return "" }) != nil {
-		t.Fatal("a connector with no feed got a calls sink")
-	}
-	path := filepath.Join(t.TempDir(), "calls-list.jws")
-	sink := callsSinkOf(func(key string) string {
-		if key == callsFeed {
-			return path
-		}
-		return ""
-	})
-	if sink == nil || sink.Save("a.b.c") != nil {
-		t.Fatal("a feed setting gave no working calls sink")
-	}
-}
-
 // TestPinnedKeysDeclareTheirScheme proves the connector pins Egret's document key and root key under the scheme their
 // key entry declares, ecdsa-p256-sha256 unless set, refuses a key that does not fit the declared scheme with the
 // unsupported-key sentence, and refuses a missing key.

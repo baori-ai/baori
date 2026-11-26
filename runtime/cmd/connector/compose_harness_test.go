@@ -29,19 +29,22 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 )
 
-// The compose project the proof runs under, the published addresses, and the images it builds.
+// The compose project the proofs run under, the published addresses, how long a bounded wait lasts, and the https
+// origin the connector's passkeys are made for. The public listener is plain HTTP on the host's loopback (a TLS front
+// would stand before it); the origin is only compared, so the software passkey names it while the test calls 8444.
 const (
-	project     = "baori-connector-proof"
-	standInURL  = "https://127.0.0.1:8443"
-	runtimeURL  = "http://127.0.0.1:4318"
-	waitWithin  = 3 * time.Minute
-	registryRef = "registry.example.test/acme/agent"
+	project         = "baori-connector-proof"
+	standInURL      = "https://127.0.0.1:8443"
+	publicURL       = "http://127.0.0.1:8444"
+	waitWithin      = 3 * time.Minute
+	connectorOrigin = "https://localhost:8444"
 )
 
-// images names each image the proof builds by the variable that overrides its tag, with its default tag and Dockerfile.
+// images names each image the proofs build by the variable that overrides its tag, with its default tag and Dockerfile.
 func images() map[string][2]string {
 	return map[string][2]string{
 		"BAORI_TEST_RUNTIME_IMAGE":   {"baori-runtime", "docker/runtime/Dockerfile"},
@@ -50,7 +53,7 @@ func images() map[string][2]string {
 	}
 }
 
-// proof is the one compose bring-up every test shares: the environment compose reads, the client that trusts the
+// proof is one compose bring-up of the connector profile: the environment compose reads, the client that trusts the
 // stand-in's certificate, and the guard key.
 type proof struct {
 	root      string
@@ -58,65 +61,114 @@ type proof struct {
 	env       []string
 	client    *http.Client
 	key       string
-	err       error
 }
 
-// shared is the one compose bring-up every proof in this package uses, torn down once in TestMain.
-var shared = struct { //nolint:gochecknoglobals // one compose bring-up the five proofs share
-	proof
+// built makes the three images once for every scenario of the package.
+var built = struct { //nolint:gochecknoglobals // the images are built once for both scenarios
 	once sync.Once
+	err  error
 }{}
+
+// lastRoot is the repository root of the last bring-up, so TestMain takes the profile down even after a failure.
+var lastRoot string //nolint:gochecknoglobals // the teardown TestMain does once
 
 func TestMain(m *testing.M) {
 	code := m.Run()
-	if shared.root != "" {
-		_ = shared.compose("down", "-v", "--remove-orphans")
+	if lastRoot != "" {
+		down := exec.CommandContext(context.Background(), "docker", "compose", "-p", project, "-f",
+			"docker/compose.yaml", "--profile", "connector", "down", "-v", "--remove-orphans")
+		down.Dir = lastRoot
+		_ = down.Run()
 	}
 	os.Exit(code)
 }
 
-// ready brings the connector profile up once: images built, the stand-in and runtime healthy, the connector enrolled
-// with a fresh code, both fingerprints confirmed, and the first good document applied. It skips cleanly with no Docker.
-func ready(t *testing.T) *proof {
+// bringUp starts the connector profile from nothing for one scenario (NFR-5: one at a time, `down -v` before and
+// after): the images built once, the stand-in Egret and the runtime healthy, the connector installed with the first
+// trust policy in the environment named, enrolled with a fresh code and both fingerprints confirmed. The engine's
+// socket is mounted, so the release gate reads the /var/task layout of the agent image. Every wait is bounded.
+func bringUp(t *testing.T, environment string, first chain.Signed) *proof {
 	t.Helper()
-	if exec.CommandContext(context.Background(), "docker", "info").Run() != nil {
+	if exec.CommandContext(t.Context(), "docker", "info").Run() != nil {
 		t.Fatal("the connector compose proof needs Docker")
 	}
-	shared.once.Do(func() { shared.err = shared.bringUp() })
-	if shared.err != nil {
-		t.Fatalf("the connector profile did not come up: %v", shared.err)
-	}
-	return &shared.proof
-}
-
-func (p *proof) bringUp() error {
+	p := &proof{}
 	wd, _ := os.Getwd()
 	p.root = filepath.Join(wd, "..", "..", "..")
+	lastRoot = p.root
 	if err := p.prepare(); err != nil {
-		return err
+		t.Fatalf("preparing the compose settings: %v", err)
 	}
-	if os.Getenv("BAORI_TEST_SKIP_BUILD") == "" {
-		for name, image := range images() {
-			if err := p.run("docker", "build", "-q", "-f", image[1], "-t", p.lookup(name), "."); err != nil {
-				return fmt.Errorf("building %s: %w", image[0], err)
-			}
-		}
+	built.once.Do(func() { built.err = p.buildImages() })
+	if built.err != nil {
+		t.Fatalf("building the images: %v", built.err)
 	}
 	_ = p.compose("down", "-v", "--remove-orphans")
+	t.Cleanup(func() { _ = p.compose("down", "-v", "--remove-orphans") })
+	p.env = append(p.env, p.withPolicy(t, first)...)
+	p.env = append(p.env, p.withEngine(t, environment)...)
 	if err := p.compose("up", "-d", "--wait", "stand-in-egret", "connector-runtime"); err != nil {
-		return err
+		t.Fatalf("starting the stand-in and the runtime: %v", err)
 	}
 	var issued map[string]string
 	if err := p.call(http.MethodPost, standInURL+"/stand-in/codes", nil, &issued); err != nil {
-		return err
+		t.Fatalf("issuing an enrolment code: %v", err)
 	}
 	if err := readable(p.secretDir, "enrol_code", issued["code"]); err != nil {
-		return err
+		t.Fatal(err)
 	}
 	if err := p.compose("up", "-d", "--wait", "connector"); err != nil {
-		return err
+		t.Fatalf("starting the connector: %v\n%s", err, p.logs())
 	}
-	return p.confirm()
+	if err := p.confirm(); err != nil {
+		t.Fatalf("confirming the connector: %v\n%s", err, p.logs())
+	}
+	return p
+}
+
+func (p *proof) buildImages() error {
+	if os.Getenv("BAORI_TEST_SKIP_BUILD") != "" {
+		return nil
+	}
+	for name, image := range images() {
+		if err := p.run("docker", "build", "-q", "-f", image[1], "-t", p.lookup(name), "."); err != nil {
+			return fmt.Errorf("building %s: %w", image[0], err)
+		}
+	}
+	return nil
+}
+
+// withPolicy writes the first trust policy where the connector's install reads it, as the install command does.
+func (p *proof) withPolicy(t *testing.T, first chain.Signed) []string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, data := range map[string][]byte{"policy.json": first.Payload, "policy.sigstore.json": first.Bundle} {
+		if err := readable(dir, name, string(data)); err != nil {
+			t.Fatalf("writing %s: %v", name, err)
+		}
+	}
+	return []string{
+		"BAORI_TEST_CHAIN_DIR=" + dir,
+		"BAORI_TEST_TRUST_POLICY_FILE=/run/chain/policy.json",
+		"BAORI_TEST_TRUST_POLICY_BUNDLE_FILE=/run/chain/policy.sigstore.json",
+		"BAORI_TEST_CONNECTOR_ORIGIN=" + connectorOrigin,
+	}
+}
+
+// withEngine is the compose settings of a connector and stand-in in environment, with the engine's socket mounted
+// into the connector and its group added.
+func (p *proof) withEngine(t *testing.T, environment string) []string {
+	t.Helper()
+	group, err := p.output("docker", "run", "--rm", "--entrypoint", "/bin/sh", "-v", "/var/run/docker.sock:/s",
+		p.lookup("BAORI_TEST_RUNTIME_IMAGE"), "-c", "stat -c %g /s")
+	if err != nil {
+		t.Fatalf("reading the group of the engine socket: %v: %s", err, group)
+	}
+	return []string{
+		"BAORI_TEST_CONNECTOR_ENVIRONMENT=" + environment,
+		"BAORI_TEST_CONNECTOR_DOCKER_SOCKET=/var/run/docker.sock",
+		"BAORI_TEST_CONNECTOR_DOCKER_GROUP=" + strings.TrimSpace(group),
+	}
 }
 
 // confirm reads the two fingerprints the connector printed, checks them against the ones the stand-in computed, as a
@@ -126,7 +178,7 @@ func (p *proof) confirm() error {
 	if err != nil {
 		return err
 	}
-	logs, _ := p.output("docker", "compose", "-p", project, "-f", "docker/compose.yaml", "logs", "connector")
+	logs := p.logs()
 	server, document := fmt.Sprint(status["server_fingerprint"]), fmt.Sprint(status["document_fingerprint"])
 	if !strings.Contains(logs, "server fingerprint "+server) || !strings.Contains(logs, "document fingerprint "+document) {
 		return fmt.Errorf("the connector's fingerprints do not match the stand-in's: %s", logs)
@@ -139,9 +191,15 @@ func (p *proof) confirm() error {
 	return p.compose("up", "-d", "--wait", "connector")
 }
 
-// prepare makes the TLS pair, the guard keys and the environment compose runs with, and the test's client. The client
-// keeps no connection alive: Docker's port forwarder may drop an idle pooled connection without a word, and a request
-// sent on it hangs until the client timeout.
+// logs is what the connector printed.
+func (p *proof) logs() string {
+	out, _ := p.output("docker", "compose", "-p", project, "-f", "docker/compose.yaml", "logs", "connector")
+	return out
+}
+
+// prepare makes the TLS pair, the guard key, the secrets and the environment compose runs with, and the test's
+// client. The client keeps no connection alive: Docker's port forwarder may drop an idle pooled connection without a
+// word, and a request sent on it hangs until the client timeout.
 func (p *proof) prepare() error {
 	certPEM, keyPEM, err := selfSigned()
 	if err != nil {
@@ -150,17 +208,15 @@ func (p *proof) prepare() error {
 	document, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	documentKey, _ := egret.MarshalKey(document)
 	documentDER, _ := x509.MarshalPKIXPublicKey(document.Public())
-	fixture := func(name string) string {
-		data, _ := fs.ReadFile(os.DirFS(filepath.Join(p.root, "runtime", "internal", "imagesig", "testdata")), name)
-		return strings.TrimSpace(string(data))
-	}
+	imageKey, _ := fs.ReadFile(os.DirFS(filepath.Join(p.root, "runtime", "internal", "imagesig", "testdata")),
+		"cosign.pub")
 	keysDir, err := p.guardKeys()
 	if err != nil {
 		return err
 	}
 	if err := p.secrets(map[string]string{
 		"enrol_code": "unset", "egret_document_key": base64.StdEncoding.EncodeToString(documentDER),
-		"image_key": fixture("cosign.pub"), "guard_api_key": p.key,
+		"image_key": strings.TrimSpace(string(imageKey)), "guard_api_key": p.key,
 	}); err != nil {
 		return err
 	}
@@ -169,9 +225,6 @@ func (p *proof) prepare() error {
 		"BAORI_TEST_STANDIN_TLS_KEY="+base64.StdEncoding.EncodeToString(keyPEM),
 		"BAORI_TEST_EGRET_CA="+base64.StdEncoding.EncodeToString(certPEM),
 		"BAORI_TEST_STANDIN_DOCUMENT_KEY="+documentKey,
-		"BAORI_TEST_IMAGE_DIGEST="+fixture("digest"), "BAORI_TEST_IMAGE_REGISTRY="+registryRef,
-		"BAORI_TEST_IMAGE_PAYLOAD="+base64.StdEncoding.EncodeToString([]byte(fixture("payload.json"))),
-		"BAORI_TEST_IMAGE_SIGNATURE="+fixture("payload.sig"),
 		"BAORI_TEST_GUARD_KEYS_DIR="+keysDir,
 	)
 	pool := x509.NewCertPool()
@@ -183,8 +236,8 @@ func (p *proof) prepare() error {
 	return nil
 }
 
-// guardKeys makes the guard key the test and the connector call the guard with, and the keys directory holding its
-// hash that compose mounts into the runtime.
+// guardKeys makes the guard key the connector calls the guard with, and the keys directory holding its hash that
+// compose mounts into the runtime.
 func (p *proof) guardKeys() (string, error) {
 	dir, err := os.MkdirTemp("", "baori-keys")
 	if err != nil {
@@ -246,8 +299,8 @@ func (p *proof) output(name string, args ...string) (string, error) {
 	return string(out), err
 }
 
-// call sends one request and reads its JSON answer. A read or a mode switch that met a transport error, never an
-// answer, is tried once more, since sending it twice gives the same result; starting a run or issuing a code is not.
+// call sends one request to the stand-in and reads its JSON answer. A read or a mode switch that met a transport
+// error, never an answer, is tried once more, since sending it twice gives the same result; issuing a code is not.
 func (p *proof) call(method, url string, body, into any) error {
 	answer, err := p.send(method, url, body)
 	if err != nil && (method == http.MethodGet || strings.HasSuffix(url, "/stand-in/mode")) {
@@ -267,14 +320,10 @@ func (p *proof) call(method, url string, body, into any) error {
 	return json.Unmarshal(raw, into)
 }
 
-// send makes one request, with the guard key when it goes to the runtime.
 func (p *proof) send(method, url string, body any) (*http.Response, error) {
 	data, _ := json.Marshal(body)
 	request, _ := http.NewRequestWithContext(context.Background(), method, url, bytes.NewReader(data))
 	request.Header.Set("Content-Type", "application/json")
-	if strings.HasPrefix(url, runtimeURL) {
-		request.Header.Set("Authorization", "Bearer "+p.key)
-	}
 	return p.client.Do(request)
 }
 
@@ -307,22 +356,12 @@ func (p *proof) observed(t *testing.T, holds func(egret.ObservedState) bool) egr
 	return state
 }
 
+// mode sets the reply the stand-in serves: its Egret statement and key rotation only.
 func (p *proof) mode(t *testing.T, mode string) {
 	t.Helper()
 	if err := p.call(http.MethodPost, standInURL+"/stand-in/mode", map[string]string{"mode": mode}, nil); err != nil {
 		t.Fatalf("setting the stand-in to %s: %v", mode, err)
 	}
-}
-
-// applied makes sure a good document is applied and gives the observed state with its config version.
-func (p *proof) applied(t *testing.T) egret.ObservedState {
-	t.Helper()
-	var answer map[string]string
-	err := p.call(http.MethodPost, standInURL+"/stand-in/mode", map[string]string{"mode": "good"}, &answer)
-	if err != nil {
-		t.Fatalf("asking for a good document: %v", err)
-	}
-	return p.observed(t, func(o egret.ObservedState) bool { return o.ConfigVersion == answer["config_version"] })
 }
 
 func selfSigned() ([]byte, []byte, error) {

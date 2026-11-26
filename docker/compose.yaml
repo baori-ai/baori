@@ -36,9 +36,10 @@ services:
       timeout: 3s
       retries: 30
 
-  # The runtime server with the Egret control-plane connector beside it and a stand-in Egret, for the connector proof
-  # (Egret build-brief section 36). A test outside the containers enrols the connector, confirms both fingerprints,
-  # watches it sync, and drives a run through POST /api/runs on the published port. The test builds the three images
+  # The runtime server with the Egret control-plane connector beside it and a stand-in Egret, for the two compose
+  # scenarios of the final Docker check (UE-38): the laptop road with no Egret, and the production Go live. A test
+  # outside the containers enrols the connector, confirms both fingerprints, and drives the runtime road on the
+  # connector's published public port, one scenario at a time with `down -v` between them. The test builds the three images
   # (docker/runtime/Dockerfile, docker/runtime/connector.Dockerfile, docker/runtime/standin-egret.Dockerfile) and sets
   # the BAORI_TEST_* values; see runtime/cmd/connector/connector_compose_test.go. Bring it up:
   #   docker compose -f docker/compose.yaml --profile connector up -d
@@ -46,13 +47,21 @@ services:
     image: ${BAORI_TEST_RUNTIME_IMAGE:-baori-runtime}
     profiles: ['connector']
     entrypoint: ['/var/task/bootstrap']
+    # The guard reads the policy feed the connector writes on the shared policy-feed volume (HT-6) and writes its
+    # counts beside it. A test environment also names the folder its held messages are kept in; empty leaves the guard
+    # untouched. The connector image runs as the runtime image's user (2000), so the 0600 feed is the guard's to read.
     environment:
       BAORI_GUARD_ADDR: '0.0.0.0:4317'
+      BAORI_ENVIRONMENT: '${BAORI_TEST_CONNECTOR_ENVIRONMENT:-production}'
+      BAORI_POLICY_FEED: '/var/lib/policy-feed/policy-feed.json'
+      BAORI_GUARD_COUNTS: '/var/lib/policy-feed/counts.json'
+      BAORI_HELD_DIR: '${BAORI_TEST_HELD_DIR:-}'
     read_only: true
     tmpfs:
       - /tmp
     # The refund agent's plan and route, and the hashed key the test and the connector call the guard with.
     volumes:
+      - policy-feed:/var/lib/policy-feed
       - ./runtime/connector-fixtures/plans:/var/task/plans:ro
       - ./runtime/connector-fixtures/entries.json:/var/task/entries.json:ro
       - ${BAORI_TEST_GUARD_KEYS_DIR:-./runtime/connector-fixtures/keys}:/var/task/.baori:ro
@@ -74,21 +83,10 @@ services:
       BAORI_STANDIN_TLS_CERT: '${BAORI_TEST_STANDIN_TLS_CERT:-}'
       BAORI_STANDIN_TLS_KEY: '${BAORI_TEST_STANDIN_TLS_KEY:-}'
       BAORI_STANDIN_DOCUMENT_KEY: '${BAORI_TEST_STANDIN_DOCUMENT_KEY:-}'
-      BAORI_STANDIN_IMAGE_DIGEST: '${BAORI_TEST_IMAGE_DIGEST:-}'
-      BAORI_STANDIN_IMAGE_REGISTRY: '${BAORI_TEST_IMAGE_REGISTRY:-}'
-      BAORI_STANDIN_IMAGE_PAYLOAD: '${BAORI_TEST_IMAGE_PAYLOAD:-}'
-      BAORI_STANDIN_IMAGE_SIGNATURE: '${BAORI_TEST_IMAGE_SIGNATURE:-}'
-      # The Egret chain: the release and approval bundle files the reply carries (read again at each /stand-in/mode),
-      # the release digest, and the trust policy digest and sequence the desired state names. Empty leaves them out.
-      BAORI_STANDIN_RELEASE_BUNDLE: '${BAORI_TEST_STANDIN_RELEASE_BUNDLE:-}'
-      BAORI_STANDIN_APPROVAL_BUNDLE: '${BAORI_TEST_STANDIN_APPROVAL_BUNDLE:-}'
-      BAORI_STANDIN_RELEASE_DIGEST: '${BAORI_TEST_STANDIN_RELEASE_DIGEST:-}'
-      BAORI_STANDIN_POLICY_DIGEST: '${BAORI_TEST_STANDIN_POLICY_DIGEST:-}'
-      BAORI_STANDIN_POLICY_SEQUENCE: '${BAORI_TEST_STANDIN_POLICY_SEQUENCE:-}'
-      # The environment the stand-in enrols and signs for: the same as the connector's.
+      # The environment the stand-in enrols and signs its Egret statement for: the same as the connector's. The
+      # stand-in serves only the Egret statement and statement-key rotation (C9 trimmed); releases, approvals and
+      # desired state come to the connector over the runtime road, from the laptop.
       BAORI_STANDIN_ENVIRONMENT: '${BAORI_TEST_CONNECTOR_ENVIRONMENT:-production}'
-    volumes:
-      - ${BAORI_TEST_CHAIN_DIR:-/dev/null}:/run/chain:ro
     read_only: true
     ports:
       - '8443:8443'
@@ -136,6 +134,14 @@ services:
       BAORI_ENROL_PROOF_KEY_FILE: '${BAORI_TEST_ENROL_PROOF_KEY_FILE:-}'
       BAORI_BUILDER_REGISTRY: '${BAORI_TEST_BUILDER_REGISTRY:-registry.npmjs.org:443}'
       BAORI_RELEASE: 'r1'
+      # The runtime road: the guard's policy feed and counts on the shared volume; this server's own https origin, the
+      # relying party of its passkeys (empty serves no passkey page, so production releases and widenings wait); the
+      # server name a viewing link's audience names; and the Egret origin the viewing link page takes a link from.
+      BAORI_POLICY_FEED: '/var/lib/policy-feed/policy-feed.json'
+      BAORI_GUARD_COUNTS: '/var/lib/policy-feed/counts.json'
+      BAORI_CONNECTOR_ORIGIN: '${BAORI_TEST_CONNECTOR_ORIGIN:-}'
+      BAORI_SERVER_NAME: '${BAORI_TEST_SERVER_NAME:-}'
+      BAORI_EGRET_ORIGIN: '${BAORI_TEST_EGRET_ORIGIN:-}'
     secrets:
       - enrol_code
       - egret_document_key
@@ -157,6 +163,7 @@ services:
       - '${BAORI_TEST_CONNECTOR_DOCKER_GROUP:-65532}'
     volumes:
       - connector-state:/var/lib/connector
+      - policy-feed:/var/lib/policy-feed
       - ${BAORI_TEST_CHAIN_DIR:-/dev/null}:/run/chain:ro
       - ${BAORI_TEST_CONNECTOR_DOCKER_SOCKET:-/dev/null}:/var/run/docker.sock
     healthcheck:
@@ -212,6 +219,8 @@ services:
 # The connector keeps its last-applied marks and held documents here, on a durable volume that outlives the container.
 volumes:
   connector-state:
+  # The policy feed the connector writes and the guard reads (HT-6), and the guard's counts beside it.
+  policy-feed:
 
 # The managed secret store, per environment: the enrolment code, the pinned Egret document key, the customer's cosign
 # image key and the guard key the connector reads its numbers with, each a file (a read-only service takes file

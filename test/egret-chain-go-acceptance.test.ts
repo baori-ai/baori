@@ -154,7 +154,6 @@ void test(
     'internal/egret/gate/TestHoldAndApprovalRefusalsArePassing',
     'internal/egret/gate/TestLatchedLedgerKeepsTheChainOn',
     'internal/egret/gate/TestLatchThatCannotWriteRefuses',
-    'internal/egret/apply/TestHoldAndMissingApprovalAreTriedAgain',
   ),
 )
 
@@ -202,23 +201,21 @@ void test(
     'internal/egret/chain/TestKeySetOfSkipsRemovedKeys',
     'internal/egret/TestObservedChainPartsValidateAgainstObservedState110',
     'internal/egret/TestObservedChainPartsOutOfShapeAreRefused',
-    'internal/egret/TestReplyCarriesTheReleaseAndApprovalBundles',
-    'internal/egret/apply/TestRefusingPolicyCheckStopsBeforeTheGateAndTheExecutor',
-    'internal/egret/apply/TestLastingChainRefusalIsCountedOnce',
-    'internal/egret/apply/TestPolicyUnknownAppliesOnceThePolicyArrives',
-    'internal/egret/apply/TestGateHandsOnTheReplyBundles',
+    'internal/egret/TestUE14AReplyWithARemovedFieldIsRefused',
+    'internal/egret/apply/TestUE12ARefusedRunNeverReachesTheExecutor',
+    'internal/egret/apply/TestUE14AStatementUnderAnotherKeyOrOldInTheLogIsRefused',
     'internal/egret/observe/TestObserverFillsTheChainPartsFromItsProviders',
   ),
 )
 
 // @obligation AC-37
 void test(
-  'AC-37: the stand-in Egret carries the release and approval bundles in its reply',
+  'AC-37: the stand-in Egret carries only the statement and its key rotation in its reply',
   goProof(
-    'cmd/standinegret/TestReplyCarriesBundles',
-    'cmd/standinegret/TestReplyWithoutBundleFilesCarriesNone',
-    'cmd/standinegret/TestStandInRefusesABundleItCannotCarry',
-    'cmd/standinegret/TestModeReadsTheBundleFilesAgain',
+    'cmd/standinegret/TestReplyCarriesOnlyTheStatementAndItsRotation',
+    'cmd/standinegret/TestStandInStatementFollowsTheTrimmedC9',
+    'cmd/standinegret/TestStandInKeyRotationNamesTheStatementKeyOnly',
+    'cmd/standinegret/TestStatementRefusesAFieldTheTrimmedC9NoLongerCarries',
   ),
 )
 
@@ -231,9 +228,7 @@ void test(
     'cmd/connector/TestWiredChainHoldsThePipelineToThePolicy',
     'cmd/connector/TestBreakGlassRunsOnTheServer',
     'cmd/connector/TestWiredGateIsMadeForThePolicyProject',
-    'cmd/connector/TestSendThenApply',
-    'cmd/standinegret/TestReplyNamesTheHeldReleaseAndImage',
-    'cmd/standinegret/TestModeCarriesTheBundles',
+    'cmd/connector/TestUE37TheRoadRunsThroughTheRealPublicWiringWithNoEgret',
   ),
 )
 
@@ -344,10 +339,10 @@ void test(
 
 // @obligation AC-71
 void test(
-  'AC-71: a desired state refused with policy-unknown passes once the policy is sent, at the next sync',
+  'AC-71: a desired state signed outside the policy in force is refused before it is stored, and one signed under it runs',
   goProof(
-    'internal/egret/apply/TestPolicyUnknownAppliesOnceThePolicyArrives',
-    'cmd/connector/TestSendThenApply',
+    'internal/egret/road/TestUE12ADesiredStateIsRefusedBeforeItIsStored',
+    'internal/egret/road/TestUE12ADesiredStateOnTheRoadRunsOnStaging',
   ),
 )
 
@@ -356,8 +351,7 @@ void test(
   'AC-72: every release gate code has a sentence that says the fix',
   goProof(
     'internal/egret/gate/TestEveryCodeHasAFixSentence',
-    'internal/egret/apply/TestEachRefusalIsCountedOnce',
-    'internal/egret/apply/TestWaitingMemoryIsBounded',
+    'internal/egret/apply/TestUE14AStatementUnderAnotherKeyOrOldInTheLogIsRefused',
   ),
 )
 

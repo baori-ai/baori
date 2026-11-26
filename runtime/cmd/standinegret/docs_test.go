@@ -4,19 +4,14 @@ import (
 	"crypto"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"os"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
-)
-
-const (
-	canaryEmail = "canary.person@example.invalid"
-	canaryPhone = "+31600000000"
 )
 
 func payloadOfEnvelope(t *testing.T, raw string) []byte {
@@ -32,90 +27,131 @@ func payloadOfEnvelope(t *testing.T, raw string) []byte {
 	return payload
 }
 
-func standInDocuments(t *testing.T, policy []byte) (*documents, *receiver) {
+// payloadFields gives the top-level fields of an envelope's payload.
+func payloadFields(t *testing.T, raw string) map[string]json.RawMessage {
+	t.Helper()
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(payloadOfEnvelope(t, raw), &fields); err != nil {
+		t.Fatalf("payload is not an object: %v", err)
+	}
+	return fields
+}
+
+func standInDocuments(t *testing.T) (*documents, *receiver) {
 	t.Helper()
 	key := newKey(t)
-	docs, err := newDocuments(key, "production", image{digest: "sha256:" + strings.Repeat("b", 64)}, time.Now)
+	docs, err := newDocuments(key, "production", time.Now)
 	if err != nil {
 		t.Fatal(err)
-	}
-	if policy != nil {
-		docs.policy = trustPolicyRef(policy)
 	}
 	return docs, &receiver{pinned: egret.NewPinned(nil, map[string]crypto.PublicKey{pinnedKid: key.Public()})}
 }
 
-// @obligation AC-11
-// AC-11: the desired state the stand-in sends carries the digest of its stand-in policy payload and a sequence of at
-// least one, nothing else under trust_policy, and the connector's checks accept it.
-func TestStandInDesiredStateCarriesThePolicyDigestAndSequenceOnly(t *testing.T) {
-	docs, connector := standInDocuments(t, nil)
-	raw, _, err := docs.forMode(modeGood)
-	if err != nil {
-		t.Fatal(err)
-	}
-	code, desired := connector.take(raw)
-	if code != applied {
-		t.Fatalf("the connector gave %s, want applied", code)
-	}
-	want := digestOf(trustPolicyPayload(time.Now()))
-	if desired.TrustPolicy.Sequence < 1 || !strings.HasPrefix(desired.TrustPolicy.Digest, "sha256:") ||
-		len(desired.TrustPolicy.Digest) != len(want) {
-		t.Fatalf("got %+v, want a sha256 digest and a sequence of at least 1", desired.TrustPolicy)
-	}
-	var shape struct {
-		TrustPolicy map[string]json.RawMessage `json:"trust_policy"`
-	}
-	if err := json.Unmarshal(payloadOfEnvelope(t, raw), &shape); err != nil || len(shape.TrustPolicy) != 2 {
-		t.Fatalf("trust_policy holds %v, want its digest and sequence only: %v", shape.TrustPolicy, err)
-	}
-}
-
-// @obligation AC-12
-// AC-12: a stand-in policy whose reach lists hold a canary email and number is named by its digest alone, so neither
-// canary nor any policy payload type or envelope appears in a desired state the stand-in sends or keeps, in the
-// conformance sample or in any C9 kit case payload.
-func TestAc12NoPolicyBodyEntersADesiredStateTheSampleOrTheKit(t *testing.T) {
-	policy := []byte(`{"reach":["` + canaryEmail + `","` + canaryPhone + `"]}`)
-	docs, connector := standInDocuments(t, policy)
-	texts := []string{}
-	for _, mode := range []string{modeGood, modeOlder, modeReplay, modeOffList} {
-		raw, _, err := docs.forMode(mode)
-		if err != nil {
-			t.Fatal(err)
-		}
-		texts = append(texts, raw, string(payloadOfEnvelope(t, raw)))
-	}
-	_, kept := connector.take(texts[0])
-	keptBytes, _ := json.Marshal(kept)
-	texts = append(texts, string(keptBytes), readContract(t, "conformance/samples/desired-state.json"))
-	var kit struct {
-		Cases []struct {
-			Input string `json:"input"`
-		} `json:"cases"`
-	}
-	if err := json.Unmarshal([]byte(readContract(t, "conformance/kit.json")), &kit); err != nil {
-		t.Fatal(err)
-	}
-	for _, one := range kit.Cases {
-		if strings.HasPrefix(one.Input, "{") {
-			texts = append(texts, string(payloadOfEnvelope(t, one.Input)))
-		}
-	}
-	for _, text := range texts {
-		for _, banned := range []string{canaryEmail, canaryPhone, "reach", "trust-policy", `"envelope"`} {
-			if strings.Contains(text, banned) {
-				t.Fatalf("%q holds %q", text[:min(len(text), 80)], banned)
-			}
-		}
-	}
-}
-
-func readContract(t *testing.T, name string) string {
+// sampleFields gives the top-level property names of a contract sample, so the stand-in's documents can be held to
+// the shape the contract names.
+func sampleFields(t *testing.T, name string) map[string]bool {
 	t.Helper()
 	data, err := fs.ReadFile(os.DirFS("../../../packages/contract"), name)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(data)
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for key := range fields {
+		names[key] = true
+	}
+	return names
+}
+
+// @obligation UE-35
+// TestStandInStatementFollowsTheTrimmedC9 proves a good reply's statement holds only the fields the statement sample
+// names, and the connector's checks accept it for the stand-in's own project and environment.
+func TestStandInStatementFollowsTheTrimmedC9(t *testing.T) {
+	docs, connector := standInDocuments(t)
+	reply, err := docs.forMode(modeGood)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code, statement := connector.take(reply.Statement); code != applied || statement.CompanyState != "active" ||
+		statement.Audience.Project != standInProject || statement.Audience.Server != "production" {
+		t.Fatalf("the connector gave %s for %+v, want applied for the stand-in's own project", code, statement)
+	}
+	for key := range payloadFields(t, reply.Statement) {
+		if !sampleFields(t, "conformance/samples/egret-statement.json")[key] {
+			t.Fatalf("the statement carries %q, which protocol/egret-statement.json does not name", key)
+		}
+	}
+}
+
+// @obligation UE-35
+// TestStandInKeyRotationNamesTheStatementKeyOnly proves a good reply's key rotation names the statement key as its one
+// key with key_use egret-statement, holds only the fields the key-rotation sample names, and the connector applies it.
+func TestStandInKeyRotationNamesTheStatementKeyOnly(t *testing.T) {
+	docs, connector := standInDocuments(t)
+	reply, err := docs.forMode(modeGood)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rotation struct {
+		KeyUse string            `json:"key_use"`
+		Keys   []json.RawMessage `json:"keys"`
+	}
+	if err := json.Unmarshal(payloadOfEnvelope(t, reply.KeyRotation), &rotation); err != nil {
+		t.Fatal(err)
+	}
+	if rotation.KeyUse != keyUseStatement || len(rotation.Keys) != 1 {
+		t.Fatalf("the rotation names %q with %d keys, want the statement key alone", rotation.KeyUse, len(rotation.Keys))
+	}
+	for key := range payloadFields(t, reply.KeyRotation) {
+		if !sampleFields(t, "conformance/samples/key-rotation.json")[key] {
+			t.Fatalf("the key rotation carries %q, which key-rotation.json does not name", key)
+		}
+	}
+	if _, _, err := connector.pinned.Rotate(reply.KeyRotation, time.Now(), 0); err != nil {
+		t.Fatalf("the connector refused the stand-in's key rotation: %v", err)
+	}
+}
+
+// @obligation UE-35
+// TestStatementRefusesAFieldTheTrimmedC9NoLongerCarries proves the statement a good reply serves reads as the closed
+// statement, and that a statement carrying a release digest, a desired state, calls or a permission snapshot of the
+// old C9 is refused by the reader, so the stand-in can never serve one of those by accident.
+func TestStatementRefusesAFieldTheTrimmedC9NoLongerCarries(t *testing.T) {
+	docs, _ := standInDocuments(t)
+	reply, err := docs.forMode(modeGood)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := payloadOfEnvelope(t, reply.Statement)
+	if _, err := egret.ReadEgretStatement(payload); err != nil {
+		t.Fatalf("the statement the stand-in serves does not read: %v", err)
+	}
+	for _, field := range []string{"release_digest", "desired", "calls", "trusted_root", "release_bundle"} {
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal(payload, &fields); err != nil {
+			t.Fatal(err)
+		}
+		fields[field] = json.RawMessage(`"x"`)
+		spoiled, _ := json.Marshal(fields)
+		if _, err := egret.ReadEgretStatement(spoiled); err == nil {
+			t.Fatalf("a statement carrying %q was read", field)
+		}
+	}
+}
+
+// @obligation UE-35
+// TestAnUnknownModeIsRefusedByTheDocuments proves the documents refuse a mode they do not know, and that the none mode
+// gives a reply with no statement and no rotation.
+func TestAnUnknownModeIsRefusedByTheDocuments(t *testing.T) {
+	docs, _ := standInDocuments(t)
+	if _, err := docs.forMode("desired"); !errors.Is(err, errUnknownMode) {
+		t.Fatalf("an unknown mode gave %v, want errUnknownMode", err)
+	}
+	reply, err := docs.forMode(modeNone)
+	if err != nil || reply.Statement != "" || reply.KeyRotation != "" {
+		t.Fatalf("the none mode gave %+v (%v)", reply, err)
+	}
 }
