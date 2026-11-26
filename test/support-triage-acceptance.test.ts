@@ -48,9 +48,11 @@ const trimmed = ['README.md', 'app/fakes/ai.ts', 'entries/agents.ts']
 
 /**
  * The Acme Shop tests a later change edited on purpose and logged in docs/decisions-during-build.md: B10 and B2 of
- * change 01M7RG64VDNWGRMTKTKCM7GST9 give a top plan parkThreshold and modelCallback. Each keeps every title it had.
+ * change 01M7RG64VDNWGRMTKTKCM7GST9 give a top plan parkThreshold and modelCallback, and the Egret chain change
+ * 01M8AC6S95V3XSHQQ23NN0TSVE builds the calendar fixture in a copy so a build never rewrites its .gitignore. Each keeps
+ * every title it had.
  */
-const editedLater = ['tests/support/refund-plan.test.ts']
+const editedLater = ['tests/support/refund-plan.test.ts', 'tests/support/calendar.test.ts']
 
 const titlesOf = (source: string): string[] =>
   [...source.matchAll(/(?<![\w.])test\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/gsu)].map(
