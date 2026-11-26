@@ -7,8 +7,8 @@ import { constants } from 'node:fs'
 import { access, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, win32 } from 'node:path'
 
-import { signerHelperMissing } from '../seams/errors.js'
-import type { ProjectRef } from '../seams/signer.js'
+import { signerHelperMissing } from './errors.js'
+import type { ProjectRef } from './types.js'
 import { insideProject, type Laptop } from './places.js'
 
 /** The variable that names the presence helper; only an absolute path outside the project counts. */

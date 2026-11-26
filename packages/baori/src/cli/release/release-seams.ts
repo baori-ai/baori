@@ -4,14 +4,50 @@
  * guard on fakes (test/guard-runners.ts). The release gate runs the same guard runners as baori test, so a case and
  * every attack fixture count as passed only when the agent ran on them.
  */
+import { policyStrictKey, signerChoice, thisLaptop, type Signer } from '@baori/signer'
+
 import { localGateOf } from '../../case-test/local-gate.js'
 import type { LocalGate, ReleaseSeams } from '../../seams/release.js'
 import { scanText } from '../../scrub/index.js'
-import { policyStrictKey, signerChoice, thisLaptop } from '../../signer/index.js'
+import { BuildError } from '../../errors/BuildError.js'
+import type { CatalogCode } from '../../errors/codes.js'
 import type { Io } from '../io.js'
 import type { CliSeams } from '../main.js'
 import { guardRunners } from '../test/guard-runners.js'
 import { testCommand, testFlagsOf } from '../test/test-command.js'
+
+/** A refusal of the signer package as the CLI's own BuildError, with the same code and sentence. */
+function asBuildError(error: unknown): unknown {
+  if (error instanceof Error && error.name === 'SignerRefusal' && 'code' in error)
+    return new BuildError(error.code as CatalogCode, error.message, { cause: error })
+  return error
+}
+
+/** The signers of @baori/signer, their refusals turned into BuildErrors on the way out. */
+function refusingAsBuildError(
+  choice: ReturnType<typeof signerChoice>,
+): ReturnType<typeof signerChoice> {
+  return async (scope, project) => {
+    let signer: Signer
+    try {
+      signer = await choice(scope, project)
+    } catch (error) {
+      throw asBuildError(error)
+    }
+    return {
+      keyid: signer.keyid,
+      scheme: signer.scheme,
+      presence: signer.presence,
+      sign: async (pae) => {
+        try {
+          return await signer.sign(pae)
+        } catch (error) {
+          throw asBuildError(error)
+        }
+      },
+    }
+  }
+}
 
 /** The gate of this laptop: the project build as its checks, then each frozen case and attack through the guard. */
 function laptopGate(seams: CliSeams, io: Io, clock: () => Date): LocalGate {
@@ -31,7 +67,9 @@ function laptopReleaseSeams(seams: CliSeams, io: Io): ReleaseSeams {
   const clock = (): Date => new Date()
   return {
     gate: laptopGate(seams, io, clock),
-    signer: signerChoice({ strictKey: (project) => policyStrictKey(thisLaptop())(project) }),
+    signer: refusingAsBuildError(
+      signerChoice({ strictKey: (project) => policyStrictKey(thisLaptop())(project) }),
+    ),
     scanner: scanText,
     clock,
     writeDir: '.baori/ship',

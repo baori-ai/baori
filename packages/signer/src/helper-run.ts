@@ -12,7 +12,7 @@ import {
   signerHelperMissing,
   signerHelperReply,
   signerHelperTimeout,
-} from '../seams/errors.js'
+} from './errors.js'
 import type { Laptop } from './places.js'
 
 /** How long the person has to confirm on their device before the helper is stopped. */

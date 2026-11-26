@@ -3,7 +3,7 @@ import { mkdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import type { ProjectRef } from '../src/seams/signer.js'
+import type { ProjectRef } from '../src/types.js'
 import {
   helperVariable,
   installedHelperPath,
@@ -13,7 +13,7 @@ import {
   signerForScope,
   testKeySigner,
   type Laptop,
-} from '../src/signer/index.js'
+} from '../src/index.js'
 import {
   fakeHelper,
   fakeKey,
@@ -25,7 +25,7 @@ import {
   releasePae,
   tempFolder,
   type FakeKey,
-} from './egret/signer-support.js'
+} from './signer-support.js'
 
 interface Bench {
   readonly base: string

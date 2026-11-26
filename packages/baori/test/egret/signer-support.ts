@@ -5,9 +5,7 @@ import { basename, dirname, join } from 'node:path'
 
 import { pae } from '@baori/contract/signing'
 
-import type { BuildError } from '../../src/errors/BuildError.js'
-import type { ProjectRef } from '../../src/seams/signer.js'
-import { keyIdOf, type Laptop } from '../../src/signer/index.js'
+import { keyIdOf, type Laptop, type ProjectRef } from '@baori/signer'
 
 export const projectId = 'P-01M89HTRXP29V1Q0SWGP814FR5'
 
@@ -100,4 +98,4 @@ export async function helperRan(path: string): Promise<boolean> {
 export const refusedWith =
   (code: string) =>
   (error: unknown): boolean =>
-    (error as BuildError).code === code
+    (error as { code?: string }).code === code

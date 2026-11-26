@@ -16,6 +16,14 @@
       "entry": ["scripts/*.ts", "test/*.test.ts"],
       "project": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
     },
+    "packages/signer": {
+      "entry": ["test/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
+    "packages/mcp": {
+      "entry": ["test/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
     "packages/baori": {
       "entry": [
         "src/compile/evaluate/child-entry.ts",
@@ -218,7 +226,8 @@
     }
   },
   "ignoreIssues": {
-    "packages/contract/src/types.ts": ["types"]
+    "packages/contract/src/types.ts": ["types"],
+    "packages/baori/src/seams/road.ts": ["types"]
   },
   "treatConfigHintsAsErrors": true,
   "ignoreBinaries": ["go", "golangci-lint", "osv-scanner", "ffmpeg", "paqad-ai"],

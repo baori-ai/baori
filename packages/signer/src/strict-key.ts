@@ -8,14 +8,15 @@ import { join } from 'node:path'
 
 import { readTrustPolicy } from '@baori/contract'
 
-import { trustPolicyPath as policyPath } from '../release/identity.js'
-import { releaseInputBroken, releaseNoTrustPolicy } from '../release/release-errors.js'
-import { signerHelperReply } from '../seams/errors.js'
-import type { ProjectRef } from '../seams/signer.js'
+import { releaseInputBroken, releaseNoTrustPolicy, signerHelperReply } from './errors.js'
+import type { ProjectRef } from './types.js'
 import { resolveHelper } from './helper-path.js'
 import { runHelper } from './helper-run.js'
 import type { Laptop } from './places.js'
 import { replyOf, type PresenceKey } from './presence.js'
+
+/** The person's local signed trust policy: the exact payload bytes. */
+const policyPath = '.baori/trust/trust-policy.json'
 
 function policyKeys(root: string): PresenceKey[] {
   let text: string

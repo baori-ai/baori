@@ -10,6 +10,8 @@
   },
   "workspaces": [
     "packages/contract",
+    "packages/signer",
+    "packages/mcp",
     "packages/baori",
     "packages/connector-airtable",
     "packages/connector-calendly",
@@ -59,7 +61,7 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace examples/acme-shop",
-    "build": "npm run build --workspace packages/contract && npm run build --workspace packages/tokens && npm run build --workspace packages/stream-client && npm run build --workspace packages/baori && npm run build --workspace packages/view",
+    "build": "npm run build --workspace packages/contract && npm run build --workspace packages/signer && npm run build --workspace packages/tokens && npm run build --workspace packages/stream-client && npm run build --workspace packages/baori && npm run build --workspace packages/mcp && npm run build --workspace packages/view",
     "test": "npm run test --workspaces --if-present && npm run test:tooling && npm run test:go",
     "test:tooling": "node scripts/test-tooling.mjs",
     "test:tap": "NODE_OPTIONS=--test-reporter=tap npm test",
