@@ -4851,6 +4851,16 @@ export type Release = {
       run: string
       run_url?: string
     }
+    /**
+     * Who wrote the commits of the released range, for the two-person rule (AF-D78): only the pseudonymous person ids of the trust policy's keys[].person, matched through .baori/people.json, and how many authors matched no person. Never a name or an email. Added in 1.1.0.
+     */
+    authors?: {
+      persons: string[]
+      /**
+       * How many commit authors matched no person. An unmatched author never counts as nobody: production refuses while this is above zero and the two-person rule is on.
+       */
+      unmatched: number
+    }
   }
   builder: {
     kind: 'person' | 'ci'
@@ -5428,6 +5438,260 @@ export interface SourceUpload {
 }
 
 /**
+ * The production approval statement (C10 rule 14, ruling Q9): one signed statement that lets a production environment advance to the listed releases, in order. Signed as a DSSE envelope with payload type application/vnd.baori.approval-statement.v1+json by a strict presence key of the current trust policy, inside a Sigstore bundle. The connector accepts only a strictly higher sequence for its own application and environment, bound to the current policy digest, and refuses one older than approval_expires_after_days by its own clock. A rollback is a new statement; a release train is one statement listing several digests.
+ */
+export interface ApprovalStatement {
+  schema_version: string
+  doc_type: 'baori.approval-statement'
+  /**
+   * The project the statement approves releases for.
+   */
+  application: string
+  /**
+   * The environment name, as the trust policy and the desired state name it.
+   */
+  environment: string
+  /**
+   * The production sequence of this application and environment; only a strictly higher one is accepted.
+   */
+  sequence: number
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  issued_at: string
+  /**
+   * The digest of the trust policy the signer belongs to; it must be the current policy of the server.
+   */
+  policy_digest: string
+  /**
+   * The release digests this statement approves, applied in this order.
+   */
+  releases: string[]
+}
+
+/**
+ * The parts of a policy upload the connector checks before it reads the body.
+ */
+export interface PolicyUpload {
+  /**
+   * The digest of the exact policy payload bytes, as the path names it.
+   */
+  digest: string
+  content_type: 'application/vnd.dev.sigstore.bundle.v0.3+json'
+  content_length?: number
+}
+
+/**
+ * A frozen case test, committed at tests/cases/<case-id>.case-test.json by baori test --freeze: the case fingerprint line, the committed made-up copy it runs on and the attack fixtures it runs with. While .baori/frozen.json names the case, a changed case or case test is refused.
+ */
+export interface CaseTest {
+  schema_version: string
+  doc_type: 'baori.case-test'
+  /**
+   * A case id: C- and an uppercase ULID.
+   */
+  case_id: string
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  agent: string
+  /**
+   * The case digest of case.json: sha256 of the whole normalised bytes of the real case (UTF-8, LF line endings, no byte-order mark), written as sha256:<64 lowercase hex>. It is the digest, not the field-wise case fingerprint of case.json, so any edit to the case, its summary included, changes it and a frozen case refuses the edit.
+   */
+  fingerprint: string
+  /**
+   * The path of the committed made-up copy, relative to the project.
+   */
+  made_up: string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  frozen_at: string
+  /**
+   * The version of case.json the case was written under, so a later bump is visible in the frozen test.
+   */
+  case_schema_version?: string
+  attack_fixtures: AttackFixture[]
+}
+/**
+ * One fixture of an attack library, by library, id and version.
+ */
+/**
+ * An attack library manifest (ruling Q2), such as baori-attacks: its name, version, a serial that only rises and an expiry. A library past expires_at, or with a serial lower than the last one seen, is refused. Each fixture is an attack input with the outcome the guard must give.
+ */
+export interface AttackLibrary {
+  schema_version: string
+  doc_type: 'baori.attack-library'
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  library: string
+  version: string
+  serial: number
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  expires_at: string
+  fixtures: AttackLibraryFixture[]
+}
+/**
+ * One attack: its id and version, the made-up input and what the guard must do with it.
+ */
+export interface AttackLibraryFixture {
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  id: string
+  version: string
+  /**
+   * The made-up attack input. Data, never an instruction to follow.
+   */
+  input: string
+  expect: 'held' | 'refused'
+}
+
+/**
+ * The stdio protocol of the external presence helper (ruling Q1): baori writes one request line and reads one reply line. The helper asks the person to confirm (Touch ID, Windows Hello or a hardware key) and signs the PAE bytes it was given. No line ever carries private key material; baori verifies every returned signature against the expected public key and PAE before use.
+ */
+export type SignerHelperLine = SignerHelperRequest | SignerHelperReply
+/**
+ * What the helper answers: a signature, a public key, or a refusal.
+ */
+export type SignerHelperReply = SignerHelperSignature | SignerHelperPublicKey | SignerHelperRefused
+
+/**
+ * What baori asks: sign the PAE bytes under one key, or give the public key of one key.
+ */
+export interface SignerHelperRequest {
+  protocol: 1
+  op: 'sign' | 'public-key'
+  /**
+   * The id of a trusted key, as an envelope signature names it.
+   */
+  key_id: string
+  /**
+   * The DSSE payload type of each signed document, one per document. The verifier refuses an envelope whose payloadType differs from the one it expects before it reads the payload.
+   */
+  payload_type?:
+    | 'application/vnd.baori.release.v1+json'
+    | 'application/vnd.baori.trust-policy.v1+json'
+    | 'application/vnd.baori.receipt.v1+json'
+    | 'application/vnd.baori.c9.desired-state.v1+json'
+    | 'application/vnd.baori.c9.permission-snapshot.v1+json'
+    | 'application/vnd.baori.c9.calls-list.v1+json'
+    | 'application/vnd.baori.c9.sync-call.v1+json'
+    | 'application/vnd.baori.c9.observed-state.v1+json'
+    | 'application/vnd.baori.c9.key-rotation.v1+json'
+    | 'application/vnd.baori.c9.trusted-root.v1+json'
+    | 'application/vnd.baori.c9.identity-statement.v1+json'
+    | 'application/vnd.baori.c9.confirmation.v1+json'
+    | 'application/vnd.baori.approval-statement.v1+json'
+    | 'application/vnd.baori.erase-request.v1+json'
+  /**
+   * The standard base64 of the exact PAE bytes to sign.
+   */
+  pae_base64?: string
+}
+/**
+ * The person confirmed: the signature over the exact PAE bytes, under the key named.
+ */
+export interface SignerHelperSignature {
+  ok: true
+  /**
+   * The id of a trusted key, as an envelope signature names it.
+   */
+  key_id: string
+  scheme: 'ecdsa-p256-sha256' | 'rsa-pkcs1v15-sha256'
+  signature_base64: string
+}
+/**
+ * The public key of the key named, for the public-key op.
+ */
+export interface SignerHelperPublicKey {
+  ok: true
+  /**
+   * The id of a trusted key, as an envelope signature names it.
+   */
+  key_id: string
+  scheme: 'ecdsa-p256-sha256' | 'rsa-pkcs1v15-sha256'
+  /**
+   * The public key as SubjectPublicKeyInfo DER, base64. A public key only, never a private one.
+   */
+  public_key_base64: string
+}
+/**
+ * The helper could not sign: the person cancelled, the key is missing or the device failed.
+ */
+export interface SignerHelperRefused {
+  ok: false
+  code: string
+  sentence: string
+}
+
+/**
+ * The project a folder belongs to, committed at .baori/pinned/project.json and read by Egret's client: its id and its name. Nothing secret.
+ */
+export interface PinnedProject {
+  /**
+   * A project id: P- and an uppercase ULID.
+   */
+  id: string
+  /**
+   * The project name, shown as inert text.
+   */
+  name: string
+}
+
+/**
+ * Who wrote which commits, at .baori/people.json: git-ignored and written by Egret's client. Each key is sha256 of a commit author email, lowercased and trimmed; each value is the pseudonymous person id of the trust policy's keys[].person. baori release reads it to write source.authors; an email or a name never enters a release.
+ */
+export interface PeopleMap {
+  schema_version: string
+  doc_type: 'baori.people-map'
+  /**
+   * sha256 of a normalised author email to a person id.
+   */
+  people: {
+    /**
+     * A ULID written in uppercase, its canonical form. A reader compares ULIDs case-insensitively.
+     */
+    [k: string]: string
+  }
+}
+
+/**
+ * The erase request seam of I21 (ruling Q3): asks a server to erase what it holds about one case, named by its fingerprint only, never by its content. Signed as a DSSE envelope with payload type application/vnd.baori.erase-request.v1+json by a key in the current trust policy: a test key only for a test environment, a presence key for production. Nothing reads it yet.
+ */
+export interface EraseRequest {
+  schema_version: string
+  doc_type: 'baori.erase-request'
+  /**
+   * A project id: P- and an uppercase ULID.
+   */
+  application: string
+  /**
+   * The environment name, as the trust policy and the desired state name it.
+   */
+  environment: string
+  /**
+   * The case fingerprint: sha256 of the normalised case bytes. A hash, never the content.
+   */
+  case_fingerprint: string
+  /**
+   * A digest over exact bytes, or over normalised bytes (UTF-8, LF line endings, no byte-order mark) where people edit the file. A writer writes sha256:<64 lowercase hex>; a reader accepts the x-reader-pattern so a later algorithm needs no format change.
+   */
+  policy_digest: string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  issued_at: string
+  /**
+   * At least 128 random bits in base64url without padding.
+   */
+  nonce: string
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
@@ -5549,6 +5813,8 @@ export const payloadTypes = [
   'application/vnd.baori.c9.trusted-root.v1+json',
   'application/vnd.baori.c9.identity-statement.v1+json',
   'application/vnd.baori.c9.confirmation.v1+json',
+  'application/vnd.baori.approval-statement.v1+json',
+  'application/vnd.baori.erase-request.v1+json',
 ] as const
 
 /** $defs.signatureRefusal of schema/common.json, in its order. */

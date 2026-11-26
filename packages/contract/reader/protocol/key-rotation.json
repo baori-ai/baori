@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/protocol/key-rotation.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Key rotation",
+  "description": "The new set of document keys the connector pins, signed by the pinned root key alone. A rotation not newer than the last applied is refused, so an old rotation cannot reinstate a retired key. Signed as a DSSE envelope with payload type application/vnd.baori.c9.key-rotation.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
+  "type": "object",
+  "required": ["keys", "issued_at", "expires_at", "nonce", "sequence", "contract_version"],
+  "properties": {
+    "keys": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/keyEntry"
+      },
+      "description": "The document keys after the rotation, each with the scheme it declares."
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/issued_at",
+      "description": "When the document was issued, in UTC. Refused with document-window when more than 60 seconds in the future."
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/expires_at",
+      "description": "When the document expires, in UTC. Refused with document-window when now is more than 60 seconds past it, or when expires_at minus issued_at exceeds the lifetime of this document."
+    },
+    "nonce": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/nonce",
+      "description": "At least 128 random bits in base64url without padding; a nonce seen again before expires_at plus 60 seconds is refused with document-replay."
+    },
+    "sequence": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/sequence",
+      "description": "Rises per enrolment, signer keyid and document type; one equal to or below the stored one is refused with document-older."
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  }
+}

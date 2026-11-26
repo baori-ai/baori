@@ -1,0 +1,52 @@
+[
+  {
+    "status": 400,
+    "body": {
+      "code": "digest-mismatch",
+      "sentence": "The path digest is not the sha256 of the policy payload in the bundle. Send it again with the digest of the exact payload bytes."
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "code": "bad-bundle",
+      "sentence": "The body is not a Sigstore bundle holding a signed trust policy. Send the release.sigstore.json written by baori."
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "code": "wrong-media-type",
+      "sentence": "The body must be sent as application/vnd.dev.sigstore.bundle.v0.3+json. Set that content type and send it again."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "signer-not-trusted",
+      "sentence": "No signature is by a key of the current trust policy. Sign the new policy with a key the server already trusts."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "chain-refused",
+      "sentence": "The policy does not continue the chain this server holds. Fix what chain_code names and sign it again.",
+      "chain_code": "policy-sequence-skipped"
+    }
+  },
+  {
+    "status": 413,
+    "body": {
+      "code": "body-too-large",
+      "sentence": "The policy bundle is larger than 256 KiB. Remove what the policy does not need and send it again."
+    }
+  },
+  {
+    "status": 429,
+    "body": {
+      "code": "too-many-uploads",
+      "sentence": "Too many policies were sent in a short time. Wait a minute and send it again."
+    }
+  }
+]

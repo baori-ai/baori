@@ -4,14 +4,29 @@
     "sha256": "b2069036cd5c336f062bbc0d7a2ccf5edd0b1c1473352bc31df107345d3254cf",
     "mark": "published"
   },
+  "approval-statement.json": {
+    "version": "1.0.0",
+    "sha256": "98592c99ac6598c835a2dbc39fd0cfb26d7b2a3523a65fe118e6c8d15ca08ec4",
+    "mark": "published"
+  },
   "approvers.json": {
     "version": "1.0.0",
     "sha256": "bd8673250c2b0f77a80c8a45deaf49ba3a39addfd15b062a8a5991576e65b1f6",
     "mark": "internal"
   },
+  "attack-library.json": {
+    "version": "1.0.0",
+    "sha256": "7c13e0aaef73691a215eb7baba423c802b2e858a122c4b1180462d3b80d20b83",
+    "mark": "internal"
+  },
   "brain.json": {
     "version": "1.0.0",
     "sha256": "bb0d156c15dd7b57c094a25c8039120c73ed52cba29b23c8af713cefe44bf998",
+    "mark": "internal"
+  },
+  "case-test.json": {
+    "version": "1.0.0",
+    "sha256": "e6d0d6bc6e558591b2a10dd61f71a13070380cbfc1e8550c5a3892507c3efa43",
     "mark": "internal"
   },
   "case.json": {
@@ -20,8 +35,8 @@
     "mark": "internal"
   },
   "common.json": {
-    "version": "1.0.0",
-    "sha256": "4860a776ec8ad5f6606908567776df0ab38c73b968b1bf736163a5d3566dc331",
+    "version": "1.1.0",
+    "sha256": "78bdff3138539a6002620e6adde418eaf98505353fb66fea6fb235a5fe71628e",
     "mark": "published"
   },
   "connections.json": {
@@ -43,6 +58,11 @@
     "version": "1.0.0",
     "sha256": "c46d8ffaffedc23e52bf17843e302c116768eb23f77be9b80235e8e31b1708df",
     "mark": "published"
+  },
+  "erase-request.json": {
+    "version": "1.0.0",
+    "sha256": "7a4f9244288a862a28dd01a73c2f24f0582f1fe44f7c34c9996b33419a28a273",
+    "mark": "internal"
   },
   "events.json": {
     "version": "1.1.0",
@@ -84,6 +104,11 @@
     "sha256": "854f4a31b8c704f8fd8abbf1b9775e2899b4d48cfd2c4bdbd857c35f89735a9d",
     "mark": "internal"
   },
+  "people-map.json": {
+    "version": "1.0.0",
+    "sha256": "489b063064efb6f404e1bebe51379907aae7521432d34f72d77a940cb84191cc",
+    "mark": "internal"
+  },
   "picture.json": {
     "version": "1.0.0",
     "sha256": "32d4e44444000e42c91b972314d8c072957207616a048b0f98cc4273010e481d",
@@ -99,6 +124,16 @@
     "sha256": "22909dde9cc0d66a3ffb63db5ab25d67ccf968e4f9c1d27f5292a132b0016676",
     "mark": "published"
   },
+  "policy-upload.json": {
+    "version": "1.0.0",
+    "sha256": "9c250842ce786072f8859ef854c10fc6f6c8ab200f171ec5fdad7de4ce968090",
+    "mark": "published"
+  },
+  "project.json": {
+    "version": "1.0.0",
+    "sha256": "83f7613e50e48b15c3ffde706b69590a738ed0a49d27a5022090d98819cdc80a",
+    "mark": "internal"
+  },
   "protocol/calls-list.json": {
     "version": "1.0.0",
     "sha256": "702179fc46694a32e3c9c07dcc421a5a080ac6af61d9ed8294e3c8790f086bb0",
@@ -110,8 +145,8 @@
     "mark": "published"
   },
   "protocol/desired-state.json": {
-    "version": "1.0.0",
-    "sha256": "e9cf1acf411cc63ee75e0cea8a537c10edad7c48b84892404dc650a46ffffcb1",
+    "version": "1.2.0",
+    "sha256": "0e30391304657f9ffb75cb638d65a1900b656858da79523ce76684ac3172bc18",
     "mark": "published"
   },
   "protocol/identity-statement.json": {
@@ -125,8 +160,8 @@
     "mark": "published"
   },
   "protocol/observed-state.json": {
-    "version": "1.0.0",
-    "sha256": "cf23be22be00cce7557a7f9631d7c543ae2201ea3c0da04ce29b34bc3849f11d",
+    "version": "1.2.0",
+    "sha256": "ff15189f851f8c0e96c891762844a68a7ec28a2fe4a4cef3ce1d5e4648c16f09",
     "mark": "published"
   },
   "protocol/permission-snapshot.json": {
@@ -140,8 +175,8 @@
     "mark": "published"
   },
   "protocol/sync-reply.json": {
-    "version": "1.0.0",
-    "sha256": "c7967c3e05c6bf1bafab02399a1d22ec71776e70d4bb3177dc6644db1b680594",
+    "version": "1.1.0",
+    "sha256": "430a78aeadbf9b723f1424193e605870e1bd6f2d61c9a97b32f2264a6b6b5b3d",
     "mark": "published"
   },
   "protocol/trusted-root.json": {
@@ -160,9 +195,14 @@
     "mark": "internal"
   },
   "release.json": {
-    "version": "1.0.0",
-    "sha256": "cdfc05d7f606ec91d9d43619840f8c5379af8f2e9f9899e1fc23dce375d0b8d3",
+    "version": "1.1.0",
+    "sha256": "b892cbb9c8e71511d0cb4130c262ea35538517a7fe8598bca5118060d005eb3c",
     "mark": "published"
+  },
+  "signer-helper.json": {
+    "version": "1.0.0",
+    "sha256": "62718ebf785c97f0c28f4edda56060574c8103ae8f9b6d9174c8fa67b91aa8c8",
+    "mark": "internal"
   },
   "signin.json": {
     "version": "1.0.0",

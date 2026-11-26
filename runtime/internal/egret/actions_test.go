@@ -319,3 +319,34 @@ func TestAc14StartChecksTheImageWithoutVerifyImage(t *testing.T) {
 		t.Fatalf("a signed image did not start on [start]: %+v", reports)
 	}
 }
+
+type admittedImages map[string]string
+
+func (a admittedImages) ImageOf(desired DesiredState) (string, bool) {
+	image, ok := a[desired.ReleaseDigest]
+	return image, ok
+}
+
+// @obligation AC-33
+// TestReleaseImagesReplaceTheImageKey proves that with the release gate bound the executor needs no image key: start
+// runs the image the admitted release may run, for a source target the image the server builder made, and a release
+// the gate did not admit starts nothing and is refused with image-refused.
+func TestReleaseImagesReplaceTheImageKey(t *testing.T) {
+	cases := map[string]struct{ release, code, started string }{
+		"an admitted release runs its image":  {"sha256:a", CodeApplied, "sha256:built"},
+		"a release not admitted runs nothing": {"sha256:b", CodeImageRefused, ""},
+	}
+	for name, c := range cases {
+		engine := &fakeEngine{}
+		runner := ContainerRunner{Project: projectBaori, Name: nameAgent, Dir: t.TempDir(), Engine: engine}
+		exec := Executor{Runner: runner, Releases: admittedImages{"sha256:a": "sha256:built"}}
+		reports := exec.Apply(DesiredState{ReleaseDigest: c.release, Actions: []Action{ActionStart}})
+		var started string
+		if len(engine.started) == 1 {
+			started = engine.started[0].Image
+		}
+		if reports[0].Code != c.code || started != c.started {
+			t.Fatalf("%s: got %s starting %q, want %s starting %q", name, reports[0].Code, started, c.code, c.started)
+		}
+	}
+}

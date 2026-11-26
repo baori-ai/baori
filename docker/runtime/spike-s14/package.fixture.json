@@ -1,0 +1,10 @@
+{
+  "name": "spike-s14-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The S14 malicious postinstall: each probe tries one escape from the server builder's sandbox.",
+  "scripts": {
+    "postinstall": "node postinstall.js"
+  }
+}

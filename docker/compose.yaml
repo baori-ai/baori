@@ -78,6 +78,17 @@ services:
       BAORI_STANDIN_IMAGE_REGISTRY: '${BAORI_TEST_IMAGE_REGISTRY:-}'
       BAORI_STANDIN_IMAGE_PAYLOAD: '${BAORI_TEST_IMAGE_PAYLOAD:-}'
       BAORI_STANDIN_IMAGE_SIGNATURE: '${BAORI_TEST_IMAGE_SIGNATURE:-}'
+      # The Egret chain: the release and approval bundle files the reply carries (read again at each /stand-in/mode),
+      # the release digest, and the trust policy digest and sequence the desired state names. Empty leaves them out.
+      BAORI_STANDIN_RELEASE_BUNDLE: '${BAORI_TEST_STANDIN_RELEASE_BUNDLE:-}'
+      BAORI_STANDIN_APPROVAL_BUNDLE: '${BAORI_TEST_STANDIN_APPROVAL_BUNDLE:-}'
+      BAORI_STANDIN_RELEASE_DIGEST: '${BAORI_TEST_STANDIN_RELEASE_DIGEST:-}'
+      BAORI_STANDIN_POLICY_DIGEST: '${BAORI_TEST_STANDIN_POLICY_DIGEST:-}'
+      BAORI_STANDIN_POLICY_SEQUENCE: '${BAORI_TEST_STANDIN_POLICY_SEQUENCE:-}'
+      # The environment the stand-in enrols and signs for: the same as the connector's.
+      BAORI_STANDIN_ENVIRONMENT: '${BAORI_TEST_CONNECTOR_ENVIRONMENT:-production}'
+    volumes:
+      - ${BAORI_TEST_CHAIN_DIR:-/dev/null}:/run/chain:ro
     read_only: true
     ports:
       - '8443:8443'
@@ -114,7 +125,16 @@ services:
       BAORI_EXPECT_SERVER_FINGERPRINT: '${BAORI_EXPECT_SERVER_FINGERPRINT:-}'
       BAORI_EXPECT_DOCUMENT_FINGERPRINT: '${BAORI_EXPECT_DOCUMENT_FINGERPRINT:-}'
       BAORI_CONNECTOR_STATE: '/var/lib/connector/state.json'
-      BAORI_ENVIRONMENT: 'production'
+      BAORI_ENVIRONMENT: '${BAORI_TEST_CONNECTOR_ENVIRONMENT:-production}'
+      # The Egret chain: the policy history, sources, builds and release ledger live on the state volume; the public
+      # listener serves PUT /_baori/v1/policies and /_baori/v1/sources behind the server's own TLS front; the install
+      # command's first trust policy and the machine enrolment proof come as files. Empty files enrol as before.
+      BAORI_CONNECTOR_DIR: '/var/lib/connector'
+      BAORI_CONNECTOR_PUBLIC_ADDR: '0.0.0.0:8444'
+      BAORI_TRUST_POLICY_FILE: '${BAORI_TEST_TRUST_POLICY_FILE:-}'
+      BAORI_TRUST_POLICY_BUNDLE_FILE: '${BAORI_TEST_TRUST_POLICY_BUNDLE_FILE:-}'
+      BAORI_ENROL_PROOF_KEY_FILE: '${BAORI_TEST_ENROL_PROOF_KEY_FILE:-}'
+      BAORI_BUILDER_REGISTRY: '${BAORI_TEST_BUILDER_REGISTRY:-registry.npmjs.org:443}'
       BAORI_RELEASE: 'r1'
     secrets:
       - enrol_code
@@ -124,8 +144,21 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    # The public listener speaks plain HTTP, so it is published on the host's loopback alone: the server's own TLS
+    # front on the host forwards the policy and source uploads to it, and nothing reaches it from outside unencrypted.
+    ports:
+      - '127.0.0.1:8444:8444'
+    # The Docker socket is not mounted by default (an empty file stands in, so the builder and the image layout
+    # reader find no engine and a source target fails closed with builder-sandbox-missing). The release compose proof
+    # mounts the engine's socket and adds its group, so the release gate reads the /var/task layout of a local image.
+    # Mounting the socket gives the connector, an internet-facing service, control of the host's engine, which is
+    # root on the host. The server builder needs it, so a server that builds sources takes that trade-off knowingly.
+    group_add:
+      - '${BAORI_TEST_CONNECTOR_DOCKER_GROUP:-65532}'
     volumes:
       - connector-state:/var/lib/connector
+      - ${BAORI_TEST_CHAIN_DIR:-/dev/null}:/run/chain:ro
+      - ${BAORI_TEST_CONNECTOR_DOCKER_SOCKET:-/dev/null}:/var/run/docker.sock
     healthcheck:
       test: ['CMD', '/connector', 'health']
       interval: 2s

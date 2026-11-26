@@ -1,0 +1,98 @@
+package dsse
+
+import (
+	"encoding/json"
+	"slices"
+)
+
+// The payload types common.json 1.1.0 added for the Egret chain: the production approval statement and the erase
+// request.
+const (
+	PayloadTypeApprovalStatement PayloadType = "application/vnd.baori.approval-statement.v1+json"
+	PayloadTypeEraseRequest      PayloadType = "application/vnd.baori.erase-request.v1+json"
+)
+
+// BundleMediaType is the media type of a Sigstore bundle v0.3, the only one EnvelopeOfBundle reads.
+const BundleMediaType = "application/vnd.dev.sigstore.bundle.v0.3+json"
+
+// bundle is the part of a Sigstore bundle this package reads. Verification material is never read: the keys come
+// from the caller's KeySet alone, so a key or certificate carried inside the bundle is never trusted.
+type bundle struct {
+	MediaType    string          `json:"mediaType"`
+	DSSEEnvelope json.RawMessage `json:"dsseEnvelope"`
+}
+
+// EnvelopeOfBundle reads the DSSE envelope out of the exact bytes of a Sigstore bundle v0.3, as the TypeScript
+// dsseBundleOf writes it. The envelope may hold up to eight signatures, one per co-signer. It verifies nothing; a
+// bundle that is not JSON, not v0.3 or holds no well-formed envelope is malformed-envelope.
+func EnvelopeOfBundle(raw []byte) (Envelope, error) {
+	env, refusal := envelopeIn(raw)
+	if refusal != nil {
+		return Envelope{}, refusal
+	}
+	var out Envelope
+	if err := json.Unmarshal(env, &out); err != nil {
+		return Envelope{}, Refuse(CodeMalformedEnvelope)
+	}
+	return out, nil
+}
+
+func envelopeIn(raw []byte) (json.RawMessage, *Refusal) {
+	var b bundle
+	if err := json.Unmarshal(raw, &b); err != nil || b.MediaType != BundleMediaType || len(b.DSSEEnvelope) == 0 {
+		return nil, Refuse(CodeMalformedEnvelope)
+	}
+	if _, refusal := parseEnvelope(b.DSSEEnvelope); refusal != nil {
+		return nil, refusal
+	}
+	return b.DSSEEnvelope, nil
+}
+
+// VerifyBundle verifies the envelope of a Sigstore bundle under the caller's keys, in this order: the bundle and
+// envelope shape (malformed-envelope), the payload type before the payload is read (wrong-payload-type), then every
+// signature over the exact PAE bytes. A signature naming a trusted key that does not verify refuses the bundle
+// (changed-bytes); signatures naming unknown keys are skipped; no verified signature is wrong-key. It returns the
+// exact payload bytes and each distinct key id whose signature verified, in envelope order, so a key that signs twice
+// counts once toward signers_required.
+func VerifyBundle(raw []byte, ks *KeySet, payloadType string) ([]byte, []string, error) {
+	inner, refusal := envelopeIn(raw)
+	if refusal != nil {
+		return nil, nil, refusal
+	}
+	env, refusal := parseEnvelope(inner)
+	if refusal != nil {
+		return nil, nil, refusal
+	}
+	if env.payloadType != payloadType {
+		return nil, nil, Refuse(CodeWrongPayloadType)
+	}
+	keyIDs, refusal := verifiedKeys(env, ks)
+	if refusal != nil {
+		return nil, nil, refusal
+	}
+	if !json.Valid(env.payload) {
+		return nil, nil, Refuse(CodeMalformedEnvelope)
+	}
+	return env.payload, keyIDs, nil
+}
+
+func verifiedKeys(env *parsed, ks *KeySet) ([]string, *Refusal) {
+	signed := PAE(env.payloadType, env.payload)
+	var keyIDs []string
+	for _, one := range env.signatures {
+		key, ok := ks.lookup(one.keyID)
+		if !ok {
+			continue
+		}
+		if !verifyUnder(key, signed, one.sig) {
+			return nil, Refuse(CodeChangedBytes)
+		}
+		if !slices.Contains(keyIDs, one.keyID) {
+			keyIDs = append(keyIDs, one.keyID)
+		}
+	}
+	if len(keyIDs) == 0 {
+		return nil, Refuse(CodeWrongKey)
+	}
+	return keyIDs, nil
+}

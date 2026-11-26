@@ -7,12 +7,16 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
+	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/enrolcode"
+	"github.com/baori-ai/baori/runtime/internal/scheduler"
 )
 
 const (
@@ -169,4 +173,51 @@ func TestEnrollerSendsTheRequest(t *testing.T) {
 	if enroller("https://bad host", "p")(context.Background(), nil, egret.EnrolRequest{}) == nil {
 		t.Fatalf("a bad address enrolled")
 	}
+}
+
+// heldWriter signals the first line it is given and holds it until released, so a test can catch a sweep mid-write.
+type heldWriter struct {
+	once    sync.Once
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (h *heldWriter) Write(p []byte) (int, error) {
+	h.once.Do(func() { close(h.entered) })
+	<-h.release
+	return len(p), nil
+}
+
+// TestStoppedSweepWritesNothingAfter proves the caller's wait for the retention sweep does not return while the sweep
+// is still writing: the connector stops its sweep before it returns, so nothing reaches the output after it stopped.
+func TestStoppedSweepWritesNothingAfter(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		dir := t.TempDir()
+		parts, err := (wiring{clock: chainClock{}}).chainOf(envFrom(nil), dir)
+		if err != nil {
+			t.Fatalf("building the chain: %v", err)
+		}
+		if err := os.RemoveAll(dir); err != nil {
+			t.Fatalf("removing the state folder: %v", err)
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		out := &heldWriter{entered: make(chan struct{}), release: make(chan struct{})}
+		sweeps := &sync.WaitGroup{}
+		(wiring{clock: scheduler.SystemClock{}, log: out, ctx: ctx, sweeps: sweeps}).sweep(parts)
+		<-out.entered
+		cancel()
+		stopped := make(chan struct{})
+		go func() {
+			sweeps.Wait()
+			close(stopped)
+		}()
+		synctest.Wait()
+		select {
+		case <-stopped:
+			t.Fatalf("the wait for the sweep returned while the sweep was still writing")
+		default:
+		}
+		close(out.release)
+		<-stopped
+	})
 }

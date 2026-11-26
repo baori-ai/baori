@@ -1,7 +1,8 @@
-// Package contract checks the seven AI First contracts (common, release, trust-policy, state, case, receipt and
-// source-upload) against their JSON Schemas. The writer schema is the strict one Baori writes by; the reader schema is
-// the generated one a reader holds a later minor version to. Both are byte copies of packages/contract, because the
-// embed directive cannot reach outside this module; a test fails when a copy drifts.
+// Package contract checks the AI First contracts (common, release, trust-policy, state, case, receipt, source-upload
+// and the Egret chain contracts: approval-statement, policy-upload, case-test, attack-library, signer-helper, project,
+// people-map and erase-request) against their JSON Schemas. The writer schema is the strict one Baori writes by; the
+// reader schema is the generated one a reader holds a later minor version to. Both are byte copies of
+// packages/contract, because the embed directive cannot reach outside this module; a test fails when a copy drifts.
 package contract
 
 import (
@@ -17,7 +18,7 @@ import (
 
 // The copies are made by go generate and checked by TestEmbeddedCopiesMatchPackagesContract.
 //
-//go:generate sh -c "for n in common release trust-policy state case receipt source-upload; do cp ../../../packages/contract/schema/$n.json schemas/writer/$n.json; cp ../../../packages/contract/reader/$n.json schemas/reader/$n.json; done"
+//go:generate sh -c "for n in common release trust-policy state case receipt source-upload approval-statement policy-upload case-test attack-library signer-helper project people-map erase-request; do cp ../../../packages/contract/schema/${DOLLAR}n.json schemas/writer/${DOLLAR}n.json; cp ../../../packages/contract/reader/${DOLLAR}n.json schemas/reader/${DOLLAR}n.json; done"
 //go:generate go run ./gen -dir .
 //go:embed schemas
 var schemaFiles embed.FS
@@ -34,14 +35,26 @@ const (
 
 // Names lists the contracts, common first because the others refer to it.
 func Names() []string {
-	return []string{"common", "release", "trust-policy", "state", "case", "receipt", "source-upload"}
+	return []string{
+		"common", "release", "trust-policy", "state", "case", "receipt", sourceUpload,
+		"approval-statement", policyUpload, "case-test", "attack-library", "signer-helper", "project", "people-map",
+		"erase-request",
+	}
 }
 
-const sourceUpload = "source-upload"
+const (
+	sourceUpload = "source-upload"
+	policyUpload = "policy-upload"
+)
+
+// isRoute says whether a contract is an OpenAPI route document, checked through its UploadRequest.
+func isRoute(name string) bool {
+	return name == sourceUpload || name == policyUpload
+}
 
 // ErrUnknown marks a contract name or kind this package does not hold.
 var ErrUnknown = errors.New(
-	"the contract name or kind is not one of the seven; use a name from Names and Writer or Reader")
+	"the contract name or kind is not known; use a name from Names and Writer or Reader")
 
 // Checker holds every compiled contract of one kind.
 type Checker struct {
@@ -50,7 +63,7 @@ type Checker struct {
 	built *jsonschema.Compiler
 }
 
-// New compiles all seven schemas of one kind.
+// New compiles every schema of one kind.
 func New(kind Kind) (*Checker, error) {
 	return newFrom(schemaFiles, kind)
 }
@@ -92,7 +105,7 @@ func (c *Checker) load(files fs.ReadFileFS, name string) (any, string, error) {
 	if id == "" {
 		return nil, "", fmt.Errorf("the %s %s schema has no $id; add one", c.kind, name)
 	}
-	if name == sourceUpload {
+	if isRoute(name) {
 		return asSchemas(tree), id, nil
 	}
 	return doc, id, nil
@@ -134,18 +147,20 @@ func rewriteRefs(node any) any {
 }
 
 // Check validates value, a decoded JSON document, against the contract name. For common, def names the definition in
-// its $defs; for source-upload the document is the UploadRequest; def is ignored for the rest.
+// its $defs; for a route (source-upload, policy-upload) the document is the UploadRequest; for any other contract a
+// non-empty def names a definition in its $defs, such as the reply of signer-helper, and an empty def the whole
+// document.
 func (c *Checker) Check(name, def string, value any) error {
 	id, ok := c.ids[name]
 	if !ok {
 		return ErrUnknown
 	}
 	at := id
-	switch name {
-	case "common":
-		at += "#/$defs/" + def
-	case sourceUpload:
+	switch {
+	case isRoute(name):
 		at += "#/$defs/UploadRequest"
+	case name == "common" || def != "":
+		at += "#/$defs/" + def
 	}
 	schema, err := c.built.Compile(at)
 	if err != nil {

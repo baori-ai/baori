@@ -1,9 +1,18 @@
 package egret
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/schema"
 )
+
+// contractRoot is packages/contract, where the protocol schemas and their samples live.
+const contractRoot = "../../../packages/contract"
 
 // @obligation AC-6
 // AC-6: a report with an extra field is refused, a failure is a code rather than text, every state-changing call
@@ -83,5 +92,158 @@ func TestReadObservedRefusesTextFailure(t *testing.T) {
 	report := `{"environment":"p","failure":"could not pull","at":1}`
 	if _, err := ReadObserved([]byte(report)); err == nil {
 		t.Fatalf("a text failure passed ReadObserved")
+	}
+}
+
+func readContract(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(contractRoot, name)) //nolint:gosec // a fixed directory of this repository
+	if err != nil {
+		t.Fatalf("reading %s: %v", name, err)
+	}
+	return data
+}
+
+func observedSchema(t *testing.T) *schema.Schema {
+	t.Helper()
+	compiled, err := schema.CompileWithFormats("", readContract(t, "schema/protocol/observed-state.json"),
+		readContract(t, "schema/common.json"))
+	if err != nil {
+		t.Fatalf("compiling observed-state: %v", err)
+	}
+	return compiled
+}
+
+func asJSONValue(t *testing.T, value any) any {
+	t.Helper()
+	raw, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded any
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	return decoded
+}
+
+// chainObserved is an observed state carrying every observed-state 1.1.0 part.
+func chainObserved() ObservedState {
+	digest := "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+	return ObservedState{
+		Environment: "env-1", Release: "r-1", Health: HealthOK, At: 10, LastSeen: 10,
+		Freshness: Freshness{
+			IssuedAt: "2026-11-25T14:57:56Z", ExpiresAt: "2026-11-25T15:57:56Z", Nonce: "q2v7mF0xYp3LkT9wZbN4cA",
+			Sequence: 2,
+		},
+		ContractVersion: ContractVersion,
+		Refusals:        Refusals{Document: 1, Release: 2, Policy: 3, Approval: 4},
+		TrustPolicy: &PolicySummary{Digest: digest, Sequence: 3, Counts: PolicyCounts{
+			Keys: 4, People: 2, CIIdentities: 1, ReachPeople: 3, ReachDomains: 1, ReachSystems: 2,
+		}},
+		Build:   &BuildState{State: BuildFailed, ReleaseDigest: digest, Code: "builder-timeout"},
+		Builder: &BuilderCounts{BuildsRun: 5, BuildsFailed: 1, QueueWaitSeconds: 12},
+		VerifiedWhenLive: &LiveResult{
+			ReleaseDigest: digest, CaseTests: CaseTestCounts{Passed: 3}, Attacks: AttackCounts{Held: 4}, At: 9,
+		},
+	}
+}
+
+// @obligation AC-36
+// TestObservedChainPartsValidateAgainstObservedState110 proves the observed state the connector writes, with the trust
+// policy summary, the release, policy and approval counters, the build, the builder counters and the live result,
+// validates against observed-state 1.1.0, and that the 1.1.0 sample reads back to the same JSON.
+func TestObservedChainPartsValidateAgainstObservedState110(t *testing.T) {
+	compiled := observedSchema(t)
+	written := chainObserved()
+	if err := written.Valid(); err != nil {
+		t.Fatalf("got %v for a well-formed 1.1.0 state, want it valid", err)
+	}
+	if problems := compiled.Validate(asJSONValue(t, written)); len(problems) > 0 {
+		t.Fatalf("got the written state refused by observed-state 1.1.0: %v", problems)
+	}
+	sample := readContract(t, "conformance/samples/observed-state-policy-counts.json")
+	read, err := ReadObserved(sample)
+	if err != nil {
+		t.Fatalf("got %v reading the 1.1.0 sample, want it read", err)
+	}
+	if problems := compiled.Validate(asJSONValue(t, read)); len(problems) > 0 {
+		t.Fatalf("got the sample refused after a round trip: %v", problems)
+	}
+	if got, want := asJSONValue(t, read.TrustPolicy), asJSONValue(t, written.TrustPolicy); !reflect.DeepEqual(got, want) {
+		t.Fatalf("got trust_policy %v, want %v", got, want)
+	}
+	failed := readContract(t, "conformance/samples/fail/observed-state-counts-as-string.json")
+	if _, err := ReadObserved(failed); err == nil {
+		t.Fatalf("got a count written as a string read, want it refused")
+	}
+}
+
+// @obligation AC-36
+// TestObservedChainPartsOutOfShapeAreRefused proves Valid refuses each observed-state 1.1.0 part out of its shape.
+func TestObservedChainPartsOutOfShapeAreRefused(t *testing.T) {
+	cases := map[string]func(*ObservedState){
+		"a policy digest a writer would not write": func(o *ObservedState) { o.TrustPolicy.Digest = "sha256:AB" },
+		"a policy sequence of 0":                   func(o *ObservedState) { o.TrustPolicy.Sequence = 0 },
+		"a policy sequence over 2^53-1":            func(o *ObservedState) { o.TrustPolicy.Sequence = maxSequence + 1 },
+		"a negative policy count":                  func(o *ObservedState) { o.TrustPolicy.Counts.ReachSystems = -1 },
+		"a build state off the closed set":         func(o *ObservedState) { o.Build.State = "done" },
+		"a build digest a writer would not write":  func(o *ObservedState) { o.Build.ReleaseDigest = "r-1" },
+		"a build code that is text":                func(o *ObservedState) { o.Build.Code = "it broke" },
+		"a negative builder count":                 func(o *ObservedState) { o.Builder.QueueWaitSeconds = -1 },
+		"a live digest a writer would not write":   func(o *ObservedState) { o.VerifiedWhenLive.ReleaseDigest = "" },
+		"a negative live count":                    func(o *ObservedState) { o.VerifiedWhenLive.Attacks.Failed = -1 },
+		"a live time before the epoch":             func(o *ObservedState) { o.VerifiedWhenLive.At = -1 },
+		"a negative release refusal count":         func(o *ObservedState) { o.Refusals.Release = -1 },
+	}
+	compiled := observedSchema(t)
+	for name, change := range cases {
+		t.Run(name, func(t *testing.T) {
+			state := chainObserved()
+			change(&state)
+			if err := state.Valid(); err == nil {
+				t.Fatalf("got %s accepted, want it refused", name)
+			}
+			if len(compiled.Validate(asJSONValue(t, state))) == 0 {
+				t.Fatalf("got %s accepted by the schema, want the Go check and the schema to agree", name)
+			}
+		})
+	}
+}
+
+// @obligation AC-3
+// @obligation AC-36
+// TestTrustPolicyAlarmsInObservedState proves the trust policy summary carries expired and the last break glass as
+// counts, times and a digest, leaves both out when there is nothing to raise, and Valid refuses a break glass digest a
+// writer would not write or a negative break glass number.
+func TestTrustPolicyAlarmsInObservedState(t *testing.T) {
+	quiet, err := json.Marshal(chainObserved().TrustPolicy)
+	if err != nil || strings.Contains(string(quiet), "expired") || strings.Contains(string(quiet), "break_glass") {
+		t.Fatalf("got %s, want no alarm fields when nothing is raised", quiet)
+	}
+	state := chainObserved()
+	state.TrustPolicy.Expired = true
+	state.TrustPolicy.BreakGlass = &BreakGlassWarning{
+		At: 10, Digest: state.TrustPolicy.Digest, BlockedUntil: 20, Warned: 2,
+	}
+	if err := state.Valid(); err != nil {
+		t.Fatalf("got %v for a state with alarms, want it valid", err)
+	}
+	raw, _ := json.Marshal(state.TrustPolicy)
+	if !strings.Contains(string(raw), `"expired":true`) || !strings.Contains(string(raw), `"blocked_until":20`) {
+		t.Fatalf("got %s, want the alarms written", raw)
+	}
+	for name, change := range map[string]func(*BreakGlassWarning){
+		"a break glass digest a writer would not write": func(g *BreakGlassWarning) { g.Digest = "sha256:AB" },
+		"a negative warned count":                       func(g *BreakGlassWarning) { g.Warned = -1 },
+		"a break glass time before the epoch":           func(g *BreakGlassWarning) { g.At = -1 },
+	} {
+		refused := chainObserved()
+		glass := *state.TrustPolicy.BreakGlass
+		change(&glass)
+		refused.TrustPolicy.BreakGlass = &glass
+		if refused.Valid() == nil {
+			t.Fatalf("got %s accepted, want it refused", name)
+		}
 	}
 }

@@ -1,15 +1,13 @@
-import assert from 'node:assert/strict'
 import { generateKeyPairSync, sign, verify } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { RunDeploy } from '../../src/cli/deploy/deploy-command.js'
 import { main, type CliSeams } from '../../src/cli/main.js'
-import type { HandOverRequest } from '../../src/cli/ship/hand-over.js'
-import { signatureOf } from '../../src/cli/ship/simple-signing.js'
+import { payloadOf, signatureOf } from '../../src/cli/ship/simple-signing.js'
 import { copyOf, keep, type Kept } from '../cli-support.js'
 
 export const digest = `sha256:${'ab'.repeat(32)}`
-export const egretKey = 'egret-scoped-key-never-printed'
 export const customerSecret = 'customer-credential-never-printed'
 
 export const mine = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
@@ -63,13 +61,12 @@ export async function inShop(body: (shop: Shop) => Promise<void>): Promise<void>
   }
 }
 
-/** What reached Egret and the Go command. */
+/** What reached the Go command. */
 export interface Sent {
-  readonly handed: HandOverRequest[]
   readonly deploys: (readonly string[])[]
 }
 
-export const fresh = (): Sent => ({ handed: [], deploys: [] })
+export const fresh = (): Sent => ({ deploys: [] })
 
 export const goAnswers =
   (sent: Sent, line: string, code = 0): RunDeploy =>
@@ -79,18 +76,10 @@ export const goAnswers =
   }
 
 export function seamsOf(sent: Sent, more: Partial<CliSeams> = {}): CliSeams {
-  const env: Partial<Record<string, string>> = {
-    BAORI_EGRET_URL: 'https://egret.example.test',
-    BAORI_EGRET_KEY: egretKey,
-    CUSTOMER_TOKEN: customerSecret,
-  }
+  const env: Partial<Record<string, string>> = { CUSTOMER_TOKEN: customerSecret }
   return {
     buildGuard: () => Promise.reject(new Error('the guard build was not expected')),
     buildImage: (request) => Promise.resolve({ tag: request.tag, digest, bytes: 1024 }),
-    handOver: (request) => {
-      sent.handed.push(request)
-      return Promise.resolve()
-    },
     runDeploy: goAnswers(sent, JSON.stringify({ ok: true, step: 'deploy', digest })),
     env: (name) => env[name],
     ...cosignSeams(),
@@ -112,18 +101,16 @@ export async function runIn(shop: Shop, args: readonly string[], seams: CliSeams
   return { io, code }
 }
 
-/** baori ship in the shop with the signing key and a repository, which must succeed. */
-export async function shipIn(shop: Shop, args: readonly string[], seams: CliSeams): Promise<Kept> {
-  const { io, code } = await runIn(
-    shop,
-    ['ship', '--sign-key', shop.signing, '--repository', 'registry.test/shop', ...args],
-    seams,
-  )
-  assert.equal(code, 0, printed(io))
-  return io
+/** Keeps a signed simple-signing payload of the image where deploy reads it, signed by mine. */
+export function keepSigned(shop: Shop): void {
+  const folder = join(shop.root, '.baori/ship')
+  const payload = payloadOf('registry.test/shop', digest)
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(join(folder, 'payload.json'), payload)
+  writeFileSync(join(folder, 'signature.bundle'), bundleOf(payload))
 }
 
-/** baori deploy of the image ship kept, checked against key. */
+/** baori deploy of the kept signed image, checked against key. */
 export function deployArgs(shop: Shop, key = shop.trusted): string[] {
   return [
     'deploy',

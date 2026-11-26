@@ -69,7 +69,7 @@ void test('AC-7: the seven schemas validate their research examples', () => {
 })
 
 // @obligation AC-7
-void test('AC-7: every schema carries its v1 id and contract version 1.0.0', () => {
+void test('AC-7: every schema carries its v1 id and contract version 1.0.0, release at its additive 1.1.0', () => {
   const ids = [
     ['release', contractSchemas.release],
     ['trust-policy', contractSchemas.trustPolicy],
@@ -80,7 +80,7 @@ void test('AC-7: every schema carries its v1 id and contract version 1.0.0', () 
   ] as const
   for (const [name, schema] of ids) {
     assert.equal(schema.$id, `https://baori.ai/schema/${name}/v1.json`, name)
-    assert.equal(schema['x-baori-contract-version'], '1.0.0', name)
+    assert.equal(schema['x-baori-contract-version'], name === 'release' ? '1.1.0' : '1.0.0', name)
   }
   assert.equal(contractSchemaIds.sourceUpload, contractSchemas.sourceUpload.$id)
   assert.equal(contractSchemaIds.trustPolicy, contractSchemas.trustPolicy.$id)

@@ -4,8 +4,10 @@ import (
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
@@ -85,12 +87,14 @@ type Enrolment struct {
 	documentFP string
 }
 
-// EnrolRequest is what the connector sends to Egret: the enrolment code, the server public key as PKIX DER base64, and
-// the environment the code was issued for, which Egret's attempt limit counts by.
+// EnrolRequest is what the connector sends to Egret: the enrolment code, the server public key as PKIX DER base64, the
+// environment the code was issued for, which Egret's attempt limit counts by, and, when the install command carries
+// an enrolment proof secret, the proof that ties this server key to that install command.
 type EnrolRequest struct {
 	Code        string `json:"code"`
 	PublicKey   string `json:"public_key"`
 	Environment string `json:"environment,omitempty"`
+	Proof       string `json:"proof,omitempty"`
 }
 
 // NewEnrolment makes an ECDSA P-256 key pair on the server and computes the two fingerprints: the server key and
@@ -175,4 +179,68 @@ func (e *Enrolment) Confirm(server, document string) (State, error) {
 // confirms the values it computed itself: a person supplies the expected values and only a match grants trust.
 func (e *Enrolment) Matches(server, document string) bool {
 	return server == e.serverFP && document == e.documentFP
+}
+
+// EnrolProof is the enrolment proof: HMAC-SHA256 under the enrolment proof secret the install command carries, over
+// the server public key as PKIX DER, as standard base64. Egret's client made the secret outside the AI and Eliyce never
+// saw it, so Egret checks by machine that the key enrolling is the one this install command made.
+func EnrolProof(secret []byte, public crypto.PublicKey) (string, error) {
+	der, err := x509.MarshalPKIXPublicKey(public)
+	if err != nil {
+		return "", err
+	}
+	mac := hmac.New(sha256.New, secret)
+	_, _ = mac.Write(der)
+	return base64.StdEncoding.EncodeToString(mac.Sum(nil)), nil
+}
+
+// ProvedRequest is the enrol request carrying the enrolment proof under the install command's secret.
+func (e *Enrolment) ProvedRequest(secret []byte) (EnrolRequest, error) {
+	request, err := e.Request()
+	if err != nil {
+		return EnrolRequest{}, err
+	}
+	if request.Proof, err = EnrolProof(secret, e.key.Public()); err != nil {
+		return EnrolRequest{}, err
+	}
+	return request, nil
+}
+
+// CheckDocument confirms trust by machine: the document key fingerprint the install command carries must equal the
+// fingerprint of the document key the connector pinned, in any case, spacing or with a sha256: prefix. Nothing waits
+// for a person to compare fingerprints; they are printed for display only. A mismatch, or no expected fingerprint, is
+// fingerprint-mismatch and the connector stays pending.
+func (e *Enrolment) CheckDocument(expected string) (State, error) {
+	want, got := []byte(plainFingerprint(expected)), []byte(plainFingerprint(e.documentFP))
+	if expected == "" || subtle.ConstantTimeCompare(want, got) != 1 {
+		return State{}, ErrFingerprintMismatch
+	}
+	return State{Trust: Confirmed, ServerFingerprint: e.serverFP, DocumentFingerprint: e.documentFP}, nil
+}
+
+func plainFingerprint(fingerprint string) string {
+	plain := strings.ToLower(strings.ReplaceAll(fingerprint, " ", ""))
+	return strings.TrimPrefix(plain, "sha256:")
+}
+
+// machineTrust grants trust when the install command carries an enrolment proof secret: the document key is checked
+// by machine and the server key is proved to Egret by the enrolment proof, so no fingerprint is confirmed by eye.
+func machineTrust(prior State, enrol *Enrolment, expectDocument string) (State, error) {
+	confirmed, err := enrol.CheckDocument(expectDocument)
+	if err != nil {
+		return prior, err
+	}
+	prior.Trust = confirmed.Trust
+	prior.ServerFingerprint = confirmed.ServerFingerprint
+	prior.DocumentFingerprint = confirmed.DocumentFingerprint
+	return prior, nil
+}
+
+// requestOf is the enrol request the connector sends: with the enrolment proof when the install command carries its
+// secret.
+func requestOf(enrol *Enrolment, proofKey []byte) (EnrolRequest, error) {
+	if len(proofKey) == 0 {
+		return enrol.Request()
+	}
+	return enrol.ProvedRequest(proofKey)
 }

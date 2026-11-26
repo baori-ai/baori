@@ -61,7 +61,7 @@ const worker = await startWorker({ root: process.cwd(), plan, port: 0 })
 
 ## The command
 
-`baori build` writes each agent's plan to `.baori/plans/`. `baori dev` also starts the guard and the worker on fakes and prints a command to start a run. Both run from a project's folder, and dev needs a clone of this repository and Go, since it builds the guard from `runtime/`. In a project outside the repository, dev stops with `runtime-missing`, and `baori build` needs a real install, since a symlinked one stops with `ERR_ACCESS_DENIED`. Mac and Linux only. Two limits: `kill -9` on `baori dev` runs no exit hook and leaves its guard running, and npm does not pass SIGHUP on, so a SIGHUP sent to the `npm run dev` process alone leaves dev, its guard and its worker running. See [the CLI](../../docs/modules/framework/features/cli/api.md).
+`baori build` writes each agent's plan to `.baori/plans/`. `baori dev` also starts the guard and the worker on fakes and prints a command to start a run. Both run from a project's folder, and dev needs a clone of this repository and Go, since it builds the guard from `runtime/`. In a project outside the repository, dev stops with `runtime-missing`, and `baori build` needs a real install, since a symlinked one stops with `ERR_ACCESS_DENIED`. Mac and Linux only. Two limits: `kill -9` on `baori dev` runs no exit hook and leaves its guard running, and npm does not pass SIGHUP on, so a SIGHUP sent to the `npm run dev` process alone leaves dev, its guard and its worker running. `baori release` writes the signed release bundle, `baori policy:send` sends the trust policy to your runtime, and `baori case:add` and `baori erase case` keep and remove real cases. See [the CLI](../../docs/modules/framework/features/cli/api.md).
 
 ## Docs
 

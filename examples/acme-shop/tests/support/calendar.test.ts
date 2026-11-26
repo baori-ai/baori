@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { cpSync, mkdtempSync, rmSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -11,7 +11,10 @@ import { startWorker, type RunningWorker } from 'baori/worker'
 
 import Calendar from './fixtures/calendar/app/agents/calendar/Calendar.js'
 
-const demo = fileURLToPath(new URL('fixtures/calendar', import.meta.url))
+const fixture = fileURLToPath(new URL('fixtures/calendar', import.meta.url))
+const examples = fileURLToPath(new URL('../../../', import.meta.url))
+const written = /^(?:\.baori|storage|node_modules)(?:\/|$)/u
+let demo: string
 const bin = fileURLToPath(import.meta.resolve('baori').replace(/\/dist\/.*$/u, '/bin/baori.js'))
 let worker: RunningWorker
 
@@ -20,7 +23,11 @@ connectorSuite(
 )
 
 before(async () => {
-  rmSync(join(demo, 'node_modules'), { recursive: true, force: true })
+  demo = mkdtempSync(join(examples, 'tmp-calendar-'))
+  cpSync(fixture, demo, {
+    recursive: true,
+    filter: (path) => !written.test(relative(fixture, path)),
+  })
   const built = spawnSync(process.execPath, [bin, 'build'], { cwd: demo, encoding: 'utf8' })
   assert.equal(built.status, 0, built.stderr)
   const plan = await compileAgent({ root: demo, agent: 'calendar' })
@@ -29,7 +36,7 @@ before(async () => {
 
 after(async () => {
   await worker.stop()
-  rmSync(join(demo, 'node_modules'), { recursive: true, force: true })
+  rmSync(demo, { recursive: true, force: true })
 })
 
 async function readAs(person?: string): Promise<Record<string, unknown>> {
