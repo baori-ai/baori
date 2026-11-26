@@ -1,5 +1,7 @@
 import '../compile/evaluate/resolve-hook.js'
 
+import type { Readable } from 'node:stream'
+
 import { badCommand } from '../errors/cli.js'
 import { buildCommand } from './build-command.js'
 import type { SignImage, VerifyImage } from './build/image/cosign.js'
@@ -37,17 +39,25 @@ import { makeConnectorCommand, scaffoldOf } from './make/connector-command.js'
 import { withPackage } from './connections/into-package.js'
 import { makeKnowledgeCommand } from './make/knowledge-command.js'
 import { makeMemoryCommand } from './make/memory-command.js'
-import type { HandOver } from './ship/hand-over.js'
 import { shipCommand } from './ship/ship-command.js'
 import { shipFlagsOf } from './ship/ship-flags.js'
 import { storyCommand } from './story/story-command.js'
 import { subjectCommand, subjectFlagsOf } from './subject/subject-command.js'
-import { testCommand, testFlagsOf } from './test/test-command.js'
+import type { CaseSeams } from './test/case-mode.js'
+import { caseAddCommand, caseAddFlagsOf } from './case/case-add-command.js'
+import { eraseCommand, eraseFlagsOf } from './erase/erase-command.js'
+import { runScrubHook } from './hook/scrub-hook-entry.js'
+import { policySendCommand, policySendFlagsOf } from './policy/send-command.js'
+import { releaseCommand } from './release/release-command.js'
+import { releaseFlagsOf } from './release/release-flags.js'
+import { released, testThroughGuard, writerOf } from './egret-chain-seams.js'
+import type { ReleaseSeams } from '../seams/release.js'
+import { scanText } from '../scrub/index.js'
 
 /**
- * The boundaries a test replaces: how the guard's binary is made, the person at the terminal, and
- * the tools ship and deploy reach through: the image build and cosign signing of build/image, the
- * hand-over to Egret, the Go deploy command and the environment.
+ * The boundaries a test replaces: how the guard's binary is made, the person at the terminal, the
+ * tools release and deploy reach through (the image build and cosign signing of build/image, the Go
+ * deploy command and the environment), the release seams, the case runners and the hook's stdin.
  */
 export interface CliSeams {
   readonly buildGuard: (build: GuardBuild) => Promise<string>
@@ -56,12 +66,16 @@ export interface CliSeams {
   readonly buildImage?: BuildImage
   readonly signImage?: SignImage
   readonly verifyImage?: VerifyImage
-  readonly handOver?: HandOver
   readonly runDeploy?: RunDeploy
   readonly env?: ((name: string) => string | undefined) | undefined
+  readonly release?: ReleaseSeams
+  readonly cases?: CaseSeams
+  readonly stdin?: Readable
 }
 
 type Handler = (rest: readonly string[], io: Io, seams: CliSeams) => Promise<number> | number
+
+const now = (): Date => new Date()
 
 const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['build', (rest, io, seams) => buildCommand(buildFlagsOf(rest), io, seams)],
@@ -81,7 +95,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
       ),
   ],
   ['explain', (rest, io) => explainCommand(explainAgentOf(rest), io)],
-  ['test', (rest, io, seams) => testCommand(testFlagsOf(rest), io, seams)],
+  ['test', testThroughGuard],
   ['story', (rest, io) => storyCommand(storyFlagsOf(rest), io)],
   ['entries:list', (rest, io) => entriesListCommand({ json: rest.includes('--json') }, io)],
   ['connect', (rest, io) => connectCommand(connectFlagsOf(rest), io)],
@@ -107,8 +121,19 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],
   ['subject:show', (rest, io) => subjectCommand(subjectFlagsOf('show', rest), io)],
   ['subject:erase', (rest, io) => subjectCommand(subjectFlagsOf('erase', rest), io)],
-  ['ship', (rest, io, seams) => shipCommand(shipFlagsOf(rest), io, seams)],
+  ['release', (rest, io, seams) => releaseCommand(releaseFlagsOf(rest), io, released(seams))],
+  ['ship', (rest, io, seams) => shipCommand(shipFlagsOf(rest), io, released(seams))],
   ['deploy', (rest, io, seams) => deployCommand(deployFlagsOf(rest), io, seams)],
+  [
+    'case:add',
+    (rest, io) => caseAddCommand(caseAddFlagsOf(rest), io, { scanner: scanText, clock: now }),
+  ],
+  [
+    'erase',
+    (rest, io, seams) => eraseCommand(eraseFlagsOf(rest), io, { confirm: seams.terminal?.() }),
+  ],
+  ['hook:scrub', (_rest, io, seams) => runScrubHook(seams.stdin ?? process.stdin, writerOf(io))],
+  ['policy:send', (rest, io) => policySendCommand(policySendFlagsOf(rest), io)],
 ])
 
 async function dispatch(args: readonly string[], io: Io, seams: CliSeams): Promise<number> {

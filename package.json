@@ -70,6 +70,7 @@
     "test:dockerproofs": "node scripts/dockerproofs.mjs",
     "typecheck": "tsc -b",
     "rules": "node scripts/rules.mjs",
+    "spike:s14": "node scripts/spike-s14.mjs",
     "lint": "eslint .",
     "lint:go": "cd runtime && golangci-lint run ./...",
     "format": "prettier . --write",

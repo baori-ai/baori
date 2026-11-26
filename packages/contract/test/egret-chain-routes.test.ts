@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { checkPolicyUpload, readPolicyUpload } from '../../src/index.js'
-import { newAjv } from '../../src/validate.js'
+import { checkPolicyUpload, readPolicyUpload } from '../src/index.js'
+import { newAjv } from '../src/validate.js'
 
 type Json = Record<string, unknown>
 const schema = (name: string): Json =>
-  JSON.parse(readFileSync(new URL(`../../schema/${name}.json`, import.meta.url), 'utf8')) as Json
+  JSON.parse(readFileSync(new URL(`../schema/${name}.json`, import.meta.url), 'utf8')) as Json
 
 const operation = (document: Json): Json => {
   const paths = document.paths as Record<string, { put: Json }>
@@ -75,7 +75,7 @@ void test('AC-34: every policy upload refusal example is a valid refusal body fo
   const policy = schema('policy-upload')
   const refusal = newAjv().compile(((policy.components as Json).schemas as Json).Refusal as Json)
   const examples = JSON.parse(
-    readFileSync(new URL('../../examples/policy-upload/refusals.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('../examples/policy-upload/refusals.json', import.meta.url), 'utf8'),
   ) as { status: number; body: { code: string; chain_code?: string } }[]
   const byStatus = refusals(policy)
   for (const { status, body } of examples) {

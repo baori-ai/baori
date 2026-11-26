@@ -2,15 +2,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { checkEraseRequest, readEraseRequest } from '../../src/index.js'
-import { payloadTypes } from '../../src/signing/index.js'
+import { checkEraseRequest, readEraseRequest } from '../src/index.js'
+import { payloadTypes } from '../src/signing/index.js'
 
 type Json = Record<string, unknown>
 const request = JSON.parse(
-  readFileSync(
-    new URL('../../conformance/erase-request/pass/request.json', import.meta.url),
-    'utf8',
-  ),
+  readFileSync(new URL('../conformance/erase-request/pass/request.json', import.meta.url), 'utf8'),
 ) as Json
 
 // @obligation AC-68
