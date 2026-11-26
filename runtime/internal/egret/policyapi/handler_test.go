@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
@@ -204,3 +205,29 @@ func TestBrokenBodyAndAuditStillAnswer(t *testing.T) {
 type failingReader struct{}
 
 func (failingReader) Read([]byte) (int, error) { return 0, errors.New("connection reset") }
+
+// TestOneSignerIsLimitedWhateverItsAddress proves the policy route counts uploads per signing key once their
+// signatures verified: with the per-address limit set high, the seventh policy in a minute signed by one key is 429
+// too-many-uploads, and a stranger's uploads under no trusted key never use up that key's allowance.
+func TestOneSignerIsLimitedWhateverItsAddress(t *testing.T) {
+	f := newRouteFixture(t, 1, refuseAll)
+	stranger := newTestKey(t)
+	for range chain.UploadsPerMinute + 1 {
+		if code := f.send(f.next(t, 2, stranger)); code != http.StatusForbidden {
+			t.Fatalf("a stranger's upload answered %d", code)
+		}
+	}
+	for upload := 1; upload <= chain.UploadsPerMinute; upload++ {
+		if code := f.send(f.next(t, 2, f.first)); code != http.StatusConflict {
+			t.Fatalf("upload %d answered %d", upload, code)
+		}
+	}
+	answer := put(f.handler, f.next(t, 2, f.first).Digest, dsse.BundleMediaType, f.next(t, 2, f.first).Bundle)
+	if code, _, _ := refusalOf(t, answer); answer.Code != http.StatusTooManyRequests || code != chain.CodeTooManyUploads {
+		t.Fatalf("the seventh upload by one signer answered %d %q", answer.Code, code)
+	}
+}
+
+func refuseAll(chain.Signed, chain.Signed, time.Time) error {
+	return chain.Refuse("policy-signatures-short")
+}

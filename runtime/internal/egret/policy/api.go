@@ -7,6 +7,7 @@
 package policy
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -27,7 +28,8 @@ var ErrNotPolicy = errors.New(
 	"the signed payload is not a trust policy of contract C10; sign the trust-policy.json Baori wrote and send it again")
 
 // Current is the policy in force as the chain checks the next one against it: its signed bytes, the parsed document
-// and every key id a policy earlier in the history removed, which never signs again.
+// and every key a policy earlier in the history removed, by key id and by the digest of its public key, which never
+// signs again under any key id.
 type Current struct {
 	Signed  chain.Signed
 	Policy  contract.TrustPolicy
@@ -59,7 +61,7 @@ func New() (*Chain, error) {
 }
 
 // CurrentOf reads the policy history, oldest first, into the policy in force, and false for an empty history. Every
-// key id listed by one policy and missing from the next is removed for good.
+// key listed by one policy and missing from the next is removed for good, by its key id and its public key.
 func (c *Chain) CurrentOf(history []chain.Signed) (Current, bool, error) {
 	if len(history) == 0 {
 		return Current{}, false, nil
@@ -101,11 +103,32 @@ func jsonPolicy(payload []byte, policy *contract.TrustPolicy) error {
 func removedFrom(before, after contract.TrustPolicy) []string {
 	var removed []string
 	for _, key := range before.Keys {
-		if !holdsKey(after, string(key.KeyID)) {
-			removed = append(removed, string(key.KeyID))
+		if holdsKey(after, string(key.KeyID)) {
+			continue
+		}
+		removed = append(removed, string(key.KeyID))
+		if digest, ok := publicDigest(key); ok && digest != string(key.KeyID) {
+			removed = append(removed, digest)
 		}
 	}
 	return removed
+}
+
+// publicDigest is the digest of a key entry's public key bytes, whatever key id it is listed under.
+func publicDigest(key contract.TrustPolicyKeysItem) (string, bool) {
+	der, err := base64.StdEncoding.DecodeString(key.PublicKey)
+	if err != nil {
+		return "", false
+	}
+	return chain.DigestOf(der), true
+}
+
+// listsRemoved reports whether a policy lists a removed key again, under its own key id or another one.
+func listsRemoved(policy contract.TrustPolicy, removed []string) bool {
+	return slices.ContainsFunc(policy.Keys, func(key contract.TrustPolicyKeysItem) bool {
+		digest, _ := publicDigest(key)
+		return slices.Contains(removed, string(key.KeyID)) || slices.Contains(removed, digest)
+	})
 }
 
 func holdsKey(policy contract.TrustPolicy, keyID string) bool {

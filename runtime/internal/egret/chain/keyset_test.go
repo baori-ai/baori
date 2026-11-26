@@ -20,13 +20,17 @@ type policyKey struct {
 	scopes []string
 }
 
-func newPolicyKey(t *testing.T, id string, scopes ...string) policyKey {
+func newPolicyKey(t *testing.T, scopes ...string) policyKey {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return policyKey{id: id, key: key, scopes: scopes}
+	der, err := x509.MarshalPKIXPublicKey(key.Public())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return policyKey{id: DigestOf(der), key: key, scopes: scopes}
 }
 
 func (k policyKey) entry(t *testing.T) contract.TrustPolicyKeysItem {
@@ -64,17 +68,23 @@ func verifies(t *testing.T, set *dsse.KeySet, envelope []byte) bool {
 // TestKeySetOfSkipsRemovedKeys proves the key set of a policy verifies a key it lists for the scope, and not a key the
 // next policy removed, a key outside the scope, or a key whose algorithm, encoding or type does not read.
 func TestKeySetOfSkipsRemovedKeys(t *testing.T) {
-	kept := newPolicyKey(t, "sha256:kept", ScopeStrict, ScopeTest)
-	removed := newPolicyKey(t, "sha256:removed", ScopeStrict)
-	testOnly := newPolicyKey(t, "sha256:test", ScopeTest)
+	kept := newPolicyKey(t, ScopeStrict, ScopeTest)
+	removed := newPolicyKey(t, ScopeStrict)
+	testOnly := newPolicyKey(t, ScopeTest)
 	unknown, badBase64, badDER, wrongType := kept.entry(t), kept.entry(t), kept.entry(t), kept.entry(t)
-	unknown.KeyID, unknown.Algorithm = "sha256:unknown", "ed25519"
-	badBase64.KeyID, badBase64.PublicKey = "sha256:base64", "not base64!"
-	badDER.KeyID, badDER.PublicKey = "sha256:der", base64.StdEncoding.EncodeToString([]byte("not a key"))
-	wrongType.KeyID, wrongType.Algorithm = "sha256:rsa", "rsa-2048-pss-sha256"
+	unknown.Algorithm = "ed25519"
+	badBase64.PublicKey = "not base64!"
+	der := []byte("not a key")
+	badDER.KeyID, badDER.PublicKey = contract.Digest(DigestOf(der)), base64.StdEncoding.EncodeToString(der)
+	wrongType.Algorithm = "rsa-2048-pss-sha256"
 	current := contract.TrustPolicy{Keys: []contract.TrustPolicyKeysItem{
-		kept.entry(t), removed.entry(t), testOnly.entry(t), unknown, badBase64, badDER, wrongType,
+		kept.entry(t), removed.entry(t), testOnly.entry(t),
 	}}
+	for _, entry := range []contract.TrustPolicyKeysItem{unknown, badBase64, badDER, wrongType} {
+		if _, ok := keyOf(entry, ScopeStrict); ok {
+			t.Fatalf("got %s kept although its algorithm, encoding or type does not read, want it left out", entry.KeyID)
+		}
+	}
 	next := contract.TrustPolicy{Keys: []contract.TrustPolicyKeysItem{kept.entry(t), testOnly.entry(t)}}
 	cases := []struct {
 		name   string
@@ -98,17 +108,33 @@ func TestKeySetOfSkipsRemovedKeys(t *testing.T) {
 			t.Fatalf("%s: got verified %v, want %v", c.name, got, c.want)
 		}
 	}
-	if key, ok := keyOf(wrongType, ScopeStrict); ok {
-		t.Fatalf("got %s kept for an algorithm its key does not fit, want it left out", key.ID)
+}
+
+// TestKeySetOfLeavesOutAKeyIDBoundToOtherBytes proves a key whose key_id is not the digest of its own public key never
+// verifies: another person's key id over a stolen public key, or one device listed under a second key id, signs
+// nothing.
+func TestKeySetOfLeavesOutAKeyIDBoundToOtherBytes(t *testing.T) {
+	owner, thief := newPolicyKey(t, ScopeStrict), newPolicyKey(t, ScopeStrict)
+	swapped := owner.entry(t)
+	swapped.PublicKey = thief.entry(t).PublicKey
+	set, err := KeySetOf(contract.TrustPolicy{Keys: []contract.TrustPolicyKeysItem{swapped}}, ScopeStrict)
+	if err != nil {
+		t.Fatal(err)
+	}
+	forged := policyKey{id: owner.id, key: thief.key}
+	if verifies(t, set, forged.sign(t)) {
+		t.Fatalf("got a signature verified under a key id bound to other bytes, want it left out")
+	}
+	if _, ok := BoundKey(swapped); ok {
+		t.Fatalf("got a key id over another key's bytes bound, want it unbound")
 	}
 }
 
 // TestKeySetOfRefusesADuplicateKeyID proves two keys with one key_id refuse the whole set, and an RSA key fits its
 // algorithm.
 func TestKeySetOfRefusesADuplicateKeyID(t *testing.T) {
-	key := newPolicyKey(t, "sha256:same", ScopeStrict)
-	other := newPolicyKey(t, "sha256:same", ScopeStrict)
-	_, err := KeySetOf(contract.TrustPolicy{Keys: []contract.TrustPolicyKeysItem{key.entry(t), other.entry(t)}},
+	key := newPolicyKey(t, ScopeStrict)
+	_, err := KeySetOf(contract.TrustPolicy{Keys: []contract.TrustPolicyKeysItem{key.entry(t), key.entry(t)}},
 		ScopeStrict)
 	var refusal *dsse.Refusal
 	if !errors.As(err, &refusal) || refusal.Code != dsse.CodeUnsupportedKey {
@@ -120,7 +146,7 @@ func TestKeySetOfRefusesADuplicateKeyID(t *testing.T) {
 	}
 	der, _ := x509.MarshalPKIXPublicKey(&private.PublicKey)
 	entry := contract.TrustPolicyKeysItem{
-		KeyID: "sha256:rsa", Algorithm: "rsa-2048-pss-sha256", Scope: []string{ScopeStrict},
+		KeyID: contract.Digest(DigestOf(der)), Algorithm: "rsa-2048-pss-sha256", Scope: []string{ScopeStrict},
 		PublicKey: base64.StdEncoding.EncodeToString(der),
 	}
 	if _, ok := keyOf(entry, ScopeStrict); !ok {

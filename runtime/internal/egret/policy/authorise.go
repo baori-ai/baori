@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
@@ -21,7 +22,8 @@ const widenedBy = 2
 // policy that verified count. The test key may only add people inside an approved domain (rule 12); every other change
 // needs presence keys (rule 13): one for a renewal from month 11 (rule 1), signers_required for any change, two
 // production presence keys for a widening once two exist (rule 7), and two people to remove another person's strict
-// key once two or more people hold strict keys (rule 3).
+// key once two or more people hold strict keys (rule 3). A key entry whose public key, algorithm, person, scope or
+// presence changes is the old key removed and a new one added.
 func authorise(current Current, next contract.TrustPolicy, signers []string, now time.Time) error {
 	if addsPeopleInDomain(current.Policy, next) {
 		return nil
@@ -43,7 +45,7 @@ func authorise(current Current, next contract.TrustPolicy, signers []string, now
 		len(strictPresence(presence)) < widenedBy {
 		return chain.Refuse(codeWideningOne)
 	}
-	return checkRemovals(current.Policy, next, presence)
+	return checkRemovals(current.Policy, next, strictPresence(presence))
 }
 
 func keysOf(policy contract.TrustPolicy, keyIDs []string) []contract.TrustPolicyKeysItem {
@@ -66,16 +68,17 @@ func strictPresence(keys []contract.TrustPolicyKeysItem) []contract.TrustPolicyK
 	})
 }
 
-// checkRemovals refuses the removal of another person's strict key unless presence keys of two different people
-// signed, once two or more people hold strict keys. One's own key, a test key of another person and a CI identity
-// leave with one signature.
-func checkRemovals(current, next contract.TrustPolicy, presence []contract.TrustPolicyKeysItem) error {
-	signedBy := peopleOf(presence)
+// checkRemovals refuses the removal of another person's strict key unless strict presence keys of two different
+// people signed, once two or more people hold strict keys. Only a strict presence key of the current policy counts as
+// a person here, so a test key with a made-up person never stands in for the second one. One's own key, a test key of
+// another person and a CI identity leave with one signature.
+func checkRemovals(current, next contract.TrustPolicy, strictSigners []contract.TrustPolicyKeysItem) error {
+	signedBy := peopleOf(strictSigners)
 	strictPeople := peopleOf(slices.DeleteFunc(slices.Clone(current.Keys), func(key contract.TrustPolicyKeysItem) bool {
 		return !isStrict(key)
 	}))
 	for _, key := range current.Keys {
-		if holdsKey(next, string(key.KeyID)) || slices.Contains(signedBy, string(key.Person)) || !isStrict(key) {
+		if !isStrict(key) || keepsEntry(next, key) || slices.Contains(signedBy, personOfKey(key)) {
 			continue
 		}
 		if len(strictPeople) >= widenedBy && len(signedBy) < widenedBy {
@@ -85,14 +88,34 @@ func checkRemovals(current, next contract.TrustPolicy, presence []contract.Trust
 	return nil
 }
 
+// keepsEntry reports whether a policy lists a key entry unchanged in what gives it power: its key id, algorithm,
+// public key, person, scope and presence. Its label, store and added_at may change.
+func keepsEntry(policy contract.TrustPolicy, held contract.TrustPolicyKeysItem) bool {
+	return slices.ContainsFunc(policy.Keys, func(key contract.TrustPolicyKeysItem) bool {
+		return sameEntry(key, held)
+	})
+}
+
+func sameEntry(a, b contract.TrustPolicyKeysItem) bool {
+	return a.KeyID == b.KeyID && a.Algorithm == b.Algorithm && a.PublicKey == b.PublicKey &&
+		SamePerson(string(a.Person), string(b.Person)) && a.Presence == b.Presence &&
+		slices.Equal(slices.Sorted(slices.Values(a.Scope)), slices.Sorted(slices.Values(b.Scope)))
+}
+
+// peopleOf lists the distinct people holding keys, each person id in upper case so ids that differ only by case are
+// one person.
 func peopleOf(keys []contract.TrustPolicyKeysItem) []string {
 	var people []string
 	for _, key := range keys {
-		if !slices.Contains(people, string(key.Person)) {
-			people = append(people, string(key.Person))
+		if person := personOfKey(key); !slices.Contains(people, person) {
+			people = append(people, person)
 		}
 	}
 	return people
+}
+
+func personOfKey(key contract.TrustPolicyKeysItem) string {
+	return strings.ToUpper(string(key.Person))
 }
 
 // renews reports whether the next policy changes nothing but its sequence, previous and dates.

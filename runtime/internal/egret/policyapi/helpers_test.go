@@ -213,13 +213,3 @@ func refusalOf(t *testing.T, recorder *httptest.ResponseRecorder) (string, strin
 	}
 	return body.Code, body.Sentence, body.ChainCode
 }
-
-// mustPolicy reads a policy payload back.
-func mustPolicy(t *testing.T, payload []byte) contract.TrustPolicy {
-	t.Helper()
-	policy, err := policyOf(payload)
-	if err != nil {
-		t.Fatalf("reading a policy: %v", err)
-	}
-	return policy
-}

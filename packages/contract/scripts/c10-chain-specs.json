@@ -92,7 +92,9 @@
       "rule": 1,
       "kind": "policy",
       "change": {
-        "renewal": true
+        "renewal": true,
+        "created_at": "2027-04-30T09:00:00Z",
+        "expires_at": "2028-04-30T09:00:00Z"
       },
       "signers": ["laptop-a"],
       "code": "policy-signatures-short",
@@ -229,6 +231,99 @@
       },
       "signers": ["laptop-a"],
       "code": "policy-webmail-domain"
+    },
+    {
+      "name": "created-within-clock-skew",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "staging_reach": {
+          "people": []
+        },
+        "created_at": "2026-09-01T10:05:00Z",
+        "expires_at": "2027-09-01T10:05:00Z"
+      },
+      "signers": ["laptop-a"],
+      "code": null
+    },
+    {
+      "name": "created-in-the-future",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "staging_reach": {
+          "people": []
+        },
+        "created_at": "2026-09-01T10:05:01Z",
+        "expires_at": "2027-09-01T09:00:00Z"
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-expiry-too-long"
+    },
+    {
+      "name": "renewal-dated-years-ahead",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "renewal": true,
+        "created_at": "2036-01-01T09:00:00Z",
+        "expires_at": "2036-12-31T09:00:00Z"
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-expiry-too-long",
+      "base": "two-required",
+      "now": "2027-05-02T10:00:00Z"
+    },
+    {
+      "name": "other-key-rewritten-with-other-bytes",
+      "rule": 3,
+      "kind": "policy",
+      "change": {
+        "keys": ["A", "B-swapped", "T"]
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-person-unbound"
+    },
+    {
+      "name": "one-device-under-two-key-ids",
+      "rule": 3,
+      "kind": "policy",
+      "change": {
+        "keys": ["A", "B", "T", "A-twin"]
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-person-unbound"
+    },
+    {
+      "name": "other-key-moved-to-signer",
+      "rule": 7,
+      "kind": "policy",
+      "change": {
+        "keys": ["A", "B-as-A", "T"]
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-widening-one-signature"
+    },
+    {
+      "name": "other-key-demoted-to-test",
+      "rule": 13,
+      "kind": "policy",
+      "change": {
+        "keys": ["A", "B-test", "T"]
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-remove-needs-two"
+    },
+    {
+      "name": "test-presence-key-as-second-person",
+      "rule": 13,
+      "kind": "policy",
+      "base": "with-k",
+      "change": {
+        "keys": ["A", "T", "K"]
+      },
+      "signers": ["laptop-a", "outside"],
+      "code": "policy-remove-needs-two"
     },
     {
       "name": "break-glass-continues-chain",

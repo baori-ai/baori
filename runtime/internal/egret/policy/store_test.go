@@ -159,3 +159,49 @@ func TestSummaryIsLeftOutWithoutAPolicy(t *testing.T) {
 		t.Fatal("got a summary of bytes that are not a policy")
 	}
 }
+
+// TestTwoWritersNeverForkTheChain proves two stores over one state volume, as the server and break glass run them,
+// append one next policy between them: the second continuation of the same policy is ErrRewrite, and a folder that
+// holds two policies of one sequence is reported rather than read in an order the sort picks.
+func TestTwoWritersNeverForkTheChain(t *testing.T) {
+	s := seed(t)
+	other, err := OpenStore(filepath.Dir(s.keeper.Store.dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := signedOf(t, nextOf(t, s.first, withPeople()))
+	second := signedOf(t, nextOf(t, s.first, withPeople("ops@acme-shop.com")))
+	if err := s.keeper.Store.Append(first); err != nil {
+		t.Fatal(err)
+	}
+	if err := other.Append(second); !errors.Is(err, ErrRewrite) {
+		t.Fatalf("got %v, want the second continuation refused", err)
+	}
+	forked := filepath.Join(other.dir, nameOf(2, second.Digest))
+	for suffix, raw := range map[string][]byte{payloadSuffix: second.Payload, bundleSuffix: second.Bundle} {
+		if err := os.WriteFile(forked+suffix, raw, fileMode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := other.History(); err == nil || !strings.Contains(err.Error(), "forked") {
+		t.Fatalf("got %v, want the fork reported", err)
+	}
+}
+
+// TestAppendNeedsItsLockFile proves an append whose lock file cannot be opened writes nothing.
+func TestAppendNeedsItsLockFile(t *testing.T) {
+	s := seed(t)
+	lock := filepath.Join(s.keeper.Store.dir, lockName)
+	if err := os.Remove(lock); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(lock, folderMode); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.keeper.Store.Append(signedOf(t, nextOf(t, s.first, withPeople()))); err == nil {
+		t.Fatal("got a policy appended without its lock")
+	}
+	if history := mustHistory(t, s.keeper.Store); len(history) != 1 {
+		t.Fatalf("got %d policies, want the first alone", len(history))
+	}
+}

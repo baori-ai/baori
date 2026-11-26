@@ -20,12 +20,14 @@ import (
 type Accept func(current, next chain.Signed, now time.Time) error
 
 // Options are what the policy route needs: the policy history on the server's state volume, the chain verifier, the
-// clock it checks expiry by, and the audit log; a nil Audit writes no audit record.
+// clock it checks expiry by, the audit log (nil writes no audit record) and the limiter of uploads per signer, taken
+// once the signatures verified (nil takes the route default of 6 a minute per signing key).
 type Options struct {
-	Store  chain.PolicyStore
-	Accept Accept
-	Clock  seams.Clock
-	Audit  *chain.AuditLog
+	Store   chain.PolicyStore
+	Accept  Accept
+	Clock   seams.Clock
+	Audit   *chain.AuditLog
+	Signers *chain.Limiter
 }
 
 // handler answers PUT /_baori/v1/policies/{digest}. One upload at a time checks and appends, so two uploads never
@@ -39,6 +41,9 @@ type handler struct {
 // NewHandler is the bare handler of PUT /_baori/v1/policies/{digest}; Route puts the body limit and the rate limit in
 // front of it.
 func NewHandler(opts Options) http.Handler {
+	if opts.Signers == nil {
+		opts.Signers = chain.NewLimiter(opts.Clock)
+	}
 	return &handler{opts: opts, checker: sync.OnceValues(newChecker)}
 }
 
@@ -106,6 +111,9 @@ func (h *handler) store(next chain.Signed) (int, error) {
 	if next, err = h.verify(current, next); err != nil {
 		return 0, err
 	}
+	if !h.takeSigners(next.Signers) {
+		return 0, chain.Refuse(chain.CodeTooManyUploads)
+	}
 	if err := h.opts.Accept(current, next, h.opts.Clock.Now()); err != nil {
 		return 0, err
 	}
@@ -139,6 +147,20 @@ func (h *handler) verify(current, next chain.Signed) (chain.Signed, error) {
 		return next, chain.Refuse(codeSequenceSkipped)
 	}
 	return next, nil
+}
+
+// takeSigners counts one upload against each key that signed it, after its signature verified, so one signer who
+// sends too many policies is refused with too-many-uploads whatever address the uploads come from, and a stranger
+// with no trusted key never uses up a signer's allowance.
+func (h *handler) takeSigners(signers []string) bool {
+	for _, signer := range signers {
+		done, ok := h.opts.Signers.Take("signer " + signer)
+		if !ok {
+			return false
+		}
+		done()
+	}
+	return true
 }
 
 func (h *handler) record(record chain.AuditRecord) {

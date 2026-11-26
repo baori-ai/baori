@@ -11,6 +11,9 @@ func renewal(p *contract.TrustPolicy) {
 	p.CreatedAt, p.ExpiresAt = "2027-05-01T09:00:00Z", "2028-05-01T09:00:00Z"
 }
 
+// shortExpiry is when the short policy of the renewal tests expires, before its month 11.
+const shortExpiry = "2026-12-01T09:00:00Z"
+
 func twoRequired(r keyRing) contract.TrustPolicy {
 	policy := basePolicy(r)
 	policy.SignersRequired = 2
@@ -37,12 +40,15 @@ func TestRenewalOpensAtMonthEleven(t *testing.T) {
 func TestRenewalOfAShortPolicyOpensAtItsExpiry(t *testing.T) {
 	short := func(r keyRing) contract.TrustPolicy {
 		policy := twoRequired(r)
-		policy.ExpiresAt = "2026-12-01T09:00:00Z"
+		policy.ExpiresAt = shortExpiry
 		return policy
 	}
+	renewNow := func(p *contract.TrustPolicy) {
+		p.CreatedAt, p.ExpiresAt = shortExpiry, "2027-12-01T09:00:00Z"
+	}
 	runOffers(t, short, []offer{
-		{name: "before expiry", change: renewal, signers: byA, now: "2026-12-01T08:59:59Z", code: codeSignaturesShort},
-		{name: "at expiry", change: renewal, signers: byA, now: "2026-12-01T09:00:00Z"},
+		{name: "before expiry", change: renewNow, signers: byA, now: "2026-12-01T08:59:59Z", code: codeSignaturesShort},
+		{name: "at expiry", change: renewNow, signers: byA, now: shortExpiry},
 	})
 }
 

@@ -37,6 +37,9 @@ func (c *Chain) BreakGlass(current Current, bundle []byte, now time.Time) (Glass
 	if err != nil {
 		return Glass{}, err
 	}
+	if err := checkClock(next, now); err != nil {
+		return Glass{}, err
+	}
 	signed := chain.Signed{Digest: chain.DigestOf(payload), Payload: payload, Bundle: bundle, Signers: signers}
 	return Glass{Signed: signed, Policy: next, Warned: labelsOf(current.Policy), BlockedUntil: now.Add(HoldFor)}, nil
 }

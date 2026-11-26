@@ -1,6 +1,8 @@
 package policy
 
 import (
+	"crypto"
+	"crypto/x509"
 	"regexp"
 	"slices"
 	"strings"
@@ -21,12 +23,13 @@ const (
 const personPattern = `^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$`
 
 // Check holds a policy to the shape rules every policy keeps, whoever signed it: each key belongs to a pseudonymous
-// person and has one key_id (rule 3), a strict key needs presence (rule 5), signers_required never exceeds the presence
-// keys that could sign (rule 6), CI identities are test-scoped and matched on stable ids (rules 2, 11 and 18), and no
-// environment reaches a whole public webmail domain (rule 12).
+// person and has one key_id, the digest of its own public key, and no public key is listed twice (rule 3), a strict
+// key needs presence (rule 5), signers_required never exceeds the presence keys that could sign (rule 6), CI
+// identities are test-scoped and matched on stable ids (rules 2, 11 and 18), and no environment reaches a whole public
+// webmail domain (rule 12).
 func Check(policy contract.TrustPolicy) error {
 	for _, rule := range []func(contract.TrustPolicy) error{
-		checkPeople, checkStrictPresence, checkPresenceCount, checkCIIdentities, checkWebmail,
+		checkPeople, checkBound, checkStrictPresence, checkPresenceCount, checkCIIdentities, checkWebmail,
 	} {
 		if err := rule(policy); err != nil {
 			return err
@@ -45,6 +48,36 @@ func checkPeople(policy contract.TrustPolicy) error {
 		seen = append(seen, key.KeyID)
 	}
 	return nil
+}
+
+// checkBound refuses a key whose key_id is not the digest of its public key, and one public key listed twice under
+// any key ids, so one device never counts as two signers or two people.
+func checkBound(policy contract.TrustPolicy) error {
+	var seen []any
+	for _, key := range policy.Keys {
+		der, ok := chain.BoundKey(key)
+		if !ok {
+			return chain.Refuse(codePersonUnbound)
+		}
+		public, err := x509.ParsePKIXPublicKey(der)
+		if err != nil || slices.ContainsFunc(seen, func(held any) bool { return samePublic(held, public) }) {
+			return chain.Refuse(codePersonUnbound)
+		}
+		seen = append(seen, public)
+	}
+	return nil
+}
+
+// samePublic reports whether two parsed public keys are the same key, whatever bytes encoded them.
+func samePublic(a, b any) bool {
+	equal, ok := a.(interface{ Equal(x crypto.PublicKey) bool })
+	return ok && equal.Equal(b)
+}
+
+// SamePerson reports whether two pseudonymous person ids name the same person: ids are ULIDs, compared
+// case-insensitively.
+func SamePerson(a, b string) bool {
+	return strings.EqualFold(a, b)
 }
 
 func checkStrictPresence(policy contract.TrustPolicy) error {
