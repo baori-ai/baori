@@ -92,7 +92,7 @@ func dyingGuard(t *testing.T, g *wakeGuard, agent string, reached, hold chan str
 	}
 	select {
 	case <-reached:
-	case <-time.After(30 * time.Second):
+	case <-time.After(reachWithin):
 		t.Fatal("the long run never reached the stop item")
 	}
 	_ = opened.Close()
@@ -100,6 +100,10 @@ func dyingGuard(t *testing.T, g *wakeGuard, agent string, reached, hold chan str
 	e.Close()
 	return run.RunID
 }
+
+// reachWithin bounds the wait for the long run to reach its stop item. Under the race detector, with every package
+// of the Docker proofs running at once, the run alone takes about 15 seconds of CPU, so the bound only catches a hang.
+const reachWithin = 2 * time.Minute
 
 func TestAC4AC1ATwoDayLoopOnTheEmbeddedFileContinuesFromItsLastCheckpointAfterTheGuardIsKilled(t *testing.T) {
 	g := newWakeGuard(t, map[string]string{longAgent: longPlan}, routesOf(longRoute))
