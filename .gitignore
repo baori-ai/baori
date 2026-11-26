@@ -6,6 +6,8 @@ runtime/coverage.out
 **/.baori/*
 !**/.baori/pinned/
 !**/.baori/frozen.json
+!**/.baori/attacks-seen.json
+!**/.baori/last-release.json
 *.log
 .DS_Store
 .env

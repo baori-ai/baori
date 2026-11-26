@@ -11,6 +11,7 @@ const PERSON = {
   a: '01M8A2B3C4D5E6F7G8H9J0K1M2',
   b: '01M89HTRXP29V1Q0SWGP814FR5',
   n: '01M8C0000000000000000000N0',
+  k: '01M8C0000000000000000000K0',
 }
 
 /** The kit keys by name; outside is in no policy and break-glass-n only in a break-glass policy. */
@@ -83,6 +84,19 @@ export const entries: Record<string, Json> = {
     store: 'secure-enclave',
   }),
 }
+const presenceOf = (key: string, person: string, scope: string[]): Json =>
+  entry({ key, person, scope, presence: true, store: 'secure-enclave' })
+/**
+ * Entries that rewrite or repeat a key: B with another key's bytes, B moved to A's person, B demoted to test, the
+ * outside key as a test-scoped presence key of a made-up person, and A's bytes under a second key id.
+ */
+Object.assign(entries, {
+  'B-swapped': { ...entries.B, public_key: keyOf('outside').public_key },
+  'B-as-A': { ...entries.B, person: PERSON.a },
+  'B-test': { ...entries.B, scope: ['test'] },
+  K: presenceOf('outside', PERSON.k, ['test']),
+  'A-twin': { ...presenceOf('laptop-a', PERSON.k, ['test']), key_id: keyOf('outside').key_id },
+})
 const github = {
   provider: 'github',
   issuer: 'https://token.actions.githubusercontent.com',

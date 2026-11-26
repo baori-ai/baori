@@ -20,7 +20,11 @@ const caseId = 'C-01M89HTRXP29V1Q0SWGP814FR5'
 const fingerprint = `sha256:${'9'.repeat(64)}`
 
 const freeze = (root: string, caseTest: unknown): void => {
-  const frozen = { cases: { [caseId]: { fingerprint, case_test: `sha256:${'8'.repeat(64)}` } } }
+  const frozen = {
+    cases: {
+      [caseId]: { fingerprint, case_test: `sha256:${'8'.repeat(64)}`, made_up: fingerprint },
+    },
+  }
   writeFileSync(join(root, '.baori/frozen.json'), JSON.stringify(frozen))
   mkdirSync(join(root, 'tests/cases'), { recursive: true })
   const text = typeof caseTest === 'string' ? caseTest : JSON.stringify(caseTest)

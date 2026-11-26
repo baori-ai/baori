@@ -15,8 +15,8 @@ const ibanLengths = new Map(
     .map((pair) => [pair.slice(0, 2), Number(pair.slice(2))] as const),
 )
 
-const head = /(?<![A-Za-z0-9])[A-Z]{2}\d{2}/gi
-const chunk = / ?[A-Z0-9]{1,4}/iy
+const head = /(?<![A-Za-z0-9])[A-Z]{2}[ -]?\d{2}/gi
+const chunk = /[ -]?[A-Z0-9]{1,4}/iy
 
 /** The ends the grouped characters after an IBAN head can reach, shortest first. */
 function reach(text: string, from: number): number[] {
@@ -33,18 +33,18 @@ function reach(text: string, from: number): number[] {
 
 const acceptsIban = (text: string, start: number, end: number): boolean => {
   if (/[A-Za-z0-9]/.test(text[end] ?? ' ')) return false
-  const compact = text.slice(start, end).replaceAll(' ', '').toUpperCase()
+  const compact = text.slice(start, end).replace(/[ -]/g, '').toUpperCase()
   return ibanLengths.get(compact.slice(0, 2)) === compact.length && mod97(compact)
 }
 
-/** IBANs, with or without the groups of four, kept only when the country length and mod-97 checksum hold. */
+/** IBANs, with or without the groups of four (spaces or dashes), kept only when the country length and mod-97 checksum hold. */
 export const ibanDetector: Detector = (text) => {
   const spans: ScanSpan[] = []
   let resume = 0
   head.lastIndex = 0
   for (let hit = head.exec(text); hit !== null; hit = head.exec(text)) {
     if (hit.index < resume) continue
-    const ends = reach(text, hit.index + 4).reverse()
+    const ends = reach(text, hit.index + hit[0].length).reverse()
     const end = ends.find((candidate) => acceptsIban(text, hit.index, candidate))
     if (end === undefined) continue
     spans.push({ kind: 'iban', start: hit.index, end })
@@ -53,8 +53,9 @@ export const ibanDetector: Detector = (text) => {
   return spans
 }
 
-const cardShape = /(?<![A-Za-z\d])\d(?:[ -]?\d){12,18}(?!\d)/g
-const ibanHeadBefore = /(?<![A-Za-z0-9])([A-Z]{2})\d{2}(?: ?[A-Z0-9]{1,4}){0,8} ?$/i
+/** A run of digit groups: spaces or dashes between groups, or dots between groups of four. */
+const digitRun = /(?<![A-Za-z\d])\d+(?:(?:[ -]|\.(?=\d{4}(?!\d)))\d+)*/g
+const ibanHeadBefore = /(?<![A-Za-z0-9])([A-Z]{2})[ -]?\d{2}(?:[ -]?[A-Z0-9]{1,4}){0,8}[ -]?$/i
 
 /** The IBAN-like head and groups that sit right before a position. */
 export function ibanBefore(
@@ -69,14 +70,42 @@ export function ibanBefore(
 const tailOfIban = (text: string, start: number, digits: string): boolean => {
   const before = ibanBefore(text, start)
   if (!before) return false
-  const length = before.head.replaceAll(' ', '').length + digits.length
+  const length = before.head.replace(/[ -]/g, '').length + digits.length
   return ibanLengths.get(before.country) === length
+}
+
+/** The groups of a digit run, as offsets in the text. */
+function groupsOf(run: string, at: number): { start: number; end: number }[] {
+  return [...run.matchAll(/\d+/g)].map((group) => ({
+    start: at + group.index,
+    end: at + group.index + group[0].length,
+  }))
+}
+
+/**
+ * The first card inside one digit run. Every window of 13 to 19 digits that starts and ends on a group edge is
+ * tried with Luhn, longest first from each start, so a card followed by an expiry or a CVV ("4111 1111 1111 1111
+ * 123") is still found. A run with no separators is one group, so a long plain number is never cut into a card.
+ */
+function cardIn(text: string, run: RegExpExecArray): { start: number; end: number } | undefined {
+  const groups = groupsOf(run[0], run.index)
+  for (const [first, opening] of groups.entries()) {
+    const ends: number[] = []
+    let count = 0
+    for (const group of groups.slice(first, first + 19)) {
+      count += group.end - group.start
+      if (count > 19) break
+      if (count >= 13) ends.unshift(group.end)
+    }
+    for (const end of ends) {
+      const digits = digitsOf(text.slice(opening.start, end))
+      if (luhn(digits) && !tailOfIban(text, opening.start, digits))
+        return { start: opening.start, end }
+    }
+  }
+  return undefined
 }
 
 /** Card numbers of 13 to 19 digits that pass the Luhn checksum. */
 export const cardDetector: Detector = (text) =>
-  findAll(text, [cardShape, 'other'], (match) => {
-    const digits = digitsOf(match[0])
-    if (!luhn(digits) || tailOfIban(text, match.index, digits)) return undefined
-    return { start: match.index, end: match.index + match[0].length }
-  })
+  findAll(text, [digitRun, 'other'], (match) => cardIn(text, match))

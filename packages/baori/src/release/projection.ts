@@ -35,10 +35,23 @@ const DATA_CLASSES = ['public', 'internal', 'personal', 'secret'] as const
 const sorted = (values: Iterable<string>): string[] => [...new Set(values)].sort()
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : [])
 
-const minor = (money: unknown): { amount_minor: number; currency: string } | undefined =>
-  isJson(money)
-    ? { amount_minor: Math.round(Number(money.amount) * 100), currency: String(money.currency) }
-    : undefined
+/** The ISO 4217 currencies whose minor unit is not a hundredth: none at all, or a thousandth. */
+const noMinorUnit = new Set(
+  'BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF'.split(' '),
+)
+const thousandths = new Set('BHD IQD JOD KWD LYD OMR TND'.split(' '))
+
+/** How many minor units one unit of a currency holds: 1 for JPY, 1000 for KWD, 100 for the rest. */
+const unitsOf = (currency: string): number => {
+  if (noMinorUnit.has(currency)) return 1
+  return thousandths.has(currency) ? 1000 : 100
+}
+
+const minor = (money: unknown): { amount_minor: number; currency: string } | undefined => {
+  if (!isJson(money)) return undefined
+  const currency = String(money.currency)
+  return { amount_minor: Math.round(Number(money.amount) * unitsOf(currency)), currency }
+}
 
 const SECONDS: Readonly<Record<string, number>> = { s: 1, m: 60, h: 3600, d: 86400 }
 

@@ -17,7 +17,10 @@ const files = ['release.json', 'release.sigstore.json', 'source.tar.zst']
 
 const copyBeside = (root: string): string => {
   const copy = mkdtempSync(join(here, '__fixtures__', 'tmp-'))
-  cpSync(root, copy, { recursive: true, filter: (from) => !from.includes('/.baori/ship') })
+  cpSync(root, copy, {
+    recursive: true,
+    filter: (from) => !/\/\.baori\/(?:ship|last-release\.json)/u.test(from),
+  })
   return copy
 }
 

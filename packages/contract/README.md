@@ -17,6 +17,21 @@ DSSE envelopes (ECDSA P-256, RSA-2048 under a declared scheme, offline keyless S
 `jws-refused`; `reader/` holds the open reader schemas. The connector-protocol schemas
 live in `schema/protocol/` and the conformance kit in `conformance/`.
 
+A producer checks what it writes with the strict writer schema; a consumer reads with the reader schema, so a document
+from a newer minor version (an added field, an added open value) still reads. The connector and Egret read every
+connector-protocol document (desired state, sync reply, observed state and the rest) with `reader/protocol/<name>.json`,
+never with `schema/protocol/<name>.json`; in TypeScript that is `readProtocol(name, value)`:
+
+```ts
+import { readProtocol } from '@baori/contract'
+
+export function readSyncReply(body: string): unknown {
+  const read = readProtocol('sync-reply', JSON.parse(body))
+  if (!read.ok) throw new Error(read.problems.map((problem) => problem.message).join('; '))
+  return read.value
+}
+```
+
 ## Versions and the published set
 
 Every schema file under `schema/`, `schema/protocol/` included, carries `x-baori-contract-version` and has a row in

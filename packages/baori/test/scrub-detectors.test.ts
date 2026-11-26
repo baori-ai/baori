@@ -76,7 +76,6 @@ void test('AC-9 IPv4 and IPv6 are found, times and versions are not', () => {
   assert.deepEqual(found('from 192.168.1.45 and 2001:db8:85a3::8a2e:370:7334 and ::1'), [
     '192.168.1.45',
     '2001:db8:85a3::8a2e:370:7334',
-    '::1',
   ])
   assert.deepEqual(kindsOf('at 10:30:45 on 999.1.1.1, version v1.2.3.4 or 1.2.3'), [])
 })
@@ -178,4 +177,38 @@ void test('AC-9 the hint about names: greetings, titles and capitalised pairs in
   assert.equal(mayHoldNames('Refactor the parser. Then run the tests.'), false)
   assert.equal(mayHoldNames('Fix the first line.\nNext Step is later'), false)
   assert.equal(mayHoldNames('Fix the parser'), false)
+})
+
+// @obligation AC-9
+void test('AC-9 a card followed by an expiry, a CVV or more digit groups is still found', () => {
+  assert.deepEqual(found('card 4111 1111 1111 1111 12/27 cvv 123'), ['4111 1111 1111 1111'])
+  assert.deepEqual(found('card 4111 1111 1111 1111 123'), ['4111 1111 1111 1111'])
+  assert.deepEqual(found('card 12 4111 1111 1111 1111'), ['4111 1111 1111 1111'])
+  assert.deepEqual(found('card 4111-1111-1111-1111-99 ok'), ['4111-1111-1111-1111'])
+  assert.deepEqual(kindsOf('card 4111 1111 1111 1112 123'), [])
+})
+
+// @obligation AC-9
+void test('AC-9 dotted cards, dashed and spaced IBANs and international emails are found as their kind', () => {
+  assert.deepEqual(found('card 4111.1111.1111.1111 ok'), ['4111.1111.1111.1111'])
+  assert.deepEqual(scanText('pay NL91-ABNA-0417-1643-00 now').kinds, [{ kind: 'iban', count: 1 }])
+  assert.deepEqual(scanText('pay NL 91 ABNA 0417 1643 00 now').kinds, [{ kind: 'iban', count: 1 }])
+  assert.deepEqual(found('mail jöhn@exämple.de now'), ['jöhn@exämple.de'])
+  assert.deepEqual(kindsOf('pi is 3.1415 and e is 2.7182'), [])
+})
+
+// @obligation AC-9
+void test('AC-9 sizes, loopback, unspecified addresses, :: in code and versions are not personal data', () => {
+  for (const text of [
+    'set memory to 2048 MB please',
+    'the image is 1024 KB',
+    'map :: (a -> b) -> [a] -> [b]',
+    'Foo :: Bar',
+    'listen on [::]:8080',
+    'bind ::1 and 0:0:0:0:0:0:0:1 and 0.0.0.0 and 127.0.0.1 and 127.0.1.1',
+    'upgrade to 1.2.3.4',
+    'pin left-pad@1.3.0.1',
+  ])
+    assert.deepEqual(kindsOf(text), [], text)
+  assert.deepEqual(found('from 8.8.4.4 and 1012 AB'), ['8.8.4.4', '1012 AB'])
 })

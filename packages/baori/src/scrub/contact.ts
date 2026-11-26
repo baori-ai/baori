@@ -4,9 +4,9 @@ import { digitsOf, findAll } from './support.js'
 import type { Detector } from './support.js'
 
 const email =
-  /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g
+  /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu
 
-/** Email addresses. */
+/** Email addresses, international (IDN) ones included. */
 export const emailDetector: Detector = (text) => findAll(text, [email, 'email'])
 
 const international = /(?<![\w+])(?:\+|00)\d(?:[ ()./-]{0,2}\d){7,14}/g

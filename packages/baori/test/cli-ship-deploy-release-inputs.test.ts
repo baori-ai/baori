@@ -145,9 +145,12 @@ void test('AC-20: a previous release.json that is not C8 is refused with the fil
     write(scratch.root, '.baori/ship/1/release.json', '{}')
     write(scratch.root, '.baori/ship/notes/x', '')
     const dir = join(scratch.root, '.baori/ship')
-    assert.throws(() => shipStateOf(dir), coded('release-input-broken', /ship\/1\/release\.json/u))
+    assert.throws(
+      () => shipStateOf(dir, dir),
+      coded('release-input-broken', /ship\/1\/release\.json/u),
+    )
     write(scratch.root, '.baori/ship/1/release.json', '{')
-    assert.throws(() => shipStateOf(dir), coded('release-input-broken'))
+    assert.throws(() => shipStateOf(dir, dir), coded('release-input-broken'))
   } finally {
     scratch.drop()
   }

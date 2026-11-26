@@ -3,29 +3,30 @@ import { join } from 'node:path'
 import { loadAttacks, readSeenSerial, recordSeenSerial } from '../../case-test/attacks.js'
 import { freezeCase } from '../../case-test/freeze.js'
 import { reportLines } from '../../case-test/report.js'
-import {
-  runFrozenCases,
-  screenAttacker,
-  screenRunner,
-  type AttackRunner,
-  type CaseRunner,
-} from '../../case-test/run-case.js'
+import { runFrozenCases, type AttackRunner, type CaseRunner } from '../../case-test/run-case.js'
 import { readFrozen } from '../../seams/case.js'
 import type { Io } from '../io.js'
 import type { TestFlags } from './test-flags.js'
 
-/** The boundaries the case test replaces: the clock, the attack library file and the two runners. */
+/**
+ * The boundaries the case test replaces: the clock, the attack library file and the two runners. The runners are
+ * required, so every case and attack fixture runs through an agent (the guard on fakes in baori test).
+ */
 export interface CaseSeams {
   readonly clock?: () => Date
   readonly library?: string
-  readonly runCase?: CaseRunner
-  readonly runAttack?: AttackRunner
+  readonly runCase: CaseRunner
+  readonly runAttack: AttackRunner
 }
 
 const root = (io: Io): string => io.cwd
 
 /** baori test --freeze <case-id>: writes the case test and the freeze record, and prints the case fingerprint. */
-export async function freezeMode(id: string, io: Io, seams: CaseSeams): Promise<number> {
+export async function freezeMode(
+  id: string,
+  io: Io,
+  seams: Pick<Partial<CaseSeams>, 'clock' | 'library'>,
+): Promise<number> {
   const clock = seams.clock ?? ((): Date => new Date())
   const library = await loadAttacks({
     clock,
@@ -55,8 +56,8 @@ export async function caseMode(flags: TestFlags, io: Io, seams: CaseSeams): Prom
     root: project,
     library,
     madeUpOnly: flags.madeUp,
-    runCase: seams.runCase ?? screenRunner,
-    runAttack: seams.runAttack ?? screenAttacker,
+    runCase: seams.runCase,
+    runAttack: seams.runAttack,
   })
   await recordSeenSerial(project, library.serial)
   for (const line of flags.json ? [JSON.stringify(report)] : reportLines(report)) io.out(line)

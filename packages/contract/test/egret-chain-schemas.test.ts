@@ -213,3 +213,19 @@ void test('AC-34: desired state 1.2.0 leaves image_digest out for a source targe
     'a present digest is a digest',
   )
 })
+
+// @obligation AC-34
+void test('AC-34: a first release may name up to 1000 matched persons, as many as a long history holds', () => {
+  const base = JSON.parse(
+    readFileSync(new URL('../conformance/release/pass/with-authors.json', import.meta.url), 'utf8'),
+  ) as { source: Record<string, unknown> }
+  const ids = (count: number): string[] =>
+    Array.from({ length: count }, (_, at) => `01M8A${String(at).padStart(21, '0')}`)
+  const withPersons = (count: number): unknown => ({
+    ...base,
+    source: { ...base.source, authors: { persons: ids(count), unmatched: 0 } },
+  })
+  assert.equal(checkRelease(withPersons(150)).ok, true)
+  assert.equal(checkRelease(withPersons(1000)).ok, true)
+  assert.equal(checkRelease(withPersons(1001)).ok, false)
+})

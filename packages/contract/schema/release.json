@@ -125,7 +125,7 @@
           "properties": {
             "persons": {
               "type": "array",
-              "maxItems": 100,
+              "maxItems": 1000,
               "uniqueItems": true,
               "items": {
                 "$ref": "https://baori.ai/schema/common/v1.json#/$defs/ulid"

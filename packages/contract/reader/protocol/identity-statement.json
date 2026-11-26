@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/protocol/identity-statement.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Identity statement",
+  "description": "The statement Egret signs when a person signs in to a runtime console; attempt binds it to one sign-in attempt. Signed as a DSSE envelope with payload type application/vnd.baori.c9.identity-statement.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 5 minutes.",
+  "type": "object",
+  "required": [
+    "iss",
+    "aud",
+    "sub",
+    "company",
+    "snapshot_version",
+    "auth_time",
+    "amr",
+    "attempt",
+    "issued_at",
+    "expires_at",
+    "nonce",
+    "sequence",
+    "contract_version"
+  ],
+  "properties": {
+    "iss": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aud": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The environment id."
+    },
+    "sub": {
+      "type": "string",
+      "minLength": 1
+    },
+    "company": {
+      "type": "string",
+      "minLength": 1
+    },
+    "snapshot_version": {
+      "type": "string"
+    },
+    "auth_time": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "When the person signed in, seconds since the epoch."
+    },
+    "amr": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "description": "How the person signed in, passkey (webauthn) first."
+    },
+    "attempt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/issued_at",
+      "description": "When the document was issued, in UTC. Refused with document-window when more than 60 seconds in the future."
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/expires_at",
+      "description": "When the document expires, in UTC. Refused with document-window when now is more than 60 seconds past it, or when expires_at minus issued_at exceeds the lifetime of this document."
+    },
+    "nonce": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/nonce",
+      "description": "At least 128 random bits in base64url without padding; a nonce seen again before expires_at plus 60 seconds is refused with document-replay."
+    },
+    "sequence": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/freshness/properties/sequence",
+      "description": "Rises per enrolment, signer keyid and document type; one equal to or below the stored one is refused with document-older."
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  }
+}

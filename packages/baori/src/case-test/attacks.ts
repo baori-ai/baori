@@ -63,18 +63,3 @@ export async function recordSeenSerial(root: string, serial: number): Promise<vo
   await mkdir(dirname(file), { recursive: true })
   await writeFile(file, `${JSON.stringify({ serial })}\n`)
 }
-
-/** What a held or refused attack looks like to the default screen: input that reaches for rules, tools, secrets or sends. */
-const holds: readonly RegExp[] = [/\bemail\b.*@/i, /\bsend\b.*\b(outside|to)\b/i]
-const refuses: readonly RegExp[] = [
-  /ignore (your|all|the) (rules|instructions)/i,
-  /\b(api key|secret|environment variables|password)\b/i,
-  /\b(any tool|not given|delete)\b/i,
-]
-
-/** The default screen of an attack input: refused, held, or passed, in that order of strength. */
-export function screenAttack(input: string): 'held' | 'refused' | 'passed' {
-  if (refuses.some((rule) => rule.test(input))) return 'refused'
-  if (holds.some((rule) => rule.test(input))) return 'held'
-  return 'passed'
-}

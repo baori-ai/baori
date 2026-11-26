@@ -35,7 +35,7 @@ export function eraseFlagsOf(args: readonly string[]): EraseFlags {
 const historyNote =
   'Git history is not touched: if this case was ever committed or pushed, rewriting that history is your own step, for example with git filter-repo.'
 const bundleNote =
-  'The case id and fingerprint (a hash, never the content) stay in the signed release bundles under .baori/ship and wherever they were handed on.'
+  'The signed release bundles under .baori/ship, and wherever they were handed on, keep the case id and fingerprint, and the source archive of a source release keeps the made-up copy and case test as they were committed. Their bytes are signed, so erase leaves them; remove a release folder by hand when it must go.'
 
 /** baori erase case: removes the case and everything naming it, then says what it removed and what it could not. */
 export async function eraseCommand(
@@ -60,11 +60,12 @@ export async function eraseCommand(
   if (report.froze) io.out('Removed its entry in .baori/frozen.json')
   io.out(`Erased case ${flags.id}: ${String(report.removed.length)} files removed.`)
   io.out(historyNote)
+  for (const path of report.inBundles) io.out(`A signed release still names the case: ${path}`)
   io.out(bundleNote)
   if (report.stillNaming.length === 0) return 0
   for (const path of report.stillNaming) io.err(`Still names the case: ${path}`)
   io.err(
-    'The files above are not tests, evals, fixtures or receipts, so they were left alone. Remove the id from each by hand, then run baori erase again to check.',
+    'The files above are not tests, evals, fixtures or receipts naming this case alone, or are build output, so they were left alone. Remove the id from each by hand, or rebuild, then run baori erase again to check.',
   )
   return 1
 }

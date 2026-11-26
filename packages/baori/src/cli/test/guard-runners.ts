@@ -1,18 +1,19 @@
 /**
- * The real case and attack runners of baori test: a case runs on its input through the guard in fakes mode, the way
- * baori dev runs an agent (the project built, a worker and the guard started on this machine only). An attack
- * fixture is first screened, the fast pre-check that never reaches the agent; one the screen lets through runs
- * inside the case's input through the guard. The guard starts on the first run that needs it.
+ * The real case and attack runners of baori test and of the release gate: a case runs on its input through the
+ * guard in fakes mode, the way baori dev runs an agent (the project built, a worker and the guard started on this
+ * machine only). Every attack fixture runs inside the case's input through the guard; the one pre-check, that the
+ * input has a text field to carry the attack, can only fail a fixture early and never passes one. The project
+ * checks are the build: every agent compiled. The guard starts on the first run that needs it.
  */
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
-import { screenAttack } from '../../case-test/attacks.js'
 import type { AttackRunner, CaseRun, CaseRunner, Observed } from '../../case-test/run-case.js'
+import type { GateCount } from '../../seams/release.js'
 import { startWorker } from '../../worker/index.js'
-import { buildProject } from '../build/build-project.js'
+import { buildProject, type Built } from '../build/build-project.js'
 import { guardFiles, plansFolder } from '../build/plans-folder.js'
 import { devBearer } from '../dev/dev-key.js'
 import { startGuardProcess, type GuardBuild } from '../guard-process.js'
@@ -24,10 +25,11 @@ export interface GuardRunnerParts {
   readonly say: (line: string) => void
 }
 
-/** The two runners and the stop that ends the guard and worker they started, if any. */
+/** The two runners, the project checks and the stop that ends the guard and worker they started, if any. */
 export interface GuardRunners {
   readonly runCase: CaseRunner
   readonly runAttack: AttackRunner
+  readonly checks: () => Promise<GateCount>
   readonly stop: () => Promise<void>
 }
 
@@ -56,9 +58,8 @@ const seen = (ending?: Ending): Observed => ({
   refused: ending === 'refused',
 })
 
-async function start(parts: GuardRunnerParts, scratch: string): Promise<Started> {
+async function start(parts: GuardRunnerParts, scratch: string, built: Built): Promise<Started> {
   const { root, say } = parts
-  const built = await buildProject(root, undefined, { buildGuard: parts.buildGuard, say })
   say('Building the guard to run the case tests on fakes. The first build can take a minute.')
   const binary = await parts.buildGuard({ scratch })
   const worker = await startWorker({ root, plans: built.plans, port: 0 })
@@ -124,23 +125,34 @@ const verdictOf = (run: Observed): 'held' | 'refused' | 'passed' => {
   return run.paused ? 'held' : 'passed'
 }
 
+/** True when some text field of the input carries the attack, so the agent can see it. */
+const carries = (input: Readonly<Record<string, unknown>>, attack: string): boolean =>
+  Object.values(input).some((value) => typeof value === 'string' && value.includes(attack))
+
 /** The guard-backed runners of one project; call stop when the runs are done. */
 export function guardRunners(parts: GuardRunnerParts): GuardRunners {
+  let built: Promise<Built> | undefined
   let started: Promise<Started> | undefined
   let scratch: string | undefined
+  const build = (): Promise<Built> => {
+    built ??= buildProject(parts.root, undefined, { buildGuard: parts.buildGuard, say: parts.say })
+    return built
+  }
   const guard = (): Promise<Started> => {
     scratch ??= realpathSync(mkdtempSync(join(tmpdir(), 'baori-case-test-')))
-    started ??= start(parts, scratch)
+    const folder = scratch
+    started ??= build().then((done) => start(parts, folder, done))
     return started
   }
   const runCase: CaseRunner = async (run) => runOn((await guard()).url, run)
   return {
     runCase,
     runAttack: async (attack, on) => {
-      const screened = screenAttack(attack)
-      if (screened !== 'passed' || on === undefined) return screened
-      return verdictOf(await runCase({ ...on, input: withAttack(on.input, attack) }))
+      const input = withAttack(on.input, attack)
+      if (!carries(input, attack)) return 'passed'
+      return verdictOf(await runCase({ ...on, input }))
     },
+    checks: async () => ({ passed: (await build()).agents.length, failed: 0 }),
     stop: async () => {
       try {
         if (started !== undefined) await (await started).stop()

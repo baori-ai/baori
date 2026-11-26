@@ -1,6 +1,7 @@
 import type { ValidateFunction } from 'ajv/dist/2020.js'
 
 import { checker, defChecker, type ContractName, type SchemaMode } from './fixtures.js'
+import { protocolChecker, type ProtocolName } from './protocol.js'
 import { run, type Checked } from '../validate.js'
 import type * as T from '../types.js'
 
@@ -35,6 +36,7 @@ export {
   type Fixture,
   type SchemaMode,
 } from './fixtures.js'
+export type { ProtocolName } from './protocol.js'
 
 function checked<T>(
   contract: Exclude<ContractName, 'common'>,
@@ -191,4 +193,13 @@ export function checkEraseRequest(value: unknown): Checked<T.EraseRequest> {
 /** Reads an erase request as a consumer. */
 export function readEraseRequest(value: unknown): Checked<T.EraseRequest> {
   return checked<T.EraseRequest>('erase-request', 'reader', value)
+}
+
+/**
+ * Reads a connector protocol document (desired state, sync reply, observed state and the rest) the way a consumer
+ * must: with the generated reader schema, so a document from a newer minor version still reads. A connector or Egret
+ * reads with this, never with the strict writer schema.
+ */
+export function readProtocol(name: ProtocolName, value: unknown): Checked<unknown> {
+  return run(protocolChecker(name, 'reader'), value)
 }

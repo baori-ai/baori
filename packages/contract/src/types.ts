@@ -5496,7 +5496,7 @@ export interface CaseTest {
    */
   agent: string
   /**
-   * The case fingerprint line: sha256 of the normalised bytes of the real case.
+   * The case digest of case.json: sha256 of the whole normalised bytes of the real case (UTF-8, LF line endings, no byte-order mark), written as sha256:<64 lowercase hex>. It is the digest, not the field-wise case fingerprint of case.json, so any edit to the case, its summary included, changes it and a frozen case refuses the edit.
    */
   fingerprint: string
   /**

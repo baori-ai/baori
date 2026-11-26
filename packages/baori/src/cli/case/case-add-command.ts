@@ -19,7 +19,7 @@ const usage = 'baori case:add <file> [--made-up-of <case id>] [--host claude|cod
 export interface CaseAddFlags {
   readonly file: string
   readonly madeUpOf?: string
-  readonly host: CaseHost
+  readonly host?: CaseHost
 }
 
 /** The boundaries of case:add: the scrub detectors and the clock. */
@@ -30,6 +30,14 @@ export interface CaseAddSeams {
 
 const scrubber = 'baori-scrub'
 
+/** The host --host names, or nothing when the flag is not given. */
+function hostOf(given: string | boolean | undefined): CaseHost | undefined {
+  if (given === undefined) return undefined
+  if (typeof given !== 'string' || !(caseHosts as readonly string[]).includes(given))
+    throw badFlag('--host takes claude, codex or gemini', usage)
+  return given as CaseHost
+}
+
 /** Reads the flags of baori case:add. */
 export function caseAddFlagsOf(args: readonly string[]): CaseAddFlags {
   const options = { 'made-up-of': { type: 'string' }, host: { type: 'string' } } as const
@@ -39,13 +47,15 @@ export function caseAddFlagsOf(args: readonly string[]): CaseAddFlags {
   const [file, ...more] = parsed.positionals
   if (file === undefined) throw badFlag('baori case:add needs the file that holds the case', usage)
   if (more.length > 0) throw badFlag('baori case:add takes one file', usage)
-  const host = parsed.values.host ?? 'claude'
-  if (typeof host !== 'string' || !(caseHosts as readonly string[]).includes(host))
-    throw badFlag('--host takes claude, codex or gemini', usage)
+  const host = hostOf(parsed.values.host)
   const madeUpOf = parsed.values['made-up-of']
   if (madeUpOf !== undefined && typeof madeUpOf !== 'string')
     throw badFlag('--made-up-of takes a case id', usage)
-  return { file, host: host as CaseHost, ...(madeUpOf === undefined ? {} : { madeUpOf }) }
+  return {
+    file,
+    ...(host === undefined ? {} : { host }),
+    ...(madeUpOf === undefined ? {} : { madeUpOf }),
+  }
 }
 
 /** The case a person wrote, with the fields Baori fills in: id, schema version, doc type, record and time. */
@@ -72,16 +82,24 @@ async function ignoreRealCases(root: string): Promise<void> {
   await appendFile(path, `${lead}.baori/cases/\n`)
 }
 
+/** What case:add says when a real case comes with no --host: Baori never guesses the host that scrubbed the words. */
+export const hostNeededSentence =
+  'Baori saves a real case only when it knows the agent host ran the scrub hook on your words. Run baori case:add again with --host claude, codex or gemini, or save a made-up copy with --made-up-of <case id>.'
+
 /**
  * baori case:add: saves the real case under .baori/cases (git-ignored) or, with --made-up-of, the committed
- * made-up copy. A host with no scrub hook gets the sentence asking for a made-up case instead of a real save.
+ * made-up copy. A real case needs --host; a host with no scrub hook gets the sentence asking for a made-up case instead of a real save.
  */
 export async function caseAddCommand(
   flags: CaseAddFlags,
   io: Io,
   seams: CaseAddSeams,
 ): Promise<number> {
-  if (flags.madeUpOf === undefined && !hasScrubHook(flags.host)) {
+  if (flags.madeUpOf === undefined && flags.host === undefined) {
+    io.err(hostNeededSentence)
+    return 1
+  }
+  if (flags.madeUpOf === undefined && flags.host !== undefined && !hasScrubHook(flags.host)) {
     io.err(madeUpCaseSentence)
     return 1
   }

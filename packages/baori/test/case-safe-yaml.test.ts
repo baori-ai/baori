@@ -16,6 +16,15 @@ const unsafe: Record<string, string> = {
   'a custom tag': 'a: !custom 1\n',
   'a standard tag': 'a: !!str 1\n',
   'a second document': 'a: 1\n---\nb: 2\n',
+  'a python tag on a value': 'a: !!python/object:os.system x\n',
+  'a local tag on a text value': 'a: !foo x\n',
+  'a binary tag on a value': 'a: !!binary aGVsbG8=\n',
+  'a tag on a key': '!!str a: 1\n',
+  'an anchor on a key': '&k a: 1\n',
+  'an anchor on a list': 'a: &l [1]\n',
+  'a tag on a list': 'a: !!seq [1]\n',
+  'a %TAG directive': '%TAG !e! tag:example.com,2000:\n---\na: !e!foo 1\n',
+  'a %YAML directive': '%YAML 1.2\n---\na: 1\n',
   'a CR line ending': 'a: 1\r\nb: 2\r\n',
   'a byte-order mark': '﻿a: 1\n',
   'a key that is not text': '? [1]\n: 2\n',
@@ -76,4 +85,17 @@ void test('the case reader does not import yamlOf (AC-64)', () => {
 void test('the safe reader refuses a document nested so deep the parser gives up (AC-64)', async () => {
   const deep = `a: ${'['.repeat(200000)}`
   assert.equal(await codeOf(() => safeCaseYaml(deep)), 'case-yaml-unsafe')
+})
+
+// @obligation AC-64
+void test('the safe reader refuses a tag or anchor on every kind of node, keys included (AC-64)', async () => {
+  for (const text of [
+    'a: !!binary aGVsbG8=\n',
+    'a:\n  b: !!str x\n',
+    'a:\n  - !!int 1\n',
+    '? !!str k\n: 1\n',
+    'a: !!map {b: 1}\n',
+    'a:\n  &n b: 1\n',
+  ])
+    assert.equal(await codeOf(() => safeCaseYaml(text)), 'case-yaml-unsafe', text)
 })

@@ -115,11 +115,37 @@ void test('AC-25: addresses are https, or loopback http, with no credentials, pa
     () => runtimeOrigin('https://agent.example.test/?a=1'),
     code('bad-flag', /no path/u),
   )
-  assert.throws(() => runtimeOrigin('https://api.eliyce.com'), code('bad-flag', /Eliyce or Egret/u))
+  assert.throws(() => runtimeOrigin('https://api.eliyce.com'), code('bad-flag', /Eliyce, Egret/u))
   assert.throws(
     () => runtimeOrigin('https://egret.example.test'),
-    code('bad-flag', /Eliyce or Egret/u),
+    code('bad-flag', /Eliyce, Egret/u),
   )
+})
+
+// @obligation AC-25
+void test('AC-25: look-alike Eliyce and Egret hosts, baori.ai, plain IPs and names under .localhost are refused', () => {
+  for (const address of [
+    'https://eliyce-cloud.com',
+    'https://eliyceapp.io',
+    'https://my-egret.example.test',
+    'https://api.baori.ai',
+    'https://baori.ai',
+  ])
+    assert.throws(() => runtimeOrigin(address), code('bad-flag', /Baori address/u), address)
+  assert.throws(() => runtimeOrigin('https://203.0.113.7'), code('bad-flag', /host name/u))
+  assert.throws(() => runtimeOrigin('https://[2001:db8::7]'), code('bad-flag', /host name/u))
+  assert.throws(() => runtimeOrigin('http://anything.localhost'), code('policy-send-insecure'))
+  assert.equal(runtimeOrigin('http://127.0.0.1:9'), 'http://127.0.0.1:9')
+  assert.equal(
+    runtimeOrigin('https://notbaori.ai.example.test'),
+    'https://notbaori.ai.example.test',
+  )
+})
+
+// @obligation AC-25
+void test('AC-25: CodeBuild, Bitrise, AppVeyor and Semaphore count as CI without CI set', () => {
+  for (const name of ['CODEBUILD_BUILD_ID', 'BITRISE_IO', 'APPVEYOR', 'SEMAPHORE'])
+    assert.ok(ciIsSet({ [name]: 'build-1' }), name)
 })
 
 // @obligation AC-25
