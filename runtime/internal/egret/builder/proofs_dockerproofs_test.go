@@ -61,18 +61,29 @@ func (p *proof) sandboxPresent(t *testing.T) bool {
 	return ok
 }
 
-// probeSource packs the S14 fixture with probe.txt naming one probe, and gives its digest.
+// probeSource packs the S14 fixture with probe.txt naming one probe, and gives its digest. The fixture's manifest and
+// lockfile keep a .fixture name so the repo's own tooling never reads them as a package.
 func (p *proof) probeSource(t *testing.T, probe string) string {
 	t.Helper()
 	files := map[string][]byte{"probe.txt": []byte(probe + "\n")}
-	for _, name := range []string{"package.json", "package-lock.json", "postinstall.js"} {
-		body, err := os.ReadFile(filepath.Join(repoRoot, "docker", "runtime", "spike-s14", name)) //nolint:gosec // a fixture
-		if err != nil {
-			t.Fatalf("reading the S14 fixture: %v", err)
-		}
-		files[name] = body
+	for name, fixture := range map[string]string{
+		"package.json":      "package.fixture.json",
+		"package-lock.json": "package-lock.fixture.json",
+		"postinstall.js":    "postinstall.js",
+	} {
+		files[name] = readS14Fixture(t, fixture)
 	}
 	return p.source(t, files)
+}
+
+// readS14Fixture reads one file of the S14 fixture folder.
+func readS14Fixture(t *testing.T, name string) []byte {
+	t.Helper()
+	body, err := os.ReadFile(filepath.Join(repoRoot, "docker", "runtime", "spike-s14", name)) //nolint:gosec // a fixture
+	if err != nil {
+		t.Fatalf("reading the S14 fixture: %v", err)
+	}
+	return body
 }
 
 // source packs files as source.tar.zst through pack.mjs and holds it under its digest.

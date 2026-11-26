@@ -54,7 +54,7 @@ func TestStoreKeepsOpensAndLists(t *testing.T) {
 		t.Fatalf("got %q and %+v, %v; want the archive listed", got, list, err)
 	}
 	if list[0].Digest != want.Digest || list[0].SizeBytes != want.SizeBytes || time.Since(list[0].StoredAt) > time.Minute {
-		t.Errorf("got %+v, want %+v stored just now", list[0], want)
+		t.Errorf("got %+v, want %+v stored within the last minute", list[0], want)
 	}
 }
 

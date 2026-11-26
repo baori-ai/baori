@@ -17,7 +17,7 @@ const seeded: Record<string, string> = {
   phone: '+44 20 7946 0958',
   iban: 'NL18 ABNA 9458 0730 21',
   other: '4897 3677 5180 8602',
-  order_id: 'Order #48213',
+  order_id: 'Order 48213',
   account_id: 'customer 4410923',
   ip_address: '192.168.1.45',
   address: '221 Baker Street',
