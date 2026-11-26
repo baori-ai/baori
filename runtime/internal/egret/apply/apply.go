@@ -266,6 +266,7 @@ func (p *Pipeline) refuse(hash, class, code string) string {
 		p.refused = map[string]bool{}
 	}
 	p.refused[hash] = true
+	delete(p.waiting, hash)
 	if p.Record != nil {
 		p.Record.Refused(class, code)
 	}

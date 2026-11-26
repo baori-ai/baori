@@ -27,8 +27,8 @@ const (
 )
 
 // chainParts are the Egret chain's parts on this server's state volume: the C10 verifier with the policy history,
-// its keeper and the one audit log, the source store, the server builder, the image layout reader and the release
-// gate's ledger.
+// its keeper and the one audit log, the source store, the server builder, the image layout reader, the release
+// gate's ledger and the desired state the gate let through before the first policy.
 type chainParts struct {
 	chain    *policy.Chain
 	policies *policy.Store
@@ -38,6 +38,7 @@ type chainParts struct {
 	builder  *builder.Builder
 	layouts  builder.Layouts
 	ledger   *gate.Ledger
+	legacy   *legacyRuns
 }
 
 // chainOf opens every store under the connector's folder. A folder that is not writable stops the connector with
@@ -75,7 +76,7 @@ func (w wiring) chainOf(env func(string) string, dir string) (chainParts, error)
 		return chainParts{}, err
 	}
 	return chainParts{
-		chain: verifier, policies: policies, audit: audit, sources: held, ledger: ledger,
+		chain: verifier, policies: policies, audit: audit, sources: held, ledger: ledger, legacy: &legacyRuns{},
 		keeper:  &policy.Keeper{Chain: verifier, Store: policies, Audit: audit, Clock: w.clock.Now},
 		builder: built,
 		layouts: builder.Layouts{Docker: docker},
@@ -139,11 +140,20 @@ func (p chainParts) current() (policy.Current, bool, error) {
 	return p.chain.CurrentOf(history)
 }
 
-// held reports whether this server holds a trust policy. Once it does, every desired state goes through the chain;
-// a store that cannot be read counts as held, so the chain fails closed.
+// held reports whether this server holds a trust policy, or ever held one. Once it does, every desired state goes
+// through the chain: the first policy found latches the ledger, so a policies folder emptied or restored later keeps
+// the chain on and never falls back to the single BAORI_IMAGE_KEY check. A store that cannot be read counts as held,
+// so the chain fails closed.
 func (p chainParts) held() bool {
 	_, found, err := p.policies.Current()
-	return found || err != nil
+	if err != nil {
+		return true
+	}
+	if found {
+		_ = p.ledger.Latch()
+		return true
+	}
+	return p.ledger.Latched()
 }
 
 // accept is the policy route's chain verifier: the next policy against the policy in force.

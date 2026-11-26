@@ -62,6 +62,7 @@ func (w *world) currentDigest() string {
 
 type rel struct {
 	sequence   int64
+	previous   string
 	policy     string
 	project    string
 	authors    *contract.ReleaseSourceAuthors
@@ -81,6 +82,9 @@ func (w *world) release(r rel) []byte {
 		},
 		"trust_policy": or(r.policy, w.currentDigest()),
 		"projection":   json.RawMessage(or(r.projection, `{"agents":[]}`)),
+	}
+	if r.previous != "" {
+		doc["previous"] = r.previous
 	}
 	if !r.noTargets {
 		doc["targets"] = []any{map[string]any{"platform": "linux/amd64", "image": map[string]any{

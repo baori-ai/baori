@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
@@ -14,14 +15,21 @@ import (
 )
 
 // releaseDoc is the release a desired state names: its exact bundle and payload, the parsed document, its raw
-// projection and the key id of the envelope's first signature, the staging signer.
+// projection and the key ids its envelope's signatures claim, in envelope order. A claimed key id is only a hint:
+// stagingSigner takes the first one whose signature verified.
 type releaseDoc struct {
 	bundle     []byte
 	payload    []byte
 	doc        contract.Release
 	projection json.RawMessage
-	first      string
+	claimed    []string
 }
+
+// The doc_type of a release and the major schema version this gate reads.
+const (
+	releaseDocType = "baori.release"
+	releaseMajor   = "1."
+)
 
 // policies are the policy in force and the policy the release names, which is the same or one accepted earlier.
 type policies struct {
@@ -48,12 +56,19 @@ func readRelease(desired egret.DesiredState, bundle []byte) (releaseDoc, error) 
 	var raw struct {
 		Projection json.RawMessage `json:"projection"`
 	}
-	if json.Unmarshal(payload, &doc) != nil || json.Unmarshal(payload, &raw) != nil {
+	if json.Unmarshal(payload, &doc) != nil || json.Unmarshal(payload, &raw) != nil || !isRelease(doc) {
 		return releaseDoc{}, chain.Refuse(CodeOutsidePolicy)
 	}
-	return releaseDoc{
-		bundle: bundle, payload: payload, doc: doc, projection: raw.Projection, first: envelope.Signatures[0].KeyID,
-	}, nil
+	claimed := make([]string, 0, len(envelope.Signatures))
+	for _, signature := range envelope.Signatures {
+		claimed = append(claimed, signature.KeyID)
+	}
+	return releaseDoc{bundle: bundle, payload: payload, doc: doc, projection: raw.Projection, claimed: claimed}, nil
+}
+
+// isRelease reports whether a payload reads as a release of the major version this gate knows, with a sequence.
+func isRelease(doc contract.Release) bool {
+	return doc.DocType == releaseDocType && strings.HasPrefix(doc.SchemaVersion, releaseMajor) && doc.Sequence > 0
 }
 
 // policiesOf reads the policy in force and the policy the release names: the current one, or one this server
@@ -90,8 +105,8 @@ func (g *Gate) policiesOf(doc contract.Release) (policies, error) {
 
 // signers verifies the release under the policy it names for the rules of an environment. A strict environment takes
 // strict keys alone; a release only a test key or a CI identity signed is release-test-key-scope there. A test
-// environment takes test and strict keys and the CI identities. No signer at all is release-outside-policy. A key a
-// later policy removed never counts.
+// environment takes test and strict keys and the CI identities. No signer at all is release-outside-policy. A key or a
+// CI identity the current policy no longer lists in that scope never counts.
 func (g *Gate) signers(rel releaseDoc, pols policies, rules string) (verified, error) {
 	if rules == rulesStrict {
 		return g.strictSigners(rel, pols)
@@ -106,30 +121,35 @@ func (g *Gate) signers(rel releaseDoc, pols policies, rules string) (verified, e
 	return signed, nil
 }
 
-// strictSigners verifies the release under the strict keys of the named policy. A release that only a test key or a CI
-// identity signed is release-test-key-scope.
+// strictSigners verifies the release under the strict keys of the named policy. A CI signature never counts for the
+// strict scope, but it still shows the road the release came by. A release that only a test key or a CI identity
+// signed is release-test-key-scope.
 func (g *Gate) strictSigners(rel releaseDoc, pols policies) (verified, error) {
-	keys, err := keysOf(rel.bundle, pols.named, []string{chain.ScopeStrict}, pols.current.Removed)
-	if err != nil || len(keys) > 0 {
-		return verified{keys: keys}, err
-	}
-	test, err := g.anySigner(rel, pols)
+	keys, err := keysOf(rel.bundle, pols, []string{chain.ScopeStrict})
 	if err != nil {
 		return verified{}, err
 	}
-	if !test.none() {
+	all, err := g.anySigner(rel, pols)
+	if err != nil {
+		return verified{}, err
+	}
+	if len(keys) > 0 {
+		return verified{keys: keys, ciKeys: all.ciKeys, keyless: all.keyless}, nil
+	}
+	if !all.none() {
 		return verified{}, chain.Refuse(CodeTestKeyScope)
 	}
 	return verified{}, chain.Refuse(CodeOutsidePolicy)
 }
 
-// anySigner verifies the release under every key and CI identity the named policy lists for test environments.
+// anySigner verifies the release under every key and CI identity the named policy lists for test environments that
+// the current policy still lists. A keyless CI identity is checked whether or not a key signed too.
 func (g *Gate) anySigner(rel releaseDoc, pols policies) (verified, error) {
-	keys, err := keysOf(rel.bundle, pols.named, []string{chain.ScopeStrict, chain.ScopeTest}, pols.current.Removed)
+	keys, err := keysOf(rel.bundle, pols, []string{chain.ScopeStrict, chain.ScopeTest})
 	if err != nil {
 		return verified{}, err
 	}
-	set, err := ciKeySet(pols.named)
+	set, err := ciKeySet(pols)
 	if err != nil {
 		return verified{}, chain.Refuse(CodeOutsidePolicy)
 	}
@@ -137,26 +157,38 @@ func (g *Gate) anySigner(rel releaseDoc, pols policies) (verified, error) {
 	if err != nil {
 		return verified{}, err
 	}
-	signed := verified{keys: keys, ciKeys: ciKeys}
-	if signed.none() {
-		signed.keyless = g.keylessSigned(rel.bundle, pols.named)
-	}
-	return signed, nil
+	return verified{keys: keys, ciKeys: ciKeys, keyless: g.keylessSigned(rel.bundle, pols)}, nil
 }
 
-// keylessSigned reports whether a keyless CI identity of the policy signed the bundle.
-func (g *Gate) keylessSigned(bundle []byte, named contract.TrustPolicy) bool {
+// keylessSigned reports whether a keyless CI identity of the named policy that the current policy still lists signed
+// the bundle.
+func (g *Gate) keylessSigned(bundle []byte, pols policies) bool {
 	if g.opts.Keyless == nil {
 		return false
 	}
-	return slices.ContainsFunc(named.CIIdentities, func(identity contract.TrustPolicyCIIdentitiesItem) bool {
+	return slices.ContainsFunc(pols.named.CIIdentities, func(identity contract.TrustPolicyCIIdentitiesItem) bool {
 		pin, ok := identityOf(identity)
-		if !ok {
+		if !ok || !ciTrusted(identity, pols.current.Policy) {
 			return false
 		}
 		_, err := g.opts.Keyless(pin).Verify(bundle, dsse.PayloadTypeRelease)
 		return err == nil
 	})
+}
+
+// stagingSigner is who signed the staging release: a keyless CI identity, else the first signature in envelope order
+// whose key verified under the policy. A key id an envelope only claims, with no signature that verified, is never
+// the staging signer. It gives the key id, "" for a keyless CI identity.
+func stagingSigner(rel releaseDoc, signed verified) string {
+	if signed.keyless {
+		return ""
+	}
+	for _, id := range rel.claimed {
+		if slices.Contains(signed.keys, id) || slices.Contains(signed.ciKeys, id) {
+			return id
+		}
+	}
+	return ""
 }
 
 // road checks the road the release came by against releases_from (rule 8): laptop needs a policy key's signature,
@@ -192,10 +224,25 @@ func (g *Gate) staging(rel releaseDoc, pols policies, rec record) (verified, err
 	if err := road(pols.current.Policy, signed); err != nil {
 		return verified{}, err
 	}
-	sequence := rel.doc.Sequence
-	again := sequence == rec.LastSequence && chain.DigestOf(rel.payload) == rec.LastDigest
-	if (sequence <= rec.LastSequence && !again) || pols.named.Sequence < rec.PolicySequence {
+	if !continues(rel, pols, rec) {
 		return verified{}, chain.Refuse(CodeSequenceOlder)
 	}
 	return signed, nil
+}
+
+// continues reports whether a release continues this server's release chain: the head again, or a higher sequence
+// under a policy no older than the head's. The release right after the head must name the head as its previous, so
+// the chain never forks.
+func continues(rel releaseDoc, pols policies, rec record) bool {
+	sequence := rel.doc.Sequence
+	if sequence == rec.LastSequence && chain.DigestOf(rel.payload) == rec.LastDigest {
+		return true
+	}
+	if sequence <= rec.LastSequence || pols.named.Sequence < rec.PolicySequence {
+		return false
+	}
+	if sequence != rec.LastSequence+1 || rec.LastDigest == "" {
+		return true
+	}
+	return rel.doc.Previous != nil && string(*rel.doc.Previous) == rec.LastDigest
 }

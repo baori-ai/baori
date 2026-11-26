@@ -56,16 +56,14 @@ func TestFailedBuildLeavesTheRunningRelease(t *testing.T) {
 	wantCode(t, "the first build", w.admit(first, "", nil, w.ring.a), admitted)
 	before := w.ledger.load()
 	w.builder.buildErr = chain.Refuse("builder-failed")
-	wantCode(t, "a failed build", w.admit(w.release(rel{sequence: 2, noTargets: true}), "", nil, w.ring.a),
-		"builder-failed")
+	second := rel{sequence: 2, previous: digestOf(first), noTargets: true}
+	wantCode(t, "a failed build", w.admit(w.release(second), "", nil, w.ring.a), "builder-failed")
 	w.builder.buildErr, w.builder.liveErr = nil, chain.Refuse("builder-timeout")
-	wantCode(t, "a failed re-run", w.admit(w.release(rel{sequence: 2, noTargets: true}), "", nil, w.ring.a),
-		"builder-timeout")
+	wantCode(t, "a failed re-run", w.admit(w.release(second), "", nil, w.ring.a), "builder-timeout")
 	w.gate.opts.Builder = nil
-	wantCode(t, "no builder", w.admit(w.release(rel{sequence: 2, noTargets: true}), "", nil, w.ring.a),
-		codeSandboxMissing)
-	wantCode(t, "neither a target nor a source", w.admit(w.release(rel{sequence: 2, noTargets: true, noSource: true}),
-		"", nil, w.ring.a), CodeImageNotTarget)
+	wantCode(t, "no builder", w.admit(w.release(second), "", nil, w.ring.a), codeSandboxMissing)
+	second.noSource = true
+	wantCode(t, "neither a target nor a source", w.admit(w.release(second), "", nil, w.ring.a), CodeImageNotTarget)
 	after := w.ledger.load()
 	if after.LastSequence != before.LastSequence || *after.Live != *before.Live || len(after.Releases) != 1 {
 		t.Fatalf("got %+v, want %+v", after, before)

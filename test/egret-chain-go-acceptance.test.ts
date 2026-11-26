@@ -133,6 +133,13 @@ void test(
   goProof(
     'internal/egret/gate/TestC10ReleaseAndApprovalKit',
     'internal/egret/gate/TestStagingRefusals',
+    'internal/egret/gate/TestKeylessCICountsBesideAKey',
+    'internal/egret/gate/TestCISignaturesCountForTheirScope',
+    'internal/egret/gate/TestOlderPolicyCannotRestoreTrust',
+    'internal/egret/gate/TestReleaseDocumentAndChainLink',
+    'internal/egret/gate/TestDesiredAndReleaseNameOnePolicy',
+    'cmd/connector/TestChainStaysOnOnceAPolicyWasHeld',
+    'cmd/connector/TestDesiredStateLetThroughBeforeThePolicyIsTriedAgain',
   ),
 )
 
@@ -143,13 +150,21 @@ void test(
     'internal/egret/gate/TestProductionRefusalsAndTrain',
     'internal/egret/gate/TestProductionNeedsPresenceKeysAndNoHold',
     'internal/egret/gate/TestLedgerSurvivesARestart',
+    'internal/egret/gate/TestStagingSignerMustHaveVerified',
+    'internal/egret/gate/TestHoldAndApprovalRefusalsArePassing',
+    'internal/egret/gate/TestLatchedLedgerKeepsTheChainOn',
+    'internal/egret/gate/TestLatchThatCannotWriteRefuses',
+    'internal/egret/apply/TestHoldAndMissingApprovalAreTriedAgain',
   ),
 )
 
 // @obligation AC-32
 void test(
   "AC-32: with the two-person rule on, an approval by the staging signer's person is refused",
-  goProof('internal/egret/gate/TestTwoPersonRule'),
+  goProof(
+    'internal/egret/gate/TestTwoPersonRule',
+    'internal/egret/gate/TestStagingSignerMustHaveVerified',
+  ),
 )
 
 // @obligation AC-33
@@ -323,6 +338,7 @@ void test(
   goProof(
     'internal/egret/policy/TestAuditRecords',
     'internal/egret/gate/TestApprovalAndRefusalAudit',
+    'internal/egret/gate/TestRefusalTriedEverySyncIsAuditedOnce',
   ),
 )
 
@@ -338,7 +354,11 @@ void test(
 // @obligation AC-72
 void test(
   'AC-72: every release gate code has a sentence that says the fix',
-  goProof('internal/egret/gate/TestEveryCodeHasAFixSentence'),
+  goProof(
+    'internal/egret/gate/TestEveryCodeHasAFixSentence',
+    'internal/egret/apply/TestEachRefusalIsCountedOnce',
+    'internal/egret/apply/TestWaitingMemoryIsBounded',
+  ),
 )
 
 // @obligation AC-73

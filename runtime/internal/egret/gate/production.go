@@ -8,6 +8,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy"
 )
 
 // productionInput is what production admission reads: the release, its policies, the approval statement's bundle
@@ -22,12 +23,13 @@ type productionInput struct {
 // production admits a release to production (C10 rules 6, 9, 14, 15 and 17): no break glass hold in force; at least
 // min_presence_keys strict presence keys in the current policy; the staging release verified under the policy it
 // names through an allowed road; a co-signature by a strict presence key of the current policy other than the
-// staging signer; an approval statement that passes approve; and the two-person rule when the policy sets it. It
-// gives the train once the release runs.
+// staging signer, and of another person when the two-person rule is on; an approval statement that passes approve;
+// and the two-person rule when the policy sets it. It gives the train once the release runs. A hold, and an approval
+// statement that is missing, late or does not pass, are passing refusals: the next sync reply may lift them.
 func (g *Gate) production(in productionInput) (approval, error) {
 	if g.opts.Hold != nil {
 		if err := g.opts.Hold(); err != nil {
-			return approval{}, err
+			return approval{}, waitFor(err)
 		}
 	}
 	current := in.pols.current
@@ -44,7 +46,9 @@ func (g *Gate) production(in productionInput) (approval, error) {
 	if err := road(current.Policy, staged); err != nil {
 		return approval{}, err
 	}
-	if err := cosigned(in.rel, current.Policy, current.Removed); err != nil {
+	stager := stagingSigner(in.rel, staged)
+	person := personOf(stager, in.pols.named, current.Policy)
+	if err := cosigned(cosign{rel: in.rel, current: current, stager: stager, person: person}); err != nil {
 		return approval{}, err
 	}
 	approved, err := g.approve(statementInput{
@@ -53,13 +57,16 @@ func (g *Gate) production(in productionInput) (approval, error) {
 	})
 	g.auditApproval(approved, current.Policy, err)
 	if err != nil {
-		return approval{}, err
+		return approval{}, waitFor(err)
 	}
-	return approved, twoPerson(twoPersonInput{
-		rule: current.Policy.Production.TwoPersonRule, authors: in.rel.doc.Source.Authors,
-		staging: personOf(in.rel.first, in.pols.named, current.Policy), approvers: approved.signers,
-		policy: current.Policy,
+	err = twoPerson(twoPersonInput{
+		rule: current.Policy.Production.TwoPersonRule, authors: in.rel.doc.Source.Authors, staging: person,
+		approvers: approved.signers, policy: current.Policy,
 	})
+	if codeOf(err) == CodeTwoPerson {
+		return approval{}, waitFor(err)
+	}
+	return approved, err
 }
 
 // presenceKeys counts the strict presence keys of a policy that no later policy removed.
@@ -73,19 +80,34 @@ func presenceKeys(policy contract.TrustPolicy, removed []string) int64 {
 	return count
 }
 
-// cosigned checks the production co-signature: a strict presence key of the current policy, other than the staging
-// signer of the envelope's first signature, signed the same release bytes (production-no-cosignature).
-func cosigned(rel releaseDoc, current contract.TrustPolicy, removed []string) error {
-	set, err := chain.KeySetOf(current, chain.ScopeStrict)
+// cosign is what the co-signature check reads: the release, the policy in force, and the staging signer's key id and
+// person ("" for a CI identity).
+type cosign struct {
+	rel     releaseDoc
+	current policy.Current
+	stager  string
+	person  string
+}
+
+// cosigned checks the production co-signature: a strict presence key of the current policy that no policy removed,
+// other than the staging signer's key, signed the same release bytes; with the two-person rule on, its person differs
+// from the staging signer's too (production-no-cosignature).
+func cosigned(in cosign) error {
+	set, err := chain.KeySetOf(in.current.Policy, chain.ScopeStrict)
 	if err != nil {
 		return chain.Refuse(CodeNoCosignature)
 	}
-	ids, err := signedUnder(rel.bundle, set, dsse.PayloadTypeRelease)
+	ids, err := signedUnder(in.rel.bundle, set, dsse.PayloadTypeRelease)
 	if err != nil {
 		return err
 	}
+	samePerson := func(id string) bool {
+		return in.current.Policy.Production.TwoPersonRule && in.person != "" &&
+			personOf(id, in.current.Policy) == in.person
+	}
 	for _, id := range ids {
-		if id != rel.first && presenceKey(current, id) && !slices.Contains(removed, id) {
+		if id != in.stager && presenceKey(in.current.Policy, id) && !slices.Contains(in.current.Removed, id) &&
+			!samePerson(id) {
 			return nil
 		}
 	}
@@ -113,4 +135,23 @@ func codeOf(err error) string {
 		return refusal.Code
 	}
 	return ""
+}
+
+// waiting is a refusal the next sync reply may lift without a new desired state, such as a break glass hold that ends
+// or an approval statement Egret attaches later. apply.Pipeline reads Passing and tries the same desired state again.
+type waiting struct {
+	error
+}
+
+// Passing marks the refusal as one tried again on the next sync.
+func (waiting) Passing() bool {
+	return true
+}
+
+func (w waiting) Unwrap() error {
+	return w.error
+}
+
+func waitFor(err error) error {
+	return waiting{error: err}
 }

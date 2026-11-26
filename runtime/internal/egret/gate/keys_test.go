@@ -49,7 +49,7 @@ func keylessCI(provider string, claims map[string]string) contract.TrustPolicyCI
 // workflow as the subject. A keyless bundle that does not match the pin is release-outside-policy.
 func TestKeylessCIIdentityReleasesToStaging(t *testing.T) {
 	github := keylessCI("github", map[string]string{
-		claimRepository: "11", "repository_owner_id": "22", claimWorkflow: workflowRef,
+		claimRepository: "11", claimOwner: "22", claimWorkflow: workflowRef,
 	})
 	for name, ok := range map[string]bool{"a matching keyless signer": true, "another keyless signer": false} {
 		w := newWorld(t, staging, func(p *contract.TrustPolicy) {
@@ -150,7 +150,7 @@ func TestChangedBytesKeepTheirCode(t *testing.T) {
 		PayloadType: string(dsse.PayloadTypeRelease),
 		Payload:     base64.StdEncoding.EncodeToString(payload), Signatures: otherParsed.Envelope.Signatures,
 	}
-	forged, err := json.Marshal(map[string]any{"mediaType": dsse.BundleMediaType, "dsseEnvelope": envelope})
+	forged, err := json.Marshal(map[string]any{mediaField: dsse.BundleMediaType, envelopeField: envelope})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,5 +173,53 @@ func TestEveryCodeHasAFixSentence(t *testing.T) {
 	}
 	if sentence := chain.Sentence(CodeTwoPerson); !strings.Contains(sentence, "person other than") {
 		t.Fatalf("got %q, want it to ask for a different person", sentence)
+	}
+}
+
+// githubKeyless is a keyless GitHub CI identity of the test policies.
+func githubKeyless() contract.TrustPolicyCIIdentitiesItem {
+	return keylessCI("github", map[string]string{
+		claimRepository: "11", claimOwner: "22", claimWorkflow: workflowRef,
+	})
+}
+
+// @obligation AC-30
+// @obligation AC-31
+// TestKeylessCICountsBesideAKey proves a keyless CI signature is checked even when a key signed too: under
+// releases_from ci a staging release signed keylessly and by a laptop key, and a production release signed keylessly
+// and co-signed by a presence key, both come by the CI road.
+func TestKeylessCICountsBesideAKey(t *testing.T) {
+	ciRoad := func(p *contract.TrustPolicy) {
+		p.CIIdentities = []contract.TrustPolicyCIIdentitiesItem{githubKeyless()}
+		p.ReleasesFrom = roadCI
+	}
+	trusted := func(keyless.Identity) Keyless { return pinnedKeyless{ok: true} }
+	stage := newWorld(t, staging, ciRoad)
+	stage.gate.opts.Keyless = trusted
+	wantCode(t, "keyless and a laptop key in staging", stage.admit(stage.release(rel{}), imageA, nil, stage.ring.a),
+		admitted)
+	prod := newWorld(t, Production, ciRoad)
+	prod.gate.opts.Keyless = trusted
+	payload := prod.release(rel{})
+	approval := prod.approval(statement{sequence: 1, releases: []string{digestOf(payload)}}, prod.ring.c)
+	wantCode(t, "keyless and a co-signature in production", prod.admit(payload, imageA, approval, prod.ring.b),
+		admitted)
+}
+
+// @obligation AC-30
+// TestCISignaturesCountForTheirScope proves a CI signature counts for the test scope it holds: under releases_from ci
+// a strict environment takes a strict key with the CI signature as its road, while a CI identity whose scope is not
+// test, which the policy schema already refuses, is never trusted.
+func TestCISignaturesCountForTheirScope(t *testing.T) {
+	strict := newWorld(t, bankSandbox, func(p *contract.TrustPolicy) { p.ReleasesFrom = roadCI })
+	wantCode(t, "a strict key and CI for a strict environment", strict.admit(strict.release(rel{}), imageA, nil,
+		strict.ring.a, strict.ring.ci), admitted)
+	identity := strict.policy.CIIdentities[0]
+	if !ciTrusted(identity, strict.policy) {
+		t.Fatal("a CI identity of the test scope was not trusted")
+	}
+	identity.Scope = []string{chain.ScopeStrict}
+	if ciTrusted(identity, strict.policy) {
+		t.Fatal("a CI identity outside the test scope was trusted")
 	}
 }

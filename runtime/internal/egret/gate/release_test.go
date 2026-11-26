@@ -1,6 +1,7 @@
 package gate
 
 import (
+	"bytes"
 	"context"
 	"testing"
 
@@ -134,7 +135,8 @@ func TestOneReleaseChainPerEnvironment(t *testing.T) {
 	wantCode(t, "an older release", w.admit(w.release(rel{sequence: 1}), imageA, nil, w.ring.a), CodeSequenceOlder)
 	sameNumber := w.release(rel{sequence: 2, projection: `{"agents":[],"extensions":{}}`})
 	wantCode(t, "other bytes at the same sequence", w.admit(sameNumber, imageA, nil, w.ring.a), CodeSequenceOlder)
-	wantCode(t, "the next release", w.admit(w.release(rel{sequence: 3}), imageA, nil, w.ring.a), admitted)
+	wantCode(t, "the next release", w.admit(w.release(rel{sequence: 3, previous: digestOf(second)}), imageA, nil,
+		w.ring.a), admitted)
 }
 
 // @obligation AC-30
@@ -168,4 +170,50 @@ func TestPolicyStoreFailuresAreTriedAgain(t *testing.T) {
 	payload := w.release(rel{})
 	w.store.fail, w.store.history = nil, nil
 	wantCode(t, "no policy yet", w.admit(payload, imageA, nil, w.ring.a), CodePolicyUnknown)
+}
+
+// @obligation AC-30
+// TestOlderPolicyCannotRestoreTrust proves a release naming an older policy is checked against the current one too: a
+// CI identity the current policy removed and a key it demoted from strict to test no longer count for what they lost.
+func TestOlderPolicyCannotRestoreTrust(t *testing.T) {
+	for _, c := range []struct {
+		name, environment, want string
+		next                    func(w *world, p *contract.TrustPolicy)
+		signer                  func(keyRing) testKey
+	}{
+		{"a removed CI identity", staging, CodeOutsidePolicy, func(_ *world, p *contract.TrustPolicy) {
+			p.CIIdentities = []contract.TrustPolicyCIIdentitiesItem{}
+		}, pick("ci")},
+		{"a key demoted to test", bankSandbox, CodeTestKeyScope, func(w *world, p *contract.TrustPolicy) {
+			demoted := w.ring.a.entry
+			demoted.Scope = []string{chain.ScopeTest}
+			p.Keys = []contract.TrustPolicyKeysItem{demoted, w.ring.b.entry, w.ring.c.entry, w.ring.test.entry}
+		}, pick("a")},
+	} {
+		w := newWorld(t, c.environment, nil)
+		first, next := w.currentDigest(), w.policy
+		next.Sequence = 2
+		c.next(w, &next)
+		w.store.history = append(w.store.history, signedPolicy(t, next))
+		wantCode(t, c.name, w.admit(w.release(rel{policy: first}), imageA, nil, c.signer(w.ring)), c.want)
+	}
+}
+
+// @obligation AC-30
+// TestReleaseDocumentAndChainLink proves a payload that is not a release of this major version is
+// release-outside-policy, and the release right after the chain head must name the head as its previous, so two
+// releases claiming different predecessors cannot both run.
+func TestReleaseDocumentAndChainLink(t *testing.T) {
+	w := newWorld(t, staging, nil)
+	notRelease := bytes.Replace(w.release(rel{}), []byte(`"baori.release"`), []byte(`"baori.case"`), 1)
+	wantCode(t, "another doc_type", w.admit(notRelease, imageA, nil, w.ring.a), CodeOutsidePolicy)
+	nextMajor := bytes.Replace(w.release(rel{}), []byte(`"1.1.0"`), []byte(`"2.0.0"`), 1)
+	wantCode(t, "another major version", w.admit(nextMajor, imageA, nil, w.ring.a), CodeOutsidePolicy)
+	third := w.release(rel{sequence: 3})
+	wantCode(t, "the head", w.admit(third, imageA, nil, w.ring.a), admitted)
+	fork := w.release(rel{sequence: 4, previous: "sha256:" + sixtyFour("4f")})
+	wantCode(t, "a fork", w.admit(fork, imageA, nil, w.ring.a), CodeSequenceOlder)
+	wantCode(t, "no previous", w.admit(w.release(rel{sequence: 4}), imageA, nil, w.ring.a), CodeSequenceOlder)
+	wantCode(t, "the next link", w.admit(w.release(rel{sequence: 4, previous: digestOf(third)}), imageA, nil,
+		w.ring.a), admitted)
 }
