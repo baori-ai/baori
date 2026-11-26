@@ -9,6 +9,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
 // TestObservedCanary proves observed state built over a policy whose reach lists a canary email and number carries
@@ -19,7 +20,16 @@ func TestObservedCanary(t *testing.T) {
 	first, second := newTestKey(t), newTestKey(t)
 	policy := signedPolicy(t, policyOfKeys(3, chain.DigestOf([]byte("2")), first, second), first)
 	store := &memoryStore{history: []chain.Signed{policy}}
-	summary := Summary(store)(context.Background())
+	people := &seams.FakePeopleStore{}
+	if err := people.Put(context.Background(), seams.PeopleDocument{
+		Digest: chain.DigestOf([]byte(canaryEmail + canaryNumber)), People: []string{canaryEmail, canaryNumber},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if none := Summary(store)(context.Background()); none == nil || none.Counts.ReachPeople != 0 {
+		t.Fatalf("got %+v, want no reach people without a people store", none)
+	}
+	summary := SummaryWith(store, people)(context.Background())
 	want := egret.PolicySummary{Digest: policy.Digest, Sequence: 3, Counts: egret.PolicyCounts{
 		Keys: 2, People: 2, CIIdentities: 0, ReachPeople: 2, ReachDomains: 1, ReachSystems: 1,
 	}}

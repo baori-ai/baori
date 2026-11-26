@@ -1,6 +1,7 @@
 package policyapi
 
 import (
+	"context"
 	"io"
 	"log/slog"
 	"mime"
@@ -11,6 +12,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	roadseams "github.com/baori-ai/baori/runtime/internal/egret/seams"
+	"github.com/baori-ai/baori/runtime/internal/egret/widening"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 )
 
@@ -20,18 +23,25 @@ import (
 type Accept func(current, next chain.Signed, now time.Time) error
 
 // Options are what the policy route needs: the policy history on the server's state volume, the chain verifier, the
-// clock it checks expiry by, the audit log (nil writes no audit record) and the limiter of uploads per signer, taken
-// once the signatures verified (nil takes the route default of 6 a minute per signing key).
+// clock it checks expiry by, the audit log (nil writes no audit record), the limiter of uploads per signer, taken
+// once the signatures verified (nil takes the route default of 6 a minute per signing key), and the widenings held
+// for the widening page with the people documents they are read against (nil Widenings puts every accepted policy in
+// force at once). Appended, when set, is told of every policy appended once it is in force: the connector starts the
+// team-of-two pause and writes the guard's policy feed from it.
 type Options struct {
-	Store   chain.PolicyStore
-	Accept  Accept
-	Clock   seams.Clock
-	Audit   *chain.AuditLog
-	Signers *chain.Limiter
+	Store     chain.PolicyStore
+	Accept    Accept
+	Clock     seams.Clock
+	Audit     *chain.AuditLog
+	Signers   *chain.Limiter
+	Widenings roadseams.PendingWidenings
+	People    roadseams.PeopleStore
+	Appended  func(next chain.Signed)
 }
 
-// handler answers PUT /_baori/v1/policies/{digest}. One upload at a time checks and appends, so two uploads never
-// both continue the same policy.
+// handler answers PUT /_baori/v1/policies/{digest}. One upload at a time checks and appends, and the store's Append
+// refuses a policy that does not follow the one in force, so two uploads, or an upload and a confirmed widening,
+// never both continue the same policy.
 type handler struct {
 	opts    Options
 	checker func() (*contract.Checker, error)
@@ -65,6 +75,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		chain.WriteRefusal(w, route.Refuse(code))
 		return
 	}
+	if status == http.StatusAccepted {
+		w.Header().Set("Location", WideningPage(digest))
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 }
@@ -88,27 +101,21 @@ func (h *handler) put(r *http.Request, route chain.Route) (string, int, string) 
 	if chain.DigestOf(payload) != digest {
 		return digest, 0, CodeDigestMismatch
 	}
-	status, err := h.store(chain.Signed{Digest: digest, Payload: payload, Bundle: bundle})
+	status, err := h.store(r.Context(), chain.Signed{Digest: digest, Payload: payload, Bundle: bundle})
 	if err != nil {
 		return digest, 0, codeOf(err)
 	}
 	return digest, status, ""
 }
 
-func (h *handler) store(next chain.Signed) (int, error) {
+func (h *handler) store(ctx context.Context, next chain.Signed) (int, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if _, found, err := h.opts.Store.Accepted(next.Digest); err != nil || found {
 		return http.StatusOK, err
 	}
-	current, found, err := h.opts.Store.Current()
+	current, next, err := h.continuing(next)
 	if err != nil {
-		return 0, err
-	}
-	if !found {
-		return 0, chain.Refuse(CodeSignerNotTrusted)
-	}
-	if next, err = h.verify(current, next); err != nil {
 		return 0, err
 	}
 	if !h.takeSigners(next.Signers) {
@@ -117,11 +124,99 @@ func (h *handler) store(next chain.Signed) (int, error) {
 	if err := h.opts.Accept(current, next, h.opts.Clock.Now()); err != nil {
 		return 0, err
 	}
+	if held, err := h.hold(ctx, current, next); err != nil || held {
+		return http.StatusAccepted, err
+	}
 	if err := h.opts.Store.Append(next); err != nil {
 		return 0, err
 	}
 	h.record(chain.AuditRecord{Event: chain.EventPolicyAccepted, KeyID: next.Signers[0], Digest: next.Digest})
+	h.appended(next)
 	return http.StatusCreated, nil
+}
+
+// continuing reads the policy in force and checks the next one continues it (verify): a server with no policy is
+// signer-not-trusted.
+func (h *handler) continuing(next chain.Signed) (chain.Signed, chain.Signed, error) {
+	current, found, err := h.opts.Store.Current()
+	if err != nil {
+		return chain.Signed{}, next, err
+	}
+	if !found {
+		return chain.Signed{}, next, chain.Refuse(CodeSignerNotTrusted)
+	}
+	next, err = h.verify(current, next)
+	return current, next, err
+}
+
+// WideningPage is the path of the page a held widening is confirmed on.
+func WideningPage(digest string) string {
+	return "/_baori/v1/widening/" + digest
+}
+
+// hold keeps a policy that widens what releases reach (AF-D118) in the pending widenings instead of putting it in
+// force, replacing any widening waiting before it, and reports whether it did. The policy in force stays until a person
+// confirms the change on the widening page. A server with no pending widenings holds nothing.
+func (h *handler) hold(ctx context.Context, current, next chain.Signed) (bool, error) {
+	if h.opts.Widenings == nil {
+		return false, nil
+	}
+	before, err := policyOf(current.Payload)
+	if err != nil {
+		return false, err
+	}
+	after, err := policyOf(next.Payload)
+	if err != nil {
+		return false, err
+	}
+	change, widens, err := widening.Of(ctx, before, after, h.opts.People)
+	if err != nil || !widens {
+		return false, err
+	}
+	change.Digest, change.PreviousDigest, change.Signed = next.Digest, current.Digest, next
+	change.StoredAt = h.opts.Clock.Now()
+	if err := h.opts.Widenings.Hold(ctx, change); err != nil {
+		return false, err
+	}
+	h.record(chain.AuditRecord{
+		Event: chain.EventPolicyAccepted, KeyID: next.Signers[0], Digest: next.Digest,
+		Code: "widening-held",
+	})
+	return true, nil
+}
+
+// Apply is what the widening page puts a confirmed widening in force with: the policy route's checks against the
+// policy in force at that moment (the signers, the shape, the next sequence and the chain verifier), then the append.
+// A widening the policy in force has moved past is refused with the chain code, and one already in force is nil.
+func Apply(opts Options) widening.Apply {
+	h := NewHandler(opts).(*handler)
+	return func(_ context.Context, next chain.Signed) error {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		if _, found, err := h.opts.Store.Accepted(next.Digest); err != nil || found {
+			return err
+		}
+		current, next, err := h.continuing(next)
+		if err != nil {
+			return err
+		}
+		if err := h.opts.Accept(current, next, h.opts.Clock.Now()); err != nil {
+			return err
+		}
+		if err := h.opts.Store.Append(next); err != nil {
+			return err
+		}
+		h.record(chain.AuditRecord{Event: chain.EventPolicyAccepted, KeyID: next.Signers[0], Digest: next.Digest})
+		h.appended(next)
+		return nil
+	}
+}
+
+// appended tells the Appended hook of a policy now in force.
+func (h *handler) appended(next chain.Signed) {
+	if h.opts.Appended != nil {
+		h.opts.Appended(next)
+	}
 }
 
 // verify finds the signers of the next policy under the current policy's keys, then checks the next policy's shape
