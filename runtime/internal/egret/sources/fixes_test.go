@@ -265,7 +265,7 @@ func TestConcurrentWritesOfOneDigestKeepBoth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	errs := make(chan error, 16)
+	errs := make(chan error)
 	for range 16 {
 		go func() {
 			errs <- store.Put(context.Background(), archiveDigest(), []byte("{}"), strings.NewReader(archiveBody))
@@ -273,7 +273,7 @@ func TestConcurrentWritesOfOneDigestKeepBoth(t *testing.T) {
 	}
 	for range 16 {
 		if err := <-errs; err != nil {
-			t.Fatal(err)
+			t.Error(err)
 		}
 	}
 	hexDigest := strings.TrimPrefix(archiveDigest(), "sha256:")

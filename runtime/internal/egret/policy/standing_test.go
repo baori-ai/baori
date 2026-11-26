@@ -1,14 +1,17 @@
 package policy
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
 
@@ -171,5 +174,52 @@ func TestPinsFailClosed(t *testing.T) {
 	}
 	if ok, err := empty.Admits(pinEnvironment, 1, s.first.Signed.Digest); err != nil || ok {
 		t.Fatalf("got %v %v, want nothing admitted before the first policy", ok, err)
+	}
+}
+
+// observedAt is the observed trust policy summary of a store at a time.
+func observedAt(t *testing.T, store *Store, now time.Time) *egret.PolicySummary {
+	t.Helper()
+	return store.Observed(func() time.Time { return now })(t.Context())
+}
+
+// @obligation AC-36
+// TestObservedSaysThePolicyExpired proves observed state's trust policy summary says when the policy in force has
+// expired, and is left out before the first policy.
+func TestObservedSaysThePolicyExpired(t *testing.T) {
+	s := seed(t)
+	summary := observedAt(t, s.keeper.Store, at(t, string(s.first.Policy.ExpiresAt)))
+	if summary == nil || !summary.Expired || summary.BreakGlass != nil {
+		t.Fatalf("got %+v, want the expired policy and no break glass", summary)
+	}
+	empty, _ := OpenStore(t.TempDir())
+	if summary := observedAt(t, empty, s.now); summary != nil {
+		t.Fatalf("got %+v, want none before the first policy", summary)
+	}
+}
+
+// @obligation AC-3
+// TestObservedCarriesTheLastBreakGlass proves observed state's trust policy summary carries the last break glass as
+// times, a digest and a count, with no key, label or person, and alarms that do not read leave the summary without
+// them.
+func TestObservedCarriesTheLastBreakGlass(t *testing.T) {
+	s := seed(t)
+	if _, err := s.keeper.Glass(s.glassBundle(t, nil, s.ring.n)); err != nil {
+		t.Fatal(err)
+	}
+	summary := observedAt(t, s.keeper.Store, s.now)
+	raw, _ := json.Marshal(summary)
+	want := egret.BreakGlassWarning{
+		At: s.now.Unix(), Digest: summary.Digest, BlockedUntil: s.now.Add(HoldFor).Unix(), Warned: 3,
+	}
+	if summary.Expired || summary.BreakGlass == nil || *summary.BreakGlass != want ||
+		strings.Contains(string(raw), "public_key") || strings.Contains(string(raw), "person") {
+		t.Fatalf("got %s, want the break glass of the policy in force warning three old devices and nothing else", raw)
+	}
+	if err := os.WriteFile(filepath.Join(s.keeper.Store.dir, "1-x"+glassSuffix), []byte("{"), fileMode); err != nil {
+		t.Fatal(err)
+	}
+	if summary := observedAt(t, s.keeper.Store, s.now); summary == nil || summary.BreakGlass != nil {
+		t.Fatalf("got %+v, want the summary without alarms that do not read", summary)
 	}
 }
