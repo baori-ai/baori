@@ -113,7 +113,7 @@ void test(
 void test(
   'AC-28: a build reaches only the registry, and canaries and a foreign host fail it',
   goProof(
-    'internal/egret/builder/TestOnlyRegistry',
+    'internal/egret/builder/egressproxy/TestOnlyRegistry',
     'internal/egret/builder/TestCanariesFailTheBuild',
     'internal/egret/builder/TestForeignHostFailsNamingTheHost',
     'internal/egret/builder/TestBuilderNamesTheProxyByAddress',

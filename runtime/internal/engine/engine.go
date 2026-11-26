@@ -18,14 +18,13 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/listening"
+	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelmode"
 	"github.com/baori-ai/baori/runtime/internal/engine/options"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
-
-	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -36,10 +35,7 @@ import (
 )
 
 // The modes a guard runs in.
-const (
-	ModeFakes = "fakes"
-	ModeLive  = "live"
-)
+const ModeFakes, ModeLive = "fakes", "live"
 
 // ErrRefused marks a plan this guard will not run.
 var ErrRefused = errors.New("the plan is refused")
