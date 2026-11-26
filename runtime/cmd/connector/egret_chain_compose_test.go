@@ -102,7 +102,7 @@ func (p *proof) chainWith(t *testing.T, first, next chain.Signed, files map[stri
 	if err := p.compose("up", "-d", "--wait", "--force-recreate", "stand-in-egret"); err != nil {
 		t.Fatalf("restarting the stand-in: %v", err)
 	}
-	if err := p.secret("enrol_code", p.freshCode(t)); err != nil {
+	if err := readable(p.secretDir, "enrol_code", p.freshCode(t)); err != nil {
 		t.Fatalf("writing the code: %v", err)
 	}
 	if err := p.compose("up", "-d", "--wait", "connector"); err != nil {
