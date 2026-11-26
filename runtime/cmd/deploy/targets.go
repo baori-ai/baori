@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"crypto/ecdsa"
 	"errors"
 	"log/slog"
@@ -21,11 +20,6 @@ type Options struct {
 	Key    *ecdsa.PublicKey
 	Log    *slog.Logger
 	Engine func(Flags) (egret.ContainerEngine, error)
-}
-
-// Rollbacker is a driver that can move the front door back to a kept release.
-type Rollbacker interface {
-	Rollback(ctx context.Context, environment drivers.EnvironmentRef) (drivers.Release, error)
 }
 
 // Target builds the driver of one --target.

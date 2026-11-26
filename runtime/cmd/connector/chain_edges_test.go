@@ -77,10 +77,10 @@ func TestPublicRoutesNeedTheirAddress(t *testing.T) {
 	w := wiring{clock: chainClock{}, log: &log, listen: func(string) (net.Listener, error) {
 		return nil, errors.New("busy")
 	}}
-	if err := w.servePublic("", chainParts{}, stagingEnv); err != nil || !strings.Contains(log.String(), publicAddr) {
+	if err := w.servePublic("", public{}); err != nil || !strings.Contains(log.String(), publicAddr) {
 		t.Fatalf("an unset public address was not said: %v %s", err, log.String())
 	}
-	if err := w.servePublic("127.0.0.1:1", chainParts{}, stagingEnv); err == nil {
+	if err := w.servePublic("127.0.0.1:1", public{}); err == nil {
 		t.Fatal("a public address that could not listen was wired")
 	}
 }

@@ -21,9 +21,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/engine"
 	"github.com/baori-ai/baori/runtime/internal/egret/observe"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyapi"
+	roadseams "github.com/baori-ai/baori/runtime/internal/egret/seams"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
-	"github.com/baori-ai/baori/runtime/internal/peers"
 )
 
 // The defaults the connector wires with when its environment names none.
@@ -53,67 +53,91 @@ func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	if err != nil {
 		return egret.Parts{}, err
 	}
-	parts, err := w.chainOf(s.Env, dirOf(s.Env))
+	dir := dirOf(s.Env)
+	parts, err := w.chainOf(s.Env, dir)
 	if err != nil {
 		return egret.Parts{}, err
 	}
-	pipeline, refusals, err := w.pipeline(s, pinned, parts)
+	roads, err := w.roadOf(s.Env, dir, parts)
 	if err != nil {
 		return egret.Parts{}, err
 	}
-	observer := w.observer(s, refusals, parts)
+	pipeline, refusals, err := w.pipeline(s, pinned, parts, roads)
+	if err != nil {
+		return egret.Parts{}, err
+	}
+	observer := w.observer(s, refusals, parts, roads.people, roads.sourcesOf(s.Env, parts, pipeline))
 	if err := w.serveHealth(or(s.Env("BAORI_CONNECTOR_HEALTH_ADDR"), defaultHealthAddr), observer); err != nil {
 		return egret.Parts{}, err
 	}
-	if err := w.servePublic(s.Env(publicAddr), parts, s.Environment); err != nil {
+	if err := w.servePublic(s.Env(publicAddr), public{
+		chain: parts, road: roads, pipe: pipeline, settings: s, pinned: pinned,
+	}); err != nil {
 		return egret.Parts{}, err
 	}
+	roads.feed.write()
 	w.sweep(parts)
+	w.settle(parts)
 	return egret.Parts{
 		Enrol: enroller(s.Address, s.Environment), Observe: observer.Observe, Apply: pipeline.Run,
-		Refused: refusals.RefusedReply, FirstPolicy: firstPolicyOf(s.Env, parts),
+		Refused: func(err error) {
+			refusals.RefusedReply(err)
+			roads.c9.Reply(err)
+		},
+		FirstPolicy: firstPolicyOf(s.Env, parts, roads.feed),
 	}, nil
 }
 
-// firstPolicyOf installs the first trust policy the install command carries, checked by machine, before enrolment.
-// An install that names neither file enrols as before the chain, with the single BAORI_IMAGE_KEY check.
-func firstPolicyOf(env func(string) string, parts chainParts) func(context.Context) error {
+// firstPolicyOf installs the first trust policy the install command carries, checked by machine, before enrolment,
+// then writes the guard's policy feed. An install that names neither file enrols as before the chain, with the single
+// BAORI_IMAGE_KEY check.
+func firstPolicyOf(env func(string) string, parts chainParts, feed *feedWriter) func(context.Context) error {
 	if env(policyapi.EnvPolicyFile) == "" && env(policyapi.EnvBundleFile) == "" {
 		return nil
 	}
-	return policyapi.Install{Store: parts.policies, First: parts.chain.First}.FromEnv(env)
+	install := policyapi.Install{Store: parts.policies, First: parts.chain.First}.FromEnv(env)
+	return func(ctx context.Context) error {
+		if err := install(ctx); err != nil {
+			return err
+		}
+		feed.write()
+		return nil
+	}
 }
 
-// pipeline is the apply pipeline with the chain's policy check, release gate and release-bound executor.
-func (w wiring) pipeline(s egret.Settings, pinned egret.Pinned, parts chainParts) (
+// pipeline is the apply pipeline with the chain's policy check, release gate and release-bound executor, the failed
+// try counter, the trimmed C9 counts and the folder the uploads that ran live are kept in for a rollback. The gate's
+// keyless check reads the trusted root the pipeline holds at each check, so a root the road accepted is used next.
+func (w wiring) pipeline(s egret.Settings, pinned egret.Pinned, parts chainParts, roads *roadParts) (
 	*apply.Pipeline, *observe.Refusals, error,
 ) {
 	legacy, err := w.executor(s)
 	if err != nil {
 		return nil, nil, err
 	}
-	releases, err := w.releaseGate(parts, s.Environment)
-	if err != nil {
-		return nil, nil, err
-	}
 	chained := legacy
 	chained.Releases = parts.ledger
 	refusals := observe.NewRefusals(w.clock, w.log, nil)
-	return &apply.Pipeline{
+	pipeline := &apply.Pipeline{
 		Pinned: pinned, Store: s.Store, Clock: w.clock, Record: refusals, Environment: s.Environment,
-		Executor: chainExecutor{legacy: legacy, chained: chained, parts: parts}, Calls: callsSinkOf(s.Env),
-		PolicyCheck: heldCheck{parts: parts}, ReleaseGate: releases,
-	}, refusals, nil
+		Executor:    chainExecutor{legacy: legacy, chained: chained, parts: parts},
+		PolicyCheck: heldCheck{parts: parts}, Tries: roads.tries, C9: roads.c9, Dir: dirOf(s.Env),
+	}
+	pipeline.ReleaseGate = w.releaseGate(parts, roads, pipeline, s.Environment)
+	return pipeline, refusals, nil
 }
 
-// observer reads observed state from the guard, the refusals and the chain's providers.
-func (w wiring) observer(s egret.Settings, refusals *observe.Refusals, parts chainParts) *observe.Observer {
+// observer reads observed state from the guard, the refusals, the chain's providers and the runtime road's blocks.
+// The policy summary counts the reach people from the people documents the server holds.
+func (w wiring) observer(s egret.Settings, refusals *observe.Refusals, parts chainParts, people roadseams.PeopleStore,
+	road roadSources,
+) *observe.Observer {
 	guard := &observe.GuardAPI{
 		Base: or(s.Env("BAORI_GUARD_URL"), defaultGuard), Key: egret.Secret(s.Env, "BAORI_GUARD_API_KEY"),
 	}
-	policies, builds, live := observeChain(parts, w.clock.Now)
 	return &observe.Observer{
-		Guard: guard, Refusals: refusals, Policy: policies, Build: builds, Live: live,
+		Guard: guard, Refusals: refusals, Policy: parts.policies.ObservedWith(w.clock.Now, people),
+		Build: parts.builder.Observe, Live: parts.ledger.Live, Road: road,
 		Current: func() egret.DesiredState { return apply.Current(s.Store) },
 	}
 }
@@ -162,19 +186,6 @@ func (w wiring) serveHealth(addr string, handler http.Handler) error {
 	server := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = server.Serve(listener) }()
 	return nil
-}
-
-// callsFeed is the setting of the file the verified who-may-call-whom list is handed to, the one the runtime's
-// BAORI_PEERS_FEED names on a volume both share. Unset serves no calls between agents.
-const callsFeed = "BAORI_PEERS_FEED"
-
-// callsSinkOf is where the connector hands the verified calls list, or none when the runtime serves no calls.
-func callsSinkOf(env func(string) string) apply.CallsSink {
-	path := env(callsFeed)
-	if path == "" {
-		return nil
-	}
-	return peers.NewFileStore(path)
 }
 
 // imageKeyOf reads the customer's cosign public key. With none set every verify-image is refused.

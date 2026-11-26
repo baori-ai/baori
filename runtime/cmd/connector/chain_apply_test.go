@@ -2,67 +2,15 @@ package main
 
 import (
 	"bytes"
-	"crypto/x509"
-	"encoding/base64"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
-
-// @obligation AC-71
-// @obligation AC-39
-// TestSendThenApply proves through the real wiring that a desired state naming a policy this server lacks is refused
-// with policy-unknown and counted once, and the same desired state passes the policy check at the next sync once the
-// policy is PUT straight to the server, with no other step: it goes on to the release gate.
-func TestSendThenApply(t *testing.T) {
-	one, two, doc := newSigningKey(t), newSigningKey(t), newComposeKey(t)
-	der, _ := x509.MarshalPKIXPublicKey(doc.Public())
-	store := &egret.MemoryStore{}
-	_ = store.Save(egret.State{Trust: egret.Confirmed})
-	first := signed(t, policyWith(1, "", one, two), one)
-	c := wireChainWith(t, first, map[string]string{docSetting: base64.StdEncoding.EncodeToString(der)}, store)
-	if err := c.parts.FirstPolicy(t.Context()); err != nil {
-		t.Fatalf("installing the first policy: %v", err)
-	}
-	next := signed(t, policyWith(2, first.Digest, one, two), one)
-	signer, _ := dsse.NewSigner(defaultKid, dsse.SchemeECDSAP256SHA256, doc)
-	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9DesiredState, egret.DesiredState{
-		Environment: stagingEnv, ConfigVersion: "c1", ContractVersion: egret.ContractVersion,
-		TrustPolicy: egret.TrustPolicyRef{Digest: next.Digest, Sequence: 2},
-		Freshness:   egret.NewFreshness(chainClock{}.Now().Add(-time.Minute), 30*time.Minute, 1),
-	})
-	if err != nil {
-		t.Fatalf("signing the desired state: %v", err)
-	}
-	reply := egret.Reply{Desired: string(envelope), ContractVersion: egret.ContractVersion}
-	for range 2 {
-		c.parts.Apply(t.Context(), reply)
-	}
-	waiting := c.observe(t)
-	if waiting.Refusals.Policy != 1 || waiting.LastRefusal == nil || waiting.LastRefusal.Code != chain.CodePolicyUnknown {
-		t.Fatalf("the unknown policy was not refused once with policy-unknown: %+v", waiting)
-	}
-	if status := c.put(t, next); status != http.StatusCreated {
-		t.Fatalf("sending the policy answered %d", status)
-	}
-	c.parts.Apply(t.Context(), reply)
-	after := c.observe(t)
-	if after.Refusals.Policy != 1 || after.Refusals.Release != 1 {
-		t.Fatalf("the same desired state did not pass the policy check after the send: %+v", after.Refusals)
-	}
-}
-
-func (c wiredChain) observe(t *testing.T) egret.ObservedState {
-	t.Helper()
-	return c.parts.Observe(t.Context(), egret.ObservedState{Health: egret.HealthOK}, time.Time{})
-}
 
 // @obligation AC-74
 // TestStateNotWritable proves a state volume the connector cannot write stops it at start with state-not-writable

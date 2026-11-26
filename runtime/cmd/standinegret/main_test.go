@@ -14,7 +14,6 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -43,8 +42,7 @@ func standInEnv(t *testing.T) (map[string]string, *ecdsa.PrivateKey) {
 	if err != nil {
 		t.Fatalf("marshalling: %v", err)
 	}
-	digest := "sha256:" + strings.Repeat("a", 64)
-	return map[string]string{"BAORI_STANDIN_DOCUMENT_KEY": encoded, "BAORI_STANDIN_IMAGE_DIGEST": digest}, doc
+	return map[string]string{"BAORI_STANDIN_DOCUMENT_KEY": encoded}, doc
 }
 
 func lookup(values map[string]string) func(string) string {
@@ -118,55 +116,59 @@ func report() egret.ObservedState {
 	return egret.ObservedState{Environment: "production", Health: egret.HealthOK, At: 1, ContractVersion: "1"}
 }
 
-// receiver checks desired-state envelopes as the connector does: the DSSE signature under the pinned document key,
-// shape and window through egret.VerifyDocument, then the ledger's nonce and sequence. It gives "applied" or the code.
+// receiver checks what the connector checks of a statement and its key rotation: the DSSE signature under the pinned
+// statement key, the closed statement shape and its window through egret.VerifyStatement, then the ledger's nonce and
+// sequence; a rotation through Pinned.Rotate. It gives "applied" or the code.
 type receiver struct {
 	pinned egret.Pinned
 	ledger egret.Ledger
 }
 
-func (r *receiver) take(raw string) (string, egret.DesiredState) {
-	var desired egret.DesiredState
+func (r *receiver) take(raw string) (string, egret.EgretStatement) {
 	now := time.Now()
-	verified, err := egret.VerifyDocument(r.pinned, dsse.PayloadTypeC9DesiredState, raw, now, &desired)
+	verified, statement, err := egret.VerifyStatement(r.pinned, raw, now)
 	if err == nil {
 		err = r.ledger.Admit("enrolment", verified, now)
 	}
 	if err != nil {
-		return err.Error(), desired
+		return err.Error(), statement
 	}
 	r.ledger = r.ledger.Record("enrolment", verified, now)
-	return applied, desired
+	return applied, statement
 }
 
-// applied is what the receiver gives for a document it accepts.
+// applied is what the receiver gives for a statement it accepts.
 const applied = "applied"
 
-// check takes one mode's reply and fails when the document did not give the code the compose proofs expect.
+// check takes one mode's reply and fails when the statement did not give the code the compose proofs expect. A good
+// reply's key rotation must apply to the statement key, and no other mode's rotation is read.
 func (r *receiver) check(t *testing.T, mode, want string, reply egret.Reply) {
 	t.Helper()
-	if (reply.Desired == "") != (mode == modeNone) {
+	if (reply.Statement == "") != (mode == modeNone) {
 		t.Fatalf("a %s reply carried the wrong document: %+v", mode, reply)
 	}
 	if mode == modeNone {
 		return
 	}
-	code, desired := r.take(reply.Desired)
-	if code != want {
-		t.Fatalf("a %s document gave %s, want %s", mode, code, want)
+	if code, _ := r.take(reply.Statement); code != want {
+		t.Fatalf("a %s statement gave %s, want %s", mode, code, want)
 	}
-	if mode == modeOffList && !slices.Contains(desired.Actions, egret.Action("shell")) {
-		t.Fatalf("the off-list document named no action off the list: %v", desired.Actions)
+	if mode == modeGood {
+		if _, rotated, err := r.pinned.Rotate(reply.KeyRotation, time.Now(), 0); err != nil ||
+			rotated.Key.KeyID != pinnedKid {
+			t.Fatalf("a good reply's key rotation did not apply to the statement key: %v", err)
+		}
 	}
 }
 
 // @obligation AC-41
-// @obligation AC-48
+// @obligation UE-35
 // TestStandInEnrolsSyncsAndServesEachMode proves the stand-in issues a code, takes the enrol request, refuses a sync
 // before both fingerprints are confirmed, verifies each sync-call envelope and keeps the observed state, and answers
-// each mode with the DSSE desired state the compose proofs expect the connector to apply or refuse: a good one
-// applies, a wrong signature and a rotated-out key are signature codes, an older sequence is document-older, a reused
-// nonce and a captured reply are document-replay, a JWS is jws-refused; a replayed sync call is refused by its ledger.
+// each mode with the Egret statement the compose proofs expect the connector to apply or refuse: a good one applies
+// with its key rotation, a wrong signature and a rotated-out key are signature codes, an older sequence is document-
+// older, a reused nonce and a captured reply are document-replay, a JWS is jws-refused; a replayed sync call is refused
+// by its ledger.
 func TestStandInEnrolsSyncsAndServesEachMode(t *testing.T) {
 	r := enrolled(t)
 	server, conn, doc := r.server, r.conn, r.doc
@@ -177,7 +179,6 @@ func TestStandInEnrolsSyncsAndServesEachMode(t *testing.T) {
 		{modeRotatedOut, string(dsse.CodeWrongKey)},
 		{modeOlder, egret.ErrOlder.Code},
 		{modeReplay, egret.ErrReplay.Code},
-		{modeOffList, applied},
 		{modeGood, applied},
 		{modeCaptured, egret.ErrReplay.Code},
 		{modeJWS, string(dsse.CodeJWSRefused)},

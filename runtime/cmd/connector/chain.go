@@ -1,20 +1,20 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net/http"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/dsse/keyless"
 	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/builder"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/engine"
 	"github.com/baori-ai/baori/runtime/internal/egret/gate"
 	"github.com/baori-ai/baori/runtime/internal/egret/policy"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyapi"
+	"github.com/baori-ai/baori/runtime/internal/egret/road"
 	"github.com/baori-ai/baori/runtime/internal/egret/sources"
 )
 
@@ -85,42 +85,59 @@ func (w wiring) chainOf(env func(string) string, dir string) (chainParts, error)
 }
 
 // releaseGate is the release gate bound to this connector's environment. The application is the project of the
-// policy in force, read when a release is admitted, since the first policy arrives after the wiring.
-func (w wiring) releaseGate(p chainParts, environment string) (*chainGate, error) {
-	root, err := keyless.Shipped()
-	if err != nil {
-		return nil, fmt.Errorf("reading the trusted root this build ships: %w", err)
-	}
+// policy in force, read when a release is admitted, since the first policy arrives after the wiring. Its keyless check
+// reads the trusted root in force at each check; production waits for the Go live confirmation and refuses a key
+// paused while its removal waits.
+func (w wiring) releaseGate(p chainParts, r *roadParts, roots road.Roots, environment string) *chainGate {
 	return &chainGate{parts: p, gates: map[string]*gate.Gate{}, opts: gate.Options{
 		Environment: environment, Policies: p.policies, Pins: p.policies, Builder: copiesOf(p.builder, p, environment),
-		Layout: p.layouts, Ledger: p.ledger, Hold: p.keeper.Hold, Keyless: gate.KeylessUnder(root, w.clock.Now),
-		Audit: p.audit, Clock: w.clock.Now,
-	}}, nil
+		Layout: p.layouts, Ledger: p.ledger, Hold: p.keeper.Hold, Keyless: road.Keyless(roots, w.clock.Now),
+		Audit: p.audit, Clock: w.clock.Now, GoLive: r.confirmed, Paused: p.keeper, Now: w.clock.Now,
+	}}
 }
 
-// servePublic serves PUT /_baori/v1/policies/{digest} and PUT /_baori/v1/sources/{source_digest} on the public
-// address, behind the server's own TLS front, each behind its body limit, its per-caller limiter and its per-signer
-// limiter. With no public address set, the server takes no upload.
-func (w wiring) servePublic(addr string, p chainParts, environment string) error {
+// public is what the public address serves: the chain, the runtime road, the apply pipeline, the settings and the
+// pinned Egret keys the viewing link is verified under.
+type public struct {
+	chain    chainParts
+	road     *roadParts
+	pipe     *apply.Pipeline
+	settings egret.Settings
+	pinned   egret.Pinned
+}
+
+// servePublic serves the policy and source uploads and the runtime road on the public address, behind the server's
+// own TLS front, each behind its body limit and its per-caller limiter, and every road reply naming the policy in
+// force. With no public address set, the server takes no upload.
+func (w wiring) servePublic(addr string, on public) error {
 	if addr == "" {
 		_, _ = fmt.Fprintf(w.log, "connector: %s is unset, so this server takes no policy or source upload\n", publicAddr)
 		return nil
+	}
+	if err := checkWired(on); err != nil {
+		return err
 	}
 	listener, err := w.listen(addr)
 	if err != nil {
 		return fmt.Errorf("the connector could not listen on %s=%s: %w", publicAddr, addr, err)
 	}
-	mux := http.NewServeMux()
-	route := policyapi.Options{
-		Store: p.policies, Accept: p.accept, Clock: w.clock, Audit: p.audit, Signers: chain.NewLimiter(w.clock),
-	}
-	mux.Handle(chain.PolicyPattern, policyapi.Route(route, chain.NewLimiter(w.clock)))
-	upload := chain.SourceRoute()
-	handler := sources.NewHandler(p.policies, p.sources, environment, w.clock)
-	mux.Handle(chain.SourcePattern, chain.Limit(upload, chain.NewLimiter(w.clock), chain.BodyLimit(upload, handler)))
-	server := publicServer(mux)
+	server := publicServer(w.publicMux(on))
 	go func() { _ = server.Serve(listener) }()
 	return nil
+}
+
+// publicMux mounts every public route.
+func (w wiring) publicMux(on public) *http.ServeMux {
+	p := on.chain
+	mux := http.NewServeMux()
+	route := w.policyOptions(p, on.road)
+	mux.Handle(chain.PolicyPattern, chain.NamingPolicy(p.policies, policyapi.Route(route, chain.NewLimiter(w.clock))))
+	upload := chain.SourceRoute()
+	handler := sources.NewHandler(p.policies, p.sources, on.settings.Environment, w.clock)
+	mux.Handle(chain.SourcePattern, chain.NamingPolicy(p.policies,
+		chain.Limit(upload, chain.NewLimiter(w.clock), chain.BodyLimit(upload, handler))))
+	w.mountRoad(mux, p, on.road, on.pipe, on.settings, on.pinned)
+	return mux
 }
 
 // publicServer is the public upload server: the header cap carries the largest source bundle, and a caller that
@@ -196,14 +213,4 @@ func warningOf(devices []string) string {
 		warning += fmt.Sprintf("\nThe device %q signs nothing until the new policy adds it again.", device)
 	}
 	return warning
-}
-
-// observeChain binds the observed-state parts: the policy in force with its alarms at the connector's clock, the
-// builder and the checks re-run live.
-func observeChain(p chainParts, clock func() time.Time) (
-	func(context.Context) *egret.PolicySummary,
-	func(context.Context) (*egret.BuildState, *egret.BuilderCounts),
-	func(context.Context) *egret.LiveResult,
-) {
-	return p.policies.Observed(clock), p.builder.Observe, p.ledger.Live
 }

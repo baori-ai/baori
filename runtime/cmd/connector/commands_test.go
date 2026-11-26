@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/egret/apply"
+
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/gate"
 )
@@ -125,10 +127,7 @@ func TestBuilderProxyNeedsItsRegistry(t *testing.T) {
 // force and refuses a desired state for another environment, and test environments keep only their latest build.
 func TestWiredGateIsMadeForThePolicyProject(t *testing.T) {
 	_, parts := installed(t, newSigningKey(t), newSigningKey(t))
-	releases, err := (wiring{clock: chainClock{}}).releaseGate(parts, stagingEnv)
-	if err != nil {
-		t.Fatalf("wiring the release gate: %v", err)
-	}
+	releases := (wiring{clock: chainClock{}}).releaseGate(parts, &roadParts{}, &apply.Pipeline{}, stagingEnv)
 	desired := egret.DesiredState{Environment: "production"}
 	if codeOf(releases.Admit(t.Context(), desired, nil, nil)) != gate.CodeWrongEnvironment {
 		t.Fatal("a desired state for another environment was admitted")
@@ -139,6 +138,34 @@ func TestWiredGateIsMadeForThePolicyProject(t *testing.T) {
 	for env, strict := range map[string]bool{stagingEnv: false, gate.Production: true, "bank-sandbox": true} {
 		if (testCopies{parts: parts, env: env}).strict() != strict {
 			t.Fatalf("environment %s strict is not %t", env, strict)
+		}
+	}
+}
+
+// @obligation UE-24
+// TestPasskeyCodeCommandPrintsASingleUseCodeForAPolicyPerson proves the server command baori-connector passkey:code
+// prints a ten-minute enrol code for a person id and keeps only its hash, and refuses a run with no person or with
+// something that is not a person id.
+func TestPasskeyCodeCommandPrintsASingleUseCodeForAPolicyPerson(t *testing.T) {
+	dir := t.TempDir()
+	env := envFrom(map[string]string{dirSetting: dir})
+	var out bytes.Buffer
+	if runMain([]string{commandPasskey, "--person", personOne}, env, &out, nil) != 0 {
+		t.Fatalf("passkey:code failed: %s", out.String())
+	}
+	printed := out.String()
+	if !strings.Contains(printed, "Enrol code for "+personOne+": ") || !strings.Contains(printed, "10 minutes") {
+		t.Fatalf("passkey:code printed %q", printed)
+	}
+	code := strings.TrimSpace(strings.SplitN(strings.SplitN(printed, ": ", 2)[1], "\n", 2)[0])
+	codes, err := os.ReadDir(filepath.Join(dir, "passkeys", "codes"))
+	if err != nil || len(codes) != 1 || strings.Contains(codes[0].Name(), code) {
+		t.Fatalf("the code was not kept by its hash alone: %v %v", codes, err)
+	}
+	for _, args := range [][]string{{commandPasskey}, {commandPasskey, "--person", "not-a-person"}} {
+		out.Reset()
+		if runMain(args, env, &out, nil) != 1 || !strings.Contains(out.String(), "person id") {
+			t.Fatalf("passkey:code %v answered %q", args[1:], out.String())
 		}
 	}
 }

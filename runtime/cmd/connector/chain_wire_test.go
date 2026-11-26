@@ -32,6 +32,9 @@ func TestWiredChainTakesTheFirstPolicyAndANextOne(t *testing.T) {
 	if err := c.parts.FirstPolicy(t.Context()); err != nil {
 		t.Fatalf("the first policy was not installed by machine: %v", err)
 	}
+	if status := c.putPeople(t, one); status != http.StatusCreated {
+		t.Fatalf("the people document answered %d, want 201", status)
+	}
 	next := signed(t, policyWith(2, first.Digest, one, two), one)
 	if status := c.put(t, next); status != http.StatusCreated {
 		t.Fatalf("the next policy answered %d, want 201", status)
