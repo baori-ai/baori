@@ -140,6 +140,7 @@ func TestOwnCodesAreChainCodes(t *testing.T) {
 		codeStrictWithoutPresence, codePresenceKeysShort, codePersonUnbound, codeWebmailDomain, codeCINameOnly,
 		codeCINotStaging,
 	}
+	own = append(own, contract.PolicyRuleCodes()...)
 	for _, code := range chain.PolicyChainCodes() {
 		if !slices.Contains(own, code) {
 			t.Errorf("the chain code %s is never refused with here", code)

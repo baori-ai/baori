@@ -48,7 +48,7 @@ func withKeyK(person string) func(keyRing) contract.TrustPolicy {
 	return func(r keyRing) contract.TrustPolicy {
 		policy := basePolicy(r)
 		k := r.outside.entry
-		k.Scope, k.Person = []string{chain.ScopeTest}, contract.Ulid(person)
+		k.Scope, k.Person = []string{chain.ScopeTest}, person
 		policy.Keys = append(slices.Clone(policy.Keys), k)
 		return policy
 	}
@@ -156,7 +156,7 @@ func TestDatesAreHeldToTheServerClock(t *testing.T) {
 func TestPersonIDsCompareWithoutCase(t *testing.T) {
 	ring := newRing(t)
 	second := ring.outside.entry
-	second.Person = contract.Ulid(strings.ToLower(personA))
+	second.Person = strings.ToLower(personA)
 	policy := basePolicy(ring)
 	policy.Keys = []contract.TrustPolicyKeysItem{ring.a.entry, second}
 	current := currentOf(t, policy)

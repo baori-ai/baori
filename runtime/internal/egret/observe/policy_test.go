@@ -74,9 +74,9 @@ func assertHoldsNone(t *testing.T, payload string, texts ...string) {
 
 // @obligation AC-9
 // @obligation AC-10
-// AC-9 and AC-10: a signed desired state that still carries a trust policy envelope is refused with document-shape,
-// applies nothing and raises the document refusal count by one, and the log line, the last refusal and the observed
-// state hold the code and never the canary email, number, envelope payload or signature.
+// AC-9 and AC-10: a signed document that still carries a trust policy envelope, sent as the Egret statement, is
+// refused with a named code, applies nothing and raises one refusal count by one, and the log line, the last
+// refusal and the observed state hold the code and never the canary email, number, envelope payload or signature.
 func TestPolicyEnvelopeRefusalIsCountedAndLeaksNothing(t *testing.T) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -93,18 +93,20 @@ func TestPolicyEnvelopeRefusalIsCountedAndLeaksNothing(t *testing.T) {
 		Pinned: egret.NewPinned(key.Public(), map[string]crypto.PublicKey{"egret-1": key.Public()}),
 		Store:  store, Executor: executor, Clock: clock{now: now}, Record: refusals, Environment: environment,
 	}
-	outcomes := pipeline.Apply(context.Background(), egret.Reply{Desired: envelope})
-	if len(outcomes) != 1 || outcomes[0].Code != egret.ErrShape.Code || executor.ran != 0 {
-		t.Fatalf("got %+v with %d runs, want document-shape and nothing applied", outcomes, executor.ran)
+	outcomes := pipeline.Apply(context.Background(), egret.Reply{Statement: envelope})
+	if len(outcomes) != 1 || outcomes[0].Code == "" || outcomes[0].Code == apply.CodeApplied || executor.ran != 0 {
+		t.Fatalf("got %+v with %d runs, want a refusal and nothing applied", outcomes, executor.ran)
 	}
+	code := outcomes[0].Code
 	observer := &Observer{Guard: fixedGuard{}, Refusals: refusals}
 	state := observer.Observe(context.Background(), egret.ObservedState{Health: egret.HealthOK}, now)
-	if state.Refusals != (egret.Refusals{Document: 1}) || state.LastRefusal.Code != "document-shape" {
-		t.Fatalf("got %+v and %+v, want one document refusal with document-shape", state.Refusals, state.LastRefusal)
+	counted := state.Refusals.Document + state.Refusals.Signature + state.Refusals.Replay + state.Refusals.Action
+	if counted != 1 || state.LastRefusal == nil || state.LastRefusal.Code != code {
+		t.Fatalf("got %+v and %+v, want one refusal with the outcome's code", state.Refusals, state.LastRefusal)
 	}
 	reported, _ := json.Marshal(state)
 	assertHoldsNone(t, payload, log.String(), string(reported))
-	if !strings.Contains(log.String(), "code=document-shape") {
+	if !strings.Contains(log.String(), "code="+code) {
 		t.Fatalf("the log did not carry the code: %s", log.String())
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -63,7 +64,7 @@ func newKey(t *testing.T, label, person string, presence bool, scope ...string) 
 	return testKey{private: private, entry: contract.TrustPolicyKeysItem{
 		KeyID: contract.Digest(chain.DigestOf(der)), Algorithm: "ecdsa-p256-sha256",
 		PublicKey: base64.StdEncoding.EncodeToString(der), Store: "secure-enclave", Label: label,
-		AddedAt: addedAt, Scope: scope, Presence: presence, Person: contract.Ulid(person),
+		AddedAt: addedAt, Scope: scope, Presence: presence, Person: person,
 	}}
 }
 
@@ -107,7 +108,8 @@ func basePolicy(ring keyRing) contract.TrustPolicy {
 
 func reach() contract.TrustPolicyEnvironmentsValueReach {
 	return contract.TrustPolicyEnvironmentsValueReach{
-		People: []string{}, Domains: []string{}, Systems: []contract.TrustPolicyEnvironmentsValueReachSystemsItem{},
+		PeopleDocument: contract.Digest("sha256:" + strings.Repeat("1", 64)), Domains: []string{},
+		Systems: []contract.TrustPolicyEnvironmentsValueReachSystemsItem{},
 	}
 }
 

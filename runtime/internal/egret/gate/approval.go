@@ -1,7 +1,9 @@
 package gate
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"time"
 
@@ -135,4 +137,21 @@ func fresh(statement contract.ApprovalStatement, in statementInput) error {
 		return chain.Refuse(CodeExpired)
 	}
 	return nil
+}
+
+// goLiveConfirmed is GoLiveConfirmed (AF-D102): a production release runs only once a person confirmed its exact
+// digest with the server passkey on the Go live page, for this environment. Until then the release is recorded as
+// waiting, so the page can show it, and the refusal golive-no-passkey is a passing one: the confirmation lifts it.
+func (g *Gate) goLiveConfirmed(ctx context.Context, releaseDigest string) error {
+	confirmation, ok, err := g.opts.GoLive.Confirmed(ctx, releaseDigest)
+	if err != nil {
+		return fmt.Errorf("reading the Go live confirmation of release %s: %w", releaseDigest, err)
+	}
+	if ok && confirmation.Environment == g.opts.Environment {
+		return nil
+	}
+	if err := g.opts.GoLive.Wait(ctx, g.opts.Environment, releaseDigest); err != nil {
+		return fmt.Errorf("recording release %s as waiting to go live: %w", releaseDigest, err)
+	}
+	return waitFor(chain.Refuse(chain.CodeGoLiveNoPasskey))
 }

@@ -78,7 +78,8 @@ func (c *Chain) CurrentOf(history []chain.Signed) (Current, bool, error) {
 		}
 		before = &policy
 	}
-	return Current{Signed: history[len(history)-1], Policy: *before, Removed: removed}, true, nil
+	// A removal a person cancelled gives the key back: the policy in force lists it again, so it is current.
+	return forgetRestored(Current{Signed: history[len(history)-1], Policy: *before, Removed: removed}), true, nil
 }
 
 // Parse reads exact policy bytes, checked against the trust-policy schema. Anything else is ErrNotPolicy.

@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
 // The records kept beside the policies: one break glass record per use, named after the policy it installed, and the
@@ -111,8 +112,14 @@ func (s *Store) OpenAudit() (*os.File, error) {
 
 // SummaryOf is the observed summary of one accepted policy: its digest, its sequence and how many keys, people, CI
 // identities and reach entries of each kind it holds. It carries numbers alone, never a key, a person, an address, a
-// domain or a host.
+// domain or a host. With no people store it knows no people document, so ReachPeople is 0; SummaryWith counts them.
 func SummaryOf(signed chain.Signed) (*egret.PolicySummary, error) {
+	return SummaryWith(context.Background(), signed, nil)
+}
+
+// SummaryWith is SummaryOf with ReachPeople counted from the people document each environment's reach names, as the
+// people store holds it.
+func SummaryWith(ctx context.Context, signed chain.Signed, people seams.PeopleStore) (*egret.PolicySummary, error) {
 	var policy contract.TrustPolicy
 	if err := jsonPolicy(signed.Payload, &policy); err != nil {
 		return nil, err
@@ -122,19 +129,41 @@ func SummaryOf(signed chain.Signed) (*egret.PolicySummary, error) {
 	}
 	for _, environment := range policy.Environments {
 		reach := environment.Reach
-		counts.ReachPeople += len(reach.People)
+		counts.ReachPeople += ReachPeopleOf(ctx, reach, people)
 		counts.ReachDomains += len(reach.Domains)
 		counts.ReachSystems += len(reach.Systems)
 	}
 	return &egret.PolicySummary{Digest: signed.Digest, Sequence: policy.Sequence, Counts: counts}, nil
 }
 
+// ReachPeopleOf counts the people of the people document a reach names, as the people store holds it. No store, a
+// document the store does not hold and one it cannot read each count none, so a count never guesses.
+func ReachPeopleOf(
+	ctx context.Context, reach contract.TrustPolicyEnvironmentsValueReach, people seams.PeopleStore,
+) int {
+	if people == nil || reach.PeopleDocument == "" {
+		return 0
+	}
+	doc, err := people.Get(ctx, string(reach.PeopleDocument))
+	if err != nil {
+		return 0
+	}
+	return len(doc.People)
+}
+
 // Observed is the observed summary of the policy in force with its alarms at the clock's time: whether it has expired
 // and the last break glass, as observe.Observer.Policy asks for it. Alarms that do not read are logged by their error
 // alone and left out; the summary stays.
 func (s *Store) Observed(clock func() time.Time) func(context.Context) *egret.PolicySummary {
+	return s.ObservedWith(clock, nil)
+}
+
+// ObservedWith is Observed with the reach people counted from the people documents the people store holds.
+func (s *Store) ObservedWith(
+	clock func() time.Time, people seams.PeopleStore,
+) func(context.Context) *egret.PolicySummary {
 	return func(ctx context.Context) *egret.PolicySummary {
-		summary := s.Summary(ctx)
+		summary := s.summaryWith(ctx, people)
 		if summary == nil {
 			return nil
 		}
@@ -156,9 +185,13 @@ func (s *Store) Observed(clock func() time.Time) func(context.Context) *egret.Po
 // Summary is the observed summary of the policy in force, as observe.Observer.Policy asks for it; nil leaves the part
 // out before the first policy. A store that does not read is logged by its error alone and also leaves it out.
 func (s *Store) Summary(ctx context.Context) *egret.PolicySummary {
+	return s.summaryWith(ctx, nil)
+}
+
+func (s *Store) summaryWith(ctx context.Context, people seams.PeopleStore) *egret.PolicySummary {
 	current, ok, err := s.Current()
 	if err == nil && ok {
-		summary, err := SummaryOf(current)
+		summary, err := SummaryWith(ctx, current, people)
 		if err == nil {
 			return summary
 		}
