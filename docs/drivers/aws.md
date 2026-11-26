@@ -235,8 +235,7 @@ it, and `Remove` stopped at the first piece it could not stop. `TestRemoveCarrie
 `--credentials` names (`env`, or `env:<PREFIX>`):
 
 ```sh
-baori deploy --target aws --credentials env:<PREFIX> --account <12-digit id> --region <name> \
-  --image <repository@sha256:...> --payload <file> --signature <bundle> --key <public key>
+baori deploy --target aws --credentials env:<PREFIX> --account <12-digit id> --region <name>
 ```
 
 The CLI builds the Go command's argument list per target in one function (`argsOf` in
@@ -247,13 +246,7 @@ and `--account` and `--region` reach `runtime/cmd/deploy` as given. Before anyth
 environment, never in a local file. `packages/baori/test/cli-deploy-aws-args.test.ts` runs the built list through the Go
 command's own flag parser.
 
-The signature is one format everywhere: the cosign sign-blob bundle, cosign 3's default, which `baori ship` writes,
-`baori deploy` passes to the Go command as given and the sandbox setup writes as `payload.bundle`. `imagesig` is the one
-reader: it parses a bundle (the newer `messageSignature` or the older `base64Signature` form) and falls back to a plain
-base64 signature only when the input is not JSON, so an image signed before the bundle still deploys without signing it
-again. The key or certificate a bundle carries is never read; only the pinned `--key` can make a signature pass. A
-failed check names itself: `deploy-signature-unreadable`, `deploy-payload-digest`, `deploy-cosign-failed`, and
-`deploy-wrong-key` only when cosign ran and the signature was made by another key.
+`baori deploy` only sets up the target; it never runs a release (change 01M8C40D2S6ANM5SDXQ5VNPSYS, 26 November 2026, AF-D106, AF-D125). The release flags `--image`, `--payload`, `--signature` and `--rollback` are gone and are plain unknown options. Their six image-check codes (`deploy-unsigned`, `deploy-tag-only`, `deploy-signature-unreadable`, `deploy-payload-digest`, `deploy-cosign-failed`, `deploy-wrong-key`) are retired from the catalog. A release reaches the server with `baori release` on the runtime road.
 
 ## The rights the customer grants
 
