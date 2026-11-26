@@ -83,9 +83,17 @@ type AuditLog interface {
 	Record(AuditRecord)
 }
 
+// ReleaseImages names the image a release the release gate admitted may run: for an image target the desired image
+// digest when the release lists it among its targets, for a source target the image the server builder made. A
+// release the gate has not admitted gives false.
+type ReleaseImages interface {
+	ImageOf(desired DesiredState) (string, bool)
+}
+
 // Executor applies a desired state through the closed action list: the customer's cosign image key the image signature
 // is checked against, the allowed registries, the connector's own directory, the runner the on-list actions go to, the
-// clock the audit times by, and the local audit log every action is recorded in.
+// clock the audit times by, and the local audit log every action is recorded in. Releases, when bound, is the trust
+// policy's say over the image: the single image key check gives way to it.
 type Executor struct {
 	ImageKey   *ecdsa.PublicKey
 	Registries map[string]bool
@@ -93,6 +101,7 @@ type Executor struct {
 	Runner     Runner
 	Clock      seams.Clock
 	Audit      AuditLog
+	Releases   ReleaseImages
 }
 
 // Apply runs the actions of a desired state in order and reports each. The whole list is checked first: an action off
@@ -138,13 +147,30 @@ func (e Executor) step(action Action, desired DesiredState) (Report, bool) {
 	if action == ActionPull && !e.Registries[desired.Registry] {
 		return Report{Action: action, Code: CodeRegistryBad}, true
 	}
-	if needsImage(action) && !e.verifyImage(desired) {
+	run, ok := e.image(action, desired)
+	if !ok {
 		return Report{Action: action, Code: CodeImageRefused}, true
 	}
-	if err := e.Runner.Run(action, desired); err != nil {
+	if err := e.Runner.Run(action, run); err != nil {
 		return Report{Action: action, Code: CodeActionRefused}, true
 	}
 	return Report{Action: action, Code: CodeApplied}, false
+}
+
+// image checks the image of an action that needs one and gives the desired state the runner gets. With Releases bound
+// the image is the one the admitted release may run, which for a source target is the image the server builder made;
+// without it the image signature is checked against the customer's cosign key.
+func (e Executor) image(action Action, desired DesiredState) (DesiredState, bool) {
+	if !needsImage(action) {
+		return desired, true
+	}
+	if e.Releases == nil {
+		return desired, e.verifyImage(desired)
+	}
+	image, ok := e.Releases.ImageOf(desired)
+	run := desired
+	run.ImageDigest = image
+	return run, ok
 }
 
 func needsImage(action Action) bool {
