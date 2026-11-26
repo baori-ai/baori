@@ -16,7 +16,7 @@ type DesiredState struct {
 	TargetPlatform    string         `json:"target_platform"`
 	TrustPolicy       TrustPolicyRef `json:"trust_policy"`
 	TrustedRootRef    RootRef        `json:"trusted_root_ref"`
-	ImageDigest       string         `json:"image_digest"`
+	ImageDigest       string         `json:"image_digest,omitempty"`
 	Registry          string         `json:"registry"`
 	ImageSignature    string         `json:"image_signature"`
 	ImagePayload      string         `json:"image_payload"`

@@ -39,6 +39,7 @@ const bumped: Record<string, string> = {
   'erase-request.json': '1.0.0',
   'release.json': '1.1.0',
   'common.json': '1.1.0',
+  'protocol/desired-state.json': '1.2.0',
   'protocol/sync-reply.json': '1.1.0',
   'protocol/observed-state.json': '1.1.0',
 }
@@ -186,4 +187,29 @@ void test('AC-34: observed state 1.1.0 holds the policy counts and sync reply 1.
   assert.ok(reply(readJson('conformance/samples/sync-reply.json')), 'the 1.0.0 sample')
   assert.ok(reply(readJson('conformance/samples/sync-reply-bundles.json')))
   assert.equal(reply(readJson('conformance/samples/fail/sync-reply-bundle-not-base64.json')), false)
+})
+
+// @obligation AC-34
+void test('AC-34: desired state 1.2.0 leaves image_digest out for a source target and refuses an empty one', () => {
+  const desired = protocolCheck('desired-state')
+  const image = readJson('conformance/samples/desired-state.json')
+  assert.ok(desired(image), 'an image target names its digest')
+  const { image_digest: dropped, ...source } = image as Record<string, unknown>
+  assert.equal(typeof dropped, 'string')
+  assert.deepEqual(
+    readJson('conformance/samples/desired-state-source-target.json'),
+    source,
+    'the source sample is the image sample without its digest',
+  )
+  assert.ok(desired(source), 'a source target has no image digest')
+  assert.equal(
+    desired(readJson('conformance/samples/fail/desired-state-empty-image-digest.json')),
+    false,
+    'an empty image digest fails',
+  )
+  assert.equal(
+    desired({ ...source, image_digest: 'latest' }),
+    false,
+    'a present digest is a digest',
+  )
 })
