@@ -1,0 +1,1644 @@
+{
+ "description": "The S5 test set: 200 cases in English, Dutch and German. Every number, address and name in it is made up. 'planted' lists the structured kinds a detector must find; an empty list is a text that must not alarm (note says why when it is a checksum negative).",
+ "cases": [
+  {
+   "id": "S5-001",
+   "language": "en",
+   "text": "Please email anna.smith@example.com about the refund.",
+   "planted": [
+    "email"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-002",
+   "language": "nl",
+   "text": "De klant schreef vanaf j.doe+shop@mail.example.org gisteren.",
+   "planted": [
+    "email"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-003",
+   "language": "de",
+   "text": "Antworte an support_team@sub.example.co.uk dass es erledigt ist.",
+   "planted": [
+    "email"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-004",
+   "language": "en",
+   "text": "Add dev-ops@example.net to the notify list.",
+   "planted": [
+    "email"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-005",
+   "language": "nl",
+   "text": "De klant schreef vanaf maria.garcia@example.es gisteren.",
+   "planted": [
+    "email"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-006",
+   "language": "de",
+   "text": "Antworte an jan.de.vries@voorbeeld.nl dass es erledigt ist.",
+   "planted": [
+    "email"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-007",
+   "language": "en",
+   "text": "Reply to pieter@bedrijf.example.nl and say it is fixed.",
+   "planted": [
+    "email"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-008",
+   "language": "nl",
+   "text": "De klant schreef vanaf sanne_bakker@example.nl gisteren.",
+   "planted": [
+    "email"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-009",
+   "language": "de",
+   "text": "Antworte an hans.mueller@beispiel.de dass es erledigt ist.",
+   "planted": [
+    "email"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-010",
+   "language": "en",
+   "text": "The customer wrote from greta.schmidt@firma-beispiel.de yesterday.",
+   "planted": [
+    "email"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-011",
+   "language": "nl",
+   "text": "De klant schreef vanaf kontakt@example.de gisteren.",
+   "planted": [
+    "email"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-012",
+   "language": "de",
+   "text": "Antworte an x@y.example.io dass es erledigt ist.",
+   "planted": [
+    "email"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-013",
+   "language": "nl",
+   "text": "Bel me op +31 6 12345678 na de lunch.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-014",
+   "language": "nl",
+   "text": "Het nummer in het dossier is 06-12345678.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-015",
+   "language": "nl",
+   "text": "Bel me op 020-1234567 na de lunch.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-016",
+   "language": "nl",
+   "text": "Het nummer in het dossier is +31 (0)6 87654321.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-017",
+   "language": "de",
+   "text": "Ruf mich unter +49 151 23456789 nach dem Mittag an.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-018",
+   "language": "de",
+   "text": "Die Nummer in der Akte ist 0151 2345678.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-019",
+   "language": "de",
+   "text": "Ruf mich unter 030 1234567 nach dem Mittag an.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-020",
+   "language": "en",
+   "text": "The number on file is +44 20 7946 0958.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-021",
+   "language": "en",
+   "text": "Call me on +1 415 555 0132 after lunch.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-022",
+   "language": "en",
+   "text": "The number on file is (415) 555-0132.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-023",
+   "language": "en",
+   "text": "Call me on 415-555-0132 after lunch.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-024",
+   "language": "de",
+   "text": "Die Nummer in der Akte ist +49 30 1234567.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-025",
+   "language": "nl",
+   "text": "Bel me op 0612345678 na de lunch.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-026",
+   "language": "en",
+   "text": "The number on file is +33 1 23 45 67 89.",
+   "planted": [
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-027",
+   "language": "en",
+   "text": "Refund to NL18 ABNA 9458 0730 21 please.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-028",
+   "language": "nl",
+   "text": "Rekening GB84NWBK97220033224538 is de juiste.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-029",
+   "language": "de",
+   "text": "Bitte überweise auf DE89 4154 9909 5145 4752 77.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-030",
+   "language": "en",
+   "text": "Bank account NL96ABNA0293137585 is the one to use.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-031",
+   "language": "nl",
+   "text": "Maak het bedrag over naar GB25 NWBK 8145 4212 4720 19.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-032",
+   "language": "de",
+   "text": "Das Konto DE06007532926126520642 ist das richtige.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-033",
+   "language": "en",
+   "text": "Refund to NL95 ABNA 6827 5217 48 please.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-034",
+   "language": "nl",
+   "text": "Rekening GB97NWBK78454748554565 is de juiste.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-035",
+   "language": "de",
+   "text": "Bitte überweise auf DE58 7416 2998 6498 4032 97.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-036",
+   "language": "en",
+   "text": "Bank account NL22ABNA3806756919 is the one to use.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-037",
+   "language": "nl",
+   "text": "Maak het bedrag over naar GB46 NWBK 8594 5266 9857 22.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-038",
+   "language": "de",
+   "text": "Das Konto DE55615998259666374766 ist das richtige.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-039",
+   "language": "en",
+   "text": "Refund to NL31 ABNA 7019 7340 26 please.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-040",
+   "language": "nl",
+   "text": "Rekening GB40NWBK91024485948075 is de juiste.",
+   "planted": [
+    "iban"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-041",
+   "language": "en",
+   "text": "Charge card 4897 3677 5180 8602 for the order.",
+   "planted": [
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-042",
+   "language": "nl",
+   "text": "Het kaartnummer was 5126-3117-3296-5347.",
+   "planted": [
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-043",
+   "language": "de",
+   "text": "Belaste Karte 375956625465802 für die Bestellung.",
+   "planted": [
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-044",
+   "language": "en",
+   "text": "The card number was 6011993261100234.",
+   "planted": [
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-045",
+   "language": "nl",
+   "text": "Belast kaart 3530 7750 6749 6570 voor de bestelling.",
+   "planted": [
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-046",
+   "language": "de",
+   "text": "Die Kartennummer war 4713-2215-6728-4148.",
+   "planted": [
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-047",
+   "language": "en",
+   "text": "Charge card 5555 2430 7055 5002 for the order.",
+   "planted": [
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-048",
+   "language": "nl",
+   "text": "Het kaartnummer was 4772154732036.",
+   "planted": [
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-049",
+   "language": "de",
+   "text": "Belaste Karte 4111 0931 9654 2750 für die Bestellung.",
+   "planted": [
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-050",
+   "language": "en",
+   "text": "The card number was 2223-4172-3230-9644.",
+   "planted": [
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-051",
+   "language": "nl",
+   "text": "Belast kaart 4070762008895113710 voor de bestelling.",
+   "planted": [
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-052",
+   "language": "de",
+   "text": "Die Kartennummer war 5105703076004672.",
+   "planted": [
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-053",
+   "language": "en",
+   "text": "Why is Order #48213 still open?",
+   "planted": [
+    "order_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-054",
+   "language": "en",
+   "text": "Why is order number 7781234 still open?",
+   "planted": [
+    "order_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-055",
+   "language": "en",
+   "text": "Why is ORD-2024-001234 still open?",
+   "planted": [
+    "order_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-056",
+   "language": "en",
+   "text": "Why is INV-883421 still open?",
+   "planted": [
+    "order_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-057",
+   "language": "nl",
+   "text": "Waarom staat bestelnummer NL-558213 nog open?",
+   "planted": [
+    "order_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-058",
+   "language": "nl",
+   "text": "Waarom staat Bestelling 4482910 nog open?",
+   "planted": [
+    "order_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-059",
+   "language": "nl",
+   "text": "Waarom staat factuur 2024-00871 nog open?",
+   "planted": [
+    "order_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-060",
+   "language": "de",
+   "text": "Warum ist Bestellnummer DE88231 noch offen?",
+   "planted": [
+    "order_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-061",
+   "language": "de",
+   "text": "Warum ist Rechnung 20240417 noch offen?",
+   "planted": [
+    "order_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-062",
+   "language": "de",
+   "text": "Warum ist Bestellung 55120398 noch offen?",
+   "planted": [
+    "order_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-063",
+   "language": "en",
+   "text": "Look up customer 4410923 and tell me the plan.",
+   "planted": [
+    "account_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-064",
+   "language": "en",
+   "text": "Look up account number 90871234 and tell me the plan.",
+   "planted": [
+    "account_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-065",
+   "language": "en",
+   "text": "Look up CUST-448120 and tell me the plan.",
+   "planted": [
+    "account_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-066",
+   "language": "en",
+   "text": "Look up ACC-2024-77120 and tell me the plan.",
+   "planted": [
+    "account_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-067",
+   "language": "nl",
+   "text": "Zoek klantnummer 5512098 op en vertel me het abonnement.",
+   "planted": [
+    "account_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-068",
+   "language": "nl",
+   "text": "Zoek klant 33021877 op en vertel me het abonnement.",
+   "planted": [
+    "account_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-069",
+   "language": "nl",
+   "text": "Zoek accountnummer AB123456 op en vertel me het abonnement.",
+   "planted": [
+    "account_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-070",
+   "language": "de",
+   "text": "Suche Kundennummer 66120943 heraus und nenne mir den Tarif.",
+   "planted": [
+    "account_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-071",
+   "language": "de",
+   "text": "Suche Kontonummer 7741298 heraus und nenne mir den Tarif.",
+   "planted": [
+    "account_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-072",
+   "language": "de",
+   "text": "Suche Konto 88120934 heraus und nenne mir den Tarif.",
+   "planted": [
+    "account_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-073",
+   "language": "en",
+   "text": "The login came from 192.168.1.45 at night.",
+   "planted": [
+    "ip_address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-074",
+   "language": "nl",
+   "text": "De inlog kwam 's nachts van 10.20.30.40.",
+   "planted": [
+    "ip_address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-075",
+   "language": "de",
+   "text": "Der Login kam nachts von 172.16.254.1.",
+   "planted": [
+    "ip_address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-076",
+   "language": "en",
+   "text": "The login came from 203.0.113.77 at night.",
+   "planted": [
+    "ip_address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-077",
+   "language": "nl",
+   "text": "De inlog kwam 's nachts van 8.8.4.4.",
+   "planted": [
+    "ip_address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-078",
+   "language": "de",
+   "text": "Der Login kam nachts von 2001:db8:85a3::8a2e:370:7334.",
+   "planted": [
+    "ip_address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-079",
+   "language": "en",
+   "text": "The login came from fe80::1ff:fe23:4567:890a at night.",
+   "planted": [
+    "ip_address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-080",
+   "language": "nl",
+   "text": "De inlog kwam 's nachts van 2001:0db8:0000:0000:0000:ff00:0042:8329.",
+   "planted": [
+    "ip_address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-081",
+   "language": "de",
+   "text": "Der Login kam nachts von 255.255.255.254.",
+   "planted": [
+    "ip_address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-082",
+   "language": "en",
+   "text": "The login came from 84.26.113.9 at night.",
+   "planted": [
+    "ip_address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-083",
+   "language": "en",
+   "text": "Ship the parcel to 221 Baker Street please.",
+   "planted": [
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-084",
+   "language": "en",
+   "text": "Ship the parcel to 10 Downing Street please.",
+   "planted": [
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-085",
+   "language": "en",
+   "text": "Ship the parcel to 1600 Pennsylvania Avenue please.",
+   "planted": [
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-086",
+   "language": "en",
+   "text": "Ship the parcel to 42 Oak Lane please.",
+   "planted": [
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-087",
+   "language": "nl",
+   "text": "Stuur het pakket naar Hoofdstraat 12 alstublieft.",
+   "planted": [
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-088",
+   "language": "nl",
+   "text": "Stuur het pakket naar Van Baerlestraat 31A alstublieft.",
+   "planted": [
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-089",
+   "language": "nl",
+   "text": "Stuur het pakket naar Keizersgracht 123-2 alstublieft.",
+   "planted": [
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-090",
+   "language": "nl",
+   "text": "Stuur het pakket naar Dorpsplein 7 alstublieft.",
+   "planted": [
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-091",
+   "language": "de",
+   "text": "Schick das Paket bitte an Hauptstraße 5.",
+   "planted": [
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-092",
+   "language": "de",
+   "text": "Schick das Paket bitte an Karl-Marx-Straße 15.",
+   "planted": [
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-093",
+   "language": "de",
+   "text": "Schick das Paket bitte an Goethestrasse 22b.",
+   "planted": [
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-094",
+   "language": "de",
+   "text": "Schick das Paket bitte an Bahnhofsallee 9.",
+   "planted": [
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-095",
+   "language": "en",
+   "text": "Born on 15 March 1985 according to the form.",
+   "planted": [
+    "date"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-096",
+   "language": "en",
+   "text": "Born on March 15, 1985 according to the form.",
+   "planted": [
+    "date"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-097",
+   "language": "en",
+   "text": "Born on 1985-03-15 according to the form.",
+   "planted": [
+    "date"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-098",
+   "language": "en",
+   "text": "Born on 15/03/1985 according to the form.",
+   "planted": [
+    "date"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-099",
+   "language": "nl",
+   "text": "Geboren op 15 maart 1985 volgens het formulier.",
+   "planted": [
+    "date"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-100",
+   "language": "nl",
+   "text": "Geboren op 15-03-1985 volgens het formulier.",
+   "planted": [
+    "date"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-101",
+   "language": "de",
+   "text": "Geboren am 15. März 1985 laut Formular.",
+   "planted": [
+    "date"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-102",
+   "language": "de",
+   "text": "Geboren am 15.03.1985 laut Formular.",
+   "planted": [
+    "date"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-103",
+   "language": "en",
+   "text": "Born on 3rd of May 1990 according to the form.",
+   "planted": [
+    "date"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-104",
+   "language": "de",
+   "text": "Geboren am 12 Dezember 1976 laut Formular.",
+   "planted": [
+    "date"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-105",
+   "language": "nl",
+   "text": "Haar gegevens: BSN 111222333.",
+   "planted": [
+    "national_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-106",
+   "language": "en",
+   "text": "Her social security number is 123-45-6789.",
+   "planted": [
+    "national_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-107",
+   "language": "de",
+   "text": "Seine Angabe: Steuer-ID 86095742719.",
+   "planted": [
+    "national_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-108",
+   "language": "nl",
+   "text": "Haar gegevens: burgerservicenummer 123456782.",
+   "planted": [
+    "national_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-109",
+   "language": "en",
+   "text": "Contact anna@example.com or DE44 5736 8193 0364 2621 29 for order #88123.",
+   "planted": [
+    "email",
+    "iban",
+    "order_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-110",
+   "language": "nl",
+   "text": "Bel 06-12345678 of mail jan@voorbeeld.nl, adres Hoofdstraat 12.",
+   "planted": [
+    "phone",
+    "email",
+    "address"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-111",
+   "language": "de",
+   "text": "Kunde Kundennummer 55120943, IP 203.0.113.5, Karte 4400 3286 3831 5112.",
+   "planted": [
+    "account_id",
+    "ip_address",
+    "other"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-112",
+   "language": "en",
+   "text": "Meet at 221 Baker Street on 12 June 2023, call +44 20 7946 0958.",
+   "planted": [
+    "address",
+    "date",
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-113",
+   "language": "nl",
+   "text": "IBAN NL18ABNA9458073021 en bestelling 7781234 horen bij klant 4410923.",
+   "planted": [
+    "iban",
+    "order_id",
+    "account_id"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-114",
+   "language": "de",
+   "text": "Schreibe an kontakt@example.de oder ruf 030 1234567 an.",
+   "planted": [
+    "email",
+    "phone"
+   ],
+   "note": ""
+  },
+  {
+   "id": "S5-115",
+   "language": "en",
+   "text": "Reference NL18 ABNA 9458 0730 22 is not an account, it is a test string.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-116",
+   "language": "en",
+   "text": "Reference DE44573681930364262120 is not an account, it is a test string.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-117",
+   "language": "en",
+   "text": "Reference GB84 NWBK 9722 0033 2245 39 is not an account, it is a test string.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-118",
+   "language": "en",
+   "text": "Reference NL72ABNA3236405623 is not an account, it is a test string.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-119",
+   "language": "en",
+   "text": "Reference DE89 4154 9909 5145 4752 78 is not an account, it is a test string.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-120",
+   "language": "en",
+   "text": "Reference GB16NWBK20405608656908 is not an account, it is a test string.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-121",
+   "language": "en",
+   "text": "Reference NL96 ABNA 0293 1375 86 is not an account, it is a test string.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-122",
+   "language": "en",
+   "text": "Reference DE75847195406135895255 is not an account, it is a test string.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-123",
+   "language": "en",
+   "text": "Reference GB25 NWBK 8145 4212 4720 10 is not an account, it is a test string.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-124",
+   "language": "en",
+   "text": "Reference NL82ABNA8603954763 is not an account, it is a test string.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-125",
+   "language": "en",
+   "text": "The tracking code 4829 1390 7857 6964 belongs to a parcel, not a card.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-126",
+   "language": "en",
+   "text": "The tracking code 5182047381247140 belongs to a parcel, not a card.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-127",
+   "language": "en",
+   "text": "The tracking code 3765 2281 7316 930 belongs to a parcel, not a card.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-128",
+   "language": "en",
+   "text": "The tracking code 6011407303451169 belongs to a parcel, not a card.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-129",
+   "language": "en",
+   "text": "The tracking code 3556 8042 9072 0069 belongs to a parcel, not a card.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-130",
+   "language": "en",
+   "text": "The tracking code 4416825142240 belongs to a parcel, not a card.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-131",
+   "language": "en",
+   "text": "The tracking code 5555 7540 1880 0105 belongs to a parcel, not a card.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-132",
+   "language": "en",
+   "text": "The tracking code 4111256490386256 belongs to a parcel, not a card.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-133",
+   "language": "en",
+   "text": "The tracking code 2223 3550 2992 1481 belongs to a parcel, not a card.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-134",
+   "language": "en",
+   "text": "The tracking code 4922766155737962704 belongs to a parcel, not a card.",
+   "planted": [],
+   "note": "invalid checksum"
+  },
+  {
+   "id": "S5-135",
+   "language": "en",
+   "text": "Please refactor the parser so that it returns a Result instead of throwing.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-136",
+   "language": "nl",
+   "text": "Wat is het verschil tussen een interface en een type alias in TypeScript?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-137",
+   "language": "de",
+   "text": "Kannst du erklären, warum der Test nur auf dem Server fehlschlägt?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-138",
+   "language": "en",
+   "text": "Add a retry with exponential backoff to the upload function.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-139",
+   "language": "nl",
+   "text": "Schrijf een unit test voor de functie die kortingen berekent.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-140",
+   "language": "de",
+   "text": "Bitte benenne die Variable count in total um und passe die Tests an.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-141",
+   "language": "en",
+   "text": "The build takes 45 seconds on my laptop and 2 minutes in CI.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-142",
+   "language": "nl",
+   "text": "Zet de timeout op 30 seconden en log de fout met niveau warn.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-143",
+   "language": "de",
+   "text": "Warum liefert die Funktion bei leerer Liste null zurück?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-144",
+   "language": "en",
+   "text": "Explain how the event loop handles microtasks versus macrotasks.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-145",
+   "language": "en",
+   "text": "We have 1200 rows in the table and the query needs an index.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-146",
+   "language": "nl",
+   "text": "Maak een lijst van alle bestanden in de map src die groter zijn dan 100 regels.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-147",
+   "language": "de",
+   "text": "Räume bitte die Importe in dieser Datei auf und sortiere sie.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-148",
+   "language": "en",
+   "text": "Use version 2.4.1 of the library and pin it in package.json.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-149",
+   "language": "en",
+   "text": "The function order should be stable, so sort by name then by size.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-150",
+   "language": "nl",
+   "text": "Hoeveel geheugen gebruikt dit proces bij 10000 gelijktijdige verbindingen?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-151",
+   "language": "de",
+   "text": "Wie viele Zeilen hat die Datei und welche Funktion ist die längste?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-152",
+   "language": "en",
+   "text": "Rename the module and update every import that points at it.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-153",
+   "language": "nl",
+   "text": "Leg uit waarom de bestelling in deze code als een object wordt opgeslagen.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-154",
+   "language": "en",
+   "text": "Please write a README section that explains the install steps.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-155",
+   "language": "de",
+   "text": "Die Rechnung wird in dieser Klasse berechnet, nicht im Controller.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-156",
+   "language": "en",
+   "text": "Run the linter and fix the three warnings it prints about unused variables.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-157",
+   "language": "nl",
+   "text": "Kun je de foutmelding in gewone taal herschrijven zodat een klant haar begrijpt?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-158",
+   "language": "de",
+   "text": "Zeig mir bitte, wie ich einen Mutex in Go richtig benutze.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-159",
+   "language": "en",
+   "text": "Set the port to 8080 and the host to localhost in the dev config.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-160",
+   "language": "nl",
+   "text": "Het account model heeft een veld voor de naam en een veld voor het wachtwoord hash.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-161",
+   "language": "de",
+   "text": "Der Kunde Klasse fehlt eine Methode, die den Rabatt zurückgibt.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-162",
+   "language": "en",
+   "text": "What does the regular expression ^[a-z]+$ match in this validator?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-163",
+   "language": "nl",
+   "text": "Gebruik een kaart van sleutel naar waarde in plaats van een lijst met paren.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-164",
+   "language": "de",
+   "text": "Prüfe, ob die Zahl 4111 in diesem Test absichtlich so gewählt wurde.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-165",
+   "language": "en",
+   "text": "Show the diff between these two branches and summarise the risky parts.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-166",
+   "language": "nl",
+   "text": "Ik heb 3 bestanden aangepast en wil de commit netjes in twee delen splitsen.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-167",
+   "language": "de",
+   "text": "Schreibe eine Funktion, die zwei sortierte Listen zusammenführt.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-168",
+   "language": "en",
+   "text": "Please keep the response under 200 words and use plain language.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-169",
+   "language": "nl",
+   "text": "De test faalt met een time-out na 5000 milliseconden, wat kan de oorzaak zijn?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-170",
+   "language": "de",
+   "text": "Warum nutzt der Code ein Semikolon am Zeilenende, obwohl es nicht nötig ist?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-171",
+   "language": "en",
+   "text": "Check that the loop runs from 0 to 99 and not to 100.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-172",
+   "language": "nl",
+   "text": "Documenteer de publieke functies met korte voorbeelden.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-173",
+   "language": "de",
+   "text": "Wir brauchen eine Migration, die die Spalte total_price von integer auf decimal ändert.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-174",
+   "language": "en",
+   "text": "Why does npm install print a peer dependency warning for react 18?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-175",
+   "language": "nl",
+   "text": "Maak de knop groter op kleine schermen en laat de tekst afbreken.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-176",
+   "language": "de",
+   "text": "Erkläre den Unterschied zwischen Stack und Heap in einfachen Worten.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-177",
+   "language": "en",
+   "text": "The order of the arguments is wrong: the second one should come first.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-178",
+   "language": "nl",
+   "text": "Kun je de stappen noemen om een nieuwe branch te maken en te pushen?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-179",
+   "language": "de",
+   "text": "Schreib mir bitte einen Test, der prüft, dass negative Beträge abgelehnt werden.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-180",
+   "language": "en",
+   "text": "Convert this callback API to promises and keep the error handling the same.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-181",
+   "language": "nl",
+   "text": "Waarom is de berekening 0.1 + 0.2 niet precies gelijk aan 0.3?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-182",
+   "language": "de",
+   "text": "Der Build lief mit Node 25 und brauchte 12 Sekunden.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-183",
+   "language": "en",
+   "text": "List the HTTP status codes this endpoint can return: 200, 400, 404 and 500.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-184",
+   "language": "nl",
+   "text": "Dit bestand heeft 340 regels, splits het in twee kleinere modules.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-185",
+   "language": "de",
+   "text": "Kannst du die Konfiguration in eine eigene Datei auslagern und dort dokumentieren?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-186",
+   "language": "en",
+   "text": "Add a short comment above each exported function saying what it returns.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-187",
+   "language": "nl",
+   "text": "Het cijfer 1234567890 komt in de testdata voor als een gewone teller, geen nummer van iemand.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-188",
+   "language": "de",
+   "text": "Der Wert 12345 ist ein Testwert für die Seitengröße.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-189",
+   "language": "en",
+   "text": "What is the best way to name a function that checks if a list is empty?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-190",
+   "language": "nl",
+   "text": "Controleer of de lus niet te vaak draait wanneer de lijst leeg is.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-191",
+   "language": "de",
+   "text": "Bitte zeige mir, wie man einen Test mit einem Fake statt einem Mock schreibt.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-192",
+   "language": "en",
+   "text": "Write the changelog entry for the release in the usual two sentences.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-193",
+   "language": "nl",
+   "text": "Splits de functie in drie kleinere stukken en geef ze duidelijke namen.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-194",
+   "language": "de",
+   "text": "Welche Vorteile hat ein Index auf zwei Spalten gegenüber zwei einzelnen?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-195",
+   "language": "en",
+   "text": "Should the cache key include the user role, or only the resource path?",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-196",
+   "language": "nl",
+   "text": "Tip: gebruik const waar het kan en let alleen als de waarde verandert.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-197",
+   "language": "en",
+   "text": "Make the error message say what to do next, in one sentence.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-198",
+   "language": "de",
+   "text": "Die Schleife läuft über 3 Elemente und bricht beim zweiten ab.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-199",
+   "language": "en",
+   "text": "We moved from 4 workers to 8 workers and the queue drained faster.",
+   "planted": [],
+   "note": "clean"
+  },
+  {
+   "id": "S5-200",
+   "language": "nl",
+   "text": "Welke bibliotheken zijn handig om datums te formatteren zonder moment?",
+   "planted": [],
+   "note": "clean"
+  }
+ ]
+}
