@@ -10,6 +10,8 @@ import { releaseFlagsOf } from '../src/cli/release/release-flags.js'
 import { ciReleasingOf, withoutPrompt } from '../src/release/ci/release-ci.js'
 import { realNet, sigstoreCall } from '../src/release/keyless/net.js'
 import { rekorEntry } from '../src/release/keyless/rekor.js'
+import { roadClientFor } from '../src/road/client.js'
+import { writeServerRecord } from '../src/road/record.js'
 import { shippedRoot } from '../src/road/trusted-root.js'
 import { keep } from './cli-support.js'
 import {
@@ -19,6 +21,7 @@ import {
   type Scratch,
 } from './release/release-projects.js'
 import { testKey } from './release/release-support.js'
+import { fakeNetwork, origin, type Logged } from './road/road-support.js'
 
 type Behaviour = 'timeout' | 'refused' | number
 
@@ -57,7 +60,26 @@ interface Run {
   readonly fulcio?: Behaviour[]
   readonly signer?: () => Promise<Signer>
   readonly clock?: () => number
+  readonly connected?: boolean
 }
+
+/** A connected server that approves nothing yet and accepts every put; its log is what reached it. */
+async function connectedRoad(scratch: Scratch, run: Run) {
+  const network = fakeNetwork((request) =>
+    request.method === 'GET' ? { status: 200, body: [] } : { status: 201 },
+  )
+  if (run.connected !== true) return { log: network.log, seams: {} }
+  await writeServerRecord(scratch.root, {
+    origin,
+    policyDigest: scratch.policy,
+    recordedAt: '2026-11-26T09:00:00.000Z',
+    server: '5e'.repeat(32),
+  })
+  const road = (server: Parameters<typeof roadClientFor>[0]) => roadClientFor(server, network.fetch)
+  return { log: network.log, seams: { road } }
+}
+
+const puts = (log: readonly Logged[]): number => log.filter((one) => one.method === 'PUT').length
 
 /** Runs baori release --ci with a down Sigstore; gives the exit code, the one line and what was reached. */
 async function ciRun(scratch: Scratch, run: Run = {}) {
@@ -66,6 +88,7 @@ async function ciRun(scratch: Scratch, run: Run = {}) {
   const signed: string[] = []
   const seams = commandSeams(scratch)
   const io = keep(scratch.root)
+  const server = await connectedRoad(scratch, run)
   const net = {
     fetch: fake.fetch,
     now: run.clock ?? (() => 0),
@@ -81,10 +104,11 @@ async function ciRun(scratch: Scratch, run: Run = {}) {
     env: (name) => (run.env ?? githubEnv)[name],
     fetch: fake.fetch,
     keyless: { net },
+    ...server.seams,
   })
   assert.equal(io.lines.length, 1)
   const line = JSON.parse(io.lines[0] ?? '') as Record<string, unknown>
-  return { code, line, calls: fake.calls, pauses, signed }
+  return { code, line, calls: fake.calls, pauses, signed, road: server.log }
 }
 
 const written = (scratch: Scratch): boolean => existsSync(join(scratch.root, '.baori/ship/1'))
@@ -267,4 +291,40 @@ void test('EF-19: the real net and the default CI seams read the wall clock, a t
   assert.equal(ci.env('BAORI_WH_PROBE'), 'seen')
   assert.equal(ci.fetch, fetch)
   delete process.env.BAORI_WH_PROBE
+})
+
+// @obligation AC-22
+void test('AC-22: --ci to a connected server with no keyless identity stops with ci_identity_missing, no prompt, no test key', async () => {
+  const scratch = shopProject(testKey('ec'))
+  try {
+    assert.notEqual(process.stdin.isTTY, true)
+    const gitlab = { GITLAB_CI: 'true', SIGSTORE_ID_TOKEN: jwt({ sub: 'p', aud: 'sigstore' }) }
+    for (const env of [{}, gitlab]) {
+      const { code, line, signed, road } = await ciRun(scratch, { env, connected: true })
+      assert.equal(code, 1)
+      assert.equal(line.code, 'ci_identity_missing')
+      assert.match(String(line.next_step), /OIDC token for Sigstore/u)
+      assert.match(String(line.message), /never the stored test key/u)
+      assert.deepEqual(signed, [])
+      assert.equal(puts(road), 0)
+      assert.equal(written(scratch), false)
+    }
+  } finally {
+    scratch.drop()
+  }
+})
+
+// @obligation AC-21
+void test('AC-21: a Sigstore outage on --ci to a connected server never falls back to the stored test key', async () => {
+  const scratch = shopProject(testKey('ec'))
+  try {
+    const fulcio: Behaviour[] = ['refused', 'refused', 'refused']
+    const { code, line, signed, road } = await ciRun(scratch, { fulcio, connected: true })
+    assert.deepEqual([code, line.code], [1, 'release-sign-failed'])
+    assert.match(String(line.message), /never falls back to the stored test key/u)
+    assert.deepEqual(signed, [])
+    assert.equal(puts(road), 0)
+  } finally {
+    scratch.drop()
+  }
 })

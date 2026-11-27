@@ -311,3 +311,23 @@ void test('UE-19: a server holding the same or a newer root keeps it and the sen
     scratch.drop()
   }
 })
+
+// @obligation AC-27
+void test('AC-27: baori release to production with a test key is refused before anything is built, signed or sent', async () => {
+  const scratch = shopProject(testKey('ec'))
+  try {
+    await connect(scratch)
+    const network = fakeNetwork(accepting())
+    for (const env of ['production', 'prod', 'live']) {
+      const flags = releaseFlagsOf(['--sign', 'test', '--env', env])
+      await assert.rejects(
+        releaseOver(flags, keep(scratch.root), { ...commandSeams(scratch), fetch: network.fetch }),
+        (error: unknown) => (error as { code?: string }).code === 'signer-strict-test-key',
+      )
+    }
+    assert.deepEqual(network.log, [])
+    assert.equal(existsSync(join(scratch.root, '.baori/ship/1')), false)
+  } finally {
+    scratch.drop()
+  }
+})

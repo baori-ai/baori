@@ -4,7 +4,8 @@
  * signed before anything is sent, so a refused or cancelled signature leaves the server untouched. A source that
  * arrived with a desired state that did not is a half-send: nothing runs, and the same release sent again is accepted.
  * The desired state names the server it is for, by the id policy:send recorded, and the trusted root the laptop holds, the Sigstore root @baori/contract ships, and that root is
- * offered to the server first: the server takes it only when its own serial is lower.
+ * offered to the server first: the server takes it only when its own serial is lower. A keyless (--ci) signer also
+ * sends the desired state's Sigstore bundle, which the server checks against its pinned CI identity.
  */
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -14,6 +15,7 @@ import { readRelease, readTrustPolicy, type Release } from '@baori/contract'
 import {
   digestOf,
   signEnvelopeWith,
+  type PayloadType,
   trustedRootRef,
   type LoadedRoot,
 } from '@baori/contract/signing'
@@ -25,8 +27,9 @@ import type { RoadAnswer, ServerRecord } from '../../seams/road.js'
 import type { SignerChoice, SignerScope } from '../../seams/signer.js'
 import { releaseInputBroken } from '../release-errors.js'
 import { releaseFiles } from '../sign.js'
+import { keylessOf } from './keyless-bundle.js'
 
-const desiredType = 'application/vnd.baori.c9.desired-state.v1+json'
+const desiredType = 'application/vnd.baori.c9.desired-state.v1+json' as PayloadType
 const bundleMediaType = 'application/vnd.dev.sigstore.bundle.v0.3+json'
 const lifetimeMs = 60 * 60 * 1000
 const approvalFile = 'approval.sigstore.json'
@@ -152,7 +155,9 @@ export async function sendRelease(run: SendRun): Promise<RoadAnswer> {
   const signer = await run.signer(run.scope, { root: run.root, id: release.project.id })
   const root = shippedRoot()
   const state = desiredStateOf(run, release, { bundle, root, server: run.serverId })
-  const envelope = await signEnvelopeWith(desiredType, Buffer.from(JSON.stringify(state)), [signer])
+  const payload = Buffer.from(JSON.stringify(state))
+  const envelope = await signEnvelopeWith(desiredType, payload, [signer])
+  const desiredBundle = await keylessOf(signer)?.bundle(desiredType, payload)
   await offerRoot(run.client, root, run.say)
   await sendSource(run, release, bundle)
   const sent = release.source_build !== undefined
@@ -162,6 +167,7 @@ export async function sendRelease(run: SendRun): Promise<RoadAnswer> {
       desired: new TextEncoder().encode(JSON.stringify(envelope)),
       releaseBundle: bundle,
       ...(approval === undefined ? {} : { approvalBundle: approval }),
+      ...(desiredBundle === undefined ? {} : { desiredBundle }),
     })
   } catch (error) {
     if (sent && error instanceof RoadError) throw half(error.message)
