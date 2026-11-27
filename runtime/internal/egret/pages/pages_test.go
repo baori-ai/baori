@@ -149,9 +149,9 @@ func failIf(t *testing.T, bad bool, format string, args ...any) {
 
 // @obligation UE-28
 // TestUE28EachPageScriptHasOneCopyHere proves the passkey and view scripts are read from pages/static, the one copy
-// their pages name, and a name that climbs out or is not there gives none; the diff scrolls sideways on a phone.
+// their pages name, and a name that climbs out or is not there gives none.
 func TestUE28EachPageScriptHasOneCopyHere(t *testing.T) {
-	for _, name := range []string{"passkey.js", "view.js"} {
+	for _, name := range []string{"passkey.js", "view.js", DoneScript} {
 		raw, ok := Script(name)
 		if !ok || len(raw) == 0 {
 			t.Fatalf("pages/static/%s is not there", name)
@@ -161,9 +161,5 @@ func TestUE28EachPageScriptHasOneCopyHere(t *testing.T) {
 		if _, ok := Script(name); ok {
 			t.Fatalf("%s read as a page script", name)
 		}
-	}
-	css, _ := os.ReadFile("page.css")
-	if !strings.Contains(string(css), ".diff {\n  overflow-x: auto;") {
-		t.Fatal("the diff does not scroll sideways")
 	}
 }

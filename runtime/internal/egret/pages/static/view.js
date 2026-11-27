@@ -1,8 +1,10 @@
-// The viewing link page (I27). Egret opens this page in its own window and hands the link by postMessage. A message
-// is used only when it comes from the pinned Egret origin and from the window that opened this page, and every
-// message back names that origin as its targetOrigin, never "*". The link travels only in the Baori-View-Link header
-// with a passkey answer bound to its nonce, never in the page address. This script opens no frame and writes every
-// answer as text.
+// The names page (I27). Egret frames this page in its own screen, or opens it in a window, and hands the link by
+// postMessage. The Egret window is the parent when this page is framed and the window that opened it otherwise. A
+// message is used only when it comes from the pinned Egret origin and from that one window, and every message back
+// names that origin as its targetOrigin, never "*". Messages back carry codes alone, never a name: the names are drawn
+// here, inside this page, where Egret's page code cannot read them. The link travels only in the Baori-View-Link
+// header with a passkey answer bound to its nonce, never in the page address. This script opens no frame and writes
+// every answer as text.
 const view = document.querySelector('[data-view]')
 const origin = view.dataset.egretOrigin
 const status = view.querySelector('[data-view-status]')
@@ -26,9 +28,12 @@ const bytes = (text) =>
   Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 const text = (raw) => new TextDecoder().decode(raw)
 
-// tell answers Egret, only at the pinned origin.
+// peer is the Egret window: the parent when this page is framed, else the window that opened it, else none.
+const peer = window.parent !== window ? window.parent : window.opener
+
+// tell answers Egret with a code alone, only at the pinned origin.
 const tell = (message) => {
-  if (window.opener) window.opener.postMessage(message, origin)
+  if (peer) peer.postMessage(message, origin)
 }
 
 const heading = document.querySelector('h1')
@@ -59,41 +64,21 @@ const add = (parent, tag, value) => {
   return element
 }
 
-// show writes an answered view: the names of the reach, or the changes the AI made.
+// show draws the names of the reach in this page and tells Egret it was shown, without a name.
 const show = (body) => {
   answer.replaceChildren()
-  if (body.purpose === 'names') {
-    const names = body.names ?? []
-    add(
-      answer,
-      'p',
-      names.length === 0
-        ? 'This environment reaches no named person.'
-        : 'People this environment reaches:',
-    )
-    const list = add(answer, 'ul', '')
-    for (const name of names) add(list, 'li', name)
-  } else {
-    add(
-      answer,
-      'p',
-      `Releases by the AI since the last person-signed release: ${body.releases_by_ai ?? 0}.`,
-    )
-    const files = add(answer, 'ul', '')
-    for (const file of body.files ?? [])
-      add(files, 'li', `${file.path}: ${file.added} added, ${file.removed} removed`)
-    const lines = (body.lines ?? []).map((line) => `${line.op} ${line.file}: ${line.text}`)
-    add(answer, 'pre', lines.join('\n'))
-    if (body.cut) {
-      add(
-        answer,
-        'p',
-        `Showing ${lines.length} of ${body.total_lines} changed lines. The full diff is on the laptop.`,
-      )
-    }
-  }
+  const names = body.names ?? []
+  add(
+    answer,
+    'p',
+    names.length === 0
+      ? 'This environment reaches no named person.'
+      : 'People this environment reaches:',
+  )
+  const list = add(answer, 'ul', '')
+  for (const name of names) add(list, 'li', name)
   answer.hidden = false
-  status.textContent = 'Shown. Close this window when you are done.'
+  status.textContent = 'Shown. Close this when you are done.'
   tell({ type: 'baori-view-done', result: 'shown' })
 }
 
@@ -154,11 +139,11 @@ button.addEventListener('click', async () => {
   }
 })
 
-if (!window.opener) {
+if (!peer) {
   refuse('opened-without-egret')
 } else {
   window.addEventListener('message', (event) => {
-    if (event.origin !== origin || event.source !== window.opener || link !== null) return
+    if (event.origin !== origin || event.source !== peer || link !== null) return
     if (!event.data || event.data.type !== 'baori-view-link' || typeof event.data.link !== 'string')
       return
     link = event.data.link

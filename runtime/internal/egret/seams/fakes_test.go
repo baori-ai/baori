@@ -17,7 +17,6 @@ import (
 // The environment and the file the fakes hold.
 const (
 	staging = "staging"
-	fileA   = "a.ts"
 )
 
 // epoch is the fixed time every fake clock starts at.
@@ -41,14 +40,6 @@ func TestUE07EveryFakePassesItsSeamContract(t *testing.T) {
 			})
 		}
 		seamstest.ApprovedReleases(t, releases, staging)
-	})
-	t.Run("diff source", func(t *testing.T) {
-		lines := []seams.DiffLine{{Op: '+', File: fileA, Text: "x"}, {Op: '-', File: fileA}, {Op: ' ', File: fileA}}
-		source := &seams.FakeDiffSource{
-			Marks: map[string]seams.AIMark{staging: {Environment: staging, ReleasesByAI: 2}},
-			Diffs: map[string]seams.Diff{staging: {Lines: lines}},
-		}
-		seamstest.DiffSource(t, source, staging)
 	})
 	t.Run("passkey", func(t *testing.T) {
 		now := epoch
@@ -84,13 +75,6 @@ func TestUE07FakeEdges(t *testing.T) {
 	c, err := verifier.Challenge(ctx, seams.PurposeView, "n")
 	failIf(t, err != nil || !c.ExpiresAt.Equal(epoch.Add(2*time.Minute)),
 		"got %+v, %v, want it to expire two minutes after now", c, err)
-	source := &seams.FakeDiffSource{}
-	if mark, err := source.Mark(ctx, "qa"); err != nil || mark.Environment != "qa" || mark.ReleasesByAI != 0 {
-		t.Fatalf("got %+v, %v, want an empty mark", mark, err)
-	}
-	if _, err := source.AIDiff(ctx, "qa", 5); !errors.Is(err, seams.ErrNotFound) {
-		t.Fatalf("got %v, want seams.ErrNotFound", err)
-	}
 	paused := &seams.FakePausedKeys{Keys: []seams.PausedKey{{KeyID: digest, FinalAt: epoch.Add(72 * time.Hour)}}}
 	if keys, err := paused.Paused(ctx); err != nil || len(keys) != 1 || keys[0].KeyID != digest {
 		t.Fatalf("got %+v, %v, want the paused key", keys, err)
@@ -105,7 +89,6 @@ func TestUE07ObservedSourcesFillEveryBlock(t *testing.T) {
 		Limits:          &egret.ObservedLimits{MaxEnvironments: 3, Environments: 2},
 		RemovalsPending: &egret.ObservedRemovals{Count: 1, EarliestFinalAt: 10},
 		FixIt:           []egret.ObservedFixIt{{Environment: staging, FailedTries: 2}},
-		AIMark:          []egret.ObservedAIMark{{Environment: staging, ReleasesByAI: 1}},
 		TestEnvs:        []egret.ObservedTestEnv{{Environment: staging, Ceiling: 100, State: egret.TestEnvOK}},
 		Progress:        []egret.ObservedProgress{{Environment: staging, ReleaseDigest: digest, Stage: "live"}},
 		Statement:       &egret.ObservedStatement{Sequence: 1, Digest: digest, AppliedAt: 5},
@@ -114,7 +97,7 @@ func TestUE07ObservedSourcesFillEveryBlock(t *testing.T) {
 	got := seams.BlocksOf(context.Background(), &seams.FakeObservedSources{Blocks: blocks})
 	state := egret.ObservedState{Environment: staging, Health: egret.HealthOK, RoadBlocks: got}
 	if err := state.Valid(); err != nil || got.Limits.MaxEnvironments != 3 || got.Statement.Sequence != 1 ||
-		len(got.FixIt) != 1 || len(got.AIMark) != 1 || len(got.TestEnvs) != 1 || len(got.Progress) != 1 ||
+		len(got.FixIt) != 1 || len(got.TestEnvs) != 1 || len(got.Progress) != 1 ||
 		got.RemovalsPending.Count != 1 || got.C9Refused.Fields != 1 {
 		t.Fatalf("got %+v, %v, want every block read and valid", got, err)
 	}
