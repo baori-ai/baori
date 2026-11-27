@@ -87,6 +87,41 @@ const (
 	CodeStatementExpired        = "statement-expired"
 )
 
+// The codes of the first policy upload, the runtime pin, the pinned rollback, the server pull, the run log read, the
+// retired changes view and the CI release (FR-5). Each has one sentence in sentences.go and a laptop code in codes.ts.
+const (
+	CodeFirstPolicyNoSetting       = "first-policy-no-setting"
+	CodeFirstPolicyDigestMismatch  = "first-policy-digest-mismatch"
+	CodeFirstPolicyAlreadyEnrolled = "first-policy-already-enrolled"
+	CodeDeployPinMismatch          = "deploy-pin-mismatch"
+	CodeRollbackTargetPulled       = "rollback-target-pulled"
+	CodeRollbackExpired            = "rollback-expired"
+	CodeRollbackNotServing         = "rollback-not-serving"
+	CodePullNotPerson              = "pull-not-person"
+	CodePullUnknownRelease         = "pull-unknown-release"
+	CodePullServingRelease         = "pull-serving-release"
+	CodePullExpired                = "pull-expired"
+	CodePullPolicyChanged          = "pull-policy-changed"
+	CodeRunLogUnsigned             = "run-log-unsigned"
+	CodeRunLogNotAllowed           = "run-log-not-allowed"
+	CodeRunLogExpired              = "run-log-expired"
+	CodeRunLogReplay               = "run-log-replay"
+	CodeViewLinkPurposeRetired     = "view-link-purpose-retired"
+	CodeReleaseCIProduction        = "release-ci-production"
+	CodeReleaseCIPrompt            = "release-ci-prompt"
+)
+
+// FR5Codes are the codes of FR-5, in the frozen spec's order. The TS side mirrors each one in codes.ts.
+func FR5Codes() []string {
+	return []string{
+		CodeFirstPolicyNoSetting, CodeFirstPolicyDigestMismatch, CodeFirstPolicyAlreadyEnrolled, CodeDeployPinMismatch,
+		CodeRollbackTargetPulled, CodeRollbackExpired, CodeRollbackNotServing, CodePullNotPerson,
+		CodePullUnknownRelease, CodePullServingRelease, CodePullExpired, CodePullPolicyChanged, CodeRunLogUnsigned,
+		CodeRunLogNotAllowed, CodeRunLogExpired, CodeRunLogReplay, CodeViewLinkPurposeRetired,
+		CodeReleaseCIProduction, CodeReleaseCIPrompt,
+	}
+}
+
 // RoadCodes are the road codes of FR-11, in the frozen spec's order.
 func RoadCodes() []string {
 	return []string{

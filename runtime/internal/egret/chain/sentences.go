@@ -6,6 +6,9 @@ func Sentence(code string) string {
 	if sentence, ok := sentences()[code]; ok {
 		return sentence
 	}
+	if sentence, ok := fr5Sentences()[code]; ok {
+		return sentence
+	}
 	return "This server refused the request with code " + code + "; look the code up in the Baori docs and fix what " +
 		"it names."
 }
@@ -150,5 +153,34 @@ func passkeySentences() map[string]string {
 		CodeViewLinkInQuery:       "Open the view from Egret's page; a link in the address is refused.",
 		CodeViewPersonNotInPolicy: "Ask a key holder to add you to the trust policy, then open the view again.",
 		CodeViewLinkBad:           "Open the view again from Egret; this link did not check.",
+	}
+}
+
+// fr5Sentences are the sentences of the FR-5 codes, kept apart from sentences() so the frozen FR-11 count stays.
+func fr5Sentences() map[string]string {
+	return map[string]string{
+		CodeFirstPolicyNoSetting: "This server has no first policy digest set. Run baori deploy again so it sets " +
+			"BAORI_TRUST_POLICY_DIGEST, then send the policy.",
+		CodeFirstPolicyDigestMismatch: "Send the first policy whose digest baori deploy set on this server, or run " +
+			"baori deploy again.",
+		CodeFirstPolicyAlreadyEnrolled: "This server already holds a trust policy. Change it with baori policy:send " +
+			"signed under the policy in force.",
+		CodeDeployPinMismatch: "Deploy only the runtime this Baori version pins. Update Baori, then run baori " +
+			"deploy again.",
+		CodeRollbackTargetPulled:   "Pick another release; this one was pulled and never serves again.",
+		CodeRollbackExpired:        "Run baori rollback again; this request expired.",
+		CodeRollbackNotServing:     "Run baori rollback again; the serving release changed after the request was signed.",
+		CodePullNotPerson:          "Sign the pull yourself with your presence key; a test key or CI cannot pull a release.",
+		CodePullUnknownRelease:     "Pull only a release this environment approved that the server still holds.",
+		CodePullServingRelease:     "This release is serving now. Roll back or release another one first, then pull it.",
+		CodePullExpired:            "Run baori pull again; this request expired.",
+		CodePullPolicyChanged:      "Run baori pull again under the trust policy this server holds now.",
+		CodeRunLogUnsigned:         "Read the run log with baori logs, which signs the read.",
+		CodeRunLogNotAllowed:       "Read the run log with a key the trust policy allows to release to this environment.",
+		CodeRunLogExpired:          "Run baori logs again; this read expired.",
+		CodeRunLogReplay:           "Run baori logs again; each read works once.",
+		CodeViewLinkPurposeRetired: "Open the names view from Egret; the changes view is gone.",
+		CodeReleaseCIProduction:    "Release to production from your own laptop; CI only releases to test.",
+		CodeReleaseCIPrompt:        "Run baori release --ci with every answer given as a flag, or run it on your laptop.",
 	}
 }
