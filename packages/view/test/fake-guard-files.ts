@@ -72,6 +72,9 @@ export const answerOf = (
     '/api/learning/learned': { entries: [], cursor: '' },
     '/api/brain/board': emptyBoard,
     '/api/controls': { state: { action: 'none', revision: 0 }, table: controlTable },
+    ...(options.stepTests === undefined
+      ? {}
+      : { '/api/step-tests': { results: options.stepTests } }),
   }
   return (
     answers[pathname] ?? { run: { id: 'run_fake', status: 'running', agent: plan.agent }, plan }

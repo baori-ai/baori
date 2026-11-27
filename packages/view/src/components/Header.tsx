@@ -4,6 +4,7 @@ import type { Plan } from '@baori/contract'
 import type { Clock } from '../data/clock.js'
 import { fakesBadge } from '../state/reduce-view.js'
 import type { ViewState } from '../state/view-state.js'
+import { DraftHeader } from './draft/DraftHeader.js'
 import { FakesBadge } from './FakesBadge.js'
 import { Meters } from './Meters.js'
 import type { Technical } from '../hooks/story/use-technical.js'
@@ -33,6 +34,7 @@ export const Header = (props: HeaderProps): ReactElement => {
       {fakesBadge(state) || liveModels(state) ? (
         <FakesBadge live={liveModels(state)} reach={state.reach} />
       ) : null}
+      <DraftHeader />
       <span className="header-gap" />
       <button type="button" className="quiet" aria-pressed={state.explain} onClick={onExplain}>
         Explain

@@ -10,10 +10,12 @@ import { agentPaths } from '../diagram/journey/journey-graph.js'
 import type { Spot } from '../diagram/journey/spot.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
 import { planGraph } from '../diagram/plan-picture.js'
+import type { DraftView } from '../state/draft/draft-status.js'
 import { drawnPlan, reduceView, type ViewAction } from '../state/reduce-view.js'
 import { runAsked, runToOpen } from '../state/replay.js'
 import { railRows, type RailRow } from '../state/run-rows.js'
 import { emptyView, type ViewState } from '../state/view-state.js'
+import { useDraftFeed } from './draft/use-draft.js'
 import { useActions, type Actions } from './use-actions.js'
 import { useGuard } from './use-guard.js'
 import { useKey } from './use-key.js'
@@ -47,6 +49,7 @@ export interface AppModel {
   readonly technical: Technical
   readonly presenter: Presenter
   readonly save: SaveStory | undefined
+  readonly draft: DraftView | undefined
 }
 
 /**
@@ -123,6 +126,7 @@ export function useApp(): AppModel {
   useResume(state, rows, actions.select)
   const sentences = useSentences(state.explain, plan)
   const key = useKey(refresh)
+  const draft = useDraftFeed(api, realClock, plan)
   return {
     state,
     dispatch,
@@ -140,5 +144,6 @@ export function useApp(): AppModel {
     technical,
     presenter,
     save,
+    draft,
   }
 }

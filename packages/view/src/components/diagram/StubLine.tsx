@@ -18,6 +18,7 @@ export const StubLine = ({ stub, state }: StubLineProps): ReactElement => (
     data-stub={stub.label}
     data-from={stub.from}
   >
+    {state === 'draft' ? <title>draft</title> : null}
     <path className="line" d={linePath(stub.points)} />
     {state === 'flowing' ? <Pulse points={stub.points} /> : null}
     {stub.lock ? <LockMark at={stub.end} /> : null}
@@ -30,6 +31,7 @@ export const StubLine = ({ stub, state }: StubLineProps): ReactElement => (
       <div className="end stub-words">
         <span className="end-word">{stub.word}</span>
         <span className="end-label">{stub.label}</span>
+        {state === 'draft' ? <span className="end-draft">draft</span> : null}
       </div>
     </foreignObject>
   </g>

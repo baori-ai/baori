@@ -1,5 +1,6 @@
 import type { Plan } from '@baori/contract'
 
+import type { StepTestResult } from '../state/draft/draft-status.js'
 import type { ParkedRow, PendingRow, RunRow } from '../state/run-rows.js'
 import type { CodeCount, FoundRun } from '../state/search/run-search.js'
 import type { AgentRow, Reach } from '../state/view-state.js'
@@ -83,6 +84,8 @@ export interface Api {
   readonly budget: (runId: string, word: BudgetWord) => Promise<void>
   readonly search: (query: string) => Promise<RunPage>
   readonly codes: () => Promise<readonly CodeCount[]>
+  /** The last test results per step, for the draft view. */
+  readonly stepTests: () => Promise<readonly StepTestResult[]>
 }
 
 /** One page of a run search, with the cursor of the next when there is one. */
@@ -140,6 +143,8 @@ export function createApi(transport: Transport, hold: KeyHold = new KeyHold()): 
     runs: async () => (await call<{ runs: readonly RunRow[] }>('/api/runs')).runs,
     search: (query) => call<RunPage>(`/api/runs?${query}`),
     codes: async () => (await call<{ codes: readonly CodeCount[] }>('/api/runs/codes')).codes,
+    stepTests: async () =>
+      (await call<{ results: readonly StepTestResult[] }>('/api/step-tests')).results,
     run: (id) => call<RunAnswer>(`/api/runs/${encodeURIComponent(id)}`),
     approvals: async () =>
       (await call<{ approvals: readonly PendingRow[] }>('/api/approvals')).approvals,
