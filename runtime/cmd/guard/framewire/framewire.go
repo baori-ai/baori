@@ -5,6 +5,7 @@
 package framewire
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"log/slog"
@@ -52,6 +53,11 @@ type Inputs struct {
 	Peers *Peers
 	// TestEnv is the test environment the guard enforces, whose send-to-me route is mounted. Nil mounts none.
 	TestEnv *TestEnv
+	// Secrets gives every secret value the guard's secrets reader holds, withheld from the run log. Nil withholds
+	// secret fields by name only.
+	Secrets func() []string
+	// Context ends the run log's recorder and sweep. Nil runs them for the life of the process.
+	Context context.Context
 }
 
 // Server is the guard's API as the wiring mounts on it.
@@ -90,7 +96,7 @@ func Build(in Inputs) (Wired, error) {
 	mail, mailErr := mailOf(in)
 	peers, peersErr := peersOf(in)
 	w.routes = append(append(append(w.routes, mail...), peers...), in.TestEnv.routes()...)
-	return w, errors.Join(err, mailErr, peersErr)
+	return w, errors.Join(err, mailErr, peersErr, runLogOf(in))
 }
 
 // Mount serves every built route on the server, before its Handler is made.
