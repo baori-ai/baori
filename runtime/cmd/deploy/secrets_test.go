@@ -52,7 +52,8 @@ func hiddenFrom(t *testing.T, seen string, hidden []string) {
 
 func TestAnUnnamedFailureStillNamesAStep(t *testing.T) {
 	var out bytes.Buffer
-	if code := failed(&out, errors.New("lost")); code != exitRefused || !strings.Contains(out.String(), CodeFailed) {
+	code := failed(&out, errors.New("lost"), false)
+	if code != exitRefused || !strings.Contains(out.String(), CodeFailed) {
 		t.Errorf("an unnamed failure printed %q", out.String())
 	}
 	if got := refuse(StepDeploy, CodeFailed, rerun, errors.New("lost")).Error(); got != "lost" {

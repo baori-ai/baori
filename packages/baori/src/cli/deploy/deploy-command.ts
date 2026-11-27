@@ -14,6 +14,7 @@ import type { DeployFlags } from './deploy-flags.js'
 import { badFlag } from '../../errors/cli.js'
 import { dropMade, firstPolicyOf, type FirstPolicySeams } from './first-policy.js'
 import { sendFirstPolicy } from './first-send.js'
+import { shellWord } from './shell-word.js'
 
 /** How the Go deploy command (runtime/cmd/deploy) is run: its arguments, giving its output. */
 export type RunDeploy = (args: readonly string[]) => Promise<ToolResult>
@@ -74,12 +75,13 @@ function argsOf({ flags, io, firstPolicyDigest }: GoCall): string[] {
   return args
 }
 
-/** The command to run again after the first policy could not be sent: references and paths only, no secret. */
+/** The command to run again after the first policy could not be sent: references and paths only, no secret, each
+ * value one shell word. */
 function rerunOf(flags: DeployFlags): string {
   const parts = [
     'baori deploy',
-    `--target ${String(flags.target)}`,
-    `--environment ${flags.environment}`,
+    `--target ${shellWord(String(flags.target))}`,
+    `--environment ${shellWord(flags.environment)}`,
   ]
   for (const [name, value] of [
     ['to', flags.to],
@@ -89,7 +91,7 @@ function rerunOf(flags: DeployFlags): string {
     ['region', flags.region],
     ['state', flags.state],
   ] as const)
-    if (value !== undefined) parts.push(`--${name} ${value}`)
+    if (value !== undefined) parts.push(`--${name} ${shellWord(value)}`)
   return parts.join(' ')
 }
 

@@ -127,7 +127,8 @@ Deploy installs only the runtime that this Baori version pins. The pin (`runtime
 with Baori's release public key embedded in deploy (`runtime/cmd/deploy/release-key.pub`); a pin signed with another key
 is refused with `deploy-pin-mismatch` or `deploy-wrong-key`. Both files are placeholders today: the release pipeline
 fills them before `contract-v1.0.0-rc.2`. Until then every run, an estimate too, refuses with `deploy-key-unset`. Tests
-point `BAORI_DEPLOY_PIN_FILE` and `BAORI_DEPLOY_PIN_KEY_FILE` at a test pin and key.
+point `BAORI_DEPLOY_PIN_FILE` and `BAORI_DEPLOY_PIN_KEY_FILE` at a test pin and key. Either one makes deploy print one
+stderr line saying a test override is in effect, and its JSON line carries `"override": true`.
 
 On a server, deploy also installs the connector as environment `<env>-connector`. It serves the policy upload route.
 

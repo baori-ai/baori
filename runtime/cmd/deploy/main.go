@@ -2,13 +2,15 @@
 // It installs only the images its runtime pin names, fetched by digest and checked with Baori's own release key, which
 // is embedded beside the pin; any other digest is refused with deploy-pin-mismatch. The customer gives no key. It runs
 // no release. On a new server it sets BAORI_TRUST_POLICY_DIGEST once, from --first-policy-digest; a rerun never
-// changes it. It prints one JSON line.
+// changes it. It prints one JSON line. BAORI_DEPLOY_PIN_FILE and BAORI_DEPLOY_PIN_KEY_FILE, for tests only, replace
+// the embedded pin and key; either one prints a stderr line saying so and sets override in the JSON line.
 package main
 
 import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -67,12 +69,26 @@ func parse(args []string) (Flags, error) {
 }
 
 func run(ctx context.Context, args []string, out, logs io.Writer, d Deps) int {
+	override := overridden(d.Env)
+	if override {
+		_, _ = fmt.Fprintln(logs, overrideLine)
+	}
 	result, err := deploy(ctx, args, d, slog.New(slog.NewTextHandler(logs, nil)))
 	if err != nil {
-		return failed(out, err)
+		return failed(out, err, override)
 	}
+	result.Override = override
 	write(out, result)
 	return 0
+}
+
+// overrideLine is the one stderr line a deploy prints when a test-only setting replaces the embedded pin or key.
+const overrideLine = "deploy: a test override is in effect: " + PinFileKey + " or " + PinKeyFileKey +
+	" replaces the embedded runtime pin or release key. Unset both for a real deploy."
+
+// overridden reports whether a test-only setting replaces the embedded pin or release key.
+func overridden(env func(string) string) bool {
+	return env(PinFileKey) != "" || env(PinKeyFileKey) != ""
 }
 
 func deploy(ctx context.Context, args []string, d Deps, log *slog.Logger) (Result, error) {
