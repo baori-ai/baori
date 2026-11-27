@@ -1,0 +1,14 @@
+{
+  "stage-record": {
+    "type": "object",
+    "required": ["change", "stage", "lane", "outcome", "recorded_at"],
+    "properties": {
+      "change": { "type": "string", "pattern": "^[0-9A-Z]{26}$" },
+      "stage": { "type": "string", "minLength": 1 },
+      "lane": { "type": "string", "minLength": 1 },
+      "outcome": { "type": "string", "enum": ["running", "passed", "failed", "paused"] },
+      "recorded_at": { "type": "string", "pattern": "Z$" },
+      "elapsed_ms": { "type": "integer", "minimum": 0 }
+    }
+  }
+}

@@ -27,6 +27,13 @@ runtime/internal/imagesig/testdata/
 # Written by a test from the module's source, so its bytes are the test's.
 packages/*/baori-tools.json
 
+# The plugin's released skill: authoring.json vouches for its exact bytes (sha256), so it is never reformatted.
+plugins/baori/skills/*/SKILL.md
+
 # Recorded and golden test data: the tests compare these bytes exactly.
 runtime/internal/dsse/keyless/testdata/
 runtime/internal/egret/golive/testdata/
+runtime/internal/egret/road/testdata/
+
+# The stand-in Paqad bundle: its fingerprint is over these exact bytes.
+test/__fixtures__/paqad-stand-in/
