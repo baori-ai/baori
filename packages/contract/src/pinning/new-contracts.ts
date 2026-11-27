@@ -28,6 +28,7 @@ export type {
   EraseRequest,
 } from '../types.js'
 export * from './road-contracts.js'
+export * from './phase-i-contracts.js'
 export {
   policyRuleCodes,
   policyRuleProblems,

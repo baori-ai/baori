@@ -1,9 +1,10 @@
 // Package contract checks the AI First contracts (common, release, trust-policy, state, case, receipt, source-upload
 // and the Egret chain contracts: approval-statement, policy-upload, case-test, attack-library, signer-helper, project,
-// people-map and erase-request, and the runtime road: people-document, desired-upload, rollback-request, view-link,
-// pull-request, run-log-read and run-log) against their JSON Schemas. The writer schema is the strict one Baori
-// writes by; the reader schema is the generated one a reader holds a later minor version to. Both are byte copies of
-// packages/contract, because the embed directive cannot reach outside this module; a test fails when a copy drifts.
+// people-map and erase-request, the runtime road: people-document, desired-upload, rollback-request, view-link,
+// pull-request, run-log-read and run-log, and Phase I: environments, licence, erase-receipt and draft) against their
+// JSON Schemas. The writer schema is the strict one Baori writes by; the reader schema is the generated one a reader
+// holds a later minor version to. Both are byte copies of packages/contract, because the embed directive cannot reach
+// outside this module; a test fails when a copy drifts.
 package contract
 
 import (
@@ -19,7 +20,7 @@ import (
 
 // The copies are made by go generate and checked by TestEmbeddedCopiesMatchPackagesContract.
 //
-//go:generate sh -c "for n in common release trust-policy state case receipt source-upload approval-statement policy-upload case-test attack-library signer-helper project people-map erase-request people-document desired-upload rollback-request view-link pull-request run-log-read run-log; do cp ../../../packages/contract/schema/${DOLLAR}n.json schemas/writer/${DOLLAR}n.json; cp ../../../packages/contract/reader/${DOLLAR}n.json schemas/reader/${DOLLAR}n.json; done"
+//go:generate sh -c "for n in common release trust-policy state case receipt source-upload approval-statement policy-upload case-test attack-library signer-helper project people-map erase-request people-document desired-upload rollback-request view-link pull-request run-log-read run-log environments licence erase-receipt draft; do cp ../../../packages/contract/schema/${DOLLAR}n.json schemas/writer/${DOLLAR}n.json; cp ../../../packages/contract/reader/${DOLLAR}n.json schemas/reader/${DOLLAR}n.json; done"
 //go:generate go run ./gen -dir .
 //go:embed schemas
 var schemaFiles embed.FS
@@ -40,7 +41,7 @@ func Names() []string {
 		"common", "release", "trust-policy", "state", "case", "receipt", sourceUpload,
 		"approval-statement", policyUpload, "case-test", "attack-library", "signer-helper", "project", "people-map",
 		"erase-request", "people-document", desiredUpload, "rollback-request", "view-link", "pull-request",
-		"run-log-read", "run-log",
+		"run-log-read", "run-log", "environments", "licence", "erase-receipt", "draft",
 	}
 }
 

@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/environments/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori environments file",
+  "description": "The environments file of I23 (.baori/config/environments.json, committed): the environment names, the routes from a branch or tag to an environment, and each environment's limits and widening settings. It is a wish: the CLI turns it into a trust policy update, the server follows only the signed policy and never reads this file. A branch route never targets production, prod or live, so no branch can make a second production. An absent file means one environment named for the current target.",
+  "type": "object",
+  "required": ["schema_version", "doc_type", "environments"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.environments"
+    },
+    "environments": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 64,
+      "description": "The environments by name. Names are lower case and unique.",
+      "propertyNames": {
+        "$ref": "#/$defs/environmentName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/environmentEntry"
+      }
+    },
+    "routes": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/environmentRoute"
+      },
+      "description": "The routes in order; the first that matches a branch or tag wins."
+    }
+  },
+  "$defs": {
+    "environmentName": {
+      "type": "string",
+      "maxLength": 63,
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "description": "An environment name: lower case letters, digits and hyphens, at most 63 characters."
+    },
+    "routeTarget": {
+      "type": "string",
+      "maxLength": 63,
+      "pattern": "^([a-z0-9][a-z0-9-]{0,62}|[a-z0-9-]{0,40}\\{match\\}[a-z0-9-]{0,15})$",
+      "description": "The environment a route leads to. {match} takes the matched part of the branch, lower case, with / and _ turned into -, so feature/Invoice_Bot becomes feature-invoice-bot."
+    },
+    "routePattern": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[A-Za-z0-9._/-]+\\*?$",
+      "description": "A branch or tag name; a trailing * matches every name that starts with the part before it."
+    },
+    "environmentRoute": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/branchRoute"
+        },
+        {
+          "$ref": "#/$defs/tagRoute"
+        }
+      ]
+    },
+    "branchRoute": {
+      "type": "object",
+      "required": ["branch", "to"],
+      "description": "A branch route. Its target is never production, prod or live.",
+      "properties": {
+        "branch": {
+          "$ref": "#/$defs/routePattern"
+        },
+        "to": {
+          "$ref": "#/$defs/branchTarget"
+        },
+        "expires_after_days": {
+          "$ref": "#/$defs/expiryDays"
+        }
+      }
+    },
+    "tagRoute": {
+      "type": "object",
+      "required": ["tag", "to"],
+      "description": "A tag route, the only route that may lead to production.",
+      "properties": {
+        "tag": {
+          "$ref": "#/$defs/routePattern"
+        },
+        "to": {
+          "$ref": "#/$defs/routeTarget"
+        },
+        "expires_after_days": {
+          "$ref": "#/$defs/expiryDays"
+        }
+      }
+    },
+    "expiryDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365
+    },
+    "environmentEntry": {
+      "type": "object",
+      "required": ["rules"],
+      "properties": {
+        "rules": {
+          "type": "string",
+          "enum": ["test", "production"],
+          "description": "test: a test environment with its own walls; production: real customers."
+        },
+        "expires_after_days": {
+          "$ref": "#/$defs/expiryDays"
+        },
+        "reach": {
+          "type": "object",
+          "description": "The wished reach: domains and systems only, never a named person (AF-D93).",
+          "properties": {
+            "domains": {
+              "type": "array",
+              "maxItems": 64,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "maxLength": 253,
+                "pattern": "^@?[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$"
+              }
+            },
+            "systems": {
+              "type": "array",
+              "maxItems": 64,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "maxLength": 253,
+                "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$"
+              }
+            }
+          }
+        },
+        "limits": {
+          "type": "object",
+          "description": "This environment's own limits, so a test environment over its quota leaves production alone.",
+          "properties": {
+            "max_runs_per_day": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000000
+            }
+          }
+        },
+        "widening": {
+          "type": "object",
+          "description": "Which widenings this environment accepts at all. Each one still needs the decoded change and a person's click (AF-D90); absent means all three.",
+          "properties": {
+            "allow": {
+              "type": "array",
+              "uniqueItems": true,
+              "maxItems": 3,
+              "items": {
+                "type": "string",
+                "enum": ["reach", "people", "limits"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "branchTarget": {
+      "type": "string",
+      "maxLength": 63,
+      "pattern": "^([a-z0-9][a-z0-9-]{0,62}|[a-z0-9-]{0,40}\\{match\\}[a-z0-9-]{0,15})$",
+      "not": {
+        "enum": ["production", "prod", "live"]
+      },
+      "description": "The environment a branch route leads to: a route target that is never production, prod or live."
+    }
+  }
+}

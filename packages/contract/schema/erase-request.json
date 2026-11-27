@@ -3,14 +3,13 @@
   "$id": "https://baori.ai/schema/erase-request/v1.json",
   "x-baori-contract-version": "1.0.0",
   "title": "Baori erase request",
-  "description": "The erase request seam of I21 (ruling Q3): asks a server to erase what it holds about one case, named by its fingerprint only, never by its content. Signed as a DSSE envelope with payload type application/vnd.baori.erase-request.v1+json by a key in the current trust policy: a test key only for a test environment, a presence key for production. Nothing reads it yet.",
+  "description": "The erase request seam of I21 and I32 (ruling Q3): asks a server to erase what it holds about one case or one subject. A case is named by its fingerprint only, never by its content. A subject is named by its kind and id, which travel only inside this signed request to the customer's own server so it can find the person; the server's receipt and logs keep only a salted fingerprint. Signed as a DSSE envelope with payload type application/vnd.baori.erase-request.v1+json by a key in the current trust policy: a test key only for a test environment, a presence key for production. Read by the runtime road's erase route.",
   "type": "object",
   "required": [
     "schema_version",
     "doc_type",
     "application",
     "environment",
-    "case_fingerprint",
     "policy_digest",
     "issued_at",
     "nonce"
@@ -33,9 +32,33 @@
       "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
       "description": "The environment name, as the trust policy and the desired state name it."
     },
+    "scope": {
+      "type": "string",
+      "enum": ["case", "subject"],
+      "description": "What the request erases: one case (the default when absent) or one subject."
+    },
     "case_fingerprint": {
       "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
-      "description": "The case fingerprint: sha256 of the normalised case bytes. A hash, never the content."
+      "description": "The case fingerprint: sha256 of the normalised case bytes. A hash, never the content. Required for scope case, absent for scope subject."
+    },
+    "subject": {
+      "type": "object",
+      "required": ["kind", "id"],
+      "additionalProperties": false,
+      "description": "The subject to erase, for scope subject only: its kind and id as the application knows them. Never written to a receipt or a log.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^\\S+$"
+        }
+      }
     },
     "policy_digest": {
       "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest"
@@ -48,5 +71,29 @@
       "pattern": "^[A-Za-z0-9_-]{22,128}$",
       "description": "At least 128 random bits in base64url without padding."
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["scope"],
+        "properties": {
+          "scope": {
+            "const": "subject"
+          }
+        }
+      },
+      "then": {
+        "required": ["subject"],
+        "not": {
+          "required": ["case_fingerprint"]
+        }
+      },
+      "else": {
+        "required": ["case_fingerprint"],
+        "not": {
+          "required": ["subject"]
+        }
+      }
+    }
+  ]
 }

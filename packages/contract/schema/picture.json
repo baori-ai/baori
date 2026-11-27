@@ -114,6 +114,10 @@
             "minLength": 1,
             "maxLength": 128
           }
+        },
+        "draft": {
+          "type": "boolean",
+          "description": "True while the step that files this thing is a draft, not yet built and tested (I9). The living view draws it in the draft style with the word draft. Absent means built."
         }
       }
     },

@@ -12,9 +12,10 @@ import (
 // opaque reports whether a payload type is a Baori document a keyless bundle may carry that is not an in-toto
 // statement. sigstore-go runs every check on it, the log entry, the chain, the SCT and the envelope signature over the
 // PAE bytes, and only skips reading the payload as an in-toto statement, which it would refuse after every check
-// passed. The release is the one such type the server verifies keyless.
+// passed. The release and the desired state a --ci release sends beside it (gap 1c) are the types the server
+// verifies keyless.
 func opaque(want dsse.PayloadType) bool {
-	return want == dsse.PayloadTypeRelease
+	return want == dsse.PayloadTypeRelease || want == dsse.PayloadTypeC9DesiredState
 }
 
 var errNoEnvelope = errors.New("the bundle carries no DSSE envelope")

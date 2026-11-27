@@ -40,3 +40,24 @@ void test('AC-68: an erase request with no policy digest fails', () => {
   assert.equal(checkEraseRequest(withoutPolicy).ok, false)
   assert.equal(readEraseRequest(withoutPolicy).ok, false)
 })
+
+const subjectRequest = JSON.parse(
+  readFileSync(new URL('../conformance/erase-request/pass/subject.json', import.meta.url), 'utf8'),
+) as Json
+
+// @obligation AC-70
+void test('AC-70: a subject erase request names the subject by kind and id and carries no case fingerprint', () => {
+  assert.equal(subjectRequest.scope, 'subject')
+  assert.ok(checkEraseRequest(subjectRequest).ok)
+  assert.ok(readEraseRequest(subjectRequest).ok)
+  assert.equal(
+    checkEraseRequest({ ...subjectRequest, case_fingerprint: request.case_fingerprint }).ok,
+    false,
+  )
+  assert.equal(checkEraseRequest({ ...request, subject: subjectRequest.subject }).ok, false)
+  const withoutSubject = Object.fromEntries(
+    Object.entries(subjectRequest).filter(([key]) => key !== 'subject'),
+  )
+  assert.equal(checkEraseRequest(withoutSubject).ok, false)
+  assert.equal(readEraseRequest(withoutSubject).ok, false)
+})
