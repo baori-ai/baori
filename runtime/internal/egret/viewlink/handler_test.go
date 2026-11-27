@@ -36,6 +36,7 @@ func TestUE29AnswersTheNamesToAPolicyPersonAndLogsTheView(t *testing.T) {
 }
 
 // @obligation EF-08
+// @obligation AC-12 EF-08
 // TestEF08AChangesLinkIsRefusedAsRetired proves a link Egret signed for the retired changes purpose is refused with
 // view-link-purpose-retired and its own sentence, before any passkey check, and an answered names view carries the
 // names alone, with no CORS header granting any origin.

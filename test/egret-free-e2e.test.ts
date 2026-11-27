@@ -136,7 +136,7 @@ const io = (cwd: string) => {
 // @obligation EF-21T
 // @obligation EF-14T
 // @obligation EF-17T
-void test('EF-21T: pull, then rollback to the pulled release is refused, then logs read with outside text marked', async () => {
+void test('EF-21T AC-40: pull, then rollback to the pulled release is refused, then logs read with outside text marked', async () => {
   const l = await laptop()
   try {
     const server = fakeRuntime()

@@ -73,7 +73,7 @@ void test('EF-05 AC-1: deploy builds the first policy, gives Go only its digest 
 
 // @obligation AC-39
 // @obligation EF-05
-void test('EF-05 AC-39: a failed policy upload names the rerun command, and the rerun sends the same policy with no new signature', async () => {
+void test('EF-05 AC-5 AC-39: a failed policy upload names the rerun command, and the rerun sends the same policy with no new signature', async () => {
   const p = project()
   try {
     const saw = seen()
