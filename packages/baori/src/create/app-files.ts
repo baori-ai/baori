@@ -4,6 +4,7 @@ type DraftStep = DraftDescription['steps'][number]
 
 import { ignoreLines } from '../cli/build/gitignore.js'
 import { baoriVersion } from '../cli/make/connector-workflow.js'
+import { draftedStepTests } from '../case-test/step-tests.js'
 import { pascalCase } from '../names.js'
 
 /** One file baori create writes, its path relative to the folder it runs in. */
@@ -148,6 +149,10 @@ export function appFiles(draft: DraftDescription): readonly CreatedFile[] {
     { path: '.gitignore', text: ignoreText },
     { path: '.gitattributes', text: '.baori/cases/*.yaml text eol=lf\n' },
     { path: '.baori/draft.json', text: json(draft) },
+    {
+      path: '.baori/step-tests.json',
+      text: json(draftedStepTests(draft.steps.map((step) => step.id))),
+    },
   ]
   return files.map((file) => ({ ...file, path: `${APP_FOLDER}/${file.path}` }))
 }

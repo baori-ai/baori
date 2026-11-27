@@ -9,14 +9,18 @@ import type { TestReport } from './report.js'
 
 export const savedReportPath: string = join('.baori', 'test-report.json')
 
-/** Keeps the report, replacing the one before. */
-export async function saveReport(root: string, report: TestReport): Promise<void> {
-  const file = join(root, savedReportPath)
+/** Keeps a JSON file under the project, replacing the one before, never half written. */
+export async function keepJson(root: string, relative: string, value: unknown): Promise<void> {
+  const file = join(root, relative)
   await mkdir(dirname(file), { recursive: true })
   const temp = `${file}.${String(process.pid)}.tmp`
-  await writeFile(temp, `${JSON.stringify(report, null, 2)}\n`, { mode: 0o600 })
+  await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 })
   await rename(temp, file)
 }
+
+/** Keeps the report, replacing the one before. */
+export const saveReport = (root: string, report: TestReport): Promise<void> =>
+  keepJson(root, savedReportPath, report)
 
 const isReport = (value: unknown): value is TestReport => {
   const one = value as Partial<TestReport> | null
