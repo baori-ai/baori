@@ -5,8 +5,8 @@ kind: "follow-up"
 severity: "low"
 status: "open"
 files:
-  - "examples/acme-shop/app/fakes/payments.ts"
-  - "examples/acme-shop/app/support/tools/IssueRefund.ts"
+  - "examples/acme-shop/agents/app/fakes/payments.ts"
+  - "examples/acme-shop/agents/app/support/tools/IssueRefund.ts"
   - "runtime/internal/engine/engine.go"
 found_in:
   change: "01M6KHPKVJMJV8DGJH9626JXXV"

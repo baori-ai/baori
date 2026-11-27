@@ -1,6 +1,6 @@
 # Brain
 
-**State:** built: the picture, its inputs, the stuck and unhandled rules, the See board and the three read-only agents of the pilot. The free and paid split (H-8) and the public "Baori runs Baori" page (H-9) are deferred. **Code:** `runtime/internal/brain` (`picture`, `rules`, `inputs`, `tools`, `board`), `runtime/internal/store/sqlstore/picturetable`, `packages/brain` (the Brain agents and the tool declarations), `examples/pilot-brain` (`intake`, `watch`, `brief`) and `packages/view/src/components/brain` (the board). The design is Phase H, section H3, of [the remaining build](../../../design/remaining-build.md). The store tables are in [the store instructions](../../../instructions/store/README.md), section Learning, versions and the picture (version 14).
+**State:** built: the picture, its inputs, the stuck and unhandled rules, the See board and the three read-only agents of the pilot. The free and paid split (H-8) and the public "Baori runs Baori" page (H-9) are deferred. **Code:** `runtime/internal/brain` (`picture`, `rules`, `inputs`, `tools`, `board`), `runtime/internal/store/sqlstore/picturetable`, `packages/brain` (the Brain agents and the tool declarations), `examples/pilot-brain/agents` (`intake`, `watch`, `brief`) and `packages/view/src/components/brain` (the board). The design is Phase H, section H3, of [the remaining build](../../../design/remaining-build.md). The store tables are in [the store instructions](../../../instructions/store/README.md), section Learning, versions and the picture (version 14).
 
 ## What it is for
 
@@ -23,3 +23,5 @@ The journey is [a person looks at the Business Brain's See board](../../../site-
 - [The guard](../../guard/index/summary.md) runs the Brain's tools on the built-in `baori` connection and holds the run database that keeps the picture.
 - [The learning module](../../learning/index/summary.md) reads the count of unhandled happenings.
 - Egret sees only codes, numbers, identifiers and timestamps: the status of the picture, never a thing or a happening.
+
+**Phase I (27 November 2026):** the pilot project lives in `examples/pilot-brain/agents` (AF-D165).
