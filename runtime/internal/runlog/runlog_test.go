@@ -120,7 +120,7 @@ func TestEF16AC27BodiesOnlyInTestAndProductionHoldsMetadataOnly(t *testing.T) {
 	}
 }
 
-// @obligation AC-27 EF-16
+// @obligation AC-27 AC-43 EF-16
 // TestEF16AC27SizeCapsHold proves a run takes at most 200 steps, a step whose answer would pass the run cap is kept
 // without it, and the oldest runs are deleted while the environment passes its cap.
 func TestEF16AC27SizeCapsHold(t *testing.T) {
