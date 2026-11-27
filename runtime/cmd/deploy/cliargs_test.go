@@ -19,7 +19,7 @@ const parsedMark = "baori-deploy-parsed "
 func TestTheCLIArgumentListParses(t *testing.T) {
 	raw := os.Getenv(cliArgsKey)
 	if raw == "" {
-		raw = `["--target","aws","--key","/k.pub","--environment","production","--account","123456789012",` +
+		raw = `["--target","aws","--environment","production","--account","123456789012",` +
 			`"--region","eu-west-3","--credentials","env:SANDBOX_","--estimate"]`
 	}
 	var args []string
@@ -47,7 +47,7 @@ func TestAC2EF04TheImagePayloadAndSignatureFlagsAreUnknown(t *testing.T) {
 		if _, err := parse([]string{flag, "x"}); err == nil {
 			t.Fatalf("deploy still parses %s", flag)
 		}
-		result, code, _ := b.run(t, b.args(append(b.key(), flag, "x")...))
+		result, code, _ := b.run(t, b.args(flag, "x"))
 		if code == 0 || result.Code != CodeBadFlag || result.Step != StepFlags {
 			t.Fatalf("%s gave %d %+v, want a refused unknown flag", flag, code, result)
 		}

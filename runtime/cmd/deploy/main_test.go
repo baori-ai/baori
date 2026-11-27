@@ -12,34 +12,38 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
 )
 
-func keyAt(b *bench, name string) []string { return []string{keyFlag, filepath.Join(b.dir, name)} }
-
 // @obligation AC-55
-func TestDeployRefusesUnsignedAndWrongKey(t *testing.T) {
+// @obligation AC-6 EF-04
+func TestAC6EF04DeployChecksThePinWithBaorisReleaseKey(t *testing.T) {
 	b := newBench(t)
+	trusted := b.env[PinKeyFileKey]
 	signed := b.pinOf(t, b.trusted, 1)
 	unsigned := signed
 	unsigned.Runtime.Signature = nil
 	junk := signed
 	junk.Runtime.Payload, junk.Runtime.Signature = []byte("{"), []byte("c2ln")
 	cases := []struct {
-		name string
-		args []string
-		pin  Pin
-		code string
+		name, key string
+		pin       Pin
+		code      string
 	}{
-		{"no trusted key", nil, signed, CodeKeyUnset},
-		{"an empty key file", keyAt(b, "empty.pub"), signed, CodeKeyUnset},
-		{"a key file that is not a key", keyAt(b, "broken.pub"), signed, CodeKeyUnreadable},
-		{"a key file that is not there", keyAt(b, "none.pub"), signed, CodeKeyUnreadable},
-		{"an unsigned runtime", b.key(), unsigned, CodeUnsigned},
-		{"a pin signed with another key", b.key(), b.pinOf(t, b.other, 1), CodeWrongKey},
-		{"a payload that is not simple-signing", b.key(), junk, CodeTampered},
+		{"an empty release key", filepath.Join(b.dir, "empty.pub"), signed, CodeKeyUnset},
+		{"a release key that is not a key", filepath.Join(b.dir, "broken.pub"), signed, CodeKeyUnreadable},
+		{"a release key file that is not there", filepath.Join(b.dir, "none.pub"), signed, CodeKeyUnreadable},
+		{"an unsigned runtime", trusted, unsigned, CodeUnsigned},
+		{"a pin signed with another key", trusted, b.pinOf(t, b.other, 1), CodeWrongKey},
+		{
+			"a connector signed with another key", trusted,
+			Pin{Runtime: signed.Runtime, Connector: b.pinOf(t, b.other, 1).Connector},
+			CodeWrongKey,
+		},
+		{"a payload that is not simple-signing", trusted, junk, CodeTampered},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			b.pin(t, c.pin)
-			result, code, _ := b.run(t, b.args(c.args...))
+			b.env[PinKeyFileKey] = c.key
+			result, code, _ := b.run(t, b.args())
 			if code != exitRefused || result.Code != c.code || result.Recover == "" || result.Step == "" {
 				t.Errorf("got %d %+v, want refused with %s, a step and a recovery", code, result, c.code)
 			}
@@ -48,15 +52,35 @@ func TestDeployRefusesUnsignedAndWrongKey(t *testing.T) {
 	if calls := b.seen(); len(calls) != 0 {
 		t.Errorf("refused deploys changed the server: %v", calls)
 	}
-	if flags, _ := parse(nil); flags.Key != "" {
-		t.Errorf("deploy has a default key %q, want none", flags.Key)
+}
+
+// @obligation AC-6 EF-04
+func TestAC6EF04TheCustomersKeyFlagIsGone(t *testing.T) {
+	b := newBench(t)
+	result, code, _ := b.run(t, b.args("--key", filepath.Join(b.dir, "cosign.pub")))
+	if code != exitRefused || result.Code != CodeBadFlag || result.Step != StepFlags || len(b.seen()) != 0 {
+		t.Fatalf("--key gave %d %+v, want a refused unknown flag and nothing installed", code, result)
+	}
+}
+
+// @obligation AC-6 EF-04
+func TestAC6EF04TheEmbeddedReleaseKeyIsReadWithNoLocalKeyFile(t *testing.T) {
+	key, err := releaseKey(func(string) string { return "" })
+	var r *refusal
+	switch {
+	case len(embeddedReleaseKey) == 0:
+		if !errors.As(err, &r) || r.code != CodeKeyUnset || key != nil {
+			t.Fatalf("the empty placeholder key gave %v, %v, want %s", key, err, CodeKeyUnset)
+		}
+	case err != nil || key == nil:
+		t.Fatalf("the embedded release key is not a cosign public key: %v", err)
 	}
 }
 
 // @obligation AC-1 EF-04
 func TestAC1EF04AFreshServerGetsThePinnedRuntimeAndTheTrustPolicySetting(t *testing.T) {
 	b := newBench(t)
-	result, code, _ := b.run(t, b.args(append(b.key(), policyFlag, drivertest.Digest(50))...))
+	result, code, _ := b.run(t, b.args(policyFlag, drivertest.Digest(50)))
 	if code != 0 || !result.OK || result.Digest != drivertest.Digest(1) || result.Connector != drivertest.Digest(101) {
 		t.Fatalf("a fresh deploy gave %d %+v, want the pinned runtime and connector", code, result)
 	}
@@ -74,11 +98,11 @@ func TestAC1EF04AFreshServerGetsThePinnedRuntimeAndTheTrustPolicySetting(t *test
 // @obligation AC-4 EF-04
 func TestAC4EF04ARerunOnlyUpdatesTheRuntimeAndKeepsTheSetting(t *testing.T) {
 	b := newBench(t)
-	first := append(b.key(), policyFlag, drivertest.Digest(50))
+	first := []string{policyFlag, drivertest.Digest(50)}
 	if result, code, _ := b.run(t, b.args(first...)); code != 0 || !result.OK {
 		t.Fatalf("the first deploy gave %d %+v", code, result)
 	}
-	again := append(b.key(), policyFlag, drivertest.Digest(51))
+	again := []string{policyFlag, drivertest.Digest(51)}
 	if result, code, _ := b.run(t, b.args(again...)); code != 0 || result.Digest != drivertest.Digest(1) {
 		t.Fatalf("the rerun gave %d %+v", code, result)
 	}
@@ -102,7 +126,7 @@ func TestDeployRerunAndEstimate(t *testing.T) {
 	b := newBench(t)
 	for _, n := range []int{1, 2, 2} {
 		b.pin(t, b.pinOf(t, b.trusted, n))
-		result, code, _ := b.run(t, b.args(b.key()...))
+		result, code, _ := b.run(t, b.args())
 		if code != 0 || !result.OK || result.Digest != drivertest.Digest(n) {
 			t.Fatalf("deploy %d gave %d %+v", n, code, result)
 		}
@@ -122,7 +146,7 @@ func TestDeployHasNoRollbackFlag(t *testing.T) {
 		t.Fatal("deploy still parses --rollback")
 	}
 	b := newBench(t)
-	result, code, _ := b.run(t, b.args(append(b.key(), "--rollback")...))
+	result, code, _ := b.run(t, b.args("--rollback"))
 	if code != exitRefused || result.Code != CodeBadFlag || result.Step != StepFlags {
 		t.Fatalf("--rollback gave %d %+v, want a refused flag step", code, result)
 	}
@@ -134,7 +158,7 @@ func TestDeployHasNoRollbackFlag(t *testing.T) {
 func estimateOnly(t *testing.T, b *bench) {
 	t.Helper()
 	b.env[PinFileKey] = filepath.Join(b.dir, "no-pin.json")
-	cost, code, _ := b.run(t, b.args(append(b.key(), estimate, "--lanes", "4")...))
+	cost, code, _ := b.run(t, b.args(estimate, "--lanes", "4"))
 	if code != 0 || cost.Estimate == nil || cost.Estimate.Label != drivers.EstimateLabel {
 		t.Fatalf("estimate gave %d %+v", code, cost)
 	}
@@ -175,7 +199,6 @@ func (l limited) EstimateCost(context.Context, drivers.EnvironmentRef, drivers.S
 
 func TestDeployFailuresNameTheStepAndRecovery(t *testing.T) {
 	b := newBench(t)
-	key := b.key()
 	broken := errors.New("broken")
 	register := func(name string, d drivers.Driver, err error) {
 		b.deps.Targets[name] = func(Options) (drivers.Driver, error) { return d, err }
@@ -188,12 +211,12 @@ func TestDeployFailuresNameTheStepAndRecovery(t *testing.T) {
 		args             []string
 	}{
 		{"a bad flag", CodeBadFlag, StepFlags, []string{"--lanes", "many"}},
-		{"a first policy digest that is no digest", CodeBadFlag, StepFlags, append(key, policyFlag, "sha256:no")},
-		{"an unknown target", CodeUnknownTarget, StepFlags, append(key, targetFlag, "moon")},
-		{"a target that will not build", CodeAccess, StepReach, append(key, targetFlag, "broken", estimate)},
-		{"missing access", CodeAccess, StepReach, append(key, targetFlag, "missing", estimate)},
-		{"a refused access check", CodeAccess, StepReach, append(key, targetFlag, "refusing", estimate)},
-		{"a rollback flag that is gone", CodeBadFlag, StepFlags, append(key, "--rollback")},
+		{"a first policy digest that is no digest", CodeBadFlag, StepFlags, []string{policyFlag, "sha256:no"}},
+		{"an unknown target", CodeUnknownTarget, StepFlags, []string{targetFlag, "moon"}},
+		{"a target that will not build", CodeAccess, StepReach, []string{targetFlag, "broken", estimate}},
+		{"missing access", CodeAccess, StepReach, []string{targetFlag, "missing", estimate}},
+		{"a refused access check", CodeAccess, StepReach, []string{targetFlag, "refusing", estimate}},
+		{"a rollback flag that is gone", CodeBadFlag, StepFlags, []string{"--rollback"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -204,7 +227,7 @@ func TestDeployFailuresNameTheStepAndRecovery(t *testing.T) {
 		})
 	}
 	b.engine.failStart = broken
-	if result, _, _ := b.run(t, b.args(key...)); result.Code != CodeFailed {
+	if result, _, _ := b.run(t, b.args()); result.Code != CodeFailed {
 		t.Errorf("a container that does not start gave %+v", result)
 	}
 }
@@ -221,12 +244,12 @@ func TestDeployTargetsThatCannotDoEverything(t *testing.T) {
 	}
 	for name := range shapes {
 		args := []string{targetFlag, name, estimate}
-		if result, code, _ := b.run(t, b.args(append(b.key(), args...)...)); code != exitRefused || result.Code == "" {
+		if result, code, _ := b.run(t, b.args(args...)); code != exitRefused || result.Code == "" {
 			t.Errorf("%v gave %d %+v, want a named refusal", args, code, result)
 		}
 	}
 	b.deps.Engine = noEngine
-	if result, _, _ := b.run(t, b.args(append(b.key(), estimate)...)); result.Code != CodeNoEngine {
+	if result, _, _ := b.run(t, b.args(estimate)); result.Code != CodeNoEngine {
 		t.Errorf("a build with no engine gave %+v", result)
 	}
 }

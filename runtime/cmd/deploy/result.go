@@ -31,7 +31,7 @@ const (
 // The steps a deploy goes through, named in every failure.
 const (
 	StepFlags  = "read the flags"
-	StepKey    = "read the trusted key"
+	StepKey    = "read the release key"
 	StepImage  = "check the pinned image"
 	StepReach  = "reach the target"
 	StepDeploy = "deploy"
@@ -95,7 +95,8 @@ func imageRefusal(err error) *refusal {
 	}{
 		{imagesig.ErrTagOnly, CodeTagOnly, resign},
 		{imagesig.ErrUnsigned, CodeUnsigned, resign},
-		{imagesig.ErrWrongKey, CodeWrongKey, "Give --key the public key the runtime pin was signed with."},
+		{imagesig.ErrWrongKey, CodeWrongKey, "Update Baori: this build's runtime pin is not signed with Baori's " +
+			"release key."},
 		{imagesig.ErrDigestMismatch, CodeDigestMismatch, resign},
 		{imagesig.ErrSignatureUnreadable, CodeSignatureUnreadable, resign},
 	}

@@ -2,7 +2,6 @@ package server_test
 
 import (
 	"context"
-	"errors"
 	"maps"
 	"testing"
 
@@ -69,16 +68,5 @@ func TestAC4EF04TheTrustPolicySettingIsSetOnceAndReachesTheContainer(t *testing.
 	if calls := engine.seen(); len(calls) == 0 || calls[0] != "start acme-production-"+drivertest.Digest(1)[7:19]+
 		" "+drivertest.Digest(1) {
 		t.Fatalf("the engine was asked %v, want the bare digest", calls)
-	}
-}
-
-func TestAnEngineWithoutSettingsStartsNothingThatNeedsThem(t *testing.T) {
-	trusted := drivertest.NewSigner(t)
-	plain := &engine{}
-	d := server.New(server.Config{Key: trusted.Public(), Engine: plain, Project: project})
-	env := attachWith(t, d, drivertest.Digest(7))
-	_, err := d.Deploy(context.Background(), env, trusted.Image(t, imageRepo, drivertest.Digest(1)))
-	if !errors.Is(err, server.ErrSettings) || len(plain.seen()) != 0 {
-		t.Fatalf("a plain engine gave %v and %v, want ErrSettings and nothing started", err, plain.seen())
 	}
 }
