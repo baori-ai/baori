@@ -1,0 +1,116 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/imagesig"
+)
+
+// awsFake stands in for the AWS driver at the deploy command's seam: it checks each image with the release key as the
+// driver does, records each install, and installs the connector through InstallConnector, failing it when told to.
+// The driver's own connector install and rollback are proven against the AWS fakes in internal/drivers/aws/driver.
+type awsFake struct {
+	drivers.Driver
+	mu        sync.Mutex
+	installs  []string
+	failsLeft int
+}
+
+func (a *awsFake) VerifyAccess(context.Context, drivers.Credentials) (drivers.Access, error) {
+	return drivers.Access{}, nil
+}
+
+func (a *awsFake) CreateLocation(context.Context, drivers.Location) (drivers.LocationRef, error) {
+	return drivers.LocationRef{ID: "123456789012:eu-west-3"}, nil
+}
+
+func (a *awsFake) AttachEnvironment(_ context.Context, l drivers.LocationRef, e drivers.Environment,
+) (drivers.EnvironmentRef, error) {
+	return drivers.EnvironmentRef{Location: l, ID: e.Name}, nil
+}
+
+func (a *awsFake) record(kind string, e drivers.EnvironmentRef, image drivers.ImageRef) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.installs = append(a.installs, kind+" "+e.ID+" "+image.Repository+"@"+image.Digest)
+}
+
+func (a *awsFake) Deploy(_ context.Context, e drivers.EnvironmentRef, image drivers.ImageRef) (drivers.Release, error) {
+	a.record("deploy", e, image)
+	return drivers.Release{Digest: image.Digest}, nil
+}
+
+func (a *awsFake) InstallConnector(_ context.Context, e drivers.EnvironmentRef, image drivers.ImageRef,
+) (drivers.Release, error) {
+	a.record("connector", e, image)
+	if a.failsLeft > 0 {
+		a.failsLeft--
+		return drivers.Release{}, errors.New("the connector's function address was refused")
+	}
+	return drivers.Release{Digest: image.Digest}, nil
+}
+
+func awsBench(t *testing.T) (*bench, *awsFake) {
+	t.Helper()
+	b := newBench(t)
+	fake := &awsFake{}
+	b.deps.Targets["aws"] = func(o Options) (drivers.Driver, error) {
+		if o.Image.Repository == "" {
+			return fake, nil
+		}
+		if err := imagesig.CheckImage(o.Key, o.Image.Repository, o.Image.Digest, o.Image.Payload,
+			o.Image.Signature); err != nil {
+			return nil, err
+		}
+		return fake, nil
+	}
+	return b, fake
+}
+
+// awsArgs is a complete --target aws argument list.
+func awsArgs() []string {
+	return []string{targetFlag, "aws", "--account", "123456789012", "--region", "eu-west-3", "--credentials", "env"}
+}
+
+// @obligation AC-17 PI-04
+func TestAC17AnAWSDeployInstallsTheConnectorFromTheSamePin(t *testing.T) {
+	b, fake := awsBench(t)
+	result, code, _ := b.run(t, awsArgs())
+	want := []string{
+		"deploy production " + runtimeRepo + "@" + drivertest.Digest(1),
+		"connector production-connector " + connRepo + "@" + drivertest.Digest(101),
+	}
+	if code != 0 || result.Connector != drivertest.Digest(101) || strings.Join(fake.installs, ",") !=
+		strings.Join(want, ",") {
+		t.Fatalf("an AWS deploy gave %d %+v and installed %v, want %v", code, result, fake.installs, want)
+	}
+	pin := b.pinOf(t, b.trusted, 1)
+	pin.Connector = b.pinOf(t, b.other, 1).Connector
+	b.pin(t, pin)
+	fake.installs = nil
+	if result, _, _ := b.run(t, awsArgs()); result.Code != chain.CodeDeployPinMismatch || len(fake.installs) != 0 {
+		t.Fatalf("a connector signed with another key gave %+v and installed %v", result, fake.installs)
+	}
+}
+
+// @obligation AC-18
+func TestAC18AFailedAWSConnectorInstallNamesItsStepAndARetry(t *testing.T) {
+	b, fake := awsBench(t)
+	fake.failsLeft = 1
+	result, code, _ := b.run(t, awsArgs())
+	if code != exitRefused || result.Step != StepConnector || result.Code != CodeConnector ||
+		!strings.Contains(result.Recover, "not installed again") || !strings.Contains(result.Recover, drivertest.Digest(1)) {
+		t.Fatalf("a failed connector install gave %d %+v, want the connector step and a retry", code, result)
+	}
+	result, code, _ = b.run(t, awsArgs())
+	if code != 0 || result.Digest != drivertest.Digest(1) || result.Connector != drivertest.Digest(101) {
+		t.Fatalf("the retry gave %d %+v, want the same runtime and the connector", code, result)
+	}
+}

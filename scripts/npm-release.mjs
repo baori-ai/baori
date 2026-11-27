@@ -52,6 +52,12 @@ const refusePackages = (packages, tag) => {
 /** Throws the first refusal as a sentence that names the fix. Publishes nothing. */
 export const refuse = ({ root, tag, verified, io }) => {
   refuseRepository({ tag, verified, io })
+  const pins = io.pinProblems?.() ?? []
+  if (pins.length > 0) {
+    throw new Error(
+      `the deploy pins are not ready: ${pins.join('; ')}. Fill them with node scripts/deploy-pin.mjs fill (an owner step), then tag again.`,
+    )
+  }
   const packages = readPackages(root)
   refusePackages(packages, tag)
   if (!io.lockfileCurrent()) {

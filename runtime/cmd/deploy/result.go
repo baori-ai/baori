@@ -7,34 +7,29 @@ import (
 	"io"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
-	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
 // The named codes a refusal or failure carries; baori deploy reads them.
 const (
-	CodeBadFlag        = "deploy-bad-flag"
-	CodeUnknownTarget  = "deploy-unknown-target"
-	CodeKeyUnset       = "deploy-key-unset"
-	CodeKeyUnreadable  = "deploy-key-unreadable"
-	CodeTagOnly        = "deploy-tag-only"
-	CodeUnsigned       = "deploy-unsigned"
-	CodeWrongKey       = "deploy-wrong-key"
-	CodeDigestMismatch = "deploy-digest-mismatch"
-	CodeTampered       = "deploy-tampered"
-	// CodeSignatureUnreadable names a signature that is neither a cosign bundle nor an ECDSA signature.
-	CodeSignatureUnreadable = "deploy-signature-unreadable"
-	CodeNoEngine            = "deploy-no-engine"
-	CodeAccess              = "deploy-access-missing"
-	CodeFailed              = "deploy-failed"
+	CodeBadFlag       = "deploy-bad-flag"
+	CodeUnknownTarget = "deploy-unknown-target"
+	CodeKeyUnset      = "deploy-key-unset"
+	CodeKeyUnreadable = "deploy-key-unreadable"
+	CodeNoEngine      = "deploy-no-engine"
+	CodeAccess        = "deploy-access-missing"
+	CodeFailed        = "deploy-failed"
+	// CodeConnector names a connector install that failed after the runtime was up.
+	CodeConnector = "deploy-connector-failed"
 )
 
 // The steps a deploy goes through, named in every failure.
 const (
-	StepFlags  = "read the flags"
-	StepKey    = "read the release key"
-	StepImage  = "check the pinned image"
-	StepReach  = "reach the target"
-	StepDeploy = "deploy"
+	StepFlags = "read the flags"
+	StepKey   = "read the release key"
+	// StepConnector is the connector install beside the runtime.
+	StepConnector = "install the connector"
+	StepReach     = "reach the target"
+	StepDeploy    = "deploy"
 )
 
 // Result is the one JSON line deploy prints: what it did, or the step that failed, its code and how to recover.
@@ -46,9 +41,11 @@ type Result struct {
 	Recover string `json:"recover,omitempty"`
 	Digest  string `json:"digest,omitempty"`
 	// Connector is the connector digest installed beside the runtime on the server.
-	Connector string       `json:"connector,omitempty"`
-	Kept      []string     `json:"kept,omitempty"`
-	Estimate  *EstimateOut `json:"estimate,omitempty"`
+	Connector string   `json:"connector,omitempty"`
+	Kept      []string `json:"kept,omitempty"`
+	// KeptData is the data a removed environment kept: never deleted by deploy.
+	KeptData []string     `json:"kept_data,omitempty"`
+	Estimate *EstimateOut `json:"estimate,omitempty"`
 	// Override is true when a test-only setting replaced the embedded runtime pin or release key.
 	Override bool `json:"override,omitempty"`
 }
@@ -85,29 +82,6 @@ func (r *refusal) Error() string { return r.err.Error() }
 
 func refuse(step, code, recovery string, err error) *refusal {
 	return &refusal{step: step, code: code, recovery: recovery, err: err}
-}
-
-const resign = "Update Baori to a version whose runtime pin carries a good signature, then run baori deploy again."
-
-func imageRefusal(err error) *refusal {
-	codes := []struct {
-		is       error
-		code     string
-		recovery string
-	}{
-		{imagesig.ErrTagOnly, CodeTagOnly, resign},
-		{imagesig.ErrUnsigned, CodeUnsigned, resign},
-		{imagesig.ErrWrongKey, CodeWrongKey, "Update Baori: this build's runtime pin is not signed with Baori's " +
-			"release key."},
-		{imagesig.ErrDigestMismatch, CodeDigestMismatch, resign},
-		{imagesig.ErrSignatureUnreadable, CodeSignatureUnreadable, resign},
-	}
-	for _, c := range codes {
-		if errors.Is(err, c.is) {
-			return refuse(StepImage, c.code, c.recovery, err)
-		}
-	}
-	return refuse(StepImage, CodeTampered, resign, err)
 }
 
 func write(out io.Writer, r Result) {

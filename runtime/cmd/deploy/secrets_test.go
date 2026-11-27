@@ -11,6 +11,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
 
 // @obligation AC-59
@@ -69,8 +70,9 @@ func TestAC33ASignatureThatIsNoBundleAndNoSignatureIsNamedUnreadableNotAWrongKey
 	pin.Runtime.Signature = []byte(`{"messageSignature":{}}`)
 	b.pin(t, pin)
 	result, code, _ := b.run(t, b.args())
-	if code != exitRefused || result.Code != CodeSignatureUnreadable || result.Step != StepImage {
-		t.Fatalf("got %d %+v, want refused at the image step with %s", code, result, CodeSignatureUnreadable)
+	if code != exitRefused || result.Code != chain.CodeDeployPinMismatch || result.Step != StepPin ||
+		!strings.Contains(result.Message, "not a cosign bundle") || strings.Contains(result.Message, "trusted key") {
+		t.Fatalf("got %d %+v, want a pin mismatch that names an unreadable signature", code, result)
 	}
 }
 

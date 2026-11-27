@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 
@@ -47,7 +48,7 @@ func pinRefusal(err error) *refusal {
 // readPin reads the embedded pin, or the local pin file the test-only setting names.
 func readPin(env func(string) string) (Pin, error) {
 	data := embeddedPin
-	if path := env(PinFileKey); path != "" {
+	if path := overrideOf(env, PinFileKey); path != "" {
 		read, err := os.ReadFile(filepath.Clean(path))
 		if err != nil {
 			return Pin{}, pinRefusal(errors.New("the local runtime pin file could not be read"))
@@ -62,7 +63,8 @@ func readPin(env func(string) string) (Pin, error) {
 }
 
 // check gives the pinned image once its digest form and signature pass. Any digest other than the one the signed
-// payload names is a pin mismatch, and an image named by tag is never fetched.
+// payload names, and any payload whose signature does not verify with the release key, is a pin mismatch; an image
+// named by tag is never fetched.
 func (p PinnedImage) check(key *ecdsa.PublicKey) (drivers.ImageRef, error) {
 	if p.Image == "" {
 		return drivers.ImageRef{}, pinRefusal(errors.New("this build of deploy pins no runtime image"))
@@ -76,7 +78,8 @@ func (p PinnedImage) check(key *ecdsa.PublicKey) (drivers.ImageRef, error) {
 		return drivers.ImageRef{}, pinRefusal(errors.New("the runtime image's digest differs from the pin"))
 	}
 	if err != nil {
-		return drivers.ImageRef{}, imageRefusal(err)
+		return drivers.ImageRef{}, pinRefusal(fmt.Errorf("the pinned image's signature does not verify with "+
+			"Baori's release key: %w", err))
 	}
 	return drivers.ImageRef{Repository: repository, Digest: digest, Payload: p.Payload, Signature: p.Signature}, nil
 }
