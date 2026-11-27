@@ -173,3 +173,53 @@ void test('UE-10: newPersonId is a ULID of the clock and the random bytes', () =
   assert.match(later, /^[0-9A-HJKMNP-TV-Z]{26}$/u)
   assert.match(newPersonId(), /^[0-9A-HJKMNP-TV-Z]{26}$/u)
 })
+
+const environmentsFile = {
+  schema_version: '1.0.0',
+  doc_type: 'baori.environments',
+  environments: {
+    staging: { rules: 'test', limits: { max_runs_per_day: 300 } },
+    qa: {
+      rules: 'test',
+      reach: { domains: ['acme-shop.com'], systems: ['qa.crm.acme-shop.com'] },
+      limits: { max_runs_per_day: 40 },
+    },
+    production: { rules: 'production' },
+  },
+} as const satisfies PolicyInput['environmentsFile']
+
+/** One environment of a built policy, which must be there. */
+const environmentOf = (policy: TrustPolicy, name: string): TrustPolicy['environments'][string] => {
+  const environment = policy.environments[name]
+  assert.ok(environment, `no ${name} in the policy`)
+  return environment
+}
+
+// @obligation AC-26
+void test('AC-26: an environments file with two environments gives a policy holding both with their limits', () => {
+  const input = { ...base(), environments: [], environmentsFile }
+  const built = buildPolicy(input, counter(), () => issuedAt)
+  assert.equal(checkTrustPolicy(built.policy).ok, true)
+  const staging = environmentOf(built.policy, 'staging')
+  const qa = environmentOf(built.policy, 'qa')
+  assert.deepEqual(Object.keys(built.policy.environments), ['staging', 'qa'])
+  assert.deepEqual([staging.max_runs_per_day, qa.max_runs_per_day], [300, 40])
+  assert.deepEqual(qa.reach.domains, ['acme-shop.com'])
+  assert.deepEqual(qa.reach.systems, [{ host: 'qa.crm.acme-shop.com', data: 'test' }])
+  const documents = built.peopleDocuments.map((one) => one.environment)
+  assert.deepEqual(documents, ['staging', 'qa'])
+})
+
+// @obligation AC-26
+void test('AC-26: a named environment keeps its reach and limit, and takes the file limit when it sets none', () => {
+  const { policy } = buildPolicy({ ...base(), environmentsFile }, counter(), () => issuedAt)
+  const staging = environmentOf(policy, 'staging')
+  assert.deepEqual(
+    [staging.max_runs_per_day, environmentOf(policy, 'qa').max_runs_per_day],
+    [500, 40],
+  )
+  assert.deepEqual(staging.reach.domains, ['acme-shop.com'])
+  const plain = { name: 'staging', reach: { people: [], domains: [], systems: [] } }
+  const fromFile = buildPolicy({ ...base(), environments: [plain], environmentsFile }, counter())
+  assert.equal(environmentOf(fromFile.policy, 'staging').max_runs_per_day, 300)
+})
