@@ -1,5 +1,5 @@
 import { imageUnsigned } from '../../../errors/cli.js'
-import { payloadOf, signPayload } from '../../ship/simple-signing.js'
+import { payloadOf, signPayload } from './simple-signing.js'
 import type { SignImage, VerifyImage } from './cosign.js'
 import type { ImageBuilt } from './docker.js'
 

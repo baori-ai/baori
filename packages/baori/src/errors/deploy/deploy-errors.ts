@@ -6,26 +6,18 @@ import { BuildError } from '../BuildError.js'
  */
 export const deployCodes = [
   'deploy-no-target',
-  'deploy-key-unset',
   'deploy-step-failed',
   'deploy-aws-state',
   'deploy-flag-for-target',
   'deploy-pin-mismatch',
 ] as const
 
-const deployUsage = 'baori deploy --target server|aws --key <public key> [--estimate]'
+const deployUsage = 'baori deploy --target server|aws --to <runtime address> [--estimate]'
 
 export function deployNoTarget(): BuildError {
   return new BuildError(
     'deploy-no-target',
     `baori deploy needs a target, and none was given. Run ${deployUsage}.`,
-  )
-}
-
-export function deployKeyUnset(): BuildError {
-  return new BuildError(
-    'deploy-key-unset',
-    `baori deploy checks the image against your public key, and no --key was given. There is no default key. Run ${deployUsage}.`,
   )
 }
 

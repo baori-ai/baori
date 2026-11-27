@@ -16,8 +16,6 @@ const awsArgs = (credentials: string, ...more: string[]): string[] => [
   'deploy',
   '--target',
   'aws',
-  '--key',
-  'k.pub',
   '--estimate',
   '--credentials',
   credentials,
@@ -126,16 +124,7 @@ void test('AC-29: --target aws without --account or --region, or either with ano
     assert.equal(ran.code, 1)
     assert.match(ran.printed, new RegExp(`needs --${flag}`))
     assert.equal(ran.sent.length, 0)
-    const server = await deploy([
-      'deploy',
-      '--target',
-      'server',
-      '--key',
-      'k.pub',
-      '--estimate',
-      `--${flag}`,
-      'x',
-    ])
+    const server = await deploy(['deploy', '--target', 'server', '--estimate', `--${flag}`, 'x'])
     assert.equal(server.code, 1)
     assert.match(server.printed, new RegExp(`does not read --${flag}`))
     assert.equal(server.sent.length, 0)
@@ -156,8 +145,6 @@ void test('the server target still gets its state file and its credentials refer
     'deploy',
     '--target',
     'server',
-    '--key',
-    'k.pub',
     '--estimate',
     '--credentials',
     'BAORI_MEMORY_KEY',

@@ -6,7 +6,7 @@ import { test } from 'node:test'
 
 import { signWith, verifyWith } from '../src/cli/build/image/cosign.js'
 import type { RunTool, ToolResult } from '../src/cli/build/image/run-tool.js'
-import { payloadOf } from '../src/cli/ship/simple-signing.js'
+import { payloadOf } from '../src/cli/build/image/simple-signing.js'
 import { digest, fresh, inShop, mine, printed, runIn, seamsOf } from './ship/ship-deploy-support.js'
 
 const ok: ToolResult = { stdout: '', stderr: '', code: 0 }

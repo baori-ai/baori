@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { buildAgentImage } from '../src/cli/build/image/build-image.js'
 import type { VerifyImage } from '../src/cli/build/image/cosign.js'
 import type { BuildImage, ImageBuilt } from '../src/cli/build/image/docker.js'
-import { payloadOf } from '../src/cli/ship/simple-signing.js'
+import { payloadOf } from '../src/cli/build/image/simple-signing.js'
 
 const bundleOf = (signature: string): string => JSON.stringify({ base64Signature: signature })
 

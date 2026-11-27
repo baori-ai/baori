@@ -12,7 +12,7 @@ import {
   verifySigned,
 } from '../src/cli/build/image/sign.js'
 import type { RunTool } from '../src/cli/build/image/run-tool.js'
-import { payloadOf } from '../src/cli/ship/simple-signing.js'
+import { payloadOf } from '../src/cli/build/image/simple-signing.js'
 
 const built: ImageBuilt = {
   tag: '127.0.0.1:5055/acme/agent:1',
