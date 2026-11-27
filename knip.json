@@ -2,11 +2,17 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["test/*.test.ts", "scripts/*.mjs"],
-      "project": ["test/**/*.ts", "scripts/**/*.mjs", "!test/__fixtures__/**"],
+      "entry": [
+        "test/*.test.ts",
+        "scripts/*.mjs",
+        "test/phase-i/*.test.ts",
+        "plugins/build/*.mjs",
+        "plugins/baori/hooks/*.mjs"
+      ],
+      "project": ["test/**/*.ts", "scripts/**/*.mjs", "!test/__fixtures__/**", "plugins/**/*.mjs"],
       "tsx": {
         "config": [],
-        "entry": ["test/*.test.ts"]
+        "entry": ["test/*.test.ts", "test/phase-i/*.test.ts"]
       },
       "lefthook": {
         "config": ["lefthook.yml", ".githooks/lefthook-run"]
@@ -21,7 +27,7 @@
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "packages/mcp": {
-      "entry": ["test/*.test.ts"],
+      "entry": ["test/**/*.test.ts"],
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "packages/baori": {
@@ -36,10 +42,15 @@
         "src/cli/main.ts",
         "src/cli/floor.ts",
         "test/*.test.ts",
+        "test/*/*.test.ts",
         "test/__fixtures__/**/*.ts"
       ],
       "project": ["src/**/*.ts", "test/**/*.ts"],
       "ignoreDependencies": ["@baori/view"]
+    },
+    "packages/create-baori": {
+      "entry": ["test/*.test.ts"],
+      "project": ["src/**/*.ts", "bin/*.js", "test/**/*.ts"]
     },
     "packages/connector-s3": {
       "entry": ["fake.js", "test/*.test.js"],
@@ -158,7 +169,7 @@
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"],
       "ignoreDependencies": ["axe-core", "@baori/tokens"]
     },
-    "examples/acme-shop": {
+    "examples/acme-shop/agents": {
       "entry": [
         "app/*/agents/*/*.ts",
         "app/fakes/*.ts",
@@ -175,7 +186,7 @@
         "@baori/model-anthropic"
       ]
     },
-    "examples/lead-follow-up": {
+    "examples/lead-follow-up/agents": {
       "entry": [
         "app/*/agents/*/*.ts",
         "app/fakes/*.ts",
@@ -191,7 +202,7 @@
         "@baori/model-anthropic"
       ]
     },
-    "examples/support-triage": {
+    "examples/support-triage/agents": {
       "entry": [
         "app/*/agents/*/*.ts",
         "app/fakes/*.ts",
@@ -207,20 +218,11 @@
         "@baori/model-anthropic"
       ]
     },
-    "packages/momo": {
-      "entry": [
-        "app/*/agents/*/*.ts",
-        "app/*/approvals/*.ts",
-        "app/*/schemas/*.ts",
-        "test/*.test.ts"
-      ],
-      "project": ["src/**/*.ts", "app/**/*.ts", "test/**/*.ts"]
-    },
     "packages/brain": {
       "entry": ["app/*/agents/*/*.ts", "app/*/steps/*.ts", "app/*/*.ts", "test/*.test.ts"],
       "project": ["src/**/*.ts", "app/**/*.ts", "test/**/*.ts"]
     },
-    "examples/pilot-brain": {
+    "examples/pilot-brain/agents": {
       "entry": ["baori.config.ts", "config/**/*.ts", "entries/*.ts"],
       "project": ["**/*.ts"]
     }

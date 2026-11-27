@@ -12,6 +12,8 @@ export const config = defineConfig({ namespace: 'ai.baori.pilot', modules: ['@ba
 Build it with `npm run baori:build`. See [the Brain instructions](../../docs/instructions/brain/README.md) for the
 tools the agents use and the See board.
 
+The app lives in `agents/` (AF-D165). Paths in this file are relative to it, and `npm run` and `npm test` run from `agents/`.
+
 ## Install
 
 ```sh

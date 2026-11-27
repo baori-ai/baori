@@ -4,10 +4,13 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 
+import { check } from '../deploy-pin/check.mjs'
+
 const run = (root, command, args) =>
   execFileSync(command, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 
 export const realIo = (root) => ({
+  pinProblems: () => check(root),
   git: (args) => run(root, 'git', args).trim(),
   tagCommit: (tag) => {
     try {

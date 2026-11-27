@@ -8,7 +8,7 @@ import { approvers } from '../../config/approvers.js'
 import { compileShop, lineDiff } from './fixtures/project.js'
 
 const target = fileURLToPath(
-  new URL('../../../../packages/contract/examples/refund/plan.json', import.meta.url),
+  new URL('../../../../../packages/contract/examples/refund/plan.json', import.meta.url),
 )
 const source = readFileSync(
   new URL('../../app/support/agents/refund/Refund.ts', import.meta.url),

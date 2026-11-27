@@ -7,7 +7,7 @@ import { devHeaders, eventsUntil, keyed, repo, startDev, type Dev } from '../cli
 import { finished, type StreamEvent } from '../worker-harness.js'
 
 /** The lead follow-up example, played as its own project. */
-const leads = join(repo, 'examples/lead-follow-up')
+const leads = join(repo, 'examples/lead-follow-up/agents')
 
 /** A synthetic client secret the signed deliveries are keyed with; it is no real account's. */
 const fakeSecret = 'fake-hubspot-client-secret-lead-example'

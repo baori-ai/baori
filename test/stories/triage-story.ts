@@ -52,7 +52,7 @@ interface FakeKnowledge {
 /** Gives the Drive source of Policies the planted documents, through the testing module the worker reads. */
 export async function planted(): Promise<void> {
   const testing = (await import('../../packages/baori/dist/testing/index.js')) as FakeKnowledge
-  const policies = '../../examples/support-triage/app/support/knowledge/Policies.js'
+  const policies = '../../examples/support-triage/agents/app/support/knowledge/Policies.js'
   const { Policies } = (await import(policies)) as { Policies: unknown }
   testing.Knowledge.fake(Policies, plantedDocuments())
 }

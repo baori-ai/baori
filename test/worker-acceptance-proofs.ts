@@ -46,4 +46,4 @@ export const workerProofs: Readonly<Record<string, readonly string[]>> = {
 
 /** AC-36 is the compiler's: these TypeScript test files prove its table and the bytes of the refund plan. */
 export const conditionCheckTable = 'packages/baori/test/condition-check.test.ts'
-export const refundPlanBytes = 'examples/acme-shop/tests/support/refund-plan.test.ts'
+export const refundPlanBytes = 'examples/acme-shop/agents/tests/support/refund-plan.test.ts'

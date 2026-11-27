@@ -13,10 +13,12 @@ const ALONE = [
 ]
 
 const root = join(import.meta.dirname, '..')
-const files = readdirSync(join(root, 'test'))
-  .filter((name) => name.endsWith('.test.ts'))
-  .map((name) => `test/${name}`)
-  .sort()
+/** The root test files (the plugin build test among them) and the erase joining test left under test/phase-i. */
+const testsIn = (folder) =>
+  readdirSync(join(root, folder))
+    .filter((name) => name.endsWith('.test.ts'))
+    .map((name) => `${folder}/${name}`)
+const files = [...testsIn('test'), ...testsIn('test/phase-i')].sort()
 
 const tsx = (args) =>
   spawnSync(

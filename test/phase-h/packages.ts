@@ -1,7 +1,7 @@
 import { parse } from 'yaml'
 
 /** The workspaces, Baori folders and Go packages phase H adds, which every gate must list. */
-export const PHASE_H_WORKSPACES = ['packages/momo', 'packages/brain', 'examples/pilot-brain']
+export const PHASE_H_WORKSPACES = ['packages/brain', 'examples/pilot-brain/agents']
 
 export const PHASE_H_BAORI_FOLDERS = [
   'packages/baori/src/usage',

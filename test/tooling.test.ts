@@ -281,7 +281,7 @@ void test("a package test's fixture copy is outside git, lint, format and duplic
 })
 
 void test('AC-15: the demo extends the starter and turns none of its flags off', () => {
-  const demo = config('examples/acme-shop/tsconfig.json')
+  const demo = config('examples/acme-shop/agents/tsconfig.json')
   assert.equal(demo.extends, 'baori/tsconfig.starter.json')
   for (const flag of strictFlags) assert.notEqual(demo.compilerOptions[flag], false, flag)
 })

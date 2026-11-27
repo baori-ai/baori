@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -12,18 +12,19 @@ import { startWorker, type RunningWorker } from 'baori/worker'
 import Calendar from './fixtures/calendar/app/agents/calendar/Calendar.js'
 
 const fixture = fileURLToPath(new URL('fixtures/calendar', import.meta.url))
-const examples = fileURLToPath(new URL('../../../', import.meta.url))
+const storage = fileURLToPath(new URL('../../storage', import.meta.url))
 const written = /^(?:\.baori|storage|node_modules)(?:\/|$)/u
 let demo: string
 const bin = fileURLToPath(import.meta.resolve('baori').replace(/\/dist\/.*$/u, '/bin/baori.js'))
 let worker: RunningWorker
 
 connectorSuite(
-  fileURLToPath(new URL('../../../../packages/connector-google-workspace', import.meta.url)),
+  fileURLToPath(new URL('../../../../../packages/connector-google-workspace', import.meta.url)),
 )
 
 before(async () => {
-  demo = mkdtempSync(join(examples, 'tmp-calendar-'))
+  mkdirSync(storage, { recursive: true })
+  demo = mkdtempSync(join(storage, 'calendar-'))
   cpSync(fixture, demo, {
     recursive: true,
     filter: (path) => !written.test(relative(fixture, path)),

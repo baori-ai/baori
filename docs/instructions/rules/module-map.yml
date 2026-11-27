@@ -254,7 +254,7 @@ modules:
     derivation: user
     confidence: medium
     source_paths:
-      - examples/acme-shop
+      - examples/acme-shop/agents
     evidence: {}
     features: []
   - name: Lead follow-up (the example)
@@ -263,7 +263,7 @@ modules:
     derivation: user
     confidence: medium
     source_paths:
-      - examples/lead-follow-up
+      - examples/lead-follow-up/agents
     evidence: {}
     features: []
   - name: Support triage (the example)
@@ -272,16 +272,7 @@ modules:
     derivation: user
     confidence: medium
     source_paths:
-      - examples/support-triage
-    evidence: {}
-    features: []
-  - name: Momo (the learner)
-    slug: momo
-    auto_update_module_name: false
-    derivation: user
-    confidence: medium
-    source_paths:
-      - packages/momo
+      - examples/support-triage/agents
     evidence: {}
     features: []
   - name: The Brain
@@ -299,7 +290,7 @@ modules:
     derivation: user
     confidence: medium
     source_paths:
-      - examples/pilot-brain
+      - examples/pilot-brain/agents
     evidence: {}
     features: []
   - name: Connectors

@@ -204,7 +204,7 @@ void test(
       cwd: repo,
       encoding: 'utf8',
     })
-    const now = readFileSync(join(repo, 'examples/acme-shop/.env.example'), 'utf8')
+    const now = readFileSync(join(repo, 'examples/acme-shop/agents/.env.example'), 'utf8')
     const gained = keysOf(now).filter((key) => !keysOf(before).includes(key))
     assert.deepEqual(gained, ['ZENDESK_CLIENT_ID=', 'ZENDESK_CLIENT_SECRET='])
   },

@@ -129,21 +129,22 @@ void test('FR-40: rule RL-c244 agrees with the compiler on the class file of an 
   }
 })
 
-void test('AC-20: framework tests stay in test/ and application tests in tests/', () => {
+void test('AC-20: framework tests stay in test/ and application tests in agents/tests/', () => {
   const flagged = flaggedBy(TEST_RULE)
   assert.ok(flagged.includes('packages/core/tests/plan.test.ts'))
   assert.ok(flagged.includes('examples/shop/test/cart.test.ts'))
+  assert.ok(flagged.includes('examples/shop/tests/cart.test.ts'))
   const passing = filesIn(fixtures(TEST_RULE, 'pass'))
   assert.ok(passing.includes('packages/core/test/plan.test.ts'))
-  assert.ok(passing.includes('examples/shop/tests/support/cart.test.ts'))
+  assert.ok(passing.includes('examples/shop/agents/tests/support/cart.test.ts'))
   assert.deepEqual(findingsOf(`${TEST_RULE}.mjs`, root, ['test/x.test.ts']), [])
   assert.deepEqual(runFixtures(TEST_RULE, 'pass'), [])
 })
 
 void test('AC-23: rule 004 has no finding on the moved example', () => {
-  const folder = join(root, 'examples/acme-shop')
+  const folder = join(root, 'examples/acme-shop/agents')
   const files = filesIn(folder)
     .filter((file) => !file.startsWith('node_modules/'))
-    .map((file) => `examples/acme-shop/${file}`)
+    .map((file) => `examples/acme-shop/agents/${file}`)
   assert.deepEqual(findingsOf(`${CODE_RULE}.mjs`, root, files), [])
 })

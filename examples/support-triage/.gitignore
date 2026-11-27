@@ -1,3 +1,6 @@
-.baori/
+# The app lives under agents/ (AF-D165). Its state stays ignored, but the set-aside marker and the committed config folder are kept (I5.1).
+**/.baori/*
+!**/.baori/set-aside
+!**/.baori/config/
 .env
 storage/

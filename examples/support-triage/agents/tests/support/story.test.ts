@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
+const readme = readFileSync(new URL('../../../README.md', import.meta.url), 'utf8')
 const story = readme.slice(readme.indexOf('## The story'), readme.indexOf('## Run it'))
 
 /** The words of the refund story Acme Shop keeps, which this desk does not borrow. */
