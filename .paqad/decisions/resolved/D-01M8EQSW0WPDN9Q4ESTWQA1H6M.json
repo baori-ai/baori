@@ -1,0 +1,60 @@
+{
+  "id": "D-01M8EQSW0WPDN9Q4ESTWQA1H6M",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on runtime/cmd/deploy/release-key.pub and runtime-pin.json (gap 1a)",
+  "context": "Chief architect: Both claims agree on public-only material; the security claim names the signer that works today (owner offline key, CI is off for billing) and makes the fill tool verify each signature against the committed public key before writing. The private-key-header guard test from the other claim is kept through EX-qa-engineer-1. Keyless CI signing can be added later by key rotation (EX-devops-engineer-3).\n\nTarget: runtime/cmd/deploy/release-key.pub and runtime-pin.json (gap 1a)\n- security-auditor: Only the public release key and the pinned digests and signatures are committed; the private release key never enters the repo, a test fixture or CI logs. Recommendation: private key held offline or in a cloud KMS, and a new pin-fill script that writes the pin only after verifying each signature against the committed public key.\n- devops-engineer: Commit only public material: the release public key plus the image digest, payload and signature for runtime and connector. Private signing keys never enter the repository, a fixture, a log or CI output; they live in the release signer (keyless CI identity or an offline key). Recommendation: a release script fills the pin from signed images and a test fails if any file in the pin path matches a private-key header.\n\n[expert-conflict-fork:68f4c5099bcbc911]",
+  "options": [
+    {
+      "option_key": "only-the-public-release-key-and-the-pinn",
+      "label": "Only the public release key and the pinned digests and signatures are committed; the private release key never enters the repo, a test fixture or CI logs. Recommendation: private key held offline or in a cloud KMS, and a new pin-fill script that writes the pin only after verifying each signature against the committed public key. — security-auditor",
+      "one_line_preview": "Only the public release key and the pinned digests and signatures are committed; the private release key never enters the repo, a test fixture or CI logs. Recommendation: private key held offline or in a cloud KMS, and a new pin-fill script that writes the pin only after verifying each signature against the committed public key. — security-auditor",
+      "trade_off": "Easy maintenance: One fill script plus one verify step; no CI identity to maintain while CI is off. Security: Offline or KMS key never near the repo; pin written only after signature verification, so a wrong pin cannot be committed. Cost effectiveness: No CI spend; KMS optional, an offline key costs nothing. Usability: Owner runs one command at release; customers get a deploy that refuses unpinned images.",
+      "quality_notes": {
+        "easy_maintenance": "One fill script plus one verify step; no CI identity to maintain while CI is off.",
+        "security": "Offline or KMS key never near the repo; pin written only after signature verification, so a wrong pin cannot be committed.",
+        "cost_effectiveness": "No CI spend; KMS optional, an offline key costs nothing.",
+        "usability": "Owner runs one command at release; customers get a deploy that refuses unpinned images."
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "commit-only-public-material-the-release-",
+      "label": "Commit only public material: the release public key plus the image digest, payload and signature for runtime and connector. Private signing keys never enter the repository, a fixture, a log or CI output; they live in the release signer (keyless CI identity or an offline key). Recommendation: a release script fills the pin from signed images and a test fails if any file in the pin path matches a private-key header. — devops-engineer",
+      "one_line_preview": "Commit only public material: the release public key plus the image digest, payload and signature for runtime and connector. Private signing keys never enter the repository, a fixture, a log or CI output; they live in the release signer (keyless CI identity or an offline key). Recommendation: a release script fills the pin from signed images and a test fails if any file in the pin path matches a private-key header. — devops-engineer",
+      "trade_off": "Easy maintenance: Leaves the signer choice open (keyless or offline), so two paths to maintain. Security: Same public-only rule plus a private-key-header guard; keyless trust depends on a CI provider that is currently off. Cost effectiveness: Keyless needs paid CI runs that are off for billing now. Usability: Same customer experience; owner cannot release until a signer is chosen.",
+      "quality_notes": {
+        "easy_maintenance": "Leaves the signer choice open (keyless or offline), so two paths to maintain.",
+        "security": "Same public-only rule plus a private-key-header guard; keyless trust depends on a CI provider that is currently off.",
+        "cost_effectiveness": "Keyless needs paid CI runs that are off for billing now.",
+        "usability": "Same customer experience; owner cannot release until a signer is chosen."
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "only-the-public-release-key-and-the-pinn",
+  "created_at": "2026-11-27T14:50:56.924Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M8EPHYRGWTM4AB73PHQZGW50",
+  "chosen": "only-the-public-release-key-and-the-pinn",
+  "rationale": "Chief's recommendation, auto-accepted under the owner's standing delegation: public material plus a verifying pin-fill tool; shipped values stay empty and fail closed until the owner fills them before npm publishing.",
+  "resolved_at": "2026-11-27T14:51:34.919Z",
+  "decision_id": "D-01M8EQSW0WPDN9Q4ESTWQA1H6M",
+  "fingerprint": "sha256:843bbd407ca973e33174901e385257b264fe96bba633c6e9234372aca02a01b8",
+  "question": "Experts disagree on runtime/cmd/deploy/release-key.pub and runtime-pin.json (gap 1a)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M8EPHYRGWTM4AB73PHQZGW50",
+  "ttl_until": "2026-12-27T14:50:56.924Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "only-the-public-release-key-and-the-pinn",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-27T14:51:34.919Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief's recommendation, auto-accepted under the owner's standing delegation: public material plus a verifying pin-fill tool; shipped values stay empty and fail closed until the owner fills them before npm publishing."
+  }
+}
