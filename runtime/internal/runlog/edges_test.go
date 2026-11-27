@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -87,18 +88,17 @@ func TestEF16AC27RecorderLogsWriteFailuresFollowsOnWakeAndForgetsFinishedRuns(t 
 	if bad.runs[runOne].next != 2 {
 		t.Fatalf("got %+v, want the run followed past the failed write", bad.runs[runOne])
 	}
-	good := NewRecorder(writerFor(store, TestEnvironment), stored, nil)
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() { good.Run(ctx); close(done) }()
-	good.Notified(runOne)
-	good.Notified(runOne)
-	deadline := time.Now().Add(5 * time.Second)
-	for len(readAll(t, store, TestEnvironment).Runs) == 0 && time.Now().Before(deadline) {
-		time.Sleep(5 * time.Millisecond)
-	}
-	cancel()
-	<-done
+	synctest.Test(t, func(_ *testing.T) {
+		good := NewRecorder(writerFor(store, TestEnvironment), stored, nil)
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan struct{})
+		go func() { good.Run(ctx); close(done) }()
+		good.Notified(runOne)
+		good.Notified(runOne)
+		synctest.Wait()
+		cancel()
+		<-done
+	})
 	if len(readAll(t, store, TestEnvironment).Runs) != 1 {
 		t.Fatal("want the woken recorder to write the run")
 	}

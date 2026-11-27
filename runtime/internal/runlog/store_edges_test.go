@@ -108,7 +108,7 @@ func TestEF16AC27ACapDropsTheStepWhenEvenItsMetadataIsTooBig(t *testing.T) {
 	record(t, w, "r1", start, Step{Step: "s", At: start})
 	record(t, w, "r2", start.Add(time.Minute), Step{Step: "s", At: start})
 	if got := readAll(t, store, TestEnvironment); len(got.Runs) != 1 || got.Runs[0].RunID != "r2" {
-		t.Fatalf("got %+v, want only the run just written", got.Runs)
+		t.Fatalf("got %+v, want only the newest run", got.Runs)
 	}
 	if err := writeFile(filepath.Join(store.Dir, "missing"), "x", nil); err == nil {
 		t.Fatal("want a write into a missing folder refused")
