@@ -1,6 +1,6 @@
 /**
  * Erasing one case from a project's files: the real case, its made-up copy and case test, every test, eval, fixture
- * and local receipt that names it and no other case, and its freeze entry. The search streams every file for the id,
+ * and local receipt that names it and no other case, the saved report of the last baori test, and its freeze entry. The search streams every file for the id,
  * never prints what a file holds, and lists any other file that still names the case so nothing is left behind
  * unseen: a shared test naming other cases too, build output (dist, build, coverage, .paqad) and the signed
  * release bundles under .baori/ship, which are listed apart because their bytes are signed.
@@ -9,6 +9,7 @@ import { createReadStream } from 'node:fs'
 import { readdir, rm, rmdir, writeFile } from 'node:fs/promises'
 import { dirname, join, sep } from 'node:path'
 
+import { savedReportPath } from '../../case-test/saved-report.js'
 import { casePathsOf, frozenPath, readFrozen } from '../../seams/case.js'
 import { caseNotFound } from '../../seams/errors.js'
 
@@ -19,6 +20,9 @@ export interface EraseReport {
   readonly stillNaming: readonly string[]
   readonly inBundles: readonly string[]
 }
+
+/** The committed record of erased cases (ids and fingerprints only), relative to the project folder. */
+export const erasedPath = '.baori/erased.json'
 
 const skippedFolders = new Set(['.git', 'node_modules'])
 /** Folders whose files are reported but never removed: build output a build writes again. */
@@ -84,10 +88,12 @@ async function fateOf(
   { path, place }: { path: string; place: Place },
   id: string,
 ): Promise<'none' | 'erased' | 'kept' | 'bundle'> {
-  if (path === frozenPath.replaceAll('/', sep)) return 'none'
+  if (path === frozenPath.replaceAll('/', sep) || path === erasedPath.replaceAll('/', sep))
+    return 'none'
   const ids = await idsIn(root, path)
   if (!ids.has(id.toLowerCase())) return 'none'
   if (place === 'bundle') return 'bundle'
+  if (path === savedReportPath) return 'erased'
   const alone = path.includes(id) || ids.size === 1
   return place === 'project' && isErasable(path) && alone ? 'erased' : 'kept'
 }
