@@ -136,8 +136,10 @@ void test('UE-18: baori rollback names the target and date, opens one strict pre
     assert.deepEqual(JSON.parse(Buffer.from(verified.bytes).toString('utf8')), {
       environment: 'production',
       target_release_digest: older,
+      serving_release_digest: newer,
       sequence: fixedClock().getTime(),
       issued_at: '2026-11-26T10:00:00Z',
+      expires_at: '2026-11-26T10:05:00Z',
       policy_digest: policyDigest,
       contract_version: '1',
     })
