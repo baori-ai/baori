@@ -19,6 +19,9 @@ const (
 	requestSkew = 5 * time.Second
 )
 
+// productionEnvironment is the one environment the trust policy holds outside its environments map.
+const productionEnvironment = "production"
+
 // signed is a verified read: the request, its exact payload and the key ids that signed it.
 type signed struct {
 	request contract.RunLogRead
@@ -37,8 +40,12 @@ func unsigned(raw []byte) bool {
 }
 
 // scopesFor are the key scopes that may read an environment's log, the ones that may release to it: strict always,
-// test only on an environment the policy marks test. An environment the policy does not name has none.
+// test only on an environment the policy marks test. Production is never in the environments map (the schema forbids
+// it), so it takes the strict scope alone. Any other environment the policy does not name has none.
 func scopesFor(policy contract.TrustPolicy, environment string) []string {
+	if environment == productionEnvironment {
+		return []string{chain.ScopeStrict}
+	}
 	rules, named := policy.Environments[environment]
 	switch {
 	case !named:
@@ -52,6 +59,9 @@ func scopesFor(policy contract.TrustPolicy, environment string) []string {
 // verify checks the bundle's signatures under the keys allowed to release to the environment: a signature that names
 // an allowed key and does not hold is run-log-unsigned, no allowed key is run-log-not-allowed.
 func verify(bundle []byte, policy contract.TrustPolicy, environment string) ([]byte, []string, string) {
+	if environment == productionEnvironment {
+		policy.Keys = presenceKeys(policy.Keys)
+	}
 	for _, scope := range scopesFor(policy, environment) {
 		keys, err := chain.KeySetOf(policy, scope)
 		if err != nil {
@@ -71,6 +81,17 @@ func verify(bundle []byte, policy contract.TrustPolicy, environment string) ([]b
 		}
 	}
 	return nil, nil, chain.CodeRunLogNotAllowed
+}
+
+// presenceKeys are the keys that need a person present to sign, the only ones that may read production's log.
+func presenceKeys(keys []contract.TrustPolicyKeysItem) []contract.TrustPolicyKeysItem {
+	held := make([]contract.TrustPolicyKeysItem, 0, len(keys))
+	for _, k := range keys {
+		if k.Presence {
+			held = append(held, k)
+		}
+	}
+	return held
 }
 
 // inWindow reports whether a read issued and expiring at these times may still be used at now: it must expire after
