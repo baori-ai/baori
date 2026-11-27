@@ -1,6 +1,11 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { plansFolder } from '../build/plans-folder.js'
+import type { Io } from '../io.js'
+import { nextWorker } from './next-worker.js'
+import { retireDone, type WorkerSet } from './worker-set.js'
+
 const everyMs = 500
 const tries = 5
 
@@ -93,4 +98,31 @@ export function watchLanded(
     clearInterval(timer)
     await last
   }
+}
+
+/** What a rebuild watch needs: the project, the plans it started on, the samples, and the guard and its workers. */
+export interface RebuildWatch {
+  readonly root: string
+  readonly baseline: string
+  readonly samples: string
+  readonly io: Io
+  readonly guardUrl: string
+  readonly set: WorkerSet
+}
+
+/** Watches the plans folder while dev runs, and swaps in a new worker when a build lands. */
+export function watchRebuilds(watch: RebuildWatch): () => Promise<void> {
+  const { root, guardUrl, set, io, samples } = watch
+  const folder = join(root, plansFolder)
+  return watchLanded(
+    {
+      landed: landingOf(() => plansFingerprint(folder), watch.baseline),
+      onLanded: (lastTry) =>
+        nextWorker({ root, guardUrl, samples, io, onSwapped: set.add }, lastTry),
+      afterTick: () => retireDone(guardUrl, set),
+    },
+    (error) => {
+      io.err(String(error))
+    },
+  )
 }
