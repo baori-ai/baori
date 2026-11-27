@@ -161,8 +161,11 @@ func (d *Driver) AttachEnvironment(
 			tags[key] = value
 		}
 	}
+	compute := func(ctx context.Context, n names, tags map[string]string) error {
+		return d.compute(ctx, n, tags, environment.Settings)
+	}
 	for _, step := range []func(context.Context, names, map[string]string) error{
-		d.store, d.compute, d.doors, d.group,
+		d.store, compute, d.doors, d.group,
 	} {
 		if err := step(ctx, n, tags); err != nil {
 			return ref, err
@@ -198,10 +201,24 @@ func Settings(n names) map[string]string {
 	}
 }
 
-func (d *Driver) compute(ctx context.Context, n names, tags map[string]string) error {
+// withSettings adds the environment's own settings to the driver's, never over one of the driver's.
+func withSettings(n names, given map[string]string) map[string]string {
+	out := Settings(n)
+	for key, value := range given {
+		if _, set := out[key]; !set {
+			out[key] = value
+		}
+	}
+	return out
+}
+
+// compute creates the function with its settings. A function already there keeps its settings: a later attach never
+// changes one.
+func (d *Driver) compute(ctx context.Context, n names, tags, given map[string]string) error {
 	functions := lambda.Client{Call: d.client(n.region, lambda.Service, lambda.Service)}
 	_, err := functions.Create(ctx, lambda.Spec{
-		Name: n.function(), ImageURI: d.cfg.BaseImage, Role: n.roleARN(RoleRuntime), Env: Settings(n), Tags: tags,
+		Name: n.function(), ImageURI: d.cfg.BaseImage, Role: n.roleARN(RoleRuntime), Env: withSettings(n, given),
+		Tags: tags,
 	})
 	return err
 }

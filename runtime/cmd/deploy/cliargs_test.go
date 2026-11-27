@@ -35,7 +35,24 @@ func TestTheCLIArgumentListParses(t *testing.T) {
 	}
 	out, _ := json.Marshal(map[string]any{
 		"Target": f.Target, "Account": f.Account, "Region": f.Region, "Credentials": f.Credentials,
-		"State": f.State, "Estimate": f.Estimate,
+		"State": f.State, "Estimate": f.Estimate, "FirstPolicyDigest": f.FirstPolicyDigest,
 	})
 	fmt.Println(parsedMark + string(out))
+}
+
+// @obligation AC-2 EF-04
+func TestAC2EF04TheImagePayloadAndSignatureFlagsAreUnknown(t *testing.T) {
+	b := newBench(t)
+	for _, flag := range []string{"--image", "--payload", "--signature"} {
+		if _, err := parse([]string{flag, "x"}); err == nil {
+			t.Fatalf("deploy still parses %s", flag)
+		}
+		result, code, _ := b.run(t, b.args(append(b.key(), flag, "x")...))
+		if code == 0 || result.Code != CodeBadFlag || result.Step != StepFlags {
+			t.Fatalf("%s gave %d %+v, want a refused unknown flag", flag, code, result)
+		}
+	}
+	if len(b.seen()) != 0 {
+		t.Fatalf("a refused flag touched the engine: %v", b.seen())
+	}
 }

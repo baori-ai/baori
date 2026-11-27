@@ -1,6 +1,7 @@
-// Command deploy is the exit path: it deploys a signed image to a target with the customer's own credentials, without
-// Egret. It refuses before any change when no trusted key is given, the image is named by tag only, unsigned, signed
-// with another key or its payload names another digest. There is no default trusted key. It prints one JSON line.
+// Command deploy installs or updates the Baori runtime on a target with the customer's own credentials, without Egret.
+// It installs only the images its runtime pin names, fetched by digest and checked with --key; any other digest is
+// refused with deploy-pin-mismatch. It runs no release. On a new server it sets BAORI_TRUST_POLICY_DIGEST once, from
+// --first-policy-digest; a rerun never changes it. There is no default trusted key. It prints one JSON line.
 package main
 
 import (
@@ -13,9 +14,9 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"syscall"
 
-	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
@@ -26,11 +27,11 @@ const (
 
 // Flags are the command's flags.
 type Flags struct {
-	Target, Image, Payload, Signature, Key string
-	Environment, Company, Account, Region  string
-	State, Project, Dir, Credentials       string
-	Estimate                               bool
-	Lanes, Reserved, MemoryMB              int
+	Target, Key, FirstPolicyDigest        string
+	Environment, Company, Account, Region string
+	State, Project, Dir, Credentials      string
+	Estimate                              bool
+	Lanes, Reserved, MemoryMB             int
 }
 
 func main() {
@@ -40,15 +41,17 @@ func main() {
 	os.Exit(code)
 }
 
+const usage = "Run deploy --target server|aws --key <public key file> --first-policy-digest sha256:<64 hex>."
+
+var policyDigest = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+
 func parse(args []string) (Flags, error) {
 	f := Flags{}
 	set := flag.NewFlagSet("deploy", flag.ContinueOnError)
 	set.SetOutput(io.Discard)
 	set.StringVar(&f.Target, "target", "", "where to deploy: server or aws")
-	set.StringVar(&f.Image, "image", "", "the image by digest, repository@sha256:<64 hex>")
-	set.StringVar(&f.Payload, "payload", noFile, "the file holding the cosign simple-signing payload")
-	set.StringVar(&f.Signature, "signature", noFile, "the file holding the payload's signature")
 	set.StringVar(&f.Key, "key", noFile, "the customer's cosign public key file; there is no default")
+	set.StringVar(&f.FirstPolicyDigest, "first-policy-digest", "", "the first trust policy's digest, sha256:<64 hex>")
 	set.StringVar(&f.Environment, "environment", "production", "the environment's name")
 	set.StringVar(&f.Company, "company", "", "the company's name")
 	set.StringVar(&f.Account, "account", "", "the account the target lives in")
@@ -62,8 +65,10 @@ func parse(args []string) (Flags, error) {
 	set.IntVar(&f.Reserved, "reserved", 0, "reserved lanes, for the estimate")
 	set.IntVar(&f.MemoryMB, "memory-mb", 1024, "memory per lane, for the estimate")
 	if err := set.Parse(args); err != nil {
-		return f, refuse(StepFlags, CodeBadFlag, "Run deploy --target server --image <repository@digest> "+
-			"--payload <file> --signature <file> --key <public key file>.", err)
+		return f, refuse(StepFlags, CodeBadFlag, usage, err)
+	}
+	if f.FirstPolicyDigest != "" && !policyDigest.MatchString(f.FirstPolicyDigest) {
+		return f, refuse(StepFlags, CodeBadFlag, usage, errors.New("--first-policy-digest is not sha256:<64 hex>"))
 	}
 	return f, nil
 }
@@ -86,28 +91,6 @@ func readKey(path string) (*ecdsa.PublicKey, error) {
 		return nil, refuse(StepKey, CodeKeyUnreadable, "Give --key a cosign PEM public key.", err)
 	}
 	return key, nil
-}
-
-func readOptional(path string) []byte {
-	if path == noFile {
-		return nil
-	}
-	data, _ := os.ReadFile(filepath.Clean(path))
-	return data
-}
-
-func checkImage(f Flags, key *ecdsa.PublicKey) (drivers.ImageRef, error) {
-	repository, digest, err := imagesig.ParseRef(f.Image)
-	if err != nil {
-		return drivers.ImageRef{}, imageRefusal(err)
-	}
-	image := drivers.ImageRef{
-		Repository: repository, Digest: digest, Payload: readOptional(f.Payload), Signature: readOptional(f.Signature),
-	}
-	if err := imagesig.CheckImage(key, repository, digest, image.Payload, image.Signature); err != nil {
-		return drivers.ImageRef{}, imageRefusal(err)
-	}
-	return image, nil
 }
 
 func run(ctx context.Context, args []string, out, logs io.Writer, d Deps) int {
@@ -133,15 +116,17 @@ func deploy(ctx context.Context, args []string, d Deps, log *slog.Logger) (Resul
 	if err != nil {
 		return Result{}, err
 	}
-	var image drivers.ImageRef
-	if !f.Estimate {
-		if image, err = checkImage(f, key); err != nil {
+	o := Options{Flags: f, Key: key, Log: log, Engine: d.Engine, Env: d.Env}
+	if f.Estimate {
+		driver, environment, err := reach(ctx, target, o, f.Environment, nil)
+		if err != nil {
 			return Result{}, err
 		}
+		return estimateWith(ctx, f, driver, environment)
 	}
-	driver, environment, err := reach(ctx, target, Options{Flags: f, Key: key, Log: log, Engine: d.Engine})
+	installs, err := pinned(f, d.Env, key)
 	if err != nil {
 		return Result{}, err
 	}
-	return act(ctx, f, driver, environment, image)
+	return install(ctx, target, o, installs)
 }

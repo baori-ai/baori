@@ -146,7 +146,7 @@ func (d *Driver) CreateLocation(_ context.Context, location drivers.Location) (d
 }
 
 // AttachEnvironment names the environment's container, run database and data volumes; a second call keeps what the
-// first made.
+// first made, and never changes a setting already set.
 func (d *Driver) AttachEnvironment(_ context.Context, location drivers.LocationRef,
 	environment drivers.Environment,
 ) (drivers.EnvironmentRef, error) {
@@ -163,6 +163,7 @@ func (d *Driver) AttachEnvironment(_ context.Context, location drivers.LocationR
 			held = EnvironmentRecord{ID: id, Location: location.ID, Wakes: map[string]WakeRecord{}}
 		}
 		held.Name, held.Company, held.Tags = environment.Name, environment.Company, environment.Tags
+		held.Settings = settled(held.Settings, environment.Settings)
 		s.Environments[id] = held
 		return nil
 	})
