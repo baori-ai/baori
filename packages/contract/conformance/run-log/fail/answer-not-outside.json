@@ -1,0 +1,25 @@
+{
+  "environment": "test",
+  "runs": [
+    {
+      "run_id": "01JRUNAAAAAAAAAAAAAAAAAAAA",
+      "environment": "test",
+      "started_at": "2026-11-26T08:59:00Z",
+      "steps": [
+        {
+          "index": 0,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z",
+          "answer": {
+            "text": "ok",
+            "outside_text": false
+          }
+        }
+      ]
+    }
+  ],
+  "next_cursor": "c-0002",
+  "contract_version": "1"
+}

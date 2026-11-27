@@ -88,9 +88,39 @@ h1 {
   font-size: var(--text-sm, 0.875rem);
 }
 
-.diff {
-  overflow-x: auto;
-  max-width: 100%;
-  font-family: var(--font-mono, monospace);
-  white-space: pre;
+/* One breakpoint: below 40rem a confirmation sits as a full-width sheet at the bottom of the screen and the names page
+   fills it, with the answer buttons stacked full width. The order stays heading, facts, answers. */
+@media (max-width: 40rem) {
+  body {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .page {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-top: var(--border-thick, 2px) solid var(--color-accent, #127370);
+    border-radius: var(--radius-lg, 0.75rem) var(--radius-lg, 0.75rem) 0 0;
+    background: var(--color-surface, #ffffff);
+  }
+
+  .page-full {
+    flex: 1 0 auto;
+    border-top: 0;
+    border-radius: 0;
+  }
+
+  .answers {
+    flex-direction: column;
+  }
+
+  .answers button {
+    flex: none;
+    width: 100%;
+    min-height: 2.75rem;
+  }
 }

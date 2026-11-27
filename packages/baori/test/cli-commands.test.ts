@@ -37,3 +37,18 @@ void test('UE-08: ship is not in the command table, deploy is unchanged and roll
     "['deploy', (rest, io, seams) => deployCommand(deployFlagsOf(rest), io, seams)]",
   )
 })
+
+// @obligation EF-21T
+void test('EF-21T: logs, pull, gate and policy:remove-limits are registered and served by their own modules', () => {
+  assert.match(rowOf('logs'), /logsCommand\(rest, io, seams\)/u)
+  assert.match(main, /from '\.\/logs\/logs-command\.js'/u)
+  assert.match(rowOf('pull'), /pullCommand\(rest, io, seams\)/u)
+  assert.match(main, /from '\.\/pull\/pull-command\.js'/u)
+  assert.match(rowOf('gate'), /gateCommand\(gateFlagsOf\(rest\), io, released\(seams, io\)\)/u)
+  assert.match(main, /from '\.\/gate\/gate-command\.js'/u)
+  assert.match(
+    rowOf('policy:remove-limits'),
+    /removeLimitsCommand\(removeLimitsFlagsOf\(rest\), io\)/u,
+  )
+  assert.match(main, /from '\.\/policy\/remove-limits-command\.js'/u)
+})

@@ -45,7 +45,7 @@ func neutralTypes() map[string]string {
 		"Access":         "struct{Missing []string; Extra []string}",
 		"Location":       "struct{Account string; Region string; Tags map[string]string}",
 		"LocationRef":    "struct{ID string}",
-		"Environment":    "struct{Name string; Company string; Tags map[string]string}",
+		"Environment":    "struct{Name string; Company string; Tags map[string]string; Settings map[string]string}",
 		"EnvironmentRef": "struct{Location LocationRef; ID string}",
 		"ImageRef":       "struct{Repository string; Digest string; Payload []byte; Signature []byte}",
 		"Release":        "struct{Digest string; Kept []string}",

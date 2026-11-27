@@ -1,0 +1,13 @@
+import { strictly } from '../release/release-flags.js'
+
+/** The flags of baori gate: none, so a stray word or flag is refused with the usage. */
+export type GateFlags = Readonly<Record<string, never>>
+
+/** How baori gate is run. */
+const gateUsage = 'baori gate'
+
+/** Parses baori gate's flags strictly. */
+export function gateFlagsOf(args: readonly string[]): GateFlags {
+  strictly(args, {}, gateUsage)
+  return {}
+}

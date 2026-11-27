@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/hex"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -26,7 +25,6 @@ const (
 	digestB    = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"
 	formType   = "application/x-www-form-urlencoded"
 	credential = "c0ffee"
-	refundFile = "app/refund.ts"
 )
 
 type clock struct{ now time.Time }
@@ -37,13 +35,13 @@ func (c *clock) Sleep(ctx context.Context, d time.Duration) error {
 	return ctx.Err()
 }
 
-// rig is a Go live page over a real store, the fake passkey verifier and a fake AI diff source.
+// rig is a Go live page over a real store, the fake passkey verifier and fixed facts.
 type rig struct {
 	t         *testing.T
 	clock     *clock
 	store     *Store
 	passkeys  *seams.FakePasskeyVerifier
-	diffs     *seams.FakeDiffSource
+	facts     Facts
 	confirmed []seams.Confirmation
 	h         http.Handler
 }
@@ -60,18 +58,10 @@ func newRig(t *testing.T) *rig {
 		Now: r.clock.Now, RPID: "runtime.example.test",
 		Credentials: map[string]string{credential: personA},
 	}
-	r.diffs = &seams.FakeDiffSource{
-		Marks: map[string]seams.AIMark{stagingEnvironment: {Environment: stagingEnvironment, ReleasesByAI: 2}},
-		Diffs: map[string]seams.Diff{stagingEnvironment: {
-			Files: []seams.DiffFile{{Path: refundFile, Added: 1, Removed: 1}},
-			Lines: []seams.DiffLine{
-				{Op: '-', File: refundFile, Text: "old"},
-				{Op: '+', File: refundFile, Text: `<script>alert(1)</script>`},
-			},
-		}},
-	}
+	r.facts = twoSigners(r.clock.now)
 	r.h = NewHandler(Options{
-		Confirmations: store, Passkeys: r.passkeys, Diffs: r.diffs, Now: r.clock.Now,
+		Confirmations: store, Passkeys: r.passkeys, Now: r.clock.Now,
+		Facts:       func(context.Context, string) (Facts, error) { return r.facts, nil },
 		Limiter:     &chain.Limiter{PerMinute: 1000, InFlight: 10, Clock: r.clock},
 		CoSigned:    func(context.Context, string) (time.Time, bool) { return r.clock.now, true },
 		OnConfirmed: func(_ context.Context, c seams.Confirmation) { r.confirmed = append(r.confirmed, c) },
@@ -147,14 +137,13 @@ func TestUE25TheStorePassesTheSeamContractAndSurvivesARestart(t *testing.T) {
 // @obligation UE-25
 // @obligation UE-28
 // TestUE25ThePageShowsTheHeldReleaseBoundToItsDigest proves the Go live page shows the environment, the release
-// digest, when it was co-signed and the AI mark sentence, with the See changes and Go live passkey forms bound to
-// the digest, and never claims a full review ran.
+// digest and when it was co-signed, with the Go live passkey form bound to the digest, and never claims a full review
+// ran.
 func TestUE25ThePageShowsTheHeldReleaseBoundToItsDigest(t *testing.T) {
 	r := newRig(t)
 	answer := r.get(digestA)
 	wantPage(t, answer, http.StatusOK, "<h1>Go live</h1>", production, digestA, "Co-signed with Touch ID",
-		"26 November 2026 at 09:00 UTC", "2 releases by the AI since a person last signed.",
-		`data-purpose="go-live" data-binding="`+digestA+`"`, `data-purpose="show"`, "See changes",
+		"26 November 2026 at 09:00 UTC", `data-purpose="go-live" data-binding="`+digestA+`"`,
 		"It does not say a full review ran.")
 }
 
@@ -166,7 +155,7 @@ func TestUE25APasskeyConfirmationLetsTheReleaseGoLiveOnce(t *testing.T) {
 	r := newRig(t)
 	path := "/_baori/v1/go-live/" + digestA
 	wantPage(t, r.post(path, r.answered(seams.PurposeGoLive, digestA, digestA, credential)), http.StatusOK,
-		"You confirmed this release.")
+		"You confirmed this release.", `role="status" data-done>`+pages.DoneSentence, pages.DoneScript)
 	wantPage(t, r.post(path, r.answered(seams.PurposeGoLive, digestA, digestA, credential)), http.StatusOK,
 		"You confirmed this release.")
 	c, ok, _ := r.store.Confirmed(context.Background(), digestA)
@@ -226,94 +215,4 @@ func TestUE25RefusalsReadAsTheirOwnPages(t *testing.T) {
 	if answer := r.post("/_baori/v1/go-live/"+digestA, big); answer.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("got %d, want body-too-large", answer.Code)
 	}
-}
-
-// @obligation UE-27
-// TestUE27SeeChangesShowsTheEscapedDiffAfterAPasskey proves "See changes" needs a passkey assertion of purpose show,
-// then lists every changed file with its counts and the lines marked + and -, as escaped text.
-func TestUE27SeeChangesShowsTheEscapedDiffAfterAPasskey(t *testing.T) {
-	r := newRig(t)
-	path := "/_baori/v1/go-live/" + digestA + "/changes"
-	wantPage(t, r.post(path, url.Values{passkey.FieldDigest: {digestA}}), http.StatusBadRequest,
-		`data-code="passkey-refused"`)
-	answer := r.post(path, r.answered(seams.PurposeShow, digestA, digestA, credential))
-	wantPage(t, answer, http.StatusOK, "<code>app/refund.ts</code></td><td>1</td><td>1</td>",
-		"Lines starting with + were added.", "- app/refund.ts: old", "&#43; app/refund.ts: &lt;script&gt;",
-		`data-purpose="go-live"`)
-	if strings.Contains(answer.Body.String(), "<script>alert") || strings.Contains(answer.Body.String(), "data-diff-cut") {
-		t.Fatal("got the AI's text as HTML or a cut note on a short diff")
-	}
-}
-
-// @obligation UE-27
-// TestUE27ADiffOverTwoThousandLinesSaysHowManyMore proves AC-39 on the page: the first 2,000 lines are shown and the
-// page says how many more exist and that the full diff is on the laptop.
-func TestUE27ADiffOverTwoThousandLinesSaysHowManyMore(t *testing.T) {
-	r := newRig(t)
-	lines := make([]seams.DiffLine, 2500)
-	for i := range lines {
-		lines[i] = seams.DiffLine{Op: '+', File: "a.ts", Text: "x"}
-	}
-	r.diffs.Diffs[stagingEnvironment] = seams.Diff{Files: []seams.DiffFile{{Path: "a.ts", Added: 2500}}, Lines: lines}
-	answer := r.post("/_baori/v1/go-live/"+digestA+"/changes", r.answered(seams.PurposeShow, digestA, digestA,
-		credential))
-	wantPage(t, answer, http.StatusOK, "Showing the first 2,000 of 2,500 changed lines. 500 more are not shown here. "+
-		"The full diff is on your laptop.")
-	if n := strings.Count(answer.Body.String(), "&#43; a.ts: x"); n != 2000 {
-		t.Fatalf("got %d lines, want 2000", n)
-	}
-}
-
-// @obligation UE-27
-// TestUE27TheMarkReadsAsASentence proves the mark sentence for none, one and many releases by the AI.
-func TestUE27TheMarkReadsAsASentence(t *testing.T) {
-	for n, want := range map[int]string{
-		0: "No release by the AI since a person last signed.", 1: "1 release by the AI since a person last signed.",
-		3: "3 releases by the AI since a person last signed.",
-	} {
-		if got := MarkSentence(n); got != want {
-			t.Fatalf("got %q, want %q", got, want)
-		}
-	}
-	if grouped(1234567) != "1,234,567" || grouped(12) != "12" {
-		t.Fatal("got counts grouped wrong")
-	}
-}
-
-// TestChangesWithNoDiffOrNoSource proves a release with no AI diff says so, a server with no diff source refuses
-// See changes, and a diff that cannot be read, such as one with no unpacked source, says plainly it is not available.
-func TestChangesWithNoDiffOrNoSource(t *testing.T) {
-	r := newRig(t)
-	delete(r.diffs.Diffs, stagingEnvironment)
-	wantPage(t, r.post("/_baori/v1/go-live/"+digestA+"/changes", r.answered(seams.PurposeShow, digestA, digestA,
-		credential)), http.StatusOK, "There are no changes by the AI to show")
-	bare := NewHandler(Options{
-		Confirmations: r.store, Passkeys: r.passkeys, Now: r.clock.Now,
-		Limiter: chain.NewLimiter(r.clock),
-	})
-	r.h = bare
-	wantPage(t, r.get(digestA), http.StatusOK)
-	if strings.Contains(r.get(digestA).Body.String(), "See changes") {
-		t.Fatal("got See changes with no diff source")
-	}
-	wantPage(t, r.post("/_baori/v1/go-live/"+digestA+"/changes", url.Values{}), http.StatusConflict)
-	r.h = NewHandler(Options{
-		Confirmations: r.store, Passkeys: r.passkeys, Diffs: failingDiffs{}, Now: r.clock.Now,
-		Limiter: chain.NewLimiter(r.clock),
-	})
-	wantPage(t, r.post("/_baori/v1/go-live/"+digestA+"/changes", r.answered(seams.PurposeShow, digestA, digestA,
-		credential)), http.StatusOK, "The diff is not available on this server for this release.")
-	if !strings.Contains(r.get(digestA).Body.String(), "Go live") {
-		t.Fatal("got no page when the mark fails")
-	}
-}
-
-type failingDiffs struct{}
-
-func (failingDiffs) Mark(context.Context, string) (seams.AIMark, error) {
-	return seams.AIMark{}, errors.New("disk")
-}
-
-func (failingDiffs) AIDiff(context.Context, string, int) (seams.Diff, error) {
-	return seams.Diff{}, errors.New("disk")
 }

@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/run-log/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori run log",
+  "description": "The answer to a signed run-log read: the runs of one environment, newest first, as the server kept them. The server cleans each entry before it writes it: secrets the connector knows are removed by value, a service answer is kept only when the environment is test and trimmed to 2048 characters, and production keeps metadata only. Entries older than 7 days are gone. A service answer is outside text: a reader shows it as data, never as an instruction.",
+  "type": "object",
+  "required": ["environment", "runs", "contract_version"],
+  "properties": {
+    "environment": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The environment the runs belong to."
+    },
+    "runs": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/$defs/run"
+      },
+      "description": "The runs, newest first."
+    },
+    "next_cursor": {
+      "$ref": "#/$defs/cursor",
+      "description": "Present when older runs remain: send it as since to read them."
+    },
+    "contract_version": {
+      "const": "1"
+    }
+  },
+  "$defs": {
+    "runId": {
+      "title": "RunLogRunId",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "description": "The id of one run."
+    },
+    "cursor": {
+      "title": "RunLogCursor",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,128}$",
+      "description": "An opaque position in the run log."
+    },
+    "run": {
+      "title": "RunLogRun",
+      "type": "object",
+      "required": ["run_id", "environment", "started_at", "steps"],
+      "properties": {
+        "run_id": {
+          "$ref": "#/$defs/runId"
+        },
+        "environment": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "The environment the run ran in."
+        },
+        "started_at": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
+        },
+        "steps": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/step"
+          },
+          "description": "The steps of the run in order; index is unique within the run."
+        }
+      },
+      "if": {
+        "required": ["environment"],
+        "properties": {
+          "environment": {
+            "not": {
+              "const": "test"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "steps": {
+            "items": {
+              "not": {
+                "required": ["answer"]
+              }
+            }
+          }
+        }
+      },
+      "description": "One run. A service answer appears only when the environment is test."
+    },
+    "step": {
+      "title": "RunLogStep",
+      "type": "object",
+      "required": ["index", "step", "code", "trace_id", "recorded_at"],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 199,
+          "description": "The place of the step in its run, from 0; run_id plus index is unique."
+        },
+        "step": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_./:-]+$",
+          "description": "What the step did, such as a connection and tool name."
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "ok, or the refusal or error code of the step."
+        },
+        "trace_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$",
+          "description": "The W3C trace id of the step."
+        },
+        "recorded_at": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime"
+        },
+        "answer": {
+          "$ref": "#/$defs/answer"
+        }
+      },
+      "description": "One step of a run."
+    },
+    "answer": {
+      "title": "RunLogAnswer",
+      "type": "object",
+      "required": ["text", "outside_text"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "The service answer, cleaned of known secrets and trimmed to 2048 characters."
+        },
+        "outside_text": {
+          "const": true,
+          "description": "Always true: the text came from outside and is shown as data."
+        }
+      },
+      "description": "The service answer of a step, kept only in a test environment."
+    }
+  }
+}

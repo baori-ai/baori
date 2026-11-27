@@ -60,11 +60,6 @@ void test('UE-36: every tool gives the same result as the CLI function it calls,
   const cli = {
     status: await realApi.status(root, made.seams),
     release: await made.api.release({ projectRoot: root, sign: 'test' }, place, made.seams),
-    rollback: await made.api.rollback(
-      { projectRoot: root, to: `sha256:${'22'.repeat(32)}` },
-      place,
-      made.seams,
-    ),
     fixIt: await made.api.release(
       { projectRoot: root, sign: 'test', environment: 'staging' },
       place,
@@ -105,8 +100,8 @@ void test('UE-36: every tool gives the same result as the CLI function it calls,
       'rollback',
       { to: `sha256:${'22'.repeat(32)}` },
       (body) => {
-        assert.equal(body.target, cli.rollback.target)
-        assert.equal((body.answer as { status: number }).status, cli.rollback.answer.status)
+        assert.equal(body.needsPerson, true)
+        assert.equal(body.command, `baori rollback --env production --to sha256:${'22'.repeat(32)}`)
       },
     ],
     [
@@ -124,6 +119,14 @@ void test('UE-36: every tool gives the same result as the CLI function it calls,
         assert.equal(body.stopped, false)
       },
     ],
+    [
+      'run_log',
+      { environment: 'production' },
+      (body) => {
+        assert.equal(body.needsPerson, true)
+        assert.equal(body.command, 'baori logs --env production')
+      },
+    ],
   ]
   assert.deepEqual(
     table.map((row) => row[0]),
@@ -137,7 +140,7 @@ void test('UE-36: every tool gives the same result as the CLI function it calls,
 })
 
 // @obligation UE-36
-void test('UE-36: release and fix_it sign with the test key at staging; production release is strict', async () => {
+void test('UE-36: release and fix_it sign with the test key; production release and rollback sign nothing', async () => {
   const root = project()
   const seen = fresh()
   const made = deps(root, fixItFetch(() => 0).fetch, seen)
@@ -147,10 +150,9 @@ void test('UE-36: release and fix_it sign with the test key at staging; producti
   await run(made, 'rollback', { environment: 'production' })
   assert.deepEqual(seen.releases, [
     { projectRoot: root, sign: 'test', environment: 'staging' },
-    { projectRoot: root, sign: 'strict', environment: 'production', image: true },
     { projectRoot: root, sign: 'test' },
   ])
-  assert.deepEqual(seen.rollbacks, [{ projectRoot: root, environment: 'production' }])
+  assert.deepEqual(seen.rollbacks, [])
 })
 
 // @obligation UE-36
@@ -170,8 +172,9 @@ void test('UE-36: with three failed tries fix_it refuses, releases nothing and n
   assert.deepEqual(seen.releases, [])
   const tries = await run(made, 'fix_it_tries')
   assert.deepEqual(tries.body, { environment: 'staging', failedTries: 3, limit: 3, stopped: true })
-  await run(made, 'release', { environment: 'production' })
-  assert.equal(seen.releases.length, 1)
+  const production = await run(made, 'release', { environment: 'production' })
+  assert.equal(production.body.needsPerson, true)
+  assert.equal(seen.releases.length, 0)
 })
 
 // @obligation UE-36
@@ -250,7 +253,7 @@ void test('UE-36: a call with a wrong tool or a wrong argument is a protocol err
     }
     return 0
   }
-  assert.equal(await refused('run_log', {}), -32602)
+  assert.equal(await refused('no_such_tool', {}), -32602)
   assert.equal(await refused('status', { path: '/etc' }), -32602)
   assert.equal(await refused('status', []), -32602)
   assert.equal(await refused('release', { environment: 5 }), -32602)

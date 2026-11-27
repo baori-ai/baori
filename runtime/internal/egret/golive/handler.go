@@ -5,7 +5,6 @@ import (
 	"errors"
 	"html/template"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
@@ -14,45 +13,28 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
-// MaxLines is the most changed lines "See changes" shows; the page says how many more exist.
-const MaxLines = 2000
-
-// stagingEnvironment is the environment whose AI mark the page shows when Options name none: the AI releases on
-// staging before a person promotes one.
-const stagingEnvironment = "staging"
-
-// Options are what the Go live page needs: the waiting releases and confirmations, the server passkey, the AI mark
-// and diff (nil shows neither), the environment whose mark it shows (empty is staging), when a release's approval was
-// co-signed (nil shows no time), what runs a release once it is confirmed (nil runs nothing here; the next try of
-// the release does), the clock and the per-caller limiter.
+// Options are what the Go live page needs: the waiting releases and confirmations, the server passkey, who signed a
+// release and what it can reach (nil shows the digest and environment alone), when a release's approval was
+// co-signed (nil shows no time), what runs a release once it is confirmed (nil runs nothing here; the next try of the
+// release does), the clock and the per-caller limiter.
 type Options struct {
-	Confirmations   seams.GoLiveConfirmations
-	Passkeys        seams.PasskeyVerifier
-	Diffs           seams.DiffSource
-	MarkEnvironment string
-	CoSigned        func(ctx context.Context, releaseDigest string) (time.Time, bool)
-	OnConfirmed     func(ctx context.Context, c seams.Confirmation)
-	Now             seams.Now
-	Limiter         *chain.Limiter
+	Confirmations seams.GoLiveConfirmations
+	Passkeys      seams.PasskeyVerifier
+	Facts         func(ctx context.Context, releaseDigest string) (Facts, error)
+	CoSigned      func(ctx context.Context, releaseDigest string) (time.Time, bool)
+	OnConfirmed   func(ctx context.Context, c seams.Confirmation)
+	Now           seams.Now
+	Limiter       *chain.Limiter
 }
 
-// NewHandler serves the Go live page, its "See changes" view and its confirmation, each behind the per-caller
-// limiter and the page body limit.
+// NewHandler serves the Go live page and its confirmation, each behind the per-caller limiter and the page body
+// limit.
 func NewHandler(opts Options) http.Handler {
-	if opts.MarkEnvironment == "" {
-		opts.MarkEnvironment = stagingEnvironment
-	}
 	h := handler{opts: opts}
 	route := chain.GoLiveRoute()
 	page := chain.Route{Pattern: chain.GoLivePagePattern, Param: route.Param, Codes: route.Codes}
-	changes := chain.Route{
-		Pattern: chain.GoLiveChangesPattern, Param: route.Param, MaxBody: route.MaxBody,
-		Codes: route.Codes,
-	}
 	mux := http.NewServeMux()
 	mux.Handle(page.Pattern, chain.Limit(page, opts.Limiter, http.HandlerFunc(h.page)))
-	mux.Handle(changes.Pattern, chain.Limit(changes, opts.Limiter, chain.BodyLimit(changes,
-		http.HandlerFunc(h.changes))))
 	mux.Handle(route.Pattern, chain.Limit(route, opts.Limiter, chain.BodyLimit(route, http.HandlerFunc(h.confirm))))
 	return mux
 }
@@ -61,40 +43,33 @@ type handler struct {
 	opts Options
 }
 
-// view is what the page templates read.
+// view is what the page template reads.
 type view struct {
 	Environment string
 	Digest      string
 	CoSigned    string
-	Mark        string
-	Changes     template.HTML
+	Signers     []signerView
+	Reach       string
 	Confirm     template.HTML
-	Diff        *diffView
 }
 
-// pageTemplate is the body of the Go live page, with the diff template of "See changes".
+// pageTemplate is the body of the Go live page: the facts as rows of one list, then the answer.
 func pageTemplate() *template.Template {
-	page := template.Must(template.New("golive").Parse(
+	return template.Must(template.New("golive").Parse(
 		`<p class="restates">A production release is waiting on this server. Check it, then confirm it with your ` +
 			`passkey. It goes live only after you confirm.</p>` +
 			`<dl><dt>Environment</dt><dd>{{.Environment}}</dd>` +
 			`<dt>Release</dt><dd><code>{{.Digest}}</code></dd>` +
+			`{{range .Signers}}<dt>{{.Role}}</dt><dd>{{.Name}}, {{.At}}</dd>{{end}}` +
+			`{{with .Reach}}<dt>Reach</dt><dd>{{.}}</dd>{{end}}` +
 			`{{with .CoSigned}}<dt>Co-signed with Touch ID</dt><dd>{{.}}</dd>{{end}}</dl>` +
-			`{{with .Mark}}<p class="restates" data-ai-mark>{{.}}</p>{{end}}` +
-			`<p class="restates">This page shows the release and its changes. It does not say a full review ran.</p>` +
-			`{{with .Diff}}{{template "diff" .}}{{else}}{{.Changes}}{{end}}` +
+			`<p class="restates">This page shows the release, who signed it and what it can reach. ` +
+			`It does not say a full review ran.</p>` +
 			`{{.Confirm}}`))
-	template.Must(page.New("diff").Parse(diffTemplate))
-	return page
 }
 
 // page shows the release the server holds for the digest in the path, in plain words and bound to that digest.
 func (h handler) page(w http.ResponseWriter, r *http.Request) {
-	h.show(w, r, nil)
-}
-
-// show renders the Go live page, with the diff when a passkey check let the person see the changes.
-func (h handler) show(w http.ResponseWriter, r *http.Request, diff *diffView) {
 	route := chain.GoLiveRoute()
 	digest, ok := route.Digest(r)
 	if !ok {
@@ -112,21 +87,18 @@ func (h handler) show(w http.ResponseWriter, r *http.Request, diff *diffView) {
 		passkey.Refused(w, route, err)
 		return
 	}
-	v := view{Environment: environment, Digest: digest, Mark: h.mark(r.Context()), Diff: diff}
+	v := view{Environment: environment, Digest: digest}
+	if err := h.facts(r.Context(), &v); err != nil {
+		passkey.Refused(w, route, err)
+		return
+	}
 	if h.opts.CoSigned != nil {
 		if at, ok := h.opts.CoSigned(r.Context(), digest); ok {
-			v.CoSigned = at.UTC().Format("2 January 2006 at 15:04 UTC")
+			v.CoSigned = at.UTC().Format(timeFormat)
 		}
 	}
-	action := "/_baori/v1/go-live/" + digest
-	if h.opts.Diffs != nil {
-		v.Changes = passkey.Form{
-			Action: action + "/changes", Purpose: seams.PurposeShow, Binding: digest,
-			Digest: digest, Label: "See changes",
-		}.HTML()
-	}
 	v.Confirm = passkey.Form{
-		Action: action, Purpose: seams.PurposeGoLive, Binding: digest, Digest: digest,
+		Action: "/_baori/v1/go-live/" + digest, Purpose: seams.PurposeGoLive, Binding: digest, Digest: digest,
 		Label: "Go live",
 	}.HTML()
 	pages.Render(w, http.StatusOK, pages.Page{
@@ -139,33 +111,8 @@ func (h handler) confirmed(w http.ResponseWriter, r *http.Request, digest string
 	if _, done, err := h.opts.Confirmations.Confirmed(r.Context(), digest); err != nil || !done {
 		return false
 	}
-	pages.Render(w, http.StatusOK, pages.Page{Title: "Release confirmed", Body: template.HTML(
-		`<p class="restates" role="status">You confirmed this release. It goes live on this server now.</p>`)})
+	pages.Confirmed(w, "Release confirmed", "You confirmed this release. It goes live on this server now.")
 	return true
-}
-
-// mark is the AI mark sentence of the page, empty when the server has no AI mark.
-func (h handler) mark(ctx context.Context) string {
-	if h.opts.Diffs == nil {
-		return ""
-	}
-	mark, err := h.opts.Diffs.Mark(ctx, h.opts.MarkEnvironment)
-	if err != nil {
-		return ""
-	}
-	return MarkSentence(mark.ReleasesByAI)
-}
-
-// MarkSentence is the AI mark as a sentence: "2 releases by the AI since a person last signed".
-func MarkSentence(n int) string {
-	switch n {
-	case 0:
-		return "No release by the AI since a person last signed."
-	case 1:
-		return "1 release by the AI since a person last signed."
-	default:
-		return strconv.Itoa(n) + " releases by the AI since a person last signed."
-	}
 }
 
 // checked reads the shown digest and the assertion of a posted page form and verifies it for the purpose: the digest

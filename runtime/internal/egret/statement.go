@@ -66,9 +66,6 @@ func (r RoadBlocks) numbers() []int64 {
 	for _, f := range r.FixIt {
 		numbers = append(numbers, int64(f.FailedTries))
 	}
-	for _, a := range r.AIMark {
-		numbers = append(numbers, int64(a.ReleasesByAI))
-	}
 	for _, t := range r.TestEnvs {
 		numbers = append(numbers, int64(t.HeldToday), int64(t.RunsToday), int64(t.Ceiling))
 		for _, f := range t.FirstContact {

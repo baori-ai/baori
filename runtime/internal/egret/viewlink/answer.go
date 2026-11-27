@@ -16,16 +16,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
-// answer reads what the link asks for: the people of the environment's people document (none when the policy names
-// none or the server does not hold it), or the AI mark and diff (none when there is no AI release).
+// answer reads what the link asks for: the people of the environment's people document, none when the policy names
+// none or the server does not hold it.
 func (h *handler) answer(ctx context.Context, link Link, policy contract.TrustPolicy) (Answer, error) {
-	answer := Answer{Purpose: link.Purpose, Environment: link.Environment}
-	if link.Purpose == PurposeNames {
-		names, err := h.names(ctx, string(policy.Environments[link.Environment].Reach.PeopleDocument))
-		answer.Names = names
-		return answer, err
-	}
-	return h.changes(ctx, answer)
+	names, err := h.names(ctx, string(policy.Environments[link.Environment].Reach.PeopleDocument))
+	return Answer{Purpose: link.Purpose, Environment: link.Environment, Names: names}, err
 }
 
 // names are the people of a people document, none when the digest is empty or the server does not hold it.
@@ -41,30 +36,6 @@ func (h *handler) names(ctx context.Context, digest string) ([]string, error) {
 		return nil, err
 	}
 	return doc.People, nil
-}
-
-// changes adds the AI mark and diff of the answer's environment, no diff when there is no AI release.
-func (h *handler) changes(ctx context.Context, answer Answer) (Answer, error) {
-	mark, err := h.opts.Diffs.Mark(ctx, answer.Environment)
-	if err != nil {
-		return Answer{}, err
-	}
-	answer.ReleasesByAI = mark.ReleasesByAI
-	diff, err := h.opts.Diffs.AIDiff(ctx, answer.Environment, MaxDiffLines)
-	if errors.Is(err, seams.ErrNotFound) {
-		return answer, nil
-	}
-	if err != nil {
-		return Answer{}, err
-	}
-	answer.TotalLines, answer.Cut = diff.TotalLines, diff.Cut
-	for _, file := range diff.Files {
-		answer.Files = append(answer.Files, answerFile{Path: file.Path, Added: file.Added, Removed: file.Removed})
-	}
-	for _, line := range diff.Lines {
-		answer.Lines = append(answer.Lines, answerLine{Op: string(line.Op), File: line.File, Text: line.Text})
-	}
-	return answer, nil
 }
 
 // readAssertion reads the passkey answer the page posts. A body over the limit is body-too-large; any other body that

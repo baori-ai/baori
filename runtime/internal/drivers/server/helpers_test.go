@@ -41,6 +41,8 @@ func (e *engine) Start(spec egret.ContainerSpec) error {
 	return e.failStart
 }
 
+func (e *engine) StartWith(spec egret.ContainerSpec, _ map[string]string) error { return e.Start(spec) }
+
 func (e *engine) Stop(spec egret.ContainerSpec) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()

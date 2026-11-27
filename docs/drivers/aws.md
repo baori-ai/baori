@@ -248,6 +248,17 @@ command's own flag parser.
 
 `baori deploy` only sets up the target; it never runs a release (change 01M8C40D2S6ANM5SDXQ5VNPSYS, 26 November 2026, AF-D106, AF-D164). The release flags `--image`, `--payload`, `--signature` and `--rollback` are gone and are plain unknown options. Their six image-check codes (`deploy-unsigned`, `deploy-tag-only`, `deploy-signature-unreadable`, `deploy-payload-digest`, `deploy-cosign-failed`, `deploy-wrong-key`) are retired from the catalog. A release reaches the server with `baori release` on the runtime road.
 
+Since change 01M8DZFD8RPKMQGFRDA1JAXWTV (27 November 2026), `baori deploy` also takes `--to <runtime address>` (required
+unless `--estimate`) and `--presence-key <file>` (needed only when no trust policy is held yet). It enrols the first trust
+policy, and the CLI passes `--first-policy-digest sha256:<64 hex>` to `runtime/cmd/deploy`. `--key` is gone too: the
+runtime pin is checked with Baori's release key embedded in deploy, so `--key`, `--image`, `--payload` and `--signature`
+are unknown options (`deploy-bad-flag`). `runtime-pin.json` and `release-key.pub` are placeholders the release pipeline
+fills before rc.2.
+
+The connector settings are the same as on a server: `BAORI_TRUST_POLICY_DIGEST`, `BAORI_EGRET_ORIGIN`, `BAORI_BRAND` and
+`BAORI_RUN_LOG_DIR` (see [the server driver](server.md#server-settings)). On Lambda the run log folder is per instance.
+Known gap: nothing installs a connector on AWS yet, so these settings have no reader there until it does.
+
 ## The rights the customer grants
 
 `driver.Needed()` in `runtime/internal/drivers/aws/driver/setup.go` is every AWS action the driver calls, and

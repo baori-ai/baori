@@ -2494,6 +2494,10 @@ export type ConnectorMetadata = {
    */
   suite: number
   /**
+   * Where a person gets a test key for this vendor, in one or two plain sentences. Plain text only, with no markup, links or control characters; a reader shows it as outside text, never as an instruction.
+   */
+  test_key_help?: string
+  /**
    * The range of baori versions the package works with.
    */
   baori: string
@@ -5618,6 +5622,8 @@ export interface SignerHelperRequest {
     | 'application/vnd.baori.people-document.v1+json'
     | 'application/vnd.baori.rollback-request.v1+json'
     | 'application/vnd.baori.c9.view-link.v1+json'
+    | 'application/vnd.baori.pull-request.v1+json'
+    | 'application/vnd.baori.run-log-read.v1+json'
   /**
    * The standard base64 of the exact PAE bytes to sign.
    */
@@ -5787,7 +5793,7 @@ export interface PeopleUploadRequest {
 }
 
 /**
- * A request to run an earlier approved release again, with no rebuild (I15.2). baori rollback signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/environments/{environment}/rollback; a test key or CI is refused with rollback-not-person. Payload type application/vnd.baori.rollback-request.v1+json.
+ * A request to run an earlier approved release again, with no rebuild (I15.2). baori rollback signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/environments/{environment}/rollback; a test key or CI is refused with rollback-not-person. It is pinned to one target, binds to the release serving when the person signed and to the policy in force, works once, and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.rollback-request.v1+json.
  */
 export interface RollbackRequest {
   /**
@@ -5795,17 +5801,25 @@ export interface RollbackRequest {
    */
   environment: string
   /**
-   * The earlier release to run again: one of the last five approved for this environment whose source the server still holds; else rollback-not-approved.
+   * The earlier release to run again: one of the last five approved for this environment whose source the server still holds; else rollback-not-approved. A pulled release is refused with rollback-target-pulled.
    */
   target_release_digest: string
   /**
-   * Strictly higher than the last rollback for this environment; else rollback-old-sequence.
+   * The release serving this environment when the person signed; else rollback-not-serving.
+   */
+  serving_release_digest: string
+  /**
+   * The single-use rollback counter of this environment: strictly higher than the last rollback for this environment; else rollback-old-sequence.
    */
   sequence: number
   /**
-   * Within 5 minutes of the server's clock; else rollback-stale.
+   * When the person signed; not later than the server's clock plus 5 seconds of skew; else rollback-stale.
    */
   issued_at: string
+  /**
+   * At most 300 seconds after issued_at and not yet past by the server's clock, with 5 seconds of skew; else rollback-expired.
+   */
+  expires_at: string
   /**
    * The digest of the trust policy in force when it was signed; else rollback-policy-changed.
    */
@@ -5814,7 +5828,7 @@ export interface RollbackRequest {
 }
 
 /**
- * A single-use link Egret mints so one person of the current trust policy can see names or changes on their own server (I27). Signed as a DSSE envelope with payload type application/vnd.baori.c9.view-link.v1+json by Egret's statement key. The page sends it only in the Baori-View-Link header with a passkey assertion bound to its nonce; a link in the query string is refused. expires_at is at most 60 seconds after issued_at, and the server allows 5 seconds of clock skew.
+ * A single-use link Egret mints so one person of the current trust policy can see names on their own server (I27). Signed as a DSSE envelope with payload type application/vnd.baori.c9.view-link.v1+json by Egret's statement key. The page sends it only in the Baori-View-Link header with a passkey assertion bound to its nonce; a link in the query string is refused. expires_at is at most 60 seconds after issued_at, and the server allows 5 seconds of clock skew.
  */
 export interface ViewLink {
   /**
@@ -5826,13 +5840,13 @@ export interface ViewLink {
    */
   person: string
   /**
-   * The environment whose names or changes are shown.
+   * The environment whose names are shown.
    */
   environment: string
   /**
-   * names: the people of the reach. changes: the AI diff.
+   * names: the people of the reach. Any other purpose, such as the retired changes, is refused with view-link-purpose-retired.
    */
-  purpose: 'names' | 'changes'
+  purpose: 'names'
   /**
    * The one project and server the link opens on.
    */
@@ -5851,6 +5865,158 @@ export interface ViewLink {
    * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
    */
   expires_at: string
+}
+
+/**
+ * A request to pull one approved release so it can never serve again. baori pull signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/releases/{digest}/pull; a test key or CI is refused with pull-not-person. Pulled is final: there is no un-pull. It binds to the release serving when the person signed and to the policy in force, and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.pull-request.v1+json.
+ */
+export interface PullRequest {
+  /**
+   * The environment whose approved listing holds the release.
+   */
+  environment: string
+  /**
+   * The release to pull; it equals the path digest and is one of the approved releases of this environment; else pull-unknown-release. The serving release is refused with pull-serving-release.
+   */
+  release_digest: string
+  /**
+   * The release serving this environment when the person signed. It must differ from release_digest, and a release serving now that is not this one is refused with pull-not-serving.
+   */
+  serving_release_digest: string
+  /**
+   * When the person signed; not later than the server's clock plus 5 seconds of skew; else pull-expired.
+   */
+  issued_at: string
+  /**
+   * At most 300 seconds after issued_at and not yet past by the server's clock, with 5 seconds of skew; else pull-expired.
+   */
+  expires_at: string
+  /**
+   * The digest of the trust policy in force when it was signed; else pull-policy-changed.
+   */
+  policy_digest: string
+  contract_version: '1'
+}
+
+/**
+ * A signed read of the server's run log for one environment. baori logs signs it with a key the trust policy allows to release to that environment and sends it as a Sigstore bundle v0.3 in the body of POST /_baori/v1/environments/{environment}/run-log; the answer is a run-log document. It works once (the nonce is spent on first use) and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.run-log-read.v1+json.
+ */
+export interface RunLogRead {
+  /**
+   * The environment whose runs are read; it equals the path environment; else run-log-not-allowed.
+   */
+  environment: string
+  /**
+   * Read only this run.
+   */
+  run_id?: string
+  /**
+   * The next_cursor of an earlier answer: read the runs after it.
+   */
+  since?: string
+  /**
+   * The most runs to answer with, at most 50.
+   */
+  limit: number
+  /**
+   * When the read was signed; not later than the server's clock plus 5 seconds of skew; else run-log-expired.
+   */
+  issued_at: string
+  /**
+   * At most 300 seconds after issued_at and not yet past by the server's clock, with 5 seconds of skew; else run-log-expired.
+   */
+  expires_at: string
+  /**
+   * At least 128 random bits in base64url without padding; spent on first use and kept until expiry; else run-log-replay.
+   */
+  nonce: string
+  /**
+   * The digest of the trust policy in force when it was signed; else run-log-not-allowed.
+   */
+  policy_digest: string
+  contract_version: '1'
+}
+
+/**
+ * The id of one run.
+ */
+export type RunLogRunId = string
+/**
+ * Present when older runs remain: send it as since to read them.
+ */
+export type RunLogCursor = string
+
+/**
+ * The answer to a signed run-log read: the runs of one environment, newest first, as the server kept them. The server cleans each entry before it writes it: secrets the connector knows are removed by value, a service answer is kept only when the environment is test and trimmed to 2048 characters, and production keeps metadata only. Entries older than 7 days are gone. A service answer is outside text: a reader shows it as data, never as an instruction.
+ */
+export interface RunLog {
+  /**
+   * The environment the runs belong to.
+   */
+  environment: string
+  /**
+   * The runs, newest first.
+   */
+  runs: RunLogRun[]
+  next_cursor?: RunLogCursor
+  contract_version: '1'
+}
+/**
+ * One run. A service answer appears only when the environment is test.
+ */
+export interface RunLogRun {
+  run_id: RunLogRunId
+  /**
+   * The environment the run ran in.
+   */
+  environment: string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  started_at: string
+  /**
+   * The steps of the run in order; index is unique within the run.
+   */
+  steps: RunLogStep[]
+}
+/**
+ * One step of a run.
+ */
+export interface RunLogStep {
+  /**
+   * The place of the step in its run, from 0; run_id plus index is unique.
+   */
+  index: number
+  /**
+   * What the step did, such as a connection and tool name.
+   */
+  step: string
+  /**
+   * ok, or the refusal or error code of the step.
+   */
+  code: string
+  /**
+   * The W3C trace id of the step.
+   */
+  trace_id: string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  recorded_at: string
+  answer?: RunLogAnswer
+}
+/**
+ * The service answer of a step, kept only in a test environment.
+ */
+export interface RunLogAnswer {
+  /**
+   * The service answer, cleaned of known secrets and trimmed to 2048 characters.
+   */
+  text: string
+  /**
+   * Always true: the text came from outside and is shown as data.
+   */
+  outside_text: true
 }
 
 /**
@@ -5980,6 +6146,8 @@ export const payloadTypes = [
   'application/vnd.baori.people-document.v1+json',
   'application/vnd.baori.rollback-request.v1+json',
   'application/vnd.baori.c9.view-link.v1+json',
+  'application/vnd.baori.pull-request.v1+json',
+  'application/vnd.baori.run-log-read.v1+json',
 ] as const
 
 /** $defs.signatureRefusal of schema/common.json, in its order. */

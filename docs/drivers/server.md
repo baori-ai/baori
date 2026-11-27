@@ -73,31 +73,76 @@ zero beyond the server the customer already pays for.
 
 ## How the methods behave
 
-| Method                             | On a server                                                                                   |
-| ---------------------------------- | --------------------------------------------------------------------------------------------- |
-| `verifyAccess`                     | Checks the container engine is reachable; names what is missing, never a credential value     |
-| `createLocation`                   | Names the server; creates nothing outside it                                                  |
-| `attachEnvironment`                | Names the environment's container, run database and data volume                               |
-| `deploy`                           | Refuses an unsigned, wrong-key or tag-only image first; migrates, starts, then moves the door |
-| `applyScaling`                     | Keeps lanes, reserved lanes, memory and the idle time before sleep                            |
-| `wake` / `sleep`                   | Starts or stops the runtime container; the run database stays                                 |
-| `schedule` / `unschedule`          | In-process timers through `wakes.Inside`                                                      |
-| `pause` / `stop` / `emergencyStop` | The B7 table through `runtime/internal/controls`                                              |
-| `health` / `metrics`               | Reads what the driver last saw, without waking anything                                       |
-| `estimateCost`                     | Always labelled an estimate                                                                   |
-| `inventory`                        | Everything this driver made, by tags                                                          |
-| `remove`                           | Stops containers; **never deletes data**: volumes and the run database are kept and listed    |
+| Method                             | On a server                                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `verifyAccess`                     | Checks the container engine is reachable; names what is missing, never a credential value    |
+| `createLocation`                   | Names the server; creates nothing outside it                                                 |
+| `attachEnvironment`                | Names the environment's container, run database and data volume                              |
+| `deploy`                           | Checks the runtime pin with Baori's release key first; migrates, starts, then moves the door |
+| `applyScaling`                     | Keeps lanes, reserved lanes, memory and the idle time before sleep                           |
+| `wake` / `sleep`                   | Starts or stops the runtime container; the run database stays                                |
+| `schedule` / `unschedule`          | In-process timers through `wakes.Inside`                                                     |
+| `pause` / `stop` / `emergencyStop` | The B7 table through `runtime/internal/controls`                                             |
+| `health` / `metrics`               | Reads what the driver last saw, without waking anything                                      |
+| `estimateCost`                     | Always labelled an estimate                                                                  |
+| `inventory`                        | Everything this driver made, by tags                                                         |
+| `remove`                           | Stops containers; **never deletes data**: volumes and the run database are kept and listed   |
 
 ## Deploy, pinned versions and rollback
 
 A deploy checks the image first with `runtime/internal/imagesig`: an image named by tag only, an unsigned image, one
-signed with another key, or a signed payload naming another digest is refused before anything changes. There is no
-default trusted key in any environment; with none configured every deploy is refused.
+signed with another key, or a signed payload naming another digest is refused before anything changes. The key is
+Baori's release key embedded in deploy; with none in the build every deploy is refused.
 
 Then the run database is migrated forward, only by additive steps (a step that drops or renames is refused), before the
 new release starts and before the front door moves to it. An older release still reads the run database after the
 migration. Older releases a run still pins are kept running; the rest are stopped. `Rollback` moves the front door back
 to the newest kept release and deletes nothing.
 
-`baori deploy --target server` is the exit path: it deploys a signed image with the customer's own credentials, without
-Egret, through `runtime/cmd/deploy`.
+`baori deploy --target server` is the exit path: it sets up the server with the customer's own credentials, without
+Egret, through `runtime/cmd/deploy`. It never runs a release; a release reaches the server with `baori release` on the
+runtime road.
+
+## Setting up a server with `baori deploy` (change 01M8DZFD8RPKMQGFRDA1JAXWTV, 27 November 2026)
+
+`baori deploy` installs or updates the runtime and enrols the first trust policy. It takes no release input.
+
+```sh
+baori deploy --target server --to <runtime address> [--presence-key <file>]
+```
+
+- `--to` is the runtime's address. It is required unless `--estimate` is given.
+- `--presence-key` is the presence public key file (PEM or DER). It is needed only when no trust policy is held in
+  `.baori/trust` yet.
+- `--first-policy-digest sha256:<64 hex>` is passed by the CLI to `runtime/cmd/deploy` on every run. Deploy sets it as
+  `BAORI_TRUST_POLICY_DIGEST` on the server, and the server keeps the first value.
+- `--key`, `--image`, `--payload` and `--signature` are unknown options (`deploy-bad-flag`).
+
+The CLI builds the first policy with `@baori/signer` and a random person id, signs it once with the presence key, and
+uploads it on `PUT /_baori/v1/policies/{digest}`. The server takes it only when its digest equals
+`BAORI_TRUST_POLICY_DIGEST`, and only once (`first-policy-no-setting`, `first-policy-digest-mismatch`,
+`first-policy-already-enrolled`). A rerun reuses the held policy, so it asks for no new touch.
+
+Deploy installs only the runtime that this Baori version pins. The pin (`runtime/cmd/deploy/runtime-pin.json`) is checked
+with Baori's release public key embedded in deploy (`runtime/cmd/deploy/release-key.pub`); a pin signed with another key
+is refused with `deploy-pin-mismatch` or `deploy-wrong-key`. Both files are placeholders today: the release pipeline
+fills them before `contract-v1.0.0-rc.2`. Until then every run, an estimate too, refuses with `deploy-key-unset`. Tests
+point `BAORI_DEPLOY_PIN_FILE` and `BAORI_DEPLOY_PIN_KEY_FILE` at a test pin and key. Either one makes deploy print one
+stderr line saying a test override is in effect, and its JSON line carries `"override": true`.
+
+On a server, deploy also installs the connector as environment `<env>-connector`. It serves the policy upload route.
+
+### Server settings
+
+The connector reads these settings from its environment. Deploy passes each one to the container as an environment
+variable.
+
+| Setting                     | What it does                                                                                                    |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `BAORI_TRUST_POLICY_DIGEST` | The digest of the first trust policy the server may enrol. Unset refuses every first policy                     |
+| `BAORI_EGRET_ORIGIN`        | The one https origin that may frame the names page. Empty or invalid refuses every frame                        |
+| `BAORI_BRAND`               | The footer brand: empty or `baori` shows "Baori by Eliyce", `egret` shows "Egret with Baori by Eliyce"          |
+| `BAORI_RUN_LOG_DIR`         | The folder of the run log, shared by the guard and the connector. Unset turns the run log off and its route off |
+
+The run log keeps runs for 7 days. Each answer is cut at 2 KiB, a run keeps at most 200 steps and 1 MiB, and an
+environment keeps at most 50 MiB (the oldest runs go first). The guard needs `BAORI_ENVIRONMENT` when the run log is on.

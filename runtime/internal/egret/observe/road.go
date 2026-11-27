@@ -26,10 +26,6 @@ type Road struct {
 	Removals func(ctx context.Context) *egret.ObservedRemovals
 	// the failed-try counts
 	Tries func(ctx context.Context) []egret.ObservedFixIt
-	// the AI mark of an environment
-	Marks roadseams.DiffSource
-	// the environments whose AI mark is listed
-	Environments func(ctx context.Context) []string
 	// the counts file the guard writes
 	CountsPath string
 	// where each release stands
@@ -70,23 +66,6 @@ func (r Road) FixIt(ctx context.Context) []egret.ObservedFixIt {
 		return nil
 	}
 	return r.Tries(ctx)
-}
-
-// AIMarks is how many releases the AI made since the last person-signed one, for each listed environment where it
-// made any.
-func (r Road) AIMarks(ctx context.Context) []egret.ObservedAIMark {
-	if r.Marks == nil || r.Environments == nil {
-		return nil
-	}
-	var marks []egret.ObservedAIMark
-	for _, environment := range slices.Sorted(slices.Values(r.Environments(ctx))) {
-		mark, err := r.Marks.Mark(ctx, environment)
-		if err != nil || mark.ReleasesByAI == 0 {
-			continue
-		}
-		marks = append(marks, egret.ObservedAIMark{Environment: environment, ReleasesByAI: mark.ReleasesByAI})
-	}
-	return marks[:min(len(marks), maxRows)]
 }
 
 // TestEnvs reads the guard's counts file: what was held today, the runs and the ceiling of each test environment, its

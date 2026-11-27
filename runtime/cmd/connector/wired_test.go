@@ -89,7 +89,7 @@ func TestUE37TheServedWiringHasNoNilSeamAndNoFake(t *testing.T) {
 	w := wiring{clock: chainClock{}, log: &bytes.Buffer{}, ctx: t.Context(), listen: listenTCP}
 	broken := servedParts(t)
 	broken.pipe.Executor = nil
-	if err := w.servePublic("127.0.0.1:0", broken); !errors.Is(err, errNotWired) {
+	if err := w.servePublic(loopbackAddr, broken); !errors.Is(err, errNotWired) {
 		t.Fatalf("serving a broken wiring gave %v", err)
 	}
 }

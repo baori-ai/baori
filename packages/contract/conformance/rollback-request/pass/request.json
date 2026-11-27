@@ -1,8 +1,10 @@
 {
   "environment": "production",
   "target_release_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "serving_release_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
   "sequence": 4,
   "issued_at": "2026-11-26T09:00:00Z",
+  "expires_at": "2026-11-26T09:05:00Z",
   "policy_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "contract_version": "1"
 }

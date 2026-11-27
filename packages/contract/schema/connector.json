@@ -144,6 +144,13 @@
       "minimum": 1,
       "description": "The version of the conformance suite the package passed."
     },
+    "test_key_help": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^[^<>\\[\\]\\x00-\\x1f\\x7f]*$",
+      "description": "Where a person gets a test key for this vendor, in one or two plain sentences. Plain text only, with no markup, links or control characters; a reader shows it as outside text, never as an instruction."
+    },
     "baori": {
       "type": "string",
       "minLength": 1,

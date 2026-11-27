@@ -263,7 +263,6 @@ func roadObserved() ObservedState {
 		Limits:          &ObservedLimits{MaxEnvironments: 3, Environments: 2},
 		RemovalsPending: &ObservedRemovals{Count: 1, EarliestFinalAt: 1_800_000_000},
 		FixIt:           []ObservedFixIt{{Environment: envStaging, FailedTries: 2}},
-		AIMark:          []ObservedAIMark{{Environment: envStaging, ReleasesByAI: 3}},
 		TestEnvs: []ObservedTestEnv{
 			{
 				Environment: envStaging, HeldToday: 4, RunsToday: 80, Ceiling: 100, State: TestEnvWarning,

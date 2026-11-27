@@ -3,7 +3,7 @@
   "$id": "https://baori.ai/schema/reader/rollback-request/v1.json",
   "x-baori-contract-version": "1.0.0",
   "title": "Baori rollback request",
-  "description": "A request to run an earlier approved release again, with no rebuild (I15.2). baori rollback signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/environments/{environment}/rollback; a test key or CI is refused with rollback-not-person. Payload type application/vnd.baori.rollback-request.v1+json.",
+  "description": "A request to run an earlier approved release again, with no rebuild (I15.2). baori rollback signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/environments/{environment}/rollback; a test key or CI is refused with rollback-not-person. It is pinned to one target, binds to the release serving when the person signed and to the policy in force, works once, and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.rollback-request.v1+json.",
   "x-baori-route": "PUT /_baori/v1/environments/{environment}/rollback",
   "x-baori-max-body-bytes": 65536,
   "x-baori-refusals": [
@@ -14,6 +14,9 @@
     "rollback-stale",
     "rollback-policy-changed",
     "rollback-not-approved",
+    "rollback-target-pulled",
+    "rollback-expired",
+    "rollback-not-serving",
     "body-too-large",
     "too-many-uploads"
   ],
@@ -21,8 +24,10 @@
   "required": [
     "environment",
     "target_release_digest",
+    "serving_release_digest",
     "sequence",
     "issued_at",
+    "expires_at",
     "policy_digest",
     "contract_version"
   ],
@@ -35,17 +40,25 @@
     },
     "target_release_digest": {
       "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
-      "description": "The earlier release to run again: one of the last five approved for this environment whose source the server still holds; else rollback-not-approved."
+      "description": "The earlier release to run again: one of the last five approved for this environment whose source the server still holds; else rollback-not-approved. A pulled release is refused with rollback-target-pulled."
+    },
+    "serving_release_digest": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+      "description": "The release serving this environment when the person signed; else rollback-not-serving."
     },
     "sequence": {
       "type": "integer",
       "minimum": 1,
       "maximum": 9007199254740991,
-      "description": "Strictly higher than the last rollback for this environment; else rollback-old-sequence."
+      "description": "The single-use rollback counter of this environment: strictly higher than the last rollback for this environment; else rollback-old-sequence."
     },
     "issued_at": {
       "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime",
-      "description": "Within 5 minutes of the server's clock; else rollback-stale."
+      "description": "When the person signed; not later than the server's clock plus 5 seconds of skew; else rollback-stale."
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime",
+      "description": "At most 300 seconds after issued_at and not yet past by the server's clock, with 5 seconds of skew; else rollback-expired."
     },
     "policy_digest": {
       "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",

@@ -1,12 +1,9 @@
-import { parseArgs } from 'node:util'
-
-import { badFlag } from '../../errors/cli.js'
-import { policySendCi, policySendRefused } from '../../seams/errors.js'
+import { policySendCi } from '../../seams/errors.js'
 import type { Io } from '../io.js'
 import { processEnvironment } from '../../config.js'
 import { ciIsSet } from './send-ci.js'
-import { runtimeOrigin, sendUsage } from './send-address.js'
-import { bundleType, readPolicy } from './send-policy.js'
+import { runtimeOrigin, sendUsage, toFlagOf } from './send-address.js'
+import { putPolicy, readPolicy } from './send-policy.js'
 import { answerOf } from './send-reply.js'
 import { policyDigestHeader, serverHeader } from '../../road/client.js'
 import { serverIdOf, writeServerRecord } from '../../road/record.js'
@@ -23,23 +20,9 @@ export interface PolicySendSeams {
   readonly clock?: () => Date
 }
 
-const waitMs = 30_000
-
 /** Reads the flags of baori policy:send: the runtime address, and nothing else. */
 export function policySendFlagsOf(args: readonly string[]): PolicySendFlags {
-  let values: { to?: string | boolean | undefined }
-  try {
-    values = parseArgs({
-      args: [...args],
-      options: { to: { type: 'string' } },
-      strict: true,
-      allowPositionals: false,
-    }).values
-  } catch (error) {
-    throw badFlag((error as Error).message.replace(/\.$/u, ''), sendUsage)
-  }
-  if (typeof values.to !== 'string') throw badFlag('baori policy:send needs --to', sendUsage)
-  return { to: values.to }
+  return { to: toFlagOf(args, 'baori policy:send', sendUsage) }
 }
 
 /**
@@ -54,22 +37,12 @@ export async function policySendCommand(
   if (ciIsSet(seams.env ?? processEnvironment())) throw policySendCi()
   const origin = runtimeOrigin(flags.to)
   const policy = await readPolicy(io.cwd)
-  const send = seams.fetch ?? fetch
-  let response: Response
-  try {
-    response = await send(`${origin}/_baori/v1/policies/${policy.digest}`, {
-      method: 'PUT',
-      headers: { 'content-type': bundleType },
-      body: new Uint8Array(policy.bundle),
-      redirect: 'error',
-      signal: AbortSignal.timeout(waitMs),
-    })
-  } catch {
-    throw policySendRefused(
-      'unreachable',
-      `Nothing answered at ${origin}. Check the address and that the runtime is up.`,
-    )
-  }
+  const response = await putPolicy({
+    send: seams.fetch ?? fetch,
+    origin,
+    digest: policy.digest,
+    bundle: policy.bundle,
+  })
   io.out(await answerOf(response, policy.sequence))
   const server = serverIdOf(response.headers.get(serverHeader))
   if (await proves(response, policy.digest))

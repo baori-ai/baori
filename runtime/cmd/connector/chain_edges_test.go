@@ -127,7 +127,7 @@ func TestChainRefusalsOfTheSeams(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	_ = builderProxy(ctx, local{env: envFrom(map[string]string{"BAORI_BUILDER_REGISTRY": "registry.npmjs.org:443"})})
+	_ = builderProxy(ctx, local{env: envFrom(map[string]string{builderSetting: builderAddr})})
 }
 
 // openParts is the chain parts over an empty folder: no policy held.

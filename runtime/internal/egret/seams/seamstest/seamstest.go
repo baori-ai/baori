@@ -199,19 +199,3 @@ func StatementLog(t T, log seams.StatementLog, now time.Time) {
 	got, ok, _ := log.Latest(ctx)
 	Expect(t, ok && got.Digest == digestA, "got %+v, want the first statement kept", got)
 }
-
-// DiffSource proves the AI diff of an environment holds at most the lines asked for, says it was cut exactly when
-// lines were left out, and counts every line. The source holds a diff of more than two lines for the environment.
-func DiffSource(t T, source seams.DiffSource, environment string) {
-	t.Helper()
-	ctx := context.Background()
-	whole, err := source.AIDiff(ctx, environment, 1<<20)
-	Expect(t, err == nil && !whole.Cut && len(whole.Lines) == whole.TotalLines && whole.TotalLines >= 3,
-		"got %+v, %v, want the whole diff of more than two lines", whole, err)
-	cut, err := source.AIDiff(ctx, environment, 2)
-	Expect(t, err == nil && cut.Cut && len(cut.Lines) == 2 && cut.TotalLines == whole.TotalLines,
-		"got %+v, %v, want two lines of %d, cut", cut, err, whole.TotalLines)
-	mark, err := source.Mark(ctx, environment)
-	Expect(t, err == nil && mark.Environment == environment && mark.ReleasesByAI >= 0,
-		"got %+v, %v, want the mark of %s", mark, err, environment)
-}

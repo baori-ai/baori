@@ -1,3 +1,5 @@
 {{define "footer"}}
-<footer class="footer"><p>Baori by Eliyce</p></footer>
+<footer class="footer">
+  <p>{{with .Product}}<span data-brand>{{.}}</span> with {{end}}Baori by Eliyce</p>
+</footer>
 {{end}}

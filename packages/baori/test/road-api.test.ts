@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { readServerRecord, release, roadClientFor, rollback, status } from '../src/api.js'
+import {
+  readRunLog,
+  readServerRecord,
+  release,
+  roadClientFor,
+  rollback,
+  status,
+} from '../src/api.js'
 import { writeServerRecord } from '../src/road/record.js'
 import { keep } from './cli-support.js'
 import { commandSeams, shopProject } from './release/release-projects.js'
@@ -92,6 +99,52 @@ void test('UE-18: baori/api rollback signs one strict request and returns the an
     )
     assert.deepEqual(done, { answer: { status: 201, sentence: 'The server stored it.' }, target })
     assert.deepEqual(scopes, ['strict'])
+  } finally {
+    scratch.drop()
+  }
+})
+
+void test('EF-21T: baori/api readRunLog signs the read with the test key only and refuses production', async () => {
+  const scratch = shopProject(testKey('ec'))
+  try {
+    await writeServerRecord(scratch.root, { ...serverOf(), policyDigest })
+    const network = fakeNetwork(() => ({
+      status: 200,
+      body: {
+        environment: 'staging',
+        runs: [
+          { run_id: 'r1', environment: 'staging', started_at: '2026-11-26T09:00:00Z', steps: [] },
+        ],
+        contract_version: '1',
+      },
+    }))
+    const scopes: string[] = []
+    const base = commandSeams(scratch)
+    const seams = {
+      ...base,
+      fetch: network.fetch,
+      release: {
+        ...base.release,
+        clock: fixedClock,
+        signer: (scope: string) => {
+          scopes.push(scope)
+          return Promise.resolve(scratch.key.signer)
+        },
+      },
+    }
+    const io = keep(scratch.root)
+    const page = await readRunLog(
+      { projectRoot: scratch.root, environment: 'staging', limit: 5 },
+      io,
+      seams,
+    )
+    assert.equal(page.runs[0]?.run_id, 'r1')
+    assert.deepEqual(scopes, ['test'])
+    await assert.rejects(
+      readRunLog({ projectRoot: scratch.root, environment: 'production', limit: 5 }, io, seams),
+      { code: 'road-refused' },
+    )
+    assert.deepEqual(scopes, ['test'])
   } finally {
     scratch.drop()
   }

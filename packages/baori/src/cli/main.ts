@@ -13,11 +13,12 @@ import { buildGuard, type GuardBuild } from './guard-process.js'
 import { devCommand } from './dev-command.js'
 import { deployCommand, type RunDeploy } from './deploy/deploy-command.js'
 import { deployFlagsOf } from './deploy/deploy-flags.js'
-import { doctorCommand } from './doctor/doctor-command.js'
-import { guardSignIns } from './doctor/doctor-signins.js'
-import { guardStore } from './doctor/doctor-store.js'
-import { guardWebhooks } from './doctor/doctor-webhooks.js'
-import { builtGuardTools } from './doctor/doctor-tools.js'
+import { gateCommand } from './gate/gate-command.js'
+import { gateFlagsOf } from './gate/gate-flags.js'
+import { logsCommand } from './logs/logs-command.js'
+import { pullCommand } from './pull/pull-command.js'
+import { removeLimitsCommand, removeLimitsFlagsOf } from './policy/remove-limits-command.js'
+import { doctorRun } from './doctor/doctor-run.js'
 import { entriesListCommand } from './entries-list-command.js'
 import { explainCommand } from './explain-command.js'
 import { syncCommand, syncFlagsOf } from './knowledge/sync-command.js'
@@ -26,14 +27,7 @@ import { keyListCommand } from './key-list-command.js'
 import { keyRevokeCommand } from './key-revoke-command.js'
 import { createFlagsOf, keyNameOf, keyUsages } from './keys/key-flags.js'
 import type { Io } from './io.js'
-import {
-  buildFlagsOf,
-  devLiveOf,
-  devPortOf,
-  doctorFlagsOf,
-  explainAgentOf,
-  storyFlagsOf,
-} from './parse-flags.js'
+import { buildFlagsOf, devLiveOf, devPortOf, explainAgentOf, storyFlagsOf } from './parse-flags.js'
 import { makeConnectorCommand, scaffoldOf } from './make/connector-command.js'
 import { withPackage } from './connections/into-package.js'
 import { makeKnowledgeCommand } from './make/knowledge-command.js'
@@ -82,20 +76,7 @@ const now = (): Date => new Date()
 const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['build', (rest, io, seams) => buildCommand(buildFlagsOf(rest), io, seams)],
   ['dev', (rest, io) => devCommand({ port: devPortOf(rest), live: devLiveOf(rest) }, io)],
-  [
-    'doctor',
-    (rest, io) =>
-      doctorCommand(
-        {
-          ...doctorFlagsOf(rest),
-          readStore: guardStore,
-          readTools: builtGuardTools,
-          readSignIns: guardSignIns,
-          readWebhooks: guardWebhooks,
-        },
-        io,
-      ),
-  ],
+  ['doctor', (rest, io) => doctorRun(rest, io)],
   ['explain', (rest, io) => explainCommand(explainAgentOf(rest), io)],
   ['test', testThroughGuard],
   ['story', (rest, io) => storyCommand(storyFlagsOf(rest), io)],
@@ -126,6 +107,9 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['release', (rest, io, seams) => releaseCommand(releaseFlagsOf(rest), io, released(seams, io))],
   ['rollback', (rest, io, seams) => rollbackCommand(rest, io, seams)],
   ['deploy', (rest, io, seams) => deployCommand(deployFlagsOf(rest), io, seams)],
+  ['logs', (rest, io, seams) => logsCommand(rest, io, seams)],
+  ['pull', (rest, io, seams) => pullCommand(rest, io, seams)],
+  ['gate', (rest, io, seams) => gateCommand(gateFlagsOf(rest), io, released(seams, io))],
   [
     'case:add',
     (rest, io) => caseAddCommand(caseAddFlagsOf(rest), io, { scanner: scanText, clock: now }),
@@ -136,6 +120,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ],
   ['hook:scrub', (_rest, io, seams) => runScrubHook(seams.stdin ?? process.stdin, writerOf(io))],
   ['policy:send', (rest, io) => policySendCommand(policySendFlagsOf(rest), io)],
+  ['policy:remove-limits', (rest, io) => removeLimitsCommand(removeLimitsFlagsOf(rest), io)],
 ])
 
 async function dispatch(args: readonly string[], io: Io, seams: CliSeams): Promise<number> {

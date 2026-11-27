@@ -71,12 +71,13 @@
             }
           },
           "409": {
-            "description": "Another environment, another server, an old sequence or over the plan limit.",
+            "description": "Another environment, another server, an old sequence, over the plan limit, or a pulled release.",
             "x-baori-refusals": [
               "desired-other-environment",
               "desired-other-server",
               "desired-old-sequence",
-              "plan-limit-environments"
+              "plan-limit-environments",
+              "desired-release-pulled"
             ],
             "content": {
               "application/json": {
@@ -182,6 +183,7 @@
               "desired-other-server",
               "desired-old-sequence",
               "plan-limit-environments",
+              "desired-release-pulled",
               "body-too-large",
               "too-many-uploads"
             ]

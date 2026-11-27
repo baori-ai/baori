@@ -6,6 +6,7 @@ import (
 	"errors"
 	"html/template"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -158,10 +159,7 @@ func counts(w seams.Widening) []string {
 		"Domains added: " + strconv.Itoa(len(w.DomainsAdded)),
 		"Environments added: " + strconv.Itoa(len(w.EnvironmentsAdded)),
 	}
-	if w.LimitsRaised {
-		return append(out, "Plan limits raised: yes")
-	}
-	return append(out, "Plan limits raised: no")
+	return append(out, "Plan limits raised: "+map[bool]string{true: "yes", false: "no"}[w.LimitsRaised])
 }
 
 // checked reads a posted page form and verifies its passkey for the purpose, bound to the waiting widening's digest.
@@ -217,14 +215,7 @@ func (h handler) detail(ctx context.Context, waiting seams.Widening) (*detail, e
 		Environments: waiting.EnvironmentsAdded, Domains: waiting.DomainsAdded,
 		Limits: limitLines(before.Limits, after.Limits),
 	}
-	names := slices.Sorted(func(yield func(string) bool) {
-		for name := range after.Environments {
-			if !yield(name) {
-				return
-			}
-		}
-	})
-	for _, name := range names {
+	for _, name := range slices.Sorted(maps.Keys(after.Environments)) {
 		was, ok := before.Environments[name]
 		now := after.Environments[name]
 		if !ok || was.Reach.PeopleDocument == now.Reach.PeopleDocument {
@@ -305,6 +296,5 @@ func (h handler) confirm(w http.ResponseWriter, r *http.Request) {
 	}
 	slog.Info("a person confirmed a wider trust policy", "person", person, "digest", waiting.Digest,
 		"at", h.opts.Now().UTC())
-	pages.Render(w, http.StatusOK, pages.Page{Title: "Change confirmed", Body: template.HTML(
-		`<p class="restates" role="status">The wider trust policy is in force on this server now.</p>`)})
+	pages.Confirmed(w, "Change confirmed", "The wider trust policy is in force on this server now.")
 }

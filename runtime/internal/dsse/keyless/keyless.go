@@ -69,7 +69,7 @@ func (v *Verifier) Verify(raw []byte, want dsse.PayloadType) ([]byte, error) {
 	if v.root == nil || v.root.Expired(v.now()) {
 		return nil, dsse.Refuse(dsse.CodeTrustedRootExpired)
 	}
-	signer, refusal := v.verifySigstore(b)
+	signer, refusal := v.verifySigstore(b, want)
 	if refusal != nil {
 		return nil, refusal
 	}
@@ -103,8 +103,9 @@ type signerOf struct {
 }
 
 // verifySigstore runs the offline Sigstore checks: the transparency log entry, the certificate chain to the trusted
-// Fulcio root at the log's integrated time, the certificate timestamps and the envelope signature.
-func (v *Verifier) verifySigstore(b *bundle.Bundle) (signerOf, *dsse.Refusal) {
+// Fulcio root at the log's integrated time, the certificate timestamps and the envelope signature. A Baori payload
+// type that is not an in-toto statement runs the same checks; see entityFor.
+func (v *Verifier) verifySigstore(b *bundle.Bundle, want dsse.PayloadType) (signerOf, *dsse.Refusal) {
 	content, err := b.VerificationContent()
 	if err != nil || content.Certificate() == nil {
 		return signerOf{}, dsse.Refuse(dsse.CodeWrongKey)
@@ -119,7 +120,7 @@ func (v *Verifier) verifySigstore(b *bundle.Bundle) (signerOf, *dsse.Refusal) {
 		return signerOf{}, dsse.Refuse(dsse.CodeTrustedRootExpired)
 	}
 	policy := verify.NewPolicy(verify.WithoutArtifactUnsafe(), verify.WithoutIdentitiesUnsafe())
-	result, err := verifier.Verify(b, policy)
+	result, err := verifier.Verify(entityFor(b, want), policy)
 	if err != nil || result.Signature == nil || result.Signature.Certificate == nil {
 		return signerOf{}, dsse.Refuse(dsse.CodeWrongKey)
 	}

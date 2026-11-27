@@ -12,7 +12,6 @@ import (
 // The environment and the file the fakes hold.
 const (
 	staging = "staging"
-	fileA   = "a.ts"
 )
 
 // epoch is the fixed time every fake clock starts at.
@@ -35,14 +34,6 @@ func TestUE07ContractTestsPassOverTheFakes(t *testing.T) {
 			})
 		}
 		seamstest.ApprovedReleases(t, releases, staging)
-	})
-	t.Run("diff source", func(t *testing.T) {
-		lines := []seams.DiffLine{{Op: '+', File: fileA, Text: "x"}, {Op: '-', File: fileA}, {Op: ' ', File: fileA}}
-		source := &seams.FakeDiffSource{
-			Marks: map[string]seams.AIMark{staging: {Environment: staging, ReleasesByAI: 2}},
-			Diffs: map[string]seams.Diff{staging: {Lines: lines}},
-		}
-		seamstest.DiffSource(t, source, staging)
 	})
 	t.Run("passkey", func(t *testing.T) {
 		now := epoch
