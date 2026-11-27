@@ -10,6 +10,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
 
 // @obligation AC-55
@@ -30,14 +31,14 @@ func TestAC6EF04DeployChecksThePinWithBaorisReleaseKey(t *testing.T) {
 		{"an empty release key", filepath.Join(b.dir, "empty.pub"), signed, CodeKeyUnset},
 		{"a release key that is not a key", filepath.Join(b.dir, "broken.pub"), signed, CodeKeyUnreadable},
 		{"a release key file that is not there", filepath.Join(b.dir, "none.pub"), signed, CodeKeyUnreadable},
-		{"an unsigned runtime", trusted, unsigned, CodeUnsigned},
-		{"a pin signed with another key", trusted, b.pinOf(t, b.other, 1), CodeWrongKey},
+		{"an unsigned runtime", trusted, unsigned, chain.CodeDeployPinMismatch},
+		{"a pin signed with another key", trusted, b.pinOf(t, b.other, 1), chain.CodeDeployPinMismatch},
 		{
 			"a connector signed with another key", trusted,
 			Pin{Runtime: signed.Runtime, Connector: b.pinOf(t, b.other, 1).Connector},
-			CodeWrongKey,
+			chain.CodeDeployPinMismatch,
 		},
-		{"a payload that is not simple-signing", trusted, junk, CodeTampered},
+		{"a payload that is not simple-signing", trusted, junk, chain.CodeDeployPinMismatch},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

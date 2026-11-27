@@ -25,7 +25,7 @@ const noReleaseKey = "Update Baori to a version that carries its release key, th
 // releaseKey reads Baori's release public key: the embedded one, or the local file the test-only setting names.
 func releaseKey(env func(string) string) (*ecdsa.PublicKey, error) {
 	data := embeddedReleaseKey
-	if path := env(PinKeyFileKey); path != "" {
+	if path := overrideOf(env, PinKeyFileKey); path != "" {
 		read, err := os.ReadFile(filepath.Clean(path))
 		if err != nil {
 			return nil, refuse(StepKey, CodeKeyUnreadable, noReleaseKey,

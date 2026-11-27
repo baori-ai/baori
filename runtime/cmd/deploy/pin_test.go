@@ -55,8 +55,7 @@ func TestAC6EF04ARuntimeWhoseDigestDiffersFromThePinIsRefused(t *testing.T) {
 func TestAC6EF04AnAWSBaseImageOtherThanThePinIsRefused(t *testing.T) {
 	b := newBench(t)
 	b.env["BAORI_AWS_BASE_IMAGE"] = runtimeRepo + "@" + drivertest.Digest(9)
-	args := []string{targetFlag, "aws", "--account", "123456789012", "--region", "eu-west-3", "--credentials", "env"}
-	result, code, _ := b.run(t, args)
+	result, code, _ := b.run(t, awsArgs())
 	if code != exitRefused || result.Code != chain.CodeDeployPinMismatch {
 		t.Fatalf("got %d %+v, want refused with %s", code, result, chain.CodeDeployPinMismatch)
 	}
