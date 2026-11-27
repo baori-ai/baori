@@ -31,7 +31,7 @@ func TestAC6EF04ARuntimeWhoseDigestDiffersFromThePinIsRefused(t *testing.T) {
 	for name, pin := range cases {
 		t.Run(name, func(t *testing.T) {
 			b.pin(t, pin)
-			result, code, _ := b.run(t, b.args(b.key()...))
+			result, code, _ := b.run(t, b.args())
 			if code != exitRefused || result.Code != chain.CodeDeployPinMismatch || result.Step != StepPin ||
 				result.Recover == "" {
 				t.Fatalf("got %d %+v, want refused with %s", code, result, chain.CodeDeployPinMismatch)
@@ -39,11 +39,11 @@ func TestAC6EF04ARuntimeWhoseDigestDiffersFromThePinIsRefused(t *testing.T) {
 		})
 	}
 	b.env[PinFileKey] = filepath.Join(b.dir, "not-there.json")
-	if result, _, _ := b.run(t, b.args(b.key()...)); result.Code != chain.CodeDeployPinMismatch {
+	if result, _, _ := b.run(t, b.args()); result.Code != chain.CodeDeployPinMismatch {
 		t.Fatalf("an unreadable pin file gave %+v", result)
 	}
 	b.env[PinFileKey] = b.file(t, "junk.json", []byte("{"))
-	if result, _, _ := b.run(t, b.args(b.key()...)); result.Code != chain.CodeDeployPinMismatch {
+	if result, _, _ := b.run(t, b.args()); result.Code != chain.CodeDeployPinMismatch {
 		t.Fatalf("a junk pin file gave %+v", result)
 	}
 	if calls := b.seen(); len(calls) != 0 {
@@ -56,7 +56,7 @@ func TestAC6EF04AnAWSBaseImageOtherThanThePinIsRefused(t *testing.T) {
 	b := newBench(t)
 	b.env["BAORI_AWS_BASE_IMAGE"] = runtimeRepo + "@" + drivertest.Digest(9)
 	args := []string{targetFlag, "aws", "--account", "123456789012", "--region", "eu-west-3", "--credentials", "env"}
-	result, code, _ := b.run(t, append(b.key(), args...))
+	result, code, _ := b.run(t, args)
 	if code != exitRefused || result.Code != chain.CodeDeployPinMismatch {
 		t.Fatalf("got %d %+v, want refused with %s", code, result, chain.CodeDeployPinMismatch)
 	}

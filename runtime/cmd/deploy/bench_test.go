@@ -12,11 +12,11 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
+	"github.com/baori-ai/baori/runtime/internal/drivers/server"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 )
 
 const (
-	keyFlag     = "--key"
 	targetFlag  = "--target"
 	estimate    = "--estimate"
 	policyFlag  = "--first-policy-digest"
@@ -68,11 +68,11 @@ func newBench(t *testing.T) *bench {
 		dir: t.TempDir(), trusted: drivertest.NewSigner(t), other: drivertest.NewSigner(t), engine: &engine{},
 		env: map[string]string{},
 	}
-	b.file(t, "cosign.pub", b.trusted.PublicPEM(t))
+	b.env[PinKeyFileKey] = b.file(t, "cosign.pub", b.trusted.PublicPEM(t))
 	b.file(t, "empty.pub", nil)
 	b.file(t, "broken.pub", []byte("not a key"))
 	b.deps = defaults()
-	b.deps.Engine = func(Flags, drivers.ImageRef) (egret.ContainerEngine, error) { return b.engine, nil }
+	b.deps.Engine = func(Flags, drivers.ImageRef) (server.Engine, error) { return b.engine, nil }
 	b.deps.Env = func(key string) string { return b.env[key] }
 	b.pin(t, b.pinOf(t, b.trusted, 1))
 	return b
@@ -109,8 +109,6 @@ func (b *bench) pin(t *testing.T, pin Pin) {
 	}
 	b.env[PinFileKey] = b.file(t, "runtime-pin.json", data)
 }
-
-func (b *bench) key() []string { return []string{keyFlag, filepath.Join(b.dir, "cosign.pub")} }
 
 func (b *bench) args(more ...string) []string {
 	return append([]string{

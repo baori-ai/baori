@@ -18,7 +18,6 @@ import (
 func TestDeployNeverShowsASecret(t *testing.T) {
 	t.Setenv("BAORI_TEST_SECRET", secretValue)
 	b := newBench(t)
-	key := b.key()
 	signed := b.pinOf(t, b.trusted, 1)
 	hidden := []string{
 		secretValue, string(b.trusted.PublicPEM(t)), string(signed.Runtime.Signature),
@@ -26,7 +25,7 @@ func TestDeployNeverShowsASecret(t *testing.T) {
 	}
 	for _, pin := range []Pin{signed, b.pinOf(t, b.other, 2)} {
 		b.pin(t, pin)
-		for _, args := range [][]string{append(key, policyFlag, drivertest.Digest(50)), append(key, estimate)} {
+		for _, args := range [][]string{{policyFlag, drivertest.Digest(50)}, {estimate}} {
 			_, _, seen := b.run(t, b.args(args...))
 			hiddenFrom(t, seen, hidden)
 		}
@@ -68,7 +67,7 @@ func TestAC33ASignatureThatIsNoBundleAndNoSignatureIsNamedUnreadableNotAWrongKey
 	pin := b.pinOf(t, b.trusted, 1)
 	pin.Runtime.Signature = []byte(`{"messageSignature":{}}`)
 	b.pin(t, pin)
-	result, code, _ := b.run(t, b.args(b.key()...))
+	result, code, _ := b.run(t, b.args())
 	if code != exitRefused || result.Code != CodeSignatureUnreadable || result.Step != StepImage {
 		t.Fatalf("got %d %+v, want refused at the image step with %s", code, result, CodeSignatureUnreadable)
 	}

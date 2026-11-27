@@ -1,7 +1,7 @@
 // Package server is the server driver, the first implementation of drivers.Driver: a Baori runtime on the customer's
-// own server. It starts and stops containers through the egret.ContainerEngine seam, keeps today's in-process timers
-// through wakes.Inside, applies Pause, Stop and Emergency stop through the controls package, checks every image with
-// imagesig before any change, keeps the releases runs pin, and never deletes data.
+// own server. It starts and stops containers through the Engine seam, the container engine plus StartWith, keeps
+// today's in-process timers through wakes.Inside, applies Pause, Stop and Emergency stop through the controls package,
+// checks every image with imagesig before any change, keeps the releases runs pin, and never deletes data.
 package server
 
 import (
@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
-	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
@@ -59,7 +58,7 @@ var (
 // deploy is refused.
 type Config struct {
 	Key       *ecdsa.PublicKey
-	Engine    egret.ContainerEngine
+	Engine    Engine
 	Controls  Controls
 	Scheduler wakes.Scheduler
 	Migrate   Migrator

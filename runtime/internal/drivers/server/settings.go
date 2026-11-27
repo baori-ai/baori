@@ -1,17 +1,15 @@
 package server
 
 import (
-	"errors"
 	"maps"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
 )
 
-// ErrSettings refuses starting a release with settings on an engine that cannot hand them to the container.
-var ErrSettings = errors.New("server driver: the container engine cannot set the runtime's settings")
-
-// Configured is a container engine that starts a container with the runtime's settings in its environment.
-type Configured interface {
+// Engine is the container engine the driver runs on: it starts and stops containers, and starts one with the
+// runtime's settings in its environment, as runtime/internal/egret/engine does.
+type Engine interface {
+	egret.ContainerEngine
 	StartWith(spec egret.ContainerSpec, settings map[string]string) error
 }
 
@@ -32,16 +30,11 @@ func settled(held, given map[string]string) map[string]string {
 	return out
 }
 
-// start starts a release with the environment's settings. With none, any engine will do; with some, the engine must
-// carry them, or nothing starts.
+// start starts a release with the environment's settings in the container's environment, or plainly with none.
 func (d *Driver) start(held EnvironmentRecord, digest string) error {
 	spec := d.spec(held, digest)
 	if len(held.Settings) == 0 {
 		return d.cfg.Engine.Start(spec)
 	}
-	configured, ok := d.cfg.Engine.(Configured)
-	if !ok {
-		return ErrSettings
-	}
-	return configured.StartWith(spec, maps.Clone(held.Settings))
+	return d.cfg.Engine.StartWith(spec, maps.Clone(held.Settings))
 }

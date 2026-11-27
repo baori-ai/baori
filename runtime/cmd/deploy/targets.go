@@ -9,15 +9,14 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 	"github.com/baori-ai/baori/runtime/internal/drivers/server"
-	"github.com/baori-ai/baori/runtime/internal/egret"
 	dockerengine "github.com/baori-ai/baori/runtime/internal/egret/engine"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
-// Engine gives the container engine that installs one pinned image.
-type Engine func(Flags, drivers.ImageRef) (egret.ContainerEngine, error)
+// Engine gives the container engine that installs one pinned image, with the runtime's settings.
+type Engine func(Flags, drivers.ImageRef) (server.Engine, error)
 
-// Options is what a target builds its driver from: the parsed flags, the checked trusted key and the pinned image it
+// Options is what a target builds its driver from: the parsed flags, Baori's release key and the pinned image it
 // installs, empty for an estimate.
 type Options struct {
 	Flags  Flags
@@ -44,7 +43,7 @@ type Deps struct {
 	Env func(string) string
 }
 
-func noEngine(Flags, drivers.ImageRef) (egret.ContainerEngine, error) { return nil, errNoEngine }
+func noEngine(Flags, drivers.ImageRef) (server.Engine, error) { return nil, errNoEngine }
 
 // SocketKey is the environment key of the Docker Engine socket the server target reaches; empty is DefaultSocket.
 const (
@@ -64,7 +63,7 @@ func defaults() Deps {
 // dockerEngine is the Docker Engine of the server target, pulling only the pinned image's own repository, by digest.
 // An estimate names no image and starts nothing.
 func dockerEngine(env func(string) string) Engine {
-	return func(f Flags, image drivers.ImageRef) (egret.ContainerEngine, error) {
+	return func(f Flags, image drivers.ImageRef) (server.Engine, error) {
 		if image.Repository != "" {
 			if _, _, err := imagesig.ParseRef(image.Repository + "@" + image.Digest); err != nil {
 				return nil, err
