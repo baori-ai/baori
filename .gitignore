@@ -8,6 +8,9 @@ runtime/coverage.out
 !**/.baori/frozen.json
 !**/.baori/attacks-seen.json
 !**/.baori/last-release.json
+# I5.1 (AF-D144): the set-aside marker and the committed config folder; never a key or token in either.
+!**/.baori/set-aside
+!**/.baori/config/
 *.log
 .DS_Store
 .env
@@ -18,7 +21,7 @@ packages/view/coverage.lcov
 packages/view/share/
 
 # Copies of Acme Shop the dev tests make beside it and remove on exit.
-examples/tmp-*/
+examples/tmp-*
 
 # Copies of fixture projects the tests make beside them and remove when done.
 **/test/__fixtures__/tmp-*/
