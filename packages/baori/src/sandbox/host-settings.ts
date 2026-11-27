@@ -8,8 +8,11 @@
 /** The marker baori leave commits; the AI may never write it (I31, AF-D145). */
 export const SET_ASIDE_PATTERN = '**/.baori/set-aside'
 
-/** The hosts a sandboxed command may reach: the package registry and the model provider. Nothing else. */
-export const ALLOWED_HOSTS = ['registry.npmjs.org', 'api.anthropic.com'] as const
+/**
+ * The hosts a sandboxed command may reach: the package registry only. Claude Code reaches its own model API outside
+ * the command sandbox, so no sandboxed command needs a model host.
+ */
+export const ALLOWED_HOSTS = ['registry.npmjs.org'] as const
 
 /** Where each host reads its committed project settings, relative to the repository root. */
 export const HOST_FILES = {

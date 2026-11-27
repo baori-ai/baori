@@ -35,10 +35,11 @@ const lastTries = 10
 
 const dollars = (usd: number): string => `$${usd.toFixed(2)}`
 
+/** The median of a sorted, non-empty list: the middle value, or the mean of the two middle values. */
 const middle = (sorted: readonly number[]): number => {
   const half = Math.floor(sorted.length / 2)
-  const upper = sorted[half] ?? 0
-  return sorted.length % 2 === 1 ? upper : ((sorted[half - 1] ?? 0) + upper) / 2
+  const pair = sorted.slice(half - 1 + (sorted.length % 2), half + 1)
+  return pair.reduce((sum, one) => sum + one, 0) / pair.length
 }
 
 const isAmount = (amount: number): boolean => Number.isFinite(amount) && amount >= 0
@@ -53,7 +54,12 @@ function refuseBad(input: TryCostInput): void {
 
 function fromPast(past: readonly number[]): Figures {
   const sorted = [...past.slice(-lastTries)].sort((a, b) => a - b)
-  return { usd: middle(sorted), low: sorted[0] ?? 0, high: sorted.at(-1) ?? 0, basis: 'past_tries' }
+  return {
+    usd: middle(sorted),
+    low: Math.min(...sorted),
+    high: Math.max(...sorted),
+    basis: 'past_tries',
+  }
 }
 
 function fromContext(input: TryCostInput): Figures {

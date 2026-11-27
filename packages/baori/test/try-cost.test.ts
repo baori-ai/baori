@@ -61,3 +61,15 @@ void test('AC-59 PI-12: a bad price refuses with the next step and the try never
   )
   assert.equal(ran, false)
 })
+
+// @obligation AC-59
+void test('AC-59 PI-12: an even number of earlier tries gives the mean of the two middle ones', () => {
+  const estimate = estimateTryCost({
+    contextChars: 1,
+    pricePerMillion: prices,
+    pastTries: [0.4, 0.1, 0.3, 0.2],
+  })
+  assert.ok(Math.abs(estimate.usd - 0.25) < 1e-9)
+  assert.equal(estimate.low, 0.1)
+  assert.equal(estimate.high, 0.4)
+})

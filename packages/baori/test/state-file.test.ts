@@ -85,6 +85,18 @@ void describe('state file', () => {
     assert.equal(await reader.read(root, at(1), BOOT), null)
   })
 
+  void test('AC-40 AC-41 outside git and with the real pid check, this process reads as live', async () => {
+    await writer(process.pid).write(root, base)
+    const reader = createStateReader()
+    assert.equal((await reader.read(root, at(1000), BOOT))?.alive.length, 1)
+  })
+
+  void test('a file of the wrong shape reads as nothing', async () => {
+    await writer().write(root, base)
+    writeFileSync(join(root, '.baori', 'state.json'), JSON.stringify({ chapter: 7 }))
+    assert.equal(await createStateReader(live).read(root, T0, BOOT), null)
+  })
+
   void test('a missing or broken file reads as nothing', async () => {
     const reader = createStateReader(live)
     assert.equal(await reader.read(root, T0, BOOT), null)

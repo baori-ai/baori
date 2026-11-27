@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { eraseEntry } from '../../src/cli/erase/erase-entry.js'
-import { eraseSubjectCommand, subjectEraseFlagsOf } from '../../src/cli/erase/erase-subject.js'
-import { receiptLines } from '../../src/erase/index.js'
-import { signErase } from '../../src/erase/request.js'
-import { sendErase } from '../../src/erase/send.js'
-import { commandSeams } from '../release/release-projects.js'
-import { fixedClock } from '../release/release-support.js'
-import { policyDigest, serverOf } from '../road/road-support.js'
+import { eraseEntry } from '../src/cli/erase/erase-entry.js'
+import { eraseSubjectCommand, subjectEraseFlagsOf } from '../src/cli/erase/erase-subject.js'
+import { receiptLines } from '../src/erase/index.js'
+import { signErase } from '../src/erase/request.js'
+import { sendErase } from '../src/erase/send.js'
+import { commandSeams } from './release/release-projects.js'
+import { fixedClock } from './release/release-support.js'
+import { policyDigest, serverOf } from './road/road-support.js'
 import {
   caseId,
   connectedProject,
@@ -16,7 +16,7 @@ import {
   signerOf,
   stubServer,
   type StubOptions,
-} from './erase-support.js'
+} from './erase/erase-support.js'
 
 const person = 'ana@example.com'
 
@@ -270,4 +270,39 @@ void test('AC-62: the receipt says when no store held anything and gives a run-a
     receiptLines(failed, false)[1],
     'run_logs: 0 records erased, 1 record could not be erased. Run baori erase again.',
   )
+})
+
+// @obligation AC-64
+void test('AC-64: an answer with no case list erases no case, and an answer that is not an object is refused', async () => {
+  const project = await connectedProject()
+  const server = stubServer({ seeded: 1 })
+  try {
+    const signed = await signErase(
+      {
+        root: project.scratch.root,
+        environment: 'qa',
+        policyDigest,
+        signer: signerOf(project.scratch.key.signer, project.scopes),
+        clock: fixedClock,
+        say: () => undefined,
+      },
+      { scope: 'subject', kind: 'email', id: person },
+    )
+    const listless: typeof fetch = async (url, init) => {
+      const real = await server.fetch(url, init)
+      const body = (await real.json()) as Record<string, unknown>
+      return new Response(JSON.stringify({ ...body, erased_cases: 'none' }), {
+        status: real.status,
+      })
+    }
+    const sent = await sendErase({ server: serverOf(), environment: 'qa', fetch: listless }, signed)
+    assert.deepEqual(sent.erasedCases, [])
+    const bare: typeof fetch = () => Promise.resolve(new Response('null', { status: 201 }))
+    await assert.rejects(
+      sendErase({ server: serverOf(), environment: 'qa', fetch: bare }, signed),
+      { code: 'road-refused' },
+    )
+  } finally {
+    project.scratch.drop()
+  }
 })

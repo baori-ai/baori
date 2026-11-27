@@ -39,13 +39,29 @@ void test('UE-08: a road error carries its code, its sentence and the server cod
 // @obligation UE-08
 void test('UE-08: the api surface has exactly the frozen names', () => {
   assert.deepEqual(Object.keys(api).sort(), [
+    'bandCommand',
     'buildGuard',
+    'caseAddCommand',
+    'caseAddFlagsOf',
+    'connectorSkeleton',
+    'createCommand',
+    'createFlagsOf',
+    'createSeams',
+    'estimateTryCost',
+    'explainAgentOf',
+    'explainCommand',
+    'loadEnvironments',
+    'makeConnectorCommand',
+    'previewCommand',
     'readRunLog',
     'readServerRecord',
     'release',
     'roadClientFor',
     'rollback',
+    'scaffoldOf',
+    'scanText',
     'status',
+    'testThroughGuard',
   ])
 })
 

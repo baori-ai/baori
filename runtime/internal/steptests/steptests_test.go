@@ -35,15 +35,26 @@ func TestAC39TheGuardServesTheSavedStepTestResults(t *testing.T) {
 	}
 }
 
-func TestAC39NoResultsYetAnswerAnEmptyList(t *testing.T) {
+func TestAC39NoResultsFileAnswersNoFeed(t *testing.T) {
 	for _, file := range []string{
 		filepath.Join(t.TempDir(), FileName),
 		filepath.Join(t.TempDir(), "missing", FileName),
 	} {
 		status, text := get(t, file)
-		if status != http.StatusOK || strings.TrimSpace(text) != `{"results":[]}` {
+		if status != http.StatusOK || strings.TrimSpace(text) != `{}` {
 			t.Fatalf("status %d, body %s", status, text)
 		}
+	}
+}
+
+func TestAC39ASavedEmptyListAnswersAnEmptyList(t *testing.T) {
+	file := filepath.Join(t.TempDir(), FileName)
+	if err := os.WriteFile(file, []byte(`{"results":[]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	status, text := get(t, file)
+	if status != http.StatusOK || strings.TrimSpace(text) != `{"results":[]}` {
+		t.Fatalf("status %d, body %s", status, text)
 	}
 }
 

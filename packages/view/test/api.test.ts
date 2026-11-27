@@ -101,3 +101,10 @@ void test('FR-23: the guard api goes through the fetch of the page', async () =>
     globalThis.fetch = held
   }
 })
+
+// @obligation AC-39
+void test('AC-39: a guard with no saved step test results gives no feed, a saved list gives the list', async () => {
+  assert.equal(await answering({}).api.stepTests(), undefined)
+  const results = [{ step: 'classify', passed: 1, failed: 0 }]
+  assert.deepEqual(await answering({ results }).api.stepTests(), results)
+})

@@ -7,7 +7,7 @@
  */
 import type { Plan, Step } from '@baori/contract'
 
-import { grouped, joined } from '../../diagram/plan-steps.js'
+import { grouped, joined } from '../plan-lookup.js'
 
 /** The tests of one step, as the last test run reported them. */
 export interface StepTestResult {

@@ -5,13 +5,13 @@ import { test } from 'node:test'
 
 import { checkEraseRequest } from '@baori/contract'
 
-import { eraseCommand, eraseFlagsOf } from '../../src/cli/erase/erase-command.js'
-import { eraseEntry } from '../../src/cli/erase/erase-entry.js'
-import { caseIdDigest, erasedPath, readErased } from '../../src/erase/index.js'
-import { casePathsOf } from '../../src/seams/case.js'
-import { commandSeams, pinned } from '../release/release-projects.js'
-import { policyDigest } from '../road/road-support.js'
-import { caseId, connectedProject, origin, stubServer } from './erase-support.js'
+import { eraseCommand, eraseFlagsOf } from '../src/cli/erase/erase-command.js'
+import { eraseEntry } from '../src/cli/erase/erase-entry.js'
+import { caseIdDigest, erasedPath, readErased } from '../src/erase/index.js'
+import { casePathsOf } from '../src/seams/case.js'
+import { commandSeams, pinned } from './release/release-projects.js'
+import { policyDigest } from './road/road-support.js'
+import { caseId, connectedProject, origin, stubServer } from './erase/erase-support.js'
 
 // @obligation AC-60
 void test('AC-60: erase case sends one signed erase request to the connected server and removes the local case', async () => {
@@ -146,6 +146,24 @@ void test('AC-60: baori erase case through the CLI with no server connected eras
     const seams = { buildGuard: base.buildGuard, release: base.release, terminal: () => undefined }
     assert.equal(await eraseEntry(['case', caseId, '--yes'], project.io, seams), 0)
     assert.ok(project.io.lines.includes('No server is connected, so only this laptop is erased.'))
+  } finally {
+    project.scratch.drop()
+  }
+})
+
+// @obligation AC-60
+void test('AC-60: a case with no fingerprint and no connected server is erased here and recorded by its id digest', async () => {
+  const project = await connectedProject(false)
+  try {
+    rmSync(join(project.scratch.root, casePathsOf(caseId).real))
+    const code = await eraseCommand(
+      eraseFlagsOf(['case', caseId, '--yes']),
+      project.io,
+      project.seams(stubServer()),
+    )
+    assert.equal(code, 0)
+    const record = readFileSync(join(project.scratch.root, erasedPath), 'utf8')
+    assert.match(record, new RegExp(caseIdDigest(caseId), 'u'))
   } finally {
     project.scratch.drop()
   }
