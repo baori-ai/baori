@@ -138,14 +138,7 @@ void test('UE-36: the real baori/api and the bin file are in place', async () =>
   assert.match(bin, /^#!\/usr\/bin\/env node/u)
   assert.match(bin, /start\(/u)
   const real = await import('baori/api')
-  for (const name of [
-    'release',
-    'rollback',
-    'status',
-    'readServerRecord',
-    'roadClientFor',
-    'buildGuard',
-  ])
+  for (const name of ['release', 'status', 'readServerRecord', 'roadClientFor', 'buildGuard'])
     assert.equal(typeof (real as Record<string, unknown>)[name], 'function', name)
   const errors: string[] = []
   const input = new PassThrough()

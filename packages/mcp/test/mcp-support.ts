@@ -61,14 +61,12 @@ export function deps(root: string, fetchWith: typeof fetch, seen: Seen): ToolDep
           signer: { keyid: canary },
         } as Awaited<ReturnType<typeof realApi.release>>)
       },
-      rollback: (options) => {
+      // A rollback tool must never reach this: it records the call, and the tests assert it stayed empty.
+      rollback: (options: unknown) => {
         seen.rollbacks.push(options)
-        return Promise.resolve({
-          answer: { status: 201, sentence: 'Running the earlier release.', fingerprint: canary },
-          target: `sha256:${'22'.repeat(32)}`,
-        } as Awaited<ReturnType<typeof realApi.rollback>>)
+        return Promise.reject(new Error('rollback must not be called'))
       },
-    },
+    } as ToolDeps['api'],
   }
 }
 
