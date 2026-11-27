@@ -49,6 +49,7 @@ type wiring struct {
 }
 
 func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
+	w.log = &lockedLog{w: w.log}
 	pinned, err := pinnedOf(s.Env)
 	if err != nil {
 		return egret.Parts{}, err
@@ -280,4 +281,17 @@ func environOf(environ func() []string) []string {
 		return nil
 	}
 	return environ()
+}
+
+// lockedLog serializes writes to the wiring's log: the retention sweep and the removal settler write from their own
+// goroutines, and a log writer such as a buffer is not safe for that.
+type lockedLog struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (l *lockedLog) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.w.Write(p)
 }

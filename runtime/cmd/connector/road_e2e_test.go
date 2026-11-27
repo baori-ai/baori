@@ -117,8 +117,8 @@ func desiredNaming(t *testing.T, key signingKey, policy chain.Signed, server str
 	}
 	payload, _ := json.Marshal(doc)
 	body, _ := json.Marshal(map[string]any{
-		"desired":        json.RawMessage(envelopeOf(t, dsse.PayloadTypeC9DesiredState, payload, key)),
-		"release_bundle": base64.StdEncoding.EncodeToString([]byte("release bundle")),
+		"desired": json.RawMessage(envelopeOf(t, dsse.PayloadTypeC9DesiredState, payload, key)),
+		docBundle: base64.StdEncoding.EncodeToString([]byte("release bundle")),
 	})
 	return body
 }
