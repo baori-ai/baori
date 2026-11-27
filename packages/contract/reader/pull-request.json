@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/pull-request/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori pull request",
+  "description": "A request to pull one approved release so it can never serve again. baori pull signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/releases/{digest}/pull; a test key or CI is refused with pull-not-person. Pulled is final: there is no un-pull. It binds to the release serving when the person signed and to the policy in force, and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.pull-request.v1+json.",
+  "x-baori-route": "PUT /_baori/v1/releases/{digest}/pull",
+  "x-baori-max-body-bytes": 65536,
+  "x-baori-refusals": [
+    "bad-bundle",
+    "wrong-media-type",
+    "pull-not-person",
+    "pull-unknown-release",
+    "pull-serving-release",
+    "pull-expired",
+    "pull-policy-changed",
+    "body-too-large",
+    "too-many-uploads"
+  ],
+  "type": "object",
+  "required": [
+    "environment",
+    "release_digest",
+    "serving_release_digest",
+    "issued_at",
+    "expires_at",
+    "policy_digest",
+    "contract_version"
+  ],
+  "properties": {
+    "environment": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The environment whose approved listing holds the release."
+    },
+    "release_digest": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+      "description": "The release to pull; it equals the path digest and is one of the approved releases of this environment; else pull-unknown-release. The serving release is refused with pull-serving-release."
+    },
+    "serving_release_digest": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+      "description": "The release serving this environment when the person signed. It must differ from release_digest."
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime",
+      "description": "When the person signed; not later than the server's clock plus 5 seconds of skew; else pull-expired."
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime",
+      "description": "At most 300 seconds after issued_at and not yet past by the server's clock, with 5 seconds of skew; else pull-expired."
+    },
+    "policy_digest": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+      "description": "The digest of the trust policy in force when it was signed; else pull-policy-changed."
+    },
+    "contract_version": {
+      "const": "1"
+    }
+  }
+}

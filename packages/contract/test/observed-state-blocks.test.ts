@@ -8,13 +8,14 @@ type Json = Record<string, unknown>
 const read = (path: string): Json =>
   JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')) as Json
 const observed = (value: unknown): boolean => protocolChecker('observed-state', 'writer')(value)
+const observedReader = (value: unknown): boolean =>
+  protocolChecker('observed-state', 'reader')(value)
 
 const digest = `sha256:${'c'.repeat(64)}`
 const blocks: Json = {
   limits: { max_environments: 3, environments: 2 },
   removals_pending: { count: 1, earliest_final_at: 1795000000 },
   fix_it: [{ environment: 'staging', failed_tries: 2 }],
-  ai_mark: [{ environment: 'production', releases_by_ai: 4 }],
   test_envs: [
     {
       environment: 'staging',
@@ -79,7 +80,7 @@ void test('UE-04 AC-6: observed state fails with a name, an email or a free-text
     },
     'an unknown state': { test_envs: [{ ...env, state: 'stopped' }] },
     'a person in removals': { removals_pending: { count: 1, earliest_final_at: 1, person: 'Ann' } },
-    'a name as an environment': { ai_mark: [{ environment: 'Ann Smith', releases_by_ai: 1 }] },
+    'a name as an environment': { fix_it: [{ environment: 'Ann Smith', failed_tries: 1 }] },
     'a count as a string': { limits: { max_environments: '3', environments: 2 } },
     'a ceiling over 1000': { test_envs: [{ ...env, ceiling: 1001 }] },
     'a refused reason': {
@@ -89,4 +90,14 @@ void test('UE-04 AC-6: observed state fails with a name, an email or a free-text
   for (const [why, change] of Object.entries(bad)) {
     assert.equal(observed({ ...sample, ...change }), false, why)
   }
+})
+
+// @obligation EF-01
+void test('EF-01: the writer refuses the retired ai_mark block, and the reader still reads an rc.1 document', () => {
+  const sample = read('conformance/samples/observed-state.json')
+  const rc1 = { ...sample, ai_mark: [{ environment: 'production', releases_by_ai: 4 }] }
+  assert.equal(observed(rc1), false)
+  assert.equal(observedReader(rc1), true)
+  const schema = read('schema/protocol/observed-state.json')
+  assert.equal((schema.$defs as Json).aiMark, undefined)
 })

@@ -1,0 +1,1421 @@
+{
+  "environment": "test",
+  "runs": [
+    {
+      "run_id": "01JRUNAAAAAAAAAAAAAAAAAAAA",
+      "environment": "test",
+      "started_at": "2026-11-26T08:59:00Z",
+      "steps": [
+        {
+          "index": 0,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 1,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 2,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 3,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 4,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 5,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 6,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 7,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 8,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 9,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 10,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 11,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 12,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 13,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 14,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 15,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 16,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 17,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 18,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 19,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 20,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 21,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 22,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 23,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 24,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 25,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 26,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 27,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 28,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 29,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 30,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 31,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 32,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 33,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 34,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 35,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 36,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 37,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 38,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 39,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 40,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 41,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 42,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 43,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 44,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 45,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 46,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 47,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 48,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 49,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 50,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 51,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 52,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 53,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 54,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 55,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 56,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 57,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 58,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 59,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 60,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 61,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 62,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 63,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 64,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 65,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 66,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 67,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 68,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 69,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 70,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 71,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 72,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 73,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 74,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 75,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 76,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 77,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 78,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 79,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 80,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 81,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 82,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 83,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 84,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 85,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 86,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 87,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 88,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 89,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 90,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 91,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 92,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 93,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 94,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 95,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 96,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 97,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 98,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 99,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 100,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 101,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 102,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 103,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 104,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 105,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 106,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 107,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 108,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 109,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 110,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 111,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 112,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 113,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 114,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 115,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 116,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 117,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 118,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 119,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 120,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 121,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 122,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 123,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 124,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 125,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 126,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 127,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 128,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 129,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 130,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 131,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 132,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 133,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 134,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 135,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 136,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 137,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 138,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 139,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 140,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 141,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 142,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 143,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 144,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 145,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 146,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 147,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 148,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 149,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 150,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 151,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 152,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 153,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 154,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 155,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 156,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 157,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 158,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 159,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 160,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 161,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 162,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 163,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 164,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 165,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 166,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 167,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 168,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 169,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 170,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 171,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 172,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 173,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 174,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 175,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 176,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 177,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 178,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 179,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 180,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 181,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 182,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 183,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 184,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 185,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 186,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 187,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 188,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 189,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 190,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 191,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 192,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 193,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 194,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 195,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 196,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 197,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 198,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 199,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        },
+        {
+          "index": 0,
+          "step": "stripe/create-refund",
+          "code": "ok",
+          "trace_id": "0af7651916cd43dd8448eb211c80319c",
+          "recorded_at": "2026-11-26T08:59:01Z"
+        }
+      ]
+    }
+  ],
+  "next_cursor": "c-0002",
+  "contract_version": "1"
+}

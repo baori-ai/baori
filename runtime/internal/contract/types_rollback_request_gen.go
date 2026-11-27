@@ -8,10 +8,12 @@ var _ json.RawMessage
 
 // RollbackRequest A request to run an earlier approved release again, with no rebuild (I15.2). baori rollback signs...
 type RollbackRequest struct {
-	ContractVersion     string  `json:"contract_version"`
-	Environment         string  `json:"environment"`
-	IssuedAt            UtcTime `json:"issued_at"`
-	PolicyDigest        Digest  `json:"policy_digest"`
-	Sequence            int64   `json:"sequence"`
-	TargetReleaseDigest Digest  `json:"target_release_digest"`
+	ContractVersion      string  `json:"contract_version"`
+	Environment          string  `json:"environment"`
+	ExpiresAt            UtcTime `json:"expires_at"`
+	IssuedAt             UtcTime `json:"issued_at"`
+	PolicyDigest         Digest  `json:"policy_digest"`
+	Sequence             int64   `json:"sequence"`
+	ServingReleaseDigest Digest  `json:"serving_release_digest"`
+	TargetReleaseDigest  Digest  `json:"target_release_digest"`
 }

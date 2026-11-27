@@ -236,5 +236,13 @@
   {
     "def": "payloadType",
     "value": "application/vnd.baori.c9.view-link.v1+json"
+  },
+  {
+    "def": "payloadType",
+    "value": "application/vnd.baori.pull-request.v1+json"
+  },
+  {
+    "def": "payloadType",
+    "value": "application/vnd.baori.run-log-read.v1+json"
   }
 ]

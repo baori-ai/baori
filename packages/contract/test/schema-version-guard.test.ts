@@ -68,8 +68,11 @@ const publishedSet = [
   'people-upload.json',
   'plan.json',
   'policy-upload.json',
+  'pull-request.json',
   'release.json',
   'rollback-request.json',
+  'run-log-read.json',
+  'run-log.json',
   'signin.json',
   'source-upload.json',
   'state.json',
@@ -93,7 +96,7 @@ const launchTag = (): boolean => (gitText('tag', '--list', LAUNCH_TAG) ?? '').tr
 // @obligation AC-42
 void test('UE-01 AC-42: every schema is 1.0.0, and schema-versions.json records its version and sha256', () => {
   assert.equal(PRE_LAUNCH, true)
-  assert.equal(versionedSchemas.length, 55)
+  assert.equal(versionedSchemas.length, 58)
   for (const name of versionedSchemas) {
     const text = files[name] ?? ''
     const version = (JSON.parse(text) as Record<string, unknown>)[VERSION_KEY]
