@@ -64,10 +64,12 @@ func newRollbackRig(t *testing.T) *rollbackRig {
 	return rig
 }
 
+// rollbackDoc is a rollback request issued at a time, expiring five minutes later, signed while release 6 served.
 func rollbackDoc(target string, sequence int64, issued time.Time, policy string) map[string]any {
 	return map[string]any{
 		keyEnvironment: staging, "target_release_digest": target, fieldSequence: sequence,
-		fieldIssued: issued.UTC().Format(time.RFC3339), "policy_digest": policy, fieldContract: "1",
+		fieldIssued: issued.UTC().Format(time.RFC3339), fieldExpires: issued.Add(requestLife).UTC().Format(time.RFC3339),
+		fieldServing: release(6), "policy_digest": policy, fieldContract: "1",
 	}
 }
 
@@ -122,7 +124,7 @@ func rollbackRefusals() []rollbackRefusal {
 				fake := approved()
 				fake.Releases[5].Serving, fake.Releases[2].Serving = false, true
 				r.options.Approved = fake
-			}, doc: rollbackDoc(release(5), 10, now, policyDigest), status: http.StatusConflict,
+			}, doc: servingDoc(rollbackDoc(release(5), 10, now, policyDigest), release(3)), status: http.StatusConflict,
 			code: chain.CodeRollbackNotApproved,
 		},
 		{
@@ -154,11 +156,11 @@ func rollbackRefusalsLater() []rollbackRefusal {
 		},
 		{
 			name: "stale", doc: rollbackDoc(release(4), 10, now.Add(-6*time.Minute), policyDigest),
-			status: http.StatusConflict, code: chain.CodeRollbackStale,
+			status: http.StatusConflict, code: chain.CodeRollbackExpired,
 		},
 		{
 			name: "from the future", doc: rollbackDoc(release(4), 10, now.Add(6*time.Minute), policyDigest),
-			status: http.StatusConflict, code: chain.CodeRollbackStale,
+			status: http.StatusConflict, code: chain.CodeRollbackExpired,
 		},
 		{
 			name: "policy changed", doc: rollbackDoc(release(4), 10, now, release(8)), status: http.StatusConflict,
@@ -179,7 +181,7 @@ func rollbackRefusalsLater() []rollbackRefusal {
 
 // @obligation UE-16
 // AC-21: a never-approved target, one outside the last five, one not older than the serving release, a test-key or
-// CI signature, a replayed or equal sequence, an issued_at outside five minutes and an old policy digest are refused
+// CI signature, a replayed or equal sequence, an expired request and an old policy digest are refused
 // with their named codes, and nothing runs.
 func TestUE16ARollbackOutsideTheRulesIsRefused(t *testing.T) {
 	cases := append(rollbackRefusals(), rollbackRefusalsLater()...)

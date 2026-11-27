@@ -33,8 +33,11 @@ const PolicyDigestHeader = "Baori-Policy-Digest"
 // bundleType is the media type of a Sigstore bundle v0.3, the body of the people and rollback routes.
 const bundleType = dsse.BundleMediaType
 
-// keyEnvironment is the answer field naming the environment.
-const keyEnvironment = "environment"
+// keyEnvironment and keyRelease are the answer fields naming the environment and the release.
+const (
+	keyEnvironment = "environment"
+	keyRelease     = "release_digest"
+)
 
 // sentenced is a refusal that carries its own sentence, such as the plan limit with the plan's number.
 type sentenced interface {

@@ -172,7 +172,7 @@ func signerCode(err error, outside string) string {
 
 // answerOutcome answers what the runner did with the upload.
 func (h desiredHandler) answerOutcome(w http.ResponseWriter, environment, digest string, outcome seams.Outcome) {
-	body := map[string]any{keyEnvironment: environment, "release_digest": digest, "stage": outcome.Stage}
+	body := map[string]any{keyEnvironment: environment, keyRelease: digest, "stage": outcome.Stage}
 	switch {
 	case outcome.Pending:
 		body["pending"] = true
