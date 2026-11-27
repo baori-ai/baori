@@ -33,6 +33,7 @@ const roads: [string, string, string[]][] = [
       'pull-serving-release',
       'pull-expired',
       'pull-policy-changed',
+      'pull-not-serving',
     ],
   ],
   [

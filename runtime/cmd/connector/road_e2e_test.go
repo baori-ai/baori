@@ -36,6 +36,8 @@ type roadRig struct {
 	feed     string
 	// server is this server's id, the fingerprint of the server key its state holds.
 	server string
+	// store is the connector's state store, kept so a test can wire the connector again on the same folder.
+	store egret.Store
 }
 
 func newRoadRig(t *testing.T) *roadRig {
@@ -93,10 +95,18 @@ func (r *roadRig) call(t *testing.T, method, path, contentType string, body []by
 // desiredOf is a laptop-signed desired-state upload for staging at sequence, naming policy and the server it is for.
 func desiredOf(t *testing.T, key signingKey, policy chain.Signed, server string, sequence int64) []byte {
 	t.Helper()
+	return desiredNaming(t, key, policy, server, sequence, releaseOne)
+}
+
+// desiredNaming is desiredOf naming another release.
+func desiredNaming(t *testing.T, key signingKey, policy chain.Signed, server string, sequence int64,
+	release string,
+) []byte {
+	t.Helper()
 	fresh := egret.NewFreshness(testNow(), 30*time.Minute, sequence)
 	doc := map[string]any{
-		docEnvironment: stagingEnv, "server": server, docRelease: releaseOne,
-		"sigstore_bundle_ref": map[string]any{fieldDigest: releaseOne, "media_type": dsse.BundleMediaType},
+		docEnvironment: stagingEnv, "server": server, docRelease: release,
+		"sigstore_bundle_ref": map[string]any{fieldDigest: release, "media_type": dsse.BundleMediaType},
 		"target_platform":     "linux/amd64",
 		"trust_policy":        map[string]any{fieldDigest: policy.Digest, docSequence: 1},
 		"trusted_root_ref":    map[string]any{"serial": 1, docExpires: "2027-11-25T00:00:00Z", fieldDigest: releaseOne},

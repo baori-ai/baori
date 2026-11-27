@@ -164,6 +164,6 @@ func newRoadRigWith(t *testing.T, extra map[string]string, held *egret.Held) *ro
 	}
 	return &roadRig{
 		wiredChain: c, first: first, one: one, two: two, feed: settings[feedSetting],
-		server: egret.ServerID(state),
+		server: egret.ServerID(state), store: store,
 	}
 }

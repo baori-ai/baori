@@ -100,7 +100,7 @@ void test('a refused policy send carries the server code and sentence (AC-35)', 
 })
 
 // @obligation EF-03
-void test('EF-03: each of the 19 FR-5 codes has one laptop sentence that says the fix and holds no key or person', async () => {
+void test('EF-03: each of the 19 FR-5 codes and the 2 review added has one laptop sentence that says the fix and holds no key or person', async () => {
   const { deployPinMismatch } = await import('../src/errors/deploy/deploy-errors.js')
   const { releaseCiProduction, releaseCiPrompt } = await import('../src/release/release-errors.js')
   const { catalogCodes } = await import('../src/errors/codes.js')
@@ -110,8 +110,8 @@ void test('EF-03: each of the 19 FR-5 codes has one laptop sentence that says th
     releaseCiProduction(),
     releaseCiPrompt(),
   ]
-  assert.equal(all.length, 19)
-  assert.equal(new Set(all.map((one) => one.code)).size, 19)
+  assert.equal(all.length, 21)
+  assert.equal(new Set(all.map((one) => one.code)).size, 21)
   for (const error of all) {
     assert.ok(error instanceof BuildError)
     assert.ok((catalogCodes as readonly string[]).includes(error.code), error.code)

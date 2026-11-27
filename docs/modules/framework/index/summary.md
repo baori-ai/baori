@@ -76,7 +76,7 @@ The `Knowledge` class, `entry.schedule(Policies)` and `baori knowledge:sync` are
 ## Egret free from Baori's side (change 01M8DZFD8RPKMQGFRDA1JAXWTV, 27 November 2026)
 
 - **`baori deploy --to <runtime>`** installs or updates the runtime and enrols the first trust policy, built by `@baori/signer` with a random person id and signed once with `--presence-key`. A rerun reuses the held policy. It takes no release input; `--key`, `--image`, `--payload` and `--signature` are unknown options. The old `src/cli/ship` helpers moved under `src/cli/deploy` and `src/cli/build/image`.
-- **`baori pull <digest>`** asks for one Touch ID and marks a release pulled. `baori rollback` signs `expires_at` and `serving_release_digest`, and never offers or accepts a pulled release.
+- **`baori pull <digest>`** asks for one Touch ID and marks a release pulled. `baori rollback` signs `expires_at` and `serving_release_digest`, and never offers or accepts a pulled release. The server refuses a desired state naming a pulled release with `desired-release-pulled`, and a pull signed while another release served with `pull-not-serving`.
 - **`baori logs --env <name>`** reads the server's run log, signed, and labels outside text.
 - **`baori policy:remove-limits --to <runtime>`** sends the ready-made "remove plan limits" change; the server confirms it on its widening page.
 - **`baori release --ci`** signs keyless through Fulcio and Rekor with the CI's OIDC token (GitHub or GitLab), with Baori's own client in `src/release/keyless`. It refuses production and any prompt, and falls back to the stored test key with a JSON note only when Sigstore cannot be reached. **`baori gate`** runs headless and prints one JSON line.

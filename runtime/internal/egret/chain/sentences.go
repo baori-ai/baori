@@ -182,5 +182,7 @@ func fr5Sentences() map[string]string {
 		CodeViewLinkPurposeRetired: "Open the names view from Egret; the changes view is gone.",
 		CodeReleaseCIProduction:    "Release to production from your own laptop; CI only releases to test.",
 		CodeReleaseCIPrompt:        "Run baori release --ci with every answer given as a flag, or run it on your laptop.",
+		CodeDesiredReleasePulled:   "This release was pulled and never serves again. Release another one.",
+		CodePullNotServing:         "Run baori pull again; the serving release changed after the request was signed.",
 	}
 }

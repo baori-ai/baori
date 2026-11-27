@@ -1,7 +1,8 @@
 /** The server refusals of FR-5 as the laptop says them: one code and one sentence each. */
 import { BuildError } from '../errors/BuildError.js'
 
-/** The server refusals of the first policy, the pinned rollback, the pull, the run log and the retired changes view. */
+/** The server refusals of the first policy, the pinned rollback, the pull, the run log, the retired changes view and a
+ * desired state naming a pulled release. */
 export const serverRefusalCodes = [
   'first-policy-no-setting',
   'first-policy-digest-mismatch',
@@ -19,6 +20,8 @@ export const serverRefusalCodes = [
   'run-log-expired',
   'run-log-replay',
   'view-link-purpose-retired',
+  'desired-release-pulled',
+  'pull-not-serving',
 ] as const
 
 /** One server refusal code of FR-5. */
@@ -50,6 +53,9 @@ export const serverRefusalSentences: Readonly<Record<ServerRefusalCode, string>>
   'run-log-expired': 'Run baori logs again; this read expired.',
   'run-log-replay': 'Run baori logs again; each read works once.',
   'view-link-purpose-retired': 'Open the names view from Egret; the changes view is gone.',
+  'desired-release-pulled': 'This release was pulled and never serves again. Release another one.',
+  'pull-not-serving':
+    'Run baori pull again; the serving release changed after the request was signed.',
 }
 
 /** The BuildError of a server refusal, with its one sentence. */

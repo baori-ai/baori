@@ -14,6 +14,7 @@
     "pull-serving-release",
     "pull-expired",
     "pull-policy-changed",
+    "pull-not-serving",
     "body-too-large",
     "too-many-uploads"
   ],
@@ -40,7 +41,7 @@
     },
     "serving_release_digest": {
       "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
-      "description": "The release serving this environment when the person signed. It must differ from release_digest."
+      "description": "The release serving this environment when the person signed. It must differ from release_digest, and a release serving now that is not this one is refused with pull-not-serving."
     },
     "issued_at": {
       "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime",

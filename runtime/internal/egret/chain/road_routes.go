@@ -23,7 +23,7 @@ func PullRoute() Route {
 	codes := bodyCodes()
 	codes[http.StatusForbidden] = []string{CodePullNotPerson}
 	codes[http.StatusConflict] = []string{
-		CodePullUnknownRelease, CodePullServingRelease, CodePullExpired, CodePullPolicyChanged,
+		CodePullUnknownRelease, CodePullServingRelease, CodePullExpired, CodePullPolicyChanged, CodePullNotServing,
 	}
 	return Route{Pattern: PullPattern, Param: paramDigest, MaxBody: PullMaxBody, Codes: codes}
 }

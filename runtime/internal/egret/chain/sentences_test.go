@@ -52,7 +52,7 @@ func readTSCodes(t *testing.T) string {
 // ends with a period, holds no em dash, no digest, key id, address or person id, and is no other code's sentence.
 func TestAC37EF02EveryFR5CodeHasASentenceNamingNoKeyOrPerson(t *testing.T) {
 	codes := FR5Codes()
-	failIf(t, len(codes) != 19, "got %d FR-5 codes, want the 19 frozen ones", len(codes))
+	failIf(t, len(codes) != 21, "got %d FR-5 codes, want the 19 frozen ones and the 2 review added", len(codes))
 	failIf(t, len(slices.Compact(slices.Sorted(slices.Values(codes)))) != len(codes), "got a code listed twice")
 	fallback := Sentence("no-such-code")
 	for _, code := range codes {
