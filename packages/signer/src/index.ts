@@ -19,3 +19,4 @@ export {
   type BuiltPolicy,
   type BuiltPeopleDocument,
 } from './policy/build.js'
+export { removePlanLimits, type RemoveLimitsOptions } from './policy/remove-limits.js'

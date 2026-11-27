@@ -36,6 +36,8 @@ const frozen = new Set([
   'PolicyCall',
   'BuiltPolicy',
   'BuiltPeopleDocument',
+  'removePlanLimits',
+  'RemoveLimitsOptions',
 ])
 
 /** The names exported by live (not commented) lines of the index. */
