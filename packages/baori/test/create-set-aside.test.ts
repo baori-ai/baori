@@ -223,3 +223,22 @@ void test('AC-33: a git step that fails says what git said and the next step', a
 void test('AC-33: the real leave seams read the real clock', () => {
   assert.ok(leaveSeams(undefined).clock() instanceof Date)
 })
+
+// @obligation AC-33
+void test('AC-33: baori leave writes a missing .gitignore, and leaves a complete one alone the second time', async () => {
+  const dir = scratch()
+  try {
+    const app = repository(dir.root)
+    git(dir.root, 'rm', '-q', 'agents/.gitignore')
+    git(dir.root, 'commit', '-q', '-m', 'no ignore file')
+    assert.equal(await leaveCommand(leaveFlagsOf(['--yes']), keep(app), seamsWith()), 0)
+    assert.match(git(app, 'show', 'HEAD:agents/.gitignore'), /^!\.baori\/set-aside$/m)
+    assert.equal(await leaveCommand(leaveFlagsOf(['--undo']), keep(app), seamsWith()), 0)
+    const io = keep(app)
+    assert.equal(await leaveCommand(leaveFlagsOf(['--yes']), io, seamsWith()), 0)
+    assert.equal(await setAsideReader().isSetAside(app), true)
+    assert.equal(git(app, 'status', '--porcelain'), '')
+  } finally {
+    dir.drop()
+  }
+})

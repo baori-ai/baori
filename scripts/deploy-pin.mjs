@@ -114,7 +114,7 @@ const main = (argv) => {
   const problems = check(root, flags)
   for (const problem of problems)
     process.stderr.write(
-      `${problem}. Fill it before npm publish (an owner step), then check again.\n`,
+      `${problem}. Fill it before publishing to npm (an owner step), then check again.\n`,
     )
   if (problems.length === 0)
     process.stdout.write('The runtime pin and public keys are filled and verify.\n')

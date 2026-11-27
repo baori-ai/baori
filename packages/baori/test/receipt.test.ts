@@ -196,6 +196,59 @@ void describe('session receipt PI-09', () => {
     assert.equal(await receiptCommand({ shareDetails: false }, io(), noGrant), 1)
   })
 
+  void test('AC-43 an AI case, a record with no time, a repeated attack, settled and open items and a parked part', async () => {
+    writeFileSync(join(root, '.baori', 'cases', `${CASE}.yaml`), `id: ${CASE}\nby: ai\n`)
+    const twice = report(true)
+    const attacks = [
+      ...twice.attacks,
+      { ...twice.attacks[0], passed: false },
+    ] as TestReport['attacks']
+    const parked = [{ what: 'mail', sentence: 'Mail waits.', until: '2026-12-01T00:00:00Z' }]
+    const held = [
+      { question: 'open one', default: 'd', settled: false },
+      { question: 'settled one', default: 'd', settled: true },
+    ]
+    const timeless = seams(
+      {
+        sources: {
+          ...seams().sources,
+          paqadRecords: () =>
+            Promise.resolve([
+              {
+                change: CHANGE,
+                stage: 'development',
+                lane: 'full',
+                outcome: 'passed',
+                recorded_at: '2026-11-27T09:30:00Z',
+              },
+            ]),
+        },
+        report: () => Promise.resolve({ ...twice, attacks }),
+      },
+      { ...facts, held, parked },
+    )
+    assert.equal(await receiptCommand({ shareDetails: false }, io(), timeless), 0)
+    const receipt = read('.json')
+    assert.equal(receipt.cases[0]?.by, 'ai')
+    assert.equal(receipt.build.elapsed_ms, 0)
+    assert.deepEqual(
+      receipt.attacks.map((one) => one.held),
+      [false],
+    )
+    assert.deepEqual(receipt.parked, parked)
+    const text = readFileSync(receiptFile('.md'), 'utf8')
+    assert.match(text, /Held \(open\): open one/u)
+    assert.match(text, /Held \(settled\): settled one/u)
+  })
+
+  void test('AC-43 evidence that makes no valid receipt writes nothing and names the problem', async () => {
+    const badCall = { ...facts.calls[0], at: 'yesterday' } as SessionFacts['calls'][number]
+    const bad = seams({}, { ...facts, calls: [badCall] })
+    assert.equal(await receiptCommand({ shareDetails: false }, io(), bad), 1)
+    assert.match(err.join('\n'), /The receipt is not valid: .*Fix the evidence it names/u)
+    assert.equal(existsSync(receiptFile('.json')), false)
+  })
+
   void test('AC-44 a second run does not overwrite the existing receipt', async () => {
     await receiptCommand({ shareDetails: false }, io(), seams())
     const before = readFileSync(receiptFile('.json'), 'utf8')

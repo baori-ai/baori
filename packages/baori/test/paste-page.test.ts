@@ -2,9 +2,12 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Readable } from 'node:stream'
+import type { IncomingMessage } from 'node:http'
 import { test } from 'node:test'
 
 import { openPastePage } from '../src/paste/paste-page.js'
+import { isLocalRequest, readForm } from '../src/paste/paste-request.js'
 import type { PasteKeySink } from '../src/seams/ai-first.js'
 
 /** A test key that must never appear in any output, file or log. */
@@ -178,4 +181,29 @@ void test('AC-58 PI-12: a secret store that refuses saves nothing, says the next
   assert.equal(text.includes(CANARY), false)
   assert.equal((await fetch(page.url, form({ token, value: CANARY }))).status, 200)
   assert.equal((await page.saved).masked, '****')
+})
+
+const posted = (headers: Record<string, string>, body: string): IncomingMessage =>
+  Object.assign(Readable.from([Buffer.from(body)]), { headers }) as unknown as IncomingMessage
+
+// @obligation AC-58
+void test('AC-58: only this page own loopback name and origin count as local', () => {
+  const at = (headers: Record<string, string>): boolean => isLocalRequest(posted(headers, ''), 4100)
+  assert.equal(at({}), false)
+  assert.equal(at({ host: 'evil.example:4100' }), false)
+  assert.equal(at({ host: 'localhost:4100' }), true)
+  assert.equal(at({ host: '127.0.0.1:4100', origin: 'http://127.0.0.1:4100' }), true)
+  assert.equal(at({ host: '127.0.0.1:4100', origin: 'http://evil.example' }), false)
+})
+
+// @obligation AC-58
+void test('AC-58: a paste is read only from a small form', async () => {
+  const form = 'application/x-www-form-urlencoded'
+  assert.equal(await readForm(posted({}, 'key=a')), undefined)
+  assert.equal(await readForm(posted({ 'content-type': 'text/plain' }, 'key=a')), undefined)
+  assert.equal(
+    await readForm(posted({ 'content-type': form }, 'k='.padEnd(17_000, 'x'))),
+    undefined,
+  )
+  assert.equal((await readForm(posted({ 'content-type': form }, 'key=a')))?.get('key'), 'a')
 })

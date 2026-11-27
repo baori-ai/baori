@@ -9,10 +9,10 @@ import {
   readErased,
   recordErased,
   sweepErased,
-} from '../../src/erase/index.js'
-import { casePathsOf } from '../../src/seams/case.js'
-import { projectFolder } from '../egret/case-support.js'
-import { caseId, seedCase } from './erase-support.js'
+} from '../src/erase/index.js'
+import { casePathsOf } from '../src/seams/case.js'
+import { projectFolder } from './egret/case-support.js'
+import { caseId, seedCase } from './erase/erase-support.js'
 
 const otherId = 'C-01M89HTRXP29V1Q0SWGP814FR6'
 

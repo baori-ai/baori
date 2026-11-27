@@ -208,3 +208,22 @@ void test('AC-27: a test key to production, prod, live or an environment with pr
     listed.drop()
   }
 })
+
+// @obligation AC-24
+void test('AC-24: a file with no routes loads, and every branch then has no route', async () => {
+  const bare = file([])
+  delete bare.routes
+  const scratch = project(bare)
+  try {
+    const doc = await loadEnvironments(scratch.root, 'staging')
+    const results = resolveBranches(doc, ['main', 'feature/x'])
+    for (const branch of ['main', 'feature/x'])
+      assert.equal((results.get(branch) as { code: string }).code, 'environment_no_route')
+    await assert.rejects(
+      checkReleaseEnvironment(scratch.root, { environment: 'qa', sign: 'test' }),
+      BuildError,
+    )
+  } finally {
+    scratch.drop()
+  }
+})

@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { BAND_BUTTONS } from '../src/band/buttons.js'
+import { BAND_BUTTONS, buttonsFor } from '../src/band/buttons.js'
 import { readBand, renderBand, type BandInput } from '../src/band/band.js'
-import { KEPT_AWAKE_TEXT, readKeepAwakeLimit } from '../src/band/keep-awake.js'
+import { keepAwakeLines, KEPT_AWAKE_TEXT, readKeepAwakeLimit } from '../src/band/keep-awake.js'
 import type { KeepAwakeRecord } from '../src/seams/ai-first.js'
 
 const now = new Date('2026-11-27T12:00:00Z')
@@ -226,5 +226,81 @@ void test('AC-53 every button tool is a standard name and the text names Paqad o
   })
   for (const line of lines.filter((l) => /paqad/iu.test(l)))
     assert.match(line, /\(checks by Paqad\)$|^Paqad status not available$/u)
+  await done()
+})
+
+// @obligation AC-46
+void test('AC-46 each chapter offers its own buttons, and a failure adds the fix buttons', () => {
+  const tools = (chapter: string, needsFix: boolean): string[] =>
+    buttonsFor(chapter, needsFix).map((button) => button.tool)
+  assert.deepEqual(tools('discover', false), ['project_status', 'run_log_list'])
+  assert.deepEqual(tools('see', false), ['project_status', 'release_propose', 'run_log_list'])
+  assert.deepEqual(tools('ship', false), [
+    'project_status',
+    'release_propose',
+    'release_rollback_propose',
+    'run_log_list',
+  ])
+  assert.deepEqual(tools('live', true), [
+    'project_status',
+    'release_rollback_propose',
+    'fix_propose',
+    'fix_try_list',
+    'run_log_list',
+  ])
+})
+
+// @obligation AC-46
+void test('AC-46 a failed run with no live process draws Idle and the fix buttons; a wrong state is not available', async () => {
+  const { root, done } = await project()
+  const failed = await draw(root, {
+    '.baori/state.json': state({
+      alive: [],
+      chapter: 'live',
+      run: { mode: 'real', state: 'failed' },
+    }),
+  })
+  assert.ok(failed.includes('Idle'))
+  assert.match(failed.at(-1) ?? '', /\[Fix it\]/u)
+  const wrong = await draw(root, { '.baori/state.json': JSON.stringify({ chapter: 'live' }) })
+  assert.ok(wrong.includes('Baori status not available'))
+  await done()
+})
+
+// @obligation AC-49
+void test('AC-49 an unreadable setting is refused with its own code, never the default', async () => {
+  const { root, done } = await project()
+  const path = join(root, '.baori/config/keep-awake.json')
+  await writeFile(path, '{')
+  const broken = await readKeepAwakeLimit(root)
+  assert.equal(broken.ok ? null : broken.code, 'keep_awake_config_unreadable')
+  await rm(path)
+  await mkdir(path)
+  const folder = await readKeepAwakeLimit(root)
+  assert.equal(folder.ok ? null : folder.code, 'keep_awake_config_unreadable')
+  await done()
+})
+
+// @obligation AC-48
+void test('AC-48 a damaged or reasonless released record draws nothing, and the last hour reads in minutes', async () => {
+  const { root, done } = await project()
+  const path = join(root, '.baori/paqad/keep-awake.json')
+  await writeFile(path, '{')
+  assert.deepEqual(await keepAwakeLines(root, now, 3), [])
+  await writeFile(path, awake({ held: false }))
+  assert.deepEqual(await keepAwakeLines(root, now, 3), [])
+  await writeFile(path, awake({ started_at: '2026-11-27T09:30:00Z' }))
+  assert.deepEqual(await keepAwakeLines(root, now, 3), [`${KEPT_AWAKE_TEXT} (30 min left)`])
+  await done()
+})
+
+// @obligation AC-52
+void test('AC-52 a Paqad record of the wrong shape gives the one not available line', async () => {
+  const { root, done } = await project()
+  const lines = await draw(root, {
+    '.baori/state.json': state(),
+    '.baori/paqad/stages.jsonl': `${JSON.stringify({ stage: 7 })}\n`,
+  })
+  assert.equal(lines.filter((line) => line === 'Paqad status not available').length, 1)
   await done()
 })

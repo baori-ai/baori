@@ -66,6 +66,7 @@ void test('AC-37 (PI-07): the Claude Code settings set only documented sandbox k
     assert.equal(settings.sandbox.failIfUnavailable, true)
     assert.equal(settings.sandbox.allowUnsandboxedCommands, false)
     assert.deepEqual(settings.sandbox.network.allowedDomains, [...ALLOWED_HOSTS])
+    assert.deepEqual(settings.sandbox.network.allowedDomains, ['registry.npmjs.org'])
     assert.deepEqual(settings.sandbox.filesystem.denyWrite, [SET_ASIDE_PATTERN])
     assert.ok(settings.permissions.deny.includes('Edit(**/.baori/set-aside)'))
     assert.ok(settings.permissions.deny.includes('Bash(git push:*)'))

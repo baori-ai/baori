@@ -5,14 +5,13 @@
       "entry": [
         "test/*.test.ts",
         "scripts/*.mjs",
-        "test/phase-i/*.test.ts",
         "plugins/build/*.mjs",
         "plugins/baori/hooks/*.mjs"
       ],
       "project": ["test/**/*.ts", "scripts/**/*.mjs", "!test/__fixtures__/**", "plugins/**/*.mjs"],
       "tsx": {
         "config": [],
-        "entry": ["test/*.test.ts", "test/phase-i/*.test.ts"]
+        "entry": ["test/*.test.ts"]
       },
       "lefthook": {
         "config": ["lefthook.yml", ".githooks/lefthook-run"]
@@ -42,7 +41,6 @@
         "src/cli/main.ts",
         "src/cli/floor.ts",
         "test/*.test.ts",
-        "test/*/*.test.ts",
         "test/__fixtures__/**/*.ts"
       ],
       "project": ["src/**/*.ts", "test/**/*.ts"],

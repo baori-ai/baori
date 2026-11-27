@@ -39,32 +39,33 @@ func FileOf(plans string) string {
 	return filepath.Join(filepath.Dir(filepath.Clean(plans)), FileName)
 }
 
-// Handler answers the saved results. No file yet answers an empty list: no test has run, so every step is draft.
+// noFeed is the answer before any test run wrote results: no results field, so the view keeps its old line states.
+type noFeed struct{}
+
+// Handler answers the saved results. No file yet answers no results field: no test has run, so nothing is drawn as
+// draft and the view keeps its old line states. A saved empty list means a test run named no step: every step is draft.
 func Handler(file string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		results, err := read(file)
-		if err != nil {
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			jsonanswer.Write(w, http.StatusOK, noFeed{})
+		case err != nil:
 			jsonanswer.Write(w, http.StatusInternalServerError, jsonanswer.Sentence(
 				"The step test results could not be read. Run baori test again to write them."))
-			return
+		default:
+			jsonanswer.Write(w, http.StatusOK, answer{Results: results})
 		}
-		jsonanswer.Write(w, http.StatusOK, answer{Results: results})
 	})
 }
 
 func read(file string) ([]Result, error) {
 	root, err := os.OpenRoot(filepath.Dir(file))
-	if errors.Is(err, fs.ErrNotExist) {
-		return []Result{}, nil
-	}
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = root.Close() }()
 	data, err := root.ReadFile(filepath.Base(file))
-	if errors.Is(err, fs.ErrNotExist) {
-		return []Result{}, nil
-	}
 	if err != nil {
 		return nil, err
 	}
