@@ -1,0 +1,30 @@
+{
+  "id": "D-01M8ESWTVN6S3GT9K7K7AADW2Z",
+  "category": "implementation",
+  "title": "Slice WL failed its gate after its last attempt",
+  "context": "The slice gate for workstream WL failed: tests: `node scripts/slice-tests.mjs runtime/cmd/guard/phasehwire/licence_wired_test.go runtime/internal/learning/licence/held_test.go runtime/internal/learning/licence/judge_test.go runtime/internal/learning/licence/licence_test.go runtime/internal/learning/licence/licencetest/licencetest_test.go` exited 1: FAIL | FAIL\tgithub.com/baori-ai/baori/runtime/cmd/guard/phasehwire\t8.168s | ok  \tgithub.com/baori-ai/baori/runtime/internal/learning/licence\t(cached) | ok  \tgithub.com/baori-ai/baori/runtime/internal/learning/licence/licencetest\t(cached) | FAIL",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    },
+    {
+      "option_key": "other",
+      "label": "Keep WL. The integration step applies handbacks/WL-shared.patch (three phasehwire tests move to entitledLicence) and reruns paqad-ai stage slice gate WL."
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-27T15:27:31.189Z",
+  "status": "resolved",
+  "change": "01M8EPHYRGWTM4AB73PHQZGW50",
+  "workstream": "WL",
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-27T15:28:41.693Z"
+}

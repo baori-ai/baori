@@ -1,0 +1,30 @@
+{
+  "id": "D-01M8ET74H0MDQH2TE66MGXPJZW",
+  "category": "implementation",
+  "title": "Slice WSB failed its gate after its last attempt",
+  "context": "The slice gate for workstream WSB failed: typecheck: `npm run typecheck` exited 2: npm notice run tsc -b | error TS5083: Cannot read file '/Users/haiderlasani/Desktop/projects/baori/baori/examples/acme-shop/tsconfig.json'. | error TS5083: Cannot read file '/Users/haiderlasani/Desktop/projects/baori/baori/examples/lead-follow-up/tsconfig.json'. | error TS5083: Cannot read file '/Users/haiderlasani/Desktop/projects/baori/baori/examples/support-triage/tsconfig.json'. | error TS5083: Cannot read file '/Users/haiderlasani/Desktop/projects/baori/baori/examples/pilot-brain/tsconfig.json'.",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    },
+    {
+      "option_key": "other",
+      "label": "Keep WSB. The typecheck failure is the examples move in progress (root tsconfig.json still references examples/*/tsconfig.json at the old paths), not WSB code. Integration updates root references; WSB gate reruns then."
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-27T15:33:08.768Z",
+  "status": "resolved",
+  "change": "01M8EPHYRGWTM4AB73PHQZGW50",
+  "workstream": "WSB",
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-27T15:34:07.092Z"
+}
