@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M8EWAKRBRGFFRCBWZR8W972A](TD-01M8EWAKRBRGFFRCBWZR8W972A.md) (gap, medium): Held test-environment messages are not reached by the subject erase
 - [TD-01M8E6ZMG7K7PPE0Q7CZH41XE7](TD-01M8E6ZMG7K7PPE0Q7CZH41XE7.md) (gap, low): release --ci desired state is still signed with the stored test key
 - [TD-01M8E6ZKHVZSEEBC01SJBBFHWB](TD-01M8E6ZKHVZSEEBC01SJBBFHWB.md) (gap, medium): baori deploy --target aws installs no connector, so first policy enrolment cannot complete on AWS
 - [TD-01M8E6ZJKRWTQ2Y87CQ2532GWB](TD-01M8E6ZJKRWTQ2Y87CQ2532GWB.md) (gap, medium): Runtime pin and Baori release key ship as empty placeholders; test-only pin overrides read in production
@@ -132,13 +133,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 126 open, 127 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 130 open, 127 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 1    |
-| medium   | 19   |
-| low      | 106  |
+| medium   | 22   |
+| low      | 107  |
 
 ## Re-rated as features
 

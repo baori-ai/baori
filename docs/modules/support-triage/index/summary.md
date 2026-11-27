@@ -1,6 +1,6 @@
 # Support triage (the example)
 
-**State:** built. **Package:** `support-triage` (private), in `examples/support-triage`, a project of its own beside [Acme Shop](../../acme-shop/index/summary.md) and [Lead follow-up](../../lead-follow-up/index/summary.md).
+**State:** built. **Package:** `support-triage` (private), in `examples/support-triage/agents`, a project of its own beside [Acme Shop](../../acme-shop/index/summary.md) and [Lead follow-up](../../lead-follow-up/index/summary.md).
 
 ## What it is for
 

@@ -10,6 +10,8 @@ baori key:create support-desk --can refund:run,support:* --expires 30d
 
 A permission is `<agent>:run`, `<group>:*` or `operator`. A route in group `support` accepts a key holding `support:*` or the agent's own `refund:run`. `operator` passes every `/api/` route in either mode and starts every agent with an http or mcp route, so the view can point at a live guard with it; it never opens a route and never starts a scheduled-only agent on demand. A bare `*`, an unknown form, a taken name, `DEV_KEY` and an expiry that is not a whole number of days refuse with a sentence and change nothing.
 
+The connector's key (`BAORI_GUARD_API_KEY`, or `BAORI_GUARD_API_KEY_FILE`) must hold `operator`. A signed subject erase reaches the connector, which calls the guard's `POST /api/subjects/erase` at `BAORI_GUARD_URL` (default `127.0.0.1:4317`). That route needs `operator`. A key that only reads observed state fails the erase, and the connector lists the guard as not erased.
+
 Key creation has no network path: it writes the local file, which a running guard rereads on its next call.
 
 ## Listing and revoking
