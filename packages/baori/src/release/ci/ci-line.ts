@@ -1,0 +1,50 @@
+/**
+ * The one JSON line baori release --ci prints on stdout: ok, the environment, the release, and who signed it (keyless
+ * with the certificate's subject, or the test key with the reason and, on a Sigstore outage, fallback test-key); or,
+ * when refused, ok false with the code and the sentence.
+ */
+import { BuildError } from '../../errors/BuildError.js'
+import type { RoadAnswer } from '../../seams/road.js'
+import type { Released } from '../run-release.js'
+import type { CiSigner } from './release-ci.js'
+
+/** What a CI release came to, as the line reads it. */
+export interface CiOutcome {
+  readonly answer?: RoadAnswer
+  readonly released?: Released
+  readonly signer?: CiSigner
+}
+
+const signerLine = (signer: CiSigner | undefined): Record<string, unknown> => {
+  if (signer?.kind === 'keyless') return { signer: 'keyless', identity: signer.identity }
+  return {
+    signer: 'test-key',
+    keyid: signer?.keyid,
+    reason: signer?.reason,
+    ...(signer?.fallback === true ? { fallback: 'test-key' } : {}),
+  }
+}
+
+/** The one JSON line of a CI release that went through. */
+export function ciLine(flags: { readonly environment: string }, outcome: CiOutcome): string {
+  const { released, answer } = outcome
+  return JSON.stringify({
+    ok: true,
+    environment: flags.environment,
+    release: released?.sequence,
+    digest: released?.digest,
+    written: released?.written,
+    ...signerLine(outcome.signer),
+    ...(answer === undefined ? {} : { status: answer.status, code: answer.code }),
+  })
+}
+
+/** The one JSON line of a refused CI release: its code and its sentence. */
+export function ciRefusalLine(error: unknown): string {
+  const code = error instanceof BuildError ? error.code : 'release-sign-failed'
+  return JSON.stringify({
+    ok: false,
+    code,
+    message: error instanceof Error ? error.message : String(error),
+  })
+}
