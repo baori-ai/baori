@@ -15,18 +15,24 @@ const storage = new Set(['storage', 'storage/', '/storage', '/storage/', 'storag
 
 /**
  * The lines that keep the committed records of .baori/ in git: the pinned folder, the freeze record of the case
- * tests, the highest attack library serial run, and the record of the last release (the release chain's head), so a
- * fresh clone checks the frozen tests, refuses an older library and continues the release numbers.
+ * tests, the highest attack library serial run, the record of the last release (the release chain's head), the
+ * set-aside marker of baori leave, the config folder (the environments file) and the record of erased case
+ * fingerprints, so a fresh clone checks the frozen tests, refuses an older library, continues the release numbers,
+ * sees a project set aside, reads its environments and sweeps erased cases. Only the folder config/ is kept: the
+ * generated .baori/config.d.ts stays ignored.
  */
-const keepLines = [
+export const keepLines: readonly string[] = [
   '!.baori/pinned/',
   '!.baori/frozen.json',
   '!.baori/attacks-seen.json',
   '!.baori/last-release.json',
-] as const
+  '!.baori/set-aside',
+  '!.baori/config/',
+  '!.baori/erased.json',
+]
 
 /** The lines that ignore the build output and keep the committed records in git. */
-const ignoreLines = ['.baori/*', ...keepLines] as const
+export const ignoreLines: readonly string[] = ['.baori/*', ...keepLines]
 
 const IGNORED = 0
 const NOT_IGNORED = 1

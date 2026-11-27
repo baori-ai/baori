@@ -155,7 +155,7 @@ void test('a project with no agent stops with a sentence that says the fix', () 
   }))
 
 const keeps =
-  '!.baori/pinned/\n!.baori/frozen.json\n!.baori/attacks-seen.json\n!.baori/last-release.json\n'
+  '!.baori/pinned/\n!.baori/frozen.json\n!.baori/attacks-seen.json\n!.baori/last-release.json\n!.baori/set-aside\n!.baori/config/\n!.baori/erased.json\n'
 
 const gitignoreCases: readonly [string, string | undefined, string][] = [
   ['no file', undefined, `.baori/*\n${keeps}storage/\n`],
