@@ -103,6 +103,30 @@ void test('EF-05 AC-5 AC-39: a failed policy upload names the rerun command, and
   }
 })
 
+// @obligation AC-5
+// @obligation EF-05
+void test('EF-05 AC-5: the printed rerun command quotes a state path with a space so it pastes as one command', async () => {
+  const p = project()
+  try {
+    const saw = seen()
+    const args = argsOf(p)
+    const state = join(p.root, "my state's folder", 'state.json')
+    args[args.indexOf('--state') + 1] = state
+    await assert.rejects(
+      deployCommand(deployFlagsOf(args), p.io, {
+        ...fakePresence(saw),
+        runDeploy: goRuns(saw),
+        fetch: runtime(saw, 'down'),
+      }),
+      (error: Error) =>
+        error.message.includes(`--state '${state.replaceAll("'", `'\\''`)}'`) &&
+        error.message.includes(`--to ${address}`),
+    )
+  } finally {
+    p.drop()
+  }
+})
+
 // @obligation AC-33
 // @obligation EF-05
 void test('EF-05 AC-33: when the runtime already holds a policy deploy only updates the runtime and keeps no new policy', async () => {

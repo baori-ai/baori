@@ -49,6 +49,8 @@ type Result struct {
 	Connector string       `json:"connector,omitempty"`
 	Kept      []string     `json:"kept,omitempty"`
 	Estimate  *EstimateOut `json:"estimate,omitempty"`
+	// Override is true when a test-only setting replaced the embedded runtime pin or release key.
+	Override bool `json:"override,omitempty"`
 }
 
 // EstimateOut is a cost estimate as printed: the label, and a line with the word estimate beside the number.
@@ -113,11 +115,11 @@ func write(out io.Writer, r Result) {
 	_, _ = fmt.Fprintln(out, string(data))
 }
 
-func failed(out io.Writer, err error) int {
+func failed(out io.Writer, err error, override bool) int {
 	var r *refusal
 	if !errors.As(err, &r) {
 		r = refuse(StepDeploy, CodeFailed, "Run the same command again: a rerun is safe.", err)
 	}
-	write(out, Result{Step: r.step, Code: r.code, Message: r.err.Error(), Recover: r.recovery})
+	write(out, Result{Step: r.step, Code: r.code, Message: r.err.Error(), Recover: r.recovery, Override: override})
 	return exitRefused
 }
