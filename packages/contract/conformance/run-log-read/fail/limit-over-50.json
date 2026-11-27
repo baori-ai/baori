@@ -1,0 +1,9 @@
+{
+  "environment": "test",
+  "limit": 51,
+  "issued_at": "2026-11-26T09:00:00Z",
+  "expires_at": "2026-11-26T09:05:00Z",
+  "nonce": "RunLogReadNonce0000000a",
+  "policy_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "contract_version": "1"
+}

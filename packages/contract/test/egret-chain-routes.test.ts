@@ -122,13 +122,12 @@ void test('UE-06 AC-8: every road upload refusal example is a valid refusal body
 
 // @obligation UE-06
 // @obligation AC-8
-void test('UE-06 AC-8: the viewing link examples show names and changes, each a valid link', () => {
-  const purposes = ['names', 'changes'].map((purpose) => {
-    const link = examplesOf('view-link', `${purpose}.json`)
-    assert.ok(checkViewLink(link).ok, purpose)
-    const read = readViewLink(link)
-    assert.ok(read.ok, purpose)
-    return read.value.purpose
-  })
-  assert.deepEqual(purposes, ['names', 'changes'])
+void test('UE-06 AC-8 EF-01: the viewing link example shows names, and the retired changes purpose is refused', () => {
+  const link = examplesOf('view-link', 'names.json') as Record<string, unknown>
+  assert.ok(checkViewLink(link).ok)
+  const read = readViewLink(link)
+  assert.ok(read.ok)
+  assert.equal(read.value.purpose, 'names')
+  assert.equal(checkViewLink({ ...link, purpose: 'changes' }).ok, false)
+  assert.equal(readViewLink({ ...link, purpose: 'changes' }).ok, false)
 })

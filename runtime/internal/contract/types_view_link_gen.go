@@ -12,7 +12,7 @@ type ViewLinkAudience struct {
 	Server  string    `json:"server"`
 }
 
-// ViewLink A single-use link Egret mints so one person of the current trust policy can see names or changes on...
+// ViewLink A single-use link Egret mints so one person of the current trust policy can see names on their own...
 type ViewLink struct {
 	Audience    ViewLinkAudience `json:"audience"`
 	Environment string           `json:"environment"`

@@ -150,6 +150,9 @@ func researchExamples() [][2]string {
 		{"desired-upload", request},
 		{"rollback-request", request},
 		{"view-link", "names"},
+		{"pull-request", "pull"},
+		{"run-log-read", "read"},
+		{"run-log", "test-env"},
 	}
 }
 

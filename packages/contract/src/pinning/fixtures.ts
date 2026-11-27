@@ -39,6 +39,9 @@ export const contractNames = [
   'people-upload',
   'rollback-request',
   'view-link',
+  'pull-request',
+  'run-log-read',
+  'run-log',
 ] as const
 
 /** The contracts that are OpenAPI documents: a fixture is the UploadRequest the runtime checks before the body. */

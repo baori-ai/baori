@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/run-log-read/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori run log read",
+  "description": "A signed read of the server's run log for one environment. baori logs signs it with a key the trust policy allows to release to that environment and sends it as a Sigstore bundle v0.3 in the body of POST /_baori/v1/environments/{environment}/run-log; the answer is a run-log document. It works once (the nonce is spent on first use) and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.run-log-read.v1+json.",
+  "x-baori-route": "POST /_baori/v1/environments/{environment}/run-log",
+  "x-baori-max-body-bytes": 65536,
+  "x-baori-refusals": [
+    "bad-bundle",
+    "wrong-media-type",
+    "run-log-unsigned",
+    "run-log-not-allowed",
+    "run-log-expired",
+    "run-log-replay",
+    "body-too-large",
+    "too-many-uploads"
+  ],
+  "type": "object",
+  "required": [
+    "environment",
+    "limit",
+    "issued_at",
+    "expires_at",
+    "nonce",
+    "policy_digest",
+    "contract_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "environment": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The environment whose runs are read; it equals the path environment; else run-log-not-allowed."
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "description": "Read only this run."
+    },
+    "since": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,128}$",
+      "description": "The next_cursor of an earlier answer: read the runs after it."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "The most runs to answer with, at most 50."
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime",
+      "description": "When the read was signed; not later than the server's clock plus 5 seconds of skew; else run-log-expired."
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime",
+      "description": "At most 300 seconds after issued_at and not yet past by the server's clock, with 5 seconds of skew; else run-log-expired."
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22,128}$",
+      "description": "At least 128 random bits in base64url without padding; spent on first use and kept until expiry; else run-log-replay."
+    },
+    "policy_digest": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+      "description": "The digest of the trust policy in force when it was signed; else run-log-not-allowed."
+    },
+    "contract_version": {
+      "const": "1"
+    }
+  }
+}

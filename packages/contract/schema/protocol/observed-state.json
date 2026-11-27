@@ -133,14 +133,6 @@
       },
       "description": "The failed-try count per non-production environment."
     },
-    "ai_mark": {
-      "type": "array",
-      "maxItems": 51,
-      "items": {
-        "$ref": "#/$defs/aiMark"
-      },
-      "description": "The AI mark per environment."
-    },
     "test_envs": {
       "type": "array",
       "maxItems": 51,
@@ -453,24 +445,6 @@
         }
       },
       "description": "The failed-try count of one non-production environment."
-    },
-    "aiMark": {
-      "type": "object",
-      "required": ["environment", "releases_by_ai"],
-      "additionalProperties": false,
-      "properties": {
-        "environment": {
-          "type": "string",
-          "maxLength": 64,
-          "pattern": "^[a-z0-9][a-z0-9-]*$"
-        },
-        "releases_by_ai": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Releases signed by the AI test key since the last one a person signed."
-        }
-      },
-      "description": "The AI mark of one environment."
     },
     "firstContact": {
       "type": "object",
