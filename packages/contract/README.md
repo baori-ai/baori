@@ -49,14 +49,16 @@ The published set is the contract other products depend on:
 
 - all ten schemas under `schema/protocol/`, `egret-statement`, `key-rotation` and `trusted-root` included
 - `signin`, `plan`, `agent`, `events`, `entries`, `keys`, `connector`
-- `common`, `release`, `trust-policy`, `people-document`, `source-upload`, `state`
+- `common`, `release`, `trust-policy`, `people-document`, `source-upload`
+- the store agent `licence` (I34, AF-D169), signed by each store agent's own Eliyce licence key
 - `approval-statement`, `policy-upload`
 - the runtime road: `desired-upload`, `trusted-root-upload`, `people-upload`, `rollback-request`, `view-link`,
   `pull-request`, `run-log-read` and its answer `run-log`
 
 The who-may-call-whom list is no longer a C9 document: it is the `calls` block of the trust policy.
 
-Every other schema is internal and may change without notice, `case`, `receipt`, the eight Egret screen schemas and
+Every other schema is internal and may change without notice, `state` (I13.1, AF-D128: only the bundle reads it, in
+the same build), `case`, `receipt`, the Phase I `environments`, `erase-receipt` and `draft`, the eight Egret screen schemas and
 the laptop files of the Egret chain (`case-test`, `attack-library`, `signer-helper`, `project`, `people-map`,
 `erase-request`) included. The reader schemas under `reader/` are generated from the writer schemas and have no rows of their own.
 

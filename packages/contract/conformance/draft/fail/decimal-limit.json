@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.draft",
+  "name": "refund-helper",
+  "job": "Answers refund requests and proposes a refund for a person to approve.",
+  "never": ["Never refund more than the order total.", "Never email a customer without approval."],
+  "limit": {
+    "amount_minor": 50.5,
+    "currency": "EUR"
+  },
+  "shaping": "ask-each-time",
+  "case_id": "C-01M89HTRXP29V1Q0SWGP814FR5",
+  "steps": [
+    {
+      "id": "read_request",
+      "title": "Read the request",
+      "kind": "ai"
+    },
+    {
+      "id": "find_order",
+      "title": "Find the order",
+      "kind": "tool"
+    },
+    {
+      "id": "approve",
+      "title": "A person approves",
+      "kind": "approval"
+    }
+  ],
+  "connections": [
+    {
+      "name": "shop",
+      "driver": "@baori/connector-shopify"
+    }
+  ]
+}

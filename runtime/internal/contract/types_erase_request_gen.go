@@ -6,14 +6,22 @@ import "encoding/json"
 
 var _ json.RawMessage
 
-// EraseRequest The erase request seam of I21 (ruling Q3): asks a server to erase what it holds about one case,...
+// EraseRequestSubject The subject to erase, for scope subject only: its kind and id as the application knows them. Never...
+type EraseRequestSubject struct {
+	ID   string `json:"id"`
+	Kind string `json:"kind"`
+}
+
+// EraseRequest The erase request seam of I21 and I32 (ruling Q3): asks a server to erase what it holds about one...
 type EraseRequest struct {
-	Application     ProjectId `json:"application"`
-	CaseFingerprint Digest    `json:"case_fingerprint"`
-	DocType         string    `json:"doc_type"`
-	Environment     string    `json:"environment"`
-	IssuedAt        UtcTime   `json:"issued_at"`
-	Nonce           string    `json:"nonce"`
-	PolicyDigest    Digest    `json:"policy_digest"`
-	SchemaVersion   string    `json:"schema_version"`
+	Application     ProjectId            `json:"application"`
+	CaseFingerprint *Digest              `json:"case_fingerprint,omitempty"`
+	DocType         string               `json:"doc_type"`
+	Environment     string               `json:"environment"`
+	IssuedAt        UtcTime              `json:"issued_at"`
+	Nonce           string               `json:"nonce"`
+	PolicyDigest    Digest               `json:"policy_digest"`
+	SchemaVersion   string               `json:"schema_version"`
+	Scope           *string              `json:"scope,omitempty"`
+	Subject         *EraseRequestSubject `json:"subject,omitempty"`
 }

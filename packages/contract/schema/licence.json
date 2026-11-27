@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/licence/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori store agent licence",
+  "description": "The licence of one store agent (I34, AF-D169): its own document, signed by that store agent's own Eliyce licence key as a DSSE envelope with payload type application/vnd.baori.licence.v1+json. It lasts at most 30 days from issued_at, is renewed after 7 days, and follows the Egret account on one clock. The runtime checks it for store agents only, never for the customer's own agents, and fails closed.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_type",
+    "store_agent_id",
+    "account_id",
+    "issued_at",
+    "expires_at",
+    "renew_after",
+    "account_state",
+    "key_id"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.licence"
+    },
+    "store_agent_id": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name",
+      "description": "The store agent this licence is for, such as momo."
+    },
+    "account_id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+      "description": "The Egret account that pays for the store agent."
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime"
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime",
+      "description": "At most 30 days after issued_at; checkLicence refuses a later one."
+    },
+    "renew_after": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime",
+      "description": "7 days after issued_at: the time a fresh licence is fetched."
+    },
+    "account_state": {
+      "type": "string",
+      "enum": ["open", "problem", "closed"],
+      "description": "The Egret account state on the shared clock: open and problem run, closed stops the store agent."
+    },
+    "key_id": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/keyId",
+      "description": "The Eliyce licence key of this store agent that signed the envelope."
+    }
+  }
+}

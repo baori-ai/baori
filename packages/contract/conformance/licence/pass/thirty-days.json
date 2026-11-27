@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.licence",
+  "store_agent_id": "momo",
+  "account_id": "acct_01M8EPHYRGWTM4AB73PHQZGW50",
+  "issued_at": "2026-11-27T10:00:00Z",
+  "expires_at": "2026-12-27T10:00:00Z",
+  "renew_after": "2026-12-04T10:00:00Z",
+  "account_state": "open",
+  "key_id": "eliyce-licence-momo-2026"
+}

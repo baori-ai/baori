@@ -14,8 +14,8 @@ import { policyRuleProblems } from './policy-rules.js'
  * A fixture is the document itself, except for two contracts that are not one document: a common fixture is
  * { "def": "<name in $defs>", "value": ... } and a source-upload fixture is the request the runtime checks before
  * it reads the body (the UploadRequest schema of the OpenAPI document); a policy-upload fixture is the same for its
- * route. Pass means both verdicts are true; fail
- * means the writer refuses it, and the reader verdict says whether a reader still accepts it.
+ * route. Pass means both verdicts are true; fail means the writer refuses it, and the reader verdict says whether a
+ * reader still accepts it.
  */
 export const contractNames = [
   'common',
@@ -42,6 +42,10 @@ export const contractNames = [
   'pull-request',
   'run-log-read',
   'run-log',
+  'environments',
+  'licence',
+  'erase-receipt',
+  'draft',
 ] as const
 
 /** The contracts that are OpenAPI documents: a fixture is the UploadRequest the runtime checks before the body. */
@@ -84,9 +88,7 @@ const read = (path: string): Node => JSON.parse(readFileSync(join(root, path), '
 const dirOf: Record<SchemaMode, string> = { writer: 'schema', reader: 'reader' }
 
 const commonId = (mode: SchemaMode): string =>
-  mode === 'writer'
-    ? 'https://baori.ai/schema/common/v1.json'
-    : 'https://baori.ai/schema/reader/common/v1.json'
+  `https://baori.ai/schema/${mode === 'writer' ? '' : 'reader/'}common/v1.json`
 
 /** The OpenAPI document holds its checkable schemas under components; the checker reads UploadRequest as a schema. */
 function uploadRequest(document: Node): Node {
@@ -165,8 +167,8 @@ export function verdict(contract: ContractName, value: unknown, mode: SchemaMode
     return commonChecker(def, mode)(inner)
   }
   const schema = checker(contract, mode)(value)
-  if (!schema || contract !== 'trust-policy' || mode === 'reader') return schema
-  return policyRuleProblems(value).length === 0
+  const rules = contract === 'trust-policy' && mode === 'writer'
+  return schema && (!rules || policyRuleProblems(value).length === 0)
 }
 
 /** Reads every fixture of the contracts under conformance/, in a fixed order. */
@@ -180,13 +182,9 @@ export function conformanceFixtures(): Fixture[] {
         .sort()
       for (const file of names) {
         const name = file.slice(0, -'.json'.length)
-        found.push({
-          contract,
-          kind,
-          name,
-          value: read(`conformance/${contract}/${kind}/${file}`),
-          expect: read(`conformance/${contract}/${kind}/${name}.expect.json`) as unknown as Expect,
-        })
+        const at = `conformance/${contract}/${kind}/${name}`
+        const expect = read(`${at}.expect.json`) as unknown as Expect
+        found.push({ contract, kind, name, value: read(`${at}.json`), expect })
       }
     }
   }

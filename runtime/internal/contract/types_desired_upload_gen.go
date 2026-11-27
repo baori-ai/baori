@@ -10,6 +10,7 @@ var _ json.RawMessage
 type DesiredUploadDesiredUpload struct {
 	ApprovalBundle *string      `json:"approval_bundle,omitempty"`
 	Desired        DsseEnvelope `json:"desired"`
+	DesiredBundle  *string      `json:"desired_bundle,omitempty"`
 	ReleaseBundle  string       `json:"release_bundle"`
 }
 

@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/erase-receipt/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori erase receipt",
+  "description": "The receipt of an erase (I21, I32): which parts were erased and how many records each, and which signed releases and backups still hold the subject until when. It never names the person: no name, email or id, only the request reference and a salted fingerprint of the subject. A repeated request returns the same receipt.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_type",
+    "request_ref",
+    "scope",
+    "subject_fingerprint",
+    "erased_at",
+    "parts",
+    "still_held"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.erase-receipt"
+    },
+    "request_ref": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_:-]{7,127}$",
+      "description": "The reference of the signed erase request, so a second submit finds the same receipt."
+    },
+    "scope": {
+      "type": "string",
+      "enum": ["case", "subject"]
+    },
+    "subject_fingerprint": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+      "description": "A salted digest of the subject. The salt never leaves the server."
+    },
+    "erased_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime"
+    },
+    "parts": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/erasedPart"
+      },
+      "description": "One entry per registered subject part."
+    },
+    "still_held": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "$ref": "#/$defs/heldCopy"
+      },
+      "description": "Signed releases and backups that still hold the subject, each with the date it expires."
+    }
+  },
+  "$defs": {
+    "erasedPart": {
+      "type": "object",
+      "required": ["part", "erased", "failed"],
+      "additionalProperties": false,
+      "properties": {
+        "part": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name",
+          "description": "The registered subject part, such as cases or run_logs."
+        },
+        "erased": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "next_step": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "What to do about the failed records, in plain words."
+        }
+      }
+    },
+    "heldCopy": {
+      "type": "object",
+      "required": ["where", "until"],
+      "additionalProperties": false,
+      "properties": {
+        "where": {
+          "type": "string",
+          "enum": ["signed_release", "backup"]
+        },
+        "until": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime"
+        }
+      }
+    }
+  }
+}

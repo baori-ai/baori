@@ -153,6 +153,10 @@ func researchExamples() [][2]string {
 		{"pull-request", "pull"},
 		{"run-log-read", "read"},
 		{"run-log", "test-env"},
+		{"environments", "branches-and-tags"},
+		{"licence", "thirty-days"},
+		{"erase-receipt", "subject-everywhere"},
+		{"draft", "refund-helper"},
 	}
 }
 
