@@ -190,7 +190,7 @@ func TestThePartsShowWhatTheyHold(t *testing.T) {
 // TestMomoIsNotReadyWhenItsSwitchesCannotBeRead fails momo.ready, not answering ready, when the switches cannot be
 // read.
 func TestMomoIsNotReadyWhenItsSwitchesCannotBeRead(t *testing.T) {
-	g := wiredGuard(t, entitledSnapshot(t))
+	g := wiredGuard(t, entitledLicence(t))
 	g.drop(t, "learning_switches")
 	if ready := g.call(agentMomo, "momo.ready", accessRead, map[string]any{}); ready.err == nil {
 		t.Fatalf("momo.ready with no switches gave %s", jsonOf(t, ready.output))

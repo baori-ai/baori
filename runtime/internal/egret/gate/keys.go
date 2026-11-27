@@ -221,3 +221,9 @@ func kindOf(current contract.TrustPolicy, keyIDs []string, ci bool) seams.Signer
 	}
 	return kind
 }
+
+// KeylessIdentityOf is the keyless pin of a CI identity, as the road checks a keyless desired state against it; false
+// for an identity that signs with a key or names no stable ids.
+func KeylessIdentityOf(identity contract.TrustPolicyCIIdentitiesItem) (keyless.Identity, bool) {
+	return identityOf(identity)
+}

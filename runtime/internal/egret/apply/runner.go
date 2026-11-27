@@ -133,7 +133,13 @@ func (p *Pipeline) refusedByChain(err error) road.Outcome {
 // lasting refusal, counted, or CodeRetry for a passing failure. A failed try of a non-production environment is
 // counted, a live one resets the count.
 func (p *Pipeline) execute(ctx context.Context, desired egret.DesiredState) road.Outcome {
-	for _, report := range p.Executor.Apply(desired) {
+	var reports []egret.Report
+	if p.Stage != nil {
+		reports = p.applyInStages(desired)
+	} else {
+		reports = p.Executor.Apply(desired)
+	}
+	for _, report := range reports {
 		if report.Code == egret.CodeApplied {
 			continue
 		}

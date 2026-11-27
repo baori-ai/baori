@@ -5,10 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/internal/learning"
+	"github.com/baori-ai/baori/runtime/internal/learning/licence"
+	"github.com/baori-ai/baori/runtime/internal/learning/licence/licencetest"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/learntable"
 )
 
 // setupReason reads the reason the Momo switch shows on the setup route.
@@ -28,34 +32,84 @@ func (g *guard) setupReason(t *testing.T) string {
 	return state.Reason
 }
 
-// @obligation AC-82
-// @obligation AC-83
-// TestMomosLicenceReadsTheConnectorsSnapshotOnceWired wires guards over the settings serve gives them: the snapshot
-// the Egret connector holds, verified against Egret's pinned document key, grants Momo; a snapshot signed by another
-// key, one without module.momo and none at all leave the switch disabled with its reason; and only a guard started
-// under baori dev lets Momo through with no snapshot.
-func TestMomosLicenceReadsTheConnectorsSnapshotOnceWired(t *testing.T) {
-	trusted, other := snapshotSigner(t), snapshotSigner(t)
-	withEnv := func(env func(string) string) option {
-		return func(_ *guard, in *phasehwire.Inputs) { in.Env = env }
+// entitledLicence gives the guard the settings of a licence folder holding Momo's licence, issued the day before
+// noon for 30 days on an open account and signed by a key pair made for the test, whose public half the guard reads
+// through the test-only keys setting.
+func entitledLicence(t *testing.T) option {
+	t.Helper()
+	kit := licencetest.New(t, licence.Momo)
+	return holdingLicence(t, kit, kit, licence.AccountOpen, nil)
+}
+
+// holdingLicence holds a licence signed by signer on an account in state, none when state is empty, with the test
+// keys trusting the trusted kit, and the settings of extra besides.
+func holdingLicence(t *testing.T, signer, trusted licencetest.Kit, state string, extra func(string) string) option {
+	t.Helper()
+	dir := t.TempDir()
+	if state != "" {
+		signer.Hold(t, dir, signer.Licence(noonOf().Add(-24*time.Hour), state))
 	}
+	own := trusted.Env(t, dir)
+	return func(_ *guard, in *phasehwire.Inputs) {
+		in.Env = func(name string) string {
+			if value := own(name); value != "" || extra == nil {
+				return value
+			}
+			return extra(name)
+		}
+	}
+}
+
+// @obligation AC-74 (PI-16)
+// TestAc74MomoChecksItsLicenceDocumentOnceWired wires guards as serve does: Momo runs on a licence held for it,
+// signed by its own Eliyce licence key; a verified permission snapshot granting module.momo with no licence leaves it
+// off; a licence signed by another key, and one whose account is closed, leave it off with their reason while its
+// switch stays kept; and only baori dev runs it with no licence.
+func TestAc74MomoChecksItsLicenceDocumentOnceWired(t *testing.T) {
+	egretKey := snapshotSigner(t)
+	snapshot := connectorHolding(t, egretKey, egretKey, learning.GrantMomo)
+	momo := licencetest.New(t, licence.Momo)
 	cases := map[string]struct {
 		options []option
 		want    string
 	}{
-		"a verified snapshot that grants Momo": {[]option{withEnv(connectorHolding(t, trusted, trusted,
-			learning.GrantMomo))}, "granted"},
-		"a snapshot signed by another key": {[]option{withEnv(connectorHolding(t, other, trusted,
-			learning.GrantMomo))}, "snapshot-unsigned"},
-		"a verified snapshot without the grant": {[]option{withEnv(connectorHolding(t, trusted, trusted,
-			"module.other"))}, "no-grant"},
-		"no snapshot":                 {nil, "no-grant"},
-		"no snapshot under baori dev": {[]option{func(_ *guard, in *phasehwire.Inputs) { in.Dev = true }}, "dev"},
+		"a licence held for Momo": {[]option{entitledLicence(t)}, "granted"},
+		"a snapshot granting module.momo and no licence": {
+			[]option{holdingLicence(t, momo, momo, "", snapshot)},
+			licence.ReasonMissing,
+		},
+		"a licence signed by another key": {[]option{holdingLicence(t, licencetest.New(t, licence.Momo), momo,
+			licence.AccountOpen, nil)}, licence.ReasonUnsigned},
+		"no keys filled in": {
+			[]option{func(_ *guard, in *phasehwire.Inputs) { in.Env = snapshot }},
+			licence.ReasonKeyUnset,
+		},
+		"no licence under baori dev": {[]option{func(_ *guard, in *phasehwire.Inputs) { in.Dev = true }}, "dev"},
 	}
 	for name, c := range cases {
 		if got := wiredGuard(t, c.options...).setupReason(t); got != c.want {
 			t.Errorf("%s: the switch shows %s, want %s", name, got, c.want)
 		}
+	}
+}
+
+// @obligation AC-71
+// TestAc71AClosedAccountStopsMomoAndKeepsItsDataOnceWired holds a licence whose Egret account is closed: Momo's
+// switch shows it stopped with account_closed, and the switch a person turned on stays kept.
+func TestAc71AClosedAccountStopsMomoAndKeepsItsDataOnceWired(t *testing.T) {
+	kit := licencetest.New(t, licence.Momo)
+	g := wiredGuard(t, holdingLicence(t, kit, kit, licence.AccountClosed, nil))
+	switches := learntable.Switches{D: g.cases().D}
+	on := learning.Switch{Agent: refund, On: true, By: approver, At: g.now}
+	if err := switches.Set(context.Background(), tenant, on); err != nil {
+		t.Fatal(err)
+	}
+	if got := g.setupReason(t); got != licence.ReasonClosed {
+		t.Fatalf("the switch shows %s, want %s", got, licence.ReasonClosed)
+	}
+	kept, err := switches.Get(context.Background(), tenant, refund)
+	if err != nil || !kept.On {
+		t.Fatalf("the switch kept %+v (%v), want it still on", kept, err)
 	}
 }
 
