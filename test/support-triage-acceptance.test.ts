@@ -115,6 +115,12 @@ void test(
         assert.notEqual(is, was, path)
         assert.deepEqual(titlesOf(is), titlesOf(was), path)
         if (path === 'README.md') assert.doesNotMatch(is, /triage/iu, path)
+      } else if (path === 'tsconfig.json') {
+        assert.equal(
+          is,
+          was.replace('"exclude": ["node_modules"]', '"exclude": ["node_modules", "storage"]'),
+          path,
+        )
       } else assert.equal(is, was, path)
     }
     for (const path of moved.filter((one) => !one.startsWith('tests/support/fixtures/')))
