@@ -21,17 +21,27 @@ func getPage(t *testing.T, f *fixture) *httptest.ResponseRecorder {
 
 // @obligation UE-29
 // TestUE29TheViewPageWaitsForEgretThroughTheShell proves the view page renders through the page shell with the
-// footer "Baori by Eliyce", frame-ancestors 'none', DENY and no-store, names the pinned Egret origin, the
-// Baori-View-Link header and the challenge route, starts in its waiting state and carries every plain sentence.
+// footer "Baori by Eliyce" and no-store, may be framed by the pinned Egret origin alone with no X-Frame-Options and the
+// passkey prompt allowed for it (EF-11), names that origin, the Baori-View-Link header and the challenge route,
+// starts in its waiting state, fills a narrow screen and carries every plain sentence.
 func TestUE29TheViewPageWaitsForEgretThroughTheShell(t *testing.T) {
 	f := newFixture(t)
 	rec := getPage(t, f)
 	body := rec.Body.String()
 	failIf(t, rec.Code != http.StatusOK || !strings.Contains(body, "Baori by Eliyce"), "got %d %s, want the page",
 		rec.Code, body)
-	failIf(t, !strings.Contains(rec.Header().Get("Content-Security-Policy"), "frame-ancestors 'none'") ||
-		rec.Header().Get("X-Frame-Options") != "DENY" || rec.Header().Get("Cache-Control") != "no-store",
-		"got headers %v, want the shell's", rec.Header())
+	failIf(t, !strings.Contains(rec.Header().Get("Content-Security-Policy"), "frame-ancestors "+egretOrigin+";") ||
+		rec.Header().Get("X-Frame-Options") != "" || rec.Header().Get("Cache-Control") != "no-store" ||
+		rec.Header().Get("Permissions-Policy") != `publickey-credentials-get=(self "`+egretOrigin+`")` ||
+		rec.Header().Get("Access-Control-Allow-Origin") != "", "got headers %v, want the names page framed by Egret",
+		rec.Header())
+	failIf(t, !strings.Contains(body, `class="page page-full"`) || !strings.Contains(body, "<h1>See names</h1>"),
+		"got %s, want the names page full", body)
+	refused := httptest.NewRecorder()
+	f.handler.ServeHTTP(refused, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/_baori/v1/view?link=x",
+		nil))
+	failIf(t, refused.Header().Get("X-Frame-Options") != "DENY", "got %v, want a refusal page never framed",
+		refused.Header())
 	for _, want := range []string{
 		`data-egret-origin="https://egret.example"`, `data-header="Baori-View-Link"`,
 		`data-challenge="/_baori/v1/passkeys/challenge"`, "Waiting for the link from Egret.",
@@ -72,15 +82,16 @@ func TestUE29EachRefusalOfTheViewHasItsOwnPlainSentence(t *testing.T) {
 
 // @obligation UE-29
 // TestUE29TheViewScriptTakesTheLinkOnlyFromThePinnedEgretOrigin proves AC-42 on the script the page names: a message
-// is ignored unless its origin is the pinned Egret origin and its source the window that opened the page, every
+// is ignored unless its origin is the pinned Egret origin and its source the Egret window (parent or opener), every
 // postMessage names that origin as its targetOrigin and never "*", the link goes only in the header named on the page
 // and never in an address, and the script opens no frame and writes no HTML.
 func TestUE29TheViewScriptTakesTheLinkOnlyFromThePinnedEgretOrigin(t *testing.T) {
 	script := string(ViewScript())
 	for _, want := range []string{
 		"const origin = view.dataset.egretOrigin",
-		"if (event.origin !== origin || event.source !== window.opener || link !== null) return",
-		"window.opener.postMessage(message, origin)",
+		"const peer = window.parent !== window ? window.parent : window.opener",
+		"if (event.origin !== origin || event.source !== peer || link !== null) return",
+		"peer.postMessage(message, origin)",
 		"[view.dataset.header]: link",
 		"refuse('opened-without-egret')",
 		"refuse('passkey-cancelled')",

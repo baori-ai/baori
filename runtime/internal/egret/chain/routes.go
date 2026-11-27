@@ -3,6 +3,7 @@ package chain
 import (
 	"net/http"
 	"regexp"
+	"slices"
 )
 
 // The /_baori/v1 routes the connector serves on its own server, path-routed behind the server's TLS front and never
@@ -23,24 +24,23 @@ const (
 // The routes of the runtime road, the passkey pages and the viewing link (FR-10). Each sits behind Limit with the
 // per-caller limiter. ViewLinkHeader is the one header the viewing link travels in; a link in the query is refused.
 const (
-	DesiredPattern       = "PUT /_baori/v1/environments/{environment}/desired"
-	TrustedRootPattern   = "PUT /_baori/v1/trusted-roots/{digest}"
-	PeoplePattern        = "PUT /_baori/v1/people/{digest}"
-	RollbackPattern      = "PUT /_baori/v1/environments/{environment}/rollback"
-	ApprovedPattern      = "GET /_baori/v1/environments/{environment}/approved"
-	FixItPattern         = "GET /_baori/v1/environments/{environment}/fix-it"
-	GoLivePagePattern    = "GET /_baori/v1/go-live/{release_digest}"
-	GoLivePattern        = "POST /_baori/v1/go-live/{release_digest}"
-	GoLiveChangesPattern = "POST /_baori/v1/go-live/{release_digest}/changes"
-	WideningPagePattern  = "GET /_baori/v1/widening/{digest}"
-	WideningShowPattern  = "POST /_baori/v1/widening/{digest}/show"
-	WideningPattern      = "POST /_baori/v1/widening/{digest}"
-	PasskeyEnrolPage     = "GET /_baori/v1/passkeys/new"  //nolint:gosec // a route pattern, not a credential
-	PasskeyEnrolPattern  = "POST /_baori/v1/passkeys/new" //nolint:gosec // a route pattern, not a credential
-	ChallengePattern     = "POST /_baori/v1/passkeys/challenge"
-	ViewPagePattern      = "GET /_baori/v1/view"
-	ViewPattern          = "POST /_baori/v1/view"
-	ViewLinkHeader       = "Baori-View-Link"
+	DesiredPattern      = "PUT /_baori/v1/environments/{environment}/desired"
+	TrustedRootPattern  = "PUT /_baori/v1/trusted-roots/{digest}"
+	PeoplePattern       = "PUT /_baori/v1/people/{digest}"
+	RollbackPattern     = "PUT /_baori/v1/environments/{environment}/rollback"
+	ApprovedPattern     = "GET /_baori/v1/environments/{environment}/approved"
+	FixItPattern        = "GET /_baori/v1/environments/{environment}/fix-it"
+	GoLivePagePattern   = "GET /_baori/v1/go-live/{release_digest}"
+	GoLivePattern       = "POST /_baori/v1/go-live/{release_digest}"
+	WideningPagePattern = "GET /_baori/v1/widening/{digest}"
+	WideningShowPattern = "POST /_baori/v1/widening/{digest}/show"
+	WideningPattern     = "POST /_baori/v1/widening/{digest}"
+	PasskeyEnrolPage    = "GET /_baori/v1/passkeys/new"  //nolint:gosec // a route pattern, not a credential
+	PasskeyEnrolPattern = "POST /_baori/v1/passkeys/new" //nolint:gosec // a route pattern, not a credential
+	ChallengePattern    = "POST /_baori/v1/passkeys/challenge"
+	ViewPagePattern     = "GET /_baori/v1/view"
+	ViewPattern         = "POST /_baori/v1/view"
+	ViewLinkHeader      = "Baori-View-Link"
 )
 
 // The body limits of the road schemas (x-baori-max-body-bytes): 1 MiB for a desired upload and a trusted root, 64 KiB
@@ -121,9 +121,9 @@ func PeopleRoute() Route {
 func RollbackRoute() Route {
 	codes := bodyCodes()
 	codes[http.StatusForbidden] = []string{CodeRollbackNotPerson}
-	codes[http.StatusConflict] = []string{
+	codes[http.StatusConflict] = slices.Concat([]string{
 		CodeRollbackOldSequence, CodeRollbackStale, CodeRollbackPolicyChanged, CodeRollbackNotApproved,
-	}
+	}, RollbackPinnedCodes())
 	return Route{Pattern: RollbackPattern, Param: paramEnvironment, MaxBody: RollbackMaxBody, Codes: codes}
 }
 
@@ -180,7 +180,7 @@ func ChallengeRoute() Route {
 // passkey assertion.
 func ViewRoute() Route {
 	return Route{Pattern: ViewPattern, MaxBody: PageMaxBody, Codes: map[int][]string{
-		http.StatusBadRequest:            {CodeViewLinkInQuery, CodeViewLinkBad},
+		http.StatusBadRequest:            {CodeViewLinkInQuery, CodeViewLinkBad, CodeViewLinkPurposeRetired},
 		http.StatusForbidden:             {CodeViewPersonNotInPolicy, CodePasskeyRefused, CodePasskeyNotRegistered},
 		http.StatusConflict:              {CodePasskeyChallengeSpent},
 		http.StatusGone:                  {CodeViewLinkUsed, CodeViewLinkExpired},

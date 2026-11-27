@@ -6,17 +6,12 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
-	"net/url"
-	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/pages"
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
-
-// MaxDiffLines is the most changed lines a changes view shows; the rest stay on the laptop.
-const MaxDiffLines = 2000
 
 // ScriptName is the page script under pages/static that takes the link from Egret, asks for the passkey and shows the
 // answer. pages/static holds its one copy, with its CSP hash.
@@ -43,18 +38,17 @@ type Options struct {
 	Keys StatementKeys
 	// Policies is the trust policy history; the current policy decides who may view.
 	Policies chain.PolicyStore
-	// People gives the people document an environment's reach names (purpose names).
+	// People gives the people document an environment's reach names.
 	People seams.PeopleStore
-	// Diffs gives the AI mark and the AI diff of an environment (purpose changes).
-	Diffs seams.DiffSource
 	// Passkeys verifies the server-passkey assertion bound to the link nonce.
 	Passkeys seams.PasskeyVerifier
 	// Spent remembers used links until they expire, across restarts.
 	Spent *SpentLinks
 	// Limiter is the per-caller limiter both routes sit behind.
 	Limiter *chain.Limiter
-	// EgretOrigin is the pinned Egret console origin (BAORI_EGRET_ORIGIN): the only origin the page takes a link from
-	// and the only origin it answers.
+	// EgretOrigin is the pinned Egret console origin (BAORI_EGRET_ORIGIN), one https origin: the only origin that may
+	// frame the names page, the only origin the page takes a link from and the only origin it answers. Any other
+	// value leaves the names page not set up and framed by nobody, with a start log line.
 	EgretOrigin string
 	// Server is this server's name as a link's audience.server names it.
 	Server string
@@ -62,44 +56,6 @@ type Options struct {
 	Log *slog.Logger
 	// Counts counts answered and refused views. Nil counts into a private counter.
 	Counts *Counts
-}
-
-// Counts counts views: answered, and refused by code.
-type Counts struct {
-	mu       sync.Mutex
-	answered int
-	refused  map[string]int
-}
-
-// Answered is how many views were answered.
-func (c *Counts) Answered() int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.answered
-}
-
-// Refused is how many views were refused, by code.
-func (c *Counts) Refused() map[string]int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	out := make(map[string]int, len(c.refused))
-	for code, n := range c.refused {
-		out[code] = n
-	}
-	return out
-}
-
-func (c *Counts) add(code string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if code == "" {
-		c.answered++
-		return
-	}
-	if c.refused == nil {
-		c.refused = map[string]int{}
-	}
-	c.refused[code]++
 }
 
 // Script is the script the view page names: ScriptName once the page shell carries it, and none before, so the page
@@ -129,7 +85,8 @@ func NewHandler(opts Options) http.Handler {
 		opts.Counts = &Counts{}
 	}
 	h := &handler{opts: opts}
-	if !opts.ready() {
+	_, framed := pages.FrameOrigin(opts.EgretOrigin, opts.Log)
+	if !opts.seamsSet() || !serverPattern.MatchString(opts.Server) || !framed {
 		opts.Log.Error("the viewing link is not set up: a seam is missing or the Egret origin is not an https origin")
 		return http.HandlerFunc(h.notSetUp)
 	}
@@ -140,22 +97,10 @@ func NewHandler(opts Options) http.Handler {
 	return mux
 }
 
-// ready says whether every required seam is set and the Egret origin is an https origin and nothing more.
-func (o Options) ready() bool {
-	return o.seamsSet() && serverPattern.MatchString(o.Server) && httpsOrigin(o.EgretOrigin)
-}
-
 // seamsSet says whether every required seam is set.
 func (o Options) seamsSet() bool {
-	return o.Now != nil && o.Keys != nil && o.Policies != nil && o.People != nil && o.Diffs != nil &&
-		o.Passkeys != nil && o.Spent != nil && o.Limiter != nil
-}
-
-// httpsOrigin says whether a value is an https origin: a scheme and a host, nothing more.
-func httpsOrigin(value string) bool {
-	origin, err := url.Parse(value)
-	return err == nil && origin.Scheme == "https" && origin.Host != "" && origin.User == nil &&
-		origin.Path == "" && origin.RawQuery == "" && origin.Fragment == "" && origin.Opaque == ""
+	return o.Now != nil && o.Keys != nil && o.Policies != nil && o.People != nil && o.Passkeys != nil &&
+		o.Spent != nil && o.Limiter != nil
 }
 
 type handler struct {
@@ -191,8 +136,9 @@ func pageTemplate() *template.Template {
 			`</section>`))
 }
 
-// page is the view page: it waits for the link from Egret, and says to open it from Egret when it is alone. An
-// address with a query is refused: the link never travels there.
+// page is the names page: it waits for the link from Egret, and says to open it from Egret when it is alone. Egret's
+// origin alone may frame it, and it fills a narrow screen. An address with a query is refused: the link never travels
+// there.
 func (h *handler) page(w http.ResponseWriter, r *http.Request) {
 	if r.URL.RawQuery != "" {
 		h.logRefused("", chain.CodeViewLinkInQuery)
@@ -200,7 +146,7 @@ func (h *handler) page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pages.Render(w, http.StatusOK, pages.Page{
-		Title: "See names or changes",
+		Title: "See names", FrameOrigin: h.opts.EgretOrigin, Full: true,
 		Body: render(pageTemplate(), pageData{
 			Origin: h.opts.EgretOrigin, Challenge: challengePath, View: viewPath, Header: chain.ViewLinkHeader,
 			Waiting: "Waiting for the link from Egret.", Sentences: Sentences(),
@@ -218,35 +164,16 @@ type assertionBody struct {
 	Signature         string `json:"signature"`
 }
 
-// Answer is what an answered view sends the page: the reach names, or the AI mark and diff.
+// Answer is what an answered view sends the page: the reach names, read by the page inside its own origin alone.
 type Answer struct {
-	Purpose      string       `json:"purpose"`
-	Environment  string       `json:"environment"`
-	Names        []string     `json:"names,omitempty"`
-	ReleasesByAI int          `json:"releases_by_ai,omitempty"`
-	Files        []answerFile `json:"files,omitempty"`
-	Lines        []answerLine `json:"lines,omitempty"`
-	TotalLines   int          `json:"total_lines,omitempty"`
-	Cut          bool         `json:"cut,omitempty"`
-}
-
-// answerFile is one changed file as the page reads it.
-type answerFile struct {
-	Path    string `json:"path"`
-	Added   int    `json:"added"`
-	Removed int    `json:"removed"`
-}
-
-// answerLine is one changed line as the page reads it.
-type answerLine struct {
-	Op   string `json:"op"`
-	File string `json:"file"`
-	Text string `json:"text"`
+	Purpose     string   `json:"purpose"`
+	Environment string   `json:"environment"`
+	Names       []string `json:"names,omitempty"`
 }
 
 // view answers one link: a query is refused first, then the link is read and verified, its time checked, the passkey
 // answer read, the link spent, the person checked against the current policy and the passkey verified bound to the
-// nonce. Only then are the names or the diff read.
+// nonce. Only then are the names read.
 func (h *handler) view(w http.ResponseWriter, r *http.Request) {
 	if r.URL.RawQuery != "" {
 		h.refuse(w, "", chain.Refuse(chain.CodeViewLinkInQuery))

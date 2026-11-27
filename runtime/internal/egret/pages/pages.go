@@ -1,8 +1,10 @@
 // Package pages is the one page shell every server page of the runtime road renders through (FR-14): the Go live and
 // widening pages, the passkey enrolment page, the viewing link page, their refusals and not-found pages. It is copied
 // from internal/mailconfirm: html/template only, embedded templates, the @baori/tokens stylesheet, one shared footer
-// partial that says "Baori by Eliyce", and headers that are never cached, never framed and allow only this server's
-// own scripts, each named by its sha256. Page scripts are static files under pages/static, served by Assets.
+// partial that says "Baori by Eliyce" (with the top product's name on a linked server, see Configure), and headers
+// that are never cached, never framed (the names page alone may be framed by one https origin, see FrameOrigin) and
+// allow only this server's own scripts, each named by its sha256. Page scripts are static files under pages/static,
+// served by Assets.
 package pages
 
 import (
@@ -35,12 +37,16 @@ const notFoundSentence = "This page does not exist on this server. Check the lin
 var files embed.FS
 
 // Page is one server page: its title, its body (already safe HTML the caller built with html/template), the name of
-// its script under pages/static (empty for none) and the refusal it shows, if any.
+// its script under pages/static (empty for none), the refusal it shows, if any, the one https origin allowed to frame
+// it (empty for none; only the names page sets it) and whether it fills a narrow screen rather than sitting as a
+// bottom sheet.
 type Page struct {
-	Title   string
-	Body    template.HTML
-	Script  string
-	Refusal *Refusal
+	Title       string
+	Body        template.HTML
+	Script      string
+	Refusal     *Refusal
+	FrameOrigin string
+	Full        bool
 }
 
 // Refusal is a refusal a page shows: its code and the one sentence that says the fix.
@@ -48,11 +54,12 @@ type Refusal struct {
 	Code, Sentence string
 }
 
-// view is what the layout reads: the page and, when it has a script, the script's path and sha256.
+// view is what the layout reads: the page, when it has a script the script's path and sha256, and the footer brand.
 type view struct {
 	Page
 	ScriptPath string
 	ScriptHash string
+	Product    string
 }
 
 // layout parses the layout and the footer partial once.
@@ -63,7 +70,7 @@ func layout() *template.Template {
 // Render writes a page with its status through the shared layout and headers. A script that is not a file under
 // pages/static is a bug of the page: the page is answered as a 500 refusal rather than without its script.
 func Render(w http.ResponseWriter, status int, page Page) {
-	v := view{Page: page}
+	v := view{Page: page, Product: product()}
 	if page.Script != "" {
 		hash, ok := ScriptHash(page.Script)
 		if !ok {
@@ -80,7 +87,7 @@ func Render(w http.ResponseWriter, status int, page Page) {
 		body.Reset()
 		status = http.StatusInternalServerError
 	}
-	headers(w, v.ScriptHash)
+	headers(w, v.ScriptHash, page.FrameOrigin)
 	w.WriteHeader(status)
 	_, _ = w.Write(body.Bytes())
 }
@@ -116,24 +123,6 @@ func ScriptHash(name string) (string, bool) {
 	}
 	sum := sha256.Sum256(raw)
 	return "sha256-" + base64.StdEncoding.EncodeToString(sum[:]), true
-}
-
-// headers are every page's: never cached, never framed, never indexed, no referrer, and a policy that allows this
-// server's own files and, by its hash, the one script the page names.
-func headers(w http.ResponseWriter, scriptHash string) {
-	scripts := "script-src 'self'"
-	if scriptHash != "" {
-		scripts += " '" + scriptHash + "'"
-	}
-	h := w.Header()
-	h.Set("Content-Type", "text/html; charset=utf-8")
-	h.Set("Cache-Control", "no-store")
-	h.Set("Referrer-Policy", "no-referrer")
-	h.Set("X-Robots-Tag", "noindex, nofollow")
-	h.Set("X-Frame-Options", "DENY")
-	h.Set("X-Content-Type-Options", "nosniff")
-	h.Set("Content-Security-Policy", "default-src 'self'; "+scripts+"; frame-ancestors 'none'; base-uri 'none'; "+
-		"form-action 'self'")
 }
 
 // Assets serves the shell's stylesheet, the @baori/tokens stylesheet from tokens (nil serves none and the page falls

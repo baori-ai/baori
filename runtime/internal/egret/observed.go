@@ -59,14 +59,13 @@ type ObservedState struct {
 }
 
 // RoadBlocks are the observed-state blocks of the runtime road, filled only through seams.ObservedSources: the plan
-// limits, the key removals waiting to be final, the failed-try counts, the AI marks, the guard's test environment
+// limits, the key removals waiting to be final, the failed-try counts, the guard's test environment
 // counts, the progress of each release, the last Egret statement and the C9 refusals. Each holds counts, closed codes
 // and opaque ids alone, never an email, a number or a name, and is left out when the server has none.
 type RoadBlocks struct {
 	Limits          *ObservedLimits    `json:"limits,omitempty"`
 	RemovalsPending *ObservedRemovals  `json:"removals_pending,omitempty"`
 	FixIt           []ObservedFixIt    `json:"fix_it,omitempty"`
-	AIMark          []ObservedAIMark   `json:"ai_mark,omitempty"`
 	TestEnvs        []ObservedTestEnv  `json:"test_envs,omitempty"`
 	Progress        []ObservedProgress `json:"progress,omitempty"`
 	Statement       *ObservedStatement `json:"statement,omitempty"`
@@ -89,12 +88,6 @@ type ObservedRemovals struct {
 type ObservedFixIt struct {
 	Environment string `json:"environment"`
 	FailedTries int    `json:"failed_tries"`
-}
-
-// ObservedAIMark is how many releases of one environment the AI made since the last person-signed one.
-type ObservedAIMark struct {
-	Environment  string `json:"environment"`
-	ReleasesByAI int    `json:"releases_by_ai"`
 }
 
 // The states of a test environment's run ceiling and the code of a held first contact.
@@ -328,7 +321,7 @@ func (o ObservedState) validChain() error {
 // a digest a writer would not write, a stage or ceiling state off its closed set, a ceiling over 1000, a statement
 // sequence outside 1 to 2^53-1, a first contact that is not an opaque id with its code, or a list over its limit.
 func (r RoadBlocks) validRoad() bool {
-	rows := []int{len(r.FixIt), len(r.AIMark), len(r.TestEnvs), len(r.Progress)}
+	rows := []int{len(r.FixIt), len(r.TestEnvs), len(r.Progress)}
 	if slices.Max(rows) > maxEnvironmentRows {
 		return false
 	}
@@ -349,12 +342,9 @@ func (r RoadBlocks) validRows() bool {
 }
 
 func (r RoadBlocks) namedRows() bool {
-	names := make([]string, 0, len(r.FixIt)+len(r.AIMark))
+	names := make([]string, 0, len(r.FixIt))
 	for _, f := range r.FixIt {
 		names = append(names, f.Environment)
-	}
-	for _, a := range r.AIMark {
-		names = append(names, a.Environment)
 	}
 	return !slices.ContainsFunc(names, func(name string) bool { return !environmentPattern.MatchString(name) })
 }

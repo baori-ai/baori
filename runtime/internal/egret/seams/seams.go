@@ -126,45 +126,6 @@ type PasskeyVerifier interface {
 	Verify(ctx context.Context, purpose Purpose, binding string, a Assertion) (person string, err error)
 }
 
-// DiffFile is one changed file of a source diff, with its added and removed line counts.
-type DiffFile struct {
-	Path           string
-	Added, Removed int
-}
-
-// DiffLine is one line of a source diff.
-type DiffLine struct {
-	// '+', '-' or ' '
-	Op   byte
-	File string
-	Text string
-}
-
-// Diff is the line diff between two uploaded source archives.
-type Diff struct {
-	FromSource, ToSource string
-	Files                []DiffFile
-	// at most the maxLines asked for
-	Lines      []DiffLine
-	TotalLines int
-	Cut        bool
-}
-
-// AIMark is the "changed by the AI" mark of one environment.
-type AIMark struct {
-	Environment  string
-	ReleasesByAI int
-	// release digest, empty when none
-	LastPersonSigned string
-	Current          string
-}
-
-// DiffSource gives the AI mark and the diff since the last person-signed release.
-type DiffSource interface {
-	Mark(ctx context.Context, environment string) (AIMark, error)
-	AIDiff(ctx context.Context, environment string, maxLines int) (Diff, error)
-}
-
 // TryCounter counts consecutive failed staging tries per environment.
 type TryCounter interface {
 	// returns the new count
@@ -264,7 +225,6 @@ type ObservedSources interface {
 	Limits(ctx context.Context) *egret.ObservedLimits
 	RemovalsPending(ctx context.Context) *egret.ObservedRemovals
 	FixIt(ctx context.Context) []egret.ObservedFixIt
-	AIMarks(ctx context.Context) []egret.ObservedAIMark
 	TestEnvs(ctx context.Context) []egret.ObservedTestEnv
 	Progress(ctx context.Context) []egret.ObservedProgress
 	Statement(ctx context.Context) *egret.ObservedStatement

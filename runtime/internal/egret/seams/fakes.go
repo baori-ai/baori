@@ -111,34 +111,6 @@ func (f *FakePasskeyVerifier) Verify(_ context.Context, purpose Purpose, binding
 	return person, nil
 }
 
-// FakeDiffSource is an in-memory DiffSource giving the marks and diffs it holds by environment.
-type FakeDiffSource struct {
-	Marks map[string]AIMark
-	Diffs map[string]Diff
-}
-
-// Mark gives the AI mark of an environment; an environment with none has no AI release.
-func (f *FakeDiffSource) Mark(_ context.Context, environment string) (AIMark, error) {
-	mark, ok := f.Marks[environment]
-	if !ok {
-		return AIMark{Environment: environment}, nil
-	}
-	return mark, nil
-}
-
-// AIDiff gives the diff of an environment cut to maxLines, Cut when lines were left out.
-func (f *FakeDiffSource) AIDiff(_ context.Context, environment string, maxLines int) (Diff, error) {
-	diff, ok := f.Diffs[environment]
-	if !ok {
-		return Diff{}, ErrNotFound
-	}
-	diff.TotalLines = len(diff.Lines)
-	if len(diff.Lines) > maxLines {
-		diff.Lines, diff.Cut = slices.Clone(diff.Lines[:maxLines]), true
-	}
-	return diff, nil
-}
-
 // FakeTryCounter is an in-memory TryCounter.
 type FakeTryCounter struct {
 	mu     sync.Mutex
@@ -323,9 +295,6 @@ func (f *FakeObservedSources) RemovalsPending(context.Context) *egret.ObservedRe
 // FixIt gives the failed-try counts.
 func (f *FakeObservedSources) FixIt(context.Context) []egret.ObservedFixIt { return f.Blocks.FixIt }
 
-// AIMarks gives the AI marks.
-func (f *FakeObservedSources) AIMarks(context.Context) []egret.ObservedAIMark { return f.Blocks.AIMark }
-
 // TestEnvs gives the test environment counts.
 func (f *FakeObservedSources) TestEnvs(context.Context) []egret.ObservedTestEnv {
 	return f.Blocks.TestEnvs
@@ -350,7 +319,7 @@ func (f *FakeObservedSources) C9Refused(context.Context) *egret.ObservedC9Refuse
 func BlocksOf(ctx context.Context, sources ObservedSources) egret.RoadBlocks {
 	return egret.RoadBlocks{
 		Limits: sources.Limits(ctx), RemovalsPending: sources.RemovalsPending(ctx), FixIt: sources.FixIt(ctx),
-		AIMark: sources.AIMarks(ctx), TestEnvs: sources.TestEnvs(ctx), Progress: sources.Progress(ctx),
+		TestEnvs: sources.TestEnvs(ctx), Progress: sources.Progress(ctx),
 		Statement: sources.Statement(ctx), C9Refused: sources.C9Refused(ctx),
 	}
 }

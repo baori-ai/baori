@@ -260,16 +260,17 @@ func (s *stopAfter) Sleep(ctx context.Context, d time.Duration) error {
 	return s.clock.Sleep(ctx, d)
 }
 
-// @obligation UE-27
-// TestUE27RetentionKeepsTheLastPersonSignedSourceWhileAIReleasesFollow proves the source of an environment's last
-// person-signed release stays while test-key releases follow it, even past the newest 10, and an older person-signed
-// release still goes.
-func TestUE27RetentionKeepsTheLastPersonSignedSourceWhileAIReleasesFollow(t *testing.T) {
+// @obligation EF-08
+// @obligation AC-10
+// TestEF08RetentionNoLongerKeepsTheLastPersonSignedRelease proves the source of an environment's last person-signed
+// release is not kept past the normal window while test-key releases follow it: at the window edge the newest 10
+// stay and the 11th goes, person-signed or not.
+func TestEF08RetentionNoLongerKeepsTheLastPersonSignedRelease(t *testing.T) {
 	var releases []Release
 	ages := map[string]time.Duration{}
 	for n := 1; n <= 13; n++ {
 		release := rel(n, "preview", false)
-		release.PersonSigned = n <= 2
+		release.PersonSigned = n <= 3
 		releases = append(releases, release)
 		ages[srcDigest(n)] = 30 * 24 * time.Hour
 	}
@@ -278,7 +279,7 @@ func TestUE27RetentionKeepsTheLastPersonSignedSourceWhileAIReleasesFollow(t *tes
 		t.Fatal(err)
 	}
 	got := digestsOf(t, store)
-	if !slices.Contains(got, srcDigest(2)) || slices.Contains(got, srcDigest(1)) || len(got) != 11 {
-		t.Errorf("got %d sources %v, want release 2's source kept and release 1's gone", len(got), got)
+	if !slices.Contains(got, srcDigest(4)) || slices.Contains(got, srcDigest(3)) || len(got) != NamedWindow {
+		t.Errorf("got %d sources %v, want the newest 10 alone and the person-signed release 3 gone", len(got), got)
 	}
 }

@@ -2,6 +2,7 @@ package chain
 
 import (
 	"encoding/json"
+	"io/fs"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -125,7 +126,7 @@ func TestUE07EveryRouteIsFrozen(t *testing.T) {
 	failIf(t, ViewLinkHeader != "Baori-View-Link", "got header %s, want Baori-View-Link", ViewLinkHeader)
 	const get, post = "GET ", "POST "
 	pages := map[string]string{
-		GoLiveChangesPattern: post, WideningShowPattern: post, GoLivePagePattern: get,
+		WideningShowPattern: post, GoLivePagePattern: get,
 		WideningPagePattern: get, PasskeyEnrolPage: get, ViewPagePattern: get,
 	}
 	for pattern, method := range pages {
@@ -193,4 +194,47 @@ func failIf(t *testing.T, bad bool, format string, args ...any) {
 	if bad {
 		t.Fatalf(format, args...)
 	}
+}
+
+// retiredWords are the names of the "changed by the AI" mark and its diff (EF-08). None may come back in the server
+// code of runtime/internal/egret, its page scripts or its stylesheet.
+func retiredWords() []string {
+	return []string{
+		"aimark", "data-ai-mark", "MarkSentence", "GoLiveChanges", "DiffSource", "PurposeChanges", "ai_mark",
+		"ReleasesByAI", "releases_by_ai", "AIDiff", "Changes by the AI", ".diff {", "'changes'",
+		"/changes",
+	}
+}
+
+// @obligation EF-08
+// @obligation AC-9
+// TestEF08TheAIMarkAndDiffStayGone proves the route table has no changes route, and no server file of
+// runtime/internal/egret (Go, page script, template or stylesheet, tests aside) names the AI mark, the diff or the
+// changes purpose.
+func TestEF08TheAIMarkAndDiffStayGone(t *testing.T) {
+	routes, err := os.ReadFile("routes.go")
+	failIf(t, err != nil || strings.Contains(string(routes), "/changes"), "got a changes route in the table: %v", err)
+	checked := 0
+	err = filepath.WalkDir("..", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || strings.HasSuffix(name, "_test.go") {
+			return err
+		}
+		switch filepath.Ext(name) {
+		case ".go", ".js", ".css", ".html":
+		default:
+			return nil
+		}
+		raw, err := os.ReadFile(name) //nolint:gosec // a file of this module
+		if err != nil {
+			return err
+		}
+		checked++
+		for _, word := range retiredWords() {
+			failIf(t, strings.Contains(string(raw), word), "%s names %q, want the AI mark and diff gone", name, word)
+		}
+		return nil
+	})
+	failIf(t, err != nil || checked < 50, "walked %d files: %v", checked, err)
+	_, err = os.Stat("../aimark")
+	failIf(t, err == nil, "got the aimark package back")
 }
