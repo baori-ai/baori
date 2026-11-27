@@ -124,7 +124,7 @@ void test('EF-07 AC-7: rollback answers with the exact command and never calls a
   assert.deepEqual(seen.rollbacks, [])
 })
 
-void test('EF-07: a value from an agent is quoted so it cannot add a shell command', () => {
+void test('EF-07 AC-8: a value from an agent is quoted so it cannot add a shell command', () => {
   assert.equal(quoted('production'), 'production')
   assert.equal(quoted('a; rm -rf ~'), `'a; rm -rf ~'`)
   assert.equal(quoted('$(touch x)'), `'$(touch x)'`)
