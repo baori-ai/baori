@@ -114,7 +114,7 @@ void test('AC-38: build, test, test:go with -race at the coverage floor and the 
   assert.equal(scripts.rules, 'node scripts/rules.mjs')
   const workspaces = (JSON.parse(read('package.json')) as { workspaces: string[] }).workspaces
   assert.ok(workspaces.includes('packages/connector-hubspot'))
-  assert.ok(workspaces.includes('examples/lead-follow-up'))
+  assert.ok(workspaces.includes('examples/lead-follow-up/agents'))
   await proven(
     [],
     [

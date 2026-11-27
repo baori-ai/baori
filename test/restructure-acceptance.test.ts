@@ -39,7 +39,8 @@ void test('AC-3: the one added line is the module, directly after namespace', ac
 const STUB =
   'data:text/javascript,export const before=()=>{};export const after=()=>{};' +
   'export const mock={timers:{enable(){},tick(){},reset(){}}};' +
-  'export const afterEach=()=>{};export const test=()=>{' +
+  'export const afterEach=()=>{};export const beforeEach=()=>{};' +
+  "export const describe=(_n,f)=>{if(typeof f==='function')f()};export const test=()=>{" +
   'globalThis.counted=(globalThis.counted??0)+1;return Promise.resolve()}'
 /**
  * The child processes a counted file sees: only a node child that runs no tests starts, as a config
@@ -72,6 +73,12 @@ const COUNTER =
   `if((s==='node:child_process'||s==='child_process')&&own(c))return{url:${JSON.stringify(NO_RUNS)},` +
   'shortCircuit:true};return n(s,c)}})'
 
+/** The test file globs that end a test script: its last words that name test files. */
+const globsOf = (words: readonly string[]): string[] => {
+  const from = words.findLastIndex((word) => !/\.test\.\w+$/u.test(word))
+  return words.slice(from + 1)
+}
+
 /** How many tests the files of a test script's own glob register, none of them run and no test, build or lint run started. */
 const registered = (cwd: string, script: string): number => {
   const scripts = (
@@ -79,9 +86,9 @@ const registered = (cwd: string, script: string): number => {
       scripts: Record<string, string>
     }
   ).scripts
-  const last = (scripts[script] ?? '').split(' ').at(-1) ?? ''
-  const glob = last === 'scripts/test-tooling.mjs' ? 'test/*.test.ts' : last
-  const files = globSync(glob, { cwd: join(root, cwd) })
+  const words = (scripts[script] ?? '').split(' ')
+  const globs = words.at(-1) === 'scripts/test-tooling.mjs' ? ['test/*.test.ts'] : globsOf(words)
+  const files = globs.flatMap((glob) => globSync(glob, { cwd: join(root, cwd) }))
   const code = `for (const f of ${JSON.stringify(files)}) await import(process.cwd()+'/'+f)`
   const args = ['--import', 'tsx', '--import', COUNTER, '--input-type=module', '-e', code]
   const scratch = mkdtempSync(join(tmpdir(), 'baori-count-'))
@@ -97,7 +104,7 @@ const registered = (cwd: string, script: string): number => {
 const suites = [
   ['packages/contract', 'test', 18],
   ['packages/baori', 'test', 294],
-  ['examples/acme-shop', 'test', 36],
+  ['examples/acme-shop/agents', 'test', 36],
   ['.', 'test:tooling', 110],
 ] as const
 
@@ -156,18 +163,20 @@ const OWNER_TABLE = [
 
 void test('AC-22: every target of the owner table exists', () => {
   const files = new Set(tree())
-  const missing = OWNER_TABLE.filter((file) => !files.has(`examples/acme-shop/${file}`))
+  const missing = OWNER_TABLE.filter((file) => !files.has(`examples/acme-shop/agents/${file}`))
   assert.deepEqual(missing, [])
 })
 
-void test('AC-22: nothing of the old layout is left in the example', () => {
-  const top = tree()
+void test('AC-22: nothing of the old layout is left in the example: the app is all under agents/', () => {
+  const root = tree()
     .filter((file) => file.startsWith('examples/acme-shop/'))
     .map((file) => file.split('/')[2] ?? '')
-  assert.deepEqual([...new Set(top)].sort(), [
+  assert.deepEqual([...new Set(root)].sort(), ['.gitignore', 'README.md', 'agents'])
+  const app = tree()
+    .filter((file) => file.startsWith('examples/acme-shop/agents/'))
+    .map((file) => file.split('/')[3] ?? '')
+  assert.deepEqual([...new Set(app)].sort(), [
     '.env.example',
-    '.gitignore',
-    'README.md',
     'app',
     'baori.config.ts',
     'config',
@@ -199,7 +208,7 @@ const passes = (command: string, ...args: string[]): void => {
 }
 
 void test('AC-29: the type check passes on every project', () => {
-  for (const project of ['packages/contract', 'packages/baori', 'examples/acme-shop']) {
+  for (const project of ['packages/contract', 'packages/baori', 'examples/acme-shop/agents']) {
     passes(join(root, 'node_modules/.bin/tsc'), '-p', project, '--noEmit')
   }
 })
@@ -237,7 +246,7 @@ void test('AC-29: the example entries in knip.json are those FR-28 requires, wit
   const knip = JSON.parse(readFileSync(join(root, 'knip.json'), 'utf8')) as {
     workspaces: Record<string, { entry: string[] }>
   }
-  const entry = knip.workspaces['examples/acme-shop']?.entry ?? []
+  const entry = knip.workspaces['examples/acme-shop/agents']?.entry ?? []
   assert.deepEqual(entry, [
     'app/*/agents/*/*.ts',
     'app/fakes/*.ts',
@@ -247,7 +256,7 @@ void test('AC-29: the example entries in knip.json are those FR-28 requires, wit
     'tests/*/fixtures/*.ts',
   ])
   const unmatched = entry.filter(
-    (glob) => globSync(glob, { cwd: join(root, 'examples/acme-shop') }).length === 0,
+    (glob) => globSync(glob, { cwd: join(root, 'examples/acme-shop/agents') }).length === 0,
   )
   assert.deepEqual(unmatched, [])
 })

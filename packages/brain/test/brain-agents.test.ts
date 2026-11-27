@@ -146,7 +146,7 @@ void test('AC: the pilot builds read only (AC-107): intake, watch and brief comp
 
 // @obligation AC-107
 void test('AC-107: the pilot example loads the Brain module and reaches only the built-in baori connection and signed webhooks', () => {
-  const pilot = fileURLToPath(new URL('../../../examples/pilot-brain/', import.meta.url))
+  const pilot = fileURLToPath(new URL('../../../examples/pilot-brain/agents/', import.meta.url))
   const config = readFileSync(join(pilot, 'baori.config.ts'), 'utf8')
   assert.match(config, /modules: \['@baori\/brain'\]/u)
   const reached = readFileSync(join(pilot, 'config/connections.ts'), 'utf8')

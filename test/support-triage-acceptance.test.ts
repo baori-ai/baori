@@ -30,7 +30,7 @@ const tracked = (folder: string): string[] =>
     .filter((line) => line !== '' && existsSync(join(repo, line)))
     .map((path) => path.slice(folder.length + 1))
 
-/** What moved to examples/support-triage, the only Acme Shop files that may be gone. */
+/** What moved to examples/support-triage/agents, the only Acme Shop files that may be gone. */
 const moved = [
   'app/support/agents/triage/Triage.ts',
   'app/support/agents/triage/agent.yaml',
@@ -44,7 +44,7 @@ const moved = [
 ]
 
 /** The Acme Shop files that named the triage agent, which only lost those lines. */
-const trimmed = ['README.md', 'app/fakes/ai.ts', 'entries/agents.ts']
+const trimmed = ['app/fakes/ai.ts', 'entries/agents.ts']
 
 /**
  * The Acme Shop tests a later change edited on purpose and logged in docs/decisions-during-build.md: B10 and B2 of
@@ -52,7 +52,17 @@ const trimmed = ['README.md', 'app/fakes/ai.ts', 'entries/agents.ts']
  * 01M8AC6S95V3XSHQQ23NN0TSVE builds the calendar fixture in a copy so a build never rewrites its .gitignore. Each keeps
  * every title it had.
  */
-const editedLater = ['tests/support/refund-plan.test.ts', 'tests/support/calendar.test.ts']
+// AF-D165 moved the app under agents/: the same files changed their paths out of it, and the README
+// and .gitignore name the new folder.
+const editedLater = [
+  'tests/support/refund-plan.test.ts',
+  'tests/support/calendar.test.ts',
+  '.gitignore',
+  'README.md',
+]
+
+/** The Acme Shop test that AF-D165 added: the example keeps its set-aside marker and config folder tracked. */
+const addedLater = ['tests/support/gitignore.test.ts']
 
 const titlesOf = (source: string): string[] =>
   [...source.matchAll(/(?<![\w.])test\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/gsu)].map(
@@ -79,18 +89,24 @@ void test(
       .split('\n')
       .filter((line) => line !== '')
       .map((path) => path.slice('examples/acme-shop/'.length))
-    const now = tracked('examples/acme-shop')
+    const now = tracked('examples/acme-shop').map((path) =>
+      path.startsWith('agents/') ? path.slice('agents/'.length) : path,
+    )
+    const onDisk = (path: string): string =>
+      path === 'README.md' || path === '.gitignore'
+        ? `examples/acme-shop/${path}`
+        : `examples/acme-shop/agents/${path}`
     assert.deepEqual(
       before.filter((path) => !now.includes(path)),
       moved,
     )
     assert.deepEqual(
-      now.filter((path) => !before.includes(path)),
+      now.filter((path) => !before.includes(path) && !addedLater.includes(path)),
       [],
     )
-    for (const path of now) {
+    for (const path of now.filter((one) => !addedLater.includes(one))) {
       const was = git('show', `${base}:examples/acme-shop/${path}`)
-      const is = read(`examples/acme-shop/${path}`)
+      const is = read(onDisk(path))
       if (trimmed.includes(path)) {
         assert.notEqual(is, was, path)
         assert.ok(onlyRemoved(was, is), path)
@@ -98,10 +114,11 @@ void test(
       } else if (editedLater.includes(path)) {
         assert.notEqual(is, was, path)
         assert.deepEqual(titlesOf(is), titlesOf(was), path)
+        if (path === 'README.md') assert.doesNotMatch(is, /triage/iu, path)
       } else assert.equal(is, was, path)
     }
     for (const path of moved.filter((one) => !one.startsWith('tests/support/fixtures/')))
-      assert.ok(existsSync(join(repo, 'examples/support-triage', path)), path)
+      assert.ok(existsSync(join(repo, 'examples/support-triage/agents', path)), path)
   },
 )
 
@@ -120,10 +137,12 @@ const rootNames = new Set(
 )
 
 void test('AC-57: support-triage has the decision-46 layout of lead-follow-up, its own tests mirroring app', () => {
-  const files = tracked('examples/support-triage')
+  const files = tracked('examples/support-triage/agents')
   const roots = new Set(files.map((path) => path.split('/')[0] ?? ''))
   for (const root of roots) assert.ok(rootNames.has(root), root)
-  const leads = new Set(tracked('examples/lead-follow-up').map((path) => path.split('/')[0] ?? ''))
+  const leads = new Set(
+    tracked('examples/lead-follow-up/agents').map((path) => path.split('/')[0] ?? ''),
+  )
   for (const root of leads) assert.ok(roots.has(root), `lead-follow-up has ${root}`)
   for (const path of files.filter((one) => one.startsWith('app/'))) {
     const parts = path.split('/')
@@ -139,20 +158,20 @@ void test('AC-57: support-triage has the decision-46 layout of lead-follow-up, i
     files.filter((path) => path.startsWith('tests/')).map((path) => path.split('/')[1]),
   )
   assert.deepEqual([...modules], ['support'])
-  assert.ok(existsSync(join(repo, 'examples/support-triage/app/support')))
+  assert.ok(existsSync(join(repo, 'examples/support-triage/agents/app/support')))
 })
 
 void test('AC-57: support-triage holds fake credentials only and commits nothing live', () => {
-  const files = tracked('examples/support-triage')
+  const files = tracked('examples/support-triage/agents')
   assert.ok(!files.some((path) => /^(?:\.env$|storage\/|\.baori\/)/u.test(path)), String(files))
-  const example = read('examples/support-triage/.env.example')
+  const example = read('examples/support-triage/agents/.env.example')
   for (const line of example.split('\n').filter((one) => /^[A-Z_]+=/u.test(one)))
     assert.match(line, /^[A-Z_]+=$/u, line)
-  const connections = read('examples/support-triage/config/connections.ts')
+  const connections = read('examples/support-triage/agents/config/connections.ts')
   for (const name of ['shop', 'drive'])
     assert.match(connections, new RegExp(`  ${name}: \\{ driver: 'fakes' \\}`, 'u'))
   assert.doesNotMatch(connections, /(?:key|secret|clientId|clientSecret|token): '/u)
-  const everything = files.map((path) => read(`examples/support-triage/${path}`)).join('\n')
+  const everything = files.map((path) => read(`examples/support-triage/agents/${path}`)).join('\n')
   assert.doesNotMatch(everything, /sk-ant-|sk-[A-Za-z0-9]{20}|xox[bp]-|Bearer [A-Za-z0-9]{20}/u)
 })
 
@@ -163,7 +182,7 @@ const leftovers = (): string[] =>
 function child(ending: 'exit' | 'SIGTERM' | 'SIGINT'): Promise<string[]> {
   const code = [
     "const { exampleCopy } = await import('./test/connectors/example-copies.ts')",
-    "const made = [exampleCopy('examples/lead-follow-up', 'probe'), exampleCopy('examples/support-triage', 'probe')]",
+    "const made = [exampleCopy('examples/lead-follow-up/agents', 'probe'), exampleCopy('examples/support-triage/agents', 'probe')]",
     'console.log(JSON.stringify(made.map((one) => one.root)))',
     'process.stdin.once("data", () => process.exit(0))',
   ].join('\n')
@@ -196,7 +215,9 @@ void test('AC-58: a copy beside the examples is gone when its test process ends,
 })
 
 void test('AC-58: every test that copies beside the examples goes through the copy that cleans up, made in a hook', () => {
-  const files = git('ls-files', '--', 'test', 'packages/*/test').split('\n')
+  const files = git('ls-files', '--', 'test', 'packages/*/test')
+    .split('\n')
+    .filter((path) => existsSync(join(repo, path)))
   const makers = files.filter(
     (path) =>
       path.endsWith('.ts') &&
@@ -212,7 +233,7 @@ void test('AC-58: every test that copies beside the examples goes through the co
 void test('AC-58: no examples/tmp-* folder is kept, walked as a workspace, linted or formatted', () => {
   const manifest = JSON.parse(read('package.json')) as { workspaces: string[] }
   assert.ok(manifest.workspaces.every((path) => !path.includes('*') && !path.includes('tmp-')))
-  assert.match(read('.gitignore'), /^examples\/tmp-\*\/$/mu)
+  assert.match(read('.gitignore'), /^examples\/tmp-\*\/?$/mu)
   assert.match(read('eslint.config.js'), /'examples\/tmp-\*'/u)
   assert.equal(git('ls-files', '--', 'examples/tmp-*'), '')
   for (const name of leftovers()) assert.match(name, /^tmp-[a-z]+-[A-Za-z0-9]{6}$/u)
@@ -226,7 +247,7 @@ void test('AC-59: launch scope row L3 reads three of three, and the three exampl
   assert.match(row, /Three of three are projects of their own \(17 November 2026\)/u)
   for (const name of ['acme-shop', 'support-triage', 'lead-follow-up']) {
     assert.ok(row.includes(`\`examples/${name}\``), name)
-    assert.ok(existsSync(join(repo, 'examples', name, 'package.json')), name)
+    assert.ok(existsSync(join(repo, 'examples', name, 'agents', 'package.json')), name)
   }
   assert.match(row, /`examples\/acme-shop` \(refund\)/u)
   assert.match(row, /playing on fakes with no key/u)
@@ -234,11 +255,11 @@ void test('AC-59: launch scope row L3 reads three of three, and the three exampl
   assert.doesNotMatch(row, /Two of three/u)
 })
 
-void test('AC-65: module-map.yml holds examples/support-triage, with its module summary', () => {
+void test('AC-65: module-map.yml holds examples/support-triage/agents, with its module summary', () => {
   const map = read('docs/instructions/rules/module-map.yml')
   assert.match(
     map,
-    / {2}- name: Support triage \(the example\)\n {4}slug: support-triage\n(?: {4}.*\n)*? {6}- examples\/support-triage\n/u,
+    / {2}- name: Support triage \(the example\)\n {4}slug: support-triage\n(?: {4}.*\n)*? {6}- examples\/support-triage\/agents\n/u,
   )
   assert.ok(existsSync(join(repo, 'docs/modules/support-triage/index/summary.md')))
 })

@@ -36,7 +36,7 @@ const npm = (script: string): void => {
 
 void test('AC-20: the override-free demo lints green with the shared lint config unchanged', () => {
   const eslint = join(root, 'node_modules', '.bin', 'eslint')
-  const result = spawnSync(eslint, ['examples/acme-shop'], { cwd: root, encoding: 'utf8' })
+  const result = spawnSync(eslint, ['examples/acme-shop/agents'], { cwd: root, encoding: 'utf8' })
   assert.equal(result.status, 0, result.stdout)
 })
 

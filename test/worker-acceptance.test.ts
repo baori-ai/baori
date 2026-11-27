@@ -84,7 +84,7 @@ void test('AC-35: the plan schema takes the six ops of a check and refuses the r
 
 const passesInItsWorkspace = (file: string, names?: string): void => {
   const [folder, rest] = file.startsWith('examples/')
-    ? ['examples/acme-shop', file.slice('examples/acme-shop/'.length)]
+    ? ['examples/acme-shop/agents', file.slice('examples/acme-shop/agents/'.length)]
     : ['packages/baori', file.slice('packages/baori/'.length)]
   const filter = names === undefined ? [] : ['--test-name-pattern', names]
   const args = ['--import', 'tsx', '--test', ...filter, rest]

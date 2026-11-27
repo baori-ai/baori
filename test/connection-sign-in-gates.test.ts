@@ -19,7 +19,7 @@ void test(
     [signin('TestAC57OnFakesASignInCompletesOnTheGuardPageWithNoVendorKeyOrClientID')],
     [
       {
-        file: 'examples/acme-shop/tests/support/calendar.test.ts',
+        file: 'examples/acme-shop/agents/tests/support/calendar.test.ts',
         title: 'AC-8: two end users signed in on fakes each read only their own calendar',
       },
       {
