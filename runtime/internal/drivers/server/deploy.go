@@ -87,7 +87,7 @@ func (d *Driver) roll(ctx context.Context, environment drivers.EnvironmentRef, h
 	}
 	held.Repository, _, _ = imagesig.ParseRef(image.Repository + "@" + image.Digest)
 	if !slices.Contains(held.Kept, image.Digest) {
-		if err := d.cfg.Engine.Start(d.spec(*held, image.Digest)); err != nil {
+		if err := d.start(*held, image.Digest); err != nil {
 			return fmt.Errorf("server driver: the new release did not start, traffic stays: %w", err)
 		}
 	}

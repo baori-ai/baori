@@ -56,6 +56,9 @@ const roads: [string, string, number, string[]][] = [
       'rollback-stale',
       'rollback-policy-changed',
       'rollback-not-approved',
+      'rollback-target-pulled',
+      'rollback-expired',
+      'rollback-not-serving',
     ],
   ],
   [
@@ -68,6 +71,7 @@ const roads: [string, string, number, string[]][] = [
       'view-link-in-query',
       'view-person-not-in-policy',
       'view-link-bad',
+      'view-link-purpose-retired',
     ],
   ],
 ]
@@ -170,7 +174,7 @@ void test('UE-06 AC-8: a rollback request and a viewing link are closed signed d
   const link = read('conformance/view-link/pass/names.json')
   assert.ok(checkViewLink(link).ok)
   assert.ok(readViewLink(link).ok)
-  assert.ok(checkViewLink({ ...link, purpose: 'changes' }).ok)
+  assert.equal(checkViewLink({ ...link, purpose: 'changes' }).ok, false)
   assert.equal(checkViewLink({ ...link, purpose: 'everything' }).ok, false)
   assert.equal(checkViewLink({ ...link, person: 'qa.lead@acme-shop.com' }).ok, false)
   const { audience: dropped, ...noAudience } = link

@@ -35,20 +35,25 @@ func TestUE29AnswersTheNamesToAPolicyPersonAndLogsTheView(t *testing.T) {
 	failIf(t, f.opts.Counts.Answered() != 1, "got %d answered, want 1", f.opts.Counts.Answered())
 }
 
-// @obligation UE-29
-// TestUE29AnswersTheAIDiffForAChangesLink proves AC-41 for purpose changes: the AI mark and the diff from the diff
-// source behind the same link, cut where the source cut it.
-func TestUE29AnswersTheAIDiffForAChangesLink(t *testing.T) {
+// @obligation EF-08
+// @obligation AC-12 EF-08
+// TestEF08AChangesLinkIsRefusedAsRetired proves a link Egret signed for the retired changes purpose is refused with
+// view-link-purpose-retired and its own sentence, before any passkey check, and an answered names view carries the
+// names alone, with no CORS header granting any origin.
+func TestEF08AChangesLinkIsRefusedAsRetired(t *testing.T) {
 	f := newFixture(t)
-	answer := answered(t, f.view(t, f.linkOf(PurposeChanges)))
-	failIf(t, answer.ReleasesByAI != 2 || len(answer.Files) != 1 || answer.Files[0].Path != changedFile ||
-		len(answer.Lines) != 2 || answer.Lines[1].Op != "+" || answer.TotalLines != 2 || answer.Cut,
-		"got %+v, want the AI mark and diff", answer)
+	rec := f.view(t, f.linkOf(purposeRetired))
+	refusedWith(t, rec, http.StatusBadRequest, chain.CodeViewLinkPurposeRetired)
+	failIf(t, !strings.Contains(rec.Body.String(), "no longer shows changes"), "got %s, want its sentence", rec.Body)
+	answer := f.view(t, f.linkOf(PurposeNames))
+	failIf(t, answer.Header().Get("Access-Control-Allow-Origin") != "" ||
+		strings.Contains(answer.Body.String(), "releases_by_ai"), "got %v %s, want names alone and no CORS grant",
+		answer.Header(), answer.Body)
 }
 
 // @obligation UE-29
 // TestUE29AnEnvironmentWithNoDiffOrPeopleDocumentAnswersNothingNamed proves an environment the policy names no people
-// document for, one whose document the server does not hold, and one with no AI release answer empty, never failing.
+// document for and one whose document the server does not hold answer empty, never failing.
 func TestUE29AnEnvironmentWithNoDiffOrPeopleDocumentAnswersNothingNamed(t *testing.T) {
 	for _, doc := range []string{"", "sha256:2222222222222222222222222222222222222222222222222222222222222222"} {
 		f := newFixture(t)
@@ -56,11 +61,6 @@ func TestUE29AnEnvironmentWithNoDiffOrPeopleDocumentAnswersNothingNamed(t *testi
 		answer := answered(t, f.view(t, f.linkOf(PurposeNames)))
 		failIf(t, len(answer.Names) != 0, "got %+v for document %q, want no names", answer, doc)
 	}
-	f := newFixture(t)
-	f.opts.Diffs = &seams.FakeDiffSource{}
-	f.handler = NewHandler(f.opts)
-	answer := answered(t, f.view(t, f.linkOf(PurposeChanges)))
-	failIf(t, answer.ReleasesByAI != 0 || len(answer.Lines) != 0, "got %+v, want no AI changes", answer)
 }
 
 // @obligation UE-29
@@ -135,7 +135,9 @@ func TestUE29APersonOutsideTheCurrentPolicyIsRefused(t *testing.T) {
 	refusedWith(t, f.post(t, f.header(t, link), "", f.assertion(t, link.Nonce, otherCredential())), http.StatusForbidden,
 		chain.CodeViewPersonNotInPolicy)
 	f.policies.current = nil
-	refusedWith(t, f.view(t, f.linkOf(PurposeChanges)), http.StatusForbidden, chain.CodeViewPersonNotInPolicy)
+	again := f.linkOf(PurposeNames)
+	again.Nonce += "b"
+	refusedWith(t, f.view(t, again), http.StatusForbidden, chain.CodeViewPersonNotInPolicy)
 }
 
 // @obligation UE-29
@@ -147,7 +149,8 @@ func TestUE29APasskeyNotRegisteredOrOfAnotherPersonIsRefused(t *testing.T) {
 	link := f.linkOf(PurposeNames)
 	refusedWith(t, f.post(t, f.header(t, link), "", f.assertion(t, link.Nonce, []byte("nobody"))), http.StatusForbidden,
 		chain.CodePasskeyNotRegistered)
-	link = f.linkOf(PurposeChanges)
+	link = f.linkOf(PurposeNames)
+	link.Nonce += "x"
 	refusedWith(t, f.post(t, f.header(t, link), "", f.assertion(t, link.Nonce, otherCredential())), http.StatusForbidden,
 		chain.CodePasskeyRefused)
 	link.Nonce += "y"
@@ -209,7 +212,7 @@ func TestUE29ALinkNotMadeByEgretForThisServerIsRefused(t *testing.T) {
 	}
 	f.opts.Keys = func(context.Context) ([]dsse.Key, error) { return nil, nil }
 	f.handler = NewHandler(f.opts)
-	refusedWith(t, f.view(t, f.linkOf(PurposeChanges)), http.StatusBadRequest, chain.CodeViewLinkBad)
+	refusedWith(t, f.view(t, f.linkOf(PurposeNames)), http.StatusBadRequest, chain.CodeViewLinkBad)
 }
 
 // @obligation UE-29
@@ -240,7 +243,7 @@ func TestUE29APasskeyAnswerThatDoesNotReadIsRefused(t *testing.T) {
 }
 
 // @obligation UE-29
-// TestUE29AViewThatCannotFinishIsAFailureNamingNoDetail proves a store, key or diff failure answers 500 failed with
+// TestUE29AViewThatCannotFinishIsAFailureNamingNoDetail proves a store or key failure answers 500 failed with
 // its sentence, logs the error and counts the refusal.
 func TestUE29AViewThatCannotFinishIsAFailureNamingNoDetail(t *testing.T) {
 	down := errors.New("down")
@@ -249,8 +252,6 @@ func TestUE29AViewThatCannotFinishIsAFailureNamingNoDetail(t *testing.T) {
 		"policies": func(f *fixture) { f.policies.err = down },
 		"policy":   func(f *fixture) { f.policies.current = []byte("not json") },
 		"people":   func(f *fixture) { f.opts.People = failingPeople{} },
-		"mark":     func(f *fixture) { f.opts.Diffs = &failingDiffs{markErr: down} },
-		"diff":     func(f *fixture) { f.opts.Diffs = &failingDiffs{diffErr: down} },
 		"spent": func(f *fixture) {
 			f.opts.Spent = &SpentLinks{
 				path: filepath.Join(f.opts.Spent.path, "missing", "x"), now: f.opts.Now,
@@ -261,11 +262,7 @@ func TestUE29AViewThatCannotFinishIsAFailureNamingNoDetail(t *testing.T) {
 		f := newFixture(t)
 		change(f)
 		f.handler = NewHandler(f.opts)
-		purpose := PurposeNames
-		if name == "mark" || name == "diff" {
-			purpose = PurposeChanges
-		}
-		refusedWith(t, f.view(t, f.linkOf(purpose)), http.StatusInternalServerError, CodeFailed)
+		refusedWith(t, f.view(t, f.linkOf(PurposeNames)), http.StatusInternalServerError, CodeFailed)
 		failIf(t, !strings.Contains(f.logs.String(), "could not finish") || f.opts.Counts.Refused()[CodeFailed] != 1,
 			"%s: got log %s, want the failure logged and counted", name, f.logs.String())
 	}
@@ -280,6 +277,8 @@ func TestUE29AHandlerMissingASeamAnswersNotSetUp(t *testing.T) {
 		func(o *Options) { o.EgretOrigin = "http://egret.example" },
 		func(o *Options) { o.EgretOrigin = "https://egret.example/path" },
 		func(o *Options) { o.EgretOrigin = "::" },
+		func(o *Options) { o.EgretOrigin = "" },
+		func(o *Options) { o.EgretOrigin = "https://egret.example https://other.example" },
 		func(o *Options) { o.Server = "" },
 	} {
 		f := newFixture(t)

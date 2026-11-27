@@ -71,7 +71,7 @@ func policyWith(sequence int64, previous string, keys ...signingKey) contract.Tr
 	for i, key := range keys {
 		entries = append(entries, contract.TrustPolicyKeysItem{
 			AddedAt: "2026-11-24T16:00:00Z", Algorithm: "ecdsa-p256-sha256", KeyID: contract.Digest(key.id),
-			Label: "Laptop", Person: people[i%2], Presence: true, PublicKey: key.spki,
+			Label: keyLabel, Person: people[i%2], Presence: true, PublicKey: key.spki,
 			Scope: []string{chain.ScopeTest, chain.ScopeStrict}, Store: "secure-enclave",
 		})
 	}
@@ -183,8 +183,8 @@ func wireChainWith(t *testing.T, first chain.Signed, extra map[string]string, st
 	t.Cleanup(server.Close)
 	file, bundle := writeFiles(t, first)
 	values := connectorEnv(t, server, map[string]string{
-		publicAddr: "127.0.0.1:0", policyapi.EnvPolicyFile: file, policyapi.EnvBundleFile: bundle,
-		"BAORI_BUILDER_REGISTRY": "registry.npmjs.org:443",
+		publicAddr: loopbackAddr, policyapi.EnvPolicyFile: file, policyapi.EnvBundleFile: bundle,
+		builderSetting: builderAddr,
 	})
 	maps.Copy(values, extra)
 	var public string

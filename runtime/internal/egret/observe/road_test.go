@@ -97,12 +97,8 @@ func fullRoad(t *testing.T) Road {
 		Removals: func(context.Context) *egret.ObservedRemovals {
 			return &egret.ObservedRemovals{Count: 1, EarliestFinalAt: 9}
 		},
-		Tries: triesRows(t),
-		Marks: &roadseams.FakeDiffSource{Marks: map[string]roadseams.AIMark{
-			stagingEnv: {Environment: stagingEnv, ReleasesByAI: 2}, demoEnv: {Environment: demoEnv},
-		}},
-		Environments: func(context.Context) []string { return []string{stagingEnv, demoEnv} },
-		CountsPath:   countsFile(t),
+		Tries:      triesRows(t),
+		CountsPath: countsFile(t),
 		Stages: func(context.Context) []egret.ObservedProgress {
 			return []egret.ObservedProgress{
 				{Environment: stagingEnv, ReleaseDigest: roadDigest, Stage: string(roadseams.StageTesting)},
@@ -144,15 +140,12 @@ func TestUE23ObservedStateCarriesEveryRoadBlock(t *testing.T) {
 
 // @obligation UE-23
 // @obligation AC-31
-// TestUE23FixItMarkAndProgressBlocks proves the fix-it counts, the AI mark and the progress stage are carried.
+// TestUE23FixItMarkAndProgressBlocks proves the fix-it counts and the progress stage are carried.
 func TestUE23FixItMarkAndProgressBlocks(t *testing.T) {
 	state := observeWith(t, fullRoad(t))
 	wantTries := []egret.ObservedFixIt{{Environment: demoEnv, FailedTries: 1}, {Environment: stagingEnv, FailedTries: 2}}
 	if len(state.FixIt) != 2 || state.FixIt[0] != wantTries[0] || state.FixIt[1] != wantTries[1] {
 		t.Fatalf("got %+v, want %+v", state.FixIt, wantTries)
-	}
-	if len(state.AIMark) != 1 || state.AIMark[0] != (egret.ObservedAIMark{Environment: stagingEnv, ReleasesByAI: 2}) {
-		t.Fatalf("got %+v, want the AI mark of staging alone", state.AIMark)
 	}
 	if len(state.Progress) != 1 || state.Progress[0].Stage != "testing" {
 		t.Fatalf("got %+v, want the testing stage", state.Progress)
@@ -200,11 +193,14 @@ func TestUE23NoEmailNumberOrNameIsSerialized(t *testing.T) {
 		t.Fatalf("got a number to call serialized in %s", text)
 	}
 	for _, block := range []string{
-		"limits", "removals_pending", "fix_it", "ai_mark", "test_envs", "progress", "statement", "c9_refused",
+		"limits", "removals_pending", "fix_it", "test_envs", "progress", "statement", "c9_refused",
 	} {
 		if !strings.Contains(text, `"`+block+`"`) {
 			t.Fatalf("got no %s block in %s", block, text)
 		}
+	}
+	if strings.Contains(text, "ai_mark") {
+		t.Fatalf("got an AI mark block in %s, want none (EF-08)", text)
 	}
 }
 
@@ -213,11 +209,9 @@ func TestUE23NoEmailNumberOrNameIsSerialized(t *testing.T) {
 // limits and an empty statement log leave every block out, and an Observer with no Road adds none.
 func TestUE23AnUnboundPartLeavesItsBlockOut(t *testing.T) {
 	blocks := roadseams.BlocksOf(t.Context(), Road{
-		Policy:       func(context.Context) (contract.TrustPolicy, bool) { return contract.TrustPolicy{}, true },
-		Statements:   &roadseams.FakeStatementLog{},
-		CountsPath:   filepath.Join(t.TempDir(), "none.json"),
-		Marks:        &roadseams.FakeDiffSource{},
-		Environments: func(context.Context) []string { return []string{stagingEnv} },
+		Policy:     func(context.Context) (contract.TrustPolicy, bool) { return contract.TrustPolicy{}, true },
+		Statements: &roadseams.FakeStatementLog{},
+		CountsPath: filepath.Join(t.TempDir(), "none.json"),
 	})
 	if raw, _ := json.Marshal(blocks); string(raw) != "{}" {
 		t.Fatalf("got %s, want no block", raw)

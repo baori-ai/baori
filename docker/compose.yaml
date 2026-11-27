@@ -60,6 +60,8 @@ services:
       BAORI_PEERS_AGENT_KEY: '${BAORI_TEST_PEERS_AGENT_KEY:-}'
       BAORI_GUARD_COUNTS: '/var/lib/policy-feed/counts.json'
       BAORI_HELD_DIR: '${BAORI_TEST_HELD_DIR:-}'
+      # The guard writes the cleaned run log on the shared volume; the connector serves the signed read of it.
+      BAORI_RUN_LOG_DIR: '/var/lib/policy-feed/run-log'
     read_only: true
     tmpfs:
       - /tmp
@@ -140,12 +142,18 @@ services:
       BAORI_RELEASE: 'r1'
       # The runtime road: the guard's policy feed and counts on the shared volume; this server's own https origin, the
       # relying party of its passkeys (empty serves no passkey page, so production releases and widenings wait); the
-      # server name a viewing link's audience names; and the Egret origin the viewing link page takes a link from.
+      # server name a viewing link's audience names; and the one https Egret origin that may frame the names page (empty
+      # or anything else refuses all framing).
       BAORI_POLICY_FEED: '/var/lib/policy-feed/policy-feed.json'
       BAORI_GUARD_COUNTS: '/var/lib/policy-feed/counts.json'
       BAORI_CONNECTOR_ORIGIN: '${BAORI_TEST_CONNECTOR_ORIGIN:-}'
       BAORI_SERVER_NAME: '${BAORI_TEST_SERVER_NAME:-}'
       BAORI_EGRET_ORIGIN: '${BAORI_TEST_EGRET_ORIGIN:-}'
+      # The first trust policy the policy route may enrol, by digest (empty refuses every first policy upload); the
+      # footer brand from the fixed list; and the run log folder the guard writes on the shared volume.
+      BAORI_TRUST_POLICY_DIGEST: '${BAORI_TEST_TRUST_POLICY_DIGEST:-}'
+      BAORI_BRAND: '${BAORI_TEST_BRAND:-}'
+      BAORI_RUN_LOG_DIR: '/var/lib/policy-feed/run-log'
     secrets:
       - enrol_code
       - egret_document_key

@@ -62,9 +62,11 @@ func New(socket, repository, environment, release string) *Docker {
 }
 
 // template is the whole body a container is created from: the pinned image, the three labels, a non-root user, a
-// read-only root with a tmpfs scratch, every capability dropped and no new privileges. Nothing else is ever sent.
+// read-only root with a tmpfs scratch, every capability dropped and no new privileges, and with StartWith only, the
+// runtime's checked BAORI_ settings. Nothing else is ever sent.
 type template struct {
 	Image      string            `json:"Image"`
+	Env        []string          `json:"Env,omitempty"`
 	Labels     map[string]string `json:"Labels"`
 	User       string            `json:"User"`
 	HostConfig hostConfig        `json:"HostConfig"`
@@ -81,6 +83,10 @@ type hostConfig struct {
 // Start pulls the pinned image, removes any container of the same name so a start is also a replace, then creates the
 // container from the fixed template and starts it.
 func (d *Docker) Start(spec egret.ContainerSpec) error {
+	return d.start(spec, nil)
+}
+
+func (d *Docker) start(spec egret.ContainerSpec, env []string) error {
 	name, err := nameOf(spec)
 	if err != nil {
 		return err
@@ -97,6 +103,7 @@ func (d *Docker) Start(spec egret.ContainerSpec) error {
 	}
 	body := template{
 		Image:  image,
+		Env:    env,
 		Labels: map[string]string{LabelEnvironment: d.environment, LabelRelease: d.release, LabelDigest: spec.Image},
 		User:   "2000",
 		HostConfig: hostConfig{

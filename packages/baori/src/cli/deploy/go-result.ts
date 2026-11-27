@@ -1,7 +1,7 @@
 import type { ToolResult } from '../build/image/run-tool.js'
 import { deployStepFailed } from '../../errors/deploy/deploy-errors.js'
 import type { Io } from '../io.js'
-import { scrub } from '../ship/steps.js'
+import { scrub } from './steps.js'
 import type { DeployFlags } from './deploy-flags.js'
 import type { DeploySeams } from './deploy-command.js'
 import { readEnvironment } from '../../config.js'

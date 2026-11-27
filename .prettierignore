@@ -26,3 +26,7 @@ runtime/internal/imagesig/testdata/
 
 # Written by a test from the module's source, so its bytes are the test's.
 packages/*/baori-tools.json
+
+# Recorded and golden test data: the tests compare these bytes exactly.
+runtime/internal/dsse/keyless/testdata/
+runtime/internal/egret/golive/testdata/

@@ -10,14 +10,14 @@
     <link rel="stylesheet" href="/_baori/v1/pages/style/page.css" />
   </head>
   <body>
-    <main class="page">
+    <main class="page{{if .Full}} page-full{{end}}">
       <p class="runtime">Baori</p>
       <h1>{{.Title}}</h1>
       {{with .Refusal}}
       <p class="refusal" role="alert" data-code="{{.Code}}">{{.Sentence}}</p>
       {{end}} {{.Body}}
     </main>
-    {{template "footer"}} {{with .ScriptPath}}
+    {{template "footer" .}} {{with .ScriptPath}}
     <script src="{{.}}" integrity="{{$.ScriptHash}}"></script>
     {{end}}
   </body>

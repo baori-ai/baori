@@ -1,36 +1,33 @@
-// Command deploy is the exit path: it deploys a signed image to a target with the customer's own credentials, without
-// Egret. It refuses before any change when no trusted key is given, the image is named by tag only, unsigned, signed
-// with another key or its payload names another digest. There is no default trusted key. It prints one JSON line.
+// Command deploy installs or updates the Baori runtime on a target with the customer's own credentials, without Egret.
+// It installs only the images its runtime pin names, fetched by digest and checked with Baori's own release key, which
+// is embedded beside the pin; any other digest is refused with deploy-pin-mismatch. The customer gives no key. It runs
+// no release. On a new server it sets BAORI_TRUST_POLICY_DIGEST once, from --first-policy-digest; a rerun never
+// changes it. It prints one JSON line. BAORI_DEPLOY_PIN_FILE and BAORI_DEPLOY_PIN_KEY_FILE, for tests only, replace
+// the embedded pin and key; either one prints a stderr line saying so and sets override in the JSON line.
 package main
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
 	"os/signal"
-	"path/filepath"
+	"regexp"
 	"syscall"
-
-	"github.com/baori-ai/baori/runtime/internal/drivers"
-	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
-const (
-	exitRefused = 2
-	noFile      = ""
-)
+const exitRefused = 2
 
 // Flags are the command's flags.
 type Flags struct {
-	Target, Image, Payload, Signature, Key string
-	Environment, Company, Account, Region  string
-	State, Project, Dir, Credentials       string
-	Estimate                               bool
-	Lanes, Reserved, MemoryMB              int
+	Target, FirstPolicyDigest             string
+	Environment, Company, Account, Region string
+	State, Project, Dir, Credentials      string
+	Estimate                              bool
+	Lanes, Reserved, MemoryMB             int
 }
 
 func main() {
@@ -40,15 +37,16 @@ func main() {
 	os.Exit(code)
 }
 
+const usage = "Run deploy --target server|aws --first-policy-digest sha256:<64 hex>."
+
+var policyDigest = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+
 func parse(args []string) (Flags, error) {
 	f := Flags{}
 	set := flag.NewFlagSet("deploy", flag.ContinueOnError)
 	set.SetOutput(io.Discard)
 	set.StringVar(&f.Target, "target", "", "where to deploy: server or aws")
-	set.StringVar(&f.Image, "image", "", "the image by digest, repository@sha256:<64 hex>")
-	set.StringVar(&f.Payload, "payload", noFile, "the file holding the cosign simple-signing payload")
-	set.StringVar(&f.Signature, "signature", noFile, "the file holding the payload's signature")
-	set.StringVar(&f.Key, "key", noFile, "the customer's cosign public key file; there is no default")
+	set.StringVar(&f.FirstPolicyDigest, "first-policy-digest", "", "the first trust policy's digest, sha256:<64 hex>")
 	set.StringVar(&f.Environment, "environment", "production", "the environment's name")
 	set.StringVar(&f.Company, "company", "", "the company's name")
 	set.StringVar(&f.Account, "account", "", "the account the target lives in")
@@ -62,61 +60,35 @@ func parse(args []string) (Flags, error) {
 	set.IntVar(&f.Reserved, "reserved", 0, "reserved lanes, for the estimate")
 	set.IntVar(&f.MemoryMB, "memory-mb", 1024, "memory per lane, for the estimate")
 	if err := set.Parse(args); err != nil {
-		return f, refuse(StepFlags, CodeBadFlag, "Run deploy --target server --image <repository@digest> "+
-			"--payload <file> --signature <file> --key <public key file>.", err)
+		return f, refuse(StepFlags, CodeBadFlag, usage, err)
+	}
+	if f.FirstPolicyDigest != "" && !policyDigest.MatchString(f.FirstPolicyDigest) {
+		return f, refuse(StepFlags, CodeBadFlag, usage, errors.New("--first-policy-digest is not sha256:<64 hex>"))
 	}
 	return f, nil
 }
 
-func readKey(path string) (*ecdsa.PublicKey, error) {
-	if path == noFile {
-		return nil, refuse(StepKey, CodeKeyUnset, "Give --key the public key beside your signing key; "+
-			"deploy has no default key.", imagesig.ErrNoKey)
-	}
-	data, err := os.ReadFile(filepath.Clean(path))
-	if err != nil {
-		return nil, refuse(StepKey, CodeKeyUnreadable, "Check the --key path and that it is readable.",
-			errors.New("the trusted key file could not be read"))
-	}
-	key, err := imagesig.ParseKey(data)
-	if errors.Is(err, imagesig.ErrNoKey) {
-		return nil, refuse(StepKey, CodeKeyUnset, "The --key file is empty: give your cosign public key.", err)
-	}
-	if err != nil {
-		return nil, refuse(StepKey, CodeKeyUnreadable, "Give --key a cosign PEM public key.", err)
-	}
-	return key, nil
-}
-
-func readOptional(path string) []byte {
-	if path == noFile {
-		return nil
-	}
-	data, _ := os.ReadFile(filepath.Clean(path))
-	return data
-}
-
-func checkImage(f Flags, key *ecdsa.PublicKey) (drivers.ImageRef, error) {
-	repository, digest, err := imagesig.ParseRef(f.Image)
-	if err != nil {
-		return drivers.ImageRef{}, imageRefusal(err)
-	}
-	image := drivers.ImageRef{
-		Repository: repository, Digest: digest, Payload: readOptional(f.Payload), Signature: readOptional(f.Signature),
-	}
-	if err := imagesig.CheckImage(key, repository, digest, image.Payload, image.Signature); err != nil {
-		return drivers.ImageRef{}, imageRefusal(err)
-	}
-	return image, nil
-}
-
 func run(ctx context.Context, args []string, out, logs io.Writer, d Deps) int {
+	override := overridden(d.Env)
+	if override {
+		_, _ = fmt.Fprintln(logs, overrideLine)
+	}
 	result, err := deploy(ctx, args, d, slog.New(slog.NewTextHandler(logs, nil)))
 	if err != nil {
-		return failed(out, err)
+		return failed(out, err, override)
 	}
+	result.Override = override
 	write(out, result)
 	return 0
+}
+
+// overrideLine is the one stderr line a deploy prints when a test-only setting replaces the embedded pin or key.
+const overrideLine = "deploy: a test override is in effect: " + PinFileKey + " or " + PinKeyFileKey +
+	" replaces the embedded runtime pin or release key. Unset both for a real deploy."
+
+// overridden reports whether a test-only setting replaces the embedded pin or release key.
+func overridden(env func(string) string) bool {
+	return env(PinFileKey) != "" || env(PinKeyFileKey) != ""
 }
 
 func deploy(ctx context.Context, args []string, d Deps, log *slog.Logger) (Result, error) {
@@ -129,19 +101,21 @@ func deploy(ctx context.Context, args []string, d Deps, log *slog.Logger) (Resul
 		return Result{}, refuse(StepFlags, CodeUnknownTarget, "Give --target server or --target aws.",
 			errors.New("deploy has no target named "+f.Target))
 	}
-	key, err := readKey(f.Key)
+	key, err := releaseKey(d.Env)
 	if err != nil {
 		return Result{}, err
 	}
-	var image drivers.ImageRef
-	if !f.Estimate {
-		if image, err = checkImage(f, key); err != nil {
+	o := Options{Flags: f, Key: key, Log: log, Engine: d.Engine, Env: d.Env}
+	if f.Estimate {
+		driver, environment, err := reach(ctx, target, o, f.Environment, nil)
+		if err != nil {
 			return Result{}, err
 		}
+		return estimateWith(ctx, f, driver, environment)
 	}
-	driver, environment, err := reach(ctx, target, Options{Flags: f, Key: key, Log: log, Engine: d.Engine})
+	installs, err := pinned(f, d.Env, key)
 	if err != nil {
 		return Result{}, err
 	}
-	return act(ctx, f, driver, environment, image)
+	return install(ctx, target, o, installs)
 }

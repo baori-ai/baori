@@ -47,7 +47,7 @@ func connectorEnv(t *testing.T, server *httptest.Server, extra map[string]string
 	values := map[string]string{
 		"BAORI_EGRET_ADDR": server.URL, "BAORI_EGRET_CA": string(ca),
 		"BAORI_EGRET_DOCUMENT_KEY": pkixKey(t, server), "BAORI_CONNECTOR_STATE": filepath.Join(t.TempDir(), "state.json"),
-		"BAORI_CONNECTOR_HEALTH_ADDR": "127.0.0.1:0", "BAORI_RELEASE": "r1",
+		"BAORI_CONNECTOR_HEALTH_ADDR": loopbackAddr, "BAORI_RELEASE": "r1",
 	}
 	for k, v := range extra {
 		values[k] = v

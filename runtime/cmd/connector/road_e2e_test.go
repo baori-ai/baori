@@ -36,6 +36,8 @@ type roadRig struct {
 	feed     string
 	// server is this server's id, the fingerprint of the server key its state holds.
 	server string
+	// store is the connector's state store, kept so a test can wire the connector again on the same folder.
+	store egret.Store
 }
 
 func newRoadRig(t *testing.T) *roadRig {
@@ -93,22 +95,30 @@ func (r *roadRig) call(t *testing.T, method, path, contentType string, body []by
 // desiredOf is a laptop-signed desired-state upload for staging at sequence, naming policy and the server it is for.
 func desiredOf(t *testing.T, key signingKey, policy chain.Signed, server string, sequence int64) []byte {
 	t.Helper()
+	return desiredNaming(t, key, policy, server, sequence, releaseOne)
+}
+
+// desiredNaming is desiredOf naming another release.
+func desiredNaming(t *testing.T, key signingKey, policy chain.Signed, server string, sequence int64,
+	release string,
+) []byte {
+	t.Helper()
 	fresh := egret.NewFreshness(testNow(), 30*time.Minute, sequence)
 	doc := map[string]any{
-		"environment": stagingEnv, "server": server, "release_digest": releaseOne,
-		"sigstore_bundle_ref": map[string]any{fieldDigest: releaseOne, "media_type": dsse.BundleMediaType},
+		docEnvironment: stagingEnv, "server": server, docRelease: release,
+		"sigstore_bundle_ref": map[string]any{fieldDigest: release, "media_type": dsse.BundleMediaType},
 		"target_platform":     "linux/amd64",
-		"trust_policy":        map[string]any{fieldDigest: policy.Digest, "sequence": 1},
-		"trusted_root_ref":    map[string]any{"serial": 1, "expires_at": "2027-11-25T00:00:00Z", fieldDigest: releaseOne},
+		"trust_policy":        map[string]any{fieldDigest: policy.Digest, docSequence: 1},
+		"trusted_root_ref":    map[string]any{"serial": 1, docExpires: "2027-11-25T00:00:00Z", fieldDigest: releaseOne},
 		"registry":            "source", "image_signature": "", "image_payload": "", "projection_hash": releaseOne,
 		"config_version": "r1", "policy_version": "1", "snapshot_version": "1",
-		"actions": []string{"replace", "health", "report"}, "issued_at": fresh.IssuedAt, "expires_at": fresh.ExpiresAt,
-		"nonce": fresh.Nonce, "sequence": sequence, "contract_version": "1",
+		"actions": []string{"replace", "health", "report"}, docIssued: fresh.IssuedAt, docExpires: fresh.ExpiresAt,
+		"nonce": fresh.Nonce, docSequence: sequence, docContract: "1",
 	}
 	payload, _ := json.Marshal(doc)
 	body, _ := json.Marshal(map[string]any{
-		"desired":        json.RawMessage(envelopeOf(t, dsse.PayloadTypeC9DesiredState, payload, key)),
-		"release_bundle": base64.StdEncoding.EncodeToString([]byte("release bundle")),
+		"desired": json.RawMessage(envelopeOf(t, dsse.PayloadTypeC9DesiredState, payload, key)),
+		docBundle: base64.StdEncoding.EncodeToString([]byte("release bundle")),
 	})
 	return body
 }

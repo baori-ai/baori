@@ -42,9 +42,6 @@ func otherCredential() []byte { return []byte("credential-of-stranger") }
 // begin is when every fixture's clock starts.
 func begin() time.Time { return time.Date(2026, 11, 26, 10, 0, 0, 0, time.UTC) }
 
-// changedFile is the one file the fixture's AI diff changes.
-const changedFile = "app/main.ts"
-
 // failIf fails the test with the message when bad.
 func failIf(t *testing.T, bad bool, format string, args ...any) {
 	t.Helper()
@@ -88,28 +85,8 @@ func (failingPeople) Get(context.Context, string) (seams.PeopleDocument, error) 
 	return seams.PeopleDocument{}, errors.New("people store down")
 }
 
-// failingDiffs is a DiffSource whose mark or diff fails.
-type failingDiffs struct {
-	seams.FakeDiffSource
-	markErr, diffErr error
-}
-
-func (f *failingDiffs) Mark(ctx context.Context, env string) (seams.AIMark, error) {
-	if f.markErr != nil {
-		return seams.AIMark{}, f.markErr
-	}
-	return f.FakeDiffSource.Mark(ctx, env)
-}
-
-func (f *failingDiffs) AIDiff(ctx context.Context, env string, maxLines int) (seams.Diff, error) {
-	if f.diffErr != nil {
-		return seams.Diff{}, f.diffErr
-	}
-	return f.FakeDiffSource.AIDiff(ctx, env, maxLines)
-}
-
 // fixture is one viewing link set up with fakes: Egret's statement key, a policy holding person, a people document,
-// an AI diff, a passkey registered to person and to stranger, spent links on disk and a log in memory.
+// a passkey registered to person and to stranger, spent links on disk and a log in memory.
 type fixture struct {
 	at       *time.Time
 	signer   dsse.Signer
@@ -147,24 +124,12 @@ func newFixture(t *testing.T) *fixture {
 			return []dsse.Key{{ID: "egret-statement", Scheme: dsse.SchemeECDSAP256SHA256, Public: &key.PublicKey}}, nil
 		},
 		Policies: f.policies, People: people, Passkeys: passkeys, Spent: spent,
-		Diffs:   aiDiff(),
 		Limiter: chain.NewLimiter(engineClock{now: &at}), EgretOrigin: egretOrigin, Server: server,
 		Log: slog.New(slog.NewJSONHandler(logs, nil)), Counts: &Counts{},
 	}
 	f.opts.Limiter.PerMinute = 1000
 	f.handler = NewHandler(f.opts)
 	return f
-}
-
-// aiDiff is a diff source with two AI releases changing one line of changedFile.
-func aiDiff() *seams.FakeDiffSource {
-	return &seams.FakeDiffSource{
-		Marks: map[string]seams.AIMark{environment: {Environment: environment, ReleasesByAI: 2}},
-		Diffs: map[string]seams.Diff{environment: {
-			Files: []seams.DiffFile{{Path: changedFile, Added: 1, Removed: 1}},
-			Lines: []seams.DiffLine{{Op: '-', File: changedFile, Text: "old"}, {Op: '+', File: changedFile, Text: "new"}},
-		}},
-	}
 }
 
 // policyWith is a current trust policy payload whose one key belongs to holder and whose environment names doc.

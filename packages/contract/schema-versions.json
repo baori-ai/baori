@@ -36,7 +36,7 @@
   },
   "common.json": {
     "version": "1.0.0",
-    "sha256": "fd7c9ebd8ff580da7689208963ca88b1f5e7cbd2ed6e60616120e17657e3eec2",
+    "sha256": "cb30a3eea6c4404e063b1c49f3e031b8da1881f8b1585f990eb54de2e28e50ba",
     "mark": "published"
   },
   "connections.json": {
@@ -46,7 +46,7 @@
   },
   "connector.json": {
     "version": "1.0.0",
-    "sha256": "a3972dbd052fd0298ff1ac0cadc2ec9e7348ac4515d5a0daa1a3ed413db433d2",
+    "sha256": "5d597b2c993c17ce1a363bb956ad0341f56e7c0ab25f12eb95baf566e4454d2d",
     "mark": "published"
   },
   "controls.json": {
@@ -56,7 +56,7 @@
   },
   "desired-upload.json": {
     "version": "1.0.0",
-    "sha256": "c1eb676a729f4d76c7bd618abda391a8cd6447f10225aceb8b236f38bf10781c",
+    "sha256": "5f1c60c6ae8d4ea6650c8bafa42c6f3f5d7045bf10689816ef23d27074b5a619",
     "mark": "published"
   },
   "entries.json": {
@@ -176,7 +176,7 @@
   },
   "protocol/observed-state.json": {
     "version": "1.0.0",
-    "sha256": "89c507370cb34294e92b3890593b4583ac6a53db2d28d19ae6450b9e2af3c00d",
+    "sha256": "efe287d647acadb2a4e760be6f09b888558272693b4fd3392183fa84f29a87eb",
     "mark": "published"
   },
   "protocol/permission-snapshot.json": {
@@ -199,6 +199,11 @@
     "sha256": "a1b6179a7b1b1a08f3f1e618ad5adc8fb6a15079ec956507ae8f0a7012e78800",
     "mark": "published"
   },
+  "pull-request.json": {
+    "version": "1.0.0",
+    "sha256": "e39afe01f613487e7a715f07edd5045878bec1a11621d3818aa4a30e3450056d",
+    "mark": "published"
+  },
   "receipt.json": {
     "version": "1.0.0",
     "sha256": "8e8484ba7433716ad268a2e177855e89f0e75d05a344bcd2a60332fed199b35c",
@@ -216,7 +221,17 @@
   },
   "rollback-request.json": {
     "version": "1.0.0",
-    "sha256": "100200aeaef2c76b4f8e2a9fa8cb9e7d3c053898f983a1c463da1bf545d1d947",
+    "sha256": "4a14c699e998b8cf7fdbbd7c7e605bd15f3b8aed6f5c4bad9f170c64d12278fe",
+    "mark": "published"
+  },
+  "run-log-read.json": {
+    "version": "1.0.0",
+    "sha256": "a1c2304cf110a2f5d2448506bb586cc6143433d4d4ac4d968b97cdeb93d80aa4",
+    "mark": "published"
+  },
+  "run-log.json": {
+    "version": "1.0.0",
+    "sha256": "bccd82bce9198d848dd5f3ed5122a5eb48fb7e4eff0060cb05b6b8c3e510f16c",
     "mark": "published"
   },
   "signer-helper.json": {
@@ -271,7 +286,7 @@
   },
   "view-link.json": {
     "version": "1.0.0",
-    "sha256": "2d42b7dc20814a2f18327ed527cf7f8c675151c6c534ff52f4ccf50fa52b5b0c",
+    "sha256": "c82cfa1eae819b646bf8e77ed6ae7716df03c86dfa56ea58c6bb7904ecdb74ee",
     "mark": "published"
   }
 }

@@ -1,7 +1,7 @@
 // Package server is the server driver, the first implementation of drivers.Driver: a Baori runtime on the customer's
-// own server. It starts and stops containers through the egret.ContainerEngine seam, keeps today's in-process timers
-// through wakes.Inside, applies Pause, Stop and Emergency stop through the controls package, checks every image with
-// imagesig before any change, keeps the releases runs pin, and never deletes data.
+// own server. It starts and stops containers through the Engine seam, the container engine plus StartWith, keeps
+// today's in-process timers through wakes.Inside, applies Pause, Stop and Emergency stop through the controls package,
+// checks every image with imagesig before any change, keeps the releases runs pin, and never deletes data.
 package server
 
 import (
@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
-	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
@@ -59,7 +58,7 @@ var (
 // deploy is refused.
 type Config struct {
 	Key       *ecdsa.PublicKey
-	Engine    egret.ContainerEngine
+	Engine    Engine
 	Controls  Controls
 	Scheduler wakes.Scheduler
 	Migrate   Migrator
@@ -146,7 +145,7 @@ func (d *Driver) CreateLocation(_ context.Context, location drivers.Location) (d
 }
 
 // AttachEnvironment names the environment's container, run database and data volumes; a second call keeps what the
-// first made.
+// first made, and never changes a setting already set.
 func (d *Driver) AttachEnvironment(_ context.Context, location drivers.LocationRef,
 	environment drivers.Environment,
 ) (drivers.EnvironmentRef, error) {
@@ -163,6 +162,7 @@ func (d *Driver) AttachEnvironment(_ context.Context, location drivers.LocationR
 			held = EnvironmentRecord{ID: id, Location: location.ID, Wakes: map[string]WakeRecord{}}
 		}
 		held.Name, held.Company, held.Tags = environment.Name, environment.Company, environment.Tags
+		held.Settings = settled(held.Settings, environment.Settings)
 		s.Environments[id] = held
 		return nil
 	})

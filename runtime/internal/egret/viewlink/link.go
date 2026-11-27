@@ -2,7 +2,7 @@
 // window and hands a link by postMessage, and POST /_baori/v1/view, which takes that link only in the Baori-View-Link
 // header with a server-passkey assertion bound to its nonce. A link is verified under Egret's pinned statement key,
 // works once, lives at most 60 seconds (5 seconds of clock skew allowed) and opens only for a person in the current
-// trust policy. It answers the reach names of the environment from the people store or the AI diff, and every view,
+// trust policy. It answers the reach names of the environment from the people store, and every view,
 // answered or refused, is logged with ids and codes alone and counted.
 package viewlink
 
@@ -24,11 +24,12 @@ const (
 	Skew    = 5 * time.Second
 )
 
-// The purposes a link is minted for: the people of the environment's reach, or the changes the AI made.
-const (
-	PurposeNames   = "names"
-	PurposeChanges = "changes"
-)
+// PurposeNames is the one purpose a link is minted for: the people of the environment's reach.
+const PurposeNames = "names"
+
+// purposeRetired is the purpose of the retired "changed by the AI" diff (EF-08): a link minted for it is refused with
+// view-link-purpose-retired.
+const purposeRetired = "changes"
 
 // headerLimit is the longest Baori-View-Link value read: the base64url of an envelope of a page body at most.
 func headerLimit() int {
@@ -77,8 +78,11 @@ func readLink(ctx context.Context, keys StatementKeys, server, header string) (L
 	var link Link
 	decoder := json.NewDecoder(bytes.NewReader(payload))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&link.ViewLink) != nil || !shaped(link.ViewLink, server) {
+	if decoder.Decode(&link.ViewLink) != nil {
 		return Link{}, chain.Refuse(chain.CodeViewLinkBad)
+	}
+	if err := checkShape(link.ViewLink, server); err != nil {
+		return Link{}, err
 	}
 	issued, issuedErr := time.Parse(time.RFC3339, string(link.IssuedAt))
 	expires, expiresErr := time.Parse(time.RFC3339, string(link.ExpiresAt))
@@ -89,12 +93,24 @@ func readLink(ctx context.Context, keys StatementKeys, server, header string) (L
 	return link, nil
 }
 
+// checkShape refuses a link for the retired changes purpose with view-link-purpose-retired, and any other link out
+// of shape with view-link-bad.
+func checkShape(link contract.ViewLink, server string) error {
+	if link.Purpose == purposeRetired {
+		return chain.Refuse(chain.CodeViewLinkPurposeRetired)
+	}
+	if !shaped(link, server) {
+		return chain.Refuse(chain.CodeViewLinkBad)
+	}
+	return nil
+}
+
 // shaped checks the view-link.json fields a schema names: the nonce, the person id, the environment, the purpose and
 // the audience server, which must be this server.
 func shaped(link contract.ViewLink, server string) bool {
 	return noncePattern.MatchString(link.Nonce) && personPattern.MatchString(link.Person) &&
 		environmentPattern.MatchString(link.Environment) &&
-		(link.Purpose == PurposeNames || link.Purpose == PurposeChanges) &&
+		link.Purpose == PurposeNames &&
 		serverPattern.MatchString(link.Audience.Server) && link.Audience.Server == server && link.Audience.Project != ""
 }
 

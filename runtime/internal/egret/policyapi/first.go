@@ -3,9 +3,11 @@ package policyapi
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
@@ -130,4 +132,63 @@ func readLimited(path string) ([]byte, error) {
 		return nil, chain.Refuse(chain.CodeBodyTooLarge)
 	}
 	return raw, nil
+}
+
+// first answers an upload that is a first policy question (FR-9): on a server with no policy in force it enrols the
+// first policy only when FirstDigest is set and equals the path and body digest, checked by the First chain verifier;
+// on an enrolled server a policy with sequence 1 is first-policy-already-enrolled and the setting is ignored. done is
+// false for any other upload, which the signed path answers.
+func (h *handler) first(next chain.Signed) (int, bool, error) {
+	_, found, err := h.opts.Store.Current()
+	if err != nil {
+		return 0, true, err
+	}
+	if found {
+		if isFirstPolicy(next.Payload) {
+			return 0, true, chain.Refuse(chain.CodeFirstPolicyAlreadyEnrolled)
+		}
+		return 0, false, nil
+	}
+	status, err := h.enrol(next)
+	return status, true, err
+}
+
+// enrol checks and stores the first policy on a server with none, and writes the audit record of the enrolment. A
+// route wired with no First verifier takes no first policy at all: signer-not-trusted, as before FR-9.
+func (h *handler) enrol(next chain.Signed) (int, error) {
+	if h.opts.First == nil {
+		return 0, chain.Refuse(CodeSignerNotTrusted)
+	}
+	if h.opts.FirstDigest == "" {
+		return 0, chain.Refuse(chain.CodeFirstPolicyNoSetting)
+	}
+	if next.Digest != h.opts.FirstDigest {
+		return 0, chain.Refuse(chain.CodeFirstPolicyDigestMismatch)
+	}
+	first, err := h.opts.First(next.Bundle)
+	if err != nil {
+		return 0, err
+	}
+	if first.Digest != next.Digest {
+		return 0, chain.Refuse(chain.CodeFirstPolicyDigestMismatch)
+	}
+	if err := h.opts.Store.Append(first); err != nil {
+		return 0, err
+	}
+	record := chain.AuditRecord{Event: chain.EventPolicyAccepted, Code: "first-policy-enrolled", Digest: first.Digest}
+	if len(first.Signers) > 0 {
+		record.KeyID = first.Signers[0]
+	}
+	h.record(record)
+	h.appended(first)
+	return http.StatusCreated, nil
+}
+
+// isFirstPolicy reports whether a payload reads as a first policy, sequence 1. Only the refusal code depends on it:
+// nothing is stored from it.
+func isFirstPolicy(payload []byte) bool {
+	var shape struct {
+		Sequence int64 `json:"sequence"`
+	}
+	return json.Unmarshal(payload, &shape) == nil && shape.Sequence == 1
 }

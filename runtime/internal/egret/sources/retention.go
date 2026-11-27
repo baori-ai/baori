@@ -24,7 +24,8 @@ const (
 
 // Release is one release as retention sees it: its digest, the digest of its source archive, its environment, its
 // sequence, whether production approved it, whether it is the release an environment runs now, whether an approval
-// is still pending on it, and whether a person signed it. It carries no key, name or reach value.
+// is still pending on it, and whether a person signed it. Retention no longer reads PersonSigned: the rule that kept
+// the last person-signed release for the AI diff is gone (EF-08). It carries no key, name or reach value.
 type Release struct {
 	Digest             string
 	SourceDigest       string
@@ -47,9 +48,8 @@ type Builds interface {
 }
 
 // Retention sweeps the sources and builds no release needs. It keeps the sources and builds of the last RollbackKeep
-// production-approved releases, of every release on staging, of every release an environment runs now, of every
-// release an approval is pending on and of the last person-signed release of each environment, which the AI diff
-// compares the releases after it with (AF-D109); the build of any other production-approved release, and of any
+// production-approved releases, of every release on staging, of every release an environment runs now and of every
+// release an approval is pending on; the build of any other production-approved release, and of any
 // other release outside the newest 10 of its environment, is removed at once, with its source when no kept release
 // names it; an archive named by none of the newest 10 releases of any environment is removed once it is older than 7
 // days. Removal goes through the SourceStore and Builds seams.
@@ -148,7 +148,7 @@ func (r Retention) dropSource(digest string, entries []chain.SourceEntry, report
 }
 
 // plan gives the release digests to keep (the newest keep production-approved ones, every staging one, the ones an
-// environment runs now, the ones an approval is pending on and the last person-signed one of each environment) and
+// environment runs now and the ones an approval is pending on) and
 // the source digests the newest NamedWindow releases of any environment name.
 func plan(releases []Release, keep int) (map[string]bool, map[string]bool) {
 	var production []Release
@@ -164,24 +164,10 @@ func plan(releases []Release, keep int) (map[string]bool, map[string]bool) {
 	for _, release := range newest(production, keep) {
 		kept[release.Digest] = true
 	}
-	for _, release := range lastPersonSigned(releases) {
-		kept[release.Digest] = true
-	}
 	for digest := range window(releases) {
 		named[sourceOf(releases, digest)] = true
 	}
 	return kept, named
-}
-
-// lastPersonSigned gives the newest person-signed release of each environment.
-func lastPersonSigned(releases []Release) map[string]Release {
-	signed := map[string]Release{}
-	for _, release := range releases {
-		if last, ok := signed[release.Environment]; release.PersonSigned && (!ok || release.Sequence > last.Sequence) {
-			signed[release.Environment] = release
-		}
-	}
-	return signed
 }
 
 // window gives the digests of the newest NamedWindow releases of each environment.

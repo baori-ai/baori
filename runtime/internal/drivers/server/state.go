@@ -40,6 +40,7 @@ type EnvironmentRecord struct {
 	LastSeen   time.Time             `json:"lastSeen,omitzero"`
 	Scaling    ScalingRecord         `json:"scaling"`
 	Wakes      map[string]WakeRecord `json:"wakes"`
+	Settings   map[string]string     `json:"settings,omitempty"`
 }
 
 // ScalingRecord is the scaling an environment was given.

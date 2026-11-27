@@ -72,3 +72,13 @@ The `Knowledge` class, `entry.schedule(Policies)` and `baori knowledge:sync` are
 ## The scale test
 
 `baori test --scale` builds the project and the guard, starts the worker, and for each `scale/<agent>.json` of the project (`input`, the run input, and `tickets`, the answer each slow step's ticket is given early, by step id) runs `guard scale` on the agent's fakes with pages of 2 items. It prints a line per acceptance test, `<agent>: acceptance <n> pass|fail|skipped: <reason>`, then each warning, then the acceptance tests that need more than one server as skipped with their reason (13, the deploy to an Egret-created setup; 19, the Data API over Aurora). It exits 1 when any test fails, never for a warning. A plain `baori test` is refused with a sentence naming `--scale` (D-01M7SRYD0EPEVCTNK33ZSWFKMG).
+
+## Egret free from Baori's side (change 01M8DZFD8RPKMQGFRDA1JAXWTV, 27 November 2026)
+
+- **`baori deploy --to <runtime>`** installs or updates the runtime and enrols the first trust policy, built by `@baori/signer` with a random person id and signed once with `--presence-key`. A rerun reuses the held policy. It takes no release input; `--key`, `--image`, `--payload` and `--signature` are unknown options. The old `src/cli/ship` helpers moved under `src/cli/deploy` and `src/cli/build/image`.
+- **`baori pull <digest>`** asks for one Touch ID and marks a release pulled. `baori rollback` signs `expires_at` and `serving_release_digest`, and never offers or accepts a pulled release. The server refuses a desired state naming a pulled release with `desired-release-pulled`, and a pull signed while another release served with `pull-not-serving`.
+- **`baori logs --env <name>`** reads the server's run log, signed, and labels outside text.
+- **`baori policy:remove-limits --to <runtime>`** sends the ready-made "remove plan limits" change; the server confirms it on its widening page.
+- **`baori release --ci`** signs keyless through Fulcio and Rekor with the CI's OIDC token (GitHub or GitLab), with Baori's own client in `src/release/keyless`. It refuses production and any prompt, and falls back to the stored test key with a JSON note only when Sigstore cannot be reached. **`baori gate`** runs headless and prints one JSON line.
+- **`.egret/`.** Every read goes through `src/egret-folder/read.ts`. No command fails when the folder disappears, and an ignored `.egret/cache.json` never counts.
+- **The local MCP** (`packages/mcp`) has a `run_log` tool. A production release, a rollback and a production `run_log` never sign; they answer the command a person types.

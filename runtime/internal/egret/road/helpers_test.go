@@ -33,6 +33,9 @@ const (
 	fieldContract = "contract_version"
 	fieldIssued   = "issued_at"
 	fieldSequence = "sequence"
+	signerKey     = "laptop"
+	fieldExpires  = "expires_at"
+	fieldServing  = "serving_release_digest"
 	fieldDigest   = "digest"
 	unwritable    = "/dev/null/none"
 	live          = string(seams.StageLive)
@@ -63,7 +66,7 @@ func trustPolicy() contract.TrustPolicy {
 
 func signedBy(kind seams.SignerKind) seams.SignedBy {
 	return seams.SignedBy{
-		KeyIDs: []string{"laptop"}, Persons: []string{"01J0000000000000000000000P"}, Kind: kind,
+		KeyIDs: []string{signerKey}, Persons: []string{"01J0000000000000000000000P"}, Kind: kind,
 		PolicyDigest: policyDigest, PolicySequence: 3, Policy: trustPolicy(),
 	}
 }
@@ -105,7 +108,7 @@ func send(t *testing.T, h http.Handler, method, path, contentType string, body [
 	mux := http.NewServeMux()
 	for _, pattern := range []string{
 		chain.DesiredPattern, chain.TrustedRootPattern, chain.PeoplePattern, chain.RollbackPattern,
-		chain.ApprovedPattern,
+		chain.ApprovedPattern, chain.PullPattern,
 	} {
 		mux.Handle(pattern, h)
 	}

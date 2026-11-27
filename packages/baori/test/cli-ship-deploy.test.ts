@@ -16,6 +16,7 @@ import {
   seamsOf,
   type Shop,
 } from './ship/ship-deploy-support.js'
+import { seedPolicy } from './ship/first-policy-support.js'
 
 // @obligation AC-57
 // @obligation UE-17
@@ -43,20 +44,21 @@ void test('AC-57: release, rollback and deploy are *-command.ts files registered
 // @obligation AC-56
 void test('AC-56: a failed deploy step is named with how to recover, and a rerun of deploy is safe', () =>
   inShop(async (shop) => {
+    await seedPolicy(shop.root)
     const sent = fresh()
     const noEngine = goAnswers(
       sent,
       '{"ok":false,"step":"reach the target","code":"deploy-no-engine","message":"no engine","recover":"Start docker."}',
       2,
     )
-    const refused = await runIn(shop, deployArgs(shop), seamsOf(sent, { runDeploy: noEngine }))
+    const refused = await runIn(shop, deployArgs(), seamsOf(sent, { runDeploy: noEngine }))
     assert.equal(refused.code, 1)
     assert.match(
       printed(refused.io),
       /stopped at the step "reach the target" \(deploy-no-engine\): no engine\. Start docker\./,
     )
     for (const run of [1, 2]) {
-      const done = await runIn(shop, deployArgs(shop), seamsOf(sent))
+      const done = await runIn(shop, deployArgs(), seamsOf(sent))
       assert.ok(run > 0)
       assert.equal(done.code, 0, printed(done.io))
       assert.ok(done.io.lines.includes(`deployed ${digest} on server for production`))
@@ -72,21 +74,18 @@ async function refuses(shop: Shop, args: readonly string[], want: RegExp): Promi
 }
 
 // @obligation AC-55
-void test('AC-55: deploy --target server refuses an unset key or no target before any change', () =>
+void test('AC-55: deploy --target server refuses a --key or no target before any change', () =>
   inShop(async (shop) => {
-    const args = deployArgs(shop)
-    const keyAt = args.indexOf('--key')
-    const noKey = args.filter((_arg, at) => at !== keyAt && at !== keyAt + 1)
     const cases: [readonly string[], RegExp][] = [
-      [noKey, /no --key was given\. There is no default key/],
-      [['deploy', '--key', 'k.pub'], /needs a target/],
+      [[...deployArgs(), '--key', 'k.pub'], /Unknown option '--key'/],
+      [['deploy', '--estimate'], /needs a target/],
     ]
     for (const [given, want] of cases) assert.equal(await refuses(shop, given, want), 0)
   }))
 
 // @obligation AC-55
 void test('AC-55: the Go deploy command has no default key in any environment', async () => {
-  const ran = await goDeploy(['--target', 'server', '--image', `registry.test/shop@${digest}`])
+  const ran = await goDeploy(['--target', 'server', '--first-policy-digest', digest])
   const result = JSON.parse(ran.stdout.trim()) as { ok: boolean; code: string }
   assert.equal(result.ok, false)
   assert.equal(result.code, 'deploy-key-unset')
@@ -95,20 +94,21 @@ void test('AC-55: the Go deploy command has no default key in any environment', 
 // @obligation AC-59
 void test('AC-59: no secret value reaches the output, an error or anything sent to the Go command', () =>
   inShop(async (shop) => {
+    await seedPolicy(shop.root)
     const sent = fresh()
     const echoing = goAnswers(
       sent,
       `{"ok":false,"step":"deploy","code":"deploy-failed","message":"saw ${customerSecret}","recover":"Again."}`,
       2,
     )
-    const echoed = await runIn(shop, deployArgs(shop), seamsOf(sent, { runDeploy: echoing }))
+    const echoed = await runIn(shop, deployArgs(), seamsOf(sent, { runDeploy: echoing }))
     assert.equal(echoed.code, 1)
     assert.ok(!printed(echoed.io).includes(customerSecret), printed(echoed.io))
     assert.ok(!sent.deploys.flat().join(' ').includes(customerSecret))
     const silent = seamsOf(sent, {
       runDeploy: () => Promise.resolve({ stdout: '', stderr: `go: ${customerSecret}`, code: 1 }),
     })
-    const quiet = await runIn(shop, deployArgs(shop), silent)
+    const quiet = await runIn(shop, deployArgs(), silent)
     assert.match(printed(quiet.io), /run the deploy command/)
     assert.ok(!printed(quiet.io).includes(customerSecret))
   }))
@@ -126,11 +126,7 @@ void test('AC-54: deploy --estimate prints the word estimate beside every number
       },
     }
     const seams = seamsOf(sent, { runDeploy: goAnswers(sent, JSON.stringify(estimate)) })
-    const { io, code } = await runIn(
-      shop,
-      ['deploy', '--target', 'server', '--key', shop.trusted, '--estimate'],
-      seams,
-    )
+    const { io, code } = await runIn(shop, ['deploy', '--target', 'server', '--estimate'], seams)
     assert.equal(code, 0)
     const numbered = io.lines.filter((text) => /\d/.test(text))
     assert.equal(numbered.length, 2)

@@ -13,6 +13,7 @@ import type {
   ServerRecord,
 } from '../seams/road.js'
 import { answerFrom, jsonOf, refusalOf, releasesIn, triesIn } from './answer.js'
+import { marked, runLogOf } from './reads.js'
 
 const waitMs = 30_000
 const bundleType = 'application/vnd.dev.sigstore.bundle.v0.3+json'
@@ -55,7 +56,7 @@ function failure(error: unknown, origin: string): Error {
 
 /** One request: where it goes, what it carries and what it says it is. */
 interface Request {
-  readonly method: 'GET' | 'PUT'
+  readonly method: 'GET' | 'PUT' | 'POST'
   readonly path: string
   readonly headers?: Record<string, string>
   readonly body?: Uint8Array | string
@@ -102,13 +103,23 @@ const desiredBody = (send: DesiredSend): string =>
 /** The reads of the road: what the server approved, and how many tries have failed in a row. */
 function readers(
   call: (request: Request) => Promise<Response>,
-): Pick<RoadClient, 'approvedReleases' | 'fixItCount'> {
+): Pick<RoadClient, 'approvedReleases' | 'fixItCount' | 'readRunLog'> {
   return {
     approvedReleases: async (environment) => {
       const response = await call({ method: 'GET', path: environmentPath(environment, 'approved') })
       if (response.status !== 200) throw await refusalOf(response)
-      return releasesIn(await jsonOf(response))
+      const body = await jsonOf(response)
+      return marked(releasesIn(body), body)
     },
+    readRunLog: async (environment, bundle) =>
+      runLogOf(
+        await call({
+          method: 'POST',
+          path: environmentPath(environment, 'run-log'),
+          headers: { 'content-type': bundleType },
+          body: bundle,
+        }),
+      ),
     fixItCount: async (environment) => {
       const response = await call({ method: 'GET', path: environmentPath(environment, 'fix-it') })
       return response.status === 200 ? triesIn(await jsonOf(response)) : 0
@@ -145,6 +156,8 @@ export const roadClientFor: RoadClientFor = (server, fetchWith) => {
       put(`/_baori/v1/people/${digest}`, { 'content-type': bundleType }, bundle),
     putRollback: (environment, bundle) =>
       put(environmentPath(environment, 'rollback'), { 'content-type': bundleType }, bundle),
+    putPull: (releaseDigest, bundle) =>
+      put(`/_baori/v1/releases/${releaseDigest}/pull`, { 'content-type': bundleType }, bundle),
     ...readers(call),
   }
   return client

@@ -27,16 +27,19 @@ type Accept func(current, next chain.Signed, now time.Time) error
 // once the signatures verified (nil takes the route default of 6 a minute per signing key), and the widenings held
 // for the widening page with the people documents they are read against (nil Widenings puts every accepted policy in
 // force at once). Appended, when set, is told of every policy appended once it is in force: the connector starts the
-// team-of-two pause and writes the guard's policy feed from it.
+// team-of-two pause and writes the guard's policy feed from it. First and FirstDigest enrol the first policy on a
+// server with none: FirstDigest is BAORI_TRUST_POLICY_DIGEST, empty refuses every first upload.
 type Options struct {
-	Store     chain.PolicyStore
-	Accept    Accept
-	Clock     seams.Clock
-	Audit     *chain.AuditLog
-	Signers   *chain.Limiter
-	Widenings roadseams.PendingWidenings
-	People    roadseams.PeopleStore
-	Appended  func(next chain.Signed)
+	Store       chain.PolicyStore
+	Accept      Accept
+	Clock       seams.Clock
+	Audit       *chain.AuditLog
+	Signers     *chain.Limiter
+	Widenings   roadseams.PendingWidenings
+	People      roadseams.PeopleStore
+	Appended    func(next chain.Signed)
+	First       First
+	FirstDigest string
 }
 
 // handler answers PUT /_baori/v1/policies/{digest}. One upload at a time checks and appends, and the store's Append
@@ -60,7 +63,7 @@ func NewHandler(opts Options) http.Handler {
 // Route is the policy route as the connector serves it: at most 6 uploads a minute per caller and 2 in flight, a body
 // over 256 KiB refused before it is read, then the handler.
 func Route(opts Options, limiter *chain.Limiter) http.Handler {
-	route := chain.PolicyRoute()
+	route := chain.PolicyUploadRoute()
 	return chain.Limit(route, limiter, chain.BodyLimit(route, NewHandler(opts)))
 }
 
@@ -68,7 +71,7 @@ func Route(opts Options, limiter *chain.Limiter) http.Handler {
 // already accepted, verifies the signers under the current policy, runs the chain check, and only then appends: 201.
 // Nothing is stored before every check passed.
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	route := chain.PolicyRoute()
+	route := chain.PolicyUploadRoute()
 	digest, status, code := h.put(r, route)
 	if code != "" {
 		h.record(chain.AuditRecord{Event: chain.EventPolicyRefused, Code: code, Digest: digest})
@@ -113,6 +116,9 @@ func (h *handler) store(ctx context.Context, next chain.Signed) (int, error) {
 	defer h.mu.Unlock()
 	if _, found, err := h.opts.Store.Accepted(next.Digest); err != nil || found {
 		return http.StatusOK, err
+	}
+	if status, done, err := h.first(next); done {
+		return status, err
 	}
 	current, next, err := h.continuing(next)
 	if err != nil {
