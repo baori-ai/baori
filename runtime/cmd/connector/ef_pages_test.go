@@ -33,6 +33,7 @@ const (
 	builderAddr    = "registry.npmjs.org:443"
 	docRelease     = "release_digest"
 	docPolicy      = "policy_digest"
+	docBundle      = "release_bundle"
 	keyLabel       = "Laptop"
 	docServing     = "serving_release_digest"
 )
@@ -54,7 +55,7 @@ func keepLive(t *testing.T, dir string, envelope []byte) {
 	}
 	_ = json.Unmarshal(egretPayload(envelope), &desired)
 	raw, _ := json.Marshal(map[string]any{
-		"envelope": envelope, "release_bundle": []byte("release bundle"), "received_at": testNow().Add(-time.Hour),
+		"envelope": envelope, docBundle: []byte("release bundle"), "received_at": testNow().Add(-time.Hour),
 	})
 	folder := filepath.Join(dir, "road-releases")
 	name := strings.TrimPrefix(desired.Release, "sha256:") + ".json"

@@ -36,7 +36,8 @@ import (
 // reaches the connector through it. The connector is installed with the first policy; the people document of staging
 // is PUT; a desired state for an image-target release, signed with the laptop's test key, is PUT to staging and goes
 // live; a second release goes live after it. A rollback request signed by a fake Touch ID presence key names the first
-// release: it runs again with no rebuild and is serving. The same rollback sent again changes nothing.
+// release: it runs again with no rebuild and is serving. The same rollback sent again is refused as not serving, and
+// one signed now that names the first release answers already running and changes nothing.
 //
 //nolint:gocyclo,funlen // one scenario, read top to bottom
 func TestComposeLaptopRoadWithNoEgret(t *testing.T) {
@@ -71,7 +72,7 @@ func TestComposeLaptopRoadWithNoEgret(t *testing.T) {
 		t.Fatalf("the second release is not serving: %s", serving)
 	}
 
-	rollback := rollbackOf(t, keys.one, first.Digest, stagingEnv, releases[0], 1)
+	rollback := rollbackOf(t, keys.one, first.Digest, stagingEnv, releases[1], releases[0], 1)
 	back := roadCall(t, http.MethodPut, "/_baori/v1/environments/staging/rollback", dsse.BundleMediaType, rollback)
 	if back.status != http.StatusOK || !strings.Contains(back.body, `"stage":"live"`) {
 		t.Fatalf("the rollback to the first release answered %+v\n%s", back, p.logs())
@@ -79,7 +80,12 @@ func TestComposeLaptopRoadWithNoEgret(t *testing.T) {
 	if serving := servingOf(t, stagingEnv); serving != releases[0] {
 		t.Fatalf("the rollback did not put the first release back: %s", serving)
 	}
-	again := roadCall(t, http.MethodPut, "/_baori/v1/environments/staging/rollback", dsse.BundleMediaType, rollback)
+	stale := roadCall(t, http.MethodPut, "/_baori/v1/environments/staging/rollback", dsse.BundleMediaType, rollback)
+	if !strings.Contains(stale.body, `"code":"rollback-not-serving"`) {
+		t.Fatalf("the rollback sent again, signed while the second release served, answered %+v", stale)
+	}
+	repeat := rollbackOf(t, keys.one, first.Digest, stagingEnv, releases[0], releases[0], 2)
+	again := roadCall(t, http.MethodPut, "/_baori/v1/environments/staging/rollback", dsse.BundleMediaType, repeat)
 	if again.status != http.StatusOK || !strings.Contains(again.body, `"already_running":true`) {
 		t.Fatalf("the repeated rollback answered %+v", again)
 	}
@@ -275,8 +281,8 @@ func desiredFor(t *testing.T, key signingKey, d desiredSpec) []byte {
 		t.Fatal(err)
 	}
 	body := map[string]any{
-		"desired":        json.RawMessage(envelopeOf(t, dsse.PayloadTypeC9DesiredState, payload, key)),
-		"release_bundle": base64.StdEncoding.EncodeToString(d.bundle),
+		"desired": json.RawMessage(envelopeOf(t, dsse.PayloadTypeC9DesiredState, payload, key)),
+		docBundle: base64.StdEncoding.EncodeToString(d.bundle),
 	}
 	if d.approval != nil {
 		body["approval_bundle"] = base64.StdEncoding.EncodeToString(d.approval)
@@ -285,13 +291,17 @@ func desiredFor(t *testing.T, key signingKey, d desiredSpec) []byte {
 	return raw
 }
 
-// rollbackOf is a rollback request bundle as baori rollback sends it, signed by a presence key.
-func rollbackOf(t *testing.T, key signingKey, policy, environment, target string, sequence int64) []byte {
+// rollbackOf is a rollback request bundle as baori rollback sends it, signed by a presence key: it names the release
+// serving when the person signed and expires five minutes after it was issued.
+func rollbackOf(t *testing.T, key signingKey, policy, environment, serving, target string, sequence int64) []byte {
 	t.Helper()
+	now := time.Now().UTC()
 	payload, err := json.Marshal(contract.RollbackRequest{
 		ContractVersion: egret.ContractVersion, Environment: environment,
-		IssuedAt:     contract.UtcTime(time.Now().UTC().Format(time.RFC3339)),
-		PolicyDigest: contract.Digest(policy), Sequence: sequence, TargetReleaseDigest: contract.Digest(target),
+		IssuedAt:     contract.UtcTime(now.Format(time.RFC3339)),
+		ExpiresAt:    contract.UtcTime(now.Add(5 * time.Minute).Format(time.RFC3339)),
+		PolicyDigest: contract.Digest(policy), Sequence: sequence,
+		ServingReleaseDigest: contract.Digest(serving), TargetReleaseDigest: contract.Digest(target),
 	})
 	if err != nil {
 		t.Fatal(err)
