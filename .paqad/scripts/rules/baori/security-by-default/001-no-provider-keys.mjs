@@ -30,7 +30,7 @@ const ASSIGN = /([A-Za-z0-9_.-]*(?:key|token|secret|passw(?:or)?d)[A-Za-z0-9_.-]
 const DIGEST_NAME = /hash|digest|integrity|checksum|sha\d*/i;
 
 // Trust roots, trust policies, the chain and signer-helper conformance files and the signing test kit hold public keys and key ids by design (ai-first.md I3, I4).
-const PUBLIC_KEY_FILES = /^packages\/contract\/(trust|conformance\/signing|conformance\/trust-policy|conformance\/c10-chain|conformance\/signer-helper)\/.*\.json$|^runtime\/internal\/dsse\/keyless\/[^/]+\.json$|^packages\/contract\/scripts\/c10-chain-specs\.json$/;
+const PUBLIC_KEY_FILES = /^packages\/contract\/(trust|conformance\/signing|conformance\/trust-policy|conformance\/c10-chain|conformance\/signer-helper)\/.*\.json$|^runtime\/internal\/dsse\/keyless\/(testdata\/)?[^/]+\.json$|^packages\/contract\/scripts\/c10-chain-specs\.json$/;
 const PUBLIC_KEY_NAME = /^(public_?key(_base64)?|caller_key)$/i;
 const SPKI = /^(MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE|MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA|MCowBQYDK2VwAyEA)/;
 const KEY_ID_NAME = /^key_?id$/i;
