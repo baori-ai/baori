@@ -47,3 +47,11 @@ void test('UE-08: the api surface has exactly the frozen names', () => {
     'status',
   ])
 })
+
+// @obligation EF-03
+void test('EF-03: the road seam names the pull type, the run log read and the pulled mark', async () => {
+  const { pullRequestType } = await import('../src/seams/road.js')
+  const { runLogReadType } = await import('../src/seams/logs.js')
+  assert.equal(pullRequestType, 'application/vnd.baori.pull-request.v1+json')
+  assert.equal(runLogReadType, 'application/vnd.baori.run-log-read.v1+json')
+})

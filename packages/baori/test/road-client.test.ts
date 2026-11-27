@@ -178,3 +178,73 @@ void test('UE-19: the connected server is recorded 0600 under .baori/local and r
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+// @obligation EF-03
+void test('EF-03: the road client puts the pull, reads the run log with a signed body and marks pulled releases', async () => {
+  const { fetch, log } = fakeNetwork((request) => {
+    if (request.url.endsWith('/run-log'))
+      return {
+        status: 200,
+        body: { environment: 'test', runs: [], contract_version: '1' },
+      }
+    if (request.url.endsWith('/approved'))
+      return {
+        status: 200,
+        body: {
+          releases: [
+            {
+              release_digest: otherDigest,
+              approved_at: '2026-11-25T10:00:00Z',
+              pulled_at: '2026-11-26T10:00:00Z',
+              pull_request_digest: policyDigest,
+            },
+            { release_digest: policyDigest, approved_at: '2026-11-24T10:00:00Z' },
+          ],
+        },
+      }
+    return { status: 201 }
+  })
+  const client = roadClientFor(serverOf(), fetch)
+  assert.deepEqual(await client.putPull(otherDigest, new Uint8Array([9])), {
+    status: 201,
+    sentence: 'The server stored it.',
+  })
+  const reply = await client.readRunLog('test', new Uint8Array([8]))
+  assert.deepEqual(reply, { environment: 'test', runs: [], contract_version: '1' })
+  const listed = await client.approvedReleases('test')
+  assert.deepEqual(
+    listed.map((one) => [one.pulledAt, one.pullRequestDigest]),
+    [
+      ['2026-11-26T10:00:00Z', policyDigest],
+      [undefined, undefined],
+    ],
+  )
+  assert.equal(at(log, 0).method, 'PUT')
+  assert.equal(at(log, 0).url, `${origin}/_baori/v1/releases/${otherDigest}/pull`)
+  assert.equal(at(log, 1).method, 'POST')
+  assert.equal(at(log, 1).url, `${origin}/_baori/v1/environments/test/run-log`)
+  assert.equal(at(log, 1).headers['content-type'], 'application/vnd.dev.sigstore.bundle.v0.3+json')
+})
+
+// @obligation EF-03
+void test('EF-03: a refused pull keeps its server code, and an unreadable or refused run log read is a plain refusal', async () => {
+  const refused = fakeNetwork(() => ({
+    status: 409,
+    body: { code: 'pull-serving-release', sentence: 'This release is serving now.' },
+  }))
+  const client = roadClientFor(serverOf(), refused.fetch)
+  assert.deepEqual(await client.putPull(otherDigest, new Uint8Array()), {
+    status: 409,
+    code: 'pull-serving-release',
+    sentence: 'This release is serving now.',
+  })
+  await assert.rejects(client.readRunLog('test', new Uint8Array()), {
+    code: 'road-refused',
+    serverCode: 'pull-serving-release',
+  })
+  const odd = fakeNetwork(() => ({ status: 200, body: { nothing: true } }))
+  await assert.rejects(
+    roadClientFor(serverOf(), odd.fetch).readRunLog('test', new Uint8Array()),
+    code('road-refused'),
+  )
+})
