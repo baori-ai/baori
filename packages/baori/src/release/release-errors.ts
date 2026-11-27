@@ -4,7 +4,7 @@
  * check. Each sentence says the fix and never holds a key, a path outside the project or personal data.
  */
 import { BuildError } from '../errors/BuildError.js'
-import { egretChainCodes } from '../seams/errors.js'
+import { egretChainCodes, serverRefusalCodes } from '../seams/errors.js'
 
 /** The catalog entries of baori release beside the Egret chain codes. */
 export const releaseCodes = [
@@ -16,13 +16,16 @@ export const releaseCodes = [
   'release-c8-too-large',
   'release-sign-failed',
   'release-check-failed',
+  'release-ci-production',
+  'release-ci-prompt',
 ] as const
 
 /** The catalog entries of the Egret chain on the laptop: the FR-12 codes, then those of baori release. */
-export const laptopCodes: readonly [...typeof egretChainCodes, ...typeof releaseCodes] = [
-  ...egretChainCodes,
-  ...releaseCodes,
-]
+export const laptopCodes: readonly [
+  ...typeof egretChainCodes,
+  ...typeof serverRefusalCodes,
+  ...typeof releaseCodes,
+] = [...egretChainCodes, ...serverRefusalCodes, ...releaseCodes]
 
 /** One code of baori release. */
 type ReleaseCode = (typeof releaseCodes)[number]
@@ -87,5 +90,21 @@ export function releaseCheckFailed(reason: string): BuildError {
   return refusal(
     'release-check-failed',
     `The release did not pass its C8 check, so nothing was kept: ${reason}. Fix what it names, ${again}`,
+  )
+}
+
+/** A CI run asked to release to production: only a person on a laptop does that (FR-5). */
+export function releaseCiProduction(): BuildError {
+  return refusal(
+    'release-ci-production',
+    'Release to production from your own laptop; CI only releases to test.',
+  )
+}
+
+/** A CI run left a question open: CI cannot answer one (FR-5). */
+export function releaseCiPrompt(): BuildError {
+  return refusal(
+    'release-ci-prompt',
+    'Run baori release --ci with every answer given as a flag, or run it on your laptop.',
   )
 }

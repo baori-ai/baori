@@ -49,6 +49,8 @@ const made: readonly (readonly [EgretChainCode, BuildError])[] = [
 const fixVerbs =
   /\b(Rewrite|Save|Leave|Restore|Check|Update|Install|Keep|Build|Run|Link|Set|Make|Replace|Sign|Pass|Pick|Fix)\b/
 
+const fixMore = /\b(Run|Pick|Send|Open|Read|Use|Pull|Release|Deploy|Sign|Update|Roll|Change)\b/u
+
 const sentenceOf = (code: EgretChainCode): string => {
   const one = made.find(([named]) => named === code)
   assert.ok(one !== undefined, `no constructor makes ${code}`)
@@ -95,4 +97,26 @@ void test('an unmatched author asks for a link in .baori/people.json (AC-35)', (
 // @obligation AC-35
 void test('a refused policy send carries the server code and sentence (AC-35)', () => {
   assert.match(sentenceOf('policy-send-refused'), /with policy-stale: The policy is older\. Fix/)
+})
+
+// @obligation EF-03
+void test('EF-03: each of the 19 FR-5 codes has one laptop sentence that says the fix and holds no key or person', async () => {
+  const { deployPinMismatch } = await import('../src/errors/deploy/deploy-errors.js')
+  const { releaseCiProduction, releaseCiPrompt } = await import('../src/release/release-errors.js')
+  const { catalogCodes } = await import('../src/errors/codes.js')
+  const all = [
+    ...chain.serverRefusalCodes.map((code) => chain.serverRefusal(code)),
+    deployPinMismatch(),
+    releaseCiProduction(),
+    releaseCiPrompt(),
+  ]
+  assert.equal(all.length, 19)
+  assert.equal(new Set(all.map((one) => one.code)).size, 19)
+  for (const error of all) {
+    assert.ok(error instanceof BuildError)
+    assert.ok((catalogCodes as readonly string[]).includes(error.code), error.code)
+    assert.doesNotMatch(error.message, /\n|—|sha256:|@/u, error.code)
+    assert.match(error.message, /\.$/u, error.code)
+    assert.match(error.message, fixMore, error.code)
+  }
 })

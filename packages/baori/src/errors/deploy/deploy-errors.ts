@@ -10,6 +10,7 @@ export const deployCodes = [
   'deploy-step-failed',
   'deploy-aws-state',
   'deploy-flag-for-target',
+  'deploy-pin-mismatch',
 ] as const
 
 const deployUsage = 'baori deploy --target server|aws --key <public key> [--estimate]'
@@ -60,5 +61,13 @@ export function deployFlagForTarget(flag: string, target: string, needed: boolea
   return new BuildError(
     'deploy-flag-for-target',
     `${said} Run baori deploy --target aws --credentials env|env:<PREFIX> --account <id> --region <name>, or --target server without them.`,
+  )
+}
+
+/** The runtime to deploy is not the one this Baori version pins (FR-5). */
+export function deployPinMismatch(): BuildError {
+  return new BuildError(
+    'deploy-pin-mismatch',
+    'Deploy only the runtime this Baori version pins. Update Baori, then run baori deploy again.',
   )
 }
