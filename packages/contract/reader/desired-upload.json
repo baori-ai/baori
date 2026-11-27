@@ -180,6 +180,7 @@
               "desired-other-server",
               "desired-old-sequence",
               "plan-limit-environments",
+              "desired-release-pulled",
               "body-too-large",
               "too-many-uploads"
             ]
