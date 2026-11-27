@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-26T19:38:45.172Z
-rule_files_hash: sha256-d2582b30265c10ac90263748da2d1be6c07b3894088d3078be95bd5b299e49ef
+generated_at: 2026-11-27T09:26:23.710Z
+rule_files_hash: sha256-dee54a0069060fe6aa6a141b1807ac89a10cefb94077ad634dfcd3c8bbaf67ea
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -681,8 +681,8 @@ rules:
         fixtures_passed: true
   - id: RL-3a5b
     source: docs/instructions/rules/baori/constitution.md
-    text: "No em dashes anywhere: not in code, comments, docs, error messages, generated files or commit messages. Use a comma, a colon, parentheses or a new sentence."
-    text_hash: f5be73614d2317fbd7dbe0c153d2ec793b2d1d92f3a0841557b9191003d6255a
+    text: "No em dashes anywhere: not in code, comments, docs, error messages, generated files or commit messages. Use a comma, a colon, parentheses or a new sentence. The one exception is a recorded Sigstore bundle under `runtime/internal/dsse/keyless/testdata/` (`*.sigstore.json`): its Rekor checkpoint note holds an em dash inside the signed bytes, so changing it breaks the signature."
+    text_hash: 4140538e4cef798b613845403e23157e0c4cbf2f6d0dfd33ec40d19c2dc637a1
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -691,7 +691,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:20:16.266Z
+        last_validated_at: 2026-11-27T09:30:00.000Z
         fixtures_passed: true
   - id: RL-b2e3
     source: docs/instructions/rules/baori/constitution.md
