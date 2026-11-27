@@ -5880,7 +5880,7 @@ export interface PullRequest {
    */
   release_digest: string
   /**
-   * The release serving this environment when the person signed. It must differ from release_digest.
+   * The release serving this environment when the person signed. It must differ from release_digest, and a release serving now that is not this one is refused with pull-not-serving.
    */
   serving_release_digest: string
   /**

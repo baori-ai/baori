@@ -33,7 +33,10 @@ type DesiredOptions struct {
 	Environment string
 	// Server is the id of this server, as the connector prints its fingerprint. A desired state for another server is
 	// refused; a nil or empty one refuses every desired state, since the server cannot tell whose it is.
-	Server  func() string
+	Server func() string
+	// Pulled is the pulled store the server's pull, rollback and approved routes share: a desired state naming a
+	// pulled release is refused, as a pulled release never serves again. Nil keeps an empty one.
+	Pulled  *Pulled
 	Now     seams.Now
 	Limiter *chain.Limiter
 }
@@ -50,6 +53,9 @@ func NewDesiredHandler(o DesiredOptions) http.Handler {
 	if o.Sequences == nil {
 		o.Sequences = &Sequences{}
 	}
+	if o.Pulled == nil {
+		o.Pulled = &Pulled{}
+	}
 	h := desiredHandler{base: base{policies: o.Policies, now: o.Now}, o: o}
 	return mounted(chain.DesiredRoute(), o.Limiter, o.Now, h)
 }
@@ -64,10 +70,10 @@ type desiredBody struct {
 // ServeHTTP checks, in this order and before anything is stored: the path environment, the media type, the body's
 // shape, the desired state's signature under a key of the current policy (desired-outside-policy), its closed shape
 // (a body carrying company_state is bad-bundle), that it names the path environment and this server
-// (desired-other-environment, desired-other-server), and a sequence strictly above the last for the environment
-// (desired-old-sequence). Then the plan limits apply, progress reads received, and the upload goes to the runner. A
-// live run answers 201, a production release waiting for its Go live confirmation 202, and a refused run 409 with the
-// runner's code.
+// (desired-other-environment, desired-other-server), that its release was not pulled (desired-release-pulled), and a
+// sequence strictly above the last for the environment (desired-old-sequence). Then the plan limits apply, progress
+// reads received, and the upload goes to the runner. A live run answers 201, a production release waiting for its Go
+// live confirmation 202, and a refused run 409 with the runner's code.
 func (h desiredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	route := chain.DesiredRoute()
 	environment, ok := route.Environment(r)
@@ -84,13 +90,8 @@ func (h desiredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.refuse(w, route, code)
 		return
 	}
-	taken, err := h.o.Sequences.Take(streamDesired, environment, up.Desired.Sequence)
-	if err != nil {
-		h.refuse(w, route, chain.CodeStateNotWritable)
-		return
-	}
-	if !taken {
-		h.refuse(w, route, chain.CodeDesiredOldSequence)
+	if code := h.admitted(environment, up); code != "" {
+		h.refuse(w, route, code)
 		return
 	}
 	if err := gate.CheckLimits(up.Signed.Policy, environment); err != nil {
@@ -103,6 +104,27 @@ func (h desiredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	outcome := h.o.Runner.Run(r.Context(), up)
 	h.o.Progress.Set(environment, digest, outcome.Stage)
 	h.answerOutcome(w, environment, digest, outcome)
+}
+
+// admitted refuses a desired state naming a release pulled from the environment (desired-release-pulled), then takes
+// its sequence, refusing one not above the last (desired-old-sequence). A store that cannot be read or written is
+// state-not-writable.
+func (h desiredHandler) admitted(environment string, up seams.DesiredUpload) string {
+	_, pulled, err := h.o.Pulled.Of(environment, up.Desired.ReleaseDigest)
+	switch {
+	case err != nil:
+		return chain.CodeStateNotWritable
+	case pulled:
+		return chain.CodeDesiredReleasePulled
+	}
+	taken, err := h.o.Sequences.Take(streamDesired, environment, up.Desired.Sequence)
+	switch {
+	case err != nil:
+		return chain.CodeStateNotWritable
+	case !taken:
+		return chain.CodeDesiredOldSequence
+	}
+	return ""
 }
 
 // upload reads and verifies the body into the upload the runner takes, or gives the refusal code.

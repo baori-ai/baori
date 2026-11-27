@@ -51,7 +51,8 @@ type pull struct {
 // pull-not-person), the request's shape and its release the path's (bad-bundle), its expiry (pull-expired), its policy
 // digest the one in force (pull-policy-changed), and its environment the one served. A release pulled before answers
 // 200 with its first mark, as pulled is final. Otherwise the release must be among the last five approved
-// (pull-unknown-release) and not serving (pull-serving-release); it is marked pulled and audited: 201.
+// (pull-unknown-release), not serving (pull-serving-release), and the release serving now the one the request names
+// (pull-not-serving); it is marked pulled and audited: 201.
 func (h pullHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	route := chain.PullRoute()
 	digest, ok := route.Digest(r)
@@ -73,7 +74,7 @@ func (h pullHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.answerPulled(w, route, environment, digest, mark, err, false)
 		return
 	}
-	if code := h.pullable(r.Context(), environment, digest); code != "" {
+	if code := h.pullable(r.Context(), verified.request); code != "" {
 		h.refuse(w, route, code)
 		return
 	}
@@ -105,23 +106,25 @@ func (h pullHandler) answerPulled(w http.ResponseWriter, route chain.Route, envi
 	h.answer(w, http.StatusCreated, body)
 }
 
-// pullable gives the refusal for a release that may not be pulled: pull-unknown-release when it is not among the last
-// five approved for the environment, pull-serving-release when it serves now.
-func (h pullHandler) pullable(ctx context.Context, environment, digest string) string {
-	releases, err := h.o.Approved.Last(ctx, environment, rollbackChoices)
+// pullable gives the refusal for a release that may not be pulled: pull-not-serving when the release serving now is
+// not the one the person saw when signing, pull-unknown-release when it is not among the last five approved for the
+// environment, pull-serving-release when it serves now.
+func (h pullHandler) pullable(ctx context.Context, request contract.PullRequest) string {
+	digest := string(request.ReleaseDigest)
+	releases, err := h.o.Approved.Last(ctx, request.Environment, rollbackChoices)
 	if err != nil {
 		return chain.CodeStateNotWritable
 	}
-	for _, one := range releases {
-		if one.Digest != digest {
-			continue
-		}
-		if one.Serving {
-			return chain.CodePullServingRelease
-		}
-		return ""
+	named, serving := find(releases, digest)
+	switch {
+	case named == nil:
+		return chain.CodePullUnknownRelease
+	case named.Serving:
+		return chain.CodePullServingRelease
+	case serving == nil || serving.Digest != string(request.ServingReleaseDigest):
+		return chain.CodePullNotServing
 	}
-	return chain.CodePullUnknownRelease
+	return ""
 }
 
 // request reads and verifies the pull request, or gives the refusal code.

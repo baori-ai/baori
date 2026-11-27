@@ -34,6 +34,7 @@ const (
 	docRelease     = "release_digest"
 	docPolicy      = "policy_digest"
 	keyLabel       = "Laptop"
+	docServing     = "serving_release_digest"
 )
 
 // liveEnvelope is a desired-state envelope of a release at a sequence in staging, as the apply pipeline keeps one.
@@ -88,7 +89,7 @@ func TestEF21AC25APulledReleaseCannotBeRolledBackToOnTheWiredRoad(t *testing.T) 
 	keepLive(t, r.dir, serving)
 	issued, expires := testNow().Format(time.RFC3339), testNow().Add(4*time.Minute).Format(time.RFC3339)
 	pull := map[string]any{
-		docEnvironment: stagingEnv, docRelease: releaseA, "serving_release_digest": releaseB,
+		docEnvironment: stagingEnv, docRelease: releaseA, docServing: releaseB,
 		docIssued: issued, docExpires: expires, docPolicy: r.first.Digest, docContract: "1",
 	}
 	got := r.call(t, http.MethodPut, "/_baori/v1/releases/"+releaseA+"/pull", dsse.BundleMediaType,
@@ -102,7 +103,7 @@ func TestEF21AC25APulledReleaseCannotBeRolledBackToOnTheWiredRoad(t *testing.T) 
 	}
 	rollback := map[string]any{
 		docEnvironment: stagingEnv, "target_release_digest": releaseA, docSequence: 1, docIssued: issued,
-		docExpires: expires, "serving_release_digest": releaseB, docPolicy: r.first.Digest,
+		docExpires: expires, docServing: releaseB, docPolicy: r.first.Digest,
 		docContract: "1",
 	}
 	got = r.call(t, http.MethodPut, "/_baori/v1/environments/"+stagingEnv+"/rollback", dsse.BundleMediaType,

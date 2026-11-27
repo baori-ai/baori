@@ -163,7 +163,8 @@ func (w wiring) mountRoad(mux *http.ServeMux, p chainParts, r *roadParts, pipe *
 	name := func(handler http.Handler) http.Handler { return chain.NamingPolicy(p.policies, handler) }
 	mux.Handle(chain.DesiredPattern, road.NewDesiredHandler(road.DesiredOptions{
 		Policies: p.policies, Signers: signers, Runner: runner, Sequences: r.sequences, Progress: r.progress,
-		Environment: s.Environment, Server: serverIDOf(s.Store), Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
+		Pulled: r.pulled, Environment: s.Environment, Server: serverIDOf(s.Store), Now: w.clock.Now,
+		Limiter: chain.NewLimiter(w.clock),
 	}))
 	mux.Handle(chain.TrustedRootPattern, road.NewTrustedRootHandler(road.RootOptions{
 		Policies: p.policies, Roots: pipe, Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
