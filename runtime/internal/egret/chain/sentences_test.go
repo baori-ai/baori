@@ -68,16 +68,11 @@ func TestAC37EF02EveryFR5CodeHasASentenceNamingNoKeyOrPerson(t *testing.T) {
 
 // @obligation AC-37 EF-02
 // TestAC37EF02EveryFR5CodeHasATSCodeAndACatalogRow proves each FR-5 code is quoted in codes.ts or a file it imports
-// and has a row in the error catalog. It waits while the TS side holds none of them yet (W0T lands after W0G); once
-// one is mirrored every one must be.
+// and has a row in the error catalog.
 func TestAC37EF02EveryFR5CodeHasATSCodeAndACatalogRow(t *testing.T) {
 	ts := readTSCodes(t)
 	catalog, err := os.ReadFile(catalogFile)
 	failIf(t, err != nil, "reading %s: %v", catalogFile, err)
-	mirrored := slices.ContainsFunc(FR5Codes(), func(code string) bool { return strings.Contains(ts, "'"+code+"'") })
-	if !mirrored {
-		t.Skip("codes.ts mirrors no FR-5 code yet; W0T adds them")
-	}
 	for _, code := range FR5Codes() {
 		failIf(t, !strings.Contains(ts, "'"+code+"'"), "got %s with no TS code in codes.ts", code)
 		failIf(t, !strings.Contains(string(catalog), "`"+code+"`"), "got %s with no error catalog row", code)

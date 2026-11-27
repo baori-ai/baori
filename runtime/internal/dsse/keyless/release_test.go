@@ -124,7 +124,6 @@ func TestEF19AC30ReleaseKeylessRefusesWhatSigstoreRefuses(t *testing.T) {
 		"other checkpoint":   otherCheckpoint,
 		"other log time":     otherTime,
 	}
-	// A v0.3 bundle without an inclusion proof is not a bundle sigstore-go reads at all.
 	want := map[string]dsse.Code{
 		"tampered payload": dsse.CodeChangedBytes, "no inclusion proof": dsse.CodeMalformedEnvelope,
 	}

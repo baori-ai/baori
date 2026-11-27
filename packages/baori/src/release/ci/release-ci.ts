@@ -9,6 +9,7 @@ import type { KeyObject } from 'node:crypto'
 
 import type { LoadedRoot } from '@baori/contract/signing'
 
+import { readEnvironment } from '../../config.js'
 import type { LocalGate } from '../../seams/release.js'
 import type { SignerChoice } from '../../seams/signer.js'
 import { rootFor, settingOf } from '../keyless/endpoints.js'
@@ -38,7 +39,7 @@ export interface CiSeams {
 /** What a CI release reads, from the command's seams: the process environment and global fetch by default. */
 export function ciReleasingOf(seams: CiSeams, shipped: () => LoadedRoot): CiReleasing {
   return {
-    env: seams.env ?? ((name) => process.env[name]),
+    env: seams.env ?? readEnvironment,
     fetch: seams.fetch ?? fetch,
     shippedRoot: seams.keyless?.shippedRoot ?? shipped,
     ...(seams.keyless?.net === undefined ? {} : { net: seams.keyless.net }),
@@ -109,7 +110,6 @@ const keylessRelease = async (
   provider: 'github' | 'gitlab',
   session: KeylessSession,
 ): Promise<CiReleased> => {
-  // The origin is read from the certificate the keyless check verifies before the release is kept.
   const ci = ciOriginOf(provider, session.claims)
   const released = await runRelease({
     ...run,

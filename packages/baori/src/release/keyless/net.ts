@@ -12,7 +12,7 @@ export interface SigstoreNet {
 }
 
 /** The time one signing may spend on Sigstore, retries included. */
-export const sigstoreBudgetMs = 30_000
+const sigstoreBudgetMs = 30_000
 
 const backoffMs = [1_000, 2_000] as const
 const perTryMs = 10_000

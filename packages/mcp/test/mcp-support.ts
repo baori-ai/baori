@@ -61,7 +61,6 @@ export function deps(root: string, fetchWith: typeof fetch, seen: Seen): ToolDep
           signer: { keyid: canary },
         } as Awaited<ReturnType<typeof realApi.release>>)
       },
-      // A rollback tool must never reach this: it records the call, and the tests assert it stayed empty.
       rollback: (options: unknown) => {
         seen.rollbacks.push(options)
         return Promise.reject(new Error('rollback must not be called'))

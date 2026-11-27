@@ -22,14 +22,13 @@ const handover = (command: string, sentence: string): Handover => ({
   body: { needsPerson: true, command, sentence },
 })
 
-export const releaseCommand = (environment: string, image: boolean): string =>
+const releaseCommand = (environment: string, image: boolean): string =>
   `baori release --env ${quoted(environment)}${image ? ' --image' : ''}`
 
-export const rollbackCommand = (environment: string, to: string | undefined): string =>
+const rollbackCommand = (environment: string, to: string | undefined): string =>
   `baori rollback --env ${quoted(environment)}${to === undefined ? '' : ` --to ${quoted(to)}`}`
 
-export const logsCommand = (environment: string): string =>
-  `baori logs --env ${quoted(environment)}`
+const logsCommand = (environment: string): string => `baori logs --env ${quoted(environment)}`
 
 /** The answer for a production release: a person types the command and confirms with their key. */
 export const releaseHandover = (environment: string, image: boolean): Handover =>

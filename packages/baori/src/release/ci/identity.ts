@@ -19,7 +19,7 @@ const repositoryId = '1.3.6.1.4.1.57264.1.15'
 const ownerId = '1.3.6.1.4.1.57264.1.17'
 
 /** The Fulcio claims source.ci is read from. */
-export const ciClaims = {
+const ciClaims = {
   issuer: '1.3.6.1.4.1.57264.1.8',
   repository: '1.3.6.1.4.1.57264.1.12',
   commit: '1.3.6.1.4.1.57264.1.13',

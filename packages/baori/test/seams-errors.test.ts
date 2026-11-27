@@ -115,7 +115,7 @@ void test('EF-03: each of the 19 FR-5 codes has one laptop sentence that says th
   for (const error of all) {
     assert.ok(error instanceof BuildError)
     assert.ok((catalogCodes as readonly string[]).includes(error.code), error.code)
-    assert.doesNotMatch(error.message, /\n|—|sha256:|@/u, error.code)
+    assert.doesNotMatch(error.message, /\n|\u2014|sha256:|@/u, error.code)
     assert.match(error.message, /\.$/u, error.code)
     assert.match(error.message, fixMore, error.code)
   }

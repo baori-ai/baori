@@ -1,11 +1,11 @@
-import type { Io } from '../src/cli/io.js'
-import type { CliSeams } from '../src/cli/main.js'
-import { writeServerRecord } from '../src/road/record.js'
-import type { Signer, SignerChoice, SignerScope } from '../src/seams/signer.js'
-import { keep } from './cli-support.js'
-import { commandSeams, scratchProject } from './release/release-projects.js'
-import { fixedClock, testKey } from './release/release-support.js'
-import { fakeNetwork, origin, policyDigest, type Logged, type Reply } from './road/road-support.js'
+import type { Io } from '../../src/cli/io.js'
+import type { CliSeams } from '../../src/cli/main.js'
+import { writeServerRecord } from '../../src/road/record.js'
+import type { Signer, SignerChoice, SignerScope } from '../../src/seams/signer.js'
+import { keep } from '../cli-support.js'
+import { commandSeams, scratchProject } from '../release/release-projects.js'
+import { fixedClock, testKey } from '../release/release-support.js'
+import { fakeNetwork, origin, policyDigest, type Logged, type Reply } from './road-support.js'
 
 /** What a run leaves for the test to look at. */
 export interface Ran {

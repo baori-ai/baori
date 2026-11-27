@@ -4,10 +4,7 @@
  */
 import type { RunLog } from '@baori/contract'
 
-export type { RunLog }
 export type RunLogRun = RunLog['runs'][number]
-export type RunLogStep = RunLogRun['steps'][number]
-export type RunLogAnswer = NonNullable<RunLogStep['answer']>
 
 /** What a person asks to read: the environment, how many runs, and optionally one run or the runs after a cursor. */
 export interface RunLogQuery {

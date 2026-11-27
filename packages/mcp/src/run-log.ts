@@ -36,7 +36,7 @@ const defaultLimit = 10
 const needsPerson = (environment: string): boolean => environment === 'production'
 
 /** The run log as plain facts, each service answer marked as outside text. */
-export function marked(log: RunLogReply): Record<string, unknown> {
+function marked(log: RunLogReply): Record<string, unknown> {
   return {
     environment: log.environment,
     notice: outsideNote,

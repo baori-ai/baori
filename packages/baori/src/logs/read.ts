@@ -17,9 +17,9 @@ import type { SignerChoice } from '../seams/signer.js'
 
 /** The most runs one read may ask for, and how long a signed read stays good. */
 export const maxRunLogLimit = 50
-export const runLogReadSeconds = 240
+const runLogReadSeconds = 240
 /** How far back a person may read. */
-export const runLogDays = 7
+const runLogDays = 7
 
 /** What is read, and what it runs through. */
 export interface RunLogRead extends RunLogQuery {

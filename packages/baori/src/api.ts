@@ -7,7 +7,7 @@ import type { Io } from './cli/io.js'
 import type { CliSeams } from './cli/main.js'
 import { releaseOver } from './cli/release/release-command.js'
 import { released } from './cli/release/release-seams.js'
-import { readRunLog as readLog, runLogDays } from './logs/index.js'
+import { readRunLog as readLog } from './logs/index.js'
 import { roadError } from './errors/road/road.js'
 import { runRollback } from './rollback/index.js'
 import { roadClientFor as clientFor } from './road/client.js'
@@ -146,5 +146,3 @@ export async function readRunLog(options: RunLogOptions, io: Io, seams: CliSeams
     contract_version: '1',
   }
 }
-
-export { runLogDays }

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -23,52 +24,48 @@ const runLogRun = "run-1"
 // run log writer to the hub: a run's finished step is written under the folder for this environment, cleaned of the
 // secrets the guard holds.
 func TestEF16AC27TheGuardWritesARunLogFromTheHubWhenTheFolderIsSet(t *testing.T) {
-	dir := t.TempDir()
-	held, hub := memory.New(), events.NewHub()
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	in := Inputs{
-		Env: settings{RunLogDir: dir, PeersEnvironment: runlog.TestEnvironment}.env,
-		Now: at, Store: held, Hub: hub, Context: ctx, Secrets: func() []string { return []string{"s3cr3t-value"} },
-	}
-	if _, err := Build(in); err != nil {
-		t.Fatal(err)
-	}
-	if err := held.CreateRun(store.Run{ID: runLogRun, Agent: "a"}); err != nil {
-		t.Fatal(err)
-	}
-	for _, event := range []events.Event{
-		{Type: events.TypeRunStarted, Timestamp: events.Stamp{Time: at()}},
-		{
-			Type: events.TypeStepFinished, Timestamp: events.Stamp{Time: at()}, StepName: "lookup",
-			Status: events.StatusDone, Output: "found s3cr3t-value",
-		},
-	} {
-		if _, err := held.AppendEvent(runLogRun, event); err != nil {
+	synctest.Test(t, func(t *testing.T) {
+		dir := t.TempDir()
+		held, hub := memory.New(), events.NewHub()
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		in := Inputs{
+			Env: settings{RunLogDir: dir, PeersEnvironment: runlog.TestEnvironment}.env,
+			Now: at, Store: held, Hub: hub, Context: ctx, Secrets: func() []string { return []string{"s3cr3t-value"} },
+		}
+		if _, err := Build(in); err != nil {
 			t.Fatal(err)
 		}
-	}
-	hub.Notify(runLogRun)
-	waitForRunLog(t, dir)
+		if err := held.CreateRun(store.Run{ID: runLogRun, Agent: "a"}); err != nil {
+			t.Fatal(err)
+		}
+		for _, event := range []events.Event{
+			{Type: events.TypeRunStarted, Timestamp: events.Stamp{Time: at()}},
+			{
+				Type: events.TypeStepFinished, Timestamp: events.Stamp{Time: at()}, StepName: "lookup",
+				Status: events.StatusDone, Output: "found s3cr3t-value",
+			},
+		} {
+			if _, err := held.AppendEvent(runLogRun, event); err != nil {
+				t.Fatal(err)
+			}
+		}
+		hub.Notify(runLogRun)
+		synctest.Wait()
+		checkRunLog(t, dir)
+	})
 }
 
-// waitForRunLog waits for the recorder to write the run's file and checks it holds the step without the secret.
-func waitForRunLog(t *testing.T, dir string) {
+// checkRunLog checks the recorder wrote the run's file, holding the step without the secret.
+func checkRunLog(t *testing.T, dir string) {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		files, _ := filepath.Glob(filepath.Join(dir, runlog.TestEnvironment, "*_"+runLogRun+".json"))
-		if len(files) == 1 {
-			raw, _ := os.ReadFile(files[0])
-			if strings.Contains(string(raw), "s3cr3t-value") || !strings.Contains(string(raw), "lookup") {
-				t.Fatalf("got %s, want the step with the secret withheld", raw)
-			}
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the run log was not written")
-		}
-		time.Sleep(10 * time.Millisecond)
+	files, _ := filepath.Glob(filepath.Join(dir, runlog.TestEnvironment, "*_"+runLogRun+".json"))
+	if len(files) != 1 {
+		t.Fatalf("got %d run log files, want 1", len(files))
+	}
+	raw, _ := os.ReadFile(files[0])
+	if strings.Contains(string(raw), "s3cr3t-value") || !strings.Contains(string(raw), "lookup") {
+		t.Fatalf("got %s, want the step with the secret withheld", raw)
 	}
 }
 

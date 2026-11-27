@@ -29,7 +29,7 @@ export interface KeylessSigning {
 }
 
 /** A signer that signs keyless: its key id is the certificate's subject URI. */
-export interface KeylessSigner {
+interface KeylessSigner {
   readonly keyid: string
   readonly scheme: 'ecdsa-p256-sha256'
   readonly presence: false

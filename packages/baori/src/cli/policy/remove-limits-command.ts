@@ -1,6 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { parseArgs } from 'node:util'
 
 import { checkTrustPolicy } from '@baori/contract'
 import { digestOf, dsseBundleOf, signEnvelopeWith, type Signer } from '@baori/contract/signing'
@@ -8,18 +7,17 @@ import { policyStrictKey, removePlanLimits, signerChoice, thisLaptop } from '@ba
 
 import { processEnvironment } from '../../config.js'
 import { badFlag } from '../../errors/cli.js'
-import { policySendCi, policySendRefused } from '../../seams/errors.js'
+import { policySendCi } from '../../seams/errors.js'
 import type { Io } from '../io.js'
-import { runtimeOrigin } from './send-address.js'
+import { runtimeOrigin, toFlagOf } from './send-address.js'
 import { ciIsSet } from './send-ci.js'
-import { bundleType } from './send-policy.js'
+import { putPolicy } from './send-policy.js'
 import { answerOf } from './send-reply.js'
 
 const usage = 'baori policy:remove-limits --to https://<your runtime address>'
 const policyFile = '.baori/trust/trust-policy.json'
 const bundleFile = '.baori/trust/trust-policy.sigstore.json'
 const policyType = 'application/vnd.baori.trust-policy.v1+json'
-const waitMs = 30_000
 
 /** What baori policy:remove-limits was told. */
 export interface RemoveLimitsFlags {
@@ -36,19 +34,7 @@ export interface RemoveLimitsSeams {
 
 /** Reads the flags of baori policy:remove-limits: the runtime address, and nothing else. */
 export function removeLimitsFlagsOf(args: readonly string[]): RemoveLimitsFlags {
-  let values: { to?: string | boolean | undefined }
-  try {
-    values = parseArgs({
-      args: [...args],
-      options: { to: { type: 'string' } },
-      strict: true,
-      allowPositionals: false,
-    }).values
-  } catch (error) {
-    throw badFlag((error as Error).message.replace(/\.$/u, ''), usage)
-  }
-  if (typeof values.to !== 'string') throw badFlag('baori policy:remove-limits needs --to', usage)
-  return { to: values.to }
+  return { to: toFlagOf(args, 'baori policy:remove-limits', usage) }
 }
 
 const presenceSigner = async (root: string, project: string): Promise<Signer> =>
@@ -107,7 +93,13 @@ export async function removeLimitsCommand(
   const signer = await (seams.signer ?? presenceSigner)(io.cwd, policy.project)
   const bundle = await bundleOf(payload, signer)
   const digest = digestOf(payload)
-  const response = await put(seams.fetch ?? fetch, `${origin}/_baori/v1/policies/${digest}`, bundle)
+  const response = await putPolicy({
+    send: seams.fetch ?? fetch,
+    origin,
+    digest,
+    bundle,
+    after: ' Nothing changed.',
+  })
   io.out(await saidOf(response, next.sequence, `${origin}/_baori/v1/widening/${digest}`))
   await mkdir(join(io.cwd, '.baori/trust'), { recursive: true })
   await writeFile(join(io.cwd, policyFile), payload)
@@ -125,22 +117,4 @@ async function bundleOf(payload: Buffer, signer: Signer): Promise<Buffer> {
 async function saidOf(response: Response, sequence: number, page: string): Promise<string> {
   if (response.status !== 202) return answerOf(response, sequence)
   return `The runtime holds trust policy sequence ${String(sequence)}, which removes the plan limits. Confirm it on ${page}. Until then the limits stay.`
-}
-
-/** The one PUT to the runtime; an address that does not answer changes nothing. */
-async function put(send: typeof fetch, url: string, bundle: Buffer): Promise<Response> {
-  try {
-    return await send(url, {
-      method: 'PUT',
-      headers: { 'content-type': bundleType },
-      body: new Uint8Array(bundle),
-      redirect: 'error',
-      signal: AbortSignal.timeout(waitMs),
-    })
-  } catch {
-    throw policySendRefused(
-      'unreachable',
-      `Nothing answered at ${new URL(url).origin}. Check the address and that the runtime is up. Nothing changed.`,
-    )
-  }
 }

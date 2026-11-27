@@ -1,4 +1,5 @@
 import { isIP } from 'node:net'
+import { parseArgs } from 'node:util'
 
 import { badFlag } from '../../errors/cli.js'
 import { policySendInsecure } from '../../seams/errors.js'
@@ -62,4 +63,21 @@ export function runtimeOrigin(given: string): string {
       sendUsage,
     )
   return url.origin
+}
+
+/** Reads the one flag of a policy command, the runtime address in --to, and nothing else. */
+export function toFlagOf(args: readonly string[], command: string, usage: string): string {
+  let values: { to?: string | boolean | undefined }
+  try {
+    values = parseArgs({
+      args: [...args],
+      options: { to: { type: 'string' } },
+      strict: true,
+      allowPositionals: false,
+    }).values
+  } catch (error) {
+    throw badFlag((error as Error).message.replace(/\.$/u, ''), usage)
+  }
+  if (typeof values.to !== 'string') throw badFlag(`${command} needs --to`, usage)
+  return values.to
 }

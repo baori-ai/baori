@@ -34,7 +34,8 @@ export function fakePresence(saw: Seen): Required<FirstPolicySeams> {
         scheme: 'ecdsa-p256-sha256',
         presence: true,
         sign: (pae) => {
-          saw.signs.count += 1 // eslint-disable-line no-param-reassign
+          // eslint-disable-next-line no-param-reassign -- the fake counts its signatures on the shared record
+          saw.signs.count += 1
           return Promise.resolve(
             new Uint8Array(sign('sha256', pae, { key: pair.privateKey, dsaEncoding: 'der' })),
           )
