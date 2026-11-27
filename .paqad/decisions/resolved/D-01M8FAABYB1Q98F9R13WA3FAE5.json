@@ -1,0 +1,53 @@
+{
+  "id": "D-01M8FAABYB1Q98F9R13WA3FAE5",
+  "category": "delivery.ci_red",
+  "title": "Three acceptance tests that main left stale: UE-27, UE-29 (AI mark removed) and AC-51 rollback refusal",
+  "context": "Red on main too, not caused by this change. test/unlock-egret-go-acceptance-server.test.ts UE-27 and UE-29 name Go tests in runtime/internal/egret/aimark and viewlink TestUE29AnswersTheAIDiffForAChangesLink, which main's egret-free change removed on purpose (AF-D134, AF-D152; commit 9b75ecab). test/unlock-egret-e2e.test.ts AC-51 sends a rollback request without serving_release_digest and expires_at, which main's EF-14 contract now requires (bad-bundle 400); with the current contract and nothing serving the server answers rollback-not-serving, not rollback-not-approved. Fixing means editing assertions of earlier suites.",
+  "options": [
+    {
+      "option_key": "update",
+      "label": "Bring the three tests to the owner rulings: UE-27 and UE-29 keep their titles and drop the Go test names that AF-D134/AF-D152 removed (UE-27 also names chain TestEF08TheAIMarkAndDiffStayGone); AC-51 sends the 1.0.0 rollback request and expects rollback-not-serving; log both suites under NFR-8",
+      "one_line_preview": "Bring the three tests to the owner rulings: UE-27 and UE-29 keep their titles and drop the Go test names that AF-D134/AF-D152 removed (UE-27 also names chain TestEF08TheAIMarkAndDiffStayGone); AC-51 sends the 1.0.0 rollback request and expects rollback-not-serving; log both suites under NFR-8",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "leave",
+      "label": "Leave the three red on this branch and fix them on main in a separate change",
+      "one_line_preview": "Leave the three red on this branch and fix them on main in a separate change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "update",
+  "created_at": "2026-11-27T20:14:31.885Z",
+  "status": "resolved",
+  "change": "01M8EPHYRGWTM4AB73PHQZGW50",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 212,
+    "none_reason": "No earlier packet is about acceptance tests left stale by the AI mark removal or the pinned rollback contract; the closest titles (AI diff, rollback contracts) decided the features, not the stale tests."
+  },
+  "chosen": "update",
+  "rationale": "High Table chief ruling (owner-delegated): keep titles, align the three stale tests with the owner rulings AF-D134/AF-D152 and the EF-14 rollback contract already on main; a green branch is cheaper to maintain than a known-red gate, and no check of current behaviour is dropped.",
+  "resolved_at": "2026-11-27T20:23:03.777Z",
+  "decision_id": "D-01M8FAABYB1Q98F9R13WA3FAE5",
+  "fingerprint": "sha256:9877a605945de3d2da9145ee0b69232932ec01202b0f3c8c42b568bd9509a8c9",
+  "question": "Three acceptance tests that main left stale: UE-27, UE-29 (AI mark removed) and AC-51 rollback refusal",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8EPHYRGWTM4AB73PHQZGW50",
+  "ttl_until": "2026-11-28T20:14:31.885Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "update",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-27T20:23:03.777Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief ruling (owner-delegated): keep titles, align the three stale tests with the owner rulings AF-D134/AF-D152 and the EF-14 rollback contract already on main; a green branch is cheaper to maintain than a known-red gate, and no check of current behaviour is dropped."
+  }
+}

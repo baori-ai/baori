@@ -11,6 +11,7 @@ export const shop = join(
   '..',
   'examples',
   'support-triage',
+  'agents',
 )
 
 const plantedFolder = join(shop, 'tests', 'support', 'fixtures', 'planted')

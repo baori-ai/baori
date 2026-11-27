@@ -81,7 +81,7 @@ const egretProofs: Record<string, string[]> = {
   'AC-53': ['internal/drivers/server/TestDeployKeepsPinnedVersions'],
   'AC-54': ['internal/drivers/server/TestEstimateAlwaysLabelled'],
   'AC-55': [
-    'cmd/deploy/TestDeployRefusesUnsignedAndWrongKey',
+    'cmd/deploy/TestAC6EF04DeployChecksThePinWithBaorisReleaseKey',
     'cmd/deploy/TestShippedTargetsAreServerAndAws',
   ],
   'AC-58': ['internal/drivers/server/TestServerDriverTimersAndControls'],

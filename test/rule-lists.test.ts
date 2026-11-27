@@ -129,7 +129,7 @@ void test('FR-40: rule RL-c244 agrees with the compiler on the class file of an 
   }
 })
 
-void test('AC-20: framework tests stay in test/ and application tests in agents/tests/', () => {
+void test('AC-20: framework tests stay in test/ and application tests in tests/', () => {
   const flagged = flaggedBy(TEST_RULE)
   assert.ok(flagged.includes('packages/core/tests/plan.test.ts'))
   assert.ok(flagged.includes('examples/shop/test/cart.test.ts'))

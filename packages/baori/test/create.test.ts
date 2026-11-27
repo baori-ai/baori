@@ -2,6 +2,8 @@
 // @obligation AC-29
 // @obligation AC-30
 // @obligation AC-31
+// @obligation AC-38
+// @obligation AC-39
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -71,7 +73,7 @@ void test('AC-28: the written files hold the draft, the keep lines, the case lin
     assert.deepEqual(JSON.parse(String(files['agents/.baori/draft.json'])), draft)
     assert.deepEqual(JSON.parse(String(files['agents/.baori/step-tests.json'])), {
       results: draft.steps.map((step) => ({ step: step.id, passed: 0, failed: 0 })),
-    }) // @obligation AC-38 AC-39
+    })
     assert.match(String(files['agents/.gitignore']), /^!\.baori\/set-aside$/m)
     assert.match(String(files['agents/.gitignore']), /^!\.baori\/config\/$/m)
     assert.equal(files['agents/.gitattributes'], '.baori/cases/*.yaml text eol=lf\n')

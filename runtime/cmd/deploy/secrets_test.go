@@ -14,8 +14,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
 
-// @obligation AC-59
 // @obligation AC-1 EF-04
+// @obligation AC-59
 func TestDeployNeverShowsASecret(t *testing.T) {
 	t.Setenv("BAORI_TEST_SECRET", secretValue)
 	b := newBench(t)

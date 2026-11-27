@@ -149,37 +149,6 @@ func serveFlags(flags *flag.FlagSet, options *serveOptions) {
 		"policy, in-order or shuffled: how each loops run their lanes")
 }
 
-func checkServe(options serveOptions) error {
-	if options.mode != engine.ModeFakes && options.mode != engine.ModeLive {
-		return fmt.Errorf("guard serve: --mode is fakes or live, found %q", options.mode)
-	}
-	if options.waitCap <= 0 || options.waitCap > entrywait.Ceiling {
-		return fmt.Errorf("guard serve: --wait-cap is more than 0s and at most %s, found %s", entrywait.Ceiling,
-			options.waitCap)
-	}
-	if options.pageSize < 0 {
-		return fmt.Errorf("guard serve: --page-size is 0 or more, found %d", options.pageSize)
-	}
-	if _, err := compiled.Lanes(options.lanes); err != nil {
-		return fmt.Errorf("guard serve: %w", err)
-	}
-	if err := checkWakes(options); err != nil {
-		return err
-	}
-	return checkAddr(options)
-}
-
-// checkWakes refuses a --wakes that is not inside or eventbridge, and --dev beside --allow-remote or eventbridge.
-func checkWakes(options serveOptions) error {
-	if options.wakes != wakesInside && options.wakes != wakesEventBridge {
-		return fmt.Errorf("guard serve: --wakes is inside or eventbridge, found %q", options.wakes)
-	}
-	if options.dev && (options.allowRemote || options.wakes != wakesInside) {
-		return errors.New("guard serve: --dev is for baori dev on this machine, never with --allow-remote or --wakes")
-	}
-	return nil
-}
-
 func runServe(ctx context.Context, args []string) error {
 	options, err := parseServe(args)
 	if err != nil {
