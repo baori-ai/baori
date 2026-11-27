@@ -58,6 +58,7 @@ func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	if err != nil {
 		return egret.Parts{}, err
 	}
+	w.atStart(s.Env, parts)
 	roads, err := w.roadOf(s.Env, dir, parts)
 	if err != nil {
 		return egret.Parts{}, err
