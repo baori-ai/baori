@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/steptests"
 	"github.com/baori-ai/baori/runtime/internal/store/dataapi"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
@@ -98,6 +99,9 @@ func mountRest(s serving, api *server.Server, extra framewire.Wired, phase *phas
 	routes *entries.Source, plans *server.Plans, e *engine.Engine,
 ) {
 	extra.Mount(api)
+	if s.options.dev {
+		api.Mount(steptests.Pattern, steptests.Handler(steptests.FileOf(s.options.plans)))
+	}
 	if phase != nil {
 		phase.Serving(agentsOf(plans))
 		phase.Mount(api, mountingOf(s, front, routes, plans, e))

@@ -21,7 +21,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
-	"github.com/baori-ai/baori/runtime/internal/learning"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
@@ -53,8 +52,6 @@ type heldSnapshot struct {
 	path   string
 	signer *ecdsa.PrivateKey
 	grants []string
-	mu     sync.Mutex
-	signed time.Time
 }
 
 // sign writes the snapshot issued a minute before at, living an hour, as Egret issues one.
@@ -70,22 +67,7 @@ func (h *heldSnapshot) sign(at time.Time) error {
 	if err != nil {
 		return err
 	}
-	h.signed = at
 	return egret.NewFileStore(h.path).Save(egret.State{Held: egret.Held{SnapshotToken: string(envelope)}})
-}
-
-// refresh signs the snapshot again when the clock has moved half an hour from the last one, as the connector applies
-// the snapshot Egret sends on each sync.
-func (h *heldSnapshot) refresh(t *testing.T, at time.Time) {
-	t.Helper()
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if at.Sub(h.signed).Abs() < 30*time.Minute {
-		return
-	}
-	if err := h.sign(at); err != nil {
-		t.Error(err)
-	}
 }
 
 // connectorHolding writes the Egret connector's state holding a permission snapshot of the grants signed by signer at
@@ -112,23 +94,6 @@ func connectorKeeping(t *testing.T, signer, trusted *ecdsa.PrivateKey, grants ..
 		licence.ConnectorState: held.path, licence.DocumentKey: base64.StdEncoding.EncodeToString(der),
 	}
 	return held, func(name string) string { return settings[name] }
-}
-
-// entitledSnapshot gives the guard the settings of a connector holding a verified snapshot that grants Momo, kept
-// fresh as the guard's clock moves, as the connector keeps it while it reaches Egret.
-func entitledSnapshot(t *testing.T) option {
-	t.Helper()
-	key := snapshotSigner(t)
-	held, env := connectorKeeping(t, key, key, learning.GrantMomo)
-	return func(_ *guard, in *phasehwire.Inputs) {
-		in.Env = env
-		clock := in.Clock
-		in.Clock = func() time.Time {
-			now := clock()
-			held.refresh(t, now)
-			return now
-		}
-	}
 }
 
 // running makes the guard's engine over the wired run database and its plans folder, as serve does, and gives the

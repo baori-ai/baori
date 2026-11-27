@@ -147,8 +147,9 @@ func (w *Wired) ticketSender() learning.TicketSender {
 	return &tickets.Sender{Connection: *w.in.Learning.Tickets, Tools: w.in.Tools, Caller: w.in.Live}
 }
 
-// entitlement is Momo's licence check over the permission snapshot the Egret connector holds, verified against
-// Egret's document key, allowing Momo without a grant only when the guard runs under baori dev.
+// entitlement is Momo's licence check (I34, AF-D169): Momo is the first store agent, so it reads its own licence
+// document from the licence folder, verified against Momo's Eliyce licence key, and never the module.momo grant of
+// the permission snapshot. It allows Momo without a licence only when the guard runs under baori dev.
 func (w *Wired) entitlement() learning.Entitlement {
 	return licence.Of(w.in.Env, w.in.Dev)
 }

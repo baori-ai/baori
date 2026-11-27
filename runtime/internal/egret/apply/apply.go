@@ -97,6 +97,8 @@ type Pipeline struct {
 	Statements road.StatementLog
 	// Tries counts consecutive failed tries of a non-production environment; nil counts none.
 	Tries road.TryCounter
+	// Stage is told each progress stage a road release reaches while it runs; nil runs the whole list at once.
+	Stage StageReporter
 	// C9 counts what the trimmed C9 refused; nil counts nothing.
 	C9 *C9Refused
 	// Dir is the folder the desired uploads that ran are kept in for a rollback; empty keeps them in memory.

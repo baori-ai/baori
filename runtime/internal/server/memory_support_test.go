@@ -18,7 +18,7 @@ func shopMemory() *memorystep.Store {
 
 func shopKnowledge() *knowledgestep.Store {
 	return &knowledgestep.Store{
-		Driver: knowledgefake.New(), Name: knowledgefake.Name, Folders: os.DirFS("../../../examples/acme-shop"),
+		Driver: knowledgefake.New(), Name: knowledgefake.Name, Folders: os.DirFS("../../../examples/acme-shop/agents"),
 	}
 }
 

@@ -8,7 +8,9 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/dsse/keyless"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/gate"
@@ -36,7 +38,13 @@ type DesiredOptions struct {
 	Server func() string
 	// Pulled is the pulled store the server's pull, rollback and approved routes share: a desired state naming a
 	// pulled release is refused, as a pulled release never serves again. Nil keeps an empty one.
-	Pulled  *Pulled
+	Pulled *Pulled
+	// Keyless is the keyless verifier factory a desired state sent with its Sigstore bundle is checked through
+	// (road.Keyless over the root in force). Nil refuses every keyless desired state.
+	Keyless func(keyless.Identity) gate.Keyless
+	// Walls keep each environment's releases apart (I23 rule 4): a test environment over its daily quota or with
+	// every slot busy is refused at once and never holds up production. Nil applies none.
+	Walls   *gate.Walls
 	Now     seams.Now
 	Limiter *chain.Limiter
 }
@@ -63,6 +71,7 @@ func NewDesiredHandler(o DesiredOptions) http.Handler {
 // desiredBody is the desired-upload.json DesiredUpload component.
 type desiredBody struct {
 	Desired        json.RawMessage `json:"desired"`
+	DesiredBundle  *string         `json:"desired_bundle,omitempty"`
 	ReleaseBundle  string          `json:"release_bundle"`
 	ApprovalBundle *string         `json:"approval_bundle,omitempty"`
 }
@@ -87,7 +96,7 @@ func (h desiredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	up, code := h.upload(r, environment)
 	if code != "" {
-		h.refuse(w, route, code)
+		h.refuseDesired(w, route, code)
 		return
 	}
 	if code := h.admitted(environment, up); code != "" {
@@ -98,6 +107,11 @@ func (h desiredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.refuseErr(w, route, err)
 		return
 	}
+	leave, ok := h.entered(w, up.Signed.Policy, environment)
+	if !ok {
+		return
+	}
+	defer leave()
 	digest := up.Desired.ReleaseDigest
 	h.o.Progress.Set(environment, digest, seams.StageReceived)
 	up.ReceivedAt = h.now()
@@ -143,9 +157,9 @@ func (h desiredHandler) upload(r *http.Request, environment string) (seams.Desir
 	if !ok || !payloadOK {
 		return seams.DesiredUpload{}, chain.CodeBadBundle
 	}
-	signed, err := h.o.Signers(r.Context(), bundle, dsse.PayloadTypeC9DesiredState)
-	if err != nil {
-		return seams.DesiredUpload{}, signerCode(err, chain.CodeDesiredOutsidePolicy)
+	signed, code := h.signedBy(r, body, bundle, payload, environment)
+	if code != "" {
+		return seams.DesiredUpload{}, code
 	}
 	var desired egret.DesiredState
 	if !strict(payload, &desired) {
@@ -158,6 +172,24 @@ func (h desiredHandler) upload(r *http.Request, environment string) (seams.Desir
 		Environment: environment, Envelope: slices.Clone([]byte(body.Desired)), Desired: desired,
 		ReleaseBundle: release, ApprovalBundle: approval, Signed: signed,
 	}, ""
+}
+
+// signedBy is who signed the desired state: the keyless CI identity its Sigstore bundle verifies under when one was
+// sent beside it, else the keys of the current policy whose signatures on the envelope verify.
+func (h desiredHandler) signedBy(r *http.Request, body desiredBody, bundle, payload []byte, environment string,
+) (seams.SignedBy, string) {
+	if body.DesiredBundle != nil {
+		raw, ok := decode64(*body.DesiredBundle)
+		if !ok {
+			return seams.SignedBy{}, chain.CodeBadBundle
+		}
+		return h.keylessSigned(raw, payload, environment)
+	}
+	signed, err := h.o.Signers(r.Context(), bundle, dsse.PayloadTypeC9DesiredState)
+	if err != nil {
+		return seams.SignedBy{}, signerCode(err, chain.CodeDesiredOutsidePolicy)
+	}
+	return signed, ""
 }
 
 // names gives the refusal of a desired state that names another environment or another server than this one, or
@@ -190,6 +222,25 @@ func signerCode(err error, outside string) string {
 		return chain.CodeStateNotWritable
 	}
 	return outside
+}
+
+// entered takes a slot in the environment's walls, or answers 429 with the wall's code and its sentence, which names
+// the environment and the next step.
+func (h desiredHandler) entered(w http.ResponseWriter, policy contract.TrustPolicy, environment string) (func(), bool) {
+	if h.o.Walls == nil {
+		return func() {}, true
+	}
+	leave, err := h.o.Walls.Enter(policy, environment)
+	var wall gate.WallError
+	switch {
+	case err == nil:
+		return leave, true
+	case errors.As(err, &wall):
+		h.answer(w, http.StatusTooManyRequests, map[string]string{keyCode: wall.Code, keySentence: wall.Sentence()})
+	default:
+		h.refuse(w, chain.DesiredRoute(), chain.CodeStateNotWritable)
+	}
+	return nil, false
 }
 
 // answerOutcome answers what the runner did with the upload.

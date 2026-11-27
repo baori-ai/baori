@@ -51,7 +51,7 @@ func newBench(t *testing.T) *bench {
 }
 
 const (
-	shopFolder     = "../../../examples/acme-shop"
+	shopFolder     = "../../../examples/acme-shop/agents"
 	benchKey       = "bench key"
 	customerIDRead = "input.customerId"
 	lastTopicKey   = "lastTopic"
