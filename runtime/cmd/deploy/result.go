@@ -32,21 +32,23 @@ const (
 const (
 	StepFlags  = "read the flags"
 	StepKey    = "read the trusted key"
-	StepImage  = "check the image"
+	StepImage  = "check the pinned image"
 	StepReach  = "reach the target"
 	StepDeploy = "deploy"
 )
 
 // Result is the one JSON line deploy prints: what it did, or the step that failed, its code and how to recover.
 type Result struct {
-	OK       bool         `json:"ok"`
-	Step     string       `json:"step"`
-	Code     string       `json:"code,omitempty"`
-	Message  string       `json:"message,omitempty"`
-	Recover  string       `json:"recover,omitempty"`
-	Digest   string       `json:"digest,omitempty"`
-	Kept     []string     `json:"kept,omitempty"`
-	Estimate *EstimateOut `json:"estimate,omitempty"`
+	OK      bool   `json:"ok"`
+	Step    string `json:"step"`
+	Code    string `json:"code,omitempty"`
+	Message string `json:"message,omitempty"`
+	Recover string `json:"recover,omitempty"`
+	Digest  string `json:"digest,omitempty"`
+	// Connector is the connector digest installed beside the runtime on the server.
+	Connector string       `json:"connector,omitempty"`
+	Kept      []string     `json:"kept,omitempty"`
+	Estimate  *EstimateOut `json:"estimate,omitempty"`
 }
 
 // EstimateOut is a cost estimate as printed: the label, and a line with the word estimate beside the number.
@@ -83,7 +85,7 @@ func refuse(step, code, recovery string, err error) *refusal {
 	return &refusal{step: step, code: code, recovery: recovery, err: err}
 }
 
-const resign = "Run baori ship again to build and sign the image with your key, then deploy the digest it prints."
+const resign = "Update Baori to a version whose runtime pin carries a good signature, then run baori deploy again."
 
 func imageRefusal(err error) *refusal {
 	codes := []struct {
@@ -91,13 +93,11 @@ func imageRefusal(err error) *refusal {
 		code     string
 		recovery string
 	}{
-		{imagesig.ErrTagOnly, CodeTagOnly, "Name the image by digest, repository@sha256:<64 hex>, as baori ship prints it."},
+		{imagesig.ErrTagOnly, CodeTagOnly, resign},
 		{imagesig.ErrUnsigned, CodeUnsigned, resign},
-		{imagesig.ErrWrongKey, CodeWrongKey, "Give --key the public key beside the key that signed the image, or " +
-			"sign it again with your key."},
+		{imagesig.ErrWrongKey, CodeWrongKey, "Give --key the public key the runtime pin was signed with."},
 		{imagesig.ErrDigestMismatch, CodeDigestMismatch, resign},
-		{imagesig.ErrSignatureUnreadable, CodeSignatureUnreadable, "Give --signature the cosign bundle baori ship " +
-			"wrote, or a base64 signature made before the bundle."},
+		{imagesig.ErrSignatureUnreadable, CodeSignatureUnreadable, resign},
 	}
 	for _, c := range codes {
 		if errors.Is(err, c.is) {

@@ -68,11 +68,14 @@ type LocationRef struct {
 	ID string
 }
 
-// Environment is one named environment of a company inside a location.
+// Environment is one named environment of a company inside a location. Settings are the runtime's own settings, such
+// as BAORI_TRUST_POLICY_DIGEST: the first attach sets them and a later attach never changes one already set. They
+// hold no secret, key or policy material.
 type Environment struct {
-	Name    string
-	Company string
-	Tags    map[string]string
+	Name     string
+	Company  string
+	Tags     map[string]string
+	Settings map[string]string
 }
 
 // EnvironmentRef names an attached environment and the location it is in.

@@ -20,7 +20,7 @@ func short(digest string) string {
 func (d *Driver) spec(held EnvironmentRecord, digest string) egret.ContainerSpec {
 	return egret.ContainerSpec{
 		Project: d.cfg.Project, Name: held.ID + "-" + short(digest), Dir: d.cfg.Dir,
-		Image: held.Repository + "@" + digest,
+		Image: digest,
 	}
 }
 

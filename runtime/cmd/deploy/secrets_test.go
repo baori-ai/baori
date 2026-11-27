@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
 	"errors"
 	"os"
 	"path/filepath"
@@ -9,25 +10,44 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
 )
 
 // @obligation AC-59
+// @obligation AC-1 EF-04
 func TestDeployNeverShowsASecret(t *testing.T) {
 	t.Setenv("BAORI_TEST_SECRET", secretValue)
 	b := newBench(t)
-	key := []string{keyFlag, filepath.Join(b.dir, "cosign.pub")}
-	runs := [][]string{
-		append(key, b.signed(t, b.trusted, 1)...), append(key, b.signed(t, b.other, 2)...),
-		append(key, estimate),
+	key := b.key()
+	signed := b.pinOf(t, b.trusted, 1)
+	hidden := []string{
+		secretValue, string(b.trusted.PublicPEM(t)), string(signed.Runtime.Signature),
+		string(signed.Runtime.Payload), base64.StdEncoding.EncodeToString(signed.Runtime.Signature),
 	}
-	for _, args := range runs {
-		if _, _, seen := b.run(t, b.args(args...)); strings.Contains(seen, secretValue) {
-			t.Errorf("a secret value reached the output of %v: %q", args, seen)
+	for _, pin := range []Pin{signed, b.pinOf(t, b.other, 2)} {
+		b.pin(t, pin)
+		for _, args := range [][]string{append(key, policyFlag, drivertest.Digest(50)), append(key, estimate)} {
+			_, _, seen := b.run(t, b.args(args...))
+			hiddenFrom(t, seen, hidden)
+		}
+	}
+	for _, given := range b.engine.given {
+		if len(given) != 1 || given[TrustPolicyKey] != drivertest.Digest(50) {
+			t.Errorf("the runtime was given %v, want only the policy digest", given)
 		}
 	}
 	state, err := os.ReadFile(filepath.Join(b.dir, "state.json"))
 	if err != nil || bytes.Contains(state, []byte(secretValue)) {
 		t.Errorf("the deploy state holds a secret value (%v)", err)
+	}
+}
+
+func hiddenFrom(t *testing.T, seen string, hidden []string) {
+	t.Helper()
+	for _, secret := range hidden {
+		if strings.Contains(seen, secret) {
+			t.Errorf("a secret, key or signature reached the output: %q", seen)
+		}
 	}
 }
 
@@ -45,10 +65,10 @@ func TestAnUnnamedFailureStillNamesAStep(t *testing.T) {
 // Covers AC-33
 func TestAC33ASignatureThatIsNoBundleAndNoSignatureIsNamedUnreadableNotAWrongKey(t *testing.T) {
 	b := newBench(t)
-	good := b.signed(t, b.trusted, 1)
-	args := append([]string{keyFlag, filepath.Join(b.dir, "cosign.pub")}, good[:4]...)
-	args = append(args, "--signature", b.file(t, "unreadable", []byte(`{"messageSignature":{}}`)))
-	result, code, _ := b.run(t, b.args(args...))
+	pin := b.pinOf(t, b.trusted, 1)
+	pin.Runtime.Signature = []byte(`{"messageSignature":{}}`)
+	b.pin(t, pin)
+	result, code, _ := b.run(t, b.args(b.key()...))
 	if code != exitRefused || result.Code != CodeSignatureUnreadable || result.Step != StepImage {
 		t.Fatalf("got %d %+v, want refused at the image step with %s", code, result, CodeSignatureUnreadable)
 	}
