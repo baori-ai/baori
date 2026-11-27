@@ -12,6 +12,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -46,6 +48,7 @@ func newKey(t *testing.T, scope string) key {
 	return key{signer: signer, entry: contract.TrustPolicyKeysItem{
 		KeyID: contract.Digest(id), Algorithm: "ecdsa-p256-sha256", PublicKey: base64.StdEncoding.EncodeToString(der),
 		Scope: []string{scope}, Person: "01J0000000000000000000000P", Presence: scope == chain.ScopeStrict,
+		Store: "software", Label: "test key", AddedAt: "2026-11-24T16:00:00Z",
 	}}
 }
 
@@ -62,18 +65,36 @@ func (policies) Accepted(string) (chain.Signed, bool, error) { return chain.Sign
 func (policies) Append(chain.Signed) error                   { return nil }
 func (policies) History() ([]chain.Signed, error)            { return nil, nil }
 
-// policyOf is a trust policy with the keys, a test environment and production.
+// policyOf is the schema-valid first-policy fixture with the keys and one test environment; production is never an
+// environment, so a fixture that names it fails the writer schema here.
 func policyOf(t *testing.T, keys ...key) policies {
 	t.Helper()
-	policy := contract.TrustPolicy{Environments: map[string]contract.TrustPolicyEnvironmentsValue{
-		TestEnvironment: {Rules: chain.ScopeTest}, envProd: {Rules: chain.ScopeStrict},
-	}}
+	fixture, err := os.ReadFile(filepath.Join("..", "..", "..", "packages", "contract", "conformance", "trust-policy",
+		"pass", "first-policy.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var policy contract.TrustPolicy
+	if err := json.Unmarshal(fixture, &policy); err != nil {
+		t.Fatal(err)
+	}
+	environment := policy.Environments[envStage]
+	environment.Rules = chain.ScopeTest
+	policy.Environments = map[string]contract.TrustPolicyEnvironmentsValue{TestEnvironment: environment}
+	policy.Keys = nil
 	for _, k := range keys {
 		policy.Keys = append(policy.Keys, k.entry)
 	}
 	raw, err := json.Marshal(policy)
 	if err != nil {
 		t.Fatal(err)
+	}
+	c, err := contract.New(contract.Writer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.CheckBytes("trust-policy", "", raw); err != nil {
+		t.Fatalf("the test policy fails the trust-policy schema: %v", err)
 	}
 	return policies{payload: raw, found: true}
 }
