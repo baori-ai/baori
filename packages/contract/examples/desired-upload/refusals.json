@@ -63,6 +63,13 @@
     }
   },
   {
+    "status": 409,
+    "body": {
+      "code": "desired-release-pulled",
+      "sentence": "This release was pulled and never serves again. Release another one."
+    }
+  },
+  {
     "status": 413,
     "body": {
       "code": "body-too-large",
