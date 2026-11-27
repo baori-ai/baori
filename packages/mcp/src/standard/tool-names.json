@@ -1,0 +1,93 @@
+{
+  "renamed_for": "one npm release after the first publish",
+  "renames": [
+    {
+      "old": "status",
+      "new": "project_status",
+      "title": "Project connection and failed tries",
+      "output_schema": "output-schemas.json#/project_status"
+    },
+    {
+      "old": "release",
+      "new": "release_propose",
+      "title": "Propose a release",
+      "output_schema": "output-schemas.json#/proposal"
+    },
+    {
+      "old": "rollback",
+      "new": "release_rollback_propose",
+      "title": "Propose going back to an earlier release",
+      "output_schema": "output-schemas.json#/proposal"
+    },
+    {
+      "old": "fix_it",
+      "new": "fix_propose",
+      "title": "Propose the next fix try on staging",
+      "output_schema": "output-schemas.json#/proposal"
+    },
+    {
+      "old": "fix_it_tries",
+      "new": "fix_try_list",
+      "title": "Failed fix tries per environment",
+      "output_schema": "output-schemas.json#/fix_try_list"
+    },
+    {
+      "old": "run_log",
+      "new": "run_log_list",
+      "title": "Server run log",
+      "output_schema": "output-schemas.json#/run_log_list"
+    }
+  ],
+  "tools": [
+    {
+      "name": "docs_search",
+      "title": "Search the Baori docs",
+      "output_schema": "output-schemas.json#/docs_search"
+    },
+    {
+      "name": "app_create",
+      "title": "Create the app from a draft",
+      "output_schema": "output-schemas.json#/command_output"
+    },
+    {
+      "name": "case_save",
+      "title": "Save a test case",
+      "output_schema": "output-schemas.json#/command_output"
+    },
+    {
+      "name": "step_explain",
+      "title": "Explain an agent's steps",
+      "output_schema": "output-schemas.json#/command_output"
+    },
+    {
+      "name": "test_run",
+      "title": "Run the app's tests on fakes",
+      "output_schema": "output-schemas.json#/command_output"
+    },
+    {
+      "name": "view_open",
+      "title": "Open the preview of the last session",
+      "output_schema": "output-schemas.json#/command_output"
+    },
+    {
+      "name": "environment_list",
+      "title": "Environments of this project",
+      "output_schema": "output-schemas.json#/environment_list"
+    },
+    {
+      "name": "band_state_read",
+      "title": "What the band shows now",
+      "output_schema": "output-schemas.json#/command_output"
+    },
+    {
+      "name": "connector_write",
+      "title": "Write a connector from the skeleton",
+      "output_schema": "output-schemas.json#/connector_write"
+    },
+    {
+      "name": "try_cost_estimate",
+      "title": "Estimate the cost of one fix try",
+      "output_schema": "output-schemas.json#/try_cost_estimate"
+    }
+  ]
+}

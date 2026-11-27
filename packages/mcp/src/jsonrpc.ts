@@ -18,13 +18,22 @@ export const maxLineBytes: number = 1024 * 1024
 
 export type RpcId = string | number | null
 
-/** An error a method raises on purpose; its code and message go to the caller as they are. */
+/** The stable code and next step a protocol error carries in its data, from the standard's error table. */
+export interface RpcErrorData {
+  readonly code: string
+  readonly next_step: string
+  readonly [more: string]: unknown
+}
+
+/** An error a method raises on purpose; its code, message and data go to the caller as they are. */
 export class RpcError extends Error {
   readonly code: number
-  constructor(code: number, message: string) {
+  readonly data: RpcErrorData | undefined
+  constructor(code: number, message: string, data?: RpcErrorData) {
     super(message)
     this.name = 'RpcError'
     this.code = code
+    this.data = data
   }
 }
 
@@ -36,6 +45,16 @@ const frame = (id: RpcId, body: Record<string, unknown>): string =>
 /** An error frame for a request that could not be read. */
 export const errorFrame = (id: RpcId, code: number, message: string): string =>
   frame(id, { error: { code, message } })
+
+/** The error frame of a method that refused on purpose, with its stable code and next step when it has them. */
+const refusalFrame = (id: RpcId, error: RpcError): string =>
+  frame(id, {
+    error: {
+      code: error.code,
+      message: error.message,
+      ...(error.data === undefined ? {} : { data: error.data }),
+    },
+  })
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -85,7 +104,7 @@ export async function answerLine(
     return id === undefined ? undefined : frame(id, { result })
   } catch (error) {
     if (id === undefined) return undefined
-    if (error instanceof RpcError) return errorFrame(id, error.code, error.message)
+    if (error instanceof RpcError) return refusalFrame(id, error)
     return errorFrame(id, errorCodes.internal, 'Something went wrong inside the server.')
   }
 }
