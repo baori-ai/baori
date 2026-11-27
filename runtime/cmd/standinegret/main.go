@@ -2,9 +2,10 @@
 // connector (Egret build-brief section 36). Over HTTPS it issues single-use enrolment codes through egret/enrolcode,
 // takes the connector's enrol request, confirms both fingerprints when the test says so, verifies every sync-call DSSE
 // envelope under the enrolled server key with a nonce and sequence ledger so a replayed call is refused, answers a
-// refused call with its code, keeps the last observed state, and answers each sync with a desired-state DSSE envelope
-// signed with its test document key in the mode the test sets: good, wrong signature, rotated out, older, replay,
-// off-list, a captured reply or a compact JWS. It is a test image and never part of a release.
+// refused call with its code, keeps the last observed state, and answers each sync with the Egret statement and its
+// key rotation (AF-D164), signed with its test statement key in the mode the test sets: good, wrong signature, rotated
+// out, older, replay, a captured reply or a compact JWS. It serves no desired state, release, approval or calls: those
+// travel on the runtime road. It is a test image and never part of a release.
 package main
 
 import (
@@ -87,7 +88,6 @@ type standIn struct {
 	mu          sync.Mutex
 	registry    *enrolcode.Registry
 	docs        *documents
-	bundles     bundles
 	ledger      egret.Ledger
 	environment string
 	documentFP  string
@@ -107,28 +107,15 @@ func newStandIn(env func(string) string, now func() time.Time) (*standIn, error)
 		return nil, fmt.Errorf("the stand-in document key does not load: %w", err)
 	}
 	documentFP, _ := egret.Fingerprint(key.Public())
-	img := image{
-		digest: env("BAORI_STANDIN_IMAGE_DIGEST"), registry: env("BAORI_STANDIN_IMAGE_REGISTRY"),
-		payload: env("BAORI_STANDIN_IMAGE_PAYLOAD"), signature: env("BAORI_STANDIN_IMAGE_SIGNATURE"),
-	}
 	environment := or(env("BAORI_STANDIN_ENVIRONMENT"), "production")
-	docs, err := newDocuments(key, environment, img, now)
+	docs, err := newDocuments(key, environment, now)
 	if err != nil {
-		return nil, fmt.Errorf("the stand-in document signer does not load: %w", err)
+		return nil, fmt.Errorf("the stand-in statement signer does not load: %w", err)
 	}
-	policy, err := policyRef(env, docs.policy)
-	if err != nil {
-		return nil, err
-	}
-	docs.policy, docs.releaseDigest = policy, env(envReleaseDigest)
-	held := newBundles(env)
-	if err := held.load(); err != nil {
-		return nil, err
-	}
-	docs.bundleRef, _ = held.reference()
+	none, _ := json.Marshal(egret.Reply{IntervalSeconds: 1, ContractVersion: egret.ContractVersion})
 	return &standIn{
-		registry: enrolcode.New(), docs: docs, bundles: held, environment: environment, documentFP: documentFP,
-		reply: held.replyBody(""), now: now,
+		registry: enrolcode.New(), docs: docs, environment: environment, documentFP: documentFP,
+		reply: none, now: now,
 	}, nil
 }
 

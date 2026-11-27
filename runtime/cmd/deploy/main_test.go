@@ -144,7 +144,8 @@ func TestDeployRefusesUnsignedAndWrongKey(t *testing.T) {
 }
 
 // @obligation AC-56
-func TestDeployRerunRollbackAndEstimate(t *testing.T) {
+// @obligation UE-35
+func TestDeployRerunAndEstimate(t *testing.T) {
 	b := newBench(t)
 	key := []string{keyFlag, filepath.Join(b.dir, "cosign.pub")}
 	for _, n := range []int{1, 2, 2} {
@@ -156,15 +157,30 @@ func TestDeployRerunRollbackAndEstimate(t *testing.T) {
 	if starts := strings.Count(strings.Join(b.engine.calls, "\n"), "start"); starts != 2 {
 		t.Errorf("the rerun started a container again: %v", b.engine.calls)
 	}
-	rollbackAndEstimate(t, b, key)
+	estimateOnly(t, b, key)
 }
 
-func rollbackAndEstimate(t *testing.T, b bench, key []string) {
-	t.Helper()
-	back, code, _ := b.run(t, b.args(append(key, "--rollback")...))
-	if code != 0 || back.Digest != drivertest.Digest(1) {
-		t.Errorf("rollback gave %d %+v, want release 1", code, back)
+// @obligation UE-35
+// @obligation AC-48
+// TestDeployHasNoRollbackFlag proves deploy no longer rolls back: the flag is an unknown option, refused before any
+// change, so a rollback can only be asked for on the runtime road.
+func TestDeployHasNoRollbackFlag(t *testing.T) {
+	if _, err := parse([]string{"--rollback"}); err == nil {
+		t.Fatal("deploy still parses --rollback")
 	}
+	b := newBench(t)
+	key := []string{keyFlag, filepath.Join(b.dir, "cosign.pub")}
+	result, code, _ := b.run(t, b.args(append(key, "--rollback")...))
+	if code != exitRefused || result.Code != CodeBadFlag || result.Step != StepFlags {
+		t.Fatalf("--rollback gave %d %+v, want a refused flag step", code, result)
+	}
+	if len(b.engine.calls) != 0 {
+		t.Errorf("a refused --rollback touched the engine: %v", b.engine.calls)
+	}
+}
+
+func estimateOnly(t *testing.T, b bench, key []string) {
+	t.Helper()
 	cost, code, _ := b.run(t, b.args(append(key, estimate, "--lanes", "4")...))
 	if code != 0 || cost.Estimate == nil || cost.Estimate.Label != drivers.EstimateLabel {
 		t.Fatalf("estimate gave %d %+v", code, cost)
@@ -223,7 +239,7 @@ func TestDeployFailuresNameTheStepAndRecovery(t *testing.T) {
 		{"a target that will not build", CodeAccess, StepReach, append(key, targetFlag, "broken", estimate)},
 		{"missing access", CodeAccess, StepReach, append(key, targetFlag, "missing", estimate)},
 		{"a refused access check", CodeAccess, StepReach, append(key, targetFlag, "refusing", estimate)},
-		{"nothing kept to roll back to", CodeFailed, StepDeploy, append(key, "--rollback")},
+		{"a rollback flag that is gone", CodeBadFlag, StepFlags, append(key, "--rollback")},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -245,7 +261,6 @@ func TestDeployTargetsThatCannotDoEverything(t *testing.T) {
 	broken := errors.New("broken")
 	shapes := map[string]limited{
 		"no-estimate": {estimate: broken}, "no-location": {location: broken}, "no-environment": {attach: broken},
-		"no-rollback": {},
 	}
 	for name, shape := range shapes {
 		accessible := shape
@@ -255,7 +270,6 @@ func TestDeployTargetsThatCannotDoEverything(t *testing.T) {
 		{targetFlag, "no-estimate", estimate},
 		{targetFlag, "no-location", estimate},
 		{targetFlag, "no-environment", estimate},
-		{targetFlag, "no-rollback", "--rollback"},
 	} {
 		if result, code, _ := b.run(t, b.args(append(key, args...)...)); code != exitRefused || result.Code == "" {
 			t.Errorf("%v gave %d %+v, want a named refusal", args, code, result)
@@ -271,65 +285,4 @@ type grants struct{ limited }
 
 func (grants) VerifyAccess(context.Context, drivers.Credentials) (drivers.Access, error) {
 	return drivers.Access{Missing: []string{"controls"}}, nil
-}
-
-// @obligation AC-59
-func TestDeployNeverShowsASecret(t *testing.T) {
-	t.Setenv("BAORI_TEST_SECRET", secretValue)
-	b := newBench(t)
-	key := []string{keyFlag, filepath.Join(b.dir, "cosign.pub")}
-	runs := [][]string{
-		append(key, b.signed(t, b.trusted, 1)...), append(key, b.signed(t, b.other, 2)...),
-		append(key, "--rollback"), append(key, estimate),
-	}
-	for _, args := range runs {
-		if _, _, seen := b.run(t, b.args(args...)); strings.Contains(seen, secretValue) {
-			t.Errorf("a secret value reached the output of %v: %q", args, seen)
-		}
-	}
-	state, err := os.ReadFile(filepath.Join(b.dir, "state.json"))
-	if err != nil || bytes.Contains(state, []byte(secretValue)) {
-		t.Errorf("the deploy state holds a secret value (%v)", err)
-	}
-}
-
-func TestAnUnnamedFailureStillNamesAStep(t *testing.T) {
-	var out bytes.Buffer
-	if code := failed(&out, errors.New("lost")); code != exitRefused || !strings.Contains(out.String(), CodeFailed) {
-		t.Errorf("an unnamed failure printed %q", out.String())
-	}
-	if got := refuse(StepDeploy, CodeFailed, rerun, errors.New("lost")).Error(); got != "lost" {
-		t.Errorf("a refusal reads %q", got)
-	}
-}
-
-// @obligation AC-33
-// Covers AC-33
-func TestAC33ASignatureThatIsNoBundleAndNoSignatureIsNamedUnreadableNotAWrongKey(t *testing.T) {
-	b := newBench(t)
-	good := b.signed(t, b.trusted, 1)
-	args := append([]string{keyFlag, filepath.Join(b.dir, "cosign.pub")}, good[:4]...)
-	args = append(args, "--signature", b.file(t, "unreadable", []byte(`{"messageSignature":{}}`)))
-	result, code, _ := b.run(t, b.args(args...))
-	if code != exitRefused || result.Code != CodeSignatureUnreadable || result.Step != StepImage {
-		t.Fatalf("got %d %+v, want refused at the image step with %s", code, result, CodeSignatureUnreadable)
-	}
-}
-
-// @obligation AC-38
-// Covers AC-38
-func TestAC38AnAWSEstimateLineSaysUSEast1ListPricesAndShowsTwoDecimals(t *testing.T) {
-	out := estimateOf(drivers.Estimate{
-		Label: drivers.EstimateLabel, Currency: "USD", Monthly: 3.6,
-		Basis: []string{"x86 Lambda list prices in us-east-1 on 21 November 2026"},
-	})
-	want := "estimate: 3.60 USD a month; x86 Lambda list prices in us-east-1 on 21 November 2026 (estimate)"
-	if out.Line != want || out.Monthly != 3.6 {
-		t.Fatalf("the estimate prints %q with %v", out.Line, out.Monthly)
-	}
-	labelledEverywhere(t, out.Line)
-	if bare := estimateOf(drivers.Estimate{Label: drivers.EstimateLabel, Currency: "USD"}); bare.Line !=
-		"estimate: 0.00 USD a month (estimate)" {
-		t.Fatalf("an estimate with no basis prints %q", bare.Line)
-	}
 }

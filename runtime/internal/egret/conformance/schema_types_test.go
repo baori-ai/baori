@@ -10,6 +10,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/santhosh-tekuri/jsonschema/v6"
+
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/conformance"
@@ -68,7 +70,6 @@ func goTypeDirs() map[string][]string {
 		"sync-call":           {egretDir},
 		"sync-reply":          {egretDir},
 		"observed-state":      {egretDir, "egret/observe"},
-		"calls-list":          {egretDir, "peers"},
 		"key-rotation":        {egretDir},
 		"trusted-root":        {egretDir, "dsse/keyless"},
 		"identity-statement":  {"callers/egret"},
@@ -112,6 +113,7 @@ func TestGoTypesMatchProtocolSchemas(t *testing.T) {
 		roundTrip(t, "sync-call", &egret.SyncBody{})
 		roundTrip(t, "sync-reply", &egret.Reply{})
 		roundTrip(t, "observed-state", &egret.ObservedState{})
+		roundTrip(t, "key-rotation", &egret.KeyRotation{})
 	})
 }
 
@@ -158,5 +160,63 @@ func refusalCases(t *testing.T, s signed, base map[string]any) []refusalCase {
 			refuse("document-replay", conformance.ClassReplay),
 		},
 		{"older", s.envelope(t, with(base, "sequence", 5)), refuse("document-older", conformance.ClassDocument)},
+	}
+}
+
+// statementSchema compiles protocol/egret-statement.json with the schemas it refers to, through the JSON Schema
+// checker the contract package uses, since it names keywords (maxProperties, propertyNames) the runtime's own checker
+// does not hold.
+func statementSchema(t *testing.T) *jsonschema.Schema {
+	t.Helper()
+	compiler := jsonschema.NewCompiler()
+	for _, name := range []string{
+		"schema/common.json", "schema/protocol/permission-snapshot.json", "schema/protocol/identity-statement.json",
+		"schema/protocol/egret-statement.json",
+	} {
+		doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(contractFile(t, name)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, _ := doc.(map[string]any)["$id"].(string)
+		if err := compiler.AddResource(id, doc); err != nil {
+			t.Fatal(err)
+		}
+	}
+	compiled, err := compiler.Compile("https://baori.ai/schema/protocol/egret-statement.json")
+	if err != nil {
+		t.Fatalf("compiling egret-statement: %v", err)
+	}
+	return compiled
+}
+
+// @obligation UE-14
+// AC-18: the Go EgretStatement holds the schema sample with no unknown field, marshals back to the same document the
+// schema accepts, and the schema refuses an extra field, so the statement carries no release digest, calls or desired
+// state.
+func TestUE14TheEgretStatementMatchesItsSchema(t *testing.T) {
+	compiled := statementSchema(t)
+	sample := contractFile(t, "conformance/samples/egret-statement.json")
+	var statement egret.EgretStatement
+	decoder := json.NewDecoder(bytes.NewReader(sample))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&statement); err != nil {
+		t.Fatalf("the Go type cannot hold the sample: %v", err)
+	}
+	marshalled, err := json.Marshal(statement)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := compiled.Validate(decodeAny(t, marshalled)); err != nil {
+		t.Fatalf("the marshalled Go value breaks the schema: %v", err)
+	}
+	if got, want := decodeAny(t, marshalled), decodeAny(t, sample); !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %s after a round trip, want %s", marshalled, sample)
+	}
+	for _, field := range []string{"release_digest", "calls", "desired"} {
+		extra, _ := decodeAny(t, sample).(map[string]any)
+		extra[field] = "x"
+		if compiled.Validate(extra) == nil {
+			t.Errorf("got a statement carrying %s accepted, want it refused", field)
+		}
 	}
 }

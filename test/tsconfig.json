@@ -10,6 +10,7 @@
   "references": [
     { "path": "../packages/contract" },
     { "path": "../packages/baori" },
+    { "path": "../packages/signer" },
     { "path": "../packages/stream-client" },
     { "path": "../packages/view" }
   ]

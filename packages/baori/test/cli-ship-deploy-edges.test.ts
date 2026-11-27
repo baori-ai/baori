@@ -3,38 +3,15 @@ import { test } from 'node:test'
 
 import type { CliSeams } from '../src/cli/main.js'
 import { payloadOf, signatureOf } from '../src/cli/ship/simple-signing.js'
-import {
-  digest,
-  fresh,
-  goAnswers,
-  inShop,
-  printed,
-  runIn,
-  seamsOf,
-} from './ship/ship-deploy-support.js'
+import { digest, fresh, inShop, printed, runIn, seamsOf } from './ship/ship-deploy-support.js'
 
-void test('deploy --rollback prints where it went and what it kept', () =>
-  inShop(async (shop) => {
-    const sent = fresh()
-    const answer = JSON.stringify({ ok: true, step: 'rollback', digest, kept: ['sha256:old'] })
-    const { io, code } = await runIn(
-      shop,
-      ['deploy', '--target', 'server', '--key', shop.trusted, '--rollback', '--state', 's.json'],
-      seamsOf(sent, { runDeploy: goAnswers(sent, answer), env: undefined }),
-    )
-    assert.equal(code, 0)
-    assert.deepEqual(io.lines, [
-      `rolled back to ${digest} on server for production`,
-      'kept for pinned runs: sha256:old',
-    ])
-  }))
-
-void test('ship and deploy refuse a bad flag or a bad signer scope, naming each', () =>
+void test('release and deploy refuse a bad flag or a bad signer scope, naming each', () =>
   inShop(async (shop) => {
     const cases: [readonly string[], Partial<CliSeams>, RegExp][] = [
-      [['ship', '--loud'], {}, /Unknown option '--loud'/],
-      [['ship', '--sign-key', 'k'], {}, /Unknown option '--sign-key'/],
-      [['ship', '--sign', 'anyone'], {}, /--sign takes test or strict, and anyone is neither/],
+      [['release', '--loud'], {}, /Unknown option '--loud'/],
+      [['release', '--sign-key', 'k'], {}, /Unknown option '--sign-key'/],
+      [['release', '--sign', 'anyone'], {}, /--sign takes test or strict, and anyone is neither/],
+      [['release', '--env', 'Prod!'], {}, /--env takes a lowercase name/],
       [['deploy', 'extra'], {}, /Run baori deploy/],
     ]
     for (const [args, more, want] of cases) {
@@ -46,4 +23,33 @@ void test('ship and deploy refuse a bad flag or a bad signer scope, naming each'
     assert.match(payloadOf('r', digest), /"docker-manifest-digest":"sha256:ab/)
     assert.throws(() => signatureOf('not json'), /not JSON/)
     assert.throws(() => signatureOf('{}'), /holds no signature/)
+  }))
+
+// @obligation UE-17
+// @obligation AC-22
+void test('UE-17: ship is an unknown command, and deploy refuses --image --payload --signature --rollback as plain unknown options', () =>
+  inShop(async (shop) => {
+    const cases: [readonly string[], RegExp][] = [
+      [['ship'], /Run baori .*baori rollback, baori deploy/],
+      ...(['--image', '--payload', '--signature'] as const).map(
+        (flag): [readonly string[], RegExp] => [
+          ['deploy', '--target', 'server', flag, 'x'],
+          new RegExp(`Unknown option '${flag}'`, 'u'),
+        ],
+      ),
+      [['deploy', '--target', 'server', '--rollback'], /Unknown option '--rollback'/u],
+    ]
+    for (const [args, want] of cases) {
+      const sent = fresh()
+      const { io, code } = await runIn(shop, args, seamsOf(sent))
+      assert.equal(code, 1, args.join(' '))
+      const said = printed(io)
+      assert.match(said, want)
+      assert.doesNotMatch(said, /baori ship|is now baori release/u)
+      assert.equal(sent.deploys.length, 0)
+    }
+    const usage = printed((await runIn(shop, ['deploy', '--loud'], seamsOf(fresh()))).io)
+    for (const gone of ['--image', '--payload', '--signature', '--rollback'])
+      assert.ok(!usage.includes(gone), usage)
+    assert.ok(usage.includes('--estimate'))
   }))

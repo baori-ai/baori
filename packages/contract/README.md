@@ -36,34 +36,48 @@ export function readSyncReply(body: string): unknown {
 
 Every schema file under `schema/`, `schema/protocol/` included, carries `x-baori-contract-version` and has a row in
 `schema-versions.json` with its version, the sha256 of its bytes and a mark, `published` or `internal`.
-`test/schema-version-guard.test.ts` fails when the bytes change and the version does not, when a schema has no row and
-when a row has no mark. Raise the version, then record the new sha256.
+
+Baori is not live yet, so every contract changes in place at 1.0.0 until launch (AF-D164). While `PRE_LAUNCH` is on,
+`test/schema-version-guard.test.ts` fails when a schema carries any version other than 1.0.0, when its bytes change
+and its sha256 is not recorded, when a schema has no row and when a row has no mark. Change the 1.0.0 schema, then
+record the new sha256. Until launch Egret pins release candidates `contract-v1.0.0-rc.N`, N rising from 1, each cut
+from `main` with the `@baori/contract` and `@baori/signer` tarballs and their sha256. At launch the final
+`contract-v1.0.0` is cut from the last candidate and `PRE_LAUNCH` is turned off; the guard fails while the tag exists
+and the switch is still on. From then on a change raises the version.
 
 The published set is the contract other products depend on:
 
-- all ten schemas under `schema/protocol/`, `key-rotation` and `trusted-root` included
-- `signin`, `plan`, `agent`, `events`, `entries`, `keys`
-- `common`, `release`, `trust-policy`, `source-upload`, `state`
+- all ten schemas under `schema/protocol/`, `egret-statement`, `key-rotation` and `trusted-root` included
+- `signin`, `plan`, `agent`, `events`, `entries`, `keys`, `connector`
+- `common`, `release`, `trust-policy`, `people-document`, `source-upload`, `state`
 - `approval-statement`, `policy-upload`
+- the runtime road: `desired-upload`, `trusted-root-upload`, `people-upload`, `rollback-request`, `view-link`
+
+The who-may-call-whom list is no longer a C9 document: it is the `calls` block of the trust policy.
 
 Every other schema is internal and may change without notice, `case`, `receipt`, the eight Egret screen schemas and
 the laptop files of the Egret chain (`case-test`, `attack-library`, `signer-helper`, `project`, `people-map`,
 `erase-request`) included. The reader schemas under `reader/` are generated from the writer schemas and have no rows of their own.
 
-A published schema is supported for at least 24 months after a later major version replaces it. Its `$id` names the
-major version: `https://baori.ai/schema/<name>/v<major>.json`, so `common/v1.json` and `common/v2.json` live side by
-side while both are supported.
+The 24-month promise starts at launch: from then on a published schema is supported for at least 24 months after a
+later major version replaces it. Its `$id` names the major version: `https://baori.ai/schema/<name>/v<major>.json`, so
+`common/v1.json` and `common/v2.json` live side by side while both are supported.
 
-## The two runtime routes
+## The runtime routes
 
-Both routes are served by the connector on the customer's own server, on the same HTTPS address as the guard and
-path-routed, never through the guard and never by Egret or Eliyce. Neither takes a token or a password: the signatures
+Every route is served by the connector on the customer's own server, on the same HTTPS address as the guard and
+path-routed, never through the guard and never by Egret or Eliyce. None takes a token or a password: the signatures
 are the authentication. Each refusal body is `{code, sentence}`, and the sentence says the fix.
 
-| Route                                    | Schema                      | Body limit               | Refusal codes                                                                                                                                        |
-| ---------------------------------------- | --------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUT /_baori/v1/policies/{digest}`       | `schema/policy-upload.json` | 262144 bytes (256 KiB)   | 400 `digest-mismatch`, `bad-bundle`, `wrong-media-type`; 403 `signer-not-trusted`; 409 `chain-refused`; 413 `body-too-large`; 429 `too-many-uploads` |
-| `PUT /_baori/v1/sources/{source_digest}` | `schema/source-upload.json` | 2147483648 bytes (2 GiB) | 400 `digest-mismatch`, `bad-bundle`, `wrong-media-type`; 403 `signer-not-trusted`; 413 `body-too-large`; 429 `too-many-uploads`                      |
+| Route                                                | Schema                            | Body limit               | Refusal codes                                                                                                                                                                                                                                    |
+| ---------------------------------------------------- | --------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PUT /_baori/v1/policies/{digest}`                   | `schema/policy-upload.json`       | 262144 bytes (256 KiB)   | 400 `digest-mismatch`, `bad-bundle`, `wrong-media-type`; 403 `signer-not-trusted`; 409 `chain-refused`; 413 `body-too-large`; 429 `too-many-uploads`                                                                                             |
+| `PUT /_baori/v1/sources/{source_digest}`             | `schema/source-upload.json`       | 2147483648 bytes (2 GiB) | 400 `digest-mismatch`, `bad-bundle`, `wrong-media-type`; 403 `signer-not-trusted`; 413 `body-too-large`; 429 `too-many-uploads`                                                                                                                  |
+| `PUT /_baori/v1/environments/{environment}/desired`  | `schema/desired-upload.json`      | 1048576 bytes (1 MiB)    | 400 `bad-bundle`, `wrong-media-type`; 403 `signer-not-trusted`, `desired-outside-policy`, `key-paused-removal`; 409 `desired-other-environment`, `desired-old-sequence`, `plan-limit-environments`; 413 `body-too-large`; 429 `too-many-uploads` |
+| `PUT /_baori/v1/trusted-roots/{digest}`              | `schema/trusted-root-upload.json` | 1048576 bytes (1 MiB)    | 400 `digest-mismatch`, `bad-bundle`, `wrong-media-type`; 409 `root-lower-serial`, `root-expired`, `root-not-chained`; 413 `body-too-large`; 429 `too-many-uploads`                                                                               |
+| `PUT /_baori/v1/people/{digest}`                     | `schema/people-upload.json`       | 65536 bytes (64 KiB)     | 400 `digest-mismatch`, `bad-bundle`, `wrong-media-type`; 403 `signer-not-trusted`; 409 `people-not-in-policy`; 413 `body-too-large`; 429 `too-many-uploads`                                                                                      |
+| `PUT /_baori/v1/environments/{environment}/rollback` | `schema/rollback-request.json`    | 65536 bytes (64 KiB)     | `bad-bundle`, `wrong-media-type`, `rollback-not-person`, `rollback-old-sequence`, `rollback-stale`, `rollback-policy-changed`, `rollback-not-approved`, `body-too-large`, `too-many-uploads`                                                     |
+| `POST /_baori/v1/view`                               | `schema/view-link.json`           | 16384 bytes (16 KiB)     | `view-link-used`, `view-link-expired`, `view-link-in-query`, `view-person-not-in-policy`, `view-link-bad`, `passkey-refused`, `too-many-uploads`                                                                                                 |
 
 ## Trust policy upload
 

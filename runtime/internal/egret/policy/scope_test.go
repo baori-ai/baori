@@ -1,11 +1,11 @@
 package policy
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy/ciidentity"
 )
 
 func ciOf(provider string, claims map[string]string) contract.TrustPolicyCIIdentitiesItem {
@@ -85,45 +85,31 @@ func keyShapeCases() []shapeCase {
 
 func ciShapeCases() []shapeCase {
 	return []shapeCase{
-		{name: "a strict CI identity", code: codeCINotStaging, change: func(p *contract.TrustPolicy) {
+		{name: "a strict CI identity", code: ciidentity.CodeNotStaging, change: func(p *contract.TrustPolicy) {
 			identity := gitHub(githubClaims(mainRef))
 			identity.Scope = []string{chain.ScopeStrict}
 			p.CIIdentities = []contract.TrustPolicyCIIdentitiesItem{identity}
 		}},
 		{name: "a branch prefix", change: withCI(gitHub(githubClaims("refs/heads/release/*")))},
-		{name: "a star inside a branch", code: codeCINameOnly, change: withCI(gitHub(githubClaims("refs/*/main")))},
-		{name: "two stars on a branch", code: codeCINameOnly, change: withCI(gitHub(githubClaims("refs/heads/**")))},
-		{name: "a star on a stable id", code: codeCINameOnly, change: withCI(gitHub(map[string]string{
+		{name: "a star inside a branch", code: ciidentity.CodeNameOnly, change: withCI(gitHub(githubClaims("refs/*/main")))},
+		{name: "two stars on a branch", code: ciidentity.CodeNameOnly, change: withCI(gitHub(githubClaims("refs/heads/**")))},
+		{name: "a star on a stable id", code: ciidentity.CodeNameOnly, change: withCI(gitHub(map[string]string{
 			claimRepository: "1*", claimOwner: "2", claimWorkflow: "w", claimRef: mainRef,
 		}))},
-		{name: "a star on another claim", code: codeCINameOnly, change: withCI(gitHub(map[string]string{
+		{name: "a star on another claim", code: ciidentity.CodeNameOnly, change: withCI(gitHub(map[string]string{
 			claimRepository: "1", claimOwner: "2", claimWorkflow: "w", "event_name": "pu*",
 		}))},
 		{name: "gitlab by ids", change: withCI(ciOf("gitlab", map[string]string{
 			"project_id": "1", "namespace_id": "2", "ci_config_ref_uri": "gitlab.com/a/b//.gitlab-ci.yml@refs/heads/main",
 		}))},
-		{name: "bitbucket by names", code: codeCINameOnly, change: withCI(ciOf("bitbucket", map[string]string{
+		{name: "bitbucket by names", code: ciidentity.CodeNameOnly, change: withCI(ciOf("bitbucket", map[string]string{
 			"repository": "acme/shop", "workspace": "acme", "branchName": branchMain,
 		}))},
 		{name: "another provider by ids", change: withCI(ciOf("azure-devops", map[string]string{
 			"project_id": "1", "pipeline_id": "2", "branch": branchMain,
 		}))},
-		{name: "another provider by names", code: codeCINameOnly, change: withCI(ciOf("other", map[string]string{
+		{name: "another provider by names", code: ciidentity.CodeNameOnly, change: withCI(ciOf("other", map[string]string{
 			"project": "shop", "pipeline_id": "2", "branch": branchMain,
 		}))},
-	}
-}
-
-// TestClaimsOfAnyShapeAreRead reads a claim listing several values and refuses one that is neither a string nor a
-// list of strings.
-func TestClaimsOfAnyShapeAreRead(t *testing.T) {
-	identity := gitHub(githubClaims(mainRef))
-	identity.Claims["event_name"] = json.RawMessage(`["push","workflow_dispatch"]`)
-	if !exactClaims(identity.Claims) {
-		t.Fatal("got a list of exact values refused")
-	}
-	identity.Claims["event_name"] = json.RawMessage(`{"push":true}`)
-	if exactClaims(identity.Claims) {
-		t.Fatal("got a claim of another shape kept")
 	}
 }

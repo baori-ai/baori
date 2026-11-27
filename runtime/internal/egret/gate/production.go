@@ -1,6 +1,7 @@
 package gate
 
 import (
+	"context"
 	"errors"
 	"slices"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/policy"
+	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
 // productionInput is what production admission reads: the release, its policies, the approval statement's bundle
@@ -178,4 +180,21 @@ func (w waiting) Unwrap() error {
 
 func waitFor(err error) error {
 	return waiting{error: err}
+}
+
+// pausedFromProduction is PausedFromProduction: it refuses with key-paused-removal when any key that signed is one the
+// seam lists as paused while its removal waits to be final, at once, with no waiting for the next sync. The seam owns
+// the 72-hour window, so a key it still lists is paused; a gate with no seam checks nothing.
+func (g *Gate) pausedFromProduction(ctx context.Context, keyIDs []string) error {
+	if g.opts.Paused == nil {
+		return nil
+	}
+	paused, err := g.opts.Paused.Paused(ctx)
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(paused, func(key seams.PausedKey) bool { return slices.Contains(keyIDs, key.KeyID) }) {
+		return chain.Refuse(chain.CodeKeyPausedRemoval)
+	}
+	return nil
 }

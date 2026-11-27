@@ -1,0 +1,131 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.trust-policy",
+  "project": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+  "sequence": 2,
+  "previous": "sha256:5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b",
+  "created_at": "2026-11-26T09:12:00Z",
+  "expires_at": "2027-12-26T09:12:00Z",
+  "signers_required": 1,
+  "releases_from": "both",
+  "production": {
+    "min_presence_keys": 2,
+    "two_person_rule": false,
+    "approval_expires_after_days": 7
+  },
+  "environments": {
+    "staging": {
+      "rules": "test",
+      "reach": {
+        "people_document": "sha256:4524e058f479cdedab7ec82c70cd4eb476400e66f36acb4c6066aabab5bc5c88",
+        "domains": ["acme-shop.com"],
+        "systems": [
+          {
+            "host": "staging.crm.acme-shop.com",
+            "data": "real_copy"
+          }
+        ]
+      },
+      "max_runs_per_day": 1000
+    },
+    "bank-sandbox": {
+      "rules": "strict",
+      "reach": {
+        "people_document": "sha256:5328636f6fcf056293fd5c3cd524e09eb4f28fca4de8387266c6057fb09f0f57",
+        "domains": [],
+        "systems": [
+          {
+            "host": "api.sandbox.bank.example",
+            "data": "test"
+          }
+        ]
+      },
+      "max_runs_per_day": 200
+    }
+  },
+  "keys": [
+    {
+      "key_id": "sha256:0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9",
+      "algorithm": "ecdsa-p256-sha256",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexample",
+      "store": "secure-enclave",
+      "label": "MacBook Pro",
+      "added_at": "2026-11-24T16:00:00Z",
+      "scope": ["test", "strict"],
+      "presence": true,
+      "person": "01J8A2B3C4D5E6F7G8H9J0K1M2"
+    },
+    {
+      "key_id": "sha256:1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a",
+      "algorithm": "rsa-2048-pss-sha256",
+      "public_key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAexample",
+      "store": "windows-hello",
+      "label": "Team laptop 2",
+      "added_at": "2026-11-26T09:12:00Z",
+      "scope": ["test", "strict"],
+      "presence": true,
+      "person": "01J8A2B3C4D5E6F7G8H9J0K1M3"
+    },
+    {
+      "key_id": "sha256:2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b",
+      "algorithm": "ecdsa-p256-sha256",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEstaging",
+      "store": "software",
+      "label": "MacBook Pro (staging)",
+      "added_at": "2026-11-24T16:00:00Z",
+      "scope": ["test"],
+      "presence": false,
+      "person": "01J8A2B3C4D5E6F7G8H9J0K1M2"
+    }
+  ],
+  "ci_identities": [
+    {
+      "provider": "github",
+      "issuer": "https://token.actions.githubusercontent.com",
+      "signing": "keyless",
+      "claims": {
+        "repository_id": "812345678",
+        "repository_owner_id": "91234567",
+        "job_workflow_ref": "acme/refund-helper/.github/workflows/release.yml@refs/heads/main",
+        "ref": "refs/heads/main",
+        "event_name": ["push", "workflow_dispatch"],
+        "runner_environment": "github-hosted"
+      },
+      "scope": ["test"],
+      "label": "GitHub Actions, main",
+      "added_at": "2026-11-26T09:12:00Z"
+    },
+    {
+      "provider": "bitbucket",
+      "issuer": "https://api.bitbucket.org/2.0/workspaces/acme/pipelines-config/identity/oidc",
+      "signing": "key",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEbitbucket",
+      "key_id": "sha256:3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c",
+      "claims": {
+        "repositoryUuid": "{7f3c1a2b-0d4e-4f5a-9b8c-1d2e3f4a5b6c}",
+        "workspaceUuid": "{1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d}",
+        "branchName": "main"
+      },
+      "scope": ["test"],
+      "label": "Bitbucket Pipelines, main",
+      "added_at": "2026-11-26T09:12:00Z"
+    }
+  ],
+  "limits": {
+    "max_environments": 3,
+    "max_runs_per_day": 1000
+  },
+  "calls": [
+    {
+      "caller_environment": "staging",
+      "callee_environment": "bank-sandbox",
+      "entries": ["refund-check"]
+    },
+    {
+      "caller_environment": "production",
+      "callee_environment": "staging",
+      "caller_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAELu01ftjYLxKRLuTbO0LIjJLS6kHB7XXQVT7uy7IyJ9Vqj3LW+/ztRK+Ba+kzw12Fx+TcX4Dw0sNopfx3AXO/AQ==",
+      "entries": ["notify"]
+    }
+  ]
+}

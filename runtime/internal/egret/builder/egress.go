@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/egret/builder/egressproxy"
 	"github.com/baori-ai/baori/runtime/internal/egret/engine"
 )
 
@@ -68,7 +69,7 @@ func (b *Builder) sandbox(name, volume string, marks canaries, mode string) engi
 		"BUILDER_MIN_FREE="+strconv.FormatInt(b.cfg.MinFree, 10))
 	network := "none"
 	if mode == "build" {
-		proxy := "http://proxy:" + ProxyPort
+		proxy := "http://proxy:" + egressproxy.ProxyPort
 		env = append(env, "HTTPS_PROXY="+proxy, "HTTP_PROXY="+proxy, "npm_config_https_proxy="+proxy,
 			"npm_config_proxy="+proxy, "npm_config_registry=https://"+strings.TrimSuffix(b.cfg.Registry, ":443")+"/")
 		network = name

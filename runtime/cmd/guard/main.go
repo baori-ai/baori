@@ -17,14 +17,12 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
-	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire/homes"
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/controls/command"
-	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -34,7 +32,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
-	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
 const version = "0.1.0"
@@ -288,10 +285,14 @@ func liveOf(live engine.Connector, router phasehwire.Router) engine.Connector {
 }
 
 // partsOf reads the guard's secrets, its connections table and the parts the engine is built from.
-func partsOf(s *serving) (*connections.Table, engineParts, error) {
+func partsOf(ctx context.Context, s *serving) (*connections.Table, engineParts, error) {
 	withSecrets(s)
 	table := compiled.Connections(s.options.connections, s.options.mode == engine.ModeLive, s.logger)
 	p, err := enginePartsOf(*s, table)
+	if err != nil {
+		return table, p, err
+	}
+	p.testEnv, err = testEnvOf(ctx, *s)
 	return table, p, err
 }
 
@@ -303,44 +304,4 @@ func overPhase(
 		return held, tools, live
 	}
 	return phase.Store, phase.Tools, liveOf(live, phase.Caller)
-}
-
-// phased gives the subjects service the parts of every version 14 table.
-func phased(service *subjects.Service, phase *phasehwire.Wired) *subjects.Service {
-	if phase != nil {
-		service.Parts = phase.Parts
-	}
-	return service
-}
-
-// mountRest mounts the sign-in extras and the phase H routes on the server, then watches the routes for a reload.
-func mountRest(s serving, api *server.Server, extra framewire.Wired, phase *phasehwire.Wired, front *door.Door,
-	routes *entries.Source, plans *server.Plans, e *engine.Engine,
-) {
-	extra.Mount(api)
-	if phase != nil {
-		phase.Serving(agentsOf(plans))
-		phase.Mount(api, mountingOf(s, front, routes, plans, e))
-	}
-	watchRoutes(s, routes)
-}
-
-func agentsOf(plans *server.Plans) func() []string {
-	return func() []string {
-		names := []string{}
-		for _, agent := range plans.Agents() {
-			names = append(names, agent.Agent)
-		}
-		return names
-	}
-}
-
-// mountingOf is what the phase H routes take from the guard: its webhook door and routes, its front desk, and its
-// engine and plans, which Momo's teach entry and every replay run on.
-func mountingOf(s serving, front *door.Door, routes *entries.Source, plans *server.Plans, e *engine.Engine,
-) phasehwire.Mounting {
-	return phasehwire.Mounting{
-		Receiver: front, Route: phasehwire.WebhookOf(routes.Table), Desk: deskIn(s), Env: s.env, Version: version,
-		Running: phasehwire.Running{Engine: e, Plans: plans.Lookup},
-	}
 }

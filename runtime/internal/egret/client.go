@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -24,9 +25,9 @@ const (
 	contentType       = "application/json"
 )
 
-// MaxReply is the largest sync reply the connector reads: room for the signed documents and, since sync-reply 1.1.0,
-// a release bundle and an approval bundle of at most 1.4 MB each in base64. A longer reply does not read.
-const MaxReply = 4 << 20
+// MaxReply is the largest sync reply the connector reads: room for the Egret statement and a key rotation. A longer
+// reply does not read.
+const MaxReply = 1 << 20
 
 // Client is the outbound-only HTTPS client to Egret. It holds the DSSE signer of the server key every sync call is
 // signed with, names the contract version and an idempotency key, limits the body it reads, and honours Retry-After.
@@ -55,29 +56,33 @@ func NewClient(base string, key *ecdsa.PrivateKey, clock seams.Clock, httpClient
 	return &Client{base: parsed, signer: signer, http: httpClient, clock: clock, nonce: nonce}, nil
 }
 
-// Reply is what Egret answers a sync with: the next interval, whether a person is waiting so a fast window opens, a
-// reconcile ask that rides the reply over the outbound-only link so no inbound connection is opened, whether a sync or
-// document was dropped so the connector catches up, the signed desired state, permission snapshot, calls list, key
-// rotation and trusted root, the contract version, and a Retry-After the client honours over everything else. The
-// reply itself is not signed: each document is a DSSE envelope, held as its exact JSON text and verified with its own
-// payload type before anything reads it. A document sent as a JSON string, such as a compact JWS, is held as that
-// string, so its verification refuses it with jws-refused. Since sync-reply 1.1.0 it may carry the exact bytes of the
-// release's Sigstore bundle and of a production approval statement's bundle, standard base64 on the wire; Egret only
-// carries them and cannot forge them, and the release gate checks them before anything runs. It is the
-// sync-reply.json shape of the connector protocol.
+// ErrFieldRefused is the refusal of a sync reply carrying a field the trimmed C9 removed (AF-D164): desired state, the
+// trusted root, a release or approval bundle, calls or a permission snapshot. Nothing in such a reply is applied, and
+// the refusal is counted in observed state c9_refused.fields.
+var ErrFieldRefused = Refusal{Code: "c9-field-refused"}
+
+// removedFields are the sync-reply fields C9 no longer carries; desired state, the trusted root and the bundles travel
+// only on the runtime road, and permission snapshots only inside the Egret statement.
+func removedFields() []string {
+	return []string{"desired", "trusted_root", "release_bundle", "approval_bundle", "calls", "snapshot"}
+}
+
+// Reply is what Egret answers a sync with (C9 down, AF-D164): the next interval, whether a person is waiting so a fast
+// window opens, a reconcile ask that rides the reply over the outbound-only link so no inbound connection is opened,
+// whether a sync or document was dropped so the connector catches up, the signed Egret statement, a signed rotation of
+// the statement key, the contract version, and a Retry-After the client honours over everything else. Nothing in a
+// reply can start, stop or change a release. The reply itself is not signed: each document is a DSSE envelope, held
+// as its exact JSON text and verified with its own payload type before anything reads it. A document sent as a JSON
+// string, such as a compact JWS, is held as that string, so its verification refuses it with jws-refused. A reply
+// carrying a removed field is refused whole with ErrFieldRefused. It is the sync-reply.json shape.
 type Reply struct {
 	IntervalSeconds int    `json:"interval_seconds"`
 	Fast            bool   `json:"fast"`
 	Reconcile       bool   `json:"reconcile"`
 	Dropped         bool   `json:"dropped"`
-	Desired         string `json:"desired,omitempty"`
-	Snapshot        string `json:"snapshot,omitempty"`
-	Calls           string `json:"calls,omitempty"`
+	Statement       string `json:"statement,omitempty"`
 	KeyRotation     string `json:"key_rotation,omitempty"`
-	TrustedRoot     string `json:"trusted_root,omitempty"`
 	ContractVersion string `json:"contract_version"`
-	ReleaseBundle   []byte `json:"release_bundle,omitempty"`
-	ApprovalBundle  []byte `json:"approval_bundle,omitempty"`
 	RetryAfter      int    `json:"-"`
 	status          int
 }
@@ -88,44 +93,44 @@ type replyWire struct {
 	Fast            bool            `json:"fast"`
 	Reconcile       bool            `json:"reconcile"`
 	Dropped         bool            `json:"dropped"`
-	Desired         json.RawMessage `json:"desired,omitempty"`
-	Snapshot        json.RawMessage `json:"snapshot,omitempty"`
-	Calls           json.RawMessage `json:"calls,omitempty"`
+	Statement       json.RawMessage `json:"statement,omitempty"`
 	KeyRotation     json.RawMessage `json:"key_rotation,omitempty"`
-	TrustedRoot     json.RawMessage `json:"trusted_root,omitempty"`
 	ContractVersion string          `json:"contract_version"`
-	ReleaseBundle   []byte          `json:"release_bundle,omitempty"`
-	ApprovalBundle  []byte          `json:"approval_bundle,omitempty"`
 }
 
 // MarshalJSON writes each document as the envelope object it holds, or as a string when it holds no JSON object.
 func (r Reply) MarshalJSON() ([]byte, error) {
 	return json.Marshal(replyWire{
 		IntervalSeconds: r.IntervalSeconds, Fast: r.Fast, Reconcile: r.Reconcile, Dropped: r.Dropped,
-		Desired: documentWire(r.Desired), Snapshot: documentWire(r.Snapshot), Calls: documentWire(r.Calls),
-		KeyRotation: documentWire(r.KeyRotation), TrustedRoot: documentWire(r.TrustedRoot),
-		ContractVersion: r.ContractVersion, ReleaseBundle: r.ReleaseBundle, ApprovalBundle: r.ApprovalBundle,
+		Statement: documentWire(r.Statement), KeyRotation: documentWire(r.KeyRotation),
+		ContractVersion: r.ContractVersion,
 	})
 }
 
-// UnmarshalJSON reads each document as its exact JSON text, or the text of a JSON string.
+// UnmarshalJSON reads each document as its exact JSON text, or the text of a JSON string. A reply naming a removed
+// field, even as null, is ErrFieldRefused.
 func (r *Reply) UnmarshalJSON(data []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	for _, removed := range removedFields() {
+		if _, ok := fields[removed]; ok {
+			return ErrFieldRefused
+		}
+	}
 	var wire replyWire
 	if err := json.Unmarshal(data, &wire); err != nil {
 		return err
 	}
-	var texts [5]string
-	for i, raw := range []json.RawMessage{wire.Desired, wire.Snapshot, wire.Calls, wire.KeyRotation, wire.TrustedRoot} {
-		text, ok := documentText(raw)
-		if !ok {
-			return ErrShape
-		}
-		texts[i] = text
+	statement, ok := documentText(wire.Statement)
+	rotation, rotationOK := documentText(wire.KeyRotation)
+	if !ok || !rotationOK {
+		return ErrShape
 	}
 	*r = Reply{
 		IntervalSeconds: wire.IntervalSeconds, Fast: wire.Fast, Reconcile: wire.Reconcile, Dropped: wire.Dropped,
-		Desired: texts[0], Snapshot: texts[1], Calls: texts[2], KeyRotation: texts[3], TrustedRoot: texts[4],
-		ContractVersion: wire.ContractVersion, ReleaseBundle: wire.ReleaseBundle, ApprovalBundle: wire.ApprovalBundle,
+		Statement: statement, KeyRotation: rotation, ContractVersion: wire.ContractVersion,
 		RetryAfter: r.RetryAfter, status: r.status,
 	}
 	return nil
@@ -205,7 +210,8 @@ type refusedAnswer struct {
 	Code string `json:"code"`
 }
 
-// readReply reads a sync reply. A body that is not the reply shape is refused. An accepted reply whose contract
+// readReply reads a sync reply. A body that is not the reply shape is refused; one carrying a removed field is
+// ErrFieldRefused, so it is logged and counted. An accepted reply whose contract
 // version is not this connector's is refused with ErrContractVersion, so nothing in it is applied. A client error
 // naming a C9 or signature code, such as jws-refused from an Egret that accepts DSSE alone, is that named refusal, so
 // a refused sync is logged and counted and never reads as delivered.
@@ -217,11 +223,12 @@ func readReply(answer *http.Response) (Reply, error) {
 	if refusal, ok := refusedBy(answer.StatusCode, data); ok {
 		return Reply{status: answer.StatusCode}, refusal
 	}
-	var reply Reply
-	if len(data) > 0 {
-		if err := json.Unmarshal(data, &reply); err != nil {
-			return Reply{}, ErrRefused
-		}
+	reply, err := replyOf(data)
+	if errors.Is(err, ErrFieldRefused) {
+		return Reply{status: answer.StatusCode}, ErrFieldRefused
+	}
+	if err != nil {
+		return Reply{}, ErrRefused
 	}
 	reply.status = answer.StatusCode
 	reply.RetryAfter = retryAfter(answer.Header.Get(headerRetryAfter))
@@ -229,6 +236,16 @@ func readReply(answer *http.Response) (Reply, error) {
 		return Reply{status: answer.StatusCode}, ErrContractVersion
 	}
 	return reply, nil
+}
+
+// replyOf reads a reply body; an empty body is the zero reply.
+func replyOf(data []byte) (Reply, error) {
+	var reply Reply
+	if len(data) == 0 {
+		return reply, nil
+	}
+	err := json.Unmarshal(data, &reply)
+	return reply, err
 }
 
 // refusedBy reads a client error naming a C9 or signature code.

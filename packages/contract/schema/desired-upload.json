@@ -1,0 +1,198 @@
+{
+  "$id": "https://baori.ai/schema/desired-upload/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "openapi": "3.1.0",
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "info": {
+    "title": "Baori runtime desired state upload",
+    "version": "v1",
+    "description": "Served by the connector on the customer's own server, on the same HTTPS address as the guard and path-routed, never through the guard and never by Egret or Eliyce (I26). There is no token or password: the signatures are the authentication, and a document signed outside the current trust policy is refused before anything is stored."
+  },
+  "paths": {
+    "/_baori/v1/environments/{environment}/desired": {
+      "put": {
+        "operationId": "uploadDesired",
+        "summary": "Send the desired state of one environment",
+        "description": "The body is a JSON document of media type application/vnd.baori.desired-upload.v1+json: the DSSE envelope of the desired state, the release bundle and, for production, the approval-statement bundle (DesiredUpload). The desired state is signed by a key of the current trust policy, names the path environment and this server (its server field is the id this server sends in the baori-server header), and has a sequence strictly higher than the last for that environment; all are checked before the body is stored. The body is at most 1 MiB.",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment the desired state is for; it must equal the environment inside the signed desired state.",
+            "schema": {
+              "$ref": "#/components/schemas/Environment"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "x-baori-max-body-bytes": 1048576,
+          "content": {
+            "application/vnd.baori.desired-upload.v1+json": {
+              "schema": {
+                "type": "object",
+                "description": "A desired upload (the DesiredUpload component)."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored and accepted."
+          },
+          "200": {
+            "description": "Already stored (same digest); nothing changed."
+          },
+          "400": {
+            "description": "Bad envelope, bad bundle or wrong media type.",
+            "x-baori-refusals": ["bad-bundle", "wrong-media-type"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not signed by a key of the current trust policy, or a key paused for removal.",
+            "x-baori-refusals": [
+              "signer-not-trusted",
+              "desired-outside-policy",
+              "key-paused-removal"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another environment, another server, an old sequence or over the plan limit.",
+            "x-baori-refusals": [
+              "desired-other-environment",
+              "desired-other-server",
+              "desired-old-sequence",
+              "plan-limit-environments"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than the route allows.",
+            "x-baori-refusals": ["body-too-large"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many uploads.",
+            "x-baori-refusals": ["too-many-uploads"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Environment": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "description": "An environment of the current trust policy, or production."
+      },
+      "DesiredUpload": {
+        "type": "object",
+        "description": "The body: the signed desired state with the bundles it names.",
+        "required": ["desired", "release_bundle"],
+        "additionalProperties": false,
+        "properties": {
+          "desired": {
+            "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
+            "description": "The desired state, a DSSE envelope with payload type application/vnd.baori.c9.desired-state.v1+json."
+          },
+          "release_bundle": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 1000000,
+            "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+            "description": "The standard base64 of the exact bytes of the release's Sigstore bundle v0.3; its sha256 equals desired.sigstore_bundle_ref.digest."
+          },
+          "approval_bundle": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 1000000,
+            "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+            "description": "The standard base64 of the exact bytes of the Sigstore bundle v0.3 of a production approval statement. Production only."
+          }
+        }
+      },
+      "UploadRequest": {
+        "type": "object",
+        "description": "The parts of the request the connector checks before it reads the body.",
+        "required": ["environment", "content_type"],
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "$ref": "#/components/schemas/Environment"
+          },
+          "content_type": {
+            "const": "application/vnd.baori.desired-upload.v1+json"
+          },
+          "content_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576
+          }
+        }
+      },
+      "Refusal": {
+        "type": "object",
+        "description": "The body of every refusal: the route code and one sentence that says the fix, never echoing the body.",
+        "required": ["code", "sentence"],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "bad-bundle",
+              "wrong-media-type",
+              "signer-not-trusted",
+              "desired-outside-policy",
+              "key-paused-removal",
+              "desired-other-environment",
+              "desired-other-server",
+              "desired-old-sequence",
+              "plan-limit-environments",
+              "body-too-large",
+              "too-many-uploads"
+            ]
+          },
+          "sentence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        }
+      }
+    }
+  }
+}

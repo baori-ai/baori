@@ -58,7 +58,7 @@ func newTestKey(t *testing.T) testKey {
 func (k testKey) entry(person string) contract.TrustPolicyKeysItem {
 	return contract.TrustPolicyKeysItem{
 		AddedAt: "2026-11-24T16:00:00Z", Algorithm: "ecdsa-p256-sha256", KeyID: contract.Digest(k.id),
-		Label: "Laptop", Person: contract.Ulid(person), Presence: true, PublicKey: k.spki,
+		Label: "Laptop", Person: person, Presence: true, PublicKey: k.spki,
 		Scope: []string{chain.ScopeTest, chain.ScopeStrict}, Store: "secure-enclave",
 	}
 }
@@ -74,8 +74,9 @@ func policyOfKeys(sequence int64, previous string, first, second testKey) contra
 		Environments: map[string]contract.TrustPolicyEnvironmentsValue{stagingName: {
 			Rules: "test", MaxRunsPerDay: 100,
 			Reach: contract.TrustPolicyEnvironmentsValueReach{
-				People: []string{canaryEmail, canaryNumber}, Domains: []string{"example.test"},
-				Systems: []contract.TrustPolicyEnvironmentsValueReachSystemsItem{{Host: "crm.example.test", Data: "test"}},
+				PeopleDocument: contract.Digest(chain.DigestOf([]byte(canaryEmail + canaryNumber))),
+				Domains:        []string{"example.test"},
+				Systems:        []contract.TrustPolicyEnvironmentsValueReachSystemsItem{{Host: "crm.example.test", Data: "test"}},
 			},
 		}},
 		Keys: []contract.TrustPolicyKeysItem{

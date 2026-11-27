@@ -1,0 +1,58 @@
+{
+  "id": "D-01M8CMGJQYTVXTANTGQX5EV17G",
+  "category": "rules.proposal",
+  "title": "Let the new conformance kits hold public keys under RL-cdbf: the trust policy caller_key and the c10 chain specs script",
+  "context": "RL-cdbf flags caller_key values (base64 DER SPKI public keys, the MCP or CI caller of a policy call) in packages/contract/conformance/trust-policy and packages/contract/scripts/c10-chain-specs.json. They are public halves like public_key; the precedent D-01M8ARB0Q67T1NCTYPT3C4996G extended the allowlist for kit public keys.",
+  "options": [
+    {
+      "option_key": "extend",
+      "label": "Allow caller_key as a public key name and packages/contract/scripts/c10-chain-specs.json as a public-key file, only for an SPKI-prefixed value, in the rule text and script, with fixtures",
+      "one_line_preview": "Allow caller_key as a public key name and packages/contract/scripts/c10-chain-specs.json as a public-key file, only for an SPKI-prefixed value, in the rule text and script, with fixtures",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "rewrite",
+      "label": "Generate the caller keys at test time and commit none",
+      "one_line_preview": "Generate the caller keys at test time and commit none",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "extend",
+  "created_at": "2026-11-26T19:14:57.919Z",
+  "status": "resolved",
+  "change": "01M8C40D2S6ANM5SDXQ5VNPSYS",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 222
+  },
+  "suggestion": {
+    "earlier_id": "D-01M8ARB0Q67T1NCTYPT3C4996G",
+    "option_key": "extend",
+    "reason": "Same question for another field and file of the same kits: caller_key holds a base64 SPKI public half, never a private key; the earlier reason (a public key is not a secret, sibling kit folders already allowed, committed kits keep TS and Go verdicts reproducible) holds unchanged.",
+    "at": "2026-11-26T19:15:02.858Z"
+  },
+  "chosen": "extend",
+  "rationale": "Same as D-01M8ARB0Q67T1NCTYPT3C4996G: caller_key holds a base64 DER SPKI public key, which is not a secret. Allowlist caller_key in the trust-policy conformance files and c10-chain-specs.json only, with a pass fixture (public key) and a fail fixture (a private key under caller_key still refused). Chief criteria: no weakening of the scanner for private keys, no test-time key generation churn.",
+  "resolved_at": "2026-11-26T19:32:15.318Z",
+  "decision_id": "D-01M8CMGJQYTVXTANTGQX5EV17G",
+  "fingerprint": "sha256:75b04c603d11c837ffd969dbf4cce7b996597dba976bc5897f9830603a5a7b29",
+  "question": "Let the new conformance kits hold public keys under RL-cdbf: the trust policy caller_key and the c10 chain specs script",
+  "recommendation_reason": "Same question for another field and file of the same kits: caller_key holds a base64 SPKI public half, never a private key; the earlier reason (a public key is not a secret, sibling kit folders already allowed, committed kits keep TS and Go verdicts reproducible) holds unchanged.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8C40D2S6ANM5SDXQ5VNPSYS",
+  "ttl_until": "2026-12-26T19:14:57.919Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "extend",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-26T19:32:15.318Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Same as D-01M8ARB0Q67T1NCTYPT3C4996G: caller_key holds a base64 DER SPKI public key, which is not a secret. Allowlist caller_key in the trust-policy conformance files and c10-chain-specs.json only, with a pass fixture (public key) and a fail fixture (a private key under caller_key still refused). Chief criteria: no weakening of the scanner for private keys, no test-time key generation churn."
+  }
+}

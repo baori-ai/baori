@@ -1,26 +1,26 @@
 package main
 
 import (
+	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/hex"
-	"encoding/json"
+	"encoding/pem"
 	"errors"
-	"strconv"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/dsse"
-	"github.com/baori-ai/baori/runtime/internal/dsse/keyless"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
-// The modes the stand-in's next sync replies are in: no documents, a good newer document, one signed by a key that is
-// not pinned, one signed by a rotated-out key, one whose sequence is not above the last good, one reusing the last
-// good document's nonce with a higher sequence, one naming an action off the list, the first good reply captured and
-// replayed byte for byte, and a desired state sent as a compact JWS as an Egret not yet on DSSE would.
+// The modes the stand-in's next sync replies are in (AF-D164): no statement, a good statement with its key rotation,
+// one signed by a key that is not pinned, one signed by a rotated-out key, one whose sequence is not above the last
+// good, one reusing the last good statement's nonce, the first good reply captured and replayed byte for byte, and a
+// statement sent as a compact JWS as an Egret not yet on DSSE would.
 const (
 	modeNone           = "none"
 	modeGood           = "good"
@@ -28,49 +28,41 @@ const (
 	modeRotatedOut     = "rotated-out"
 	modeOlder          = "older"
 	modeReplay         = "replay"
-	modeOffList        = "off-list"
 	modeCaptured       = "captured"
 	modeJWS            = "jws"
 )
 
-// pinnedKid is the key id the connector pins the stand-in's document key under; retiredKid is a rotated-out one.
+// pinnedKid is the key id the connector pins the stand-in's statement key under; retiredKid is a rotated-out one.
 const (
 	pinnedKid  = "egret-1"
 	retiredKid = "egret-0"
 )
 
-// The stand-in release every desired state names: its target platform and the media type of its Sigstore bundle.
-const (
-	targetPlatform  = "linux/amd64"
-	bundleMediaType = "application/vnd.dev.sigstore.bundle.v0.3+json"
-)
+// standInProject is the one project the stand-in's statements are for: a P- id with an uppercase ULID.
+const standInProject = "P-01M8A2B3C4D5E6F7G8H9J0K1M2"
 
-// image is the signed image the good documents name: the digest, its registry, and the cosign payload and signature.
-type image struct {
-	digest, registry, payload, signature string
-}
+// keyUseStatement is the one key use a key rotation may name (key-rotation.json).
+const keyUseStatement = "egret-statement"
 
-// documents makes the DSSE desired-state envelopes for each mode with fresh freshness inside the signed bytes and a
-// sequence that only moves forward, and remembers the freshness of the last good one.
+// errUnknownMode is a mode request naming a mode the stand-in does not have.
+var errUnknownMode = errors.New("the stand-in has no mode with that name; use none, good, wrong-signature, " +
+	"rotated-out, older, replay, captured or jws")
+
+// documents makes the statement and key rotation for each mode, with fresh freshness inside the signed bytes and a
+// sequence that only moves forward, and remembers the freshness of the last good statement.
 type documents struct {
-	key           *ecdsa.PrivateKey
-	signer        dsse.Signer
-	stranger      dsse.Signer
-	retired       dsse.Signer
-	environment   string
-	image         image
-	policy        egret.TrustPolicyRef
-	root          egret.RootRef
-	releaseDigest string
-	heldRelease   string
-	bundleRef     string
-	issued        int64
-	lastGood      egret.Freshness
-	goods         int
-	now           func() time.Time
+	key         *ecdsa.PrivateKey
+	signer      dsse.Signer
+	stranger    dsse.Signer
+	retired     dsse.Signer
+	environment string
+	issued      int64
+	lastGood    egret.Freshness
+	goods       int
+	now         func() time.Time
 }
 
-func newDocuments(key *ecdsa.PrivateKey, environment string, img image, now func() time.Time) (*documents, error) {
+func newDocuments(key *ecdsa.PrivateKey, environment string, now func() time.Time) (*documents, error) {
 	signer, err := dsse.NewSigner(pinnedKid, dsse.SchemeECDSAP256SHA256, key)
 	if err != nil {
 		return nil, err
@@ -81,8 +73,8 @@ func newDocuments(key *ecdsa.PrivateKey, environment string, img image, now func
 		return nil, err
 	}
 	return &documents{
-		key: key, signer: signer, stranger: stranger, retired: retired, environment: environment, image: img,
-		policy: trustPolicyRef(trustPolicyPayload(now())), root: shippedRoot(), issued: now().Unix(), now: now,
+		key: key, signer: signer, stranger: stranger, retired: retired, environment: environment,
+		issued: now().Unix(), now: now,
 	}, nil
 }
 
@@ -95,69 +87,53 @@ func freshSigner(kid string) (dsse.Signer, error) {
 	return dsse.NewSigner(kid, dsse.SchemeECDSAP256SHA256, key)
 }
 
-// trustPolicyPayload is the stand-in's trust policy, built only to name it: a desired state carries its digest and
-// sequence and never the policy.
-func trustPolicyPayload(now time.Time) []byte {
-	payload, _ := json.Marshal(map[string]string{"issued_at": now.UTC().Format(time.RFC3339), "issuer": "stand-in"})
-	return payload
-}
-
-// trustPolicyRef is the digest of a trust policy's exact payload bytes and the sequence the stand-in holds it at.
-func trustPolicyRef(payload []byte) egret.TrustPolicyRef {
-	return egret.TrustPolicyRef{Digest: digestOf(payload), Sequence: 1}
-}
-
-// shippedRoot names the trusted root this build ships, so a desired state asks for no refresh.
-func shippedRoot() egret.RootRef {
-	root, err := keyless.Shipped()
-	if err != nil {
-		return egret.RootRef{}
-	}
-	return egret.RootRef{
-		Serial: root.Serial(), ExpiresAt: root.ExpiresAt().UTC().Format(time.RFC3339), Digest: root.Digest(),
-	}
-}
-
-// forMode makes the one document a mode's replies carry, and the config version it names.
-func (d *documents) forMode(mode string) (string, string, error) {
+// forMode makes the reply a mode's sync carries: the statement and its key rotation, each signed under the key the
+// mode names, or no document at all for none. An unknown mode is refused with errUnknownMode.
+func (d *documents) forMode(mode string) (egret.Reply, error) {
+	signer := d.signer
+	var fresh egret.Freshness
 	switch mode {
+	case modeNone:
+		return egret.Reply{IntervalSeconds: 1, ContractVersion: egret.ContractVersion}, nil
 	case modeGood:
 		d.goods++
 		d.lastGood = d.fresh(d.next())
-		config := "c" + strconv.Itoa(d.goods)
-		envelope, err := d.sign(d.signer, d.desired(d.lastGood, config, goodActions()))
-		return envelope, config, err
+		fresh = d.lastGood
 	case modeWrongSignature:
-		envelope, err := d.sign(d.stranger, d.desired(d.fresh(d.next()), "wrong", goodActions()))
-		return envelope, "wrong", err
+		signer, fresh = d.stranger, d.fresh(d.next())
 	case modeRotatedOut:
-		envelope, err := d.sign(d.retired, d.desired(d.fresh(d.next()), "retired", goodActions()))
-		return envelope, "retired", err
+		signer, fresh = d.retired, d.fresh(d.next())
 	case modeOlder:
-		envelope, err := d.sign(d.signer, d.desired(d.fresh(max(d.lastGood.Sequence-1, 1)), "older", goodActions()))
-		return envelope, "older", err
+		fresh = d.fresh(max(d.lastGood.Sequence-1, 1))
 	case modeReplay:
-		reused := d.fresh(d.next())
-		reused.Nonce = d.lastGood.Nonce
-		envelope, err := d.sign(d.signer, d.desired(reused, "replay", goodActions()))
-		return envelope, "replay", err
-	case modeOffList:
-		actions := []egret.Action{egret.ActionWriteConfig, egret.Action("shell"), egret.ActionReport}
-		envelope, err := d.sign(d.signer, d.desired(d.fresh(d.next()), "offlist", actions))
-		return envelope, "offlist", err
+		fresh = d.fresh(d.next())
+		fresh.Nonce = d.lastGood.Nonce
 	case modeJWS:
-		token, err := signing.SignJWT(d.key, pinnedKid, d.desired(d.fresh(d.next()), "jws", goodActions()))
-		return token, "jws", err
+		fresh = d.fresh(d.next())
 	default:
-		return "", "", nil
+		return egret.Reply{}, errUnknownMode
 	}
+	return d.reply(mode, signer, d.statement(fresh))
 }
 
-func goodActions() []egret.Action {
-	return []egret.Action{egret.ActionVerifyImage, egret.ActionWriteConfig, egret.ActionHealth, egret.ActionReport}
+// reply signs a mode's statement under the signer the mode names, as a compact JWS for the jws mode, and its key
+// rotation under the same signer.
+func (d *documents) reply(mode string, signer dsse.Signer, statement egret.EgretStatement) (egret.Reply, error) {
+	reply := egret.Reply{IntervalSeconds: 1, ContractVersion: egret.ContractVersion}
+	var err error
+	if mode == modeJWS {
+		reply.Statement, err = signing.SignJWT(d.key, pinnedKid, statement)
+	} else {
+		reply.Statement, err = sign(signer, dsse.PayloadTypeC9EgretStatement, statement)
+	}
+	if err != nil {
+		return egret.Reply{}, err
+	}
+	reply.KeyRotation, err = d.rotation(signer)
+	return reply, err
 }
 
-// next is the next desired-state sequence. It starts at the stand-in's start time in seconds, so a restarted stand-in
+// next is the next document sequence. It starts at the stand-in's start time in seconds, so a restarted stand-in
 // still signs above what the connector applied.
 func (d *documents) next() int64 {
 	d.issued++
@@ -169,46 +145,54 @@ func (d *documents) fresh(sequence int64) egret.Freshness {
 	return egret.NewFreshness(d.now(), egret.MaxLifetime, sequence)
 }
 
-func (d *documents) desired(fresh egret.Freshness, config string, actions []egret.Action) egret.DesiredState {
-	return egret.DesiredState{
-		Environment: d.environment, ReleaseDigest: d.releaseDigestFor(config),
-		SigstoreBundleRef: egret.BundleRef{Digest: d.bundleDigest(), MediaType: bundleMediaType},
-		TargetPlatform:    targetPlatform, TrustPolicy: d.policy, TrustedRootRef: d.root,
-		ImageDigest: d.image.digest, Registry: d.image.registry, ImageSignature: d.image.signature,
-		ImagePayload: d.image.payload, ProjectionHash: "p1", ConfigVersion: config, PolicyVersion: "policy-1",
-		SnapshotVersion: "s1", CompanyState: "active", Actions: actions, Freshness: fresh,
+// statement is the Egret statement the stand-in serves: the one project and environment it is for, an active company
+// and an audit checkpoint at its own sequence. It names no release, desired state or calls.
+func (d *documents) statement(fresh egret.Freshness) egret.EgretStatement {
+	return egret.EgretStatement{
+		Audience:     egret.StatementAudience{Project: standInProject, Server: d.environment},
+		CompanyState: "active",
+		AuditCheckpoint: egret.AuditCheckpoint{
+			Sequence: fresh.Sequence, Digest: digestOf([]byte(d.environment)), IssuedAt: fresh.IssuedAt,
+		},
+		Freshness:       fresh,
 		ContractVersion: egret.ContractVersion,
 	}
 }
 
-func (d *documents) sign(signer dsse.Signer, document egret.DesiredState) (string, error) {
-	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9DesiredState, document)
+// rotation is the key rotation the stand-in serves beside its statement: the statement key, named again as the one
+// new key, signed under the key the mode names.
+func (d *documents) rotation(signer dsse.Signer) (string, error) {
+	pemKey, err := publicPEM(d.key.Public())
+	if err != nil {
+		return "", err
+	}
+	document := egret.KeyRotation{
+		KeyUse: keyUseStatement,
+		Keys: []egret.KeyEntry{{
+			KeyID: pinnedKid, Scheme: string(dsse.SchemeECDSAP256SHA256), PublicKey: pemKey,
+		}},
+		Freshness:       d.fresh(d.next()),
+		ContractVersion: egret.ContractVersion,
+	}
+	return sign(signer, dsse.PayloadTypeC9KeyRotation, document)
+}
+
+// publicPEM is a public key as the PEM text a key entry carries.
+func publicPEM(public crypto.PublicKey) (string, error) {
+	der, err := x509.MarshalPKIXPublicKey(public)
+	if err != nil {
+		return "", err
+	}
+	return string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})), nil
+}
+
+// sign signs one document under its payload type, as the envelope's JSON text.
+func sign(signer dsse.Signer, pt dsse.PayloadType, document any) (string, error) {
+	envelope, err := egret.SignDocument(signer, pt, document)
 	return string(envelope), err
 }
 
 func digestOf(data []byte) string {
 	sum := sha256.Sum256(data)
 	return "sha256:" + hex.EncodeToString(sum[:])
-}
-
-// releaseDigestFor is the release digest a desired state names: the one the test set, else the digest of the payload
-// of the release bundle held, else one derived from the image and config version so each config names a different
-// release.
-func (d *documents) releaseDigestFor(config string) string {
-	if d.releaseDigest != "" {
-		return d.releaseDigest
-	}
-	if d.heldRelease != "" {
-		return d.heldRelease
-	}
-	return digestOf([]byte(d.image.digest + "\n" + config))
-}
-
-// bundleDigest is the digest of the release bundle file when there is one, so the connector's check of the bundle
-// against the desired state passes; else the digest of the image signature.
-func (d *documents) bundleDigest() string {
-	if d.bundleRef != "" {
-		return d.bundleRef
-	}
-	return digestOf([]byte(d.image.signature))
 }

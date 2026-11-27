@@ -56,6 +56,7 @@ func commands() map[string]func(context.Context, local) error {
 		},
 		commandBreakGlass: breakGlass,
 		commandProxy:      builderProxy,
+		commandPasskey:    passkeyCode,
 	}
 }
 

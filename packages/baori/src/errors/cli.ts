@@ -5,7 +5,7 @@ const commands =
   'Run baori build, baori dev, baori doctor, baori explain, baori story, baori entries:list, ' +
   'baori connections:accept, baori connections:record, baori make:connector, baori make:memory, ' +
   'baori make:knowledge, baori knowledge:sync, baori key:create, ' +
-  'baori key:list, baori key:revoke, baori subject:show, baori subject:erase, baori ship, baori deploy ' +
+  'baori key:list, baori key:revoke, baori subject:show, baori subject:erase, baori rollback, baori deploy ' +
   'or baori test --scale.'
 
 export function badCommand(given: string | undefined): BuildError {

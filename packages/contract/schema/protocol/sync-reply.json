@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/protocol/sync-reply.json",
-  "x-baori-contract-version": "1.1.0",
+  "x-baori-contract-version": "1.0.0",
   "title": "Sync reply",
-  "description": "What Egret answers a sync with. The reply itself is not signed; each document it carries is a DSSE envelope verified with its own payload type before it is parsed.",
+  "description": "What Egret answers a sync with (C9, AF-D164): status goes up in the sync call, and only the Egret statement and a rotation of the statement key come down. Nothing in a reply can start, stop or change a release: desired state, the trusted root and the release and approval bundles travel only on the runtime road. The reply itself is not signed; each document it carries is a DSSE envelope verified with its own payload type before it is parsed.",
   "type": "object",
   "required": ["interval_seconds", "fast", "reconcile", "dropped", "contract_version"],
   "additionalProperties": false,
@@ -21,39 +21,13 @@
     "dropped": {
       "type": "boolean"
     },
-    "desired": {
+    "statement": {
       "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
-      "description": "The signed desired state, a DSSE envelope with payload type application/vnd.baori.c9.desired-state.v1+json."
-    },
-    "snapshot": {
-      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
-      "description": "The signed permission snapshot, a DSSE envelope with payload type application/vnd.baori.c9.permission-snapshot.v1+json."
-    },
-    "calls": {
-      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
-      "description": "The signed who-may-call-whom list, a DSSE envelope with payload type application/vnd.baori.c9.calls-list.v1+json."
+      "description": "The signed Egret statement, a DSSE envelope with payload type application/vnd.baori.c9.egret-statement.v1+json, signed by Egret's statement key."
     },
     "key_rotation": {
       "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
-      "description": "A signed rotation of the pinned document keys, a DSSE envelope with payload type application/vnd.baori.c9.key-rotation.v1+json."
-    },
-    "trusted_root": {
-      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
-      "description": "A newer signed trusted root, referenced by digest from the desired state, a DSSE envelope with payload type application/vnd.baori.c9.trusted-root.v1+json."
-    },
-    "release_bundle": {
-      "type": "string",
-      "minLength": 4,
-      "maxLength": 1866668,
-      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
-      "description": "The standard base64 of the exact bytes of the release's Sigstore bundle v0.3 (at most 1.4 MB before encoding). The connector checks that the sha256 of the decoded bytes equals desired.sigstore_bundle_ref.digest before it reads them; Egret carries signed bytes it cannot forge. Added in 1.1.0."
-    },
-    "approval_bundle": {
-      "type": "string",
-      "minLength": 4,
-      "maxLength": 1866668,
-      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
-      "description": "The standard base64 of the exact bytes of a Sigstore bundle v0.3 holding a signed production approval statement (approval-statement.json), at most 1.4 MB before encoding. Added in 1.1.0."
+      "description": "A signed rotation of Egret's statement key, a DSSE envelope with payload type application/vnd.baori.c9.key-rotation.v1+json. It rotates no other key."
     },
     "contract_version": {
       "const": "1",

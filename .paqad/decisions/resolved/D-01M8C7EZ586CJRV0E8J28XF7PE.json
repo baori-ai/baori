@@ -1,0 +1,30 @@
+{
+  "id": "D-01M8C7EZ586CJRV0E8J28XF7PE",
+  "category": "implementation",
+  "title": "Slice A failed its gate after its last attempt",
+  "context": "The slice gate for workstream A failed: tests: `node scripts/slice-tests.mjs packages/baori/test/egret-chain-boundary.test.ts packages/baori/test/egret-chain-e2e.test.ts packages/signer/test/byte-identical.test.ts packages/signer/test/policy-build.test.ts packages/signer/test/signer-boundary.test.ts packages/signer/test/signer-helper-resolve.test.ts packages/signer/test/signer-presence-helper.test.ts packages/signer/test/signer-strict-key.test.ts packages/signer/test/signer-test-key.test.ts` exited 1: # fail 2 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 5342.962625",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    },
+    {
+      "option_key": "other",
+      "label": "Keep the slice; its own code passes. The gate fails only on Go files owned by slices B (apply/calls.go) and G (peers/list.go) that are not built yet; the lead re-runs the gate and slice done after B and G land."
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-26T15:26:53.608Z",
+  "status": "resolved",
+  "change": "01M8C40D2S6ANM5SDXQ5VNPSYS",
+  "workstream": "A",
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-26T15:45:22.233Z"
+}

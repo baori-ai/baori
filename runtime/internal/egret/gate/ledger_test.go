@@ -35,7 +35,7 @@ func TestLedgerSurvivesARestart(t *testing.T) {
 	}
 	want := sources.Release{
 		Digest: digestOf(payload), SourceDigest: sourceA, Environment: Production, Sequence: 1, ProductionApproved: true,
-		Serving: true, AwaitingApproval: true,
+		Serving: true, AwaitingApproval: true, PersonSigned: true,
 	}
 	if len(got) != 1 || got[0] != want {
 		t.Fatalf("got %+v, want %+v", got, want)

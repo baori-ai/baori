@@ -145,7 +145,15 @@ void test('AC-6: the existing contract tests still pass', () => {
 void test('the build covers the workspaces that have source, the view last', () => {
   assert.equal(
     manifest().scripts.build,
-    'npm run build --workspace packages/contract && npm run build --workspace packages/tokens && npm run build --workspace packages/stream-client && npm run build --workspace packages/baori && npm run build --workspace packages/view',
+    [
+      'npm run build --workspace packages/contract',
+      'npm run build --workspace packages/signer',
+      'npm run build --workspace packages/tokens',
+      'npm run build --workspace packages/stream-client',
+      'npm run build --workspace packages/baori',
+      'npm run build --workspace packages/mcp',
+      'npm run build --workspace packages/view',
+    ].join(' && '),
   )
 })
 

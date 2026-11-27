@@ -288,7 +288,7 @@ func TestLoopAppliesEachReplyAndRecordsAContractRefusal(t *testing.T) {
 	var served int32
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		n := atomic.AddInt32(&served, 1)
-		_ = json.NewEncoder(w).Encode(map[string]any{"desired": tokenABC, keyContract: versions[(n-1)%2]})
+		_ = json.NewEncoder(w).Encode(map[string]any{"statement": tokenABC, keyContract: versions[(n-1)%2]})
 	}))
 	defer server.Close()
 	client, err := NewClient(server.URL, newKey(t), fixedClock{now: time.Unix(1000, 0)}, server.Client(), nonceSource())
@@ -302,7 +302,7 @@ func TestLoopAppliesEachReplyAndRecordsAContractRefusal(t *testing.T) {
 	var refused []error
 	observed := 0
 	cfg := serveConfig{environment: envProduction, parts: Parts{
-		Apply:   func(_ context.Context, reply Reply) { applied = append(applied, reply.Desired) },
+		Apply:   func(_ context.Context, reply Reply) { applied = append(applied, reply.Statement) },
 		Refused: func(err error) { refused = append(refused, err) },
 		Observe: func(_ context.Context, base ObservedState, _ time.Time) ObservedState { observed++; return base },
 	}}

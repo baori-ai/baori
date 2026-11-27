@@ -1,31 +1,24 @@
 // Package peers carries calls between agents: runtime to runtime over HTTPS, signed both ways, checked against the
-// who-may-call-whom list Egret signs with its document key, and landed on the callee's front door. The list is a DSSE
-// envelope with the calls-list payload type, verified once per version and kept on disk. One rule holds while running
-// and after a restart: the last verified list serves calls until a newer one is accepted, its expiry and freshness are
-// checked when it is accepted and not at use, and a list with a sequence not above the one held is refused. A runtime
-// holding no verified list refuses every call.
+// who-may-call-whom calls of the customer-signed trust policy, and landed on the callee's front door. The calls come
+// only from the policy feed the guard re-verified (FR-13, HT-6): the guard hands them to the list with Set, and when
+// the feed is missing, unreadable, unsigned or older it takes them away with Close. A runtime holding no calls refuses
+// every call. Each call names the caller's key (caller_key, the base64 DER SPKI of its guard key), so a person signs
+// which key may call, and a breached host cannot add a caller without a person's signature.
 package peers
 
 import (
-	"crypto"
 	"crypto/ecdsa"
-	"crypto/sha256"
-	"encoding/json"
+	"crypto/elliptic"
+	"crypto/x509"
+	"encoding/base64"
 	"errors"
-	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
 	"sync"
-	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/dsse"
-	"github.com/baori-ai/baori/runtime/internal/egret"
-	"github.com/baori-ai/baori/runtime/internal/signing"
+	"github.com/baori-ai/baori/runtime/internal/contract"
 )
-
-// ContractVersion is the contract_version every list carries.
-const ContractVersion = "1"
 
 // The refusals of the list.
 var (
@@ -33,180 +26,94 @@ var (
 	ErrNotListed = errors.New("the caller is not on the who-may-call-whom list for this entry")
 	// ErrNotCalling is the caller's own refusal: the list does not let this runtime call that entry of that callee.
 	ErrNotCalling = errors.New("the who-may-call-whom list does not let this runtime call that entry of that callee")
-	ErrOlder      = errors.New("the who-may-call-whom list is not newer than the one already verified")
-	ErrBadList    = errors.New("the who-may-call-whom list does not verify")
+	ErrOlder      = errors.New("the who-may-call-whom list is not newer than the one already held")
 )
 
-// Entry is one line of the list: which caller, by its environment and its P-256 public key, may call which entries of
-// which callee.
-type Entry struct {
-	CallerEnvironment string          `json:"caller_environment"`
-	CallerKey         json.RawMessage `json:"caller_key"`
-	CalleeEnvironment string          `json:"callee_environment"`
-	Entries           []string        `json:"entries"`
-}
-
-// Document is the signed payload of the list, as calls-list.json shapes it: the issuer, the entries and the freshness
-// inside the signed bytes, whose sequence orders the versions.
-type Document struct {
-	Issuer  string  `json:"iss"`
-	Entries []Entry `json:"entries"`
-	egret.Freshness
-	ContractVersion string `json:"contract_version"`
-}
-
-// Store keeps the last verified list envelope, so a restart with Egret down still serves calls.
-type Store interface {
-	Load() (string, error)
-	Save(envelope string) error
-}
-
-// ListConfig names the Egret document keys the list is checked against, by key id, the issuer it must name, the
-// environment of this runtime and where the last verified list is kept. A key is trusted as a P-256 ECDSA key entry
-// declaring ecdsa-p256-sha256; any other key verifies no list.
+// ListConfig names the environment of this runtime.
 type ListConfig struct {
-	Keys        signing.KeyLookup
-	Issuer      string
 	Environment string
-	Store       Store
-	// Logger is told when the kept list cannot be read or does not verify. Nil logs to the default logger.
+	// Feed, when set, gives the calls of the verified policy feed as the guard holds it now, with the policy's sequence,
+	// and false when the feed is closed. The list reads it before it decides a call, so a feed that went missing,
+	// unreadable or older closes the list at once.
+	Feed func() ([]contract.TrustPolicyCallsItem, int64, bool)
+	// Logger is told when the calls are taken or taken away. Nil logs to the default logger.
 	Logger *slog.Logger
 }
 
 type grant struct {
-	key     *ecdsa.PublicKey
 	caller  string
 	callee  string
 	entries []string
+	key     *ecdsa.PublicKey
 }
 
-// List is the who-may-call-whom list this runtime last verified. The zero list refuses every call.
+// List is the who-may-call-whom list this runtime holds from the verified policy feed. The zero list refuses every
+// call.
 type List struct {
-	config   ListConfig
-	mu       sync.RWMutex
-	digest   [32]byte
-	seq      int64
-	grants   []grant
-	verified int
+	config ListConfig
+	mu     sync.RWMutex
+	seq    int64
+	grants []grant
+	held   bool
 }
 
-// NewList returns the list over its config and reads the last verified list from the store. The kept list is checked
-// for its signature under a pinned key, its payload type and its shape, not its window: it was within its window when
-// it was accepted, and it serves after a restart exactly as it served before. A stored list that cannot be read or
-// does not verify is logged and left out, so the runtime refuses every call until Egret delivers one.
+// NewList returns the list over its config, holding no calls until the feed gives some.
 func NewList(config ListConfig) (*List, error) {
-	if config.Keys == nil || config.Environment == "" || config.Store == nil {
-		return nil, errors.New("peers: a list needs the Egret keys, this runtime's environment and a store")
+	if config.Environment == "" {
+		return nil, errors.New("peers: a list needs this runtime's environment")
 	}
 	if config.Logger == nil {
 		config.Logger = slog.Default()
 	}
-	list := &List{config: config}
-	envelope, err := config.Store.Load()
-	if err == nil && envelope != "" {
-		err = list.take(envelope, nil)
-	}
-	if err != nil {
-		config.Logger.Warn("the kept who-may-call-whom list was not taken, so every call is refused until one verifies",
-			slog.Any("error", err))
-	}
-	return list, nil
+	return &List{config: config}, nil
 }
 
-// Offer takes a list envelope Egret delivered. The same envelope again costs nothing; a new one is verified once
-// (signature under a pinned key with the calls-list payload type, shape, then window), must carry a sequence above the
-// one held, and is saved before it is used. A compact JWS is refused.
-func (l *List) Offer(envelope string, now time.Time) error {
-	if l.same(envelope) {
-		return nil
-	}
-	if err := l.take(envelope, &now); err != nil {
-		return err
-	}
-	return l.config.Store.Save(envelope)
-}
-
-// Refresh asks Egret for the list and offers it. When Egret cannot be reached the last verified list stays.
-func (l *List) Refresh(fetch func() (string, error), now time.Time) error {
-	envelope, err := fetch()
-	if err != nil {
-		return err
-	}
-	return l.Offer(envelope, now)
-}
-
-func (l *List) same(envelope string) bool {
-	l.mu.RLock()
-	defer l.mu.RUnlock()
-	return l.grants != nil && l.digest == sha256.Sum256([]byte(envelope))
-}
-
-// take verifies a list and holds it. A new list is checked at now, its window included; a nil now is the kept list
-// read on start, whose window was checked when it was accepted.
-func (l *List) take(envelope string, now *time.Time) error {
-	var doc Document
-	var err error
-	if now == nil {
-		_, err = egret.VerifyKept(l.pinned(envelope), dsse.PayloadTypeC9CallsList, envelope, &doc)
-	} else {
-		_, err = egret.VerifyDocument(l.pinned(envelope), dsse.PayloadTypeC9CallsList, envelope, *now, &doc)
-	}
+// Set takes the calls of a trust policy the guard verified, at the policy's sequence. A sequence below the one held is
+// refused with ErrOlder; the same sequence again changes nothing. A call whose caller_key is not a P-256 key admits
+// nothing.
+func (l *List) Set(calls []contract.TrustPolicyCallsItem, sequence int64) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.verified++
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrBadList, err)
-	}
-	grants, err := l.read(doc)
-	if err != nil {
-		return err
-	}
-	if l.grants != nil && doc.Sequence <= l.seq {
+	if sequence < l.seq {
 		return ErrOlder
 	}
-	l.digest, l.seq, l.grants = sha256.Sum256([]byte(envelope)), doc.Sequence, grants
+	grants := make([]grant, 0, len(calls))
+	for _, call := range calls {
+		key, ok := CallerKey(call.CallerKey)
+		if !ok {
+			l.config.Logger.Warn("a call of the trust policy names a caller key that is not a P-256 key; it admits "+
+				"nothing", "caller", call.CallerEnvironment, "callee", call.CalleeEnvironment)
+			continue
+		}
+		grants = append(grants, grant{
+			caller: call.CallerEnvironment, callee: call.CalleeEnvironment, entries: names(call.Entries), key: key,
+		})
+	}
+	l.grants, l.seq, l.held = grants, sequence, true
 	return nil
 }
 
-// maxSigners bounds how many key ids of one envelope are looked up, so a list naming many cannot make many fetches.
-const maxSigners = 4
-
-// pinned is the set of Egret document keys an envelope may verify under: the P-256 keys the key lookup gives for the
-// key ids its signatures name. The key ids only select keys; the key entry, never the envelope, decides the scheme,
-// and the signature is checked by dsse alone. Text that is not an envelope selects no key and is refused by dsse.
-func (l *List) pinned(envelope string) egret.Pinned {
-	var named dsse.Envelope
-	keys := map[string]crypto.PublicKey{}
-	if json.Unmarshal([]byte(envelope), &named) != nil {
-		return egret.NewPinned(nil, keys)
+// Close takes every call away, so the runtime refuses every call until the feed verifies again. The highest sequence
+// seen is kept, so a feed older than it is refused after a close as before.
+func (l *List) Close() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.held {
+		l.config.Logger.Warn("the who-may-call-whom list is closed, so every call is refused until the policy feed " +
+			"verifies again")
 	}
-	for _, signature := range named.Signatures[:min(len(named.Signatures), maxSigners)] {
-		if key, err := l.config.Keys(signature.KeyID); err == nil && signature.KeyID != "" {
-			keys[signature.KeyID] = key.Public
-		}
-	}
-	return egret.NewPinned(nil, keys)
+	l.grants, l.held = nil, false
 }
 
-func (l *List) read(doc Document) ([]grant, error) {
-	if !l.valid(doc) {
-		return nil, ErrBadList
+// pull takes the calls the feed holds now, or closes the list when the feed is closed or older than the list.
+func (l *List) pull() {
+	if l.config.Feed == nil {
+		return
 	}
-	grants := make([]grant, 0, len(doc.Entries))
-	for _, entry := range doc.Entries {
-		key, err := parseKey(entry.CallerKey)
-		if err != nil || entry.CallerEnvironment == "" || entry.CalleeEnvironment == "" {
-			return nil, ErrBadList
-		}
-		grants = append(grants, grant{
-			key: key, caller: entry.CallerEnvironment, callee: entry.CalleeEnvironment, entries: names(entry.Entries),
-		})
+	calls, sequence, ok := l.config.Feed()
+	if !ok || l.Set(calls, sequence) != nil {
+		l.Close()
 	}
-	return grants, nil
-}
-
-func (l *List) valid(doc Document) bool {
-	return doc.ContractVersion == ContractVersion && (l.config.Issuer == "" || doc.Issuer == l.config.Issuer)
 }
 
 func names(entries []string) []string {
@@ -224,15 +131,17 @@ func EntryName(name string) string {
 
 // Allow gives the key a caller signs with, when the list lets that caller environment call the entry on this runtime.
 func (l *List) Allow(caller, entry string) (*ecdsa.PublicKey, error) {
+	l.pull()
 	l.mu.RLock()
 	defer l.mu.RUnlock()
-	if l.grants == nil {
+	if !l.held {
 		return nil, ErrNoList
 	}
 	for _, g := range l.grants {
-		if g.caller == caller && g.callee == l.config.Environment && slices.Contains(g.entries, EntryName(entry)) {
-			return g.key, nil
+		if g.caller != caller || g.callee != l.config.Environment || !slices.Contains(g.entries, EntryName(entry)) {
+			continue
 		}
+		return g.key, nil
 	}
 	return nil, ErrNotListed
 }
@@ -240,9 +149,10 @@ func (l *List) Allow(caller, entry string) (*ecdsa.PublicKey, error) {
 // MayCall says whether the list lets this runtime call the entry on the callee, the caller's own check before a call
 // leaves: a callee or entry not on the list is refused before anything is sent.
 func (l *List) MayCall(callee, entry string) error {
+	l.pull()
 	l.mu.RLock()
 	defer l.mu.RUnlock()
-	if l.grants == nil {
+	if !l.held {
 		return ErrNoList
 	}
 	for _, g := range l.grants {
@@ -253,8 +163,10 @@ func (l *List) MayCall(callee, entry string) error {
 	return ErrNotCalling
 }
 
-// KeyOf gives the key the list names for an environment as a caller, which a caller checks a reply from it against.
+// KeyOf gives the key the policy names for an environment as a caller, which a caller checks a reply from it against:
+// a callee that answers lists its own key in a call of its own, which may name no entry.
 func (l *List) KeyOf(environment string) (*ecdsa.PublicKey, bool) {
+	l.pull()
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 	for _, g := range l.grants {
@@ -265,27 +177,23 @@ func (l *List) KeyOf(environment string) (*ecdsa.PublicKey, bool) {
 	return nil, false
 }
 
-// Seq is the sequence number of the list held, zero when none is.
+// Seq is the highest policy sequence the list has taken, zero when it has taken none.
 func (l *List) Seq() int64 {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 	return l.seq
 }
 
-func parseKey(raw json.RawMessage) (*ecdsa.PublicKey, error) {
-	var fields map[string]any
-	if json.Unmarshal(raw, &fields) != nil {
-		return nil, ErrBadList
-	}
-	fields["kid"] = "caller"
-	set, _ := json.Marshal(map[string]any{"keys": []any{fields}})
-	keys, err := signing.ParseKeys(set)
+// CallerKey reads a caller_key of the trust policy: the base64 of a P-256 public key in its DER SPKI form.
+func CallerKey(encoded string) (*ecdsa.PublicKey, bool) {
+	der, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
-		return nil, ErrBadList
+		return nil, false
 	}
-	key, ok := keys["caller"].Public.(*ecdsa.PublicKey)
-	if !ok {
-		return nil, ErrBadList
+	public, err := x509.ParsePKIXPublicKey(der)
+	if err != nil {
+		return nil, false
 	}
-	return key, nil
+	key, ok := public.(*ecdsa.PublicKey)
+	return key, ok && key.Curve == elliptic.P256()
 }

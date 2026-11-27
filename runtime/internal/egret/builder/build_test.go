@@ -268,5 +268,6 @@ func TestCancelledRequestsLeaveTheQueue(t *testing.T) {
 			t.Fatalf("got %v and %v", first, second)
 		}
 		close(hold)
+		synctest.Wait()
 	})
 }

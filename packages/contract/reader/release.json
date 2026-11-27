@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/reader/release/v1.json",
-  "x-baori-contract-version": "1.1.0",
+  "x-baori-contract-version": "1.0.0",
   "title": "Baori release bundle",
   "description": "The release bundle (C8): the one document Baori writes when a release is ready. It says what the release is and nothing secret, and a person or CI signs its exact bytes.",
   "type": "object",
@@ -115,7 +115,7 @@
         "authors": {
           "type": "object",
           "required": ["persons", "unmatched"],
-          "description": "Who wrote the commits of the released range, for the two-person rule (AF-D78): only the pseudonymous person ids of the trust policy's keys[].person, matched through .baori/people.json, and how many authors matched no person. Never a name or an email. Added in 1.1.0.",
+          "description": "Who wrote the commits of the released range, for the two-person rule (AF-D78): only the pseudonymous person ids of the trust policy's keys[].person, matched through .baori/people.json, and how many authors matched no person. Never a name or an email.",
           "properties": {
             "persons": {
               "type": "array",

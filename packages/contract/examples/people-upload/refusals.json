@@ -1,0 +1,51 @@
+[
+  {
+    "status": 400,
+    "body": {
+      "code": "digest-mismatch",
+      "sentence": "Send the body whose sha256 the path names."
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "code": "bad-bundle",
+      "sentence": "Send a signed Sigstore bundle v0.3 as the body or header the route names."
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "code": "wrong-media-type",
+      "sentence": "Send the body with the media type the route names."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "signer-not-trusted",
+      "sentence": "Sign with a key the trust policy on this server lists."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "people-not-in-policy",
+      "sentence": "Send the people document whose digest the trust policy names for its environment."
+    }
+  },
+  {
+    "status": 413,
+    "body": {
+      "code": "body-too-large",
+      "sentence": "Send a body within the route's size limit."
+    }
+  },
+  {
+    "status": 429,
+    "body": {
+      "code": "too-many-uploads",
+      "sentence": "Wait a minute, then send it again."
+    }
+  }
+]

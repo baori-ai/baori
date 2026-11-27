@@ -1,0 +1,104 @@
+/**
+ * The only surface the MCP imports (FR-19), exported as baori/api. Each body delegates to the module the command of
+ * the same name runs, so the MCP and the terminal do the same thing: src/release/send/send.ts and release-command.ts,
+ * src/rollback, src/road.
+ */
+import type { Io } from './cli/io.js'
+import type { CliSeams } from './cli/main.js'
+import { releaseOver } from './cli/release/release-command.js'
+import { released } from './cli/release/release-seams.js'
+import { runRollback } from './rollback/index.js'
+import { roadClientFor as clientFor } from './road/client.js'
+import { readServerRecord as recordOf } from './road/record.js'
+import type { RoadAnswer, RoadClientFor, ServerRecord } from './seams/road.js'
+import type { SignerScope } from './seams/signer.js'
+
+/** The guard build the release gate runs, so the MCP builds the guard exactly as the terminal does. */
+export { buildGuard } from './cli/guard-process.js'
+
+/** The environment the fix-it loop releases to and counts on, read the same way by the MCP's fix-it tools. */
+const fixItEnvironment = 'staging'
+
+/** What baori release is asked for: the project, the environment and the signer scope. */
+export interface ReleaseOptions {
+  readonly projectRoot: string
+  /** Staging for a test signature, production for a strict one, unless named. */
+  readonly environment?: string
+  readonly sign?: SignerScope
+  readonly image?: boolean
+}
+export interface ReleaseResult {
+  readonly exitCode: number
+  readonly answer?: RoadAnswer
+}
+export interface RollbackOptions {
+  readonly projectRoot: string
+  /** Production unless named. */
+  readonly environment?: string
+  /** The release digest to go back to; the newest approved release older than the serving one unless named. */
+  readonly to?: string
+}
+export interface RollbackResult {
+  readonly answer: RoadAnswer
+  readonly target: string
+}
+export interface StatusResult {
+  readonly server: ServerRecord | undefined
+  readonly fixItCount?: number
+}
+
+const inRoot = (io: Io, projectRoot: string): Io => ({ ...io, cwd: projectRoot })
+
+/** baori release, for the MCP: the same run as the command, giving the exit code and the server's answer. */
+export async function release(
+  options: ReleaseOptions,
+  io: Io,
+  seams: CliSeams,
+): Promise<ReleaseResult> {
+  const here = inRoot(io, options.projectRoot)
+  const sign = options.sign ?? 'test'
+  const environment = options.environment ?? (sign === 'strict' ? 'production' : 'staging')
+  const outcome = await releaseOver(
+    { target: options.image === true ? 'image' : 'source', sign, environment },
+    here,
+    released(seams, here),
+  )
+  return { exitCode: 0, ...(outcome.answer === undefined ? {} : { answer: outcome.answer }) }
+}
+
+/** baori rollback, for the MCP: the same request as the command, signed through the signer with one prompt. */
+export async function rollback(
+  options: RollbackOptions,
+  io: Io,
+  seams: CliSeams,
+): Promise<RollbackResult> {
+  const here = inRoot(io, options.projectRoot)
+  const { release: seam } = released(seams, here)
+  const rolled = await runRollback({
+    root: options.projectRoot,
+    environment: options.environment ?? 'production',
+    ...(options.to === undefined ? {} : { to: options.to }),
+    signer: seam.signer,
+    clock: seam.clock,
+    ...(seams.fetch === undefined ? {} : { fetch: seams.fetch }),
+    ...(seams.road === undefined ? {} : { road: seams.road }),
+    say: io.out,
+  })
+  return { answer: rolled.answer, target: rolled.target }
+}
+
+export const roadClientFor: RoadClientFor = clientFor
+
+export const readServerRecord: (projectRoot: string) => Promise<ServerRecord | undefined> = recordOf
+
+/** The connected server and, when it answers, how many tries have failed in a row on staging. */
+export async function status(projectRoot: string, seams: CliSeams): Promise<StatusResult> {
+  const server = await recordOf(projectRoot)
+  if (server === undefined) return { server }
+  try {
+    const client = (seams.road ?? clientFor)(server, seams.fetch ?? fetch)
+    return { server, fixItCount: await client.fixItCount(fixItEnvironment) }
+  } catch {
+    return { server }
+  }
+}

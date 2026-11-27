@@ -62,16 +62,6 @@ func act(ctx context.Context, f Flags, driver drivers.Driver, environment driver
 			return Result{}, refuse(StepDeploy, CodeFailed, rerun, err)
 		}
 		return Result{OK: true, Step: "estimate", Estimate: estimateOf(estimate)}, nil
-	case f.Rollback:
-		back, ok := driver.(Rollbacker)
-		if !ok {
-			return Result{}, refuse(StepDeploy, CodeFailed, "This target cannot roll back.", drivers.ErrNotSupported)
-		}
-		release, err := back.Rollback(ctx, environment)
-		if err != nil {
-			return Result{}, refuse(StepDeploy, CodeFailed, "Deploy the release you want by its digest.", err)
-		}
-		return Result{OK: true, Step: "rollback", Digest: release.Digest, Kept: release.Kept}, nil
 	default:
 		release, err := driver.Deploy(ctx, environment, image)
 		if err != nil {

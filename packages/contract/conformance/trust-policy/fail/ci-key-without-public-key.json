@@ -17,7 +17,7 @@
     "staging": {
       "rules": "test",
       "reach": {
-        "people": ["qa.lead@gmail.com", "teams:19:agent-tests@thread.tacv2"],
+        "people_document": "sha256:4524e058f479cdedab7ec82c70cd4eb476400e66f36acb4c6066aabab5bc5c88",
         "domains": ["acme-shop.com"],
         "systems": [
           {
@@ -31,7 +31,7 @@
     "bank-sandbox": {
       "rules": "strict",
       "reach": {
-        "people": ["finance.test@acme-shop.com"],
+        "people_document": "sha256:5328636f6fcf056293fd5c3cd524e09eb4f28fca4de8387266c6057fb09f0f57",
         "domains": [],
         "systems": [
           {

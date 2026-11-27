@@ -29,7 +29,7 @@ type Flags struct {
 	Target, Image, Payload, Signature, Key string
 	Environment, Company, Account, Region  string
 	State, Project, Dir, Credentials       string
-	Rollback, Estimate                     bool
+	Estimate                               bool
 	Lanes, Reserved, MemoryMB              int
 }
 
@@ -57,7 +57,6 @@ func parse(args []string) (Flags, error) {
 	set.StringVar(&f.Project, "project", "baori", "the container project")
 	set.StringVar(&f.Dir, "dir", ".", "the runtime's folder on the server")
 	set.StringVar(&f.Credentials, "credentials", "", "where the customer's credentials are read from, never a value")
-	set.BoolVar(&f.Rollback, "rollback", false, "move the front door back to the newest kept release")
 	set.BoolVar(&f.Estimate, "estimate", false, "print the cost estimate only")
 	set.IntVar(&f.Lanes, "lanes", 1, "lanes, for the estimate")
 	set.IntVar(&f.Reserved, "reserved", 0, "reserved lanes, for the estimate")
@@ -135,7 +134,7 @@ func deploy(ctx context.Context, args []string, d Deps, log *slog.Logger) (Resul
 		return Result{}, err
 	}
 	var image drivers.ImageRef
-	if !f.Rollback && !f.Estimate {
+	if !f.Estimate {
 		if image, err = checkImage(f, key); err != nil {
 			return Result{}, err
 		}

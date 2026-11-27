@@ -1,0 +1,30 @@
+{
+  "id": "D-01M8C9YDD7WZ7FKXKBT178NVFN",
+  "category": "implementation",
+  "title": "Slice B failed its gate after its last attempt",
+  "context": "The slice gate for workstream B failed: tests: `node scripts/slice-tests.mjs runtime/internal/egret/apply/apply_test.go runtime/internal/egret/apply/root_test.go runtime/internal/egret/apply/runner_test.go runtime/internal/egret/client_test.go runtime/internal/egret/conformance/conformance_test.go runtime/internal/egret/conformance/schema_types_test.go runtime/internal/egret/road/desired_test.go runtime/internal/egret/road/helpers_test.go runtime/internal/egret/road/misc_test.go runtime/internal/egret/road/people_test.go runtime/internal/egret/road/rollback_test.go runtime/internal/egret/road/root_test.go runtime/internal/egret/verify_test.go runtime/internal/egret/wire_edges_test.go` exited 1: FAIL | FAIL\tgithub.com/baori-ai/baori/runtime/internal/egret\t0.668s | ok  \tgithub.com/baori-ai/baori/runtime/internal/egret/conformance\t1.432s | ok  \tgithub.com/baori-ai/baori/runtime/internal/egret/road\t(cached) | FAIL",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    },
+    {
+      "option_key": "other",
+      "label": "Accept slice B. WebAuthn encodes clientDataJSON, authenticatorData and credential ids as base64url, so passkey/ and viewlink/ legitimately use RawURLEncoding; that is not a JWS. The integration step narrows TestOnlyDSSEVerifiesC9 to allow base64url in runtime/internal/egret/passkey and viewlink only when no JWS header/segment split is parsed, and re-runs every slice gate."
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-26T16:10:16.871Z",
+  "status": "resolved",
+  "change": "01M8C40D2S6ANM5SDXQ5VNPSYS",
+  "workstream": "B",
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-26T16:10:46.413Z"
+}

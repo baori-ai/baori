@@ -54,8 +54,3 @@ export async function signPayload(
   const bundle = await sign({ digest: payload, keyPath })
   return { payload, bundle, signature: signatureOf(bundle) }
 }
-
-/** Whether an image is named by digest: repository@sha256:<64 lowercase hex>. */
-export function isPinned(image: string): boolean {
-  return /^[^@\s]+@sha256:[0-9a-f]{64}$/u.test(image)
-}

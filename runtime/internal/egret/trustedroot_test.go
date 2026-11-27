@@ -7,7 +7,6 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
-	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
@@ -20,6 +19,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/dsse/keyless"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
+	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
 const production = "production"
@@ -89,39 +89,30 @@ func sign(t *testing.T, key *ecdsa.PrivateKey, kid string, pt dsse.PayloadType, 
 }
 
 // @obligation AC-52
-// AC-52: a connector holding a trusted root syncs a desired state referencing a newer signed trusted-root document by
-// digest: the newer root is accepted and its serial persisted. A connector whose root has expired with no refresh
-// verifies a keyless document and fails closed with trusted-root-expired.
-func TestRootRefreshThroughC9(t *testing.T) {
+// AC-52: a desired state referencing a newer trusted root runs only once that root is in force: before, it is
+// refused with trusted-root-older; once the trusted-root road installed it, the run goes live and the root's serial is
+// persisted. A connector whose root has expired with no newer one verifies a keyless document and fails closed with
+// trusted-root-expired.
+func TestRootRefreshThroughTheRoad(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	refreshKey, doc := p256(t), p256(t)
 	current, newer := loadRoot(t, 5, now, refreshKey), loadRoot(t, 6, now, refreshKey)
 	store := &egret.MemoryStore{}
-	_ = store.Save(egret.State{Trust: egret.Confirmed})
 	pipeline := &apply.Pipeline{
-		Pinned: egret.NewPinned(nil, map[string]crypto.PublicKey{"egret-1": doc.Public()}), Store: store,
-		Executor: ranAll{}, Clock: rootClock{now: now}, Root: current, Environment: production,
+		Store: store, Executor: ranAll{}, Clock: rootClock{now: now}, Root: current, Environment: production,
 	}
-	desired := func(seq int64, ref egret.RootRef) string { return desiredWithRoot(t, doc, now, seq, ref) }
 	ref := egret.RootRef{Serial: newer.Serial(), ExpiresAt: newer.ExpiresAt().Format(time.RFC3339), Digest: newer.Digest()}
-	offer := sign(t, refreshKey, "root-refresh", dsse.PayloadTypeC9TrustedRoot, egret.TrustedRootDocument{
-		TrustedRoot: base64.StdEncoding.EncodeToString(newer.Bytes()),
-		Freshness:   egret.NewFreshness(now, 10*time.Minute, 1), ContractVersion: egret.ContractVersion,
-	})
-	wrongDigest := ref
-	wrongDigest.Digest = current.Digest()
-	for name, reply := range map[string]egret.Reply{
-		"a newer root referenced but not offered":       {Desired: desired(1, ref)},
-		"a root not signed under the root in force":     {Desired: desired(2, ref), TrustedRoot: forgedOffer(t, newer, now)},
-		"a root whose digest is not the referenced one": {Desired: desired(3, wrongDigest), TrustedRoot: offer},
-	} {
-		if outcomes := pipeline.Apply(context.Background(), reply); outcomes[0].Code != string(dsse.CodeTrustedRootOlder) {
-			t.Fatalf("%s: got %+v, want trusted-root-older", name, outcomes)
-		}
+	run := func(seq int64) seams.Outcome {
+		return pipeline.Desired().Run(context.Background(), uploadWithRoot(t, doc, now, seq, ref))
 	}
-	outcomes := pipeline.Apply(context.Background(), egret.Reply{Desired: desired(4, ref), TrustedRoot: offer})
-	if outcomes[0].Code != apply.CodeApplied {
-		t.Fatalf("got %+v for the newer root offered, want applied", outcomes)
+	if got := run(1); got.Code != string(dsse.CodeTrustedRootOlder) {
+		t.Fatalf("got %+v before the newer root is sent, want trusted-root-older", got)
+	}
+	if err := pipeline.InstallRoot(newer.Bytes()); err != nil {
+		t.Fatal(err)
+	}
+	if got := run(2); got.Stage != seams.StageLive {
+		t.Fatalf("got %+v once the newer root is in force, want live", got)
 	}
 	state, _ := store.Load()
 	if inForce := pipeline.InForce(state); inForce == nil || inForce.Serial() != 6 {
@@ -132,14 +123,6 @@ func TestRootRefreshThroughC9(t *testing.T) {
 	if pick := stale.InForce(state); pick.Serial() != 7 {
 		t.Fatalf("a shipped root with a higher serial did not take over: %d", pick.Serial())
 	}
-}
-
-func forgedOffer(t *testing.T, newer *keyless.TrustedRoot, now time.Time) string {
-	t.Helper()
-	return sign(t, p256(t), "root-refresh", dsse.PayloadTypeC9TrustedRoot, egret.TrustedRootDocument{
-		TrustedRoot: base64.StdEncoding.EncodeToString(newer.Bytes()),
-		Freshness:   egret.NewFreshness(now, 10*time.Minute, 1), ContractVersion: egret.ContractVersion,
-	})
 }
 
 // expiredRootFailsClosed checks a recorded keyless bundle under an expired root with no refresh: trusted-root-expired.
@@ -173,12 +156,17 @@ func loadRoot(t *testing.T, serial int64, now time.Time, refreshKey *ecdsa.Priva
 	return root
 }
 
-func desiredWithRoot(t *testing.T, doc *ecdsa.PrivateKey, now time.Time, seq int64, ref egret.RootRef) string {
+// uploadWithRoot is a desired upload of production referencing a trusted root, as the road hands it on.
+func uploadWithRoot(t *testing.T, doc *ecdsa.PrivateKey, now time.Time, seq int64,
+	ref egret.RootRef,
+) seams.DesiredUpload {
 	t.Helper()
-	return sign(t, doc, "egret-1", dsse.PayloadTypeC9DesiredState, egret.DesiredState{
+	desired := egret.DesiredState{
 		Environment: production, TrustedRootRef: ref, Actions: []egret.Action{egret.ActionReport},
 		Freshness: egret.NewFreshness(now, 10*time.Minute, seq), ContractVersion: egret.ContractVersion,
-	})
+	}
+	envelope := sign(t, doc, "laptop", dsse.PayloadTypeC9DesiredState, desired)
+	return seams.DesiredUpload{Environment: production, Envelope: []byte(envelope), Desired: desired}
 }
 
 // @obligation AC-27
@@ -203,9 +191,9 @@ func TestUnreadableSavedRootFailsClosed(t *testing.T) {
 	ref := egret.RootRef{
 		Serial: shipped.Serial(), ExpiresAt: shipped.ExpiresAt().Format(time.RFC3339), Digest: shipped.Digest(),
 	}
-	outcomes := pipeline.Apply(context.Background(), egret.Reply{Desired: desiredWithRoot(t, doc, now, 1, ref)})
-	if len(outcomes) != 1 || outcomes[0].Code != egret.ErrRootUnreadable.Code {
-		t.Fatalf("got %+v, want trusted-root-unreadable", outcomes)
+	outcome := pipeline.Desired().Run(context.Background(), uploadWithRoot(t, doc, now, 1, ref))
+	if outcome.Code != egret.ErrRootUnreadable.Code {
+		t.Fatalf("got %+v, want trusted-root-unreadable", outcome)
 	}
 	if recorder.class != apply.ClassSignature || recorder.code != egret.ErrRootUnreadable.Code {
 		t.Fatalf("recorded %s/%s, want signature/trusted-root-unreadable", recorder.class, recorder.code)

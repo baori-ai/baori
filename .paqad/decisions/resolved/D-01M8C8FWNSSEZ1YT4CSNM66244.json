@@ -1,0 +1,30 @@
+{
+  "id": "D-01M8C8FWNSSEZ1YT4CSNM66244",
+  "category": "implementation",
+  "title": "Slice W0E failed its gate after its last attempt",
+  "context": "The slice gate for workstream W0E failed: tests: `node scripts/slice-tests.mjs runtime/internal/egret/chain/routes_test.go runtime/internal/egret/observed_test.go runtime/internal/egret/pages/pages_test.go runtime/internal/egret/policy/records_test.go runtime/internal/egret/policyfeed/owner_unix_test.go runtime/internal/egret/policyfeed/policyfeed_test.go runtime/internal/egret/seams/fakes_test.go runtime/internal/egret/seams/seamstest/seamstest_test.go` exited 1: ok  \tgithub.com/baori-ai/baori/runtime/internal/egret/policy\t(cached) | ok  \tgithub.com/baori-ai/baori/runtime/internal/egret/policyfeed\t(cached) | ok  \tgithub.com/baori-ai/baori/runtime/internal/egret/seams\t(cached) | ok  \tgithub.com/baori-ai/baori/runtime/internal/egret/seams/seamstest\t(cached) | FAIL",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    },
+    {
+      "option_key": "other",
+      "label": "Keep the slice; its own code passes. The gate fails only on Go files owned by slices B (apply/calls.go) and G (peers/list.go) that are not built yet; the lead re-runs the gate and slice done after B and G land."
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-26T15:44:52.409Z",
+  "status": "resolved",
+  "change": "01M8C40D2S6ANM5SDXQ5VNPSYS",
+  "workstream": "W0E",
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-26T15:45:22.914Z"
+}

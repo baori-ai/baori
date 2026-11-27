@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -53,7 +54,7 @@ func newKey(t *testing.T, label, person string, presence bool, scope ...string) 
 	return testKey{private: private, entry: contract.TrustPolicyKeysItem{
 		KeyID: contract.Digest(chain.DigestOf(der)), Algorithm: "ecdsa-p256-sha256",
 		PublicKey: base64.StdEncoding.EncodeToString(der), Store: "secure-enclave", Label: label,
-		AddedAt: addedAt, Scope: scope, Presence: presence, Person: contract.Ulid(person),
+		AddedAt: addedAt, Scope: scope, Presence: presence, Person: person,
 	}}
 }
 
@@ -89,8 +90,9 @@ func basePolicy(ring keyRing) contract.TrustPolicy {
 		Production:   contract.TrustPolicyProduction{MinPresenceKeys: 2, ApprovalExpiresAfterDays: 7},
 		Environments: map[string]contract.TrustPolicyEnvironmentsValue{
 			"staging": {Rules: "test", MaxRunsPerDay: 1000, Reach: contract.TrustPolicyEnvironmentsValueReach{
-				People: []string{"qa.lead@acme-shop.com"}, Domains: []string{"acme-shop.com"},
-				Systems: []contract.TrustPolicyEnvironmentsValueReachSystemsItem{},
+				PeopleDocument: contract.Digest(chain.DigestOf([]byte("qa.lead@acme-shop.com"))),
+				Domains:        []string{"acme-shop.com"},
+				Systems:        []contract.TrustPolicyEnvironmentsValueReachSystemsItem{},
 			}},
 		},
 		Keys:         entries(ring.a, ring.b, ring.test),
@@ -164,7 +166,11 @@ func cloneEnvironments(in environments) environments {
 func withPeople(people ...string) func(*contract.TrustPolicy) {
 	return func(p *contract.TrustPolicy) {
 		staging := p.Environments["staging"]
-		staging.Reach.People = append([]string{}, people...)
+		if len(people) == 0 {
+			staging.Reach.Domains = []string{}
+		} else {
+			staging.Reach.PeopleDocument = contract.Digest(chain.DigestOf([]byte(strings.Join(people, "\n"))))
+		}
 		p.Environments["staging"] = staging
 	}
 }

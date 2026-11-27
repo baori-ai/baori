@@ -297,7 +297,7 @@ func TestCoSignerPersonComparesWithoutCase(t *testing.T) {
 	current := basePolicy(ring)
 	current.Production.TwoPersonRule = true
 	lower := ring.b
-	lower.entry.Person = contract.Ulid(strings.ToLower(personA))
+	lower.entry.Person = strings.ToLower(personA)
 	current.Keys = []contract.TrustPolicyKeysItem{ring.a.entry, lower.entry}
 	bundle := bundleOf(t, dsse.PayloadTypeRelease, []byte(`{}`), ring.a, lower)
 	err := cosigned(cosign{

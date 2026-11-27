@@ -12,13 +12,12 @@ import { fileURLToPath } from 'node:url'
 
 import { checkRelease } from '@baori/contract'
 import { envelopeOfBundle, verifyEnvelope } from '@baori/contract/signing'
+import { policyStrictKey, testKeySigner, thisLaptop } from '@baori/signer'
 
 import { buildGuard } from '../src/cli/guard-process.js'
 import { main, type CliSeams } from '../src/cli/main.js'
-import { shipPointer } from '../src/cli/ship/ship-command.js'
 import { casePathsOf, readFrozen } from '../src/seams/case.js'
 import { guardRunners, withAttack } from '../src/cli/test/guard-runners.js'
-import { policyStrictKey, testKeySigner, thisLaptop } from '../src/signer/index.js'
 import { keep } from './cli-support.js'
 import {
   fakeHelper,
@@ -29,8 +28,8 @@ import {
   refusedWith,
   tempFolder,
   type FakeKey,
-} from './egret/signer-support.js'
-import { commitAll, contractJson, git, testKey, writePolicy } from './release/release-support.js'
+} from '../../signer/test/signer-support.js'
+import { commitAll, contractJson, git, writePolicy } from './release/release-support.js'
 
 const fixtures = fileURLToPath(new URL('./__fixtures__', import.meta.url))
 const pinned = { id: 'P-01M8AE2E0000000000000000AA', name: 'egret-shop' }
@@ -61,7 +60,6 @@ function project(): string {
     mkdirSync(join(root, path, '..'), { recursive: true })
     writeFileSync(join(root, path), text)
   }
-  writePolicy(root, testKey())
   commitAll(root)
   return root
 }
@@ -136,6 +134,13 @@ const root = project()
 const home = mkdtempSync(join(tmpdir(), 'baori-e2e-home-'))
 const savedXdg = process.env.XDG_CONFIG_HOME
 process.env.XDG_CONFIG_HOME = home
+// The release signs with this laptop's test key, so the trust policy lists that key (under the C10 shape).
+const laptopKey = await testKeySigner({ root, id: pinned.id }, thisLaptop())
+writePolicy(root, {
+  signer: laptopKey,
+  publicDer: laptopKey.publicKey,
+  algorithm: 'ecdsa-p256-sha256',
+})
 after(() => {
   if (savedXdg === undefined) delete process.env.XDG_CONFIG_HOME
   else process.env.XDG_CONFIG_HOME = savedXdg
@@ -218,9 +223,8 @@ void test('AC-38: through main() the hook blocks, a case is saved, frozen, teste
   })
   assert.equal(verified.ok, true)
 
-  const shipped = await run(['ship'])
+  const shipped = await run(['release'])
   assert.equal(shipped.code, 0, shipped.errors.join('\n'))
-  assert.equal(shipped.lines[0], shipPointer())
   assert.ok(shipped.lines.some((line) => line.startsWith('Release 1 already holds these inputs')))
   assert.deepEqual(readdirSync(join(root, '.baori/ship')), ['1'])
 
