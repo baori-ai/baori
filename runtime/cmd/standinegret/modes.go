@@ -2,80 +2,57 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
 )
 
+// errNoCapture is a captured mode asked for before any good reply has been served to capture.
+var errNoCapture = errors.New("no good reply has been served yet, so there is nothing to capture; serve good first")
+
+// mode sets the reply the stand-in serves from now on. A mode with no name, or one the stand-in does not have, is
+// refused with a sentence that names the modes; a captured mode before any good reply is refused too.
 func (s *standIn) mode(w http.ResponseWriter, r *http.Request) {
 	var ask struct {
-		Mode     string  `json:"mode"`
-		Image    *string `json:"image_digest"`
-		Bundles  bool    `json:"bundles"`
-		Release  string  `json:"release_bundle"`
-		Approval string  `json:"approval_bundle"`
+		Mode string `json:"mode"`
 	}
 	_ = json.NewDecoder(io.LimitReader(r.Body, egret.MaxBody)).Decode(&ask)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if ask.Image != nil && !s.setImage(*ask.Image) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
-			keyCode: "bad-image", keySentence: "set image_digest to sha256: and 64 lowercase hex characters, or none",
-		})
-		return
-	}
-	if ask.Bundles {
-		if err := s.bundles.take(ask.Release, ask.Approval); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: "bad-bundle", keySentence: err.Error()})
-			return
-		}
-	}
-	if ask.Mode == modeCaptured {
-		s.reply = s.captured
-		writeJSON(w, http.StatusOK, map[string]string{"mode": ask.Mode})
-		return
-	}
-	config, err := s.setMode(ask.Mode)
-	if err != nil {
+	switch err := s.setMode(ask.Mode); {
+	case errors.Is(err, errUnknownMode):
+		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: "bad-mode", keySentence: err.Error()})
+	case errors.Is(err, errNoCapture):
+		writeJSON(w, http.StatusConflict, map[string]string{keyCode: "no-capture", keySentence: err.Error()})
+	case err != nil:
 		writeJSON(w, http.StatusInternalServerError, map[string]string{keyCode: "sign-failed", keySentence: err.Error()})
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]string{"mode": ask.Mode, "config_version": config})
-}
-
-// setImage sets the image digest the next documents name: a digest, or none for a release with a source target and
-// no image. The caller holds the lock.
-func (s *standIn) setImage(value string) bool {
-	switch {
-	case value == "none":
-		s.docs.image.digest = ""
-	case validDigest(value):
-		s.docs.image.digest = value
 	default:
-		return false
+		writeJSON(w, http.StatusOK, map[string]string{"mode": ask.Mode})
 	}
-	return true
 }
 
-// setMode reads the bundle files again, so a compose test may write them after the stand-in starts, signs the mode's
-// document naming the release bundle by its digest, and makes the reply the stand-in serves from now on. A bad file
-// refuses the mode and leaves the current reply. The caller holds the lock.
-func (s *standIn) setMode(mode string) (string, error) {
-	if err := s.bundles.load(); err != nil {
-		return "", err
+// setMode makes the mode's reply the one the stand-in serves. The first good reply is kept for the captured mode, which
+// serves it again byte for byte. The caller holds the lock. A reply of strings and numbers always marshals.
+func (s *standIn) setMode(mode string) error {
+	if mode == modeCaptured {
+		if s.captured == nil {
+			return errNoCapture
+		}
+		s.reply = s.captured
+		return nil
 	}
-	s.docs.bundleRef, _ = s.bundles.reference()
-	s.docs.heldRelease = s.bundles.payloadDigest()
-	token, config, err := s.docs.forMode(mode)
+	reply, err := s.docs.forMode(mode)
 	if err != nil {
-		return "", err
+		return err
 	}
-	s.reply = s.bundles.replyBody(token)
+	body, _ := json.Marshal(reply)
+	s.reply = body
 	if mode == modeGood && s.captured == nil {
-		s.captured = s.reply
+		s.captured = body
 	}
-	return config, nil
+	return nil
 }
 
 // replayRequest offers the last accepted sync-call envelope again, as an attacker who captured it would: the ledger

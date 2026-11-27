@@ -84,7 +84,6 @@ const egretProofs: Record<string, string[]> = {
     'cmd/deploy/TestDeployRefusesUnsignedAndWrongKey',
     'cmd/deploy/TestShippedTargetsAreServerAndAws',
   ],
-  'AC-56': ['cmd/deploy/TestDeployRerunRollbackAndEstimate'],
   'AC-58': ['internal/drivers/server/TestServerDriverTimersAndControls'],
   'AC-59': [
     'cmd/deploy/TestDeployNeverShowsASecret',

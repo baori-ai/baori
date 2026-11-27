@@ -86,7 +86,7 @@ func TestTwoPersonComparesPersonsWithoutCase(t *testing.T) {
 	ring := newRing(t)
 	current := basePolicy(ring)
 	lower := ring.c.entry
-	lower.Person = contract.Ulid(strings.ToLower(personB))
+	lower.Person = strings.ToLower(personB)
 	current.Keys = []contract.TrustPolicyKeysItem{ring.a.entry, lower}
 	err := twoPerson(twoPersonInput{
 		rule: true, authors: authors(0, personB), staging: personA, approvers: []string{string(lower.KeyID)},

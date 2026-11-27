@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/protocol/egret-statement.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Egret statement",
+  "description": "Egret's business facts for one server (AF-D113, AF-D164): the console sign-in identity, the permission snapshots, the company's state and the audit checkpoint. The server records and shows them; nothing in it can start, stop or change a release, so it carries no release digest, desired state or calls. Signed as a DSSE envelope with payload type application/vnd.baori.c9.egret-statement.v1+json by Egret's statement key, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
+  "type": "object",
+  "required": [
+    "audience",
+    "company_state",
+    "audit_checkpoint",
+    "issued_at",
+    "expires_at",
+    "nonce",
+    "sequence",
+    "contract_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "audience": {
+      "type": "object",
+      "required": ["project", "server"],
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/projectId"
+        },
+        "server": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "description": "The server this statement is for."
+        }
+      },
+      "description": "The one project and server this statement is for; any other server refuses it."
+    },
+    "company_state": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[a-z][a-z-]*$",
+      "description": "The company's state at Egret, such as active. The server records and shows it; it never stops or starts a release."
+    },
+    "permissions": {
+      "type": "object",
+      "maxProperties": 51,
+      "propertyNames": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "https://baori.ai/schema/protocol/permission-snapshot.json"
+      },
+      "description": "The permission snapshot of each environment, keyed by environment."
+    },
+    "sign_in": {
+      "$ref": "https://baori.ai/schema/protocol/identity-statement.json",
+      "description": "The console sign-in identity, when a person is signing in. It keeps its own attempt binding and 5-minute expiry: a fresh statement with an expired sign_in is refused for sign-in."
+    },
+    "audit_checkpoint": {
+      "type": "object",
+      "required": ["sequence", "digest", "issued_at"],
+      "additionalProperties": false,
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Rises with every checkpoint; one not higher than the last is refused with statement-old."
+        },
+        "digest": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+          "description": "The digest of Egret's audit log up to this checkpoint."
+        },
+        "issued_at": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime"
+        }
+      },
+      "description": "Where Egret's audit log stood when it signed this statement."
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/freshness/properties/issued_at",
+      "description": "When the document was issued, in UTC. Refused with document-window when more than 60 seconds in the future."
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/freshness/properties/expires_at",
+      "description": "When the document expires, in UTC. Refused with document-window when now is more than 60 seconds past it, or when expires_at minus issued_at exceeds the lifetime of this document."
+    },
+    "nonce": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/freshness/properties/nonce",
+      "description": "At least 128 random bits in base64url without padding; a nonce seen again before expires_at plus 60 seconds is refused with document-replay."
+    },
+    "sequence": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/freshness/properties/sequence",
+      "description": "Rises per enrolment, signer keyid and document type; one equal to or below the stored one is refused with document-older."
+    },
+    "contract_version": {
+      "const": "1",
+      "description": "The connector-link contract version every document and call names."
+    }
+  }
+}

@@ -3,13 +3,19 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
+	"github.com/baori-ai/baori/runtime/internal/approvers"
+	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
+	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/atsource"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/notion/blocks"
@@ -149,4 +155,48 @@ func withRuns(service *syncs.Service, runs store.Store, book checkpoints.Book, e
 		e.HandOff(service.Owns)
 	}
 	return service
+}
+
+func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {
+	live, public, limiter := s.options.mode == engine.ModeLive, consoleOf(s.options), door.NewStoredLimiter(held)
+	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: limiter, Live: live, Public: public, Fetch: fetch}
+}
+
+// extraOf builds what the guard serves for Egret and the live-update drivers, each off when its settings are not set.
+func extraOf(
+	s serving, held store.Store, hub *events.Hub, e *engine.Engine, in signedIn, calls *framewire.Peers,
+	testEnv *framewire.TestEnv,
+) (framewire.Wired, error) {
+	_, spent := framewire.Shared(keptStoreOf(s))
+	return framewire.Build(framewire.Inputs{
+		Env: s.env, Now: s.clockNow(), Logger: s.logger, Store: held, Hub: hub, Answers: e,
+		People: approvers.File{Path: s.options.approvers}, Gate: in.gate, Spent: spent, Fence: fenceTo, Peers: calls,
+		TestEnv: testEnv,
+	})
+}
+
+// peersHeld reads the calls between agents once, for both the outbound seam and the inbound route. A broken setting
+// gives none here, so framewire.Build reads it again and stops the guard with its sentence.
+func peersHeld(s serving) *framewire.Peers {
+	held, err := framewire.NewPeers(framewire.Inputs{Env: s.env, Now: s.clockNow(), Logger: s.logger, Fence: fenceTo})
+	if err != nil {
+		return nil
+	}
+	return held
+}
+
+// keptStoreOf is the store the guard opened, before any wrapper, or none when it keeps nothing.
+func keptStoreOf(s serving) store.Store {
+	if s.kept == nil {
+		return nil
+	}
+	return s.kept.Store
+}
+
+// recordSignIn logs each console sign-in event by kind, issuer and reason.
+func recordSignIn(logger *slog.Logger) func(console.Event) {
+	return func(e console.Event) {
+		logger.Info("console sign-in", slog.String("kind", e.Kind), slog.String("issuer", e.Issuer),
+			slog.String("reason", e.Reason))
+	}
 }

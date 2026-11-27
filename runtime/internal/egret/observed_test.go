@@ -14,6 +14,13 @@ import (
 // contractRoot is packages/contract, where the protocol schemas and their samples live.
 const contractRoot = "../../../packages/contract"
 
+// The values the observed-state tests repeat.
+const (
+	envStaging  = "staging"
+	releaseR1   = "r-1"
+	digestUpper = "sha256:AB"
+)
+
 // @obligation AC-6
 // AC-6: a report with an extra field is refused, a failure is a code rather than text, every state-changing call
 // carries an idempotency key and the contract version, and a body over the size limit is refused (INV-5).
@@ -131,7 +138,7 @@ func asJSONValue(t *testing.T, value any) any {
 func chainObserved() ObservedState {
 	digest := "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 	return ObservedState{
-		Environment: "env-1", Release: "r-1", Health: HealthOK, At: 10, LastSeen: 10,
+		Environment: "env-1", Release: releaseR1, Health: HealthOK, At: 10, LastSeen: 10,
 		Freshness: Freshness{
 			IssuedAt: "2026-11-25T14:57:56Z", ExpiresAt: "2026-11-25T15:57:56Z", Nonce: "q2v7mF0xYp3LkT9wZbN4cA",
 			Sequence: 2,
@@ -183,12 +190,12 @@ func TestObservedChainPartsValidateAgainstObservedState110(t *testing.T) {
 // TestObservedChainPartsOutOfShapeAreRefused proves Valid refuses each observed-state 1.1.0 part out of its shape.
 func TestObservedChainPartsOutOfShapeAreRefused(t *testing.T) {
 	cases := map[string]func(*ObservedState){
-		"a policy digest a writer would not write": func(o *ObservedState) { o.TrustPolicy.Digest = "sha256:AB" },
+		"a policy digest a writer would not write": func(o *ObservedState) { o.TrustPolicy.Digest = digestUpper },
 		"a policy sequence of 0":                   func(o *ObservedState) { o.TrustPolicy.Sequence = 0 },
 		"a policy sequence over 2^53-1":            func(o *ObservedState) { o.TrustPolicy.Sequence = maxSequence + 1 },
 		"a negative policy count":                  func(o *ObservedState) { o.TrustPolicy.Counts.ReachSystems = -1 },
 		"a build state off the closed set":         func(o *ObservedState) { o.Build.State = "done" },
-		"a build digest a writer would not write":  func(o *ObservedState) { o.Build.ReleaseDigest = "r-1" },
+		"a build digest a writer would not write":  func(o *ObservedState) { o.Build.ReleaseDigest = releaseR1 },
 		"a build code that is text":                func(o *ObservedState) { o.Build.Code = "it broke" },
 		"a negative builder count":                 func(o *ObservedState) { o.Builder.QueueWaitSeconds = -1 },
 		"a live digest a writer would not write":   func(o *ObservedState) { o.VerifiedWhenLive.ReleaseDigest = "" },
@@ -234,7 +241,7 @@ func TestTrustPolicyAlarmsInObservedState(t *testing.T) {
 		t.Fatalf("got %s, want the alarms written", raw)
 	}
 	for name, change := range map[string]func(*BreakGlassWarning){
-		"a break glass digest a writer would not write": func(g *BreakGlassWarning) { g.Digest = "sha256:AB" },
+		"a break glass digest a writer would not write": func(g *BreakGlassWarning) { g.Digest = digestUpper },
 		"a negative warned count":                       func(g *BreakGlassWarning) { g.Warned = -1 },
 		"a break glass time before the epoch":           func(g *BreakGlassWarning) { g.At = -1 },
 	} {
@@ -244,6 +251,61 @@ func TestTrustPolicyAlarmsInObservedState(t *testing.T) {
 		refused.TrustPolicy.BreakGlass = &glass
 		if refused.Valid() == nil {
 			t.Fatalf("got %s accepted, want it refused", name)
+		}
+	}
+}
+
+// roadObserved is an observed state carrying every runtime road block of observed-state 1.0.0.
+func roadObserved() ObservedState {
+	state := chainObserved()
+	digest := state.TrustPolicy.Digest
+	state.RoadBlocks = RoadBlocks{
+		Limits:          &ObservedLimits{MaxEnvironments: 3, Environments: 2},
+		RemovalsPending: &ObservedRemovals{Count: 1, EarliestFinalAt: 1_800_000_000},
+		FixIt:           []ObservedFixIt{{Environment: envStaging, FailedTries: 2}},
+		AIMark:          []ObservedAIMark{{Environment: envStaging, ReleasesByAI: 3}},
+		TestEnvs: []ObservedTestEnv{
+			{
+				Environment: envStaging, HeldToday: 4, RunsToday: 80, Ceiling: 100, State: TestEnvWarning,
+				FirstContact: []ObservedFirstContact{{Connection: "conn-1", Held: 1, Code: FirstContactHeld}},
+			},
+			{Environment: "qa", Ceiling: 1000, State: TestEnvOK},
+		},
+		Progress:  []ObservedProgress{{Environment: envStaging, ReleaseDigest: digest, Stage: "testing"}},
+		Statement: &ObservedStatement{Sequence: 41, Digest: digest, AppliedAt: 1_800_000_000},
+		C9Refused: &ObservedC9Refused{Fields: 1, Statements: 2, KeyRotations: 3},
+	}
+	return state
+}
+
+// @obligation UE-07
+// TestUE07RoadBlocksValidateAgainstObservedState proves the runtime road blocks the connector writes validate against
+// observed-state 1.0.0, read back through ReadObserved, write first_contact as a list even when empty, and are left
+// out when the server has none.
+func TestUE07RoadBlocksValidateAgainstObservedState(t *testing.T) {
+	compiled := observedSchema(t)
+	written := roadObserved()
+	if err := written.Valid(); err != nil {
+		t.Fatalf("got %v, want the road blocks valid", err)
+	}
+	if problems := compiled.Validate(asJSONValue(t, written)); len(problems) > 0 {
+		t.Fatalf("got the road blocks refused by observed-state: %v", problems)
+	}
+	raw, err := json.Marshal(written)
+	if err != nil || !strings.Contains(string(raw), `"first_contact":[]`) {
+		t.Fatalf("got %s, %v, want an empty first_contact list", raw, err)
+	}
+	read, err := ReadObserved(raw)
+	if err != nil || !reflect.DeepEqual(asJSONValue(t, read), asJSONValue(t, written)) {
+		t.Fatalf("got %+v, %v, want the blocks back", read.RoadBlocks, err)
+	}
+	quiet, _ := json.Marshal(chainObserved())
+	for _, block := range []string{
+		"limits", "removals_pending", "fix_it", "ai_mark", "test_envs", "progress",
+		`"statement"`, "c9_refused",
+	} {
+		if strings.Contains(string(quiet), block) {
+			t.Fatalf("got %s in a state with no road blocks", block)
 		}
 	}
 }

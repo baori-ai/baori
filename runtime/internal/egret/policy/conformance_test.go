@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy/ciidentity"
 )
 
 const (
@@ -137,9 +138,10 @@ func TestOwnCodesAreChainCodes(t *testing.T) {
 	own := []string{
 		codeSignerOutside, codeSignaturesShort, codeSequenceSkipped, codePreviousWrong, codeExpiryTooLong,
 		codeKeyRemoved, codeWideningOne, codeTestKeyChange, codeRemoveNeedsTwo, codeBreakGlassChain,
-		codeStrictWithoutPresence, codePresenceKeysShort, codePersonUnbound, codeWebmailDomain, codeCINameOnly,
-		codeCINotStaging,
+		codeStrictWithoutPresence, codePresenceKeysShort, codePersonUnbound, codeWebmailDomain, ciidentity.CodeNameOnly,
+		ciidentity.CodeNotStaging,
 	}
+	own = append(own, contract.PolicyRuleCodes()...)
 	for _, code := range chain.PolicyChainCodes() {
 		if !slices.Contains(own, code) {
 			t.Errorf("the chain code %s is never refused with here", code)

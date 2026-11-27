@@ -1,10 +1,11 @@
 import { egretChainProofs } from './egret-chain-proofs.js'
+import { unlockEgretProofs } from './unlock-egret-proofs.js'
 
 /**
  * The rows of the table of proving tests in guard-acceptance-proofs.ts that later changes add, as package/TestName,
  * merged into the rows of the same id there so the table stays equal to the @obligation tags: the A8 streaming change
- * (lambdaStreamProofs), the contracts and signing change (contractsProofs) and the Egret chain change
- * (egretChainProofs).
+ * (lambdaStreamProofs), the contracts and signing change (contractsProofs), the Egret chain change
+ * (egretChainProofs) and the Egret unlock change (unlockEgretProofs).
  */
 const lambdaStreamProofs: Record<string, string[]> = {
   'AC-1': [
@@ -83,7 +84,6 @@ const contractsProofs: Record<string, string[]> = {
     'internal/dsse/keyless/TestShippedRootIsTheCopy',
     'internal/dsse/keyless/TestSigstoreGoIsAnExactPin',
   ],
-  'AC-42': ['internal/peers/TestListRefusals'],
   'AC-53': ['internal/egret/conformance/TestGoTypesMatchProtocolSchemas'],
   'AC-54': [
     'internal/egret/conformance/TestKitVerdicts',
@@ -91,7 +91,6 @@ const contractsProofs: Record<string, string[]> = {
   ],
   'SEAM-go': [
     'internal/dsse/TestEnvelopeJSONMatchesCommonJSON',
-    'internal/dsse/TestPayloadTypesEqualCommonJSON',
     'internal/dsse/TestRefusalCodesEqualCommonJSON',
     'internal/dsse/TestSchemesEqualCommonJSON',
   ],
@@ -100,7 +99,7 @@ const contractsProofs: Record<string, string[]> = {
 /** The table with the rows of the later changes merged into it, each id keeping its earlier tests first. */
 export function withLaterChangeProofs(table: Record<string, string[]>): Record<string, string[]> {
   const merged = { ...table }
-  for (const rows of [lambdaStreamProofs, contractsProofs, egretChainProofs])
+  for (const rows of [lambdaStreamProofs, contractsProofs, egretChainProofs, unlockEgretProofs])
     for (const [id, names] of Object.entries(rows)) merged[id] = [...(merged[id] ?? []), ...names]
   return merged
 }

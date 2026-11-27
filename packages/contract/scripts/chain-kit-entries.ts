@@ -121,11 +121,19 @@ export const ci: Record<string, Json> = {
 }
 export const staging = {
   rules: 'test',
-  reach: { people: ['qa.lead@acme-shop.com'], domains: ['acme-shop.com'], systems: [] },
+  reach: {
+    people_document: `sha256:${'1a'.repeat(32)}`,
+    domains: ['acme-shop.com'],
+    systems: [],
+  },
   max_runs_per_day: 1000,
 }
 export const bank = {
   rules: 'strict',
-  reach: { people: [], domains: [], systems: [{ host: 'api.sandbox.bank.example', data: 'test' }] },
+  reach: {
+    people_document: `sha256:${'2b'.repeat(32)}`,
+    domains: [],
+    systems: [{ host: 'api.sandbox.bank.example', data: 'test' }],
+  },
   max_runs_per_day: 200,
 }

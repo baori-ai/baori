@@ -22,7 +22,6 @@ const (
 	PayloadTypeReceipt              PayloadType = "application/vnd.baori.receipt.v1+json"
 	PayloadTypeC9DesiredState       PayloadType = "application/vnd.baori.c9.desired-state.v1+json"
 	PayloadTypeC9PermissionSnapshot PayloadType = "application/vnd.baori.c9.permission-snapshot.v1+json"
-	PayloadTypeC9CallsList          PayloadType = "application/vnd.baori.c9.calls-list.v1+json"
 	PayloadTypeC9SyncCall           PayloadType = "application/vnd.baori.c9.sync-call.v1+json"
 	PayloadTypeC9ObservedState      PayloadType = "application/vnd.baori.c9.observed-state.v1+json"
 	PayloadTypeC9KeyRotation        PayloadType = "application/vnd.baori.c9.key-rotation.v1+json"

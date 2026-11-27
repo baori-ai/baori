@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -17,7 +18,7 @@ import (
 
 func c9Types() []dsse.PayloadType {
 	return []dsse.PayloadType{
-		dsse.PayloadTypeC9DesiredState, dsse.PayloadTypeC9PermissionSnapshot, dsse.PayloadTypeC9CallsList,
+		dsse.PayloadTypeC9DesiredState, dsse.PayloadTypeC9PermissionSnapshot, dsse.PayloadTypeC9EgretStatement,
 		dsse.PayloadTypeC9SyncCall, dsse.PayloadTypeC9ObservedState, dsse.PayloadTypeC9KeyRotation,
 		dsse.PayloadTypeC9TrustedRoot, dsse.PayloadTypeC9IdentityStatement, dsse.PayloadTypeC9Confirmation,
 	}
@@ -85,22 +86,55 @@ func checkNoJWS(t *testing.T, path string) error {
 	if err != nil {
 		return err
 	}
-	for _, spec := range file.Imports {
-		if imported, _ := strconv.Unquote(spec.Path.Value); strings.HasSuffix(imported, "/internal/signing") {
-			t.Errorf("%s imports the JWT package", path)
-		}
-	}
+	checkNoJWTImport(t, path, file)
 	ast.Inspect(file, func(node ast.Node) bool {
 		selector, ok := node.(*ast.SelectorExpr)
 		if !ok {
 			return true
 		}
-		if name := selector.Sel.Name; name == "VerifyJWT" || name == "RawURLEncoding" && decodes(file, selector) {
+		if name := selector.Sel.Name; name == "VerifyJWT" || name == "RawURLEncoding" && decodes(file, selector) &&
+			!webAuthn(path) {
 			t.Errorf("%s reads a JWS through %s", path, name)
 		}
 		return true
 	})
+	ast.Inspect(file, func(node ast.Node) bool {
+		if call, ok := node.(*ast.CallExpr); ok && splitsSegments(call) {
+			t.Errorf("%s splits a compact JWS into its segments", path)
+		}
+		return true
+	})
 	return nil
+}
+
+// checkNoJWTImport fails when a parsed source file imports the JWT package.
+func checkNoJWTImport(t *testing.T, path string, file *ast.File) {
+	t.Helper()
+	for _, spec := range file.Imports {
+		if imported, _ := strconv.Unquote(spec.Path.Value); strings.HasSuffix(imported, "/internal/signing") {
+			t.Errorf("%s imports the JWT package", path)
+		}
+	}
+}
+
+// webAuthn says whether a file reads WebAuthn fields, which are base64url by the WebAuthn standard and carry no JWS:
+// the server passkey and the viewing link page.
+func webAuthn(path string) bool {
+	return strings.HasPrefix(path, "passkey/") || strings.HasPrefix(path, "viewlink/")
+}
+
+// splitsSegments says whether a call cuts a string at "." the way a compact JWS is cut into its three segments.
+func splitsSegments(call *ast.CallExpr) bool {
+	selector, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || !slices.Contains([]string{"Split", "SplitN", "SplitAfter", "Cut", "Count"}, selector.Sel.Name) {
+		return false
+	}
+	for _, arg := range call.Args {
+		if literal, ok := arg.(*ast.BasicLit); ok && literal.Value == `"."` {
+			return true
+		}
+	}
+	return false
 }
 
 // decodes says whether a base64url selector is used to decode, anywhere in the file.

@@ -46,6 +46,19 @@ void test('I4-d AC-56: the artifact lands at ghcr.io/baori-ai/contract:<version>
 })
 
 // @obligation AC-56 I4-d
+void test('AC-56: a release candidate tag lands at its rc reference, never at the bare version', () => {
+  const rc: Pins = { ...pins, tag: 'contract-v1.0.0-rc.2' }
+  assert.equal(oci.referenceFor(rc), 'ghcr.io/baori-ai/contract:1.0.0-rc.2')
+  assert.deepEqual(oci.pushArgs(rc, 'out').slice(0, 2), [
+    'push',
+    'ghcr.io/baori-ai/contract:1.0.0-rc.2',
+  ])
+  assert.throws(() => {
+    oci.refuseExisting(rc, true)
+  }, /ghcr\.io\/baori-ai\/contract:1\.0\.0-rc\.2 is already in the registry/)
+})
+
+// @obligation AC-56 I4-d
 void test('AC-56: a version already present is refused by name', () => {
   assert.throws(() => {
     oci.refuseExisting(pins, true)

@@ -34,6 +34,10 @@
       "types": "./dist/worker/index.d.ts",
       "import": "./dist/worker/index.js"
     },
+    "./api": {
+      "types": "./dist/api.d.ts",
+      "import": "./dist/api.js"
+    },
     "./tsconfig.starter.json": "./tsconfig.starter.json"
   },
   "files": [
@@ -50,6 +54,7 @@
   },
   "dependencies": {
     "@baori/contract": "*",
+    "@baori/signer": "*",
     "@baori/view": "*",
     "@standard-schema/spec": "^1.1.0",
     "yaml": "^2.9.1"

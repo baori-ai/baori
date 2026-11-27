@@ -23,7 +23,7 @@ func contractNames() []string {
 	return []string{
 		commonName, "release", "trust-policy", "state", "case", "receipt", "source-upload",
 		"approval-statement", "policy-upload", "case-test", "attack-library", "signer-helper", "project", "people-map",
-		"erase-request",
+		"erase-request", "people-document", "desired-upload", "rollback-request", "view-link",
 	}
 }
 
@@ -37,6 +37,7 @@ func known() map[string]bool {
 		"minimum": true, "maximum": true, "maxProperties": true, "minProperties": true, "propertyNames": true,
 		"x-known-values": true, "examples": true, "not": true, "allOf": true, "if": true, "then": true,
 		"x-open": true, "x-reader-pattern": true, "format": true,
+		"x-baori-route": true, "x-baori-max-body-bytes": true, "x-baori-refusals": true,
 	}
 }
 

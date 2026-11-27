@@ -31,3 +31,24 @@ func TestFingerprintRefusesANonKey(t *testing.T) {
 		t.Fatalf("a non-key was fingerprinted")
 	}
 }
+
+// @obligation UE-12
+// TestUE12TheServerIDIsTheFingerprintWithNoSpaces proves the id a desired state names is the server fingerprint a
+// person reads, as 64 lowercase hex characters, read from the server key the state keeps.
+func TestUE12TheServerIDIsTheFingerprintWithNoSpaces(t *testing.T) {
+	key := newKey(t)
+	encoded, err := MarshalKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fingerprint, _ := Fingerprint(key.Public())
+	id := ServerID(State{ServerKey: encoded})
+	if id != strings.ReplaceAll(fingerprint, " ", "") || len(id) != 64 {
+		t.Fatalf("the server id %q is not the fingerprint %q", id, fingerprint)
+	}
+	for _, state := range []State{{}, {ServerKey: "not base64"}} {
+		if got := ServerID(state); got != "" {
+			t.Fatalf("a state with no readable server key named %q", got)
+		}
+	}
+}

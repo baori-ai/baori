@@ -3,6 +3,7 @@ package policy
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
@@ -41,7 +42,7 @@ func (k *Keeper) Offer(bundle []byte) (signed chain.Signed, stored bool, err err
 	if err := k.Store.Append(signed); err != nil {
 		return chain.Signed{}, false, fmt.Errorf("storing the accepted policy: %w", err)
 	}
-	return signed, true, k.record(chain.EventPolicyAccepted, current.Policy, signed)
+	return signed, true, errors.Join(k.record(chain.EventPolicyAccepted, current.Policy, signed), k.pause(current, signed))
 }
 
 // Glass runs break glass on the server itself: it checks the policy, appends it, records the hold and the audit
@@ -87,7 +88,7 @@ func (k *Keeper) current() (Current, error) {
 	if !ok {
 		return Current{}, ErrNoPolicy
 	}
-	return current, nil
+	return forgetRestored(current), nil
 }
 
 func (k *Keeper) heldFor(bundle []byte) (chain.Signed, bool, error) {
@@ -143,4 +144,26 @@ func personOf(policy contract.TrustPolicy, keyID string) string {
 		}
 	}
 	return ""
+}
+
+// Appended starts the team-of-two pause for a policy the policy route appended itself (the route checks and appends
+// through the store, not through Offer): it reads the policy in force before that one and records the removal it
+// starts, if any. A policy the store does not hold, or the first one, starts nothing. The stored copy carries no
+// verified signers, so the signers come from the one the policy route verified.
+func (k *Keeper) Appended(signed chain.Signed) error {
+	history, err := k.Store.History()
+	if err != nil {
+		return err
+	}
+	index := slices.IndexFunc(history, func(one chain.Signed) bool { return one.Digest == signed.Digest })
+	if index <= 0 {
+		return nil
+	}
+	before, found, err := k.Chain.CurrentOf(history[:index])
+	if err != nil || !found {
+		return err
+	}
+	held := history[index]
+	held.Signers = signed.Signers
+	return k.pause(before, held)
 }

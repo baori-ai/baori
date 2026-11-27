@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
+	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
 	"github.com/baori-ai/baori/runtime/internal/channels"
@@ -149,6 +150,16 @@ func consolePerson(r *http.Request) (stepup.Signed, bool, string) {
 		return stepup.Signed{}, false, who.who()
 	}
 	return stepup.Signed{Person: person.Name(), AuthTime: person.AuthTime, AMR: person.AMR}, true, ""
+}
+
+// SignedIn is the console person the door verified a call to a mounted /api/ route as. A call that carries an API key,
+// the dev key included, has no person and says false, so a route that only a person may use refuses it.
+func (s *Server) SignedIn(r *http.Request) (callers.Person, bool) {
+	person := callerOf(r).verdict.Person
+	if person == nil {
+		return callers.Person{}, false
+	}
+	return *person, true
 }
 
 // MountTickets serves the answers of slow tool tickets at /tickets/, public and rate limited per caller address.

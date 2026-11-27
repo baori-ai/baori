@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/egret/builder"
+	"github.com/baori-ai/baori/runtime/internal/egret/builder/egressproxy"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/passkey"
 	"github.com/baori-ai/baori/runtime/internal/egret/policy"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyapi"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
@@ -19,7 +21,12 @@ const (
 	commandHealth     = "health"
 	commandBreakGlass = "break-glass"
 	commandProxy      = "builder-proxy"
+	commandPasskey    = "passkey:code"
 )
+
+// errPasskeyUsage is the sentence a passkey:code run with the wrong arguments prints.
+var errPasskeyUsage = errors.New("run connector passkey:code --person <person id> on this server, " +
+	"with the person id from the trust policy")
 
 // errBreakGlassUsage is the sentence a break glass run with the wrong arguments prints.
 var errBreakGlassUsage = errors.New("run connector break-glass <policy file> <bundle file> on this server, " +
@@ -79,5 +86,21 @@ func builderProxy(ctx context.Context, run local) error {
 	if registry == "" {
 		return fmt.Errorf("set BAORI_BUILDER_REGISTRY to the package registry host and port the build may reach")
 	}
-	return builder.ServeProxy(ctx, net.JoinHostPort("", builder.ProxyPort), registry, run.out)
+	return egressproxy.ServeProxy(ctx, net.JoinHostPort("", egressproxy.ProxyPort), registry, run.out)
+}
+
+// passkeyCode prints a single-use enrol code for one person of the policy, good for ten minutes (FR-34). It runs on
+// the server only, so a person proves they hold the server before their passkey is registered; only the code's sha256
+// is kept on the state volume.
+func passkeyCode(_ context.Context, run local) error {
+	if len(run.args) != 2 || run.args[0] != "--person" {
+		return errPasskeyUsage
+	}
+	code, err := passkey.IssueCode(dirOf(run.env), run.args[1], run.clock.Now())
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(run.out, "Enrol code for %s: %s\nIt works once, for %d minutes, on /_baori/v1/passkeys/new.\n",
+		run.args[1], code, int(passkey.CodeLife/time.Minute))
+	return err
 }

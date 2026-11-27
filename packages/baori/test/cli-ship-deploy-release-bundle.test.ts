@@ -16,7 +16,11 @@ const pem = (der: string): string =>
 
 const releaseIn = async (scratch: Scratch): Promise<{ folder: string; lines: string[] }> => {
   const io = keep(scratch.root)
-  const code = await releaseCommand({ target: 'source', sign: 'test' }, io, commandSeams(scratch))
+  const code = await releaseCommand(
+    { target: 'source', sign: 'test', environment: 'staging' },
+    io,
+    commandSeams(scratch),
+  )
   assert.equal(code, 0, io.errors.join('\n'))
   return { folder: join(scratch.root, '.baori/ship/1'), lines: io.lines }
 }

@@ -3,7 +3,7 @@
   "$id": "https://baori.ai/schema/trust-policy/v1.json",
   "x-baori-contract-version": "1.0.0",
   "title": "Baori trust policy",
-  "description": "The signed trust policy (C10): who may sign releases for a project, which environments exist and whom they may reach. A new version is accepted only when enough keys of the current version sign it.",
+  "description": "The signed trust policy (C10): who may sign releases for a project, which environments exist, whom they may reach, the plan limits and which agents may call which. A new version is accepted only when enough keys of the current version sign it.",
   "type": "object",
   "required": [
     "schema_version",
@@ -114,18 +114,12 @@
           },
           "reach": {
             "type": "object",
-            "required": ["people", "domains", "systems"],
+            "required": ["people_document", "domains", "systems"],
             "additionalProperties": false,
             "properties": {
-              "people": {
-                "type": "array",
-                "maxItems": 100,
-                "items": {
-                  "type": "string",
-                  "maxLength": 254,
-                  "pattern": "^[^ \\t\\n\\r@]+@[^ \\t\\n\\r@]+$|^\\+[0-9]{6,15}$|^(teams|slack):[!-~]{1,200}$"
-                },
-                "description": "Single addresses, phone numbers, or chat channel ids. The signed-in people of the company are always included (D62)."
+              "people_document": {
+                "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+                "description": "The sha256 of the people document (people-document.json) of this environment: the single addresses, phone numbers and chat channel ids it may reach. Names live only in that erasable document, never inline here. The signed-in people of the company are always included (D62)."
               },
               "domains": {
                 "type": "array",
@@ -165,7 +159,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 1000,
-            "description": "A run is one item handled, not one poll (D62)."
+            "description": "A run is one item handled, not one poll (D62). At or below limits.max_runs_per_day when both are present."
           }
         }
       }
@@ -234,8 +228,9 @@
             "description": "True when every signature needs the person present (Touch ID, Windows Hello, hardware key touch). Production keys must have presence true."
           },
           "person": {
-            "$ref": "https://baori.ai/schema/common/v1.json#/$defs/ulid",
-            "description": "The Egret user this key belongs to: a pseudonymous id, never a name or email (D64)."
+            "type": "string",
+            "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "A random Baori person id (a ULID), made when the person enrols their first key and kept for every later key of theirs. Never an email or a name: names live only in the people document (AF-D115)."
           }
         }
       }
@@ -341,6 +336,67 @@
             }
           }
         ]
+      }
+    },
+    "limits": {
+      "type": "object",
+      "description": "The plan limits the customer signs (AF-D105). Absent means unlimited. max_environments counts every environment entry, production included.",
+      "required": ["max_environments"],
+      "additionalProperties": false,
+      "properties": {
+        "max_environments": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 51,
+          "description": "How many environments the plan allows, production included."
+        },
+        "max_runs_per_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "The highest max_runs_per_day any environment may set."
+        }
+      }
+    },
+    "calls": {
+      "type": "array",
+      "maxItems": 64,
+      "description": "Who may call whom (AF-D114): which entries an agent of one environment may call in another. Each (caller_environment, callee_environment) pair appears once, and both environments are in this policy (production or a key of environments).",
+      "items": {
+        "type": "object",
+        "required": ["caller_environment", "callee_environment", "caller_key", "entries"],
+        "additionalProperties": false,
+        "properties": {
+          "caller_environment": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9-]*(\\{match\\}[a-z0-9-]*)?$"
+          },
+          "caller_key": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 2048,
+            "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+            "description": "The public key of the calling environment's guard: SubjectPublicKeyInfo, DER, base64. The guard admits a call only from this key, so a host cannot add a caller without a person's signature."
+          },
+          "callee_environment": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9-]*(\\{match\\}[a-z0-9-]*)?$"
+          },
+          "entries": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "The entry names the caller may call."
+          }
+        }
       }
     },
     "extensions": {

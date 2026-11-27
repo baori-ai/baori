@@ -20,9 +20,9 @@ const compiled = new Map<string, ValidateFunction>()
 
 /** The connector protocol schemas: every one is a reader too, under reader/protocol/. */
 const protocolFiles = [
-  'calls-list',
   'confirmation',
   'desired-state',
+  'egret-statement',
   'identity-statement',
   'key-rotation',
   'observed-state',

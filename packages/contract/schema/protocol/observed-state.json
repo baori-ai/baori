@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://baori.ai/schema/protocol/observed-state.json",
-  "x-baori-contract-version": "1.2.0",
+  "x-baori-contract-version": "1.0.0",
   "title": "Observed state",
   "description": "What the connector reports per environment: codes, numbers, identifiers and times alone, never a name of content or a payload. Signed as a DSSE envelope with payload type application/vnd.baori.c9.observed-state.v1+json, verified before it is parsed; its freshness lives inside the signed bytes and its lifetime is at most 1 hour.",
   "type": "object",
@@ -119,6 +119,50 @@
     "verified_when_live": {
       "$ref": "#/$defs/verifiedWhenLive"
     },
+    "limits": {
+      "$ref": "#/$defs/limits"
+    },
+    "removals_pending": {
+      "$ref": "#/$defs/removalsPending"
+    },
+    "fix_it": {
+      "type": "array",
+      "maxItems": 51,
+      "items": {
+        "$ref": "#/$defs/fixIt"
+      },
+      "description": "The failed-try count per non-production environment."
+    },
+    "ai_mark": {
+      "type": "array",
+      "maxItems": 51,
+      "items": {
+        "$ref": "#/$defs/aiMark"
+      },
+      "description": "The AI mark per environment."
+    },
+    "test_envs": {
+      "type": "array",
+      "maxItems": 51,
+      "items": {
+        "$ref": "#/$defs/testEnv"
+      },
+      "description": "The guard's counts per test environment."
+    },
+    "progress": {
+      "type": "array",
+      "maxItems": 51,
+      "items": {
+        "$ref": "#/$defs/progress"
+      },
+      "description": "The stage of each release on the runtime road."
+    },
+    "statement": {
+      "$ref": "#/$defs/statement"
+    },
+    "c9_refused": {
+      "$ref": "#/$defs/c9Refused"
+    },
     "contract_version": {
       "const": "1",
       "description": "The connector-link contract version every document and call names."
@@ -149,17 +193,17 @@
         "release": {
           "type": "integer",
           "minimum": 0,
-          "description": "Releases refused by the release gate. Added in 1.1.0."
+          "description": "Releases refused by the release gate."
         },
         "policy": {
           "type": "integer",
           "minimum": 0,
-          "description": "Desired states or trust policies refused by the policy check. Added in 1.1.0."
+          "description": "Desired states or trust policies refused by the policy check."
         },
         "approval": {
           "type": "integer",
           "minimum": 0,
-          "description": "Production approval statements refused. Added in 1.1.0."
+          "description": "Production approval statements refused."
         }
       },
       "description": "How many documents the connector refused, by reason class."
@@ -168,7 +212,7 @@
       "type": "object",
       "required": ["digest", "sequence", "counts"],
       "additionalProperties": false,
-      "description": "The trust policy in force on this server: its digest, its sequence and how many entries each list holds. Integers only, never a key, a person, an address, a domain or a host (AF-D72). Added in 1.1.0.",
+      "description": "The trust policy in force on this server: its digest, its sequence and how many entries each list holds. Integers only, never a key, a person, an address, a domain or a host (AF-D72).",
       "properties": {
         "digest": {
           "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest"
@@ -180,18 +224,31 @@
         },
         "expired": {
           "type": "boolean",
-          "description": "True once the policy in force is past its expires_at by the server's clock; production is refused with production-policy-expired until a renewal. Left out when false. Added in 1.2.0."
+          "description": "True once the policy in force is past its expires_at by the server's clock; production is refused with production-policy-expired until a renewal. Left out when false."
         },
         "break_glass": {
           "type": "object",
           "required": ["at", "digest", "blocked_until", "warned"],
           "additionalProperties": false,
-          "description": "The last break glass on this server: when it ran and until when production is refused (Unix seconds), the digest of the policy it installed and how many devices of the old policy no longer sign. No key, label or person. Added in 1.2.0.",
+          "description": "The last break glass on this server: when it ran and until when production is refused (Unix seconds), the digest of the policy it installed and how many devices of the old policy no longer sign. No key, label or person.",
           "properties": {
-            "at": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-            "digest": { "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest" },
-            "blocked_until": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-            "warned": { "type": "integer", "minimum": 0 }
+            "at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "digest": {
+              "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest"
+            },
+            "blocked_until": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "warned": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
         "counts": {
@@ -238,7 +295,7 @@
       "type": "object",
       "required": ["state", "release_digest"],
       "additionalProperties": false,
-      "description": "The last source build on this server: its state, the release it builds and, when it failed, the builder code. Added in 1.1.0.",
+      "description": "The last source build on this server: its state, the release it builds and, when it failed, the builder code.",
       "properties": {
         "state": {
           "enum": ["queued", "building", "built", "failed"]
@@ -256,7 +313,7 @@
       "type": "object",
       "required": ["builds_run", "builds_failed", "refused_sandbox_missing", "queue_wait_seconds"],
       "additionalProperties": false,
-      "description": "Counters of the server builder since the connector started. Added in 1.1.0.",
+      "description": "Counters of the server builder since the connector started.",
       "properties": {
         "builds_run": {
           "type": "integer",
@@ -280,7 +337,7 @@
       "type": "object",
       "required": ["release_digest", "case_tests", "attacks", "at"],
       "additionalProperties": false,
-      "description": "The re-run of the made-up copies and the attack fixtures from the built image, with no network: counts only. The real case is never on the server. Added in 1.1.0.",
+      "description": "The re-run of the made-up copies and the attack fixtures from the built image, with no network: counts only. The real case is never on the server.",
       "properties": {
         "release_digest": {
           "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest"
@@ -342,6 +399,207 @@
         }
       },
       "description": "The last refusal: its reason class and correlation id, so a stalled sync is told apart from a refused one."
+    },
+    "limits": {
+      "type": "object",
+      "required": ["max_environments", "environments"],
+      "additionalProperties": false,
+      "properties": {
+        "max_environments": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The plan's limit from the trust policy's limits block."
+        },
+        "environments": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many environments the policy in force holds, production included."
+        }
+      },
+      "description": "The plan limit and the environment count Egret bills on. Left out when the policy has no limits block."
+    },
+    "removalsPending": {
+      "type": "object",
+      "required": ["count", "earliest_final_at"],
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Key removals waiting out their 72 hours."
+        },
+        "earliest_final_at": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "When the first of them becomes final, seconds since the epoch."
+        }
+      },
+      "description": "Team-of-two key removals still in their 72-hour pause. Counts only, never a key or a person."
+    },
+    "fixIt": {
+      "type": "object",
+      "required": ["environment", "failed_tries"],
+      "additionalProperties": false,
+      "properties": {
+        "environment": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "failed_tries": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Failed tries since the last live release."
+        }
+      },
+      "description": "The failed-try count of one non-production environment."
+    },
+    "aiMark": {
+      "type": "object",
+      "required": ["environment", "releases_by_ai"],
+      "additionalProperties": false,
+      "properties": {
+        "environment": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "releases_by_ai": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Releases signed by the AI test key since the last one a person signed."
+        }
+      },
+      "description": "The AI mark of one environment."
+    },
+    "firstContact": {
+      "type": "object",
+      "required": ["connection", "held", "code"],
+      "additionalProperties": false,
+      "properties": {
+        "connection": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+          "description": "An opaque connection id, never an address or a name."
+        },
+        "held": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Messages held on this connection until a person checks one."
+        },
+        "code": {
+          "const": "first-contact-held"
+        }
+      },
+      "description": "A new connection whose first message is held (AF-R56)."
+    },
+    "testEnv": {
+      "type": "object",
+      "required": ["environment", "held_today", "runs_today", "ceiling", "state", "first_contact"],
+      "additionalProperties": false,
+      "properties": {
+        "environment": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "held_today": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Messages held today because they were outside the reach."
+        },
+        "runs_today": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Runs handled today."
+        },
+        "ceiling": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "The environment's max_runs_per_day."
+        },
+        "state": {
+          "type": "string",
+          "enum": ["ok", "warning", "paused"],
+          "x-open": false,
+          "description": "warning at 80 percent of the ceiling, paused at it until midnight."
+        },
+        "first_contact": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/firstContact"
+          },
+          "description": "New connections whose first message is held."
+        }
+      },
+      "description": "What the guard holds and runs in one test environment. Counts and codes only."
+    },
+    "progress": {
+      "type": "object",
+      "required": ["environment", "release_digest", "stage"],
+      "additionalProperties": false,
+      "properties": {
+        "environment": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "release_digest": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest"
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["received", "building", "installing", "starting", "testing", "live", "failed"],
+          "x-open": false
+        }
+      },
+      "description": "How far a release that came on the runtime road has got."
+    },
+    "statement": {
+      "type": "object",
+      "required": ["sequence", "digest", "applied_at"],
+      "additionalProperties": false,
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "digest": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest"
+        },
+        "applied_at": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "When the server recorded it, seconds since the epoch."
+        }
+      },
+      "description": "The last Egret statement this server recorded."
+    },
+    "c9Refused": {
+      "type": "object",
+      "required": ["fields", "statements", "key_rotations"],
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Sync replies refused for carrying a removed field (c9-field-refused)."
+        },
+        "statements": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Egret statements refused."
+        },
+        "key_rotations": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Key rotations refused."
+        }
+      },
+      "description": "C9 documents refused since the connector started."
     }
   }
 }

@@ -33,7 +33,28 @@ export interface VersionInput {
   files: Readonly<Record<string, string | undefined>>
   record: VersionRecords
   baseline?: VersionRecords
+  /** Overrides PRE_LAUNCH, so the launch rules can be checked before launch. */
+  preLaunch?: boolean
 }
+
+/**
+ * Pre-launch mode (AF-D164). Baori is not live, so every contract changes in place at 1.0.0: every version must be
+ * exactly 1.0.0 and every file's bytes must match the recorded sha256; the "went back", "bump without new hash" and
+ * "published rows only grow" rules are off. Turn it off when the final contract-v1.0.0 is cut at launch.
+ */
+export const PRE_LAUNCH = true as boolean
+
+/** The only version a schema may carry before launch. */
+export const PRE_LAUNCH_VERSION = '1.0.0'
+
+/** The git tag that records the launch: the final contract-v1.0.0, cut at launch from the last candidate. */
+export const LAUNCH_TAG = 'contract-v1.0.0'
+
+/** Fails when the launch record exists while pre-launch mode is still on. */
+export const launchProblems = (launched: boolean, preLaunch: boolean = PRE_LAUNCH): string[] =>
+  launched && preLaunch
+    ? [`${LAUNCH_TAG} exists, so Baori has launched, but PRE_LAUNCH is still on. Turn it off.`]
+    : []
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/
 
@@ -103,6 +124,24 @@ const hashProblem = (name: string, version: string, before?: VersionRecord): str
   return `${name} ${why}: its sha256 differs from schema-versions.json. Raise its version and record the new sha256.`
 }
 
+const preLaunchOf = (input: VersionInput): boolean => input.preLaunch ?? PRE_LAUNCH
+
+/** Before launch a schema stays at 1.0.0 and changes in place, so only the recorded sha256 must follow its bytes. */
+const preLaunchSchema = (name: string, text: string, row: VersionRecord): string[] => {
+  const version = row.version
+  if (version !== PRE_LAUNCH_VERSION) {
+    return [
+      `${name} carries ${version}, but before launch every schema stays at ${PRE_LAUNCH_VERSION}.`,
+    ]
+  }
+  if (row.sha256 !== sha256Of(text)) {
+    return [
+      `${name} changed, but schema-versions.json records its old sha256. Record the new sha256.`,
+    ]
+  }
+  return idProblem(name, text, version)
+}
+
 const oneSchema = (name: string, input: VersionInput): string[] => {
   const text = input.files[name] ?? ''
   const version = versionIn(name, input.files[name])
@@ -115,18 +154,21 @@ const oneSchema = (name: string, input: VersionInput): string[] => {
   if (recorded.version !== version) {
     return [`${name} carries ${version} but schema-versions.json records ${recorded.version}`]
   }
+  if (preLaunchOf(input)) return preLaunchSchema(name, text, recorded)
   const before = input.baseline?.[name]
   if (recorded.sha256 !== sha256Of(text)) return [hashProblem(name, version, before)]
   return [...idProblem(name, text, version), ...againstBaseline(name, recorded, before)]
 }
 
 const removedPublished = (input: VersionInput): string[] =>
-  Object.entries(input.baseline ?? {})
-    .filter(([name, row]) => row.mark === 'published' && input.record[name] === undefined)
-    .map(
-      ([name]) =>
-        `${name} was published and its row is gone from schema-versions.json: published rows only grow. Restore its row and schema file.`,
-    )
+  preLaunchOf(input)
+    ? []
+    : Object.entries(input.baseline ?? {})
+        .filter(([name, row]) => row.mark === 'published' && input.record[name] === undefined)
+        .map(
+          ([name]) =>
+            `${name} was published and its row is gone from schema-versions.json: published rows only grow. Restore its row and schema file.`,
+        )
 
 /** Every problem with the schema versions, each naming its schema; empty when every schema is versioned and pinned. */
 export const versionProblems = (input: VersionInput): string[] => {

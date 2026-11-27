@@ -1,6 +1,9 @@
 package main
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -47,5 +50,25 @@ func TestAConfirmedKeyThatDoesNotReadEnrolsNothing(t *testing.T) {
 		if stand.connectorKey() != nil {
 			t.Errorf("%s: a key that does not read was enrolled", name)
 		}
+	}
+}
+
+// @obligation UE-35
+// TestAStandInWithAKeyOtherThanP256StartsNothing proves the statement signer refuses a document key that is not a P-256
+// key, so a stand-in built with another curve never serves a statement, and a stand-in whose serve succeeds exits zero.
+func TestAStandInWithAKeyOtherThanP256StartsNothing(t *testing.T) {
+	wrong, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := newDocuments(wrong, "production", time.Now); err == nil {
+		t.Fatal("a P-384 document key was taken for the statement signer")
+	}
+	env, _ := standInEnv(t)
+	cert, key, _ := tlsPair(t)
+	env["BAORI_STANDIN_TLS_CERT"], env[keyTLSKey] = cert, key
+	served := runMain(nil, lookup(env), func(*http.Server) error { return nil })
+	if served != 0 {
+		t.Fatalf("a stand-in that serves exited %d, want 0", served)
 	}
 }

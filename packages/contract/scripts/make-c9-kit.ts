@@ -20,6 +20,7 @@ const digest = 'sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b
 
 const base = {
   environment: 'env-prod-1',
+  server: '5e'.repeat(32),
   release_digest: digest,
   sigstore_bundle_ref: {
     digest,
@@ -36,7 +37,6 @@ const base = {
   config_version: 'c-12',
   policy_version: 'p-4',
   snapshot_version: 's-9',
-  company_state: 'active',
   connector_version: '1.4.0',
   actions: ['pull', 'verify-image', 'replace', 'health', 'report'],
   issued_at: '2026-11-25T14:59:00Z',

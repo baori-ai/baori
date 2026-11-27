@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -49,6 +50,8 @@ type Inputs struct {
 	// Peers is the calls between agents the guard already read with NewPeers, shared with its outbound seam. Nil reads
 	// them here.
 	Peers *Peers
+	// TestEnv is the test environment the guard enforces, whose send-to-me route is mounted. Nil mounts none.
+	TestEnv *TestEnv
 }
 
 // Server is the guard's API as the wiring mounts on it.
@@ -56,6 +59,8 @@ type Server interface {
 	Mount(pattern string, h http.Handler)
 	FrontDoor() http.Handler
 	MayReadRun(r *http.Request, runID string) bool
+	// SignedIn is the console person a call is signed in as; false for a call that carries a key instead.
+	SignedIn(r *http.Request) (callers.Person, bool)
 }
 
 // Wired is what the guard is given besides its own options: the broadcaster for server.Options.Broadcast, and the
@@ -84,7 +89,7 @@ func Build(in Inputs) (Wired, error) {
 	w.Broadcast, w.routes = broadcast, append(w.routes, mounts...)
 	mail, mailErr := mailOf(in)
 	peers, peersErr := peersOf(in)
-	w.routes = append(append(w.routes, mail...), peers...)
+	w.routes = append(append(append(w.routes, mail...), peers...), in.TestEnv.routes()...)
 	return w, errors.Join(err, mailErr, peersErr)
 }
 

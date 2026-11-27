@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/gate/projection"
 	"github.com/baori-ai/baori/runtime/internal/egret/policy"
 )
 
@@ -63,7 +65,7 @@ func newKey(t *testing.T, label, person string, presence bool, scope ...string) 
 	return testKey{private: private, entry: contract.TrustPolicyKeysItem{
 		KeyID: contract.Digest(chain.DigestOf(der)), Algorithm: "ecdsa-p256-sha256",
 		PublicKey: base64.StdEncoding.EncodeToString(der), Store: "secure-enclave", Label: label,
-		AddedAt: addedAt, Scope: scope, Presence: presence, Person: contract.Ulid(person),
+		AddedAt: addedAt, Scope: scope, Presence: presence, Person: person,
 	}}
 }
 
@@ -107,7 +109,8 @@ func basePolicy(ring keyRing) contract.TrustPolicy {
 
 func reach() contract.TrustPolicyEnvironmentsValueReach {
 	return contract.TrustPolicyEnvironmentsValueReach{
-		People: []string{}, Domains: []string{}, Systems: []contract.TrustPolicyEnvironmentsValueReachSystemsItem{},
+		PeopleDocument: contract.Digest("sha256:" + strings.Repeat("1", 64)), Domains: []string{},
+		Systems: []contract.TrustPolicyEnvironmentsValueReachSystemsItem{},
 	}
 }
 
@@ -231,7 +234,7 @@ func (f *fakeLayout) Read(_ context.Context, image string) (chain.Layout, error)
 }
 
 func emptyLayout() *fakeLayout {
-	return &fakeLayout{files: map[string][]byte{entriesFile: []byte(`{}`), toolsFile: []byte(`{}`)}}
+	return &fakeLayout{files: map[string][]byte{projection.EntriesFile: []byte(`{}`), projection.ToolsFile: []byte(`{}`)}}
 }
 
 func at(t *testing.T, text string) time.Time {

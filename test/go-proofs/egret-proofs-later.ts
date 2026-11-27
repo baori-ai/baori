@@ -52,18 +52,16 @@ export const egretProofsLater: Record<string, string[]> = {
   'AC-92': ['internal/mailconfirm/TestLinkExpiry'],
   'AC-93': ['internal/peers/TestCallerNotOnListRefused'],
   'AC-94': [
-    'cmd/connector/TestCallsSinkOnlyWhenTheFeedIsSet',
     'internal/egret/TestCallsStreamKeepsItsOwnMark',
     'internal/peers/TestFailClosedAndLastVerifiedList',
   ],
   'AC-95': [
-    'internal/peers/TestListRefusals',
     'internal/peers/TestReplyMustBeSigned',
     'internal/peers/TestReplyMustMatchItsStatusAndKey',
   ],
   'AC-96': ['internal/peers/TestAReplayedSignatureIsRefused'],
   'AC-97': ['internal/peers/TestCallLandsOnFrontDoor'],
-  'AC-98': ['internal/peers/TestSlowCalleeFollowsB25', 'internal/peers/TestVerifiedOncePerVersion'],
+  'AC-98': ['internal/peers/TestSlowCalleeFollowsB25'],
   'AC-104': ['cmd/guard/framewire/TestNothingSetServesReferencesOnly'],
   'AC-108': ['internal/mailconfirm/TestScannerAndPreviewRecordNothing'],
 }

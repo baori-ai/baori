@@ -4,11 +4,12 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { inspect } from 'node:util'
 
+import { testKeySigner } from '@baori/signer'
+
 import { releaseCommand } from '../src/cli/release/release-command.js'
 import { policySendCommand, policySendFlagsOf } from '../src/cli/policy/send-command.js'
-import { testKeySigner } from '../src/signer/index.js'
 import { keep } from './cli-support.js'
-import { laptopAt, projectIn, tempFolder } from './egret/signer-support.js'
+import { laptopAt, projectIn, tempFolder } from '../../signer/test/signer-support.js'
 import { bundleOf, noCi, runtime, scratchProject } from './egret/policy-send-support.js'
 import { commandSeams, shopProject } from './release/release-projects.js'
 
@@ -40,7 +41,11 @@ void test('AC-69: the release output names no key path, key bytes, sign-in code 
   const scratch = shopProject()
   try {
     const io = keep(scratch.root)
-    await releaseCommand({ target: 'source', sign: 'test' }, io, commandSeams(scratch))
+    await releaseCommand(
+      { target: 'source', sign: 'test', environment: 'staging' },
+      io,
+      commandSeams(scratch),
+    )
     assert.ok(io.lines.length > 0)
     assertClean([...io.lines, ...io.errors].join('\n'), 'release output', [
       scratch.policy,

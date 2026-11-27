@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
 
 // @obligation AC-30
@@ -33,5 +34,15 @@ func TestRefusalTriedEverySyncIsAuditedOnce(t *testing.T) {
 	wantCode(t, "outside the policy", w.admit(w.release(rel{}), imageA, nil, w.ring.outside), CodeOutsidePolicy)
 	if records := auditLines(t, w.audit); len(records) != 2 || records[1].Code != CodeOutsidePolicy {
 		t.Fatalf("got %+v, want one record per release and code", records)
+	}
+}
+
+// TestAGateWithNoAuditLogWritesNothing proves a gate bound to no audit log drops each record and remembers none, so a
+// refusal it makes stands with no record.
+func TestAGateWithNoAuditLogWritesNothing(t *testing.T) {
+	g := &Gate{audited: map[string]string{}}
+	g.audit(chain.AuditRecord{Event: "release-refused", Code: CodeProjectionDiffers, Digest: "sha256:a"})
+	if len(g.audited) != 0 {
+		t.Fatalf("got %v remembered with no audit log", g.audited)
 	}
 }

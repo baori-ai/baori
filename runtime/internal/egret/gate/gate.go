@@ -12,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/policy"
+	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
 // errIncomplete marks options that lack a seam the gate cannot run without.
@@ -36,6 +37,9 @@ type Options struct {
 	Keyless     func(keyless.Identity) Keyless
 	Audit       *chain.AuditLog
 	Clock       func() time.Time
+	GoLive      seams.GoLiveConfirmations
+	Paused      seams.PausedKeys
+	Now         seams.Now
 }
 
 // Pins keeps the policy each release sequence of an environment was first admitted under (rule 4), as policy.Store
@@ -126,7 +130,7 @@ func (g *Gate) admit(ctx context.Context, desired egret.DesiredState, in admissi
 		return chain.Refuse(CodeWrongEnvironment)
 	}
 	rec := g.opts.Ledger.load()
-	next, err := g.allowed(productionInput{rel: rel, pols: pols, approval: in.approval, rec: rec})
+	next, err := g.allowed(ctx, productionInput{rel: rel, pols: pols, approval: in.approval, rec: rec})
 	if err != nil {
 		g.pending(err, rel, desired)
 		return err
@@ -139,6 +143,7 @@ func (g *Gate) admit(ctx context.Context, desired egret.DesiredState, in admissi
 		return err
 	}
 	admitted.ProductionApproved = g.opts.Environment == Production
+	admitted.Signer = g.signerKind(rel, pols)
 	next = next.with(admitted)
 	if live != nil {
 		next.Live = live
@@ -163,10 +168,10 @@ func (g *Gate) pin(rel releaseDoc, pols policies) error {
 }
 
 // allowed runs the production or the staging checks and gives the ledger record once the release runs.
-func (g *Gate) allowed(in productionInput) (record, error) {
+func (g *Gate) allowed(ctx context.Context, in productionInput) (record, error) {
 	next := cloneRecord(in.rec)
 	if g.opts.Environment == Production {
-		approved, err := g.production(in)
+		approved, err := g.productionChecks(ctx, in)
 		if err != nil {
 			return record{}, err
 		}

@@ -125,10 +125,10 @@ func nonceSource() func() string {
 // a string as its text, so a compact JWS reaches verification and is refused there.
 func TestReplyContractVersionMismatchRefused(t *testing.T) {
 	bodies := []string{
-		`{"interval_seconds":30,"desired":"a.b.c","snapshot":"d.e.f","contract_version":"2"}`,
-		`{"interval_seconds":30,"desired":"a.b.c"}`,
-		`{"desired":7,"contract_version":"1"}`,
-		`{"interval_seconds":30,"desired":"a.b.c","snapshot":{"payloadType":"x"},"contract_version":"1"}`,
+		`{"interval_seconds":30,"statement":"a.b.c","key_rotation":"d.e.f","contract_version":"2"}`,
+		`{"interval_seconds":30,"statement":"a.b.c"}`,
+		`{"statement":7,"contract_version":"1"}`,
+		`{"interval_seconds":30,"statement":"a.b.c","key_rotation":{"payloadType":"x"},"contract_version":"1"}`,
 	}
 	n := 0
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -140,7 +140,7 @@ func TestReplyContractVersionMismatchRefused(t *testing.T) {
 	call := Call{IdempotencyKey: "k", ContractVersion: ContractVersion, Body: []byte("{}")}
 	for i := 0; i < 2; i++ {
 		reply, err := client.Post(context.Background(), call, "/connector/sync")
-		if !errors.Is(err, ErrContractVersion) || err.Error() != "contract-version" || reply.Desired != "" {
+		if !errors.Is(err, ErrContractVersion) || err.Error() != "contract-version" || reply.Statement != "" {
 			t.Fatalf("reply %d on another contract version was not refused: %+v %v", i, reply, err)
 		}
 	}
@@ -148,7 +148,7 @@ func TestReplyContractVersionMismatchRefused(t *testing.T) {
 		t.Fatalf("a reply whose document is not a string was read: %v", err)
 	}
 	reply, err := client.Post(context.Background(), call, "/connector/sync")
-	if err != nil || reply.Desired != tokenABC || reply.Snapshot != `{"payloadType":"x"}` {
+	if err != nil || reply.Statement != tokenABC || reply.KeyRotation != `{"payloadType":"x"}` {
 		t.Fatalf("a reply on this version did not carry its documents: %+v %v", reply, err)
 	}
 }
@@ -190,39 +190,52 @@ func TestOldPeerIsToldToUpdate(t *testing.T) {
 	}
 }
 
-// @obligation AC-36
-// TestReplyCarriesTheReleaseAndApprovalBundles proves a sync-reply 1.1.0 reply with a release bundle and an approval
-// bundle of about 1.4 MB each reads through Post with the exact bundle bytes, and writes them back as base64.
-func TestReplyCarriesTheReleaseAndApprovalBundles(t *testing.T) {
-	release := []byte(strings.Repeat(`{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json"}`, 22_000))
-	approval := []byte(`{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json"}`)
-	written, err := Reply{ContractVersion: ContractVersion, ReleaseBundle: release, ApprovalBundle: approval}.
-		MarshalJSON()
-	if err != nil {
-		t.Fatalf("writing the reply: %v", err)
-	}
-	if len(written) <= MaxBody {
-		t.Fatalf("got a reply of %d bytes, want one over %d so the reply limit is proved", len(written), MaxBody)
-	}
+// @obligation UE-14
+// AC-18: a sync reply carrying any field the trimmed C9 removed (desired state, the trusted root, a release or
+// approval bundle, calls or a permission snapshot), even as null, is refused whole with c9-field-refused through Post,
+// so nothing in it is applied and the refusal is counted; a reply of statement and key_rotation alone reads and writes
+// back the same.
+func TestUE14AReplyWithARemovedFieldIsRefused(t *testing.T) {
+	removed := []string{"desired", "trusted_root", "release_bundle", "approval_bundle", "calls", "snapshot"}
+	n := 0
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write(written)
+		_, _ = w.Write([]byte(`{"interval_seconds":30,"contract_version":"1","` + removed[n] + `":null}`))
+		n++
 	}))
 	defer server.Close()
 	client, err := NewClient(server.URL, newKey(t), fixedClock{now: time.Unix(1000, 0)}, server.Client(), nonceSource())
 	if err != nil {
 		t.Fatalf("building the client: %v", err)
 	}
-	call := Call{IdempotencyKey: "idem-bundles", ContractVersion: ContractVersion, Body: []byte(`{}`)}
-	reply, err := client.Post(context.Background(), call, "/connector/sync")
-	if err != nil {
-		t.Fatalf("got %v reading a reply with bundles, want it read", err)
+	call := Call{IdempotencyKey: "idem-removed", ContractVersion: ContractVersion, Body: []byte(`{}`)}
+	for _, field := range removed {
+		reply, err := client.Post(context.Background(), call, "/connector/sync")
+		if !errors.Is(err, ErrFieldRefused) || reply.Statement != "" || reply.Status() != http.StatusOK {
+			t.Fatalf("%s: got %+v %v, want c9-field-refused", field, reply, err)
+		}
 	}
-	if string(reply.ReleaseBundle) != string(release) || string(reply.ApprovalBundle) != string(approval) {
-		t.Fatalf("got bundles of %d and %d bytes, want the exact bytes sent", len(reply.ReleaseBundle),
-			len(reply.ApprovalBundle))
+	if !strings.Contains(ErrFieldRefused.Sentence(), "update Egret") {
+		t.Fatalf("got %q, want a sentence that says the fix", ErrFieldRefused.Sentence())
 	}
-	var bad Reply
-	if err := bad.UnmarshalJSON([]byte(`{"contract_version":"1","release_bundle":"not base64!"}`)); err == nil {
-		t.Fatalf("got a release bundle that is not base64 read, want it refused")
+	trimmedRoundTrip(t)
+}
+
+// trimmedRoundTrip proves a reply of statement and key_rotation alone writes and reads back the same, and a reply that
+// is not an object or has a mistyped field does not read.
+func trimmedRoundTrip(t *testing.T) {
+	t.Helper()
+	written, err := Reply{ContractVersion: ContractVersion, Statement: tokenABC, KeyRotation: "{}"}.MarshalJSON()
+	if err != nil || strings.Contains(string(written), "desired") {
+		t.Fatalf("got %s %v, want only the statement and key_rotation written", written, err)
+	}
+	var back Reply
+	if err := back.UnmarshalJSON(written); err != nil || back.Statement != tokenABC || back.KeyRotation != "{}" {
+		t.Fatalf("got %+v %v, want the reply read back", back, err)
+	}
+	if err := back.UnmarshalJSON([]byte(`[1]`)); err == nil {
+		t.Fatal("a reply that is not an object was read")
+	}
+	if err := back.UnmarshalJSON([]byte(`{"interval_seconds":"x"}`)); err == nil {
+		t.Fatal("a reply with a mistyped field was read")
 	}
 }

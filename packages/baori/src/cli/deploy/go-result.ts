@@ -34,8 +34,7 @@ export function report(result: GoResult, flags: DeployFlags, io: Io): void {
     for (const basis of result.estimate.basis) io.out(`estimate basis: ${basis}`)
     return
   }
-  const did = flags.rollback ? 'rolled back to' : 'deployed'
-  io.out(`${did} ${result.digest} on ${String(flags.target)} for ${flags.environment}`)
+  io.out(`deployed ${result.digest} on ${String(flags.target)} for ${flags.environment}`)
   for (const kept of result.kept ?? []) io.out(`kept for pinned runs: ${kept}`)
 }
 

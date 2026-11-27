@@ -8,6 +8,8 @@ import { ciIsSet } from './send-ci.js'
 import { runtimeOrigin, sendUsage } from './send-address.js'
 import { bundleType, readPolicy } from './send-policy.js'
 import { answerOf } from './send-reply.js'
+import { policyDigestHeader, serverHeader } from '../../road/client.js'
+import { serverIdOf, writeServerRecord } from '../../road/record.js'
 
 /** What baori policy:send was told. */
 export interface PolicySendFlags {
@@ -18,6 +20,7 @@ export interface PolicySendFlags {
 export interface PolicySendSeams {
   readonly env?: Readonly<Record<string, string | undefined>>
   readonly fetch?: typeof fetch
+  readonly clock?: () => Date
 }
 
 const waitMs = 30_000
@@ -68,5 +71,27 @@ export async function policySendCommand(
     )
   }
   io.out(await answerOf(response, policy.sequence))
+  const server = serverIdOf(response.headers.get(serverHeader))
+  if (await proves(response, policy.digest))
+    await writeServerRecord(io.cwd, {
+      origin,
+      policyDigest: policy.digest,
+      recordedAt: (seams.clock?.() ?? new Date()).toISOString(),
+      ...(server === undefined ? {} : { server }),
+    })
   return 0
+}
+
+/**
+ * Whether the reply proves the server holds the policy that was sent: it names the same digest, in its
+ * baori-policy-digest header or as policy_digest in its answer. Only then is the server recorded as connected.
+ */
+async function proves(response: Response, digest: string): Promise<boolean> {
+  if (response.headers.get(policyDigestHeader) === digest) return true
+  try {
+    const body = JSON.parse(await response.text()) as { policy_digest?: unknown } | null
+    return body?.policy_digest === digest
+  } catch {
+    return false
+  }
 }

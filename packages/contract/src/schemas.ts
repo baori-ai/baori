@@ -93,7 +93,7 @@ export const protocolNames: readonly string[] = [
   'observed-state',
   'identity-statement',
   'confirmation',
-  'calls-list',
+  'egret-statement',
   'key-rotation',
   'trusted-root',
 ]

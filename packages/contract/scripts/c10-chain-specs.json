@@ -8,7 +8,7 @@
       "kind": "policy",
       "change": {
         "staging_reach": {
-          "people": []
+          "domains": []
         }
       },
       "signers": ["laptop-a"],
@@ -20,7 +20,7 @@
       "kind": "policy",
       "change": {
         "staging_reach": {
-          "people": []
+          "domains": []
         }
       },
       "signers": ["outside"],
@@ -32,7 +32,7 @@
       "kind": "policy",
       "change": {
         "staging_reach": {
-          "people": []
+          "domains": []
         },
         "sequence": 5
       },
@@ -45,7 +45,7 @@
       "kind": "policy",
       "change": {
         "staging_reach": {
-          "people": []
+          "domains": []
         },
         "previous": "other"
       },
@@ -68,7 +68,7 @@
       "kind": "policy",
       "change": {
         "staging_reach": {
-          "people": []
+          "domains": []
         }
       },
       "signers": ["laptop-a"],
@@ -183,12 +183,12 @@
       "code": null
     },
     {
-      "name": "test-key-adds-person-in-domain",
+      "name": "test-key-changes-people-document",
       "rule": 12,
       "kind": "policy",
       "change": {
         "staging_reach": {
-          "people": ["qa.lead@acme-shop.com", "ops@acme-shop.com"]
+          "people_document": "sha256:3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c"
         },
         "created_at": "2026-06-01T09:00:00Z",
         "expires_at": "2027-06-01T09:00:00Z"
@@ -197,12 +197,12 @@
       "code": null
     },
     {
-      "name": "test-key-adds-person-and-moves-dates",
+      "name": "test-key-changes-people-document-and-moves-dates",
       "rule": 12,
       "kind": "policy",
       "change": {
         "staging_reach": {
-          "people": ["qa.lead@acme-shop.com", "ops@acme-shop.com"]
+          "people_document": "sha256:3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c"
         }
       },
       "signers": ["test-key-a"],
@@ -238,7 +238,7 @@
       "kind": "policy",
       "change": {
         "staging_reach": {
-          "people": []
+          "domains": []
         },
         "created_at": "2026-09-01T10:05:00Z",
         "expires_at": "2027-09-01T10:05:00Z"
@@ -252,7 +252,7 @@
       "kind": "policy",
       "change": {
         "staging_reach": {
-          "people": []
+          "domains": []
         },
         "created_at": "2026-09-01T10:05:01Z",
         "expires_at": "2027-09-01T09:00:00Z"
@@ -324,6 +324,83 @@
       },
       "signers": ["laptop-a", "outside"],
       "code": "policy-remove-needs-two"
+    },
+    {
+      "name": "calls-unknown-environment",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "calls": [
+          {
+            "caller_environment": "staging",
+            "callee_environment": "qa",
+            "caller_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAELu01ftjYLxKRLuTbO0LIjJLS6kHB7XXQVT7uy7IyJ9Vqj3LW+/ztRK+Ba+kzw12Fx+TcX4Dw0sNopfx3AXO/AQ==",
+            "entries": ["notify"]
+          }
+        ]
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-calls-unknown-environment"
+    },
+    {
+      "name": "calls-duplicate-pair",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "calls": [
+          {
+            "caller_environment": "staging",
+            "callee_environment": "bank-sandbox",
+            "caller_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAELu01ftjYLxKRLuTbO0LIjJLS6kHB7XXQVT7uy7IyJ9Vqj3LW+/ztRK+Ba+kzw12Fx+TcX4Dw0sNopfx3AXO/AQ==",
+            "entries": ["notify"]
+          },
+          {
+            "caller_environment": "staging",
+            "callee_environment": "bank-sandbox",
+            "caller_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAELu01ftjYLxKRLuTbO0LIjJLS6kHB7XXQVT7uy7IyJ9Vqj3LW+/ztRK+Ba+kzw12Fx+TcX4Dw0sNopfx3AXO/AQ==",
+            "entries": ["refund-check"]
+          }
+        ]
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-calls-duplicate"
+    },
+    {
+      "name": "runs-over-plan-limit",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "limits": {
+          "max_environments": 3,
+          "max_runs_per_day": 500
+        }
+      },
+      "signers": ["laptop-a"],
+      "code": "policy-runs-over-limit"
+    },
+    {
+      "name": "limits-and-calls-accepted",
+      "rule": 1,
+      "kind": "policy",
+      "change": {
+        "staging_reach": {
+          "domains": []
+        },
+        "limits": {
+          "max_environments": 3,
+          "max_runs_per_day": 1000
+        },
+        "calls": [
+          {
+            "caller_environment": "staging",
+            "callee_environment": "bank-sandbox",
+            "caller_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAELu01ftjYLxKRLuTbO0LIjJLS6kHB7XXQVT7uy7IyJ9Vqj3LW+/ztRK+Ba+kzw12Fx+TcX4Dw0sNopfx3AXO/AQ==",
+            "entries": ["notify"]
+          }
+        ]
+      },
+      "signers": ["laptop-a"],
+      "code": null
     },
     {
       "name": "break-glass-continues-chain",

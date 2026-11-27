@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/egret/builder/egressproxy"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/engine"
 )
@@ -54,14 +55,14 @@ func (b *Builder) sandboxed(ctx context.Context, release, source string) (chain.
 		b.removeRun(cleanup, run)
 		_ = b.docker.RemoveVolume(cleanup, run.name)
 	}()
-	result, err := b.buildIn(limited, run, source)
+	result, err := b.buildIn(limited, run, release, source)
 	if errors.Is(limited.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
 		return chain.BuildResult{}, failed(CodeTimeout)
 	}
 	return result, err
 }
 
-func (b *Builder) buildIn(ctx context.Context, run *sandboxRun, source string) (chain.BuildResult, error) {
+func (b *Builder) buildIn(ctx context.Context, run *sandboxRun, release, source string) (chain.BuildResult, error) {
 	b.removeRun(ctx, run)
 	if err := b.landed(ctx, run.name); err != nil {
 		return chain.BuildResult{}, err
@@ -76,6 +77,7 @@ func (b *Builder) buildIn(ctx context.Context, run *sandboxRun, source string) (
 	if err != nil {
 		return chain.BuildResult{}, err
 	}
+	b.keepUnpacked(ctx, run, release)
 	image, err := b.docker.BuildImage(ctx, engine.ImageBuild{Context: imageContext(b.cfg, files)})
 	if err != nil {
 		return chain.BuildResult{}, failed(CodeFailed)
@@ -180,7 +182,7 @@ func (b *Builder) verdict(ctx context.Context, run *sandboxRun, exit int64) erro
 	if err != nil {
 		return err
 	}
-	if hosts := RefusedHosts(refused); len(hosts) > 0 {
+	if hosts := egressproxy.RefusedHosts(refused); len(hosts) > 0 {
 		return &Failure{Code: CodeHostRefused, Host: hosts[0], Registry: b.cfg.Registry}
 	}
 	if exit == exitDiskLow {

@@ -1,6 +1,7 @@
 import type { ValidateFunction } from 'ajv/dist/2020.js'
 
-import { checker, defChecker, type ContractName, type SchemaMode } from './fixtures.js'
+import { checked, defChecker, type SchemaMode } from './fixtures.js'
+import { policyRuleProblems } from './policy-rules.js'
 import { protocolChecker, type ProtocolName } from './protocol.js'
 import { run, type Checked } from '../validate.js'
 import type * as T from '../types.js'
@@ -26,6 +27,13 @@ export type {
   PeopleMap,
   EraseRequest,
 } from '../types.js'
+export * from './road-contracts.js'
+export {
+  policyRuleCodes,
+  policyRuleProblems,
+  type PolicyRuleCode,
+  type PolicyRuleProblem,
+} from './policy-rules.js'
 export {
   conformanceFixtures,
   defChecker,
@@ -38,14 +46,6 @@ export {
 } from './fixtures.js'
 export type { ProtocolName } from './protocol.js'
 
-function checked<T>(
-  contract: Exclude<ContractName, 'common'>,
-  mode: SchemaMode,
-  value: unknown,
-): Checked<T> {
-  return run(checker(contract, mode) as ValidateFunction<T>, value)
-}
-
 /** Checks a release bundle (C8) the way a writer must: closed objects and closed enums. */
 export function checkRelease(value: unknown): Checked<T.Release> {
   return checked<T.Release>('release', 'writer', value)
@@ -56,9 +56,17 @@ export function readRelease(value: unknown): Checked<T.Release> {
   return checked<T.Release>('release', 'reader', value)
 }
 
-/** Checks a trust policy (C10) as a writer. */
+/**
+ * Checks a trust policy (C10) as a writer: the schema, then the rules beside it (each calls pair once and between
+ * environments of the policy, no environment over the plan's runs a day).
+ */
 export function checkTrustPolicy(value: unknown): Checked<T.TrustPolicy> {
-  return checked<T.TrustPolicy>('trust-policy', 'writer', value)
+  const result = checked<T.TrustPolicy>('trust-policy', 'writer', value)
+  if (!result.ok) return result
+  const problems = policyRuleProblems(result.value)
+  return problems.length === 0
+    ? result
+    : { ok: false, problems: problems.map(({ path, message }) => ({ path, message })) }
 }
 
 /** Reads a trust policy as a consumer. */

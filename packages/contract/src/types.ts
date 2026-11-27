@@ -4852,7 +4852,7 @@ export type Release = {
       run_url?: string
     }
     /**
-     * Who wrote the commits of the released range, for the two-person rule (AF-D78): only the pseudonymous person ids of the trust policy's keys[].person, matched through .baori/people.json, and how many authors matched no person. Never a name or an email. Added in 1.1.0.
+     * Who wrote the commits of the released range, for the two-person rule (AF-D78): only the pseudonymous person ids of the trust policy's keys[].person, matched through .baori/people.json, and how many authors matched no person. Never a name or an email.
      */
     authors?: {
       persons: string[]
@@ -5032,7 +5032,7 @@ export interface AttackFixture {
 }
 
 /**
- * The signed trust policy (C10): who may sign releases for a project, which environments exist and whom they may reach. A new version is accepted only when enough keys of the current version sign it.
+ * The signed trust policy (C10): who may sign releases for a project, which environments exist, whom they may reach, the plan limits and which agents may call which. A new version is accepted only when enough keys of the current version sign it.
  */
 export interface TrustPolicy {
   schema_version: string
@@ -5081,9 +5081,9 @@ export interface TrustPolicy {
       rules: 'test' | 'strict'
       reach: {
         /**
-         * Single addresses, phone numbers, or chat channel ids. The signed-in people of the company are always included (D62).
+         * A digest over exact bytes, or over normalised bytes (UTF-8, LF line endings, no byte-order mark) where people edit the file. A writer writes sha256:<64 lowercase hex>; a reader accepts the x-reader-pattern so a later algorithm needs no format change.
          */
-        people: string[]
+        people_document: string
         /**
          * Whole email domains. Public webmail domains are refused (rule 12).
          */
@@ -5097,7 +5097,7 @@ export interface TrustPolicy {
         }[]
       }
       /**
-       * A run is one item handled, not one poll (D62).
+       * A run is one item handled, not one poll (D62). At or below limits.max_runs_per_day when both are present.
        */
       max_runs_per_day: number
     }
@@ -5130,12 +5130,40 @@ export interface TrustPolicy {
      */
     presence: boolean
     /**
-     * The Egret user this key belongs to: a pseudonymous id, never a name or email (D64).
+     * A random Baori person id (a ULID), made when the person enrols their first key and kept for every later key of theirs. Never an email or a name: names live only in the people document (AF-D115).
      */
     person: string
   }[]
   ci_identities: {
     [k: string]: unknown
+  }[]
+  /**
+   * The plan limits the customer signs (AF-D105). Absent means unlimited. max_environments counts every environment entry, production included.
+   */
+  limits?: {
+    /**
+     * How many environments the plan allows, production included.
+     */
+    max_environments: number
+    /**
+     * The highest max_runs_per_day any environment may set.
+     */
+    max_runs_per_day?: number
+  }
+  /**
+   * Who may call whom (AF-D114): which entries an agent of one environment may call in another. Each (caller_environment, callee_environment) pair appears once, and both environments are in this policy (production or a key of environments).
+   */
+  calls?: {
+    caller_environment: string
+    /**
+     * The public key of the calling environment's guard: SubjectPublicKeyInfo, DER, base64. The guard admits a call only from this key, so a host cannot add a caller without a person's signature.
+     */
+    caller_key: string
+    callee_environment: string
+    /**
+     * The entry names the caller may call.
+     */
+    entries: string[]
   }[]
   extensions?: Extensions
 }
@@ -5578,7 +5606,6 @@ export interface SignerHelperRequest {
     | 'application/vnd.baori.receipt.v1+json'
     | 'application/vnd.baori.c9.desired-state.v1+json'
     | 'application/vnd.baori.c9.permission-snapshot.v1+json'
-    | 'application/vnd.baori.c9.calls-list.v1+json'
     | 'application/vnd.baori.c9.sync-call.v1+json'
     | 'application/vnd.baori.c9.observed-state.v1+json'
     | 'application/vnd.baori.c9.key-rotation.v1+json'
@@ -5587,6 +5614,10 @@ export interface SignerHelperRequest {
     | 'application/vnd.baori.c9.confirmation.v1+json'
     | 'application/vnd.baori.approval-statement.v1+json'
     | 'application/vnd.baori.erase-request.v1+json'
+    | 'application/vnd.baori.c9.egret-statement.v1+json'
+    | 'application/vnd.baori.people-document.v1+json'
+    | 'application/vnd.baori.rollback-request.v1+json'
+    | 'application/vnd.baori.c9.view-link.v1+json'
   /**
    * The standard base64 of the exact PAE bytes to sign.
    */
@@ -5689,6 +5720,137 @@ export interface EraseRequest {
    * At least 128 random bits in base64url without padding.
    */
   nonce: string
+}
+
+/**
+ * The people one test environment may reach (AF-D93): the only place their addresses live, erasable on its own. The trust policy holds only its sha256 in environments.<name>.reach.people_document. Signed as a DSSE envelope with payload type application/vnd.baori.people-document.v1+json by a key of the current policy. The project and environment sit inside the hashed bytes, so one environment's list cannot be replayed under another's digest.
+ */
+export interface PeopleDocument {
+  /**
+   * A project id: P- and an uppercase ULID.
+   */
+  project: string
+  /**
+   * The environment of the trust policy this list belongs to.
+   */
+  environment: string
+  /**
+   * Single addresses, phone numbers, or chat channel ids this environment may reach. The signed-in people of the company are always included (D62).
+   */
+  people: string[]
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  issued_at: string
+  /**
+   * The people document contract version.
+   */
+  contract_version: '1'
+}
+
+/**
+ * An environment of the current trust policy, or production.
+ */
+export type Environment = string
+
+/**
+ * The parts of the request the connector checks before it reads the body.
+ */
+export interface DesiredUploadRequest {
+  environment: Environment
+  content_type: 'application/vnd.baori.desired-upload.v1+json'
+  content_length?: number
+}
+
+/**
+ * The parts of the request the connector checks before it reads the body.
+ */
+export interface TrustedRootUploadRequest {
+  /**
+   * The digest of the exact trusted root bytes, as the path names it.
+   */
+  digest: string
+  content_type: 'application/vnd.dev.sigstore.trustedroot+json;version=0.1'
+  content_length?: number
+}
+
+/**
+ * The parts of the request the connector checks before it reads the body.
+ */
+export interface PeopleUploadRequest {
+  /**
+   * The digest of the exact people document payload bytes, as the path names it.
+   */
+  digest: string
+  content_type: 'application/vnd.dev.sigstore.bundle.v0.3+json'
+  content_length?: number
+}
+
+/**
+ * A request to run an earlier approved release again, with no rebuild (I15.2). baori rollback signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/environments/{environment}/rollback; a test key or CI is refused with rollback-not-person. Payload type application/vnd.baori.rollback-request.v1+json.
+ */
+export interface RollbackRequest {
+  /**
+   * The environment to roll back; it equals the path environment.
+   */
+  environment: string
+  /**
+   * The earlier release to run again: one of the last five approved for this environment whose source the server still holds; else rollback-not-approved.
+   */
+  target_release_digest: string
+  /**
+   * Strictly higher than the last rollback for this environment; else rollback-old-sequence.
+   */
+  sequence: number
+  /**
+   * Within 5 minutes of the server's clock; else rollback-stale.
+   */
+  issued_at: string
+  /**
+   * The digest of the trust policy in force when it was signed; else rollback-policy-changed.
+   */
+  policy_digest: string
+  contract_version: '1'
+}
+
+/**
+ * A single-use link Egret mints so one person of the current trust policy can see names or changes on their own server (I27). Signed as a DSSE envelope with payload type application/vnd.baori.c9.view-link.v1+json by Egret's statement key. The page sends it only in the Baori-View-Link header with a passkey assertion bound to its nonce; a link in the query string is refused. expires_at is at most 60 seconds after issued_at, and the server allows 5 seconds of clock skew.
+ */
+export interface ViewLink {
+  /**
+   * At least 128 random bits in base64url without padding; spent on first use and kept until expiry, so the link works once.
+   */
+  nonce: string
+  /**
+   * The Baori person id (keys[].person of the current policy) the link is for.
+   */
+  person: string
+  /**
+   * The environment whose names or changes are shown.
+   */
+  environment: string
+  /**
+   * names: the people of the reach. changes: the AI diff.
+   */
+  purpose: 'names' | 'changes'
+  /**
+   * The one project and server the link opens on.
+   */
+  audience: {
+    /**
+     * A project id: P- and an uppercase ULID.
+     */
+    project: string
+    server: string
+  }
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  issued_at: string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  expires_at: string
 }
 
 /**
@@ -5806,7 +5968,6 @@ export const payloadTypes = [
   'application/vnd.baori.receipt.v1+json',
   'application/vnd.baori.c9.desired-state.v1+json',
   'application/vnd.baori.c9.permission-snapshot.v1+json',
-  'application/vnd.baori.c9.calls-list.v1+json',
   'application/vnd.baori.c9.sync-call.v1+json',
   'application/vnd.baori.c9.observed-state.v1+json',
   'application/vnd.baori.c9.key-rotation.v1+json',
@@ -5815,6 +5976,10 @@ export const payloadTypes = [
   'application/vnd.baori.c9.confirmation.v1+json',
   'application/vnd.baori.approval-statement.v1+json',
   'application/vnd.baori.erase-request.v1+json',
+  'application/vnd.baori.c9.egret-statement.v1+json',
+  'application/vnd.baori.people-document.v1+json',
+  'application/vnd.baori.rollback-request.v1+json',
+  'application/vnd.baori.c9.view-link.v1+json',
 ] as const
 
 /** $defs.signatureRefusal of schema/common.json, in its order. */

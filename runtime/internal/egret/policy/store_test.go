@@ -9,10 +9,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
 func folderBytes(t *testing.T, dir string) map[string]string {
@@ -116,7 +118,7 @@ func TestStateNotWritable(t *testing.T) {
 // @obligation AC-7
 func TestObservedCanary(t *testing.T) {
 	s := seed(t)
-	next := nextOf(t, s.first, withPeople("canary@example.test", "+31600000000"))
+	next := nextOf(t, s.first, withPeople(canaryEmail, "+31600000000"))
 	if _, _, err := s.keeper.Offer(bundleOf(t, payloadOf(t, next), s.ring.a)); err != nil {
 		t.Fatal(err)
 	}
@@ -124,15 +126,17 @@ func TestObservedCanary(t *testing.T) {
 	if summary == nil || summary.Sequence != 2 || !strings.HasPrefix(summary.Digest, "sha256:") {
 		t.Fatalf("got %+v, want the summary of sequence 2", summary)
 	}
-	want := egret.PolicyCounts{Keys: 3, People: 2, ReachPeople: 2, ReachDomains: 1}
+	want := egret.PolicyCounts{Keys: 3, People: 2, ReachPeople: 0, ReachDomains: 1}
 	if summary.Counts != want {
-		t.Fatalf("got %+v, want %+v", summary.Counts, want)
+		t.Fatalf("got %+v, want %+v with no people store", summary.Counts, want)
 	}
+	want.ReachPeople = 2
+	wantPeopleCounted(t, s.keeper.Store, want)
 	raw, err := json.Marshal(egret.ObservedState{TrustPolicy: summary})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, canary := range []string{"canary@example.test", "+31600000000", "+31 6 0000 0000", "31600000000", "acme-shop"} {
+	for _, canary := range []string{canaryEmail, "+31600000000", "+31 6 0000 0000", "31600000000", "acme-shop"} {
 		if bytes.Contains(raw, []byte(canary)) {
 			t.Fatalf("got %s in observed state", canary)
 		}
@@ -203,5 +207,20 @@ func TestAppendNeedsItsLockFile(t *testing.T) {
 	}
 	if history := mustHistory(t, s.keeper.Store); len(history) != 1 {
 		t.Fatalf("got %d policies, want the first alone", len(history))
+	}
+}
+
+// wantPeopleCounted proves the observed summary counts reach people from the people document the store holds.
+func wantPeopleCounted(t *testing.T, store *Store, want egret.PolicyCounts) {
+	t.Helper()
+	people := &seams.FakePeopleStore{}
+	canaries := []string{canaryEmail, "+31600000000"}
+	digest := chain.DigestOf([]byte(strings.Join(canaries, "\n")))
+	if err := people.Put(context.Background(), seams.PeopleDocument{Digest: digest, People: canaries}); err != nil {
+		t.Fatal(err)
+	}
+	clock := func() time.Time { return time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC) }
+	if summary := store.ObservedWith(clock, people)(context.Background()); summary == nil || summary.Counts != want {
+		t.Fatalf("got %+v, want %+v counted from the people document", summary, want)
 	}
 }

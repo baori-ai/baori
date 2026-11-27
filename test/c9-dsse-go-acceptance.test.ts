@@ -9,7 +9,6 @@ import { GO_PROOF_LIMIT_MS, goProof } from './go-proofs/runner.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const egret = (name: string): string => `internal/egret/${name}`
-const applyPkg = (name: string): string => `internal/egret/apply/${name}`
 const observe = (name: string): string => `internal/egret/observe/${name}`
 const conformance = (name: string): string => `internal/egret/conformance/${name}`
 const connector = (name: string): string => `cmd/connector/${name}`
@@ -48,15 +47,8 @@ const composeProof =
 // @obligation AC-41
 // @obligation I4-a
 void test(
-  'AC-41: the compose connector enrols, syncs and drives a run on DSSE, and refuses a wrong signature, an older document, an off-list action, a replay and a JWS',
-  composeProof(
-    'TestComposeConnectorEnrolsSyncsAndDrivesARun',
-    'TestComposeRefusesWrongSignature',
-    'TestComposeRefusesOlderDocument',
-    'TestComposeRefusesActionOffList',
-    'TestComposeReplayChangesNothing',
-    'TestComposeRefusesJWS',
-  ),
+  'AC-41: the compose connector enrols with the stand-in Egret and syncs on DSSE, runs the laptop road with no Egret and the production Go live, and records the Egret statement without changing what runs',
+  composeProof('TestComposeLaptopRoadWithNoEgret', 'TestComposeProductionGoLive'),
 )
 
 // @obligation AC-42
@@ -107,15 +99,15 @@ void test(
   goProof(
     egret('TestOldPeerIsToldToUpdate'),
     egret('TestVerifySyncCallChecksTheServerKeyAndFreshness'),
-    applyPkg('TestJWSDocumentIsCountedUnderSignature'),
+    egret('TestUE14AReplyWithARemovedFieldIsRefused'),
     observe('TestJWSRefusedSyncCountsUnderSignature'),
   ),
 )
 
 // @obligation AC-52
 void test(
-  'AC-52: a newer signed trusted root referenced by digest is accepted and persisted, and an expired root fails closed',
-  goProof(egret('TestRootRefreshThroughC9')),
+  'AC-52: a newer signed trusted root sent on the road is accepted and persisted, and an expired root fails closed',
+  goProof(egret('TestRootRefreshThroughTheRoad')),
 )
 
 // @obligation AC-54

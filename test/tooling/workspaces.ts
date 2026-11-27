@@ -1,6 +1,8 @@
 /** Every workspace of the root package.json, in its order. */
 export const workspaces = [
   'packages/contract',
+  'packages/signer',
+  'packages/mcp',
   'packages/baori',
   ...'airtable calendly confluence email github gohighlevel google-drive google-workspace hubspot intercom jira linear mailchimp microsoft-365 mollie mysql notion perspective postgres s3 sharepoint shopify slack stripe teams telegram twilio whatsapp woocommerce zendesk'
     .split(' ')

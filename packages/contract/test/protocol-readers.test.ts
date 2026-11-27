@@ -46,10 +46,9 @@ void test('AC-34: a desired state from the 1.0.0 shape and one from the newer wr
 // @obligation AC-37
 void test('AC-34 AC-37: a sync reply and an observed state from the newer writer, and with a later field, pass the reader', () => {
   const reply = sample('sync-reply')
-  const bundles = sample('sync-reply-bundles')
-  for (const document of [reply, bundles, { ...bundles, a_later_bundle: 'x' }])
+  for (const document of [reply, { ...reply, a_later_field: 'x' }])
     assert.equal(readProtocol('sync-reply', document).ok, true)
-  assert.equal(writes('sync-reply', { ...bundles, a_later_bundle: 'x' }), false)
+  assert.equal(writes('sync-reply', { ...reply, a_later_field: 'x' }), false)
   const observed = sample('observed-state-policy-counts')
   const later = { ...observed, a_later_count: 1 }
   assert.equal(readProtocol('observed-state', sample('observed-state')).ok, true)

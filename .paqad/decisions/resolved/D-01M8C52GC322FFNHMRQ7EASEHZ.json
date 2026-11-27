@@ -1,0 +1,60 @@
+{
+  "id": "D-01M8C52GC322FFNHMRQ7EASEHZ",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new guard policy feed file (HT-6)",
+  "context": "Chief architect: Security for customers decides it: the feed replaces a signature check, so the guard must re-verify the signed trust policy it embeds, mount the volume read-only, check 0600 and owner, log the digest, and fail closed (no named person reached, no calls) when the file is missing, unreadable, unsigned or older than the one it holds. The data-modeler's internal version field, policy sequence and refuse-older rule are kept inside this choice at no extra cost; re-checking the signature reuses the existing verifier, so maintenance stays small.\n\nTarget: new guard policy feed file (HT-6)\n- security-auditor: HT-6 drops a signature the guard checked today. Accept it only if the guard mounts the shared volume read-only, refuses a file that is not 0600 or not owned by the connector user, and the file carries the trust policy digest that the guard logs. Better: the feed embeds the signed trust policy so the guard re-checks it. A writable volume would let any process on it widen reach.\n- data-modeler: Agree, with a schema of its own (internal mark) carrying the policy digest and sequence it was derived from, written atomically 0600; the guard refuses a feed older than the one it holds. It holds people addresses, so it is customer personal data on the volume.\n\n[expert-conflict-fork:6d7556a2909e6feb]",
+  "options": [
+    {
+      "option_key": "ht-6-drops-a-signature-the-guard-checked",
+      "label": "HT-6 drops a signature the guard checked today. Accept it only if the guard mounts the shared volume read-only, refuses a file that is not 0600 or not owned by the connector user, and the file carries the trust policy digest that the guard logs. Better: the feed embeds the signed trust policy so the guard re-checks it. A writable volume would let any process on it widen reach. — security-auditor",
+      "one_line_preview": "HT-6 drops a signature the guard checked today. Accept it only if the guard mounts the shared volume read-only, refuses a file that is not 0600 or not owned by the connector user, and the file carries the trust policy digest that the guard logs. Better: the feed embeds the signed trust policy so the guard re-checks it. A writable volume would let any process on it widen reach. — security-auditor",
+      "trade_off": "Easy maintenance: reuses the existing trust-policy verifier in the guard; one more mount flag in compose Security: a process that can write the volume still cannot widen reach, because the guard re-checks the customer's signature and fails closed Cost effectiveness: no new keys or services; a signature check per feed change is negligible Usability: invisible to the customer; a broken feed holds messages instead of sending them wrongly",
+      "quality_notes": {
+        "easy_maintenance": "reuses the existing trust-policy verifier in the guard; one more mount flag in compose",
+        "security": "a process that can write the volume still cannot widen reach, because the guard re-checks the customer's signature and fails closed",
+        "cost_effectiveness": "no new keys or services; a signature check per feed change is negligible",
+        "usability": "invisible to the customer; a broken feed holds messages instead of sending them wrongly"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "agree-with-a-schema-of-its-own-internal-",
+      "label": "Agree, with a schema of its own (internal mark) carrying the policy digest and sequence it was derived from, written atomically 0600; the guard refuses a feed older than the one it holds. It holds people addresses, so it is customer personal data on the volume. — data-modeler",
+      "one_line_preview": "Agree, with a schema of its own (internal mark) carrying the policy digest and sequence it was derived from, written atomically 0600; the guard refuses a feed older than the one it holds. It holds people addresses, so it is customer personal data on the volume. — data-modeler",
+      "trade_off": "Easy maintenance: simplest file format, no signature path in the guard Security: relies on file permissions alone; any process with write access to the volume could widen reach Cost effectiveness: slightly less code today, higher incident cost if the volume is reached Usability: same as the other claim for the customer",
+      "quality_notes": {
+        "easy_maintenance": "simplest file format, no signature path in the guard",
+        "security": "relies on file permissions alone; any process with write access to the volume could widen reach",
+        "cost_effectiveness": "slightly less code today, higher incident cost if the volume is reached",
+        "usability": "same as the other claim for the customer"
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "ht-6-drops-a-signature-the-guard-checked",
+  "created_at": "2026-11-26T14:45:08.099Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M8C40D2S6ANM5SDXQ5VNPSYS",
+  "chosen": "ht-6-drops-a-signature-the-guard-checked",
+  "rationale": "Chief's recommendation, auto-accepted under the owner's delegation: read-only volume, 0600 + owner check, embedded signed policy re-checked by the guard, digest logged, fail closed; the data-modeler's version/sequence/refuse-older rule folded in",
+  "resolved_at": "2026-11-26T14:45:29.393Z",
+  "decision_id": "D-01M8C52GC322FFNHMRQ7EASEHZ",
+  "fingerprint": "sha256:e711fa9666095f363d815afd9a9ebb1e29f3c1ddbb185ba64883f1d6d59f2dd2",
+  "question": "Experts disagree on new guard policy feed file (HT-6)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M8C40D2S6ANM5SDXQ5VNPSYS",
+  "ttl_until": "2026-12-26T14:45:08.099Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "ht-6-drops-a-signature-the-guard-checked",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-26T14:45:29.393Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief's recommendation, auto-accepted under the owner's delegation: read-only volume, 0600 + owner check, embedded signed policy re-checked by the guard, digest logged, fail closed; the data-modeler's version/sequence/refuse-older rule folded in"
+  }
+}

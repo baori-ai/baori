@@ -71,7 +71,7 @@ func policyWith(sequence int64, previous string, keys ...signingKey) contract.Tr
 	for i, key := range keys {
 		entries = append(entries, contract.TrustPolicyKeysItem{
 			AddedAt: "2026-11-24T16:00:00Z", Algorithm: "ecdsa-p256-sha256", KeyID: contract.Digest(key.id),
-			Label: "Laptop", Person: contract.Ulid(people[i%2]), Presence: true, PublicKey: key.spki,
+			Label: "Laptop", Person: people[i%2], Presence: true, PublicKey: key.spki,
 			Scope: []string{chain.ScopeTest, chain.ScopeStrict}, Store: "secure-enclave",
 		})
 	}
@@ -84,7 +84,7 @@ func policyWith(sequence int64, previous string, keys ...signingKey) contract.Tr
 		Production: contract.TrustPolicyProduction{ApprovalExpiresAfterDays: 7, MinPresenceKeys: 2},
 		Environments: map[string]contract.TrustPolicyEnvironmentsValue{stagingEnv: {
 			Rules: "test", MaxRunsPerDay: 100, Reach: contract.TrustPolicyEnvironmentsValueReach{
-				People: []string{canaryReach}, Domains: []string{"example.test"},
+				PeopleDocument: contract.Digest(chain.DigestOf(peoplePayload())), Domains: []string{"example.test"},
 				Systems: []contract.TrustPolicyEnvironmentsValueReachSystemsItem{},
 			},
 		}},
@@ -94,6 +94,31 @@ func policyWith(sequence int64, previous string, keys ...signingKey) contract.Tr
 		policy.Previous = &digest
 	}
 	return policy
+}
+
+// peoplePayload is the people document of staging every test policy names: the canary reach address alone.
+func peoplePayload() []byte {
+	raw, _ := json.Marshal(contract.PeopleDocument{
+		ContractVersion: "1", Project: "P-01M8A2B3C4D5E6F7G8H9J0K1M2", Environment: stagingEnv,
+		IssuedAt: "2026-11-24T16:00:00Z", People: []string{canaryReach},
+	})
+	return raw
+}
+
+// putPeople sends the people document of staging, signed by key, to the wired road and gives the status.
+func (c wiredChain) putPeople(t *testing.T, key signingKey) int {
+	t.Helper()
+	payload := peoplePayload()
+	url := "http://" + c.public + "/_baori/v1/people/" + chain.DigestOf(payload)
+	request, _ := http.NewRequestWithContext(t.Context(), http.MethodPut, url,
+		bytes.NewReader(bundleOf(dsse.PayloadTypePeopleDocument, payload, key)))
+	request.Header.Set("Content-Type", dsse.BundleMediaType)
+	answer, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatalf("sending the people document: %v", err)
+	}
+	_ = answer.Body.Close()
+	return answer.StatusCode
 }
 
 // signed is a policy's exact bytes, its Sigstore bundle signed by keys, and its digest.

@@ -33,7 +33,7 @@ func auditLines(t *testing.T, s *seeded) []chain.AuditRecord {
 // @obligation AC-63
 func TestAuditRecords(t *testing.T) {
 	s := seed(t)
-	next := nextOf(t, s.first, withPeople("canary@example.test", "+31600000000"))
+	next := nextOf(t, s.first, withPeople(canaryEmail, "+31600000000"))
 	if _, _, err := s.keeper.Offer(bundleOf(t, payloadOf(t, next), s.ring.a)); err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestAuditRecords(t *testing.T) {
 		{Event: chain.EventPolicyRefused, Code: codeSignerOutside, KeyID: string(s.ring.outside.entry.KeyID)},
 		{Event: chain.EventBreakGlass, KeyID: string(s.ring.n.entry.KeyID), Person: personN},
 	})
-	for _, secret := range []string{"canary@example.test", "+31600000000", s.ring.a.entry.PublicKey, "acme-shop"} {
+	for _, secret := range []string{canaryEmail, "+31600000000", s.ring.a.entry.PublicKey, "acme-shop"} {
 		if strings.Contains(s.audit.String(), secret) {
 			t.Fatal("got a personal value or key material in the audit log")
 		}

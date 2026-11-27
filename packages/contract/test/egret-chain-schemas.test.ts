@@ -37,11 +37,11 @@ const bumped: Record<string, string> = {
   'project.json': '1.0.0',
   'people-map.json': '1.0.0',
   'erase-request.json': '1.0.0',
-  'release.json': '1.1.0',
-  'common.json': '1.1.0',
-  'protocol/desired-state.json': '1.2.0',
-  'protocol/sync-reply.json': '1.1.0',
-  'protocol/observed-state.json': '1.2.0',
+  'release.json': '1.0.0',
+  'common.json': '1.0.0',
+  'protocol/desired-state.json': '1.0.0',
+  'protocol/sync-reply.json': '1.0.0',
+  'protocol/observed-state.json': '1.0.0',
 }
 const published = new Set([
   'approval-statement.json',
@@ -97,7 +97,7 @@ void test('AC-34: every new contract has pass and fail fixtures and each gets it
 })
 
 // @obligation AC-34
-void test('AC-34: every older release fixture still passes release 1.1.0, and authors hold person ids only', () => {
+void test('AC-34: every older release fixture still passes release 1.0.0, and authors hold person ids only', () => {
   const releases = conformanceFixtures().filter((one) => one.contract === 'release')
   for (const one of releases.filter((fixture) => fixture.kind === 'pass')) {
     assert.ok(checkRelease(one.value).ok, one.name)
@@ -174,7 +174,7 @@ const protocolCheck = (name: string): ((value: unknown) => boolean) => {
 }
 
 // @obligation AC-34
-void test('AC-34: observed state 1.1.0 holds the policy counts and sync reply 1.1.0 the two bundles', () => {
+void test('AC-34: observed state holds the policy counts and the sync reply carries no bundle', () => {
   const observed = protocolCheck('observed-state')
   assert.ok(observed(readJson('conformance/samples/observed-state.json')), 'the 1.0.0 sample')
   assert.ok(observed(readJson('conformance/samples/observed-state-policy-counts.json')))
@@ -194,12 +194,29 @@ void test('AC-34: observed state 1.1.0 holds the policy counts and sync reply 1.
   )
   const reply = protocolCheck('sync-reply')
   assert.ok(reply(readJson('conformance/samples/sync-reply.json')), 'the 1.0.0 sample')
-  assert.ok(reply(readJson('conformance/samples/sync-reply-bundles.json')))
-  assert.equal(reply(readJson('conformance/samples/fail/sync-reply-bundle-not-base64.json')), false)
+  assert.equal(reply(readJson('conformance/samples/fail/sync-reply-carrying-desired.json')), false)
+})
+
+// @obligation AC-51
+void test('AC-51: a desired state names the server it is for, as the 64 hex id the connector prints', () => {
+  const desired = protocolCheck('desired-state')
+  const sample = readJson('conformance/samples/desired-state.json') as Record<string, unknown>
+  assert.ok(desired(sample), 'the sample names its server')
+  const { server: named, ...unnamed } = sample
+  assert.equal(named, '5e'.repeat(32))
+  assert.equal(desired(unnamed), false, 'a desired state with no server fails')
+  for (const server of [
+    '5E'.repeat(32),
+    '5e'.repeat(31),
+    `${'5e'.repeat(16)} ${'5e'.repeat(15)}`,
+    '',
+  ]) {
+    assert.equal(desired({ ...sample, server }), false, `the server ${server} fails`)
+  }
 })
 
 // @obligation AC-34
-void test('AC-34: desired state 1.2.0 leaves image_digest out for a source target and refuses an empty one', () => {
+void test('AC-34: desired state leaves image_digest out for a source target and refuses an empty one', () => {
   const desired = protocolCheck('desired-state')
   const image = readJson('conformance/samples/desired-state.json')
   assert.ok(desired(image), 'an image target names its digest')

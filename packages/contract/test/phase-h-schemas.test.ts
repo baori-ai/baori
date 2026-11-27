@@ -71,7 +71,7 @@ void test('AC-4: phase H schemas and examples validate', () => {
   passes(checkBrain(json('examples/brain/brain.json')), 'brain.json')
   passes(checkUsage(json('examples/usage/usage.json')), 'usage.json')
   passes(checkConnector(json('examples/connectors/connector-document-home.json')), 'documentHome')
-  assert.equal(schemaVersions['events.json']?.version, '1.1.0')
+  assert.equal(schemaVersions['events.json']?.version, '1.0.0')
   assert.equal(schemaVersions['events.json'].sha256, sha256Of(read('schema/events.json')))
   assert.equal(customEventNames.length, 48)
   assert.equal(brainGroups.length, 8)

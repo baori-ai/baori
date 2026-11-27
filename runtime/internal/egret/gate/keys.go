@@ -16,6 +16,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/policy"
+	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
 // The ways a CI identity of the trust policy signs: keyless through Sigstore, or with a key it holds.
@@ -199,4 +200,24 @@ func personOf(keyID string, policies ...contract.TrustPolicy) string {
 		}
 	}
 	return ""
+}
+
+// kindOf is KindOf: the signer kind of the keys that signed a release. A CI identity is CI. Otherwise a key of the
+// policy with presence is a person, and a key without presence, the silent test key, is the test key. Keys the policy
+// does not list give no kind.
+func kindOf(current contract.TrustPolicy, keyIDs []string, ci bool) seams.SignerKind {
+	if ci {
+		return seams.SignerCI
+	}
+	kind := seams.SignerKind("")
+	for _, key := range current.Keys {
+		if !slices.Contains(keyIDs, string(key.KeyID)) {
+			continue
+		}
+		if key.Presence {
+			return seams.SignerPerson
+		}
+		kind = seams.SignerTestKey
+	}
+	return kind
 }

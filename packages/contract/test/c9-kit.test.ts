@@ -44,16 +44,16 @@ const verdicts = async (kit: Kit): Promise<string[]> =>
   Promise.all(kit.cases.map(async (one) => JSON.stringify(await verdictOf(kit, inputOf(one)))))
 
 // @obligation AC-3
-void test('AC-3: the desired state schema is at 1.2.0 with its sha256 recorded and its id unchanged', () => {
+void test('AC-3: the desired state schema is at 1.0.0 with its sha256 recorded and its id unchanged', () => {
   const text = read('schema/protocol/desired-state.json')
   const schema = JSON.parse(text) as Json
-  assert.equal(schema['x-baori-contract-version'], '1.2.0')
+  assert.equal(schema['x-baori-contract-version'], '1.0.0')
   assert.equal(schema.$id, 'https://baori.ai/schema/protocol/desired-state.json')
   const row = (readJson('schema-versions.json') as Record<string, Json>)[
     'protocol/desired-state.json'
   ]
   assert.deepEqual(row, {
-    version: '1.2.0',
+    version: '1.0.0',
     sha256: createHash('sha256').update(text).digest('hex'),
     mark: 'published',
   })

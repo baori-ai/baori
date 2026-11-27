@@ -2,12 +2,11 @@ package peers
 
 import (
 	"context"
-	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/x509"
 	"encoding/base64"
-	"encoding/json"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -20,15 +19,13 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/door"
-	"github.com/baori-ai/baori/runtime/internal/dsse"
-	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/server"
-	"github.com/baori-ai/baori/runtime/internal/signing"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/storetest"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
@@ -36,8 +33,6 @@ import (
 )
 
 const (
-	egretIssuer = "https://egret.example"
-	egretKid    = "document-1"
 	callerEnv   = "shop-production"
 	calleeEnv   = "desk-production"
 	refundEntry = "support/refunds"
@@ -57,60 +52,37 @@ func newKey(t *testing.T) *ecdsa.PrivateKey {
 	return key
 }
 
-func jwkOf(public *ecdsa.PublicKey) json.RawMessage {
-	raw, _ := public.Bytes()
-	encoded, _ := json.Marshal(map[string]string{
-		"kty": "EC", "crv": "P-256",
-		"x": base64.RawURLEncoding.EncodeToString(raw[1:33]), "y": base64.RawURLEncoding.EncodeToString(raw[33:]),
-	})
-	return encoded
+// ring is the runtime keys the policy's calls name, one per environment.
+type ring map[string]*ecdsa.PublicKey
+
+// spki is the caller_key of a key: the base64 of its DER SPKI.
+func spki(key *ecdsa.PublicKey) string {
+	der, _ := x509.MarshalPKIXPublicKey(key)
+	return base64.StdEncoding.EncodeToString(der)
 }
 
-func egretKeys(public crypto.PublicKey) signing.KeyLookup {
-	return func(kid string) (signing.JWK, error) {
-		if kid != egretKid {
-			return signing.JWK{}, signing.ErrRefused
+// grantCalls is the policy's calls letting the caller call the refund entry of the callee, under the caller's key in
+// the ring, and the callee's own call naming its key and no entry, so a caller checks its replies. An environment with
+// no key in the ring names a key that is not one.
+func grantCalls(keys ring) []contract.TrustPolicyCallsItem {
+	keyOf := func(environment string) string {
+		if key, ok := keys[environment]; ok {
+			return spki(key)
 		}
-		return signing.JWK{Public: public}, nil
+		return "not a key"
+	}
+	return []contract.TrustPolicyCallsItem{
+		{
+			CallerEnvironment: callerEnv, CalleeEnvironment: calleeEnv, Entries: []string{"/" + refundEntry},
+			CallerKey: keyOf(callerEnv),
+		},
+		{CallerEnvironment: calleeEnv, CalleeEnvironment: callerEnv, Entries: []string{}, CallerKey: keyOf(calleeEnv)},
 	}
 }
 
-// grantDoc is a list letting the caller key call the refund entry of the callee, at a sequence.
-func grantDoc(seq int64, caller, callee *ecdsa.PublicKey) Document {
-	doc := Document{
-		Issuer: egretIssuer, Freshness: egret.NewFreshness(clock(), time.Hour, seq), ContractVersion: ContractVersion,
-		Entries: []Entry{{
-			CallerEnvironment: callerEnv, CallerKey: jwkOf(caller), CalleeEnvironment: calleeEnv,
-			Entries: []string{"/" + refundEntry},
-		}},
-	}
-	if callee != nil {
-		doc.Entries = append(doc.Entries, Entry{
-			CallerEnvironment: calleeEnv, CallerKey: jwkOf(callee), CalleeEnvironment: callerEnv, Entries: []string{},
-		})
-	}
-	return doc
-}
-
-// signDoc signs a list as Egret does: a DSSE envelope with the calls-list payload type under the document key.
-func signDoc(t *testing.T, key *ecdsa.PrivateKey, doc Document) string {
+func newList(t *testing.T, environment string) *List {
 	t.Helper()
-	signer, err := dsse.NewSigner(egretKid, dsse.SchemeECDSAP256SHA256, key)
-	if err != nil {
-		t.Fatal(err)
-	}
-	envelope, err := egret.SignDocument(signer, dsse.PayloadTypeC9CallsList, doc)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(envelope)
-}
-
-func newList(t *testing.T, egretKey *ecdsa.PrivateKey, environment string, kept Store) *List {
-	t.Helper()
-	list, err := NewList(ListConfig{
-		Keys: egretKeys(egretKey.Public()), Issuer: egretIssuer, Environment: environment, Store: kept,
-	})
+	list, err := NewList(ListConfig{Environment: environment, Logger: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,23 +94,23 @@ func nonces() func() string {
 	return func() string { return "nonce-" + strconv.FormatInt(next.Add(1), 10) }
 }
 
-// pair is a caller runtime and a callee runtime over HTTPS, holding one list Egret signed.
+// pair is a caller runtime and a callee runtime over HTTPS, holding the calls of one policy feed.
 type pair struct {
-	egret  *ecdsa.PrivateKey
 	caller *Caller
 	callee *Inbound
 	list   *List
+	keys   ring
 	peer   Peer
 	tls    *httptest.Server
 }
 
 func newPair(t *testing.T, front http.Handler, logger *slog.Logger) *pair {
 	t.Helper()
-	p := &pair{egret: newKey(t)}
+	p := &pair{}
 	callerKey, calleeKey := newKey(t), newKey(t)
-	p.list = newList(t, p.egret, calleeEnv, &MemoryStore{})
-	token := signDoc(t, p.egret, grantDoc(1, &callerKey.PublicKey, &calleeKey.PublicKey))
-	if err := p.list.Offer(token, clock()); err != nil {
+	p.keys = ring{callerEnv: &callerKey.PublicKey, calleeEnv: &calleeKey.PublicKey}
+	p.list = newList(t, calleeEnv)
+	if err := p.list.Set(grantCalls(p.keys), 1); err != nil {
 		t.Fatal(err)
 	}
 	inbound, err := NewInbound(Inbound{
