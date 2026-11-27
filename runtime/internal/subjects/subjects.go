@@ -41,7 +41,7 @@ type Service struct {
 	// Audit is the log every show and erase writes its audit record to. Nil writes to the default logger.
 	Audit *slog.Logger
 	// Parts are the other places a person's data lives (entry versions, kept cases, the picture), shown and erased
-	// after the service's own records.
+	// after the service's own records, then every part a module registered (Register).
 	Parts []hooks.SubjectPart
 }
 
@@ -143,11 +143,34 @@ func (s *Service) Show(ctx context.Context, asked Asked) (Shown, error) {
 	for _, run := range runs {
 		shown.Runs = append(shown.Runs, Run{ID: run.ID, Agent: run.Agent, Status: run.Status, Created: run.Created})
 	}
-	shown.Parts, err = s.showParts(withAsked(ctx, asked.ID), subject)
+	shown.Parts, err = s.showParts(withRuns(withAsked(ctx, asked.ID), runIDs(runs)), subject)
 	return shown, err
 }
 
-type askedKey struct{}
+type (
+	askedKey struct{}
+	runsKey  struct{}
+)
+
+// runIDs are the ids of runs.
+func runIDs(runs []store.Run) []string {
+	ids := make([]string, 0, len(runs))
+	for _, run := range runs {
+		ids = append(ids, run.ID)
+	}
+	return ids
+}
+
+func withRuns(ctx context.Context, ids []string) context.Context {
+	return context.WithValue(ctx, runsKey{}, ids)
+}
+
+// SubjectRuns gives the ids of the runs tagged with the subject a part is shown or erased for, so a part whose
+// records name a run, such as the run logs and the shadow answers, finds the subject's records by them.
+func SubjectRuns(ctx context.Context) []string {
+	ids, _ := ctx.Value(runsKey{}).([]string)
+	return ids
+}
 
 func withAsked(ctx context.Context, id string) context.Context {
 	return context.WithValue(ctx, askedKey{}, id)
@@ -162,11 +185,12 @@ func AskedID(ctx context.Context) (string, bool) {
 
 // showParts gives what each part holds about the subject, after the service's own records.
 func (s *Service) showParts(ctx context.Context, subject wire.Subject) (map[string][]map[string]any, error) {
-	if len(s.Parts) == 0 {
+	parts := s.parts()
+	if len(parts) == 0 {
 		return nil, nil
 	}
 	shown := map[string][]map[string]any{}
-	for _, part := range s.Parts {
+	for _, part := range parts {
 		rows, err := part.Show(ctx, subject.Tenant, subject.SubjectKind, subject.SubjectDigest)
 		if err != nil {
 			return nil, fmt.Errorf("the %s could not show the subject: %w", part.Name(), err)
@@ -178,7 +202,7 @@ func (s *Service) showParts(ctx context.Context, subject wire.Subject) (map[stri
 
 // eraseParts erases the subject from each part, after the service's own records.
 func (s *Service) eraseParts(ctx context.Context, subject wire.Subject, erased *Erased) error {
-	for _, part := range s.Parts {
+	for _, part := range s.parts() {
 		removed, err := part.Erase(ctx, subject.Tenant, subject.SubjectKind, subject.SubjectDigest)
 		if err != nil {
 			return fmt.Errorf("the %s could not erase the subject: %w", part.Name(), err)
@@ -266,7 +290,7 @@ func (s *Service) Erase(ctx context.Context, asked Asked) (Erased, error) {
 	if erased.Passages, err = s.eraseDocuments(ctx, subject); err != nil {
 		return Erased{}, err
 	}
-	if err := s.eraseParts(withAsked(ctx, asked.ID), subject, &erased); err != nil {
+	if err := s.eraseParts(withRuns(withAsked(ctx, asked.ID), runIDs(runs)), subject, &erased); err != nil {
 		return Erased{}, err
 	}
 	return erased, memory.Mark(ctx, s.Memory.Driver, subject, s.now())

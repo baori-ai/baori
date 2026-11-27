@@ -3,6 +3,8 @@ package chain
 import (
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/json"
+	"errors"
 	"slices"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
@@ -54,4 +56,81 @@ func BoundKey(entry contract.TrustPolicyKeysItem) ([]byte, bool) {
 		return nil, false
 	}
 	return der, true
+}
+
+// production is the one environment the trust policy holds outside its environments map.
+const production = "production"
+
+// ScopedRefusals are the codes a scoped verify gives: Unsigned for a signature that names an allowed key and does not
+// hold, NotAllowed when no allowed key signed.
+type ScopedRefusals struct {
+	Unsigned   string
+	NotAllowed string
+}
+
+// UnsignedBundle reports whether a bundle carries no signature at all, so it is told apart from a malformed one.
+func UnsignedBundle(raw []byte) bool {
+	var bundle struct {
+		DSSEEnvelope *struct {
+			Signatures []json.RawMessage `json:"signatures"`
+		} `json:"dsseEnvelope"`
+	}
+	return json.Unmarshal(raw, &bundle) == nil && bundle.DSSEEnvelope != nil && len(bundle.DSSEEnvelope.Signatures) == 0
+}
+
+// ScopesFor are the key scopes that may release to an environment: strict always, test only on an environment the
+// policy marks test. Production is never in the environments map (the schema forbids it), so it takes the strict
+// scope alone. Any other environment the policy does not name has none.
+func ScopesFor(policy contract.TrustPolicy, environment string) []string {
+	if environment == production {
+		return []string{ScopeStrict}
+	}
+	rules, named := policy.Environments[environment]
+	switch {
+	case !named:
+		return nil
+	case rules.Rules == ScopeTest:
+		return []string{ScopeStrict, ScopeTest}
+	}
+	return []string{ScopeStrict}
+}
+
+// VerifyScoped checks a bundle of this payload type under the keys allowed to release to the environment, presence
+// keys alone on production. It gives the payload and the key ids that signed it, or a refusal code.
+func VerifyScoped(
+	bundle []byte, policy contract.TrustPolicy, environment, payloadType string, codes ScopedRefusals,
+) ([]byte, []string, string) {
+	if environment == production {
+		policy.Keys = presenceKeys(policy.Keys)
+	}
+	for _, scope := range ScopesFor(policy, environment) {
+		keys, err := KeySetOf(policy, scope)
+		if err != nil {
+			return nil, nil, codes.NotAllowed
+		}
+		payload, keyIDs, err := dsse.VerifyBundle(bundle, keys, payloadType)
+		var refusal *dsse.Refusal
+		switch {
+		case err == nil:
+			return payload, keyIDs, ""
+		case !errors.As(err, &refusal):
+			return nil, nil, CodeBadBundle
+		case refusal.Code == dsse.CodeChangedBytes:
+			return nil, nil, codes.Unsigned
+		case refusal.Code != dsse.CodeWrongKey:
+			return nil, nil, CodeBadBundle
+		}
+	}
+	return nil, nil, codes.NotAllowed
+}
+
+// presenceKeys are the keys that need a person present to sign, the only ones that may act on production.
+func presenceKeys(keys []contract.TrustPolicyKeysItem) []contract.TrustPolicyKeysItem {
+	held := make([]contract.TrustPolicyKeysItem, 0, len(keys))
+	for _, k := range keys {
+		if k.Presence {
+			held = append(held, k)
+		}
+	}
+	return held
 }
