@@ -20,15 +20,10 @@ export const deployCases: readonly (readonly [CatalogCode, string, () => Promise
     (): Promise<unknown> => deployCommand(flags({}), io),
   ],
   [
-    'deploy-key-unset',
-    'baori deploy with no --key',
-    (): Promise<unknown> => deployCommand(flags({ target: 'server' }), io),
-  ],
-  [
     'deploy-step-failed',
     'a deploy the Go command refuses',
     (): Promise<unknown> =>
-      deployCommand(flags({ target: 'server', key: 'k.pub' }), io, {
+      deployCommand(flags({ target: 'server', estimate: true }), io, {
         runDeploy: () =>
           Promise.resolve({
             stdout:
@@ -45,7 +40,6 @@ export const deployCases: readonly (readonly [CatalogCode, string, () => Promise
       deployCommand(
         flags({
           target: 'aws',
-          key: 'k.pub',
           estimate: true,
           account: '1',
           region: 'r',
@@ -58,6 +52,6 @@ export const deployCases: readonly (readonly [CatalogCode, string, () => Promise
     'deploy-flag-for-target',
     'baori deploy --target aws with no --account',
     (): Promise<unknown> =>
-      deployCommand(flags({ target: 'aws', key: 'k.pub', estimate: true, region: 'r' }), io),
+      deployCommand(flags({ target: 'aws', estimate: true, region: 'r' }), io),
   ],
 ]

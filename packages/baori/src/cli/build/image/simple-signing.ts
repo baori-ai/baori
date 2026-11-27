@@ -1,4 +1,4 @@
-import type { SignImage } from '../build/image/cosign.js'
+import type { SignImage } from './cosign.js'
 
 /** The critical.type of every cosign simple-signing payload, as the Go verifier (imagesig) checks it. */
 const simpleSigningType = 'cosign container image signature'

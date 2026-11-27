@@ -3,8 +3,9 @@ import { join } from 'node:path'
 
 import type { RunDeploy } from '../../src/cli/deploy/deploy-command.js'
 import { main, type CliSeams } from '../../src/cli/main.js'
-import { signatureOf } from '../../src/cli/ship/simple-signing.js'
+import { signatureOf } from '../../src/cli/build/image/simple-signing.js'
 import { copyOf, keep, type Kept } from '../cli-support.js'
+import { runtime, seen } from './first-policy-support.js'
 
 export const digest = `sha256:${'ab'.repeat(32)}`
 export const customerSecret = 'customer-credential-never-printed'
@@ -81,6 +82,7 @@ export function seamsOf(sent: Sent, more: Partial<CliSeams> = {}): CliSeams {
     buildImage: (request) => Promise.resolve({ tag: request.tag, digest, bytes: 1024 }),
     runDeploy: goAnswers(sent, JSON.stringify({ ok: true, step: 'deploy', digest })),
     env: (name) => env[name],
+    fetch: runtime(seen(), 201),
     ...cosignSeams(),
     ...more,
   }
@@ -100,17 +102,17 @@ export async function runIn(shop: Shop, args: readonly string[], seams: CliSeams
   return { io, code }
 }
 
-/** baori deploy of this shop to a server, checked against key. */
-export function deployArgs(shop: Shop, key = shop.trusted): string[] {
+/** baori deploy of this shop to a server, with no release input. */
+export function deployArgs(): string[] {
   return [
     'deploy',
     '--target',
     'server',
-    '--key',
-    key,
     '--company',
     'shop',
     '--credentials',
     'CUSTOMER_TOKEN',
+    '--to',
+    'http://127.0.0.1:9',
   ]
 }

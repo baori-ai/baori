@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import type { CliSeams } from '../src/cli/main.js'
-import { payloadOf, signatureOf } from '../src/cli/ship/simple-signing.js'
+import { payloadOf, signatureOf } from '../src/cli/build/image/simple-signing.js'
 import { digest, fresh, inShop, printed, runIn, seamsOf } from './ship/ship-deploy-support.js'
 
 void test('release and deploy refuse a bad flag or a bad signer scope, naming each', () =>

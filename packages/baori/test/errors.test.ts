@@ -25,6 +25,7 @@ import { memoryShapeCases } from './cases/memory-shape-cases.js'
 import { phaseHCases } from './cases/phase-h-error-cases.js'
 import { webhookCases } from './cases/webhook-error-cases.js'
 import { egretChainCases } from './cases/egret-chain-error-cases.js'
+import { efRefusalCases } from './cases/ef-refusal-cases.js'
 import { releaseCases } from './egret/release-error-cases.js'
 import { keyCases } from './key-error-cases.js'
 import { compile, refuses, rootOf, stepsOf } from './__fixtures__/compile.js'
@@ -199,6 +200,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ...memoryShapeCases,
   ...phaseHCases,
   ...egretChainCases,
+  ...efRefusalCases,
   ...releaseCases,
 ]
 

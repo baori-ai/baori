@@ -3,32 +3,36 @@ import { strictly, text } from '../release/release-flags.js'
 /** The flags of baori deploy. There is no default key and no default target. */
 export interface DeployFlags {
   readonly target?: string
-  readonly key?: string
   readonly environment: string
   readonly company?: string
   readonly credentials?: string
   readonly account?: string
   readonly region?: string
   readonly state?: string
+  /** The runtime's own address the first trust policy is sent to. */
+  readonly to?: string
+  /** The public key file of the person's presence key, for the first trust policy. */
+  readonly presenceKey?: string
   readonly estimate: boolean
 }
 
 const deployOptions = {
   target: { type: 'string' },
-  key: { type: 'string' },
   environment: { type: 'string' },
   company: { type: 'string' },
   credentials: { type: 'string' },
   account: { type: 'string' },
   region: { type: 'string' },
   state: { type: 'string' },
+  to: { type: 'string' },
+  'presence-key': { type: 'string' },
   estimate: { type: 'boolean' },
 } as const
 
 const deployUsage =
-  'baori deploy --target server|aws --key <public key> [--credentials env|env:<PREFIX> --account <id> --region <name>] [--estimate]'
+  'baori deploy --target server|aws --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name>] [--estimate]'
 
-const named = ['target', 'key', 'company', 'credentials', 'account', 'region', 'state'] as const
+const named = ['target', 'company', 'credentials', 'account', 'region', 'state', 'to'] as const
 
 /** Parses baori deploy's flags; the environment is production unless named. */
 export function deployFlagsOf(args: readonly string[]): DeployFlags {
@@ -39,8 +43,10 @@ export function deployFlagsOf(args: readonly string[]): DeployFlags {
       return value === undefined ? [] : [[name, value]]
     }),
   ) as Partial<Record<(typeof named)[number], string>>
+  const presence = text(values['presence-key'])
   return {
     ...strings,
+    ...(presence === undefined ? {} : { presenceKey: presence }),
     environment: text(values.environment) ?? 'production',
     estimate: values.estimate === true,
   }
