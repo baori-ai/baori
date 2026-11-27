@@ -237,7 +237,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	plans, routes := server.NewPlans(os.DirFS(s.options.plans), e.Check), loadEntries(s)
 	p.controls.Effect(e.Effects())
 	front, trusted := frontOf(s, memoryStore, hintFetcher(live, tools))
-	extra, extraErr := extraOf(s, memoryStore, hub, e, trusted, held, p.testEnv)
+	extra, extraErr := extraOf(ctx, s, memoryStore, hub, e, trusted, held, p.testEnv)
 	if err := errors.Join(compiled.Reloaded(plans), refuseOpenRemote(s, routes), extraErr, phaseErr); err != nil {
 		e.Close()
 		return nil, nil, err

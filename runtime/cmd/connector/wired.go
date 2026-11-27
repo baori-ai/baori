@@ -15,9 +15,14 @@ const fakesPackage = "/internal/egret/seams"
 
 // optionalSeam names the fields that may be nil at serve time, each with why: the server passkey with no origin set
 // (production releases and widenings then wait), the statement log, whose nil records into the connector state, and
-// the pipeline's trusted root, whose nil reads the root this build ships.
+// the pipeline's trusted root, whose nil reads the root this build ships, and the run log with its nonces, nil with no
+// run log folder set (the run log read is then not served).
 func optionalSeam(name string) bool {
-	return name == "passkeys" || name == "Statements" || name == "Root"
+	switch name {
+	case "passkeys", "Statements", "Root", "runLogs", "nonces":
+		return true
+	}
+	return false
 }
 
 // checkWired refuses to serve the public address when any part of the chain, the runtime road or the apply pipeline
