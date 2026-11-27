@@ -9,8 +9,8 @@ import type { ModelDriver } from '../src/models/registry.js'
 
 const at = (path: string): string => fileURLToPath(new URL(path, import.meta.url))
 
-export const shopRoot = at('../../../examples/acme-shop')
-export const shopModule = at('../../../examples/acme-shop/app/support')
+export const shopRoot = at('../../../examples/acme-shop/agents')
+export const shopModule = at('../../../examples/acme-shop/agents/app/support')
 
 export const refundPlan = (): Plan =>
   JSON.parse(readFileSync(at('../../contract/examples/refund/plan.json'), 'utf8')) as Plan

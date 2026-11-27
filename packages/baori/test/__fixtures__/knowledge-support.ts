@@ -48,7 +48,7 @@ export const compilePinned = (
         agent: 'refund',
         plan: pinnedPlan(change),
         folder: fileURLToPath(
-          new URL('../../../../examples/acme-shop/app/support', import.meta.url),
+          new URL('../../../../examples/acme-shop/agents/app/support', import.meta.url),
         ),
       },
     ],

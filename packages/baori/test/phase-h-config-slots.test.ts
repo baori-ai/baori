@@ -13,8 +13,8 @@ import { BuildError } from '../src/errors/BuildError.js'
 import { loadProject } from '../src/project/load-project.js'
 import { connectionsFile, within } from './config-support.js'
 
-const momoManifest = [
-  'name: momo',
+const scoutManifest = [
+  'name: scout',
   'version: 1.0.0',
   'job: Learn from finished runs and propose lessons for a person to approve.',
   'risk: low',
@@ -22,7 +22,7 @@ const momoManifest = [
 ].join('\n')
 
 const files = (): Record<string, string> => ({
-  'baori.config.ts': "export const config = { modules: ['@baori/momo'] }\n",
+  'baori.config.ts': "export const config = { modules: ['@acme/scout'] }\n",
   'app/support/agents/desk/agent.yaml': 'name: desk\nversion: 1.0.0\njob: Answer.\nrisk: low\n',
   'config/connections.ts': connectionsFile(
     "{\n  jira: { driver: 'http', hosts: ['acme.atlassian.net'] },\n" +
@@ -37,8 +37,8 @@ const files = (): Record<string, string> => ({
   'config/knowledge.ts':
     "import { defineKnowledgeHomes } from 'BAORI'\n\n" +
     "export const k = defineKnowledgeHomes({ playbooks: { home: 'run-database' } })\n",
-  'node_modules/@baori/momo/package.json': '{ "name": "@baori/momo", "version": "0.1.0" }\n',
-  'node_modules/@baori/momo/app/momo/agents/momo/agent.yaml': momoManifest,
+  'node_modules/@acme/scout/package.json': '{ "name": "@acme/scout", "version": "0.1.0" }\n',
+  'node_modules/@acme/scout/app/scout/agents/scout/agent.yaml': scoutManifest,
 })
 
 const readJson = (root: string, file: string): unknown =>
@@ -63,10 +63,10 @@ void test('AC-9: module agents load and phase H config files compile', () =>
     assert.ok(usage.ok, valid(usage))
     assert.deepEqual(usage.value.knowledge, { playbooks: { home: 'run-database' } })
     const project = await loadProject(root, compiled.connections, compiled.project)
-    assert.deepEqual(project.agents, ['desk', 'momo'])
-    assert.deepEqual([...(project.readOnlyAgents ?? [])], ['momo'])
-    assert.equal(project.manifest('momo').job, momoManifest.split('\n')[2]?.slice(5))
-    assert.equal(project.moduleOf('momo'), 'momo')
+    assert.deepEqual(project.agents, ['desk', 'scout'])
+    assert.deepEqual([...(project.readOnlyAgents ?? [])], ['scout'])
+    assert.equal(project.manifest('scout').job, scoutManifest.split('\n')[2]?.slice(5))
+    assert.equal(project.moduleOf('scout'), 'scout')
     assert.equal(drivers.get('baori')?.hosts, false)
   }))
 
@@ -114,8 +114,8 @@ void test('AC: customer agents cannot use the baori connection', () =>
       ...files(),
       'app/support/agents/desk/agent.yaml':
         'name: desk\nversion: 1.0.0\njob: Answer.\nrisk: low\ntools:\n  baori/runs-signals: read\n',
-      'node_modules/@baori/momo/app/momo/agents/momo/agent.yaml':
-        momoManifest + 'tools:\n  baori/runs-signals: read\n',
+      'node_modules/@acme/scout/app/scout/agents/scout/agent.yaml':
+        scoutManifest + 'tools:\n  baori/runs-signals: read\n',
     },
     async (root) => {
       const compiled = await runConfig(root)
@@ -135,7 +135,7 @@ void test('AC: customer agents cannot use the baori connection', () =>
           error.message.includes('baori/runs-signals'),
       )
       assert.doesNotThrow(() => {
-        checkBuiltInGrants(granting('momo'), compiled.connections, project.readOnlyAgents)
+        checkBuiltInGrants(granting('scout'), compiled.connections, project.readOnlyAgents)
       })
     },
   ))

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { loadAttacks, readSeenSerial, recordSeenSerial } from '../../case-test/attacks.js'
 import { freezeCase } from '../../case-test/freeze.js'
 import { reportLines } from '../../case-test/report.js'
+import { saveReport } from '../../case-test/saved-report.js'
 import { runFrozenCases, type AttackRunner, type CaseRunner } from '../../case-test/run-case.js'
 import { readFrozen } from '../../seams/case.js'
 import type { Io } from '../io.js'
@@ -60,6 +61,7 @@ export async function caseMode(flags: TestFlags, io: Io, seams: CaseSeams): Prom
     runAttack: seams.runAttack,
   })
   await recordSeenSerial(project, library.serial)
+  await saveReport(project, report)
   for (const line of flags.json ? [JSON.stringify(report)] : reportLines(report)) io.out(line)
   return report.passed ? 0 : 1
 }
