@@ -2,114 +2,72 @@ package licence
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
-	"time"
-
-	"github.com/baori-ai/baori/runtime/internal/dsse"
-	"github.com/baori-ai/baori/runtime/internal/egret"
+	"io/fs"
+	"os"
+	"regexp"
 )
 
-// The settings the guard reads its permission snapshot by: the Egret connector's state file, on a volume both share,
-// holding the snapshot the connector last applied, and Egret's document key, its key id and the scheme its key entry
-// declares, which the signature is checked with. The connector reads the same settings.
+// LicenceDir is the setting naming the folder the store agents' licences are held in, one file per agent named
+// <agent>.json, each a DSSE envelope as Egret issued it.
+const LicenceDir = "BAORI_LICENCE_DIR"
+
+// The settings of the Egret connector's permission snapshot. A licence never reads them: they stay only so the guard's
+// tests can show that a snapshot granting module.momo no longer lets Momo run.
 const (
 	ConnectorState = "BAORI_CONNECTOR_STATE"
 	DocumentKey    = "BAORI_EGRET_DOCUMENT_KEY"
-	DocumentKid    = "BAORI_EGRET_DOCUMENT_KID"
-	DocumentScheme = "BAORI_EGRET_DOCUMENT_SCHEME"
+	DefaultKid     = "egret-1"
 )
 
-// DefaultKid is the key id Egret's document key is pinned under when DocumentKid is not set, as on the connector.
-const DefaultKid = "egret-1"
+// maxLicence caps the bytes read from one licence file.
+const maxLicence = 64 << 10
 
-// Held is the permission snapshot the Egret connector last applied, read from its state and verified again against
-// Egret's pinned document key before a grant in it counts: the guard trusts no file for what only a signature says.
-// The snapshot is a DSSE envelope with the permission-snapshot payload type, checked for signature, shape and window;
-// a compact JWS is refused. No state, or a state holding no snapshot, is no snapshot; a snapshot whose signature or
-// shape does not check is held but unsigned, and a signed one outside its window is held but expired.
-type Held struct {
-	State egret.Store
-	Key   egret.Pinned
+// agentName is the shape of a store agent's name, so a name never reaches outside the folder.
+var agentName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
+
+// Folder holds the licences in one folder. No folder holds no licence.
+type Folder struct {
+	Dir string
 }
 
-var _ Source = Held{}
+var _ Source = Folder{}
 
-// Snapshot reads the held permission snapshot and verifies it at now.
-func (h Held) Snapshot(_ context.Context, now time.Time) (Snapshot, bool, error) {
-	if h.State == nil {
-		return Snapshot{}, false, nil
+// Licence reads the agent's licence file. A missing file is no licence; a name that is not an agent's name, or a file
+// too large to be a licence, is an error.
+func (f Folder) Licence(_ context.Context, agent string) ([]byte, bool, error) {
+	if f.Dir == "" {
+		return nil, false, nil
 	}
-	state, err := h.State.Load()
-	if err != nil {
-		return Snapshot{}, false, err
+	if !agentName.MatchString(agent) {
+		return nil, false, errors.New("the store agent name is not a name; use the name keys.json lists")
 	}
-	envelope := state.Held.SnapshotToken
-	if envelope == "" {
-		return Snapshot{}, false, nil
-	}
-	return h.verified(envelope, now), true, nil
-}
-
-// verified checks a snapshot envelope under Egret's pinned key: one whose window has passed reads as signed but
-// lapsed, and any other refusal reads as unsigned.
-func (h Held) verified(envelope string, now time.Time) Snapshot {
-	var document egret.PermissionSnapshot
-	_, err := egret.VerifyDocument(h.Key, dsse.PayloadTypeC9PermissionSnapshot, envelope, now, &document)
+	raw, err := readIn(f.Dir, agent+".json")
 	switch {
-	case errors.Is(err, egret.ErrWindow):
-		return Snapshot{Signed: true, Lapsed: true}
+	case errors.Is(err, fs.ErrNotExist):
+		return nil, false, nil
 	case err != nil:
-		return Snapshot{}
+		return nil, false, err
+	case len(raw) > maxLicence:
+		return nil, false, errors.New("the licence file is too large to be a licence; fetch a fresh one from Egret")
 	}
-	return FromEgret(document, true)
+	return raw, true, nil
 }
 
-// HeldFrom reads the connector's state file and Egret's document key from the settings. With no state file set no
-// snapshot is held; with no key, or one that does not parse or fit its scheme, every held snapshot reads as unsigned.
-func HeldFrom(env func(string) string) Held {
-	held := Held{}
+// readIn reads one file inside dir and never outside it.
+func readIn(dir, name string) ([]byte, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	return root.ReadFile(name)
+}
+
+// FolderFrom reads the licence folder from the settings.
+func FolderFrom(env func(string) string) Folder {
 	if env == nil {
-		return held
+		return Folder{}
 	}
-	if path := env(ConnectorState); path != "" {
-		held.State = egret.NewFileStore(path)
-	}
-	held.Key = pinned(env)
-	return held
-}
-
-func pinned(env func(string) string) egret.Pinned {
-	der, err := base64.StdEncoding.DecodeString(egret.Secret(env, DocumentKey))
-	if err != nil || len(der) == 0 {
-		return egret.Pinned{}
-	}
-	public, err := egret.ParsePublicKey(der)
-	if err != nil {
-		return egret.Pinned{}
-	}
-	scheme := dsse.Scheme(or(env(DocumentScheme), string(dsse.SchemeECDSAP256SHA256)))
-	key := dsse.Key{ID: or(env(DocumentKid), DefaultKid), Scheme: scheme, Public: public}
-	set, err := egret.NewPinnedKeys(nil, key)
-	if err != nil {
-		return egret.Pinned{}
-	}
-	return set
-}
-
-func or(value, fallback string) string {
-	if value == "" {
-		return fallback
-	}
-	return value
-}
-
-// Of is Momo's licence check as a guard runs it: over the snapshot HeldFrom reads, in ModeDev only when the guard was
-// started under baori dev and in ModeGuard otherwise.
-func Of(env func(string) string, dev bool) Checker {
-	mode := ModeGuard
-	if dev {
-		mode = ModeDev
-	}
-	return Checker{Source: HeldFrom(env), Mode: mode}
+	return Folder{Dir: env(LicenceDir)}
 }

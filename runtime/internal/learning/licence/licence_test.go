@@ -1,105 +1,128 @@
 package licence_test
 
 import (
-	"context"
-	"errors"
+	"strings"
 	"testing"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/learning"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
+	"github.com/baori-ai/baori/runtime/internal/learning/licence/licencetest"
 )
 
-const (
-	reasonGranted  = "granted"
-	reasonNoGrant  = "no-grant"
-	reasonDev      = "dev"
-	reasonUnsigned = "snapshot-unsigned"
-	reasonExpired  = "snapshot-expired"
-)
+// noon is the moment every check runs at.
+func noon() time.Time { return time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC) }
 
-func now() time.Time { return time.Date(2026, 11, 23, 9, 0, 0, 0, time.UTC) }
+const days = 24 * time.Hour
 
-type held struct {
-	snapshot licence.Snapshot
-	found    bool
-	err      error
-}
-
-func (h held) Snapshot(context.Context, time.Time) (licence.Snapshot, bool, error) {
-	return h.snapshot, h.found, h.err
-}
-
-// @obligation AC-82
-// TestTheLicenceCheckFailsClosed runs the four snapshots in a guard, in baori ship and under baori dev.
-func TestTheLicenceCheckFailsClosed(t *testing.T) {
-	granted := licence.Snapshot{Grants: []string{learning.GrantMomo, "other"}, Signed: true, Expires: now().Add(time.Hour)}
-	without := licence.Snapshot{Grants: []string{"other"}, Signed: true, Expires: now().Add(time.Hour)}
-	unsigned := licence.Snapshot{Grants: []string{learning.GrantMomo}, Expires: now().Add(time.Hour)}
-	expired := licence.Snapshot{Grants: []string{learning.GrantMomo}, Signed: true, Expires: now()}
-	early := licence.Snapshot{Grants: []string{learning.GrantMomo}, Signed: true, Starts: now().Add(time.Minute)}
-	forever := licence.Snapshot{Grants: []string{learning.GrantMomo}, Signed: true}
-	cases := []struct {
-		name  string
-		snap  licence.Snapshot
-		found bool
-		mode  licence.Mode
-		want  learning.Grant
+// @obligation AC-71
+// TestAc71TheLicenceFollowsTheAccountOnOneClock checks the six licences I34 names: valid runs, closed stops and
+// keeps data, problem runs, a reversed closed renews at once, one renewed 8 days ago runs and an ended one starts
+// nothing.
+func TestAc71TheLicenceFollowsTheAccountOnOneClock(t *testing.T) {
+	kit := licencetest.New(t, licence.Momo)
+	keys := kit.Keys(t)
+	cases := map[string]struct {
+		issued time.Time
+		state  string
+		run    bool
+		reason string
 	}{
-		{"granted in a guard", granted, true, licence.ModeGuard, learning.Grant{Allowed: true, Reason: reasonGranted}},
-		{"granted in ship", granted, true, licence.ModeShip, learning.Grant{Allowed: true, Reason: reasonGranted}},
-		{"granted without an end", forever, true, licence.ModeGuard, learning.Grant{Allowed: true, Reason: reasonGranted}},
-		{
-			"granted in dev stays granted", granted, true, licence.ModeDev, learning.Grant{Allowed: true, Reason: reasonGranted},
-		},
-		{"no grant in a guard", without, true, licence.ModeGuard, learning.Grant{Reason: reasonNoGrant}},
-		{"no snapshot in a guard", licence.Snapshot{}, false, licence.ModeGuard, learning.Grant{Reason: reasonNoGrant}},
-		{"not yet valid", early, true, licence.ModeGuard, learning.Grant{Reason: reasonNoGrant}},
-		{"unsigned in a guard", unsigned, true, licence.ModeGuard, learning.Grant{Reason: reasonUnsigned}},
-		{"expired in a guard", expired, true, licence.ModeGuard, learning.Grant{Reason: reasonExpired}},
-		{"no grant in ship", without, true, licence.ModeShip, learning.Grant{Reason: reasonNoGrant}},
-		{"unsigned in deploy", unsigned, true, licence.ModeDeploy, learning.Grant{Reason: reasonUnsigned}},
-		{"expired in ship", expired, true, licence.ModeShip, learning.Grant{Reason: reasonExpired}},
-		{"no grant in dev", without, true, licence.ModeDev, learning.Grant{Allowed: true, Reason: reasonDev}},
-		{"no snapshot in dev", licence.Snapshot{}, false, licence.ModeDev, learning.Grant{Allowed: true, Reason: reasonDev}},
-		{"expired in dev", expired, true, licence.ModeDev, learning.Grant{Allowed: true, Reason: reasonDev}},
+		"a valid licence":          {noon().Add(-days), licence.AccountOpen, true, learning.GrantGranted},
+		"a closed account":         {noon().Add(-days), licence.AccountClosed, false, licence.ReasonClosed},
+		"a problem account":        {noon().Add(-days), licence.AccountProblem, true, learning.GrantGranted},
+		"a licence renewed 8 days": {noon().Add(-8 * days), licence.AccountOpen, true, learning.GrantGranted},
+		"an ended licence":         {noon().Add(-31 * days), licence.AccountOpen, false, licence.ReasonEnded},
 	}
-	for _, c := range cases {
-		if got := licence.Check(c.snap, c.found, c.mode, now()); got != c.want {
-			t.Errorf("%s: gave %+v, want %+v", c.name, got, c.want)
+	for name, c := range cases {
+		got := licence.Verify(keys, licence.Momo, kit.Sign(t, kit.Licence(c.issued, c.state)), noon())
+		if got.Run != c.run || got.Reason != c.reason || got.Grant().Allowed != c.run {
+			t.Errorf("%s: the check gave %+v, want run %v with %s", name, got, c.run, c.reason)
 		}
 	}
-}
-
-// @obligation AC-82
-// TestTheCheckerFailsClosedWhenTheSourceCannotAnswer reads a snapshot through the entitlement and through an error.
-func TestTheCheckerFailsClosedWhenTheSourceCannotAnswer(t *testing.T) {
-	granted := held{snapshot: licence.Snapshot{Grants: []string{learning.GrantMomo}, Signed: true}, found: true}
-	if got := (licence.Checker{Source: granted, Mode: licence.ModeGuard}).Momo(context.Background(), now()); !got.Allowed {
-		t.Errorf("a granted snapshot gave %+v", got)
+	closed := checked(t, kit, -days, licence.AccountClosed)
+	if !closed.RenewNow || !strings.Contains(closed.Next, "stays on this server") {
+		t.Errorf("a closed account gave %+v, want a renewal at once and the data kept", closed)
 	}
-	broken := held{err: errors.New("the snapshot is unreadable")}
-	if got := (licence.Checker{Source: broken, Mode: licence.ModeGuard}).Momo(context.Background(), now()); got.Allowed ||
-		got.Reason != learning.GrantNoGrant {
-		t.Errorf("an unreadable snapshot gave %+v", got)
+	reopened := licence.Verify(keys, licence.Momo, kit.Sign(t, kit.Licence(noon(), licence.AccountOpen)), noon())
+	if !reopened.Run {
+		t.Errorf("the licence renewed when closed was reversed gave %+v", reopened)
 	}
 }
 
-// @obligation AC-82
-// TestASnapshotFromEgretKeepsOnlyTheGrantsAndTheWindow reads a permission snapshot and its signature status.
-func TestASnapshotFromEgretKeepsOnlyTheGrantsAndTheWindow(t *testing.T) {
-	document := egret.PermissionSnapshot{
-		Grants: []string{learning.GrantMomo}, Freshness: egret.NewFreshness(now().Add(-time.Minute), time.Hour, 1),
+// @obligation AC-72
+// TestAc72ABadLicenceFailsClosedWithANextStep refuses a licence signed by another key, one for another store agent
+// and one checked at day 30 plus one second, each with a next step.
+func TestAc72ABadLicenceFailsClosedWithANextStep(t *testing.T) {
+	kit, other := licencetest.New(t, licence.Momo), licencetest.New(t, licence.Momo)
+	stranger := licencetest.New(t, "scout")
+	stranger.KeyID = kit.KeyID
+	issued, open := noon().Add(-30*days), licence.AccountOpen
+	cases := map[string]struct {
+		envelope []byte
+		at       time.Time
+		reason   string
+	}{
+		"a bad signature":       {other.Sign(t, kit.Licence(noon(), open)), noon(), licence.ReasonUnsigned},
+		"the wrong store agent": {kit.Sign(t, stranger.Licence(noon(), open)), noon(), licence.ReasonWrongAgent},
+		"day 30 plus one second": {
+			kit.Sign(t, kit.Licence(issued, open)), noon().Add(time.Second), licence.ReasonEnded,
+		},
+		"day 30 itself, with no grace": {kit.Sign(t, kit.Licence(issued, open)), noon(), licence.ReasonEnded},
+		"no envelope at all":           {[]byte(`{}`), noon(), licence.ReasonUnsigned},
+		"a licence issued in an hour": {
+			kit.Sign(t, kit.Licence(noon().Add(time.Hour), open)), noon(), licence.ReasonNotYet,
+		},
+		"a licence lasting 31 days":    {kit.Sign(t, longer(kit, noon())), noon(), licence.ReasonShape},
+		"a licence naming another key": {kit.Sign(t, renamed(kit, noon())), noon(), licence.ReasonUnsigned},
 	}
-	got := licence.FromEgret(document, true)
-	if !got.Signed || !got.Expires.Equal(now().Add(59*time.Minute)) || !got.Starts.IsZero() || len(got.Grants) != 1 {
-		t.Errorf("the snapshot read as %+v", got)
+	for name, c := range cases {
+		got := licence.Verify(kit.Keys(t), licence.Momo, c.envelope, c.at)
+		if got.Run || got.Reason != c.reason || got.Next == "" {
+			t.Errorf("%s: the check gave %+v, want a refusal %s with a next step", name, got, c.reason)
+		}
 	}
-	if licence.FromEgret(egret.PermissionSnapshot{}, false).Expires != (time.Time{}) {
-		t.Error("a snapshot with no end read as having one")
+	if got := licence.Verify(kit.Keys(t), licence.Momo, kit.Sign(t, kit.Licence(issued, licence.AccountOpen)),
+		noon().Add(-time.Second)); !got.Run {
+		t.Errorf("day 30 less one second gave %+v, want it to run", got)
 	}
-	if !licence.Check(got, true, licence.ModeGuard, now()).Allowed {
-		t.Error("a verified granted snapshot was refused")
+}
+
+// @obligation AC-73
+// TestAc73AMissedRenewalKeepsWorkingWithANotice runs a licence whose weekly renewal was missed, from the first missed
+// renewal until day 30, with a plain notice naming the day it ends; a licence renewed on time shows none.
+func TestAc73AMissedRenewalKeepsWorkingWithANotice(t *testing.T) {
+	kit := licencetest.New(t, licence.Momo)
+	for _, age := range []time.Duration{7 * days, 8 * days, 29 * days} {
+		got := checked(t, kit, -age, licence.AccountOpen)
+		if !got.Run || !strings.Contains(got.Notice, "not renewed this week") || !strings.Contains(got.Notice, "UTC") {
+			t.Errorf("a licence issued %v ago gave %+v, want it running with a notice", age, got)
+		}
 	}
+	fresh := checked(t, kit, -6*days, licence.AccountOpen)
+	if !fresh.Run || fresh.Notice != "" {
+		t.Errorf("a licence renewed on time gave %+v, want no notice", fresh)
+	}
+	problem := checked(t, kit, -days, licence.AccountProblem)
+	if !strings.Contains(problem.Notice, "problem") {
+		t.Errorf("a problem account gave %+v, want a notice", problem)
+	}
+}
+
+func longer(kit licencetest.Kit, issued time.Time) (doc licenceDoc) {
+	doc = kit.Licence(issued, licence.AccountOpen)
+	doc.ExpiresAt = kit.Licence(issued.Add(days), licence.AccountOpen).ExpiresAt
+	return doc
+}
+
+func renamed(kit licencetest.Kit, issued time.Time) (doc licenceDoc) {
+	doc = kit.Licence(issued, licence.AccountOpen)
+	doc.KeyID = "eliyce-licence-other"
+	return doc
+}
+
+// checked verifies, at noon, the kit's licence issued at noon plus offset on an account in state.
+func checked(t *testing.T, kit licencetest.Kit, offset time.Duration, state string) licence.Verdict {
+	t.Helper()
+	return licence.Verify(kit.Keys(t), licence.Momo, kit.Sign(t, kit.Licence(noon().Add(offset), state)), noon())
 }
