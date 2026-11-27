@@ -4,12 +4,14 @@ import { badFlag } from '../../errors/cli.js'
 import type { ReleaseTarget } from '../../release/content.js'
 import type { SignerScope } from '../../seams/signer.js'
 
-/** The flags of baori release: the target, the signer scope and the environment. */
+/** The flags of baori release: the target, the signer scope, the environment and whether it runs headless in CI. */
 export interface ReleaseFlags {
   readonly target: ReleaseTarget
   readonly sign: SignerScope
   /** The environment the release goes to: staging for a test signature, production for a strict one. */
   readonly environment: string
+  /** --ci: headless, never a prompt, keyless when the CI hands out a token, one JSON line on stdout. */
+  readonly ci?: boolean
 }
 
 type Options = NonNullable<ParseArgsConfig['options']>
@@ -35,10 +37,11 @@ const releaseOptions: Options = {
   image: { type: 'boolean' },
   sign: { type: 'string' },
   env: { type: 'string' },
+  ci: { type: 'boolean' },
 }
 
 /** How baori release is run. */
-const releaseUsage = 'baori release [--image] [--sign test|strict] [--env <name>]'
+const releaseUsage = 'baori release [--image] [--sign test|strict] [--env <name>] [--ci]'
 
 /** Parses baori release's flags: the source target and the test signer unless named. */
 export function releaseFlagsOf(args: readonly string[]): ReleaseFlags {
@@ -52,5 +55,10 @@ export function releaseFlagsOf(args: readonly string[]): ReleaseFlags {
       `--env takes a lowercase name of letters, digits and hyphens, not ${environment}`,
       releaseUsage,
     )
-  return { target: values.image === true ? 'image' : 'source', sign, environment }
+  return {
+    target: values.image === true ? 'image' : 'source',
+    sign,
+    environment,
+    ...(values.ci === true ? { ci: true } : {}),
+  }
 }
