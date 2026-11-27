@@ -1,7 +1,7 @@
 {
   "name": "@baori/mcp",
   "version": "0.1.0",
-  "description": "Baori MCP server: status, release, rollback and fix-it for an AI assistant, through the same code the CLI runs.",
+  "description": "Baori MCP server: project, run log, docs and fix tools for an AI assistant, through the same code the CLI runs. Writes only propose a command.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -24,11 +24,13 @@
   "files": [
     "dist",
     "bin",
+    "src/standard/*.json",
+    "src/docs/docs-key.pub",
     "README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "tsx --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' test/*.test.ts"
+    "test": "tsx --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' 'test/**/*.test.ts'"
   },
   "dependencies": {
     "baori": "*"

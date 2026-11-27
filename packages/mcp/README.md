@@ -1,7 +1,11 @@
 # @baori/mcp
 
-The Baori MCP server, local only. It gives an AI assistant five tools (`status`, `release`, `rollback`, `fix_it` and
-`fix_it_tries`) and runs the same code the `baori` CLI runs, so the assistant and the terminal do the same thing.
+The Baori MCP server, local only. Its tools follow the MCP tool standard
+([`mcp-tool-standard.md`](../../docs/design/mcp-tool-standard.md)): `project_status`, `release_propose`,
+`release_rollback_propose`, `fix_propose`, `fix_try_list`, `run_log_list`, `docs_search`, `environment_list`,
+`connector_write`, `try_cost_estimate`, `app_create`, `case_save`, `step_explain`, `test_run`, `view_open` and
+`band_state_read`. They run the same code the `baori` CLI runs, so the assistant and the terminal do the same thing.
+No tool signs: a release or a roll back is proposed, and a person signs it.
 
 ```json
 {

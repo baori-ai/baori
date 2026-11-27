@@ -1,0 +1,135 @@
+{
+  "standard": "docs/design/mcp-tool-standard.md",
+  "revision": "2025-06-18",
+  "rules": [
+    {
+      "id": "name-shape",
+      "check": {
+        "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)+$",
+        "forbidden_prefixes": ["baori_", "egret_", "paqad_"]
+      }
+    },
+    {
+      "id": "one-action",
+      "check": { "action_is_last_word": true, "read_only_kinds": ["read", "read, paged"] }
+    },
+    {
+      "id": "described-shape",
+      "check": {
+        "non_empty": ["title", "description"],
+        "required": ["inputSchema", "outputSchema"],
+        "input_additional_properties": false
+      }
+    },
+    {
+      "id": "four-hints",
+      "check": {
+        "hints": ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"],
+        "destructive_tools": ["release_propose", "release_rollback_propose"]
+      }
+    },
+    { "id": "stable-errors", "check": { "error_keys": ["code", "message", "next_step"] } },
+    {
+      "id": "propose-only",
+      "check": {
+        "write_actions": ["propose"],
+        "forbidden_result_keys": ["signature", "signatures", "envelope", "dsseEnvelope"]
+      }
+    },
+    {
+      "id": "paged-lists",
+      "check": {
+        "paged_actions": ["list", "search"],
+        "cursor_key": "cursor",
+        "next_key": "next_cursor",
+        "bad_cursor_error": "cursor_invalid"
+      }
+    },
+    {
+      "id": "pinned-revision",
+      "check": { "revision": "2025-06-18", "other_revision_error": "protocol_revision_unsupported" }
+    }
+  ],
+  "actions": {
+    "status": {
+      "kind": "read",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true
+    },
+    "read": {
+      "kind": "read",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true
+    },
+    "list": {
+      "kind": "read, paged",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true
+    },
+    "search": {
+      "kind": "read, paged",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true
+    },
+    "explain": {
+      "kind": "read",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true
+    },
+    "estimate": {
+      "kind": "read",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true
+    },
+    "propose": { "kind": "write, proposes only", "readOnlyHint": false, "idempotentHint": true },
+    "create": {
+      "kind": "write, files in the project only",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false
+    },
+    "save": {
+      "kind": "write, files in the project only",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    },
+    "write": {
+      "kind": "write, files in the project only",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false
+    },
+    "run": {
+      "kind": "runs local tests or code, no signing",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false
+    },
+    "open": {
+      "kind": "opens a local view",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  "errors": {
+    "tool_renamed": "Call the new tool named in the message.",
+    "input_invalid": "Fix the field named in the message and call again.",
+    "cursor_invalid": "Call the list again without a cursor.",
+    "not_found": "List the things with the matching *_list tool and pick one that exists.",
+    "project_missing": "Open the folder that holds baori.config.ts, or run baori create.",
+    "protocol_revision_unsupported": "Connect with revision 2025-06-18.",
+    "docs_key_unset": "Install a released baori; a development build has no docs key.",
+    "docs_bundle_refused": "Reinstall a released baori to get a docs bundle that verifies.",
+    "signing_needed": "Ask the person to run the command in the message, or to confirm on the page.",
+    "busy": "Wait for it to finish, then call again.",
+    "internal_error": "Read the server log named in the message, then try once more."
+  }
+}
