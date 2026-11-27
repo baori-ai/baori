@@ -93,7 +93,7 @@ void test('UE-04 AC-6: observed state fails with a name, an email or a free-text
 })
 
 // @obligation EF-01
-void test('EF-01: the writer refuses the retired ai_mark block, and the reader still reads an rc.1 document', () => {
+void test('EF-01 AC-11: the writer refuses the retired ai_mark block, and the reader still reads an rc.1 document', () => {
   const sample = read('conformance/samples/observed-state.json')
   const rc1 = { ...sample, ai_mark: [{ environment: 'production', releases_by_ai: 4 }] }
   assert.equal(observed(rc1), false)

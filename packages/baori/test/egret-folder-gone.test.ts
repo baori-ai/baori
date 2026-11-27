@@ -58,7 +58,7 @@ void test('EF-20 the command list is read from the table and is not empty', () =
   assert.ok(commandNames.includes('deploy'))
 })
 
-void test('EF-20 every command finishes when .egret disappears between two commands', async () => {
+void test('EF-20 AC-36 every command finishes when .egret disappears between two commands', async () => {
   const root = linkedProject()
   const cwd = process.cwd()
   try {
@@ -94,7 +94,7 @@ void test('EF-20 a missing folder or file reads as absent and never throws', () 
   }
 })
 
-void test('EF-20 only a committed link file makes a project linked, never an ignored cache.json', () => {
+void test('EF-20 AC-36 only a committed link file makes a project linked, never an ignored cache.json', () => {
   const root = linkedProject()
   try {
     assert.equal(egretLinked(root), true)

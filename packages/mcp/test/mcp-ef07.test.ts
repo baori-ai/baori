@@ -102,7 +102,7 @@ void test('EF-07: no MCP tool reaches a presence or strict signer, with the sign
   for (const one of seen.releases) assert.equal((one as { sign: string }).sign, 'test')
 })
 
-void test('EF-07: production release answers with the exact command and signs nothing', async () => {
+void test('EF-07 AC-7: production release answers with the exact command and signs nothing', async () => {
   const seen = fresh()
   const made = guarded(project(), seen, { seen: [], signed: [] })
   const plain = await call(made, 'release', { environment: 'production' })
@@ -114,7 +114,7 @@ void test('EF-07: production release answers with the exact command and signs no
   assert.deepEqual(seen.releases, [])
 })
 
-void test('EF-07: rollback answers with the exact command and never calls api.rollback', async () => {
+void test('EF-07 AC-7: rollback answers with the exact command and never calls api.rollback', async () => {
   const seen = fresh()
   const made = guarded(project(), seen, { seen: [], signed: [] })
   const named = await call(made, 'rollback', { environment: 'production', to: digest })
@@ -132,7 +132,7 @@ void test('EF-07: a value from an agent is quoted so it cannot add a shell comma
   assert.equal(quoted(''), `''`)
 })
 
-void test('EF-07: run_log reads staging signed with the test key and marks outside text', async () => {
+void test('EF-07 AC-29: run_log reads staging signed with the test key and marks outside text', async () => {
   const reads: Reads = { seen: [], signed: [] }
   const made = guarded(project(), fresh(), reads)
   const done = await call(made, 'run_log', { environment: 'staging', limit: 5, run_id: 'run1' })
