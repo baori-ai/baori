@@ -4,7 +4,8 @@ import { pointAlong } from './pulse.js'
 import { OUTPUT, type GraphEdge } from './plan-graph.js'
 import { GAPS } from './sizes.js'
 
-export type LineState = 'dashed' | 'solid' | 'flowing'
+/** draft is the fourth state: a step not yet built and tested. It never reuses the dashed line, which keeps its run meanings. */
+export type LineState = 'dashed' | 'solid' | 'flowing' | 'draft'
 
 const stateOfOutput = (run: RunState): LineState => (run.hasOutput ? 'solid' : 'dashed')
 
@@ -19,6 +20,13 @@ const stateOfOwner = (edge: GraphEdge, run: RunState, live: boolean): LineState 
 /** Solid once data went this way, flowing only while the run is really moving it. A write counts from write.sent, as the guard may refuse it first. */
 export const lineState = (edge: GraphEdge, run: RunState, live: boolean): LineState =>
   edge.owner === OUTPUT ? stateOfOutput(run) : stateOfOwner(edge, run, live)
+
+/** A step that is still draft draws the draft line, whatever the run says; the dashed meanings are left alone. */
+export const draftLine = (
+  edge: GraphEdge,
+  draft: ReadonlySet<string> | undefined,
+  state: LineState,
+): LineState => (edge.owner !== OUTPUT && draft?.has(edge.owner) === true ? 'draft' : state)
 
 const before = (corner: Point, from: Point, size: number): Point => {
   const span = Math.hypot(from.x - corner.x, from.y - corner.y)

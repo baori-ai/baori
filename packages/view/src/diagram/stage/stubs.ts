@@ -1,4 +1,4 @@
-import { lineState, type LineState } from '../edges.js'
+import { draftLine, lineState, type LineState } from '../edges.js'
 import { fullRight } from '../end-column.js'
 import type { Point } from '../layout.js'
 import {
@@ -116,3 +116,13 @@ export const stubLine = (
   const states = lines.map((line) => lineState(line, run, live))
   return (['flowing', 'solid'] as const).find((state) => states.includes(state)) ?? 'dashed'
 }
+
+/** A stub is draft when every step it gathers is still draft. */
+export const stubDraft = (
+  { lines }: GraphStub,
+  draft: ReadonlySet<string> | undefined,
+  state: LineState,
+): LineState =>
+  lines.length > 0 && lines.every((line) => draftLine(line, draft, state) === 'draft')
+    ? 'draft'
+    : state
