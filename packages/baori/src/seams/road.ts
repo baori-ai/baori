@@ -39,16 +39,6 @@ export interface ApprovedRelease {
   readonly pullRequestDigest?: string
 }
 
-/**
- * What a signed rollback request says besides its target: the release serving when the person signed and the time it
- * stops working, at most 300 seconds after issued_at (the server allows 5 seconds of skew).
- */
-export interface RollbackBinding {
-  readonly servingReleaseDigest: string
-  readonly issuedAt: string
-  readonly expiresAt: string
-}
-
 export interface RoadClient {
   putSource(sourceDigest: string, archive: Uint8Array): Promise<RoadAnswer>
   putDesired(environment: string, send: DesiredSend): Promise<RoadAnswer>

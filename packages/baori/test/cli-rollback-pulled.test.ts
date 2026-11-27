@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { envelopeOfBundle } from '@baori/contract/signing'
 
 import { rollbackCommand } from '../src/cli/rollback/rollback-command.js'
-import { runCommand } from './cli-pull-support.js'
+import { runCommand } from './road/pull-support.js'
 import type { Logged, Reply } from './road/road-support.js'
 
 const newer = `sha256:${'11'.repeat(32)}`

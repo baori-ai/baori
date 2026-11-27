@@ -1,2 +1,2 @@
-export { readRunLog, maxRunLogLimit, runLogDays, type RunLogPage, type RunLogRead } from './read.js'
-export { runLines, outsideLabel } from './format.js'
+export { readRunLog } from './read.js'
+export { outsideLabel } from './format.js'

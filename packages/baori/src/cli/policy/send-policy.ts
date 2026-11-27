@@ -5,12 +5,13 @@ import { checkTrustPolicy } from '@baori/contract'
 import { digestOf, envelopeOfBundle } from '@baori/contract/signing'
 
 import { badFlag } from '../../errors/cli.js'
+import { policySendRefused } from '../../seams/errors.js'
 import { sendUsage } from './send-address.js'
 
 const policyFile = '.baori/trust/trust-policy.json'
 const bundleFile = '.baori/trust/trust-policy.sigstore.json'
 const policyType = 'application/vnd.baori.trust-policy.v1+json'
-export const bundleType = 'application/vnd.dev.sigstore.bundle.v0.3+json'
+const bundleType = 'application/vnd.dev.sigstore.bundle.v0.3+json'
 /** The runtime takes a policy body of at most 256 KiB. */
 const biggestBundle = 262144
 
@@ -78,4 +79,42 @@ export async function readPolicy(root: string): Promise<PolicyToSend> {
   if (!payload.equals(policy))
     refuse(`${bundleFile} signs a different policy than ${policyFile}. Sign the policy again`)
   return { digest: digestOf(payload), sequence: sequenceOf(policy), bundle }
+}
+
+const waitMs = 30_000
+
+/** One PUT of a policy: the HTTP call, the runtime origin, the digest and bundle, and words added when it is unreachable. */
+export interface PolicyPut {
+  readonly send: typeof fetch
+  readonly origin: string
+  readonly digest: string
+  readonly bundle: Uint8Array
+  readonly after?: string
+}
+
+/**
+ * The one PUT of a signed policy bundle on /_baori/v1/policies/{digest} of the runtime. It never follows a redirect,
+ * and an address that does not answer is refused as unreachable.
+ */
+export async function putPolicy({
+  send,
+  origin,
+  digest,
+  bundle,
+  after = '',
+}: PolicyPut): Promise<Response> {
+  try {
+    return await send(`${origin}/_baori/v1/policies/${digest}`, {
+      method: 'PUT',
+      headers: { 'content-type': bundleType },
+      body: new Uint8Array(bundle),
+      redirect: 'error',
+      signal: AbortSignal.timeout(waitMs),
+    })
+  } catch {
+    throw policySendRefused(
+      'unreachable',
+      `Nothing answered at ${origin}. Check the address and that the runtime is up.${after}`,
+    )
+  }
 }

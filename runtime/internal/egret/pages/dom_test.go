@@ -27,13 +27,12 @@ type domRun struct {
 	AnswerHidden bool   `json:"answerHidden"`
 }
 
-// runScript runs a script of pages/static in a scenario of testdata/dom.mjs with node, and skips when node is not
-// installed.
+// runScript runs a script of pages/static in a scenario of testdata/dom.mjs with node, which the repository needs.
 func runScript(t *testing.T, script, scenario string) domRun {
 	t.Helper()
 	node, err := exec.LookPath("node")
 	if err != nil {
-		t.Skip("node is not installed")
+		t.Fatal("node is not installed; the page script tests run with node")
 	}
 	out, err := exec.CommandContext(t.Context(), node, filepath.Join("testdata", "dom.mjs"), //nolint:gosec // fixed files
 		filepath.Join("static", script), scenario).Output()

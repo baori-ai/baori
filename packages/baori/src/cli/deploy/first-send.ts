@@ -1,12 +1,10 @@
-import { policySendRefused } from '../../seams/errors.js'
 import { policyDigestHeader, serverHeader } from '../../road/client.js'
 import { serverIdOf, writeServerRecord } from '../../road/record.js'
 import { runtimeOrigin } from '../policy/send-address.js'
-import { bundleType } from '../policy/send-policy.js'
+import { putPolicy } from '../policy/send-policy.js'
 import { answerOf } from '../policy/send-reply.js'
 import type { FirstPolicy } from './first-policy.js'
 
-const waitMs = 30_000
 const enrolled = 'first-policy-already-enrolled'
 
 /** What the runtime said to the first policy: kept, or it already holds another one. */
@@ -49,21 +47,7 @@ export async function sendFirstPolicy({
   now,
 }: FirstSend): Promise<FirstSent> {
   const origin = runtimeOrigin(to)
-  let response: Response
-  try {
-    response = await send(`${origin}/_baori/v1/policies/${policy.digest}`, {
-      method: 'PUT',
-      headers: { 'content-type': bundleType },
-      body: new Uint8Array(policy.bundle),
-      redirect: 'error',
-      signal: AbortSignal.timeout(waitMs),
-    })
-  } catch {
-    throw policySendRefused(
-      'unreachable',
-      `Nothing answered at ${origin}. Check the address and that the runtime is up.`,
-    )
-  }
+  const response = await putPolicy({ send, origin, digest: policy.digest, bundle: policy.bundle })
   const text = await response.text()
   if (response.status === 409 && codeOf(text) === enrolled) return { kind: 'other' }
   const said = await answerOf(new Response(text, { status: response.status }), policy.sequence)

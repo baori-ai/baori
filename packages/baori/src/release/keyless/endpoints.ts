@@ -11,7 +11,7 @@ import { loadTrustedRoot, type LoadedRoot } from '@baori/contract/signing'
 import { releaseInputBroken, releaseSignFailed } from '../release-errors.js'
 
 /** The setting that names a private Sigstore's trusted root file. */
-export const privateSigstoreSetting = 'BAORI_SIGSTORE_TRUSTED_ROOT'
+const privateSigstoreSetting = 'BAORI_SIGSTORE_TRUSTED_ROOT'
 
 /** The root the client signs and checks under, and the two endpoints it names. */
 export interface KeylessSetting {

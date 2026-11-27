@@ -5,7 +5,7 @@ import { envelopeOfBundle } from '@baori/contract/signing'
 
 import { pullCommand } from '../src/cli/pull/pull-command.js'
 import { pullFlagsOf } from '../src/cli/pull/pull-flags.js'
-import { runCommand } from './cli-pull-support.js'
+import { runCommand } from './road/pull-support.js'
 import { origin, policyDigest, type Logged, type Reply } from './road/road-support.js'
 
 const newer = `sha256:${'11'.repeat(32)}`

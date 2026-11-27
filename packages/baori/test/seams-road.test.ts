@@ -40,6 +40,7 @@ void test('UE-08: a road error carries its code, its sentence and the server cod
 void test('UE-08: the api surface has exactly the frozen names', () => {
   assert.deepEqual(Object.keys(api).sort(), [
     'buildGuard',
+    'readRunLog',
     'readServerRecord',
     'release',
     'roadClientFor',

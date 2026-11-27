@@ -86,7 +86,7 @@ const headOf = (entry: Node): Pick<TlogEntry, 'logIndex' | 'logId' | 'integrated
 }
 
 /** Turns Rekor's answer, one entry keyed by its uuid, into the bundle's log entry. */
-export function entryOf(answer: unknown): TlogEntry {
+function entryOf(answer: unknown): TlogEntry {
   const entry = single(answer)
   const verification = nodeOf(entry.verification)
   const set = verification?.signedEntryTimestamp

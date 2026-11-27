@@ -59,7 +59,7 @@ func TestEF09TheGoLivePageShowsDigestEnvironmentSignersAndReach(t *testing.T) {
 		t.Fatalf("got %v, want the Go live page refusing framing", answer.Header())
 	}
 	golden := filepath.Join("testdata", "page.golden.html")
-	if os.Getenv("BAORI_UPDATE_GOLDEN") == "1" { // rewrite testdata/page.golden.html instead of checking it
+	if os.Getenv("BAORI_UPDATE_GOLDEN") == "1" {
 		_ = os.MkdirAll("testdata", 0o750)
 		if err := os.WriteFile(golden, []byte(mainOf(body)+"\n"), 0o600); err != nil {
 			t.Fatal(err)

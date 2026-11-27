@@ -8,15 +8,18 @@ import { createPublicKey, sign, type KeyObject } from 'node:crypto'
 import { releaseSignFailed } from '../release-errors.js'
 import { sigstoreCall, type SigstoreLine } from './net.js'
 
+const parsedPart = (part: string): unknown => {
+  try {
+    return JSON.parse(Buffer.from(part, 'base64url').toString('utf8'))
+  } catch {
+    return undefined
+  }
+}
+
 /** The claims of a JWT payload, read without checking its signature: Fulcio checks it. */
 export function tokenClaims(token: string): Record<string, unknown> {
-  const part = token.split('.')[1] ?? ''
-  try {
-    const claims: unknown = JSON.parse(Buffer.from(part, 'base64url').toString('utf8'))
-    if (typeof claims === 'object' && claims !== null) return claims as Record<string, unknown>
-  } catch {
-    // falls through to the refusal
-  }
+  const claims = parsedPart(token.split('.')[1] ?? '')
+  if (typeof claims === 'object' && claims !== null) return claims as Record<string, unknown>
   throw releaseSignFailed('the CI identity token is not a JWT')
 }
 

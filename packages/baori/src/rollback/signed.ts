@@ -9,7 +9,7 @@ import { serverRefusalSentences, type ServerRefusalCode } from '../seams/server-
 import type { SignerChoice } from '../seams/signer.js'
 
 /** The five minutes a signed rollback or pull request works. */
-export const requestWindowSeconds = 300
+const requestWindowSeconds = 300
 
 /** What a request is signed through. */
 export interface SignThrough {

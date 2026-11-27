@@ -7,10 +7,10 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const egretFolder = '.egret'
+const egretFolder = '.egret'
 
 /** The committed file that links a project to Egret. */
-export const linkFile = '.egret/link.json'
+const linkFile = '.egret/link.json'
 
 /** The text of a file under .egret, or undefined when the folder or file is missing or unreadable. */
 export function readEgretFile(root: string, name: string): string | undefined {
@@ -22,7 +22,7 @@ export function readEgretFile(root: string, name: string): string | undefined {
 }
 
 /** Whether git tracks the path. Any git failure means it does not. */
-export function isTracked(root: string, path: string): boolean {
+function isTracked(root: string, path: string): boolean {
   try {
     const ran = spawnSync('git', ['-C', root, 'ls-files', '--error-unmatch', '--', path], {
       encoding: 'utf8',
