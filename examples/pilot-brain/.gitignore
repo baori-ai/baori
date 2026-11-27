@@ -1,7 +1,12 @@
-# The app lives under agents/ (AF-D165). Its state stays ignored, but the set-aside marker and the committed config folder are kept (I5.1).
+# The app lives under agents/ (AF-D165). Its state stays ignored, but the set-aside marker and the committed config folder are kept (I5.1); every committed record is kept.
 **/.baori/*
+!**/.baori/pinned/
+!**/.baori/frozen.json
+!**/.baori/attacks-seen.json
+!**/.baori/last-release.json
 !**/.baori/set-aside
 !**/.baori/config/
+!**/.baori/erased.json
 .env
 storage/
 node_modules/

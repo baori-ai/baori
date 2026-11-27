@@ -43,3 +43,19 @@ void test('a .gitignore above that misses a keep line still gets the app its own
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+void test('a .gitignore in the app that lists the lines in **/ form is taken as covering them', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'baori-ignore-glob-'))
+  try {
+    const own = [
+      '**/.baori/*',
+      ...ignoreLines.slice(1).map((line) => `!**/${line.slice(1)}`),
+      '**/storage/',
+    ].join('\n')
+    writeFileSync(join(dir, '.gitignore'), `${own}\n`)
+    ensureIgnored(dir)
+    assert.equal(readFileSync(join(dir, '.gitignore'), 'utf8'), `${own}\n`)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

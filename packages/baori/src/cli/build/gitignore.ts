@@ -46,10 +46,11 @@ function textOf(file: string): string {
   }
 }
 
+/** The trimmed lines of a root .gitignore; a leading star-star slash is dropped, so a line in that form counts as the plain line. */
 const linesOf = (root: string): string[] =>
   textOf(join(root, '.gitignore'))
     .split('\n')
-    .map((line) => line.trim())
+    .map((line) => line.trim().replace(/^(!?)\*\*\//, '$1'))
 
 /** The .baori lines to add: all of them when no line lists .baori, the missing keep lines after a .baori/* line. */
 function baoriLinesToAdd(lines: readonly string[]): readonly string[] {
