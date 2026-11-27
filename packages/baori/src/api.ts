@@ -7,10 +7,13 @@ import type { Io } from './cli/io.js'
 import type { CliSeams } from './cli/main.js'
 import { releaseOver } from './cli/release/release-command.js'
 import { released } from './cli/release/release-seams.js'
+import { readRunLog as readLog, runLogDays } from './logs/index.js'
+import { roadError } from './errors/road/road.js'
 import { runRollback } from './rollback/index.js'
 import { roadClientFor as clientFor } from './road/client.js'
 import { readServerRecord as recordOf } from './road/record.js'
 import type { RoadAnswer, RoadClientFor, ServerRecord } from './seams/road.js'
+import type { RunLogReply } from './seams/logs.js'
 import type { SignerScope } from './seams/signer.js'
 
 /** The guard build the release gate runs, so the MCP builds the guard exactly as the terminal does. */
@@ -102,3 +105,46 @@ export async function status(projectRoot: string, seams: CliSeams): Promise<Stat
     return { server }
   }
 }
+
+/** What the MCP run_log tool asks for: the project, the environment, how many runs and one run when named. */
+export interface RunLogOptions {
+  readonly projectRoot: string
+  readonly environment: string
+  readonly limit: number
+  readonly runId?: string
+}
+/** The read as the road client gives it, so the MCP sees one shape. */
+export type RunLog = RunLogReply
+
+/**
+ * baori logs, for the MCP: the same read the command runs, signed with the test key only. A production read needs a
+ * person's key, so it is refused here and the MCP gives the command instead.
+ */
+export async function readRunLog(options: RunLogOptions, io: Io, seams: CliSeams): Promise<RunLog> {
+  if (options.environment === 'production')
+    throw roadError(
+      'road-refused',
+      'The production run log is read by a person: run baori logs --env production.',
+    )
+  const here = inRoot(io, options.projectRoot)
+  const { release: seam } = released(seams, here)
+  const page = await readLog({
+    root: options.projectRoot,
+    environment: options.environment,
+    limit: options.limit,
+    ...(options.runId === undefined ? {} : { runId: options.runId }),
+    signer: (_scope, context) => seam.signer('test', context),
+    clock: seam.clock,
+    ...(seams.fetch === undefined ? {} : { fetch: seams.fetch }),
+    ...(seams.road === undefined ? {} : { road: seams.road }),
+    say: io.out,
+  })
+  return {
+    environment: page.environment,
+    runs: [...page.runs],
+    ...(page.nextCursor === undefined ? {} : { next_cursor: page.nextCursor }),
+    contract_version: '1',
+  }
+}
+
+export { runLogDays }
