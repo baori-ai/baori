@@ -15,7 +15,7 @@ import {
 import { expectSameShape, lineOf } from './worker-stream-shape.js'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
-const shop = { root: join(repo, 'examples', 'acme-shop'), agent: 'refund' }
+const shop = { root: join(repo, 'examples', 'acme-shop', 'agents'), agent: 'refund' }
 const ticket = {
   id: '4812',
   subject: 'Refund for order A-1001',

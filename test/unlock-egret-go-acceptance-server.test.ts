@@ -98,21 +98,9 @@ void test(
 void test(
   'UE-27: the AI mark counts test-key releases and the diff is cut at 2,000 lines',
   goProof(
-    'internal/egret/aimark/TestUE27ADiffOverTheLimitSaysItWasCut',
-    'internal/egret/aimark/TestUE27AFileChangedPastTheEditLimitIsShownReplaced',
-    'internal/egret/aimark/TestUE27BinaryAndHugeFilesAreListedWithNoLines',
-    'internal/egret/aimark/TestUE27NoPersonSignedReleaseHasNoDiff',
-    'internal/egret/aimark/TestUE27TheLineDiffIsTheShortestEditScript',
-    'internal/egret/aimark/TestUE27TheLineDiffRebuildsBothSidesOfRandomFiles',
-    'internal/egret/aimark/TestUE27TwoTestKeyReleasesAfterAPersonReadAsTwoByTheAI',
-    'internal/egret/builder/TestUE27ABuildKeepsItsUnpackedSourceAsAPlainTar',
-    'internal/egret/builder/TestUE27AnUnpackedSourceThatCannotBeKeptLeavesNone',
+    'internal/egret/chain/TestEF08TheAIMarkAndDiffStayGone',
     'internal/egret/gate/TestUE27AdmittedSinceStartsAtTheLastPersonSignedRelease',
     'internal/egret/gate/TestUE27TheSignerKindOfAReleaseIsReadFromItsSigners',
-    'internal/egret/golive/TestUE27ADiffOverTwoThousandLinesSaysHowManyMore',
-    'internal/egret/golive/TestUE27SeeChangesShowsTheEscapedDiffAfterAPasskey',
-    'internal/egret/golive/TestUE27TheMarkReadsAsASentence',
-    'internal/egret/sources/TestUE27RetentionKeepsTheLastPersonSignedSourceWhileAIReleasesFollow',
   ),
 )
 
@@ -146,7 +134,6 @@ void test(
     'internal/egret/viewlink/TestUE29APersonOutsideTheCurrentPolicyIsRefused',
     'internal/egret/viewlink/TestUE29AViewThatCannotFinishIsAFailureNamingNoDetail',
     'internal/egret/viewlink/TestUE29AnEnvironmentWithNoDiffOrPeopleDocumentAnswersNothingNamed',
-    'internal/egret/viewlink/TestUE29AnswersTheAIDiffForAChangesLink',
     'internal/egret/viewlink/TestUE29AnswersTheNamesToAPolicyPersonAndLogsTheView',
     'internal/egret/viewlink/TestUE29EachRefusalOfTheViewHasItsOwnPlainSentence',
     'internal/egret/viewlink/TestUE29SpentLinksAreKeptOnDiskUntilTheyExpire',

@@ -13,8 +13,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
 
-// @obligation AC-55
 // @obligation AC-6 EF-04
+// @obligation AC-55
 func TestAC6EF04DeployChecksThePinWithBaorisReleaseKey(t *testing.T) {
 	b := newBench(t)
 	trusted := b.env[PinKeyFileKey]

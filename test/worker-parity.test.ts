@@ -74,7 +74,7 @@ const passedSubtests = (output: string): string[] =>
 before(async () => {
   requireFreshDist()
   const { compileAgent, startWorker } = await framework()
-  const root = join(repo, 'examples', 'acme-shop')
+  const root = join(repo, 'examples', 'acme-shop', 'agents')
   refund = await startWorker({ root, plan: await compileAgent({ root, agent: 'refund' }), port: 0 })
   const plan = await compileAgent({ root: fixture, agent: 'failures' })
   failures = await startWorker({ root: fixture, plan, port: 0 })

@@ -63,9 +63,9 @@ func strs[T ~string](values ...T) []string {
 }
 
 // @obligation SEAM-go
-// @obligation UE-04
 // @obligation EF-01
 // @obligation AC-3
+// @obligation UE-04
 func TestPayloadTypesEqualCommonJSON(t *testing.T) {
 	got := strs(dsse.PayloadTypeRelease, dsse.PayloadTypeTrustPolicy, dsse.PayloadTypeReceipt,
 		dsse.PayloadTypeC9DesiredState, dsse.PayloadTypeC9PermissionSnapshot,

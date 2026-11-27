@@ -14,6 +14,7 @@ export default defineConfig(
       'runtime/**',
       '**/test/__fixtures__/tmp-*',
       'examples/tmp-*',
+      'examples/*/agents/storage/**',
       // The stand-in Paqad bundle: its fingerprint is over these exact bytes, so it is never rewritten.
       'test/__fixtures__/paqad-stand-in/**',
       '.paqad/**',

@@ -23,6 +23,9 @@ packages/view/share/
 # Copies of Acme Shop the dev tests make beside it and remove on exit.
 examples/tmp-*
 
+# The store and the scratch copies of an example app the tests make in its storage/ and remove on exit (AC-82).
+examples/*/agents/storage/
+
 # Copies of fixture projects the tests make beside them and remove when done.
 **/test/__fixtures__/tmp-*/
 
