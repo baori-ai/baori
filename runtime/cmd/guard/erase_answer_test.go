@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/memoryerase"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
@@ -30,13 +31,13 @@ func askErase(t *testing.T, g rotated) (int, []byte) {
 // erase answer the person reads, on the service and on the route the guard serves.
 func TestAC28TheEraseAnswerCarriesTheOlderKeysNote(t *testing.T) {
 	erased, err := erase(t, rotatedGuard(t, "a salt of our own"))
-	if err != nil || !slices.Contains(erased.Notes, olderKeysSentence) {
+	if err != nil || !slices.Contains(erased.Notes, memoryerase.OlderKeysSentence) {
 		t.Fatalf("the erase answer gave notes %q (%v), want the older keys sentence", erased.Notes, err)
 	}
 	status, body := askErase(t, rotatedGuard(t, "a salt of our own"))
 	var answer subjects.Erased
 	read := json.Unmarshal(body, &answer)
-	if status != http.StatusOK || read != nil || !slices.Contains(answer.Notes, olderKeysSentence) {
+	if status != http.StatusOK || read != nil || !slices.Contains(answer.Notes, memoryerase.OlderKeysSentence) {
 		t.Fatalf("the erase route answered %d %s, want 200 with the older keys sentence in notes", status, body)
 	}
 }

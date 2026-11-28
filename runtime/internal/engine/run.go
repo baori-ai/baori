@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/heldctx"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
@@ -77,12 +78,18 @@ type runner struct {
 	// holds keeps, by loop path, the done inner results each running loop writes with its next checkpoint.
 	holds map[string][]heldStep
 	// contexts is what the worker holds of this drive's loop contexts (FR-18).
-	contexts heldContexts
+	contexts heldctx.Contexts
 }
 
 // worker gives the worker this run started on, including after a resume, an answer or a settlement.
 func (r *runner) worker() Worker {
 	return slowWorker{r.e.options.Workers.At(r.run.Worker)}
+}
+
+// held gives what the held contexts read of this drive: the run, its worker when it can hold a context, the logger.
+func (r *runner) held() heldctx.Drive {
+	holder, _ := r.e.options.Workers.At(r.run.Worker).(heldctx.Holder)
+	return heldctx.Drive{Run: r.run.ID, Holder: holder, Logger: r.e.options.Logger}
 }
 
 func (e *Engine) load(runID string) (*runner, error) {
@@ -116,7 +123,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 		e.options.Logger.Error("a run could not be loaded", slog.String("runId", runID), slog.Any("error", err))
 		return
 	}
-	defer r.dropContexts(ctx)
+	defer r.contexts.Drop(ctx, r.held())
 	if finalStatus(r.run.Status) {
 		return
 	}

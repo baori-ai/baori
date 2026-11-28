@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/approved"
 	"github.com/baori-ai/baori/runtime/internal/engine/expiry"
 	"github.com/baori-ai/baori/runtime/internal/engine/listening"
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 
@@ -20,6 +21,12 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
+
+// contextFor gives the full context a worker call carries for a step on the scope: every value set so far. It is the
+// one seam every step's call takes its context through (W0).
+func (r *runner) contextFor(s *scope.Scope) map[string]any {
+	return s.Snapshot()
+}
 
 // runApproval asks people and pauses the run. With a binding it maps the bound write's whole input now, so what they
 // approve is exactly what the write may later send.

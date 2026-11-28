@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 
-import { digestOf, heldBytes, heldPerRun, HeldContexts } from '../src/worker/held-contexts.js'
+import { digestOf, heldBytes, heldPerRun, HeldContexts } from '../src/worker/held/held-contexts.js'
 import { startFront, type Front } from '../src/worker/http-server.js'
 import type { Fields } from '../src/worker/messages.js'
 
@@ -140,15 +140,15 @@ void test('INV-11: the front holds no more bytes than its bound, dropping the ol
   assert.equal(contexts.hold({ run: 'c', digest: digestOf(over), text: over }), false)
 })
 
+// 400 characters of three bytes each are 1,200 bytes, over the bound though under it in characters. Two texts of 610
+// bytes each, under the bound in characters together, do not fit: the older one goes.
 // @obligation INV-11
 void test('INV-11: the byte bound counts UTF-8 bytes, so multi-byte text is measured by its bytes', () => {
   const limit = 1000
   const contexts = new HeldContexts(limit)
-  // 400 characters of three bytes each: 1,200 bytes, over the bound though under it in characters.
   const wide = JSON.stringify({ pad: '€'.repeat(400) })
   assert.ok(wide.length < limit && Buffer.byteLength(wide, 'utf8') > limit)
   assert.equal(contexts.hold({ run: 'a', digest: digestOf(wide), text: wide }), false)
-  // Two texts of 610 bytes each, under the bound in characters together, do not fit: the older one goes.
   const first = JSON.stringify({ pad: '€'.repeat(200) })
   const second = JSON.stringify({ pad: 'é'.repeat(300) })
   assert.ok(contexts.hold({ run: 'a', digest: digestOf(first), text: first }))

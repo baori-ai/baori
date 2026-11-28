@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/memoryerase"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
@@ -45,11 +46,11 @@ func rotatedGuard(t *testing.T, salt string) rotated {
 	a, b := rootOf(0xa), rootOf(0xb)
 	settings := map[string]string{
 		memoryrules.KeyEnv: hex.EncodeToString(b), memoryrules.PreviousKeyEnv: hex.EncodeToString(a),
-		eraseSaltEnv: salt, "BAORI_HELD_DIR": t.TempDir(),
+		memoryerase.SaltEnv: salt, "BAORI_HELD_DIR": t.TempDir(),
 	}
 	env := func(name string) string { return settings[name] }
 	t.Cleanup(func() {
-		subjects.Unregister(previousKeyPart)
+		subjects.Unregister(memoryerase.PreviousKeyPart)
 		subjects.Unregister(phasehwire.HeldMessagesPart)
 	})
 	phasehwire.RegisterServerStores(env)
@@ -143,7 +144,7 @@ func erase(t *testing.T, g rotated) (subjects.Erased, error) {
 func TestAC26EraseMatchesCurrentAndPreviousKeyAndHeldMessages(t *testing.T) {
 	g := rotatedGuard(t, "a salt of our own")
 	shown, err := g.service.Show(context.Background(), subjects.Asked{Kind: erasedKind, ID: erasedID})
-	if err != nil || len(shown.Records) != 1 || len(shown.Parts[previousKeyPart]) != 1 ||
+	if err != nil || len(shown.Records) != 1 || len(shown.Parts[memoryerase.PreviousKeyPart]) != 1 ||
 		len(shown.Parts[phasehwire.HeldMessagesPart]) != 2 {
 		t.Fatalf("show gave %+v (%v)", shown, err)
 	}
@@ -156,7 +157,7 @@ func TestAC26EraseMatchesCurrentAndPreviousKeyAndHeldMessages(t *testing.T) {
 		got, want int
 	}{
 		{"records under the start key", erased.Records, 1},
-		{"records under the previous key", erased.Parts[previousKeyPart], 1},
+		{"records under the previous key", erased.Parts[memoryerase.PreviousKeyPart], 1},
 		{"held messages", erased.Parts[phasehwire.HeldMessagesPart], 2},
 		{"left under the previous key", g.records(t, g.keys[0], erasedID), 0},
 		{"left under the start key", g.records(t, g.keys[1], erasedID), 0},
@@ -205,7 +206,7 @@ func TestAC28EraseNamesOlderKeysItCouldNotMatch(t *testing.T) {
 	}
 	var note string
 	for _, part := range subjects.Registered() {
-		if noted, ok := part.(interface{ Note() string }); ok && part.Name() == previousKeyPart {
+		if noted, ok := part.(interface{ Note() string }); ok && part.Name() == memoryerase.PreviousKeyPart {
 			note = noted.Note()
 		}
 	}
@@ -222,7 +223,7 @@ func TestThePreviousKeyPartIsOnlyOnALiveKeyedGuard(t *testing.T) {
 	subjectsOf(serving{options: serveOptions{mode: engine.ModeFakes}, env: envWith("")}, nil, engineParts{},
 		runfolder.Indexer{}, nil)
 	for _, part := range subjects.Registered() {
-		if part.Name() == previousKeyPart {
+		if part.Name() == memoryerase.PreviousKeyPart {
 			t.Fatal("a fakes guard kept the previous key part")
 		}
 	}
@@ -230,7 +231,7 @@ func TestThePreviousKeyPartIsOnlyOnALiveKeyedGuard(t *testing.T) {
 
 // TestThePreviousKeyPartFindsNothingWithNoIDAsked keeps a show and an erase with no asked id empty.
 func TestThePreviousKeyPartFindsNothingWithNoIDAsked(t *testing.T) {
-	part := previousKeyRecords{driver: fake.New()}
+	part := memoryerase.PreviousKeyRecords{Driver: fake.New()}
 	shown, showErr := part.Show(context.Background(), memoryrules.DefaultTenant, erasedKind, "d")
 	removed, err := part.Erase(context.Background(), memoryrules.DefaultTenant, erasedKind, "d")
 	if len(shown) != 0 || showErr != nil || removed != 0 || err != nil {

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 
-import type { Fields } from './messages.js'
+import type { Fields } from '../messages.js'
 
 /** The most contexts the front holds for one run; the oldest goes first. */
 export const heldPerRun = 16

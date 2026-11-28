@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/heldctx"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
@@ -26,7 +27,7 @@ type plainWorker struct{ Worker }
 // @obligation SD-00
 func TestAC1ContextSeamKeepsTheFullSnapshot(t *testing.T) {
 	top := scope.New(map[string]any{"orderId": "A"}, nil)
-	top.Set("gather", map[string]any{"lines": strings.Repeat("x", slimFrom)}, false)
+	top.Set("gather", map[string]any{"lines": strings.Repeat("x", heldctx.SlimFrom)}, false)
 	item := top.Child()
 	item.Set("item", map[string]any{"sku": "a"}, true)
 	for _, w := range []Worker{workertest.New(), plainWorker{workertest.New()}} {
@@ -36,11 +37,11 @@ func TestAC1ContextSeamKeepsTheFullSnapshot(t *testing.T) {
 				t.Errorf("%s through the seam: got %v, want the full snapshot", name, got)
 			}
 		}
-		sent := r.itemContext(context.Background(), item)
-		full := sent.values
-		if sent.held != nil {
+		sent := r.contexts.Item(context.Background(), r.held(), item)
+		full := sent.Values
+		if sent.Held != nil {
 			base, _ := item.Slim()
-			full = base.Joined(sent.values)
+			full = base.Joined(sent.Values)
 		}
 		if !reflect.DeepEqual(full, item.Snapshot()) {
 			t.Errorf("an item call's context laid over what it names: got %v, want the full snapshot", full)
