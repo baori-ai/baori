@@ -22,6 +22,7 @@ const rowIds = (text: string): string[] =>
   [...text.matchAll(/^\| ([A-Z][\w.()]*) +\|/gmu)].map((found) => found[1] ?? '')
 
 const CHANGE = '01M8H38H04P9R43F3F1S7BHCNW'
+const LATER = '01M8HT3D7RWRDKE506V8H6E9JV'
 const ENTRY = `## 2026-11-28: Lambda wakes on the agent image, named-address delivery, group time splits and four cleanups (change ${CHANGE})`
 const CLOSED = [
   'TD-01M7NE1A7PSNM8FAFVSKRX0P5G',
@@ -31,6 +32,10 @@ const CLOSED = [
   'TD-01M8AY7HKYVJ9XT5BY6H8D8V1V',
   'TD-01M7RS62V0HXST65C8S28V0B4V',
 ]
+/**
+ * The five entries change 01M8H38H04P9R43F3F1S7BHCNW deferred are closed by change 01M8HT3D7RWRDKE506V8H6E9JV (NFR-8):
+ * each keeps its recorded wording and now carries a closed reason that names the later change.
+ */
 const DEFERRED: Record<string, RegExp> = {
   'TD-01M8H7NGV506MADEWCM1H5YK6H': /dual signing/iu,
   'TD-01M8H7NHKVNHX3548DN2NFAP8X': /owner resend/iu,
@@ -84,8 +89,8 @@ void test('AC-36: the closed entries are closed with a reason, and the overview 
     assert.ok(!kept.includes(`'${id}'`), `${id} is still in KEPT_OPEN`)
   }
   assert.equal(read('docs/instructions/tech-debt/overview.md'), overviewOf(all))
-  assert.equal(statusOf(td('TD-01M7RJKX75YT0FHAH0CJG0KV90')), 'open')
-  assert.ok(kept.includes(`'TD-01M7RJKX75YT0FHAH0CJG0KV90'`))
+  assert.equal(statusOf(td('TD-01M7RJKX75YT0FHAH0CJG0KV90')), 'closed')
+  assert.ok(!kept.includes(`'TD-01M7RJKX75YT0FHAH0CJG0KV90'`))
 })
 
 void test('AC-36: aws.md holds the agent image flow, push rights, re-grant, prerequisites, lifecycle sample and rollback with dated AWS pages', () => {
@@ -105,17 +110,19 @@ void test('AC-36: aws.md holds the agent image flow, push rights, re-grant, prer
     /"countType": "imageCountMoreThan"/u,
     /Never let a rule\s+expire the digest the function runs/u,
     /tag immutability/u,
-    /rollback is redeploying the earlier commit/u,
+    /rollback needs no rebuild/u,
+    /--rollback-kept/u,
     /Baori sets no ECR\s+lifecycle rule/u,
   ])
     assert.match(aws, part)
 })
 
-void test('AC-37: each deferred item has an open tech-debt entry citing this change', () => {
+void test('AC-37: each deferred item has a tech-debt entry citing this change, closed by change 01M8HT3D7RWRDKE506V8H6E9JV', () => {
   for (const [id, item] of Object.entries(DEFERRED)) {
     const text = td(id)
-    assert.equal(statusOf(text), 'open', id)
+    assert.equal(statusOf(text), 'closed', id)
     assert.match(text, item, id)
     assert.ok(text.includes(CHANGE), `${id} cites the change`)
+    assert.ok(text.includes(LATER), `${id} names the change that closed it`)
   }
 })
