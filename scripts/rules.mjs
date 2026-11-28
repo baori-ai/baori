@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, rmSync } from 'node:fs'
+import { cpus } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 import process from 'node:process'
 
@@ -11,8 +12,10 @@ const INSTALL_SENTENCE =
   'npm run rules needs paqad-ai and found it neither on PATH nor through ' +
   '.paqad/framework-path.txt. Install it with `npm install -g paqad-ai`, then run this again.'
 const MAP = 'docs/instructions/rules/rule-script-map.yml'
-const CALLED = ['isRuleScriptMapStale', 'loadRuleScriptMap', 'runFixtures', 'runRuleScripts']
+const CALLED = ['isRuleScriptMapStale', 'loadRuleScriptMap', 'runFixtures', 'runRuleScriptsAsync']
 const SCRIPTS = '.paqad/scripts/rules'
+const TIMEOUT_ENV = 'BAORI_RULES_SCRIPT_TIMEOUT_MS'
+const DEFAULT_TIMEOUT_MS = 120_000
 const LEFT_OUT = /^\.paqad\/scripts\/rules\/(.*\/)?__fixtures__\/|\.woff2$/
 const NOT_SCRIPTS = new Set(['__fixtures__', '.cache', '.history'])
 
@@ -87,10 +90,25 @@ const nothingToCheck = (root, files, registered) => {
   return null
 }
 
-const freshRun = (paqad, root, options) => {
-  const first = paqad.runRuleScripts(options)
+const scriptTimeoutMs = (env = process.env) => {
+  const raw = env[TIMEOUT_ENV]
+  if (raw === undefined || raw === '') return DEFAULT_TIMEOUT_MS
+  const value = Number(raw)
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(
+      `${TIMEOUT_ENV} is ${JSON.stringify(raw)}, which is not a whole number of milliseconds. Set it to a positive whole number or unset it.`,
+    )
+  }
+  return value
+}
+// Few scripts at once, so a loaded machine does not push one past its limit.
+const defaultConcurrency = () => Math.max(1, Math.min(4, cpus().length >> 1))
+
+const freshRun = async (paqad, root, options) => {
+  const run = (opts) => paqad.runRuleScriptsAsync({ ...opts, concurrency: defaultConcurrency() })
+  const first = await run(options)
   if (first.from_cache === true) rmSync(join(root, SCRIPTS, '.cache/report.json'), { force: true })
-  return first.from_cache === true ? paqad.runRuleScripts(options) : first
+  return first.from_cache === true ? run(options) : first
 }
 
 const missingCalls = (paqad) => {
@@ -119,8 +137,9 @@ const main = async () => {
     process.stderr.write(`${nothing}\n`)
     return 2
   }
-  const { results } = freshRun(paqad, root, {
+  const { results } = await freshRun(paqad, root, {
     projectRoot: root,
+    scriptTimeoutMs: scriptTimeoutMs(),
     mode: 'warn',
     changedFiles: files,
     wholeTreeGlobs: files.map(asGlob),
@@ -137,4 +156,7 @@ const main = async () => {
   return 0
 }
 
-process.exitCode = await main()
+process.exitCode = await main().catch((error) => {
+  process.stderr.write(`${error.message}\n`)
+  return 2
+})
