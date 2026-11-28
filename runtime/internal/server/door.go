@@ -286,10 +286,6 @@ func (s *Server) locked(next http.Handler) http.Handler {
 			s.refuse(w, r, door.Verdict{Status: http.StatusForbidden, Sentence: door.NotForKey, Key: verdict.Key})
 			return
 		}
-		if who.operator && operatorAction(r) {
-			s.options.Logger.Info("a marked console operator asked for an operator action", slog.String("who", who.who()),
-				slog.String("route", r.Method+" "+r.URL.Path), slog.Time("at", s.now()))
-		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), callerKey{}, who)))
 	})
 }

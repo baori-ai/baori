@@ -8,7 +8,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
-	"github.com/baori-ai/baori/runtime/internal/engine/heldctx"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
@@ -156,12 +155,8 @@ func (r *runner) conditionOn(ctx context.Context, a at, read func() map[string]a
 
 func (r *runner) mapInput(ctx context.Context, a *at) (store.StepResult, bool) {
 	res := r.retrying(ctx, *a, func(ctx context.Context, _ int) (store.StepResult, error) {
-		var answer wire.MapResponse
-		err := r.contexts.Send(ctx, r.held(), a.frame.scope, func(sent heldctx.Sent) (err error) {
-			answer, err = r.worker().Map(ctx, wire.MapRequest{
-				Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Context: sent.Values, Held: sent.Held,
-			})
-			return err
+		answer, err := r.contexts.Map(ctx, r.held(), a.frame.scope, r.worker(), wire.MapRequest{
+			Agent: r.top.Agent, Path: plan.StepPathOf(a.path),
 		})
 		a.input = r.e.options.Tools.Filled(a.step, answer.Input)
 		a.reads, a.readsPartial = answer.Reads, answer.ReadsPartial

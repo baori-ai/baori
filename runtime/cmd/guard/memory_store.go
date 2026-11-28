@@ -233,13 +233,13 @@ func secretsEnv() func(string) string {
 	return s.env
 }
 
-// subjectsOf is the show and erase service over every place this guard keeps a subject. Its erase refuses before it
-// removes anything while BAORI_ERASE_SALT is unset, and a live guard's erase also reaches the memory records digested
-// under BAORI_MEMORY_KEY_PREVIOUS (decisions:1968).
+// subjectsOf is the show and erase service over every place this guard keeps a subject. A live guard's erase refuses
+// before it removes anything while BAORI_ERASE_SALT is unset, and also reaches the memory records digested under
+// BAORI_MEMORY_KEY_PREVIOUS (decisions:1968). A fakes or dev guard holds no real person's data and erases unsalted.
 func subjectsOf(
 	s serving, runs store.Store, p engineParts, folders runfolder.Indexer, book checkpoints.Book,
 ) *subjects.Service {
-	registerPreviousKey(s, p.memory)
+	registerOtherKeyRecords(s, p.memory)
 	service := &subjects.Service{
 		Store: runs, Memory: saltGatedMemory(s, p.memory), Knowledge: p.knowledge, Folders: folders, Loops: book,
 		Audit: s.logger,
@@ -322,10 +322,10 @@ func liveKeyed(s serving) bool {
 	return s.secrets.Env(memoryrules.KeyEnv) != ""
 }
 
-// saltGatedMemory is the memory store the subject service erases through: the engine's store with its driver gated
-// on the erase salt, read through the secrets reader on each erase.
+// saltGatedMemory is the memory store the subject service erases through: on a live guard, the engine's store with its
+// driver gated on the erase salt, read through the secrets reader on each erase; on any other guard, the store as is.
 func saltGatedMemory(s serving, memory *memorystep.Store) *memorystep.Store {
-	if memory == nil || memory.Driver == nil {
+	if s.options.mode != engine.ModeLive || memory == nil || memory.Driver == nil {
 		return memory
 	}
 	salt := func() string {
@@ -338,9 +338,9 @@ func saltGatedMemory(s serving, memory *memorystep.Store) *memorystep.Store {
 	}
 }
 
-// registerPreviousKey registers the records under the previous key with every subject erase on a live guard keyed by
-// BAORI_MEMORY_KEY, and takes them out on any other guard.
-func registerPreviousKey(s serving, memory *memorystep.Store) {
+// registerOtherKeyRecords registers the records under the previous key with every subject erase on a live guard keyed
+// by BAORI_MEMORY_KEY, and takes them out on any other guard.
+func registerOtherKeyRecords(s serving, memory *memorystep.Store) {
 	if !liveKeyed(s) || memory == nil || memory.Driver == nil {
 		subjects.Unregister(memoryerase.PreviousKeyPart)
 		return

@@ -88,8 +88,7 @@ func (r *runner) worker() Worker {
 
 // held gives what the held contexts read of this drive: the run, its worker when it can hold a context, the logger.
 func (r *runner) held() heldctx.Drive {
-	holder, _ := r.e.options.Workers.At(r.run.Worker).(heldctx.Holder)
-	return heldctx.Drive{Run: r.run.ID, Holder: holder, Logger: r.e.options.Logger}
+	return heldctx.DriveOf(r.run.ID, r.e.options.Workers.At(r.run.Worker), r.e.options.Logger)
 }
 
 func (e *Engine) load(runID string) (*runner, error) {
@@ -104,8 +103,7 @@ func (e *Engine) load(runID string) (*runner, error) {
 	top.Budget = ledger.Raised(top.Budget, run.Raised)
 	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps))}
 	r.hidden = hidden.New(top, e.options.Memory.SubjectKey(), run.Input)
-	r.month = r.monthOf()
-	r.steps = run.Steps
+	r.month, r.steps = r.monthOf(), run.Steps
 	r.ledger = ledger.ForRun(r.month, r.top.Budget)
 	for _, step := range steps {
 		r.saved[step.Path] = step
@@ -169,17 +167,16 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 	return flow{}
 }
 
-func (r *runner) finish(ctx context.Context, sc *scope.Scope, outcome flow) {
+func (r *runner) finish(ctx context.Context, sc *scope.Scope, final flow) {
 	r.closeStretch()
-	if outcome.kind == flowPause {
+	if final.kind == flowPause {
 		if r.parked {
 			r.run.Reason, r.run.ParkedAt = store.ReasonBudget, r.e.options.Clock.Now()
 		}
-		r.setStatus(outcome.status)
+		r.setStatus(final.status)
 		r.armWaits()
 		return
 	}
-	final := outcome
 	var result any
 	if final.kind == flowNext {
 		result, final = r.topOutput(ctx, sc)
@@ -243,13 +240,10 @@ func (r *runner) endWithOutcome(final flow, result any) {
 	}
 	status := store.RunCompleted
 	if final.kind == flowStop {
-		status = store.RunStopped
-		outcome.Outcome = events.OutcomeStopped
-		outcome.StoppedBy = final.stoppedBy
+		status, outcome.Outcome, outcome.StoppedBy = store.RunStopped, events.OutcomeStopped, final.stoppedBy
 	}
 	if final.kind == flowFail {
-		status = store.RunFailed
-		outcome.Outcome = events.OutcomeFailed
+		status, outcome.Outcome = store.RunFailed, events.OutcomeFailed
 		r.alert()
 	}
 	r.run.Result = result

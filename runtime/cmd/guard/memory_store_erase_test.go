@@ -238,3 +238,17 @@ func TestThePreviousKeyPartFindsNothingWithNoIDAsked(t *testing.T) {
 		t.Fatalf("got %v (%v) and %d (%v), want nothing", shown, showErr, removed, err)
 	}
 }
+
+// TestAFakesGuardErasesWithNoSalt keeps the salt gate to a live guard: a fakes guard, which holds no real person's
+// data and writes no receipt, erases its memory records with BAORI_ERASE_SALT unset.
+func TestAFakesGuardErasesWithNoSalt(t *testing.T) {
+	memory := &memorystep.Store{Driver: fake.New(), Name: fake.Name, Key: rootOf(0xc)}
+	s := serving{options: serveOptions{mode: engine.ModeFakes}, env: envWith("")}
+	if got := saltGatedMemory(s, memory); got != memory {
+		t.Fatalf("a fakes guard gated its memory store on the erase salt: %+v", got)
+	}
+	live := saltGatedMemory(serving{options: serveOptions{mode: engine.ModeLive}, env: envWith("")}, memory)
+	if _, gated := live.Driver.(memoryerase.SaltGated); !gated {
+		t.Fatalf("a live guard did not gate its memory store on the erase salt: %T", live.Driver)
+	}
+}
