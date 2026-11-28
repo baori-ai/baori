@@ -18,6 +18,13 @@ export type CallRoute = (typeof callRoutes)[number]
 /** The route the guard tells the front what a memory or search line did on, outside a live run. */
 export const reportRoute = '/report'
 
+/** The routes the guard hands the front a run's context on once, and drops a run's contexts on (FR-18). */
+export const holdRoute = '/context'
+export const dropRoute = '/context/drop'
+
+/** The routes the front answers itself, with no child. */
+export type FrontRoute = typeof reportRoute | typeof holdRoute | typeof dropRoute
+
 /** The part of a memory or knowledge line a /map call asks for: what .about, .with or .for reads. */
 export const mapParts = ['about', 'with', 'for'] as const
 

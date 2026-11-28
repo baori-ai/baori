@@ -76,6 +76,8 @@ type runner struct {
 	hidden *hidden.Set
 	// holds keeps, by loop path, the done inner results each running loop writes with its next checkpoint.
 	holds map[string][]heldStep
+	// contexts is what the worker holds of this drive's loop contexts (FR-18).
+	contexts heldContexts
 }
 
 // worker gives the worker this run started on, including after a resume, an answer or a settlement.
@@ -114,6 +116,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 		e.options.Logger.Error("a run could not be loaded", slog.String("runId", runID), slog.Any("error", err))
 		return
 	}
+	defer r.dropContexts(ctx)
 	if finalStatus(r.run.Status) {
 		return
 	}
@@ -210,7 +213,7 @@ func (r *runner) output(ctx context.Context, of outputOf) (any, error) {
 		return nil, nil
 	}
 	resp, err := r.worker().Output(ctx, wire.OutputRequest{
-		Agent: r.top.Agent, Path: of.path, Context: of.scope.Snapshot(),
+		Agent: r.top.Agent, Path: of.path, Context: r.contextFor(of.scope),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("asking for the output of %s: %w", of.plan.Agent, err)

@@ -30,6 +30,8 @@ type Call struct {
 	OperationID string
 	Input       any
 	Raw         json.RawMessage
+	// base is the held context the call named, laid into Raw when the calls are read.
+	base map[string]any
 }
 
 // Script answers the calls for one step path; a field left empty gives the default answer.
@@ -48,6 +50,11 @@ type Stub struct {
 	mu      sync.Mutex
 	scripts map[string]Script
 	calls   []Call
+	// held is the contexts the stub holds by run and digest; holds and unknown count gives and misses.
+	held     held
+	holds    int
+	unknown  int
+	received int64
 }
 
 // New returns a stub with no scripts.
@@ -65,8 +72,14 @@ func (s *Stub) On(path string, script Script) {
 // Calls returns every recorded call, oldest first.
 func (s *Stub) Calls() []Call {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	return append([]Call{}, s.calls...)
+	calls := append([]Call{}, s.calls...)
+	s.mu.Unlock()
+	for i := range calls {
+		if calls[i].base != nil {
+			calls[i].Raw, calls[i].base = fullRaw(calls[i].Raw, calls[i].base), nil
+		}
+	}
+	return calls
 }
 
 // CallsTo returns the recorded calls to one endpoint for one path.
@@ -93,7 +106,12 @@ func (s *Stub) record(call Call, request any) Script {
 
 // Map answers /map.
 func (s *Stub) Map(_ context.Context, req wire.MapRequest) (wire.MapResponse, error) {
-	script := s.record(Call{Endpoint: EndpointMap, Path: req.Path}, req)
+	full, base, err := s.joined(req.Held, req.Context)
+	if err != nil {
+		return wire.MapResponse{}, err
+	}
+	script := s.record(Call{Endpoint: EndpointMap, Path: req.Path, base: base}, req)
+	req.Context, req.Held = full, nil
 	if script.Map == nil {
 		return wire.MapResponse{}, nil
 	}
@@ -102,11 +120,16 @@ func (s *Stub) Map(_ context.Context, req wire.MapRequest) (wire.MapResponse, er
 
 // Execute answers /execute.
 func (s *Stub) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+	full, base, err := s.joined(req.Held, req.Context)
+	if err != nil {
+		return wire.ExecuteResponse{}, err
+	}
 	call := Call{
 		Endpoint: EndpointExecute, Path: req.Path, Attempt: req.Attempt,
-		OperationID: req.OperationID, Input: req.Input,
+		OperationID: req.OperationID, Input: req.Input, base: base,
 	}
 	script := s.record(call, req)
+	req.Context, req.Held = full, nil
 	if script.Execute == nil {
 		return wire.ExecuteResponse{Output: map[string]any{"ok": true}}, nil
 	}
@@ -115,7 +138,12 @@ func (s *Stub) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.Execu
 
 // Condition answers /condition; the default is true.
 func (s *Stub) Condition(_ context.Context, req wire.ConditionRequest) (wire.ConditionResponse, error) {
-	script := s.record(Call{Endpoint: EndpointCondition, Path: req.Path}, req)
+	full, base, err := s.joined(req.Held, req.Context)
+	if err != nil {
+		return wire.ConditionResponse{}, err
+	}
+	script := s.record(Call{Endpoint: EndpointCondition, Path: req.Path, base: base}, req)
+	req.Context, req.Held = full, nil
 	if script.Condition == nil {
 		return wire.ConditionResponse{Result: true}, nil
 	}
@@ -124,7 +152,12 @@ func (s *Stub) Condition(_ context.Context, req wire.ConditionRequest) (wire.Con
 
 // Output answers /output.
 func (s *Stub) Output(_ context.Context, req wire.OutputRequest) (wire.OutputResponse, error) {
-	script := s.record(Call{Endpoint: EndpointOutput, Path: req.Path}, req)
+	full, base, err := s.joined(req.Held, req.Context)
+	if err != nil {
+		return wire.OutputResponse{}, err
+	}
+	script := s.record(Call{Endpoint: EndpointOutput, Path: req.Path, base: base}, req)
+	req.Context, req.Held = full, nil
 	if script.Output == nil {
 		return wire.OutputResponse{}, nil
 	}

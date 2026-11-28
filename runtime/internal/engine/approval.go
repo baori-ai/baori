@@ -57,7 +57,7 @@ func (r *runner) bindWrite(ctx context.Context, a at, shown map[string]any) (*st
 	if a.step.Binds == "" {
 		return nil, nil
 	}
-	mapContext := a.frame.scope.Snapshot()
+	mapContext := r.contextFor(a.frame.scope)
 	mapContext[a.key] = shown
 	binding, failure := r.mapBound(ctx, a, mapContext)
 	if failure != nil {
