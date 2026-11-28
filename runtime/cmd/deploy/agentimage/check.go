@@ -19,7 +19,8 @@ var (
 	// ErrRuntimeMismatch refuses a signed payload that binds a runtime other than the pinned one, or none.
 	ErrRuntimeMismatch = errors.New("the signed payload binds a runtime digest other than the pinned runtime")
 	// ErrOtherRepository refuses an agent image outside the customer repository the setting names.
-	ErrOtherRepository = errors.New("the agent image is not in the customer repository BAORI_AWS_BASE_IMAGE names")
+	ErrOtherRepository = errors.New("the agent image is not in the customer repository the target's base image " +
+		"setting names")
 	// ErrUnreadableFile refuses a payload, signature or key file that cannot be read.
 	ErrUnreadableFile = errors.New("a file given to --image-payload, --image-signature or --image-key cannot be read")
 	// ErrBadLogin refuses a registry login that is not base64 JSON of a user name, password and registry address.
