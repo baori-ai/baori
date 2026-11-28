@@ -13,8 +13,9 @@ const entry = readFileSync(
 
 // @obligation SD-11
 // @obligation AC-34
-void test('AC-34: the output delivery entry stays open and carries the ruled design for its own spec', () => {
-  assert.match(entry, /^status: "open"$/m)
+// Logged under NFR-8: change 01M8H38H04P9R43F3F1S7BHCNW built the ruled design, so the entry is now closed.
+void test('AC-34: the output delivery entry is closed by change 01M8H38H04P9R43F3F1S7BHCNW and carries the ruled design', () => {
+  assert.match(entry, /^status: "closed"$/m)
   for (const part of [/https/i, /HMAC-SHA256/, /delivery id/i, /outbox/i, /decisions:1777/])
     assert.match(entry, part)
 })
