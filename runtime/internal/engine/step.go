@@ -155,8 +155,8 @@ func (r *runner) conditionOn(ctx context.Context, a at, read func() map[string]a
 
 func (r *runner) mapInput(ctx context.Context, a *at) (store.StepResult, bool) {
 	res := r.retrying(ctx, *a, func(ctx context.Context, _ int) (store.StepResult, error) {
-		answer, err := r.worker().Map(ctx, wire.MapRequest{
-			Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Context: a.frame.scope.Snapshot(),
+		answer, err := r.contexts.Map(ctx, r.held(), a.frame.scope, r.worker(), wire.MapRequest{
+			Agent: r.top.Agent, Path: plan.StepPathOf(a.path),
 		})
 		a.input = r.e.options.Tools.Filled(a.step, answer.Input)
 		a.reads, a.readsPartial = answer.Reads, answer.ReadsPartial

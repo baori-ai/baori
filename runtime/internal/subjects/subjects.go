@@ -101,6 +101,8 @@ type Erased struct {
 	Parts map[string]int `json:"parts,omitempty"`
 	// Pending lists the live runs whose record and folder are erased when each ends.
 	Pending []string `json:"pending,omitempty"`
+	// Notes are the sentences about what the erase could not reach, such as records under older memory keys.
+	Notes []string `json:"notes,omitempty"`
 }
 
 func (s *Service) subject(asked Asked) (wire.Subject, error) {
@@ -211,6 +213,7 @@ func (s *Service) eraseParts(ctx context.Context, subject wire.Subject, erased *
 			erased.Parts = map[string]int{}
 		}
 		erased.Parts[part.Name()] = removed
+		erased.Notes = appendNote(erased.Notes, part)
 	}
 	return nil
 }

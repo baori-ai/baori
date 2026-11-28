@@ -32,8 +32,10 @@ func (s *Stub) Handler() http.Handler {
 	mux.HandleFunc("POST "+EndpointReconcile, serve(s.Reconcile))
 	mux.HandleFunc("POST "+EndpointCheck, serve(s.Check))
 	mux.HandleFunc("POST "+EndpointReport, serve(s.Report))
+	mux.HandleFunc("POST "+EndpointHold, serve(s.Hold))
+	mux.HandleFunc("POST "+EndpointDrop, serve(s.Drop))
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
-	return mux
+	return s.counting(mux)
 }
 
 func serve[Req, Resp any](call func(context.Context, Req) (Resp, error)) http.HandlerFunc {
@@ -53,6 +55,12 @@ func serve[Req, Resp any](call func(context.Context, Req) (Resp, error)) http.Ha
 }
 
 func writeFailure(w http.ResponseWriter, err error) {
+	if errors.Is(err, wire.ErrContextUnknown) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusConflict)
+		_, _ = w.Write([]byte(`{"contextUnknown":true}`))
+		return
+	}
 	var raw *RawAnswer
 	if errors.As(err, &raw) {
 		w.WriteHeader(raw.Status)

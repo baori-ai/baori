@@ -82,11 +82,20 @@ func glassOf(keeper *policy.Keeper) policyapi.Glass {
 // builderProxy runs the build's egress proxy: the connector image on a build's internal network, letting the
 // registry BAORI_BUILDER_REGISTRY names through and nothing else.
 func builderProxy(ctx context.Context, run local) error {
+	return builderProxyOn(ctx, run, egressproxy.ProxyPort)
+}
+
+// builderProxyOn is builderProxy listening on the port, so a test runs it on a free port whatever holds the proxy's
+// own port on the machine.
+func builderProxyOn(ctx context.Context, run local, port string) error {
 	registry := run.env("BAORI_BUILDER_REGISTRY")
 	if registry == "" {
 		return fmt.Errorf("set BAORI_BUILDER_REGISTRY to the package registry host and port the build may reach")
 	}
-	return egressproxy.ServeProxy(ctx, net.JoinHostPort("", egressproxy.ProxyPort), registry, run.out)
+	return egressproxy.Serve(ctx, egressproxy.Settings{
+		Address: net.JoinHostPort("", port), Registry: registry,
+		Build: run.env("BAORI_BUILDER_BUILD"), Log: run.out,
+	})
 }
 
 // passkeyCode prints a single-use enrol code for one person of the policy, good for ten minutes (FR-34). It runs on

@@ -39,6 +39,8 @@ export const approvers = defineApprovers({
 
 The build compiles it to `.baori/approvers.json`. A person is matched by their Slack member id only, never by a display name or an email, and the build refuses a value that is not a member id, the same id under two people, and a channel key that names no approval channel connection. Copy the member id from the person's Slack profile.
 
+A person may carry `operator: true`. It gives that person's console session operator rights (controls, reload, workers) only inside the sign-in reconfirm window (five minutes by default, `reconfirm` in `config/signin.ts`). The guard alone reads the mark. A stale sign-in is sent to `/console/sign-in/start?fresh=1` and back to the same page.
+
 A Slack answer counts when the identity holds an open slot by its name or one of its roles, is not the person whose key started the run, and has not answered already. The same person answering in Slack and in the console counts once. Everything else the engine already does still holds: N of M distinct people, single-use answers, the deadline, re-approval after a value changes, and the bound digest when the write runs.
 
 ## The card

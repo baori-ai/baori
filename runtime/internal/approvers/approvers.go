@@ -27,17 +27,26 @@ var contractSchema []byte
 // ErrInvalid marks an approvers file the guard will not map anyone from; then every press is unmapped.
 var ErrInvalid = errors.New("the approvers file cannot be read")
 
-// Identity is who a channel user maps to: the name an approval slot names, and the roles held besides it.
+// Identity is who a channel user maps to: the name an approval slot names, the roles held besides it, and whether the
+// owner marked the person as an operator.
 type Identity struct {
-	Name  string
-	Roles []string
+	Name     string
+	Roles    []string
+	Operator bool
 }
 
-// Person is one entry of the file.
+// Person is one entry of the file. Operator is the owner's mark that gives a signed-in console session operator
+// rights; only the guard reads it, never a token claim or the browser.
 type Person struct {
 	Roles    []string          `json:"roles"`
 	Channels map[string]string `json:"channels"`
 	Users    map[string]string `json:"users,omitempty"`
+	Operator bool              `json:"operator,omitempty"`
+}
+
+// identityOf is the identity a person of the file gives under its name.
+func identityOf(name string, person Person) Identity {
+	return Identity{Name: name, Roles: slices.Clone(person.Roles), Operator: person.Operator}
 }
 
 // Directory is the whole file.
@@ -83,7 +92,7 @@ func (d Directory) LookupUser(issuer, subject string) (Identity, bool) {
 	for _, name := range slices.Sorted(maps.Keys(d.People)) {
 		person := d.People[name]
 		if id, ok := person.Users[issuer]; ok && id == subject && subject != "" {
-			return Identity{Name: name, Roles: slices.Clone(person.Roles)}, true
+			return identityOf(name, person), true
 		}
 	}
 	return Identity{}, false

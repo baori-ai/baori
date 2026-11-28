@@ -2,8 +2,10 @@ package driver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
@@ -25,14 +27,15 @@ const (
 const RootRights = "*"
 
 // Needed is every action the driver calls, the exact rights the customer's credentials need. A create that sends
-// tags also needs its service's tag right (iam:TagRole for CreateRole). When it creates or updates a function from an
-// image, Lambda checks the caller's ECR pull rights and, with the caller's repository policy rights, adds the
-// statement that lets Lambda itself read the image.
+// tags also needs its service's tag right (iam:TagRole for CreateRole). A role made before the permissions boundary
+// gets it with iam:PutRolePermissionsBoundary. When it creates or updates a function from an image, Lambda checks the
+// caller's ECR pull rights and, with the caller's repository policy rights, adds the statement that lets Lambda itself
+// read the image.
 func Needed() []string {
 	return []string{
 		"iam:CreateRole", "iam:TagRole", "iam:GetRole", "iam:ListRoleTags", "iam:PutRolePolicy", "iam:PassRole",
-		"iam:SimulatePrincipalPolicy", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:GetRepositoryPolicy",
-		"ecr:SetRepositoryPolicy",
+		"iam:PutRolePermissionsBoundary", "iam:SimulatePrincipalPolicy", "ecr:BatchGetImage",
+		"ecr:GetDownloadUrlForLayer", "ecr:GetRepositoryPolicy", "ecr:SetRepositoryPolicy",
 		"lambda:CreateFunction", "lambda:GetFunction", "lambda:UpdateFunctionCode", "lambda:PublishVersion",
 		"lambda:ListVersionsByFunction", "lambda:CreateAlias", "lambda:UpdateAlias", "lambda:GetAlias",
 		"lambda:PutFunctionConcurrency", "lambda:DeleteFunctionConcurrency", "lambda:GetFunctionConcurrency",
@@ -66,7 +69,9 @@ func roleOf(principal string) string {
 	return strings.Replace(head, ":sts:", ":iam:", 1) + ":role/" + name
 }
 
-// VerifyAccess proves the credentials work and lists every needed action they are not allowed.
+// VerifyAccess proves the credentials work and lists every needed action they are not allowed. It refuses a grant that
+// lets the deployer write a baori- role's rights without the boundary, and simulates the rights that write a role's
+// permissions with the boundary named, as the driver always sends it.
 func (d *Driver) VerifyAccess(ctx context.Context, credentials drivers.Credentials) (drivers.Access, error) {
 	read, err := call.Source(credentials.Source, d.cfg.Env)
 	if err != nil {
@@ -79,16 +84,38 @@ func (d *Driver) VerifyAccess(ctx context.Context, credentials drivers.Credentia
 		region = "us-east-1"
 	}
 	identity := checking.iam(region)
-	principal, err := identity.Caller(ctx)
+	probe, err := refuseUnbounded(ctx, identity, region)
+	if errors.Is(err, ErrBoundary) {
+		return drivers.Access{}, err
+	}
 	if err != nil {
 		return drivers.Access{}, fmt.Errorf("the credentials from %s do not sign in: %w", credentials.Source, err)
 	}
-	if strings.HasSuffix(principal, ":root") {
+	if probe.root {
 		return drivers.Access{Missing: []string{}, Extra: []string{RootRights}}, nil
 	}
-	missing, err := identity.Denied(ctx, roleOf(principal), Needed())
+	return missingRights(ctx, identity, probe, region)
+}
+
+// missingRights lists the Needed() actions the caller is not allowed, in Needed() order.
+func missingRights(ctx context.Context, identity lambda.IAM, probe boundaryProbe, region string) (
+	drivers.Access, error,
+) {
+	plain := slices.DeleteFunc(Needed(), func(action string) bool { return slices.Contains(boundedRights(), action) })
+	denied, err := identity.Denied(ctx, probe.role, plain)
 	if err != nil {
 		return drivers.Access{}, err
+	}
+	bounded, err := simulated(ctx, identity.IAM, probe.role, probe.resource(region), BoundaryARN(probe.account),
+		boundedRights())
+	if err != nil {
+		return drivers.Access{}, err
+	}
+	missing := []string{}
+	for _, action := range Needed() {
+		if slices.Contains(denied, action) || (slices.Contains(boundedRights(), action) && !bounded[action]) {
+			missing = append(missing, action)
+		}
 	}
 	return drivers.Access{Missing: missing, Extra: []string{}}, nil
 }
@@ -117,7 +144,9 @@ func schedulerPolicy(where place) string {
 }
 
 // CreateLocation creates the location's two roles, the one the function runs as and the one the scheduler invokes
-// it with, each tagged, and names the location by its account and region.
+// it with, each tagged and bounded by the baori-boundary policy, and names the location by its account and region. It
+// refuses a grant without the boundary condition before anything changes, and attaches the boundary to a role made
+// before it.
 func (d *Driver) CreateLocation(ctx context.Context, location drivers.Location) (drivers.LocationRef, error) {
 	ref := drivers.LocationRef{ID: location.Account + ":" + location.Region}
 	where, err := placeOf(ref)
@@ -127,13 +156,21 @@ func (d *Driver) CreateLocation(ctx context.Context, location drivers.Location) 
 	tags := tagsOf(names{place: where, env: "location"}, drivers.Environment{Tags: location.Tags})
 	delete(tags, TagEnvironment)
 	identity := d.iam(where.region)
-	if _, err := identity.Role(ctx, where.role(RoleRuntime), "lambda.amazonaws.com", runtimePolicy(where),
-		tags); err != nil {
+	if _, err := refuseUnbounded(ctx, identity, where.region); err != nil {
 		return drivers.LocationRef{}, err
 	}
-	if _, err := identity.Role(ctx, where.role(RoleScheduler), "scheduler.amazonaws.com", schedulerPolicy(where),
-		tags); err != nil {
+	specs := []roleSpec{
+		{name: where.role(RoleRuntime), service: "lambda.amazonaws.com", policy: runtimePolicy(where)},
+		{name: where.role(RoleScheduler), service: "scheduler.amazonaws.com", policy: schedulerPolicy(where)},
+	}
+	boundary := BoundaryARN(where.account)
+	if err := d.bound(ctx, identity.IAM, boundary, specs); err != nil {
 		return drivers.LocationRef{}, err
+	}
+	for _, spec := range specs {
+		if err := makeRole(ctx, identity.IAM, spec, boundary, tags); err != nil {
+			return drivers.LocationRef{}, err
+		}
 	}
 	return ref, nil
 }

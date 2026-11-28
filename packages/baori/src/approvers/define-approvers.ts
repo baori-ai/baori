@@ -1,14 +1,16 @@
 import { approversOutsideFile } from '../errors/config/approvers.js'
 
 /**
- * One approver: the roles they answer for, their user id in each channel connection by name, and
- * their subject at each issuer config/signin.ts names, under users.
+ * One approver: the roles they answer for, their user id in each channel connection by name, their
+ * subject at each issuer config/signin.ts names, under users, and operator: true when a console
+ * session signed in as them may use the operator controls.
  */
 export interface ApproverSpec {
   readonly roles?: readonly string[]
   readonly users?: Readonly<Record<string, string>>
+  readonly operator?: boolean
   readonly [connection: string]:
-    string | readonly string[] | Readonly<Record<string, string>> | undefined
+    string | boolean | readonly string[] | Readonly<Record<string, string>> | undefined
 }
 
 /** Approvers by identity, the name an approval slot or a role names. */

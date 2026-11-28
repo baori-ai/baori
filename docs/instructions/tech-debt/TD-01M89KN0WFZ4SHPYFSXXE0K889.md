@@ -3,7 +3,7 @@ id: "TD-01M89KN0WFZ4SHPYFSXXE0K889"
 title: "The Data API store fails a statement on one transport error and hides its cause"
 kind: "bug"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/store/dataapi/transport.go"
 found_in:
@@ -15,7 +15,7 @@ session: "56293b89-2446-4c00-8fb2-d8013d46aa72"
 created_at: "2026-11-25T15:02:11.550Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed: transport.post keeps the cause beside ErrUnreachable; unsent calls, reads and BeginTransaction retry under a 3 try, 5 s cap; a sent write is never resent (change 01M8GHKMM2QRQEVQD6NTV1MG49, AC-22..AC-25)."
 ---
 
 ## What

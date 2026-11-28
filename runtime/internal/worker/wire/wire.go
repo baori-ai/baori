@@ -48,6 +48,7 @@ type MapRequest struct {
 	Path    string         `json:"path"`
 	Part    string         `json:"part,omitempty"`
 	Context map[string]any `json:"context"`
+	Held    *HeldContext   `json:"held,omitempty"`
 }
 
 // MapResponse is a step's input and what the mapping read.
@@ -63,6 +64,7 @@ type ExecuteRequest struct {
 	Path        string         `json:"path"`
 	Input       any            `json:"input,omitempty"`
 	Context     map[string]any `json:"context"`
+	Held        *HeldContext   `json:"held,omitempty"`
 	Attempt     int            `json:"attempt"`
 	OperationID string         `json:"operationId,omitempty"`
 	Person      string         `json:"person,omitempty"`
@@ -91,6 +93,7 @@ type ConditionRequest struct {
 	Agent   string         `json:"agent"`
 	Path    string         `json:"path"`
 	Context map[string]any `json:"context"`
+	Held    *HeldContext   `json:"held,omitempty"`
 }
 
 // ConditionResponse is the condition's value. The client turns an answer with no boolean result into an error.
@@ -103,6 +106,7 @@ type OutputRequest struct {
 	Agent   string         `json:"agent"`
 	Path    string         `json:"path"`
 	Context map[string]any `json:"context"`
+	Held    *HeldContext   `json:"held,omitempty"`
 }
 
 // OutputResponse is the agent's output.

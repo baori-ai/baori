@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/heldctx"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
@@ -76,11 +77,18 @@ type runner struct {
 	hidden *hidden.Set
 	// holds keeps, by loop path, the done inner results each running loop writes with its next checkpoint.
 	holds map[string][]heldStep
+	// contexts is what the worker holds of this drive's loop contexts (FR-18).
+	contexts heldctx.Contexts
 }
 
 // worker gives the worker this run started on, including after a resume, an answer or a settlement.
 func (r *runner) worker() Worker {
 	return slowWorker{r.e.options.Workers.At(r.run.Worker)}
+}
+
+// held gives what the held contexts read of this drive: the run, its worker when it can hold a context, the logger.
+func (r *runner) held() heldctx.Drive {
+	return heldctx.DriveOf(r.run.ID, r.e.options.Workers.At(r.run.Worker), r.e.options.Logger)
 }
 
 func (e *Engine) load(runID string) (*runner, error) {
@@ -95,8 +103,7 @@ func (e *Engine) load(runID string) (*runner, error) {
 	top.Budget = ledger.Raised(top.Budget, run.Raised)
 	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps))}
 	r.hidden = hidden.New(top, e.options.Memory.SubjectKey(), run.Input)
-	r.month = r.monthOf()
-	r.steps = run.Steps
+	r.month, r.steps = r.monthOf(), run.Steps
 	r.ledger = ledger.ForRun(r.month, r.top.Budget)
 	for _, step := range steps {
 		r.saved[step.Path] = step
@@ -114,6 +121,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 		e.options.Logger.Error("a run could not be loaded", slog.String("runId", runID), slog.Any("error", err))
 		return
 	}
+	defer r.contexts.Drop(ctx, r.held())
 	if finalStatus(r.run.Status) {
 		return
 	}
@@ -159,17 +167,16 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 	return flow{}
 }
 
-func (r *runner) finish(ctx context.Context, sc *scope.Scope, outcome flow) {
+func (r *runner) finish(ctx context.Context, sc *scope.Scope, final flow) {
 	r.closeStretch()
-	if outcome.kind == flowPause {
+	if final.kind == flowPause {
 		if r.parked {
 			r.run.Reason, r.run.ParkedAt = store.ReasonBudget, r.e.options.Clock.Now()
 		}
-		r.setStatus(outcome.status)
+		r.setStatus(final.status)
 		r.armWaits()
 		return
 	}
-	final := outcome
 	var result any
 	if final.kind == flowNext {
 		result, final = r.topOutput(ctx, sc)
@@ -210,7 +217,7 @@ func (r *runner) output(ctx context.Context, of outputOf) (any, error) {
 		return nil, nil
 	}
 	resp, err := r.worker().Output(ctx, wire.OutputRequest{
-		Agent: r.top.Agent, Path: of.path, Context: of.scope.Snapshot(),
+		Agent: r.top.Agent, Path: of.path, Context: r.contextFor(of.scope),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("asking for the output of %s: %w", of.plan.Agent, err)
@@ -233,13 +240,10 @@ func (r *runner) endWithOutcome(final flow, result any) {
 	}
 	status := store.RunCompleted
 	if final.kind == flowStop {
-		status = store.RunStopped
-		outcome.Outcome = events.OutcomeStopped
-		outcome.StoppedBy = final.stoppedBy
+		status, outcome.Outcome, outcome.StoppedBy = store.RunStopped, events.OutcomeStopped, final.stoppedBy
 	}
 	if final.kind == flowFail {
-		status = store.RunFailed
-		outcome.Outcome = events.OutcomeFailed
+		status, outcome.Outcome = store.RunFailed, events.OutcomeFailed
 		r.alert()
 	}
 	r.run.Result = result

@@ -14,6 +14,7 @@ import {
 
 const overview = (): string => readFileSync(join(DEBT_DIR, 'overview.md'), 'utf8')
 
+// @obligation AC-45
 void test('AC-43: overview.md matches the TD files in counts, severities and statuses', () => {
   const all = debts()
   assert.equal(overview(), overviewOf(all))

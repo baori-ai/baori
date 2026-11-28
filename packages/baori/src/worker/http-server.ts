@@ -4,7 +4,9 @@ import type { AddressInfo } from 'node:net'
 import { workerPortTaken } from '../errors/worker.js'
 import { shapeAnswer, type Shaped } from './answer-shape.js'
 import { headerRefusal, isHealth, readObject, routeRefusal, type Refusal } from './http-refusals.js'
-import { reportRoute } from './messages.js'
+import { HeldContexts } from './held/held-contexts.js'
+import { answerHeld, contextUnknown, withHeldContext } from './held/held-route.js'
+import { dropRoute, holdRoute, reportRoute, type CallRoute, type Fields } from './messages.js'
 import type { SealedChild } from './sealed-child.js'
 import { recordReport } from '../testing/reports.js'
 
@@ -17,7 +19,12 @@ export interface FrontRequest {
   readonly port: number
   readonly child: () => Pick<SealedChild, 'call' | 'alive'>
   readonly isWrite: (agent: string, path: string) => boolean
+  /** The contexts held for the guard's item calls; the front makes its own when none is given. */
+  readonly held?: HeldContexts
 }
+
+/** The front with the contexts it holds. */
+type Served = FrontRequest & { readonly held: HeldContexts }
 
 /** A listening front. */
 export interface Front {
@@ -45,7 +52,7 @@ function refuse(response: ServerResponse, { status, sentence }: Refusal): void {
 async function answerCall(
   request: IncomingMessage,
   response: ServerResponse,
-  front: FrontRequest,
+  front: Served,
 ): Promise<void> {
   const route = routeRefusal(request)
   if (typeof route !== 'string') {
@@ -63,16 +70,33 @@ async function answerCall(
     send(response, { status: 200, body: '{}' })
     return
   }
-  const path = typeof read.body.path === 'string' ? read.body.path : ''
-  const agent = typeof read.body.agent === 'string' ? read.body.agent : ''
-  const settled = await front.child().call(route, read.body)
+  if (route === holdRoute || route === dropRoute) {
+    send(response, answerHeld(route, read.body, front.held))
+    return
+  }
+  const body = withHeldContext(read.body, front.held)
+  if (body === undefined) {
+    send(response, { status: 409, body: contextUnknown })
+    return
+  }
+  await answerChild(response, { route, body }, front)
+}
+
+async function answerChild(
+  response: ServerResponse,
+  { route, body }: { readonly route: CallRoute; readonly body: Fields },
+  front: FrontRequest,
+): Promise<void> {
+  const path = typeof body.path === 'string' ? body.path : ''
+  const agent = typeof body.agent === 'string' ? body.agent : ''
+  const settled = await front.child().call(route, body)
   send(response, shapeAnswer(settled, { route, path, isWrite: front.isWrite(agent, path) }))
 }
 
 async function answer(
   request: IncomingMessage,
   response: ServerResponse,
-  front: FrontRequest,
+  front: Served,
 ): Promise<void> {
   const refusal = headerRefusal(request)
   if (refusal !== undefined) {
@@ -98,8 +122,9 @@ function listening(server: Server, { host, port }: FrontRequest): Promise<void> 
 
 /** Starts the socket. It holds no project code and answers only what is shaped for the guard. */
 export async function startFront(front: FrontRequest): Promise<Front> {
+  const served: Served = { ...front, held: front.held ?? new HeldContexts() }
   const server = createServer((request, response) => {
-    answer(request, response, front).catch(() => {
+    answer(request, response, served).catch(() => {
       send(response, { status: 500 })
     })
   })
