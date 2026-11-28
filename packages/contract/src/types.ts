@@ -3324,6 +3324,10 @@ export interface Person {
   users?: {
     [k: string]: string
   }
+  /**
+   * The owner's operator mark: a console session signed in as this person gets operator rights (pause, release, rollback) while its sign-in is inside the reconfirm window. Read only by the guard from this file, never from a token claim or the browser. Absent or false gives no operator rights.
+   */
+  operator?: boolean
 }
 
 /**

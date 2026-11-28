@@ -123,7 +123,7 @@ func (w wiring) pipeline(s egret.Settings, pinned egret.Pinned, parts chainParts
 	pipeline := &apply.Pipeline{
 		Pinned: pinned, Store: s.Store, Clock: w.clock, Record: refusals, Environment: s.Environment,
 		Executor:    chainExecutor{legacy: legacy, chained: chained, parts: parts},
-		PolicyCheck: heldCheck{parts: parts}, Tries: roads.tries, C9: roads.c9, Dir: dirOf(s.Env),
+		PolicyCheck: heldCheckOf(parts, s.Env), Tries: roads.tries, C9: roads.c9, Dir: dirOf(s.Env),
 		Stage: roads.progress.Set,
 	}
 	pipeline.ReleaseGate = w.releaseGate(parts, roads, pipeline, s.Environment)

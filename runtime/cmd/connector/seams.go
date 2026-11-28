@@ -16,18 +16,36 @@ import (
 // strictRules is the rules value of an environment that takes strict keys only; any other is a test environment.
 const strictRules = "strict"
 
-// heldCheck is the policy check the apply pipeline runs once this server holds a trust policy. Before the first
-// policy arrives the server applies as it did before the chain, with the single BAORI_IMAGE_KEY check. Once a policy
-// was held the chain stays on, so a policies folder emptied later gives policy-unknown, never the fallback.
+// heldCheck is the policy check the apply pipeline runs once this server holds a trust policy. Once a policy was held
+// the chain stays on, so a policies folder emptied later gives policy-unknown, never the fallback. Before the first
+// policy arrives, a server whose BAORI_TRUST_POLICY_DIGEST names the policy it waits for refuses every desired state
+// with policy-unknown, so nothing is applied without the policy; a server that names no trust policy applies as it
+// did before the chain, with the single BAORI_IMAGE_KEY check.
 type heldCheck struct {
-	parts chainParts
+	parts    chainParts
+	declared bool
+}
+
+// heldCheckOf is the policy check for this server's settings: it waits for a policy when BAORI_TRUST_POLICY_DIGEST
+// is set.
+func heldCheckOf(parts chainParts, env func(string) string) heldCheck {
+	return heldCheck{parts: parts, declared: env(trustDigestSetting) != ""}
 }
 
 func (c heldCheck) Check(ctx context.Context, desired egret.DesiredState) error {
 	if !c.parts.held() {
-		return nil
+		return c.waiting()
 	}
 	return policyapi.Check{Store: c.parts.policies}.Check(ctx, desired)
+}
+
+// waiting is the answer before the first policy: policy-unknown when one is declared, so the same desired state is
+// tried again once the policy is sent, and nil when none is.
+func (c heldCheck) waiting() error {
+	if c.declared {
+		return chain.Refuse(chain.CodePolicyUnknown)
+	}
+	return nil
 }
 
 // chainGate is the release gate of this connector's environment, made for the project of the policy in force.
