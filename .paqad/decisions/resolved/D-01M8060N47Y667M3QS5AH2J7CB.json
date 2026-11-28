@@ -1,0 +1,53 @@
+{
+  "id": "D-01M8060N47Y667M3QS5AH2J7CB",
+  "category": "spec.change",
+  "title": "Knowledge home unreachable during search",
+  "context": "A knowledge set homed on a named connection may be down when an agent searches.",
+  "options": [
+    {
+      "option_key": "named-error",
+      "label": "Fail with a named error, never a partial answer",
+      "one_line_preview": "Fail with a named error, never a partial answer",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "partial",
+      "label": "Return what the run database holds",
+      "one_line_preview": "Return what the run database holds",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "named-error",
+  "created_at": "2026-11-21T23:10:42.824Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 221,
+    "none_reason": "Coordinator ruling for a chief architect gap; no earlier answer covers it"
+  },
+  "chosen": "named-error",
+  "rationale": "Coordinator ruling 22 Nov 2026 closing a chief architect gap",
+  "resolved_at": "2026-11-21T23:10:43.852Z",
+  "decision_id": "D-01M8060N47Y667M3QS5AH2J7CB",
+  "fingerprint": "sha256:b60455553d439df88542f0f49b26e06d8b13d0a5cfd8335b42be91ce5f254a2a",
+  "question": "Knowledge home unreachable during search",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2026-12-21T23:10:42.824Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "named-error",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T23:10:43.852Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Coordinator ruling 22 Nov 2026 closing a chief architect gap"
+  }
+}

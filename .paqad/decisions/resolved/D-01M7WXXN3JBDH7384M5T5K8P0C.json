@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7WXXN3JBDH7384M5T5K8P0C",
+  "category": "architecture-path",
+  "title": "E3 enrolment secret delivery",
+  "context": "The shipped compose default document key is empty yet readConfig parses it unconditionally, so the shipped default exits at start before enrolment; a real deployment needs managed secrets per environment.",
+  "options": [
+    {
+      "option_key": "secret_store",
+      "label": "Deliver the enrolment code and document key from a managed secret store, documented per environment",
+      "one_line_preview": "Deliver the enrolment code and document key from a managed secret store, documented per environment",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "placeholders",
+      "label": "Keep the stand-in placeholders and treat real-environment delivery as out of scope",
+      "one_line_preview": "Keep the stand-in placeholders and treat real-environment delivery as out of scope",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "secret_store",
+  "created_at": "2026-11-20T16:51:32.595Z",
+  "status": "resolved",
+  "change": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 185,
+    "none_reason": "E3-connector-specific decision; nearest-worded history items concern other subsystems (B9a/B15/B23) whose reasons do not transfer."
+  },
+  "chosen": "secret_store",
+  "rationale": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability).",
+  "resolved_at": "2026-11-20T16:52:53.597Z",
+  "decision_id": "D-01M7WXXN3JBDH7384M5T5K8P0C",
+  "fingerprint": "sha256:8140575dd040bca5d50347c983e1d0083e237690e472008827805ce795ae6e52",
+  "question": "E3 enrolment secret delivery",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "ttl_until": "2027-02-18T16:51:32.595Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "secret_store",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-20T16:52:53.597Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability)."
+  }
+}

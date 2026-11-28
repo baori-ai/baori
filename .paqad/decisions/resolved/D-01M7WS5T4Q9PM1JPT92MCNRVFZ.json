@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7WS5T4Q9PM1JPT92MCNRVFZ",
+  "category": "architecture-path",
+  "title": "How to give Egret a pinnable @baori contract now, bending 'pipeline at the end'",
+  "context": "Egret needs a versioned contract it can pin now (frees Egret 3.5 and 4.1; the tokens package frees 2.9), but the standing ruling is 'pipeline at the end' (no public npm release until last). Part 3 asks for the narrowest route that unblocks Egret without starting the public release. Recommended: build versioned tarballs of @baori/contract, @baori/view and the tokens package in CI and attach them to a git tag, with no public npm publish; Egret pins a tag+hash. Also version the five schemas and add a guard test that a schema change without a version bump fails.",
+  "options": [
+    {
+      "option_key": "tarballs",
+      "label": "Versioned tarballs attached to a git tag, no npm publish (recommended)",
+      "one_line_preview": "Versioned tarballs attached to a git tag, no npm publish (recommended)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "private_registry",
+      "label": "Publish to a private registry (GitHub Packages) now",
+      "one_line_preview": "Publish to a private registry (GitHub Packages) now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "commit_pin",
+      "label": "Egret pins the Baori repo at a commit SHA, no package artifacts",
+      "one_line_preview": "Egret pins the Baori repo at a commit SHA, no package artifacts",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "tarballs",
+  "created_at": "2026-11-20T15:28:37.015Z",
+  "status": "resolved",
+  "change": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 184,
+    "none_reason": "No earlier decision concerns how to give Egret a pinnable @baori contract or the release-pipeline route; the nearest (verified-packages listing, E2 image-signing tool) are different questions. This is a new choice."
+  },
+  "chosen": "private_registry",
+  "rationale": "Owner overruled pipeline-at-the-end: publish @baori/contract, @baori/view and the tokens package to org-scoped GitHub Packages (private) via a CI/CD release workflow now, with semver pinning for Egret and a schema-version-bump guard test; nothing public pre-launch.",
+  "resolved_at": "2026-11-20T15:34:50.780Z",
+  "decision_id": "D-01M7WS5T4Q9PM1JPT92MCNRVFZ",
+  "fingerprint": "sha256:c861caa162e9fdbf761decc91f43e50aec4299d0191cb83248c9152b74cd3d76",
+  "question": "How to give Egret a pinnable @baori contract now, bending 'pipeline at the end'",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "ttl_until": "2027-02-18T15:28:37.015Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "private_registry",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-20T15:34:50.780Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner overruled pipeline-at-the-end: publish @baori/contract, @baori/view and the tokens package to org-scoped GitHub Packages (private) via a CI/CD release workflow now, with semver pinning for Egret and a schema-version-bump guard test; nothing public pre-launch."
+  }
+}

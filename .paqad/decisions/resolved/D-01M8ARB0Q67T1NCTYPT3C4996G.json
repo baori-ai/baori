@@ -1,0 +1,53 @@
+{
+  "id": "D-01M8ARB0Q67T1NCTYPT3C4996G",
+  "category": "rules.proposal",
+  "title": "Let the new conformance kits hold public keys under RL-cdbf",
+  "context": "RL-cdbf allows a base64 public_key only under packages/contract/trust, conformance/signing, conformance/trust-policy and runtime/internal/dsse/keyless. The Egret chain adds conformance/c10-chain and conformance/signer-helper, whose cases need test public keys (never private keys) to verify signatures.",
+  "options": [
+    {
+      "option_key": "extend",
+      "label": "Add packages/contract/conformance/c10-chain/ and packages/contract/conformance/signer-helper/ to the rule's public-key allowlist, in the rule text and its script, with a fixture",
+      "one_line_preview": "Add packages/contract/conformance/c10-chain/ and packages/contract/conformance/signer-helper/ to the rule's public-key allowlist, in the rule text and its script, with a fixture",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "rewrite",
+      "label": "Generate the kit keys at test time and keep none committed",
+      "one_line_preview": "Generate the kit keys at test time and keep none committed",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "extend",
+  "created_at": "2026-11-26T01:43:21.062Z",
+  "status": "resolved",
+  "change": "01M8AC6S95V3XSHQQ23NN0TSVE",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 227,
+    "none_reason": "First rule change of its kind for these kits."
+  },
+  "chosen": "extend",
+  "rationale": "Owner delegated. A public key is not a secret, the rule already allows it in sibling kit folders, and committed kits keep TS and Go verdicts reproducible.",
+  "resolved_at": "2026-11-26T01:43:26.630Z",
+  "decision_id": "D-01M8ARB0Q67T1NCTYPT3C4996G",
+  "fingerprint": "sha256:d81f177a81eef3c33b8543b7c0ab157d394b51a7bb37df686da0862b30031d02",
+  "question": "Let the new conformance kits hold public keys under RL-cdbf",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8AC6S95V3XSHQQ23NN0TSVE",
+  "ttl_until": "2026-12-26T01:43:21.062Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "extend",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-26T01:43:26.630Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated. A public key is not a secret, the rule already allows it in sibling kit folders, and committed kits keep TS and Go verdicts reproducible."
+  }
+}

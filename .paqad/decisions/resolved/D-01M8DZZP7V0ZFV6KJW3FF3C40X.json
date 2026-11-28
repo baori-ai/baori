@@ -1,0 +1,61 @@
+{
+  "id": "D-01M8DZZP7V0ZFV6KJW3FF3C40X",
+  "category": "workflow-or-tool",
+  "title": "I22: keyless Fulcio signing for baori release --ci with no @sigstore/sign in the lockfile",
+  "context": "baori release --ci must sign keylessly (Fulcio certificate from the CI's OIDC token, Rekor entry, Sigstore bundle). The lockfile holds @sigstore/bundle, core, protobuf-specs and verify (D-01M89J1Y chose @sigstore/verify for verification) but not @sigstore/sign, whose tree adds make-fetch-happen and about 30 packages. Lead: no new third-party dependencies unless already in the lockfile.",
+  "options": [
+    {
+      "option_key": "own-client",
+      "label": "A small Fulcio v2 signingCert and Rekor dsse-entry client on node fetch and node:crypto (ephemeral P-256 key), the bundle built with @sigstore/bundle and checked by the existing verifyKeyless before it is used; no new dependency",
+      "one_line_preview": "A small Fulcio v2 signingCert and Rekor dsse-entry client on node fetch and node:crypto (ephemeral P-256 key), the bundle built with @sigstore/bundle and checked by the existing verifyKeyless before it is used; no new dependency",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "sigstore-sign",
+      "label": "Add @sigstore/sign pinned exact (same OpenSSF family as the verify libraries), with its make-fetch-happen tree",
+      "one_line_preview": "Add @sigstore/sign pinned exact (same OpenSSF family as the verify libraries), with its make-fetch-happen tree",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "defer",
+      "label": "No keyless signing now; CI uses the stored test-scoped key only",
+      "one_line_preview": "No keyless signing now; CI uses the stored test-scoped key only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "own-client",
+  "created_at": "2026-11-27T07:54:41.788Z",
+  "status": "resolved",
+  "change": "01M8DZFD8RPKMQGFRDA1JAXWTV",
+  "workstream": "WH",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 222,
+    "none_reason": "D-01M89J1Y chose libraries for offline verification, where both languages lacked a verifier; signing is two HTTPS calls whose result that same verifier then checks, and the library for it is not in the lockfile, so the earlier reason does not decide this."
+  },
+  "chosen": "own-client",
+  "rationale": "Owner delegated to the High Table Chief (scalability, maintenance, cost, security both sides); recommended option accepted.: no new dependency tree; the bundle is checked by the existing verifyKeyless before use, so a client bug fails closed.",
+  "resolved_at": "2026-11-27T08:04:22.291Z",
+  "decision_id": "D-01M8DZZP7V0ZFV6KJW3FF3C40X",
+  "fingerprint": "sha256:c35a3d6c9af757f43e2110041db550e78fdb391dca2ac5bcc6c87cc85b717324",
+  "question": "I22: keyless Fulcio signing for baori release --ci with no @sigstore/sign in the lockfile",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8DZFD8RPKMQGFRDA1JAXWTV",
+  "ttl_until": "2026-12-04T07:54:41.788Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "own-client",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-27T08:04:22.291Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated to the High Table Chief (scalability, maintenance, cost, security both sides); recommended option accepted.: no new dependency tree; the bundle is checked by the existing verifyKeyless before use, so a client bug fails closed."
+  }
+}

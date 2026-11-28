@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804D7BEA2ZJCS6ZJ36Q6D5N",
+  "category": "architecture-path",
+  "title": "H-7: pass, floors, free hand, marketplace, outside door after launch",
+  "context": "12.2 H-7",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "After launch",
+      "one_line_preview": "After launch",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "no",
+      "label": "Now",
+      "one_line_preview": "Now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-21T22:42:37.551Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 193,
+    "none_reason": "Duplicate of a packet in this change; no earlier answer"
+  },
+  "chosen": "yes",
+  "rationale": "Same ruling as its twin packet in this change (helper retry made a copy)",
+  "resolved_at": "2026-11-21T22:43:33.355Z",
+  "decision_id": "D-01M804D7BEA2ZJCS6ZJ36Q6D5N",
+  "fingerprint": "sha256:d92af4b86e4e613794a6a78d931f5b3f12ce343a72e0c0e0fc63da4dd6603791",
+  "question": "H-7: pass, floors, free hand, marketplace, outside door after launch",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:42:37.551Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:33.355Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Same ruling as its twin packet in this change (helper retry made a copy)"
+  }
+}

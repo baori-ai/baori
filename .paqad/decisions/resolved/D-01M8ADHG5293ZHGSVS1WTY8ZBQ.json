@@ -1,0 +1,83 @@
+{
+  "id": "D-01M8ADHG5293ZHGSVS1WTY8ZBQ",
+  "category": "fix.proof_method",
+  "title": "How should we confirm this problem is fixed?",
+  "context": "This change is a fix that changes behaviour, so paqad wants proof the problem is gone. A test that fails before the fix and passes after it is the strongest proof; pick another method only when no test can reach the problem.",
+  "options": [
+    {
+      "option_key": "failing-test",
+      "label": "Write a test that fails before the fix",
+      "one_line_preview": "If you pick this, a test fails on the old code and passes after the fix, recorded with `paqad-ai fix prove`.",
+      "trade_off": "You give up: nothing for code a test can reach; it needs a runnable test.",
+      "evidence": {
+        "findings": [
+          "EX-qa-engineer-1: each of C10 rules 1 to 18 has its own failing fixture and one passing fixture, proven by a unit test that names the rule number it refuses",
+          "EX-qa-engineer-2: given any project, when baori release runs, then no outbound network call is made; proven by an integration test that runs it with network access denied and asserts success plus zero requests",
+          "EX-qa-engineer-3: given a fresh laptop, when the test key is created, then the key file sits outside the project with mode 0600 and its bytes never appear in stdout, stderr, logs or MCP replies; proven by a unit test that greps all captured output for the key",
+          "EX-qa-engineer-4: error paths each get a criterion: helper missing, helper exits non-zero, helper replies malformed JSON, helper times out; each refuses with a sentence that says the fix; proven with a fake helper executable in an integration test",
+          "EX-qa-engineer-5: given the sandbox runtime is missing, when a build is requested, then the builder refuses (fails closed) and no build starts; and a third concurrent build waits while two run",
+          "EX-qa-engineer-6: the real gVisor or Kata run depends on this machine and is flaky-prone; keep it a manual spike with its recorded result, and keep default CI on a stubbed runtime so the image-target fallback (AF-D47) stays covered",
+          "EX-qa-engineer-7: negative cases: desired state naming a policy the server has not received is refused with the named code; a release signed by a key outside the current policy is refused; a production release with one person, or two commits mapped to the same person id, fails the two-person rule",
+          "EX-qa-engineer-8: expiry checks take an injected clock so the boundary (exactly at expiry, one second before, one second after) is tested without real time",
+          "EX-qa-engineer-9: scrub is proven by a fixture case file seeded with each secret kind it must remove, asserting none survive and the frozen case output is byte-stable across two runs",
+          "EX-qa-engineer-10: given ship is run, then release runs and exactly one pointer line is printed; hand-over.ts is gone (a test asserts the file and its import are absent)",
+          "EX-qa-engineer-11: only the seam ships here; server-side erase signing and the production presence-key rule are tested with I21, not in this change"
+        ]
+      }
+    },
+    {
+      "option_key": "human-verification-step",
+      "label": "Use a manual check",
+      "one_line_preview": "If you pick this, a person runs a set check to confirm the fix.",
+      "trade_off": "You give up: a fully automated check.",
+      "evidence": {}
+    },
+    {
+      "option_key": "recorded-baseline-snapshot",
+      "label": "Keep an approved snapshot",
+      "one_line_preview": "If you pick this, we save an approved snapshot and compare later runs to it.",
+      "trade_off": "You give up: free changes without re-approving the snapshot.",
+      "evidence": {}
+    },
+    {
+      "option_key": "measured-threshold",
+      "label": "Use a measured limit",
+      "one_line_preview": "If you pick this, we check a measured value against a set limit.",
+      "trade_off": "You give up: cases the chosen value does not catch.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "failing-test",
+  "created_at": "2026-11-25T22:34:39.139Z",
+  "status": "resolved",
+  "origin": "fix-proof",
+  "change": "01M8AC6S95V3XSHQQ23NN0TSVE",
+  "earlier_check": {
+    "status": "done",
+    "candidates": [
+      "D-01M77PMVCWFYFR79MBTCPXWGMA"
+    ],
+    "none_reason": "This change's own proof method; no earlier answer fits it."
+  },
+  "chosen": "failing-test",
+  "rationale": "Owner delegated; recommended: every refusal and fix has a test that fails before the change.",
+  "resolved_at": "2026-11-25T22:35:14.020Z",
+  "decision_id": "D-01M8ADHG5293ZHGSVS1WTY8ZBQ",
+  "fingerprint": "sha256:75028677f2af5f8eeea86c9cc81ce48f0c68ebe32323be51082489b5f1deb522",
+  "question": "How should we confirm this problem is fixed?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-fix-proof",
+  "task_session_id": "01M8AC6S95V3XSHQQ23NN0TSVE",
+  "ttl_until": "2026-12-25T22:34:39.139Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "failing-test",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T22:35:14.020Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated; recommended: every refusal and fix has a test that fails before the change."
+  }
+}

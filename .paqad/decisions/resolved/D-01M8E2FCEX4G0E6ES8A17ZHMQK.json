@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8E2FCEX4G0E6ES8A17ZHMQK",
+  "category": "implementation",
+  "title": "Slice WFT failed its gate after its last attempt",
+  "context": "The slice gate for workstream WFT failed: typecheck: packages/baori/src/rollback/signed.ts(51,45): error TS2345: Argument of type 'string' is not assignable to parameter of type '\"application/vnd.baori.release.v1+json\" | \"application/vnd.baori.trust-policy.v1+json\" | \"application/vnd.baori.receipt.v1+json\" | \"application/vnd.baori.c9.desired-state.v1+json\" | ... 14 more ... | \"application/vnd.baori.run-log-read.v1+json\"'.",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-27T08:38:13.213Z",
+  "status": "resolved",
+  "change": "01M8DZFD8RPKMQGFRDA1JAXWTV",
+  "workstream": "WFT",
+  "chosen": "redispatch",
+  "rationale": "The slice gate passed on rerun and slice done was accepted; nothing to redo.",
+  "resolved_at": "2026-11-27T08:39:31.240Z"
+}

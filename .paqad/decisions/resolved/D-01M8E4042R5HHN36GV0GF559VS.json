@@ -1,0 +1,61 @@
+{
+  "id": "D-01M8E4042R5HHN36GV0GF559VS",
+  "category": "spec.contradiction",
+  "title": "Go keyless verifier refuses non-in-toto DSSE: how CI keyless releases reach the server",
+  "context": "WH built the own Fulcio/Rekor client. Its bundles (leaf cert with SCT, tlog entry with SET, inclusion proof, signed checkpoint) pass the unchanged TS verifyKeyless and, with an in-toto payload, the unchanged Go keyless verifier (proved with go test -overlay). With the release payload type application/vnd.baori.release.v1+json the unchanged Go verifier refuses with wrong-key: sigstore-go v1.4.1 Verify always extracts an in-toto statement from a DSSE envelope (bundle.Envelope.Statement returns ErrUnsupportedMediaType for any other payload type), after every crypto check passes. AC-30 asks for both verifiers unchanged with the release payload: that cannot hold. TS side is done either way.",
+  "options": [
+    {
+      "option_key": "go-verifier",
+      "label": "Change runtime/internal/dsse/keyless (W0G or WJ) so a non-in-toto DSSE bundle is accepted after the same sigstore-go checks pass; no crypto check is loosened",
+      "one_line_preview": "Change runtime/internal/dsse/keyless (W0G or WJ) so a non-in-toto DSSE bundle is accepted after the same sigstore-go checks pass; no crypto check is loosened",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "in-toto-wrap",
+      "label": "CI keyless releases carry release.json as an in-toto statement (subject = release.json digest) with payload type in-toto; server and TS checkWritten learn that shape",
+      "one_line_preview": "CI keyless releases carry release.json as an in-toto statement (subject = release.json digest) with payload type in-toto; server and TS checkWritten learn that shape",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "defer",
+      "label": "Ship the keyless TS side as built; server acceptance of CI keyless releases is a follow-up change",
+      "one_line_preview": "Ship the keyless TS side as built; server acceptance of CI keyless releases is a follow-up change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "go-verifier",
+  "created_at": "2026-11-27T09:04:50.265Z",
+  "status": "resolved",
+  "change": "01M8DZFD8RPKMQGFRDA1JAXWTV",
+  "workstream": "WH",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 225,
+    "none_reason": "The two keyless decisions chose the client and the verifier libraries; neither answers how a non-in-toto release payload passes sigstore-go, which always extracts an in-toto statement."
+  },
+  "chosen": "go-verifier",
+  "rationale": "Owner delegated to the chief: smallest change, no contract reshaping, every sigstore-go crypto check still runs; only the in-toto statement extraction step is skipped for the release payload type.",
+  "resolved_at": "2026-11-27T09:06:25.661Z",
+  "decision_id": "D-01M8E4042R5HHN36GV0GF559VS",
+  "fingerprint": "sha256:ff13682e8f5fc3270939a592be4f0ae6ebc32a27da3ca3fa2c82266625b5ac22",
+  "question": "Go keyless verifier refuses non-in-toto DSSE: how CI keyless releases reach the server",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8DZFD8RPKMQGFRDA1JAXWTV",
+  "ttl_until": "2026-12-04T09:04:50.265Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "go-verifier",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-27T09:06:25.661Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated to the chief: smallest change, no contract reshaping, every sigstore-go crypto check still runs; only the in-toto statement extraction step is skipped for the release payload type."
+  }
+}

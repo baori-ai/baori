@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804FFBQB6H5DX2ZN93RT9B9",
+  "category": "architecture-path",
+  "title": "M-4: which runs count as ended well for kept good cases",
+  "context": "12.3 M-4",
+  "options": [
+    {
+      "option_key": "finished-checked-unassisted",
+      "label": "Finished, passed checks, no person stepped in",
+      "one_line_preview": "Finished, passed checks, no person stepped in",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "finished",
+      "label": "Finished only",
+      "one_line_preview": "Finished only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "finished-checked-unassisted",
+  "created_at": "2026-11-21T22:43:51.288Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 206,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "finished-checked-unassisted",
+  "rationale": "Document recommendation",
+  "resolved_at": "2026-11-21T22:43:52.120Z",
+  "decision_id": "D-01M804FFBQB6H5DX2ZN93RT9B9",
+  "fingerprint": "sha256:6339b14e3a07e6a3bc9a6e520267d3776357268445bb04f1d8772c2990a43eed",
+  "question": "M-4: which runs count as ended well for kept good cases",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:43:51.288Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "finished-checked-unassisted",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:52.120Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Document recommendation"
+  }
+}

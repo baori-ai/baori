@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7WXXJKNVXCJM11W4H09PX2Z",
+  "category": "architecture-path",
+  "title": "E3 container runner home",
+  "context": "The closed action list is defined but the piece that runs start, stop and replace is left abstract, so the no-shell no-free-path promise has no concrete owner.",
+  "options": [
+    {
+      "option_key": "in_egret_seam",
+      "label": "Inside the egret package behind the Runner seam",
+      "one_line_preview": "Inside the egret package behind the Runner seam",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "separate_piece",
+      "label": "A separate runtime piece the connector calls",
+      "one_line_preview": "A separate runtime piece the connector calls",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "image_entrypoint",
+      "label": "The existing runtime image entrypoint",
+      "one_line_preview": "The existing runtime image entrypoint",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "in_egret_seam",
+  "created_at": "2026-11-20T16:51:30.038Z",
+  "status": "resolved",
+  "change": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 185,
+    "none_reason": "E3-connector-specific decision; nearest-worded history items concern other subsystems (B9a/B15/B23) whose reasons do not transfer."
+  },
+  "chosen": "in_egret_seam",
+  "rationale": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability).",
+  "resolved_at": "2026-11-20T16:52:51.688Z",
+  "decision_id": "D-01M7WXXJKNVXCJM11W4H09PX2Z",
+  "fingerprint": "sha256:bbc399cca2e5e1622ecb316adf8c3b61716716da1ce41c3a2a72be29b298bc98",
+  "question": "E3 container runner home",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "ttl_until": "2027-02-18T16:51:30.038Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "in_egret_seam",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-20T16:52:51.688Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability)."
+  }
+}

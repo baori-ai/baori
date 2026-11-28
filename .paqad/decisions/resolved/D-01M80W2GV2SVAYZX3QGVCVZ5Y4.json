@@ -1,0 +1,53 @@
+{
+  "id": "D-01M80W2GV2SVAYZX3QGVCVZ5Y4",
+  "category": "test.flaky_judgement",
+  "title": "Loop-restart test misses its 30 s wait under the full tooling suite",
+  "context": "TestAC4AC1 (loop_restart_test.go:108) needs about 22 s under -race alone; the suite's own second copy of other files' Go runs (test/restructure-acceptance.test.ts counter) loads the host past 30 s",
+  "options": [
+    {
+      "option_key": "dedupe",
+      "label": "Fix the root cause: the restructure counter stops starting a second copy of the Go runs while the suite runs; the 30 s wait stays",
+      "one_line_preview": "Fix the root cause: the restructure counter stops starting a second copy of the Go runs while the suite runs; the 30 s wait stays",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "longer-wait",
+      "label": "Raise the wait to the test deadline",
+      "one_line_preview": "Raise the wait to the test deadline",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "dedupe",
+  "created_at": "2026-11-22T05:36:12.642Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 230,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "dedupe",
+  "rationale": "Root cause, no limit changed; the suite gets faster (cost); recorded under Edits to earlier suites",
+  "resolved_at": "2026-11-22T05:36:13.756Z",
+  "decision_id": "D-01M80W2GV2SVAYZX3QGVCVZ5Y4",
+  "fingerprint": "sha256:f45526b1877a5d8abacc6c122aa6b96d3ca34ca3746256034cb6e8209d934f7c",
+  "question": "Loop-restart test misses its 30 s wait under the full tooling suite",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2026-12-22T05:36:12.642Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "dedupe",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-22T05:36:13.756Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Root cause, no limit changed; the suite gets faster (cost); recorded under Edits to earlier suites"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "D-01M805G9W4HNPPPQZS0BA54WVN",
+  "category": "architecture-path",
+  "title": "Retention of the happenings log and old entry versions",
+  "context": "db-expert question: both tables only grow",
+  "options": [
+    {
+      "option_key": "run-retention",
+      "label": "Happenings follow the run record retention (B22 sweep, one setting); keep the last 10 versions per entry",
+      "one_line_preview": "Happenings follow the run record retention (B22 sweep, one setting); keep the last 10 versions per entry",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep-all",
+      "label": "Keep everything",
+      "one_line_preview": "Keep everything",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "run-retention",
+  "created_at": "2026-11-21T23:01:47.012Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 216,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "run-retention",
+  "rationale": "Cost and scalability for customers; reuses the existing sweep and setting; 10 versions covers one-step undo with margin",
+  "resolved_at": "2026-11-21T23:01:47.829Z",
+  "decision_id": "D-01M805G9W4HNPPPQZS0BA54WVN",
+  "fingerprint": "sha256:b53f3dc574de3776926437a2d52a2f22d111a2ffe7c269b624d388b51d314933",
+  "question": "Retention of the happenings log and old entry versions",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T23:01:47.012Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "run-retention",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T23:01:47.829Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Cost and scalability for customers; reuses the existing sweep and setting; 10 versions covers one-step undo with margin"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "D-01M80AMRHGPME1JMK2B19YFMCF",
+  "category": "architecture-path",
+  "title": "Brain: where the per-tenant digest key lives",
+  "context": "W8 built only an in-process vault; personal keys are keyed digests sealed per tenant",
+  "options": [
+    {
+      "option_key": "derive",
+      "label": "Derive each tenant's digest key from the memory key with HKDF (memory key plus tenant id as info); nothing new stored",
+      "one_line_preview": "Derive each tenant's digest key from the memory key with HKDF (memory key plus tenant id as info); nothing new stored",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "table",
+      "label": "Store sealed tenant keys in a new table",
+      "one_line_preview": "Store sealed tenant keys in a new table",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "derive",
+  "created_at": "2026-11-22T00:31:35.985Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 227,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "derive",
+  "rationale": "Security: the key never sits beside the digests and no new secret store; maintenance and cost: no table, no rotation path beyond the memory key's",
+  "resolved_at": "2026-11-22T00:31:38.086Z",
+  "decision_id": "D-01M80AMRHGPME1JMK2B19YFMCF",
+  "fingerprint": "sha256:07bb887239d8935996774c6cfe9194f621c0a0a62f369b312fc96c052487399a",
+  "question": "Brain: where the per-tenant digest key lives",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-20T00:31:35.985Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "derive",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-22T00:31:38.086Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Security: the key never sits beside the digests and no new secret store; maintenance and cost: no table, no rotation path beyond the memory key's"
+  }
+}

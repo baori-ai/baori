@@ -1,0 +1,53 @@
+{
+  "id": "D-01M89JY7CZD7GT6GNJH706B40E",
+  "category": "spec.change",
+  "title": "Bundle 1: how we know the signing change worked",
+  "context": "Sets what we check after shipping.",
+  "options": [
+    {
+      "option_key": "count",
+      "label": "Count refusals by reason from the audit lines for two weeks and expect only deliberate ones",
+      "one_line_preview": "Count refusals by reason from the audit lines for two weeks and expect only deliberate ones",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "proofs",
+      "label": "The enrol, sync and run proofs passing is enough",
+      "one_line_preview": "The enrol, sync and run proofs passing is enough",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "count",
+  "created_at": "2026-11-25T14:49:44.608Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 227,
+    "none_reason": "No earlier packet asks this Bundle 1 signing or contract question; the titles cover other items."
+  },
+  "chosen": "count",
+  "rationale": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override).",
+  "resolved_at": "2026-11-25T14:50:04.489Z",
+  "decision_id": "D-01M89JY7CZD7GT6GNJH706B40E",
+  "fingerprint": "sha256:43f5725042497a5281d1b2ed6ff3d2bac56b41f8c47c2642f09a509fecf3901b",
+  "question": "Bundle 1: how we know the signing change worked",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2026-12-25T14:49:44.608Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "count",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T14:50:04.489Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override)."
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "D-01M80AAEGZMVCFMMR6606R9B4R",
+  "category": "spec.contradiction",
+  "title": "AC-74: an approved agent change lesson that widens a limit against the live agent at apply",
+  "context": "AC-74 says such a lesson is refused at apply time and leaves only as a ticket, never a direct write; INV-4 says no lesson widens a permission or budget or lowers a threshold, checked again at apply. Either the widening lesson is refused outright (no write, no ticket, refused record) or it still leaves as a ticket. Every agent change lesson never writes directly in both options.",
+  "options": [
+    {
+      "option_key": "refuse",
+      "label": "Refuse it entirely at apply: no write, no ticket, lesson refused with reason widens and a refused record; a non-widening agent change leaves only as a ticket",
+      "one_line_preview": "Refuse it entirely at apply: no write, no ticket, lesson refused with reason widens and a refused record; a non-widening agent change leaves only as a ticket",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "ticket",
+      "label": "Refuse the direct write but still open a ticket for developers",
+      "one_line_preview": "Refuse the direct write but still open a ticket for developers",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "refuse",
+  "created_at": "2026-11-22T00:25:58.048Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 226,
+    "none_reason": "No earlier answer rules on a widening agent change lesson at apply; M-10 covers the knowledge rewrite only."
+  },
+  "chosen": "refuse",
+  "rationale": "Security: INV-4 and H2 say never a lesson that widens permissions or budgets or lowers a threshold; a ticket for a widening change would hand the widening to developers as an approved request. Refusing at apply with a refused record keeps it from being proposed again (M-7), costs nothing, and every agent change still leaves only as a ticket, never a direct write.",
+  "resolved_at": "2026-11-22T00:26:11.657Z",
+  "decision_id": "D-01M80AAEGZMVCFMMR6606R9B4R",
+  "fingerprint": "sha256:99befde61e446b4c2f98716877f121d270ef7e8026517c3c6c1e52dc825baa51",
+  "question": "AC-74: an approved agent change lesson that widens a limit against the live agent at apply",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2026-11-29T00:25:58.048Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "refuse",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-22T00:26:11.657Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Security: INV-4 and H2 say never a lesson that widens permissions or budgets or lowers a threshold; a ticket for a widening change would hand the widening to developers as an approved request. Refusing at apply with a refused record keeps it from being proposed again (M-7), costs nothing, and every agent change still leaves only as a ticket, never a direct write."
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "D-01M89KMZMBYYC20RKJ4P4TS113",
+  "category": "implementation",
+  "title": "Slice W6 failed its gate after its last attempt",
+  "context": "The slice gate for workstream W6 failed: ac tag: no owned test names N-a; ac tag: no owned test names N-b; ac tag: no owned test names I4-d",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    },
+    {
+      "option_key": "other",
+      "label": "Keep the slice: the gate passed on the next run after the AC ids were added, so nothing to redispatch or drop."
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-25T15:02:10.315Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "workstream": "W6",
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-25T15:02:46.728Z"
+}

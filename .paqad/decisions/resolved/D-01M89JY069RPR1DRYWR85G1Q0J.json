@@ -1,0 +1,60 @@
+{
+  "id": "D-01M89JY069RPR1DRYWR85G1Q0J",
+  "category": "spec.change",
+  "title": "Bundle 1: clock allowance and document lifetimes",
+  "context": "Tests need fixed numbers; too tight fails drifting machines, too loose widens replay.",
+  "options": [
+    {
+      "option_key": "tight",
+      "label": "60 s clock difference; sign-in statement and step-up confirmation at most 5 minutes, other C9 documents at most 1 hour; nonces kept until expires_at plus 60 s",
+      "one_line_preview": "60 s clock difference; sign-in statement and step-up confirmation at most 5 minutes, other C9 documents at most 1 hour; nonces kept until expires_at plus 60 s",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "loose",
+      "label": "5 minutes difference and 1 hour for everything",
+      "one_line_preview": "5 minutes difference and 1 hour for everything",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "none",
+      "label": "No clock difference allowed",
+      "one_line_preview": "No clock difference allowed",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "tight",
+  "created_at": "2026-11-25T14:49:37.225Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 227,
+    "none_reason": "No earlier packet asks this Bundle 1 signing or contract question; the titles cover other items."
+  },
+  "chosen": "tight",
+  "rationale": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override).",
+  "resolved_at": "2026-11-25T14:49:59.280Z",
+  "decision_id": "D-01M89JY069RPR1DRYWR85G1Q0J",
+  "fingerprint": "sha256:b328e17d794ed6ef071aac65e7fd8c614cad9215cce6c0a115312c6f1e215616",
+  "question": "Bundle 1: clock allowance and document lifetimes",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2026-12-25T14:49:37.225Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "tight",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T14:49:59.280Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override)."
+  }
+}

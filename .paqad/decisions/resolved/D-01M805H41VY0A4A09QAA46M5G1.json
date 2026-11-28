@@ -1,0 +1,53 @@
+{
+  "id": "D-01M805H41VY0A4A09QAA46M5G1",
+  "category": "architecture-path",
+  "title": "Momo and intake scale targets",
+  "context": "performance-analyst questions: runs and agents the weekly review covers; peak intake batch",
+  "options": [
+    {
+      "option_key": "targets",
+      "label": "Design and test for 50 agents x 10,000 runs per agent per week (paged 100, cursor resumes) and intake batches up to 5,000 happenings per tick paged at 500",
+      "one_line_preview": "Design and test for 50 agents x 10,000 runs per agent per week (paged 100, cursor resumes) and intake batches up to 5,000 happenings per tick paged at 500",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "unbounded",
+      "label": "No stated target",
+      "one_line_preview": "No stated target",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "targets",
+  "created_at": "2026-11-21T23:02:13.819Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 217,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "targets",
+  "rationale": "Scalability with a testable bound; paging keeps memory flat beyond it; a scale test pins it",
+  "resolved_at": "2026-11-21T23:02:14.653Z",
+  "decision_id": "D-01M805H41VY0A4A09QAA46M5G1",
+  "fingerprint": "sha256:f0289e0b3ff53ff7f92b1baf980eb9f3096c51a35276f14ba815e986ef70c1b1",
+  "question": "Momo and intake scale targets",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T23:02:13.819Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "targets",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T23:02:14.653Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Scalability with a testable bound; paging keeps memory flat beyond it; a scale test pins it"
+  }
+}

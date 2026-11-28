@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7WXXCJ3FSW4B4ZWH09Y18G6",
+  "category": "spec.change",
+  "title": "E3 observed-state data boundary",
+  "context": "ObservedState.Valid checked only the failure field, leaving environment, release, config_version, policy_version, snapshot_version and company_state as free strings that could carry a customer's content names.",
+  "options": [
+    {
+      "option_key": "all_coded",
+      "label": "Every observed-state field must match a fixed code or number pattern",
+      "one_line_preview": "Every observed-state field must match a fixed code or number pattern",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "failure_only",
+      "label": "Only failure must be a code, the rest may be free identifiers",
+      "one_line_preview": "Only failure must be a code, the rest may be free identifiers",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "allow_list",
+      "label": "Name a specific allow-list of identifier fields",
+      "one_line_preview": "Name a specific allow-list of identifier fields",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "all_coded",
+  "created_at": "2026-11-20T16:51:23.844Z",
+  "status": "resolved",
+  "change": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 185,
+    "none_reason": "E3-connector-specific decision; nearest-worded history items concern other subsystems (B9a/B15/B23) whose reasons do not transfer."
+  },
+  "chosen": "all_coded",
+  "rationale": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability).",
+  "resolved_at": "2026-11-20T16:52:47.242Z",
+  "decision_id": "D-01M7WXXCJ3FSW4B4ZWH09Y18G6",
+  "fingerprint": "sha256:9d768eddfbf5cc1a8e0c14ba0dc3786946a85c251c64dcee41a2d92496df3b0d",
+  "question": "E3 observed-state data boundary",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "ttl_until": "2026-12-20T16:51:23.844Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "all_coded",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-20T16:52:47.242Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability)."
+  }
+}

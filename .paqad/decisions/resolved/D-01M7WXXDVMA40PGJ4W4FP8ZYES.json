@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7WXXDVMA40PGJ4W4FP8ZYES",
+  "category": "spec.change",
+  "title": "E3 idempotency key stable across retries",
+  "context": "The idempotency key was hashed from a body carrying the At timestamp, so every retried sync got a new key (Egret cannot dedupe) while byte-identical distinct syncs collide.",
+  "options": [
+    {
+      "option_key": "stable_retry",
+      "label": "Treat a retry of the same update as one, counted once: key stable across retries, distinct across new syncs",
+      "one_line_preview": "Treat a retry of the same update as one, counted once: key stable across retries, distinct across new syncs",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "per_attempt",
+      "label": "Treat each attempt as a separate update",
+      "one_line_preview": "Treat each attempt as a separate update",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "egret_decides",
+      "label": "Let Egret decide and tell the connector",
+      "one_line_preview": "Let Egret decide and tell the connector",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "stable_retry",
+  "created_at": "2026-11-20T16:51:25.172Z",
+  "status": "resolved",
+  "change": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 185,
+    "none_reason": "E3-connector-specific decision; nearest-worded history items concern other subsystems (B9a/B15/B23) whose reasons do not transfer."
+  },
+  "chosen": "stable_retry",
+  "rationale": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability).",
+  "resolved_at": "2026-11-20T16:52:48.063Z",
+  "decision_id": "D-01M7WXXDVMA40PGJ4W4FP8ZYES",
+  "fingerprint": "sha256:11ca27ac85b79082c67fa66b0f8576dae3cd51251b3c5bdb5c611cb44f880175",
+  "question": "E3 idempotency key stable across retries",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "ttl_until": "2026-12-20T16:51:25.172Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "stable_retry",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-20T16:52:48.063Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability)."
+  }
+}
