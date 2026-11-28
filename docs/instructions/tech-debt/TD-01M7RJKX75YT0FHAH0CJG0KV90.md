@@ -23,3 +23,7 @@ closed_reason: null
 B2 rule 2 (FR-66, ruling D-01M7RGS5BD4M2S547M62KT20K7): on a server, parallel branches of a group stay in one guard process. Running each branch in its own invocation needs the Lambda driver (Phase E), which gives each invocation its own time limit and lets a branch park and resume on its own record.
 
 Land with the Lambda driver: split a group's branches into their own invocations, each resuming from the run's record, with the split function answering split for parallel branches only where the invocation seam is present. A pin test holds today's one-process behaviour until then.
+
+## Stays open (change 01M8GHKMM2QRQEVQD6NTV1MG49)
+
+Cited at decisions:2004 (Q-B2-c) and decisions:2019 of `docs/decisions-during-build.md`. In plain words, the exposure: parallel branches run inside one guard process. When the invocation runs out of time, the run is not cut cleanly at a branch. The group that was running past the time left is resumed from the run's record by the next invocation, and it repeats the work it had not yet saved. Tools with side effects rely on their idempotency key so a repeat is not a second effect. No engine code changes in this change; `TestAC65ParallelBranchesStayInOneProcessOnAServer` still pins today's behaviour.
