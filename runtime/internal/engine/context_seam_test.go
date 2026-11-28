@@ -23,6 +23,7 @@ func seamRunner(w Worker) *runner {
 // plainWorker hides the stub's held contexts: a worker of before FR-18.
 type plainWorker struct{ Worker }
 
+// @obligation SD-00
 func TestAC1ContextSeamKeepsTheFullSnapshot(t *testing.T) {
 	top := scope.New(map[string]any{"orderId": "A"}, nil)
 	top.Set("gather", map[string]any{"lines": strings.Repeat("x", slimFrom)}, false)

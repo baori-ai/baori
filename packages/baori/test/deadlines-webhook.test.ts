@@ -11,6 +11,7 @@ const decisions = readFileSync(join(repo, 'docs/decisions-during-build.md'), 'ut
 const changed = { deadlines: { modelBatch: '2d', webhook: '1w' } }
 
 // @obligation AC-29
+// @obligation SD-09
 void test('AC-29: deadlines.webhook and deadlines.modelBatch are checked config, never compiled into the plan (decisions:1904-1910)', async () => {
   const recorded = decisions.slice(1903, 1910).join('\n')
   assert.match(recorded, /Deadlines on every parked step/u)
