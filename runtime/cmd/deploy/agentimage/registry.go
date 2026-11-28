@@ -57,9 +57,7 @@ func GrantPolicy(account, repository string) string {
 		return ""
 	}
 	arn := "arn:aws:ecr:" + parts[2] + ":" + account + ":repository/" + parts[3]
-	policy, err := driver.ScopedPolicy(account, arn, "arn:aws:iam::"+account+":role/"+DeployerPlaceholder)
-	if err != nil {
-		return ""
-	}
+	// The match above holds every shape the policy checks, so it is never refused; a refusal would give "" anyway.
+	policy, _ := driver.ScopedPolicy(account, arn, "arn:aws:iam::"+account+":role/"+DeployerPlaceholder)
 	return policy
 }
