@@ -83,8 +83,15 @@ function personOf(sources: ApproverSources, identity: string, spec: ApproverSpec
   if (!NAME.test(identity)) {
     throw badApprover(identity, 'is not an identity name. Name it in kebab-case, like support-lead')
   }
-  const { roles = [], users, ...named } = spec
+  const { roles = [], users, operator, ...named } = spec
   const people = usersOf(identity, users)
+  if (operator !== undefined && typeof operator !== 'boolean') {
+    throw badApprover(
+      identity,
+      'gives operator a value that is not true or false. Write operator: true',
+    )
+  }
+  const marked = operator === true ? { operator: true } : {}
   const channels = Object.entries(named)
     .sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
     .map(([connection, id]) => [
@@ -92,8 +99,9 @@ function personOf(sources: ApproverSources, identity: string, spec: ApproverSpec
       checkId({ identity, connection, id }, channelOf(sources, identity, connection)),
     ])
   const channelIds = Object.fromEntries(channels) as Record<string, string>
-  if (Object.keys(people).length === 0) return { roles: [...roles], channels: channelIds }
-  return { roles: [...roles], channels: channelIds, users: people }
+  if (Object.keys(people).length === 0)
+    return { roles: [...roles], channels: channelIds, ...marked }
+  return { roles: [...roles], channels: channelIds, users: people, ...marked }
 }
 
 function checkUnique(people: readonly [string, Person][]): void {

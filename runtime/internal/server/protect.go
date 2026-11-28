@@ -2,6 +2,7 @@ package server
 
 import (
 	"errors"
+	"log/slog"
 	"mime"
 	"net"
 	"net/http"
@@ -188,6 +189,43 @@ func (s *Server) mapped(person *callers.Person) bool {
 	}
 	_, found, err := s.options.Approvers.LookupUser(person.Issuer, person.Subject)
 	return err == nil && found
+}
+
+// StaleOperator refuses an operator action from a marked person whose sign-in is older than the window.
+const StaleOperator = "Your sign-in is older than the operator window, so this operator action was not applied. " +
+	"Sign in again in the console, then press the button again."
+
+// callerFor is the caller a verdict names, operator when its signed-in person carries the operator mark in
+// approvers.json and signed in inside the console's window. It says stale when a marked person outside the window
+// asks for an operator action, which is then refused and applies nothing.
+func (s *Server) callerFor(r *http.Request, verdict door.Verdict) (caller, bool) {
+	who := caller{verdict: verdict}
+	if verdict.Person == nil || s.options.Console == nil || !s.marked(verdict.Person) {
+		return who, false
+	}
+	who.operator = answering.Fresh(verdict.Person, s.options.Console.Window(), s.now())
+	return who, !who.operator && operatorAction(r)
+}
+
+// marked says whether approvers.json marks a signed-in person as an operator. Only this file is read, so a mark a
+// token or the browser claims counts for nothing, and the check needs no issuer to answer.
+func (s *Server) marked(person *callers.Person) bool {
+	who, found, err := s.options.Approvers.LookupUser(person.Issuer, person.Subject)
+	return err == nil && found && who.Operator
+}
+
+// operatorAction says whether a request asks for what only an operator may do: reload, workers, or applying a
+// control, undo, release or cancel.
+func operatorAction(r *http.Request) bool {
+	return r.Method != http.MethodGet &&
+		(door.OperatorOnly(r.URL.Path) || strings.HasPrefix(r.URL.Path, controls.Path+"/"))
+}
+
+// refuseStale answers 403 with the fresh sign-in address, which returns the person to the page they came from.
+func (s *Server) refuseStale(w http.ResponseWriter, r *http.Request, who caller) {
+	s.options.Logger.Info("an operator action was refused for a stale sign-in", slog.String("who", who.who()),
+		slog.String("route", r.Method+" "+r.URL.Path), slog.Time("at", s.now()))
+	writeSentence(w, http.StatusForbidden, StaleOperator, "signIn", console.StartPath+"?fresh=1")
 }
 
 // addressOf is the caller's address as the connection shows it, without the port, or the address a proxy on this
