@@ -27,3 +27,17 @@ A caller of a way in may now wait for its run's output with `Prefer: wait=<secon
 ## Rating
 
 Follow-up (feature), filed once by ruling at the spec freeze of change 01M7MPMBCM2785WXAR4ZGSHGY9, which names callbacks as follow-up work. A callback needs its own decisions: who may name an address, how the guard signs the call, and how it retries.
+
+## Stays open with the ruled design (change 01M8GHKMM2QRQEVQD6NTV1MG49)
+
+The callbacks follow-up was filed at decisions:1777 of `docs/decisions-during-build.md`. It is not built in this change; `runtime/internal/entrywait/entrywait.go` is unchanged. The design the chief ruled, to build later as one change:
+
+- **Who names an address.** Only the project owner. Addresses are declared by the owner in project configuration, each with a name, and a caller picks one by name. A caller never sends a free address.
+- **Scheme.** `https` only. A plain `http` address is refused when the owner declares it.
+- **Refused addresses.** Private, loopback, link-local and cloud metadata addresses (for example `169.254.169.254`) are refused, checked on the address the name resolves to at send time, not only when declared.
+- **No redirects.** The guard follows none, so a good address cannot send the output on to a bad one.
+- **Signing.** Each address has its own secret. The guard signs the body with HMAC-SHA256 under that secret, sends the signature and a timestamp, and the receiver rejects a call older than a 5-minute replay window.
+- **Delivery id.** Every delivery carries an id that stays the same across retries, so the receiver can drop a repeat.
+- **Durable outbox.** After the run ends, the output goes into a durable outbox record and is sent from there, so a guard restart loses nothing.
+- **Bounded retries.** A failed send is retried a bounded number of times with growing waits. When the last try fails, the failure is recorded on the run, in plain words, with the address name (never the secret).
+- **What stays.** A caller that gets `202` after `Prefer: wait` still reads the output later with `GET /api/runs/<id>` and the same key. Polling is not replaced.
