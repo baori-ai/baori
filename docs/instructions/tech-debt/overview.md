@@ -1,11 +1,17 @@
 <!-- paqad:tech-debt:start -->
-- [TD-01M8HBKAVC3SMFRZT6HW8VFJCA](TD-01M8HBKAVC3SMFRZT6HW8VFJCA.md) (gap, medium): Fence passes NAT64, 6to4 and IPv4-compatible IPv6 forms that embed private or metadata IPv4
-- [TD-01M8H7NN1E62X717H6YKCB8982](TD-01M8H7NN1E62X717H6YKCB8982.md) (follow-up, low): waitFor deadlines are not built until the compiler emits waitFor (late callback refusal kept as acceptance)
-- [TD-01M8H7NM6EVNJYN0PRY33HPHF0](TD-01M8H7NM6EVNJYN0PRY33HPHF0.md) (gap, low): No general secret scanner over the agent image build context
-- [TD-01M8H7NKAAZW7M4B2AXCG4540C](TD-01M8H7NKAAZW7M4B2AXCG4540C.md) (follow-up, low): Rolling back an AWS agent image needs a rebuild; no earlier signature is kept
-- [TD-01M8H7NJFQZ6E3PVVA03RM1H0C](TD-01M8H7NJFQZ6E3PVVA03RM1H0C.md) (follow-up, low): The first delivery attempt waits for its wake; no inline first send at run end
-- [TD-01M8H7NHKVNHX3548DN2NFAP8X](TD-01M8H7NHKVNHX3548DN2NFAP8X.md) (follow-up, low): No owner resend of a delivery after its final failure
-- [TD-01M8H7NGV506MADEWCM1H5YK6H](TD-01M8H7NGV506MADEWCM1H5YK6H.md) (follow-up, low): Delivery secret rotation signs with one secret; dual signing during a switch is not built
+- [TD-01M8J66C328V11G6D349Q4YVSQ](TD-01M8J66C328V11G6D349Q4YVSQ.md) (gap, medium): The base image runs unsigned before the first deploy on the clouds
+- [TD-01M8J666415WVVQWEGWEMKMX3A](TD-01M8J666415WVVQWEGWEMKMX3A.md) (gap, medium): Migration keys are not signed until the Go --print-pin gives a schema
+- [TD-01M8J661819DD3001M9W4FFP6H](TD-01M8J661819DD3001M9W4FFP6H.md) (gap, medium): The connector is not installed on Azure, Google Cloud or DigitalOcean
+- [TD-01M8HYADFR2WFWCFQEH464XK7N](TD-01M8HYADFR2WFWCFQEH464XK7N.md) (follow-up, low): Branches with a gate, write, slow tool, AI step, approval, wait or waitFor stay in the group's invocation
+- [TD-01M8HYACPKMGMKNVBGW1R56EBG](TD-01M8HYACPKMGMKNVBGW1R56EBG.md) (gap, low): A release record's migration.breaking flag is not covered by the image signature
+- [TD-01M8HYABXFBVT6JJZ2JV2WHCFJ](TD-01M8HYABXFBVT6JJZ2JV2WHCFJ.md) (gap, low): The fence refuses an honest DNS64 on 64:ff9b:1::/96 with a zero suffix
+- [TD-01M8HYAB43PMTQQ8S38AZQMRTP](TD-01M8HYAB43PMTQQ8S38AZQMRTP.md) (gap, low): DigitalOcean request timeout and WebSocket or server-sent event behaviour are unmeasured
+- [TD-01M8HYAABHM56JG47E73TZVQ15](TD-01M8HYAABHM56JG47E73TZVQ15.md) (gap, medium): BAORI_MEMORY_KEY is not created on Google Cloud
+- [TD-01M8HYA9H81DMAB0864ZF5XF1S](TD-01M8HYA9H81DMAB0864ZF5XF1S.md) (gap, low): Held wakes on Postgres use SKIP LOCKED, which no test has run on a live Postgres
+- [TD-01M8HYA8RKMGMMXM4X51RVJGNH](TD-01M8HYA8RKMGMMXM4X51RVJGNH.md) (follow-up, medium): The DigitalOcean driver has not been run on a live account
+- [TD-01M8HYA7ZZM43N1T6FPHE6HXQ5](TD-01M8HYA7ZZM43N1T6FPHE6HXQ5.md) (follow-up, medium): The Google Cloud driver has not been run on a live project
+- [TD-01M8HYA779X1T32KWJR856T5TZ](TD-01M8HYA779X1T32KWJR856T5TZ.md) (follow-up, medium): The Azure driver has not been run on a live subscription
+- [TD-01M8HYA6A990A9D7KFYTKCA1CP](TD-01M8HYA6A990A9D7KFYTKCA1CP.md) (follow-up, medium): Azure and Google Cloud sign in with a secret; keyless federation is not built
 - [TD-01M8E6ZJKRWTQ2Y87CQ2532GWB](TD-01M8E6ZJKRWTQ2Y87CQ2532GWB.md) (gap, medium): The owner has not yet filled the runtime pin and the Baori release key files
 - [TD-01M8CXNAPWCD855WQ4AC9QJ3N4](TD-01M8CXNAPWCD855WQ4AC9QJ3N4.md) (debt, low): Tests leave tmp-egret-* folders under packages/baori/test/__fixtures__, which feed false duplication rows
 - [TD-01M89KN1B5E2PFQKC2114GM69W](TD-01M89KN1B5E2PFQKC2114GM69W.md) (bug, low): A deployed guard tells public visitors to run npm run build
@@ -19,7 +25,6 @@
 - [TD-01M7XZVPB5YB8G9CWRTAEXJV66](TD-01M7XZVPB5YB8G9CWRTAEXJV66.md) (debt, low): Pre-push hook clone test fails inside a git worktree (core.hooksPath is absolute)
 - [TD-01M7SPTS2H19VBTB82ZB636FMC](TD-01M7SPTS2H19VBTB82ZB636FMC.md) (gap, low): Erasure does not yet reach ticket checks and short answers on the front desk
 - [TD-01M7SPH5Z51RBBJM3D516VZR2N](TD-01M7SPH5Z51RBBJM3D516VZR2N.md) (gap, low): SharePoint has no source search yet: its search sits in an OData path
-- [TD-01M7RJKX75YT0FHAH0CJG0KV90](TD-01M7RJKX75YT0FHAH0CJG0KV90.md) (debt, medium): Parallel branches run in one process until the Lambda driver splits them into their own invocations
 - [TD-01M7QSW29NJ441938S781CWMV4](TD-01M7QSW29NJ441938S781CWMV4.md) (debt, low): Ticket sweep re-scans every waiting run without a deadline after any busy run
 - [TD-01M7QEH1BG6AWG8PDCENTHSM49](TD-01M7QEH1BG6AWG8PDCENTHSM49.md) (gap, low): Run and sync leases use each guard's own clock, so cross-host clock skew over the lease term breaks exclusivity
 - [TD-01M7PQ5XQHW23FQ0NC1N639RA7](TD-01M7PQ5XQHW23FQ0NC1N639RA7.md) (bug, low): A settle in the month after its reservation leaves the spend file's reservation open
@@ -45,7 +50,6 @@
 - [TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA](TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA.md) (follow-up, medium): The live vendor smoke tests have not been run against the vendors
 - [TD-01M7GQ4HDR6Z0S9N2V5B3K8XWE](TD-01M7GQ4HDR6Z0S9N2V5B3K8XWE.md) (gap, low): Header, cookie and multipart parameters and server variables are not called live
 - [TD-01M7DC6332NKM0S6QJFQXXSA6E](TD-01M7DC6332NKM0S6QJFQXXSA6E.md) (debt, low): Vendor failed-block reason is uncapped and loses its untrusted mark after an unknown attempt
-- [TD-01M7D7BWP5ZCZXH629P6Q9HYMK](TD-01M7D7BWP5ZCZXH629P6Q9HYMK.md) (gap, low): The fence lets NAT64, 6to4, IPv4-compatible and other special-use ranges through
 - [TD-01M7CQJ8CR8939DEP31FWJZZN4](TD-01M7CQJ8CR8939DEP31FWJZZN4.md) (gap, low): baori.config.ts env reads made through an imported helper are not named by the build
 - [TD-01M7ASCP1PVF9A6MBQ06X9100P](TD-01M7ASCP1PVF9A6MBQ06X9100P.md) (follow-up, medium): The run 2 live checks AC-16 to AC-18 have not been run
 - [TD-01M7ASCNHKESVPMANSG3K6HJWX](TD-01M7ASCNHKESVPMANSG3K6HJWX.md) (bug, low): A Drive file whose download answers application/json is refused
@@ -124,13 +128,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 121 open, 143 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 125 open, 153 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 9    |
-| low      | 112  |
+| medium   | 15   |
+| low      | 110  |
 
 ## Re-rated as features
 

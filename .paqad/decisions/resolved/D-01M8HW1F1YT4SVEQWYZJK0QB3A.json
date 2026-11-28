@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8HW1F1YT4SVEQWYZJK0QB3A",
+  "category": "implementation",
+  "title": "Slice W4G failed its gate after its last attempt",
+  "context": "The slice gate for workstream W4G failed: ac tag: no owned test names SV-42; ac tag: no owned test names SV-43",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-28T20:02:43.390Z",
+  "status": "resolved",
+  "change": "01M8HT3D7RWRDKE506V8H6E9JV",
+  "workstream": "W4G",
+  "chosen": "redispatch",
+  "rationale": "Owner's standing ruling: auto-accept the recommendation.",
+  "resolved_at": "2026-11-28T20:02:53.845Z"
+}

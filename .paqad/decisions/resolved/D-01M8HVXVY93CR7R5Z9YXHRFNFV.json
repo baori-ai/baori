@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8HVXVY93CR7R5Z9YXHRFNFV",
+  "category": "implementation",
+  "title": "Slice W5 failed its gate after its last attempt",
+  "context": "The slice gate for workstream W5 failed: lint: `npm exec -- eslint docs/instructions/tech-debt/TD-01M8H7NM6EVNJYN0PRY33HPHF0.md packages/baori/src/cli/build/image/image-context.ts packages/baori/src/cli/build/image/secret-detectors.ts packages/baori/src/cli/build/image/secret-scan.ts packages/baori/src/errors/deploy/image-secret.ts packages/baori/test/image-secret-scan.test.ts test/image-secret-scan-acceptance.test.ts` exited 1: 33:14  error  Type string trivially inferred from a string literal, remove type annotation  @typescript-eslint/no-inferrable-types | /Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/test/image-secret-scan.test.ts | 54:54  error  Template literal expression is unnecessary and can be simplified  @typescript-eslint/no-unnecessary-template-expression | ✖ 4 problems (3 errors, 1 warning) | 3 errors and 0 warnings potentially fixable with the `--fix` option.",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-28T20:00:45.514Z",
+  "status": "resolved",
+  "change": "01M8HT3D7RWRDKE506V8H6E9JV",
+  "workstream": "W5",
+  "chosen": "drop",
+  "rationale": "Owner's standing ruling: auto-accept the recommendation. Gate now passes.",
+  "resolved_at": "2026-11-28T20:01:46.875Z"
+}

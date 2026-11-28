@@ -205,9 +205,23 @@ gives the version it already has. Versions are never deleted, so a version a run
 `Release.Kept`. Rollback points the live alias at the newest earlier version a run still pins. `Remove` refuses with
 `ErrPinned` while a run pins a version, since the function's versions go with it.
 
-For the project agent image (below), rollback is redeploying the earlier commit: `baori deploy --target aws` builds,
-pushes and signs that commit's image again and deploys its digest. Rolling back without a rebuild needs the earlier
-signature kept, and is deferred ([TD-01M8H7NKAAZW7M4B2AXCG4540C](../instructions/tech-debt/TD-01M8H7NKAAZW7M4B2AXCG4540C.md)).
+For the project agent image (below), rollback needs no rebuild (change 01M8HT3D7RWRDKE506V8H6E9JV, 28 November 2026,
+ruling OQ-H). Each deploy writes `.baori/releases/aws-<environment>.json` in the project, newest 10 releases, each with
+its image digest, the customer-signed payload and signature, and the release-signed runtime pin bundle. `baori rollback
+--target aws [--digest <digest>]`, with the deploy's `--account`, `--region`, `--credentials` and `--sign-key`
+(rollback is its own command by AF-D122 and AF-D164), reads it and calls the Go deploy step with `--rollback-kept --image-key <the
+.pub beside --sign-key> --root <project> --rollback-digest <picked digest>` and no build, push or sign step. The default target is the digest that was live before the last deploy, fixed until the next deploy, so two
+rollbacks go to the same release and an interrupted rerun ends on the same image. The file is untrusted. Before any
+cloud call Go checks every kept release again: the customer signature with the customer's own `--image-key` (never the
+`publicKey` the record carries), the pin bundle against the release key, and the bound runtime digest. A release
+that does not verify refuses the rollback, as does a rollback past a release whose record says its schema step was not
+additive (`migration.breaking`; a deleted flag cannot be detected, because the record is not signed, so the refusal is
+exact for honest records only). The schema refusal works only once the pin carries a schema: no deploy records a
+migration level today, because the Go deploy step's `--print-pin` names none yet, so the refusal does not fire on any
+real record until TD-01M8J666415WVVQWEGWEMKMX3A is closed. `RollbackTo(ctx, env, digest)` points the live alias at the kept Lambda version whose
+description is that digest, changes nothing when the alias is already there, and refuses with the recovery steps when
+that version is not held. With no release kept the answer is `Run baori deploy`. The same file shape is used on the
+other targets.
 An older guard still reads runs that carry the new optional `delivery` field.
 
 ## Remove and an attach that fails part way
@@ -364,11 +378,45 @@ never moved to another image. See the AWS pages on
 [tag mutability](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html) (not re-read for
 this change; check the current rule format there).
 
+### Branch invocations
+
+On Lambda, a parallel group sends its branches to their own invocations (change 01M8HT3D7RWRDKE506V8H6E9JV, ruling
+OQ-A, which supersedes OQ11 for building). A server keeps one process. Each branch is an asynchronous self-invoke:
+`POST /2015-03-31/functions/<function name>/invocations?Qualifier=<version>` with `X-Amz-Invocation-Type: Event`,
+signed with Signature Version 4 through the endpoint seam, and the keyed wake `branch-<run>-<pathkey>-<n>` as its body.
+Lambda answers 202. The qualifier is `AWS_LAMBDA_FUNCTION_VERSION`, the published version the parent invocation runs,
+so a branch runs the parent's exact image even while a deploy or a rollback moves the live alias (decision of 29
+November 2026, which refines the "unqualified ARN" of OQ-A and OQ-C). When Lambda names no version the qualifier is left
+off. The function's own execution role carries one statement, scoped to its own ARN and its own versions
+(`<function ARN>:*`), and to no other function:
+
+```json
+{
+  "Sid": "BaoriBranchSelfInvoke",
+  "Effect": "Allow",
+  "Action": "lambda:InvokeFunction",
+  "Resource": [
+    "arn:aws:lambda:<region>:<account-id>:function:<function-name>",
+    "arn:aws:lambda:<region>:<account-id>:function:<function-name>:*"
+  ]
+}
+```
+
+Each deploy sets the asynchronous event configuration of the version it published with
+`PutFunctionEventInvokeConfig?Qualifier=<version>`: `MaximumRetryAttempts` 2, so Lambda retries a crashed branch twice.
+A version published before this change keeps Lambda's default, which is also 2 retries. The deployer needs
+`lambda:PutFunctionEventInvokeConfig` for it. A branch start is claimed once per (run, group, branch) under a lease, so a duplicate delivery changes nothing
+and a retry after a crash resumes from the saved record. At most 16 branches per group get their own invocation; the
+rest run in the group's invocation. Each branch costs one more Lambda invocation, which is the customer's cost. Only
+read, code, notify, memory, knowledge and nested sequence branches go away; a branch with a gate, write, slow tool, AI
+step, research, approval, wait or waitFor stays in the parent. The guard side is in
+[the guard's branch invocations](../modules/guard/features/guard-command/technical.md#branch-invocations-and-waitfor-deadlines).
+
 ### Deliveries on AWS
 
 A run that a caller asked to deliver (`Baori-Deliver-To`) posts its outcome at least once. Each attempt is a one-time
 EventBridge Scheduler wake `deliver-<run>-<n>` that deletes itself after firing (ActionAfterCompletion DELETE), so a
-retry ladder leaves no schedule behind. Receivers dedupe on the `Baori-Delivery` header. See
+retry ladder leaves no schedule behind. Receivers dedupe on the `Baori-Delivery` header. The first attempt is sent inline at run end when the invocation has at least `split.LowTime` left, with the wake as the fallback, so the wake may send attempt 1 again with the same `Baori-Delivery` id; an owner resend continues the attempt numbers; a secret rotation signs with two secrets in one header while it lasts. See
 [the guard's deliveries](../modules/guard/features/guard-command/technical.md#deliveries).
 
 ## The rights the customer grants
