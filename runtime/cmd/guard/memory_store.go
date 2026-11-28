@@ -235,7 +235,8 @@ func secretsEnv() func(string) string {
 
 // subjectsOf is the show and erase service over every place this guard keeps a subject. A live guard's erase refuses
 // before it removes anything while BAORI_ERASE_SALT is unset, and also reaches the memory records digested under
-// BAORI_MEMORY_KEY_PREVIOUS (decisions:1968). A fakes or dev guard holds no real person's data and erases unsalted.
+// BAORI_MEMORY_KEY_PREVIOUS and each key in BAORI_MEMORY_KEYS_OLDER (decisions:1968). A fakes or dev guard holds no
+// real person's data and erases unsalted.
 func subjectsOf(
 	s serving, runs store.Store, p engineParts, folders runfolder.Indexer, book checkpoints.Book,
 ) *subjects.Service {
@@ -347,6 +348,18 @@ func registerOtherKeyRecords(s serving, memory *memorystep.Store) {
 	}
 	subjects.Register(memoryerase.PreviousKeyRecords{
 		Driver: memory.Driver, Start: memory.Key,
-		Keys: liveRotation(s, func(k memoryrules.Keys) []byte { return k.Digest }),
+		Keys: liveRotation(s, func(k memoryrules.Keys) []byte { return k.Digest }), Older: olderDigests(s),
 	})
+}
+
+// olderDigests reads BAORI_MEMORY_KEYS_OLDER through the secrets reader on each use and gives the digest key of each.
+func olderDigests(s serving) func() ([][]byte, error) {
+	return func() ([][]byte, error) {
+		withSecrets(&s)
+		roots, err := memoryrules.OlderKeys(s.secrets.Env)
+		for i, root := range roots {
+			roots[i] = memoryrules.Derive(root).Digest
+		}
+		return roots, err
+	}
 }
