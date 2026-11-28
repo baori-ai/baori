@@ -73,7 +73,7 @@ func (f Fence) closed(address netip.Addr) string {
 	case address.IsPrivate() || cgnat(address) || !address.IsGlobalUnicast():
 		return "a private address"
 	}
-	return ""
+	return reserved(address)
 }
 
 // addresses looks a host up once, or reads it as the address it is, with no address refused yet.
