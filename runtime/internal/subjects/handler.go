@@ -56,7 +56,7 @@ func statusOf(err error) int {
 	switch {
 	case errors.Is(err, ErrAsked):
 		return http.StatusBadRequest
-	case errors.Is(err, ErrNoKey), errors.Is(err, memorystep.ErrNoStore):
+	case errors.Is(err, ErrNoKey), errors.Is(err, memorystep.ErrNoStore), errors.Is(err, ErrNoSalt):
 		return http.StatusConflict
 	default:
 		return http.StatusInternalServerError
