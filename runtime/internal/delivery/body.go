@@ -27,7 +27,8 @@ func RunPath(runID string) string {
 	return "/api/runs/" + runID
 }
 
-// BodyOf encodes the body of a run that ended at the time given.
+// BodyOf encodes the body of a run that ended at the time given. Every field of the body encodes, since the output
+// is JSON it marshalled itself.
 func BodyOf(run store.Run, ended time.Time) ([]byte, error) {
 	body := Body{
 		Version: BodyVersion, RunID: run.ID, Agent: run.Agent, Status: run.Status, Reason: run.Reason,
@@ -43,6 +44,5 @@ func BodyOf(run store.Run, ended time.Time) ([]byte, error) {
 	if len(body.Output) > OutputCap {
 		body.Output, body.OutputOmitted, body.OutputURL = nil, true, RunPath(run.ID)
 	}
-	// Every field of the body encodes: the output is JSON the line above made.
 	return json.Marshal(body)
 }
