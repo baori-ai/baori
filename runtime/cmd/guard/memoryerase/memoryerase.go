@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
@@ -36,17 +37,20 @@ func (d SaltGated) DeleteSubject(ctx context.Context, subject memorywire.Subject
 const PreviousKeyPart = "memory records under the previous key"
 
 // OlderKeysSentence tells the person who erased that records under keys older than the previous one were not matched.
-const OlderKeysSentence = "Memory records written under a memory key older than BAORI_MEMORY_KEY_PREVIOUS cannot be " +
-	"matched by this erase and may remain. To reach them, set that older key as BAORI_MEMORY_KEY_PREVIOUS and erase " +
-	"the subject again."
+const OlderKeysSentence = "Memory records written under a memory key older than BAORI_MEMORY_KEY_PREVIOUS that " +
+	"BAORI_MEMORY_KEYS_OLDER does not list cannot be matched by this erase and may remain. To reach them, add that " +
+	"key to the comma separated list in BAORI_MEMORY_KEYS_OLDER and erase the subject again."
 
 // PreviousKeyRecords is the memory records of a subject digested under the memory key read now and under
-// BAORI_MEMORY_KEY_PREVIOUS, where either differs from the key the guard digests under, so an erase after a rotation
-// and a restart still finds them. Keys older than the previous one stay out of reach (OlderKeysSentence).
+// BAORI_MEMORY_KEY_PREVIOUS and each key of BAORI_MEMORY_KEYS_OLDER, where it differs from the key the guard digests
+// under, so an erase after rotations and a restart still finds them. Keys outside those stay out of reach
+// (OlderKeysSentence).
 type PreviousKeyRecords struct {
 	Driver memorywire.Driver
 	Start  []byte
 	Keys   memoryrules.Rotation
+	// Older gives the digest keys of BAORI_MEMORY_KEYS_OLDER; nil reads none.
+	Older func() ([][]byte, error)
 }
 
 // Name names the part.
@@ -64,13 +68,23 @@ func (p PreviousKeyRecords) subjects(ctx context.Context, tenant, kind string) (
 	if err != nil {
 		return nil, err
 	}
-	found := []memorywire.Subject{}
-	for _, key := range [][]byte{current, previous} {
-		if len(key) > 0 && !bytes.Equal(key, p.Start) {
-			found = append(found, memorywire.Subject{
-				Tenant: tenant, SubjectKind: kind, SubjectDigest: memoryrules.Digest(key, kind, id),
-			})
+	keys := [][]byte{current, previous}
+	if p.Older != nil {
+		older, err := p.Older()
+		if err != nil {
+			return nil, err
 		}
+		keys = append(keys, older...)
+	}
+	found, seen := []memorywire.Subject{}, [][]byte{p.Start}
+	for _, key := range keys {
+		if len(key) == 0 || slices.ContainsFunc(seen, func(k []byte) bool { return bytes.Equal(k, key) }) {
+			continue
+		}
+		seen = append(seen, key)
+		found = append(found, memorywire.Subject{
+			Tenant: tenant, SubjectKind: kind, SubjectDigest: memoryrules.Digest(key, kind, id),
+		})
 	}
 	return found, nil
 }

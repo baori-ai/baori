@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8E33M043G3R8RPEJXPFQB92",
+  "category": "implementation",
+  "title": "Slice WA failed its gate after its last attempt",
+  "context": "The slice gate for workstream WA failed: lint: `npm exec -- eslint packages/baori/src/cli/build/image/sign.ts packages/baori/src/cli/build/image/simple-signing.ts packages/baori/src/cli/deploy/deploy-command.ts packages/baori/src/cli/deploy/deploy-flags.ts packages/baori/src/cli/deploy/first-policy.ts packages/baori/src/cli/deploy/first-send.ts packages/baori/src/cli/deploy/go-result.ts packages/baori/src/cli/deploy/steps.ts packages/baori/test/build-cosign.test.ts packages/baori/test/build-image-sign.test.ts packages/baori/test/build-image.test.ts packages/baori/test/cli-deploy-aws-args.test.ts packages/baori/test/cli-deploy-setup.test.ts packages/baori/test/cli-ship-deploy-edges.test.ts packages/baori/test/ship/first-policy-support.ts packages/baori/test/ship/ship-deploy-support.ts` exited 1: npm notice run baori-monorepo@0.0.0 npx | npm notice run 'eslint' packages/baori/src/cli/build/image/sign.ts packages/baori/src/cli/build/image/simple-signing.ts packages/baori/src/cli/deploy/deploy-command.ts packages/baori/src/cli/deploy/deploy-flags.ts packages/baori/src/cli/deploy/first-policy.ts packages/baori/src/cli/deploy/first-send.ts packages/baori/src/cli/deploy/go-result.ts packages/baori/src/cli/deploy/steps.ts packages/baori/test/build-cosign.test.ts packages/baori/test/build-image-sign.test.ts packages/baori/test/build-image.test.ts packages/baori/test/cli-deploy-aws-args.test.ts packages/baori/test/cli-deploy-setup.test.ts packages/baori/test/cli-ship-deploy-edges.test.ts packages/baori/test/ship/first-policy-support.ts packages/baori/test/ship/ship-deploy-support.ts | /Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/test/ship/first-policy-support.ts | 78:12  error  'url' may use Object's default stringification format ('[object Object]') when stringified  @typescript-eslint/no-base-to-string | ✖ 1 problem (1 error, 0 warnings)",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-27T08:49:16.292Z",
+  "status": "resolved",
+  "change": "01M8DZFD8RPKMQGFRDA1JAXWTV",
+  "workstream": "WA",
+  "chosen": "redispatch",
+  "rationale": "Slice gate passed on rerun; slice done accepted.",
+  "resolved_at": "2026-11-27T09:02:28.463Z"
+}

@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804FQTG8CMX3144RGYTVM0G",
+  "category": "architecture-path",
+  "title": "M-10: the guards on the rewrite",
+  "context": "12.3 M-10, H2 guards",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "Yes, as listed in H2",
+      "one_line_preview": "Yes, as listed in H2",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "no",
+      "label": "Lighter guards",
+      "one_line_preview": "Lighter guards",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-21T22:43:59.952Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 211,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "yes",
+  "rationale": "Security and safety for customers",
+  "resolved_at": "2026-11-21T22:44:00.778Z",
+  "decision_id": "D-01M804FQTG8CMX3144RGYTVM0G",
+  "fingerprint": "sha256:735468bca1ac8ac526db37de51054b005a82ae9de076cce3f7d05891b5845863",
+  "question": "M-10: the guards on the rewrite",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:43:59.952Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:44:00.778Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Security and safety for customers"
+  }
+}

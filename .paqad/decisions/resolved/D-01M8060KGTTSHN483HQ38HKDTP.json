@@ -1,0 +1,53 @@
+{
+  "id": "D-01M8060KGTTSHN483HQ38HKDTP",
+  "category": "spec.change",
+  "title": "Momo switch with no licence grant or a stale snapshot",
+  "context": "The licence check fails closed; the person must see why and nothing may run or spend.",
+  "options": [
+    {
+      "option_key": "disabled",
+      "label": "Switch shows disabled with a plain reason, nothing scheduled, no budget spent, with a test",
+      "one_line_preview": "Switch shows disabled with a plain reason, nothing scheduled, no budget spent, with a test",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "hidden",
+      "label": "Switch hidden",
+      "one_line_preview": "Switch hidden",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "disabled",
+  "created_at": "2026-11-21T23:10:41.178Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 220,
+    "none_reason": "Coordinator ruling for a chief architect gap; no earlier answer covers it"
+  },
+  "chosen": "disabled",
+  "rationale": "Coordinator ruling 22 Nov 2026 closing a chief architect gap",
+  "resolved_at": "2026-11-21T23:10:42.233Z",
+  "decision_id": "D-01M8060KGTTSHN483HQ38HKDTP",
+  "fingerprint": "sha256:024ee94bd93aeb528fbaefad416a21577f8fdd5f3bfc06d565288f24e15f3e91",
+  "question": "Momo switch with no licence grant or a stale snapshot",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2026-12-21T23:10:41.178Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "disabled",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T23:10:42.233Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Coordinator ruling 22 Nov 2026 closing a chief architect gap"
+  }
+}

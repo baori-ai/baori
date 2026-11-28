@@ -30,7 +30,19 @@ var (
 	repositoryShape = regexp.MustCompile(`^arn:aws:ecr:([a-z]{2}(?:-[a-z]+)+-[0-9]):([0-9]{12}):repository/` +
 		`[a-z0-9][a-z0-9._/-]*$`)
 	deployerShape = regexp.MustCompile(`^arn:aws:iam::([0-9]{12}):role/([A-Za-z0-9+=,.@_/-]+)$`)
+	imageShape    = regexp.MustCompile(`^([0-9]{12})\.dkr\.ecr\.([a-z]{2}(?:-[a-z]+)+-[0-9])\.amazonaws\.com/` +
+		`([a-z0-9][a-z0-9._/-]*?)(?::[A-Za-z0-9_][A-Za-z0-9_.-]*)?(?:@sha256:[0-9a-f]{64})?$`)
 )
+
+// repositoryOf gives the ARN of the ECR repository an image reference names (account.dkr.ecr.region.amazonaws.com/
+// name, with or without a tag or digest), or empty when it names no ECR repository.
+func repositoryOf(image string) string {
+	found := imageShape.FindStringSubmatch(image)
+	if found == nil {
+		return ""
+	}
+	return "arn:aws:ecr:" + found[2] + ":" + found[1] + ":repository/" + found[3]
+}
 
 // rolesPrefix starts the name of every role the driver makes, the roles the scoped policy lets the deployer rewrite.
 const rolesPrefix = "baori-"
@@ -45,8 +57,14 @@ func roleRights() []string {
 func imageRights() []string {
 	return []string{
 		"ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:GetRepositoryPolicy", "ecr:SetRepositoryPolicy",
+		"ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload",
+		"ecr:PutImage",
 	}
 }
+
+// registryToken is the one registry right AWS does not let a repository scope: the call names no repository, so it
+// sits alone in its own statement on every resource.
+const registryToken = "ecr:GetAuthorizationToken" //nolint:gosec // the name of an action, not a credential
 
 // passedTo are the services a baori- role is ever passed to: Lambda runs the function as one, the scheduler invokes
 // it with the other.
@@ -70,9 +88,10 @@ type PolicyDocument struct {
 // ScopedPolicy is the policy the customer grants: every action of Needed() exactly once, the role rights only on the
 // roles named baori-, the four rights that write a role's permissions only when the request names the baori-boundary
 // policy as its permissions boundary, an explicit deny on removing that boundary or editing that policy, the role pass
-// only to Lambda and the scheduler, the policy simulation only on the deployer's own role and the image rights only on
-// the base image's repository. It refuses an input outside the account and a deployer role named baori-, which the role
-// rights would let rewrite its own policy.
+// only to Lambda and the scheduler, the policy simulation only on the deployer's own role, the image and push rights
+// only on the base image's repository, and ecr:GetAuthorizationToken alone in its own statement on every resource,
+// which AWS requires. It refuses an input outside the account and a deployer role named baori-, which the role rights
+// would let rewrite its own policy.
 func ScopedPolicy(account, repositoryARN, deployerARN string) (string, error) {
 	return scopedPolicy(Needed(), account, repositoryARN, deployerARN)
 }
@@ -94,6 +113,7 @@ func scopedPolicy(actions []string, account, repositoryARN, deployerARN string) 
 		}},
 		{Sid: "BaseImageRepository", Resource: repositoryARN},
 		{Sid: "Everything", Resource: everyResource},
+		{Sid: "RegistryAuthorizationToken", Resource: everyResource},
 	}
 	for _, action := range actions {
 		at, err := placed(action)
@@ -128,6 +148,8 @@ func placed(action string) (int, error) {
 		return 3, nil
 	case slices.Contains(imageRights(), action):
 		return 4, nil
+	case action == registryToken:
+		return 6, nil
 	case strings.HasPrefix(action, rolePrefix), strings.HasPrefix(action, imagePrefix),
 		!strings.Contains(action, ":"), strings.Contains(action, everyResource):
 		return 0, fmt.Errorf("%w: no statement places %q", ErrPolicy, action)

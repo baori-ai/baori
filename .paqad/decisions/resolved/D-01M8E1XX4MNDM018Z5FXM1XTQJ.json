@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8E1XX4MNDM018Z5FXM1XTQJ",
+  "category": "implementation",
+  "title": "Slice W0G failed its gate after its last attempt",
+  "context": "The slice gate for workstream W0G failed: tests: `node scripts/slice-tests.mjs runtime/internal/egret/chain/road_routes_test.go runtime/internal/egret/chain/sentences_test.go runtime/internal/egret/policyapi/first_upload_test.go` exited 1: routes_test.go:91: got codes [body-too-large passkey-challenge-spent passkey-not-registered passkey-refused too-many-uploads view-link-bad view-link-expired view-link-in-query view-link-used view-person-not-in-policy], want [body-too-large passkey-challenge-spent passkey-not-registered passkey-refused too-many-uploads view-link-bad view-link-expired view-link-in-query view-link-purpose-retired view-link-used view-person-not-in-policy] | FAIL | FAIL\tgithub.com/baori-ai/baori/runtime/internal/egret/chain\t0.363s | ok  \tgithub.com/baori-ai/baori/runtime/internal/egret/policyapi\t2.110s | FAIL",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-27T08:28:40.468Z",
+  "status": "resolved",
+  "change": "01M8DZFD8RPKMQGFRDA1JAXWTV",
+  "workstream": "W0G",
+  "chosen": "redispatch",
+  "rationale": "Owner delegated; WCD adds CodeViewLinkPurposeRetired to ViewRoute first, then W0G gate reruns with no W0G code change.",
+  "resolved_at": "2026-11-27T08:29:36.307Z"
+}

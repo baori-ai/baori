@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804E5NWEQYR0DA45C148TZM",
+  "category": "architecture-path",
+  "title": "H-2: eight kinds of thing, one small record each",
+  "context": "12.2 H-2",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "Eight kinds, one record shape",
+      "one_line_preview": "Eight kinds, one record shape",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "no",
+      "label": "Per-kind schemas",
+      "one_line_preview": "Per-kind schemas",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-21T22:43:08.604Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 194,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "yes",
+  "rationale": "Document recommendation; one shape is cheaper to maintain and index",
+  "resolved_at": "2026-11-21T22:43:09.433Z",
+  "decision_id": "D-01M804E5NWEQYR0DA45C148TZM",
+  "fingerprint": "sha256:d723d0a7ed82d8f67a2d2964567f28d9d9e73ac0e6f859c99e0107047db94b9f",
+  "question": "H-2: eight kinds of thing, one small record each",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:43:08.604Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:09.433Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Document recommendation; one shape is cheaper to maintain and index"
+  }
+}

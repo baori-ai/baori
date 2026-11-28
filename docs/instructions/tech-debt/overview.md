@@ -1,11 +1,15 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M8HBKAVC3SMFRZT6HW8VFJCA](TD-01M8HBKAVC3SMFRZT6HW8VFJCA.md) (gap, medium): Fence passes NAT64, 6to4 and IPv4-compatible IPv6 forms that embed private or metadata IPv4
+- [TD-01M8H7NN1E62X717H6YKCB8982](TD-01M8H7NN1E62X717H6YKCB8982.md) (follow-up, low): waitFor deadlines are not built until the compiler emits waitFor (late callback refusal kept as acceptance)
+- [TD-01M8H7NM6EVNJYN0PRY33HPHF0](TD-01M8H7NM6EVNJYN0PRY33HPHF0.md) (gap, low): No general secret scanner over the agent image build context
+- [TD-01M8H7NKAAZW7M4B2AXCG4540C](TD-01M8H7NKAAZW7M4B2AXCG4540C.md) (follow-up, low): Rolling back an AWS agent image needs a rebuild; no earlier signature is kept
+- [TD-01M8H7NJFQZ6E3PVVA03RM1H0C](TD-01M8H7NJFQZ6E3PVVA03RM1H0C.md) (follow-up, low): The first delivery attempt waits for its wake; no inline first send at run end
+- [TD-01M8H7NHKVNHX3548DN2NFAP8X](TD-01M8H7NHKVNHX3548DN2NFAP8X.md) (follow-up, low): No owner resend of a delivery after its final failure
+- [TD-01M8H7NGV506MADEWCM1H5YK6H](TD-01M8H7NGV506MADEWCM1H5YK6H.md) (follow-up, low): Delivery secret rotation signs with one secret; dual signing during a switch is not built
 - [TD-01M8E6ZJKRWTQ2Y87CQ2532GWB](TD-01M8E6ZJKRWTQ2Y87CQ2532GWB.md) (gap, medium): The owner has not yet filled the runtime pin and the Baori release key files
 - [TD-01M8CXNAPWCD855WQ4AC9QJ3N4](TD-01M8CXNAPWCD855WQ4AC9QJ3N4.md) (debt, low): Tests leave tmp-egret-* folders under packages/baori/test/__fixtures__, which feed false duplication rows
-- [TD-01M8AY7HKYVJ9XT5BY6H8D8V1V](TD-01M8AY7HKYVJ9XT5BY6H8D8V1V.md) (gap, medium): Host reachability through the build network gateway depends on the Docker engine version
 - [TD-01M89KN1B5E2PFQKC2114GM69W](TD-01M89KN1B5E2PFQKC2114GM69W.md) (bug, low): A deployed guard tells public visitors to run npm run build
 - [TD-01M89KN0D8HCX792GX3HDX5YEK](TD-01M89KN0D8HCX792GX3HDX5YEK.md) (gap, low): The sandbox sweep skips the tables the front desk suite makes for itself
-- [TD-01M89KMZY6HVWTKS0RRNAEDSKZ](TD-01M89KMZY6HVWTKS0RRNAEDSKZ.md) (gap, medium): The sandbox harness policy lacks the DynamoDB item rights the front desk suite needs
-- [TD-01M88GCXZ9Q57DQG6J1SAF66VR](TD-01M88GCXZ9Q57DQG6J1SAF66VR.md) (gap, high): Scheduler wakes on Lambda always fail: the image's guard runs on --store memory, which guard wake refuses
 - [TD-01M87575NDM1X6HTZKMG1Z54BZ](TD-01M87575NDM1X6HTZKMG1Z54BZ.md) (follow-up, medium): Run the sandbox tooling once against real AWS (AC-24): setup, tests, sweep, teardown
 - [TD-01M86KPMBNW6K0SY0ANKCMPVJ5](TD-01M86KPMBNW6K0SY0ANKCMPVJ5.md) (gap, low): The base image must be in the customer's own account; sharing one from a Baori account is not supported
 - [TD-01M851NF4HMEQX1NSNB1GGY9JN](TD-01M851NF4HMEQX1NSNB1GGY9JN.md) (gap, low): The AWS driver signs global hosts for us-east-1 only, so aws-cn and aws-us-gov are not supported
@@ -15,15 +19,11 @@
 - [TD-01M7XZVPB5YB8G9CWRTAEXJV66](TD-01M7XZVPB5YB8G9CWRTAEXJV66.md) (debt, low): Pre-push hook clone test fails inside a git worktree (core.hooksPath is absolute)
 - [TD-01M7SPTS2H19VBTB82ZB636FMC](TD-01M7SPTS2H19VBTB82ZB636FMC.md) (gap, low): Erasure does not yet reach ticket checks and short answers on the front desk
 - [TD-01M7SPH5Z51RBBJM3D516VZR2N](TD-01M7SPH5Z51RBBJM3D516VZR2N.md) (gap, low): SharePoint has no source search yet: its search sits in an OData path
-- [TD-01M7RTMKES728NFX6W0BXQD37J](TD-01M7RTMKES728NFX6W0BXQD37J.md) (gap, medium): Only top-level steps split for time; groups must split before the Lambda driver relies on rule 3
-- [TD-01M7RS62V0HXST65C8S28V0B4V](TD-01M7RS62V0HXST65C8S28V0B4V.md) (gap, medium): Subject show and erase miss records digested under memory keys older than the previous one
 - [TD-01M7RJKX75YT0FHAH0CJG0KV90](TD-01M7RJKX75YT0FHAH0CJG0KV90.md) (debt, medium): Parallel branches run in one process until the Lambda driver splits them into their own invocations
-- [TD-01M7RFM0T6WGD74KVFCPTW6GGD](TD-01M7RFM0T6WGD74KVFCPTW6GGD.md) (bug, medium): The rules-map test and the rule scripts can time out under full-suite load
 - [TD-01M7QSW29NJ441938S781CWMV4](TD-01M7QSW29NJ441938S781CWMV4.md) (debt, low): Ticket sweep re-scans every waiting run without a deadline after any busy run
 - [TD-01M7QEH1BG6AWG8PDCENTHSM49](TD-01M7QEH1BG6AWG8PDCENTHSM49.md) (gap, low): Run and sync leases use each guard's own clock, so cross-host clock skew over the lease term breaks exclusivity
 - [TD-01M7PQ5XQHW23FQ0NC1N639RA7](TD-01M7PQ5XQHW23FQ0NC1N639RA7.md) (bug, low): A settle in the month after its reservation leaves the spend file's reservation open
 - [TD-01M7NE8HSNAWHS1EDTA4XB2PG7](TD-01M7NE8HSNAWHS1EDTA4XB2PG7.md) (follow-up, low): Register webhooks through the vendor APIs the one-registration recipe does not fit
-- [TD-01M7NE1A7PSNM8FAFVSKRX0P5G](TD-01M7NE1A7PSNM8FAFVSKRX0P5G.md) (follow-up, medium): Callbacks that deliver a run's output to an address the caller names
 - [TD-01M7N8XZJH220EAZKD7GYQBFWD](TD-01M7N8XZJH220EAZKD7GYQBFWD.md) (follow-up, low): Opaque access tokens checked by introspection
 - [TD-01M7N8XZ0W7D28TME38578T4NC](TD-01M7N8XZ0W7D28TME38578T4NC.md) (follow-up, low): Dynamic client registration for MCP clients
 - [TD-01M7N8XYF584XAMGHE1VCB792F](TD-01M7N8XYF584XAMGHE1VCB792F.md) (follow-up, low): An authorization server in the guard
@@ -124,13 +124,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 121 open, 136 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 121 open, 143 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
-| high     | 1    |
-| medium   | 14   |
-| low      | 106  |
+| high     | 0    |
+| medium   | 9    |
+| low      | 112  |
 
 ## Re-rated as features
 

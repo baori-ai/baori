@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8AJD67W68SEFCJ0MV8ARKAA",
+  "category": "implementation",
+  "title": "Slice W15 failed its gate after its last attempt",
+  "context": "The slice gate for workstream W15 failed: tests: `node scripts/slice-tests.mjs packages/baori/test/cli-ship-deploy-edges.test.ts packages/baori/test/cli-ship-deploy-release-abandon.test.ts packages/baori/test/cli-ship-deploy-release-bundle.test.ts packages/baori/test/cli-ship-deploy-release-c8-rules.test.ts packages/baori/test/cli-ship-deploy-release-inputs.test.ts packages/baori/test/cli-ship-deploy-release-no-network.test.ts packages/baori/test/cli-ship-deploy-release-order.test.ts packages/baori/test/cli-ship-deploy-release-projection.test.ts packages/baori/test/cli-ship-deploy-release-rerun.test.ts packages/baori/test/cli-ship-deploy-release-ship-alias.test.ts packages/baori/test/cli-ship-deploy-release-source-archive.test.ts packages/baori/test/cli-ship-deploy-release-targets.test.ts packages/baori/test/cli-ship-deploy.test.ts` exited 1: # fail 1 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 3877.165166",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-25T23:59:40.796Z",
+  "status": "resolved",
+  "change": "01M8AC6S95V3XSHQQ23NN0TSVE",
+  "workstream": "W15",
+  "chosen": "redispatch",
+  "rationale": "The one failing test read the command table, which the joining step rewires; it is now scoped to the files W15 owns and the slice gate passes.",
+  "resolved_at": "2026-11-26T00:00:24.123Z"
+}

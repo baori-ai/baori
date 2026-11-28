@@ -10,6 +10,9 @@ export const deployCodes = [
   'deploy-aws-state',
   'deploy-flag-for-target',
   'deploy-pin-mismatch',
+  'deploy-prerequisite',
+  'deploy-image-fields',
+  'deploy-image-link',
 ] as const
 
 const deployUsage = 'baori deploy --target server|aws --to <runtime address> [--estimate]'
@@ -61,5 +64,29 @@ export function deployPinMismatch(): BuildError {
   return new BuildError(
     'deploy-pin-mismatch',
     'Deploy only the runtime this Baori version pins. Update Baori, then run baori deploy again.',
+  )
+}
+
+/** Something baori deploy --target aws needs before it builds, pushes or changes anything is missing: one sentence. */
+export function deployPrerequisite(missing: string, fix: string): BuildError {
+  return new BuildError(
+    'deploy-prerequisite',
+    `baori deploy --target aws needs ${missing}, and it is not there. ${fix} Nothing was built, pushed or changed.`,
+  )
+}
+
+/** A compiled file the agent image carries holds more than names and endpoints; the value is never printed. */
+export function imageHoldsFields(file: string, places: readonly string[]): BuildError {
+  return new BuildError(
+    'deploy-image-fields',
+    `The agent image was not built: ${file} holds fields outside the names and endpoints its schema allows (${places.join(', ')}). Keep secret values in env() reads, run baori build again, then deploy again.`,
+  )
+}
+
+/** A symbolic link under .baori: the image build copies no link and follows none, so a link never carries a file in. */
+export function imageHoldsLink(file: string): BuildError {
+  return new BuildError(
+    'deploy-image-link',
+    `The agent image was not built: ${file} is a symbolic link, and the image carries no link under .baori. Remove the link, run baori build again, then deploy again.`,
   )
 }

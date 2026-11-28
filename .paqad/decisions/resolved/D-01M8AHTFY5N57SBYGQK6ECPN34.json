@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8AHTFY5N57SBYGQK6ECPN34",
+  "category": "implementation",
+  "title": "Slice W16b failed its gate after its last attempt",
+  "context": "The slice gate for workstream W16b failed: tests: `node scripts/slice-tests.mjs runtime/internal/egret/enrol_test.go runtime/internal/egret/policyapi/breakglass_test.go runtime/internal/egret/policyapi/check_test.go runtime/internal/egret/policyapi/first_test.go runtime/internal/egret/policyapi/handler_test.go runtime/internal/egret/policyapi/helpers_test.go runtime/internal/egret/policyapi/put_test.go runtime/internal/egret/policyapi/summary_test.go` exited 1: connector: sync did not complete (unreachable), waiting 5.423143805s | FAIL | FAIL\tgithub.com/baori-ai/baori/runtime/internal/egret\t0.856s | ok  \tgithub.com/baori-ai/baori/runtime/internal/egret/policyapi\t(cached) | FAIL",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-25T23:49:28.133Z",
+  "status": "resolved",
+  "change": "01M8AC6S95V3XSHQQ23NN0TSVE",
+  "workstream": "W16b",
+  "chosen": "redispatch",
+  "rationale": "Owner delegated; W17's decode is fixed by the lead, then the W16b gate reruns.",
+  "resolved_at": "2026-11-25T23:50:13.918Z"
+}

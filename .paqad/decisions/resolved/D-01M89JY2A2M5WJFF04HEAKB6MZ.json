@@ -1,0 +1,60 @@
+{
+  "id": "D-01M89JY2A2M5WJFF04HEAKB6MZ",
+  "category": "spec.change",
+  "title": "Bundle 1: trusted root refresh path",
+  "context": "A connector that is not upgraded must keep verifying when the shipped root expires.",
+  "options": [
+    {
+      "option_key": "synced",
+      "label": "Inside the signed desired state as a digest reference plus every release; accepted only under the current root with a higher serial and future expiry; CI fails 90 days before expiry",
+      "one_line_preview": "Inside the signed desired state as a digest reference plus every release; accepted only under the current root with a higher serial and future expiry; CI fails 90 days before expiry",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "release",
+      "label": "Only with a new release",
+      "one_line_preview": "Only with a new release",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "online",
+      "label": "Fetched online at check time",
+      "one_line_preview": "Fetched online at check time",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "synced",
+  "created_at": "2026-11-25T14:49:39.395Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 227,
+    "none_reason": "No earlier packet asks this Bundle 1 signing or contract question; the titles cover other items."
+  },
+  "chosen": "synced",
+  "rationale": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override).",
+  "resolved_at": "2026-11-25T14:50:00.732Z",
+  "decision_id": "D-01M89JY2A2M5WJFF04HEAKB6MZ",
+  "fingerprint": "sha256:73ccbbd500e0b2e5e3751171d1bd69a9d72050f6679e9e029f1e4bd788778aef",
+  "question": "Bundle 1: trusted root refresh path",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2026-12-25T14:49:39.395Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "synced",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T14:50:00.732Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override)."
+  }
+}

@@ -40,6 +40,11 @@ func TestTheCLIArgumentListParses(t *testing.T) {
 	fmt.Println(parsedMark + string(out))
 }
 
+// TestAC2EF04TheImagePayloadAndSignatureFlagsAreUnknown keeps its EF-04 title. Since the agent image change (OQ1),
+// --image is a flag again, but only as repository@sha256:<64 hex> with --image-payload, --image-signature and
+// --image-key, proven by TestAC3ASignedAgentImageThatDoesNotMatchThePinOrKeyIsRefusedBeforeCreateFunction; a bare
+// --image value is still refused at the flags, and --payload and --signature stay unknown flags.
+//
 // @obligation AC-2 EF-04
 func TestAC2EF04TheImagePayloadAndSignatureFlagsAreUnknown(t *testing.T) {
 	b := newBench(t)

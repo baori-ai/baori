@@ -17,7 +17,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
-	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -63,6 +62,10 @@ func (s *Server) front(w http.ResponseWriter, r *http.Request) {
 		s.refuse(w, r, verdict)
 		return
 	}
+	deliver, picked := s.deliverTo(w, r)
+	if !picked {
+		return
+	}
 	body, read := readBody(w, r)
 	var input json.RawMessage
 	if !read || !decodeData(w, body, &input) {
@@ -73,7 +76,9 @@ func (s *Server) front(w http.ResponseWriter, r *http.Request) {
 		_ = json.Unmarshal(input, &value)
 	}
 	start := func() (string, error) {
-		return s.startThrough(route, verdict.Actor, runRequest{Agent: route.Agent, Input: value, waiting: s.callerWaits(r)})
+		return s.startThrough(route, verdict.Actor, runRequest{
+			Agent: route.Agent, Input: value, waiting: s.callerWaits(r), deliver: deliver,
+		})
 	}
 	key := r.Header.Get(door.IdempotencyKey)
 	if key == "" {
@@ -224,11 +229,6 @@ func (s *Server) refuseDelivery(w http.ResponseWriter, route entries.Route, got 
 	writeSentence(w, got.Status, got.Sentence)
 }
 
-// startThrough is the one checked start every door uses: the route is the entry, the door's verdict the actor.
-func (s *Server) startThrough(route entries.Route, actor events.Actor, req runRequest) (string, error) {
-	return s.startPaired(startSpec{runRequest: req, entry: entryOf(route), actor: actor})
-}
-
 // NotRouted is the sentence for an agent no route reaches from outside. A caller reads it only past the key check.
 const NotRouted = "This agent has no http or mcp route, so it cannot be started from outside. " +
 	"Add a route for it in entries/ and build again."
@@ -312,36 +312,6 @@ func (s *Server) guardRun(w http.ResponseWriter, r *http.Request, runID string) 
 	}
 	s.refuse(w, r, door.Verdict{Status: http.StatusForbidden, Sentence: door.NotForKey, Key: callerOf(r).verdict.Key})
 	return false
-}
-
-// startByKey starts an agent through the first of its http or mcp routes that admits the caller's key.
-func (s *Server) startByKey(w http.ResponseWriter, r *http.Request, req runRequest) (string, bool) {
-	if _, err := s.options.Plans.Lookup(req.Agent); err != nil {
-		s.writeError(w, r, err)
-		return "", false
-	}
-	routes := s.options.Entries.Table().Callable(req.Agent)
-	if len(routes) == 0 {
-		writeSentence(w, http.StatusForbidden, NotRouted)
-		return "", false
-	}
-	var first door.Verdict
-	for i, route := range routes {
-		verdict := s.options.Door.Admit(route, s.callOf(r))
-		if verdict.Passed() {
-			runID, err := s.startThrough(route, verdict.Actor, req)
-			if err != nil {
-				s.writeError(w, r, err)
-				return "", false
-			}
-			return runID, true
-		}
-		if i == 0 {
-			first = verdict
-		}
-	}
-	s.refuse(w, r, first)
-	return "", false
 }
 
 func (s *Server) runOfApproval(id string) (string, error) {

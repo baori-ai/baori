@@ -25,6 +25,14 @@ const KeyEnv = "BAORI_MEMORY_KEY"
 // under it.
 const PreviousKeyEnv = "BAORI_MEMORY_KEY_PREVIOUS"
 
+// OlderKeysEnv holds a comma separated list of memory keys older than the previous one. Subject show and erase digest
+// the subject under each, so records written two or more rotations back are found. Nothing is sealed, opened or
+// written under them.
+const OlderKeysEnv = "BAORI_MEMORY_KEYS_OLDER"
+
+// MaxOlderKeys bounds the list in OlderKeysEnv.
+const MaxOlderKeys = 8
+
 const keySize = 32
 
 // ErrKey marks a memory key that cannot be used, or a sealed field that does not open under the key the guard holds.
@@ -57,6 +65,29 @@ func PreviousKey(secret func(string) string) ([]byte, error) {
 		return nil, nil
 	}
 	return keyIn(text, PreviousKeyEnv)
+}
+
+// OlderKeys reads the list of keys older than the previous one through the secrets reader, nil when it is unset or
+// empty. An entry that is not a key, or a list over MaxOlderKeys, is refused by position, never by value.
+func OlderKeys(secret func(string) string) ([][]byte, error) {
+	text := strings.TrimSpace(secret(OlderKeysEnv))
+	if text == "" {
+		return nil, nil
+	}
+	entries := strings.Split(text, ",")
+	if len(entries) > MaxOlderKeys {
+		return nil, fmt.Errorf("%w list in %s holds %d entries and the most is %d; remove the oldest entries",
+			ErrKey, OlderKeysEnv, len(entries), MaxOlderKeys)
+	}
+	keys := make([][]byte, 0, len(entries))
+	for i, entry := range entries {
+		key, err := keyIn(strings.TrimSpace(entry), OlderKeysEnv)
+		if err != nil {
+			return nil, fmt.Errorf("%w; entry %d of the comma separated list is not a key, so fix or remove it", err, i+1)
+		}
+		keys = append(keys, key)
+	}
+	return keys, nil
 }
 
 func keyIn(text, name string) ([]byte, error) {

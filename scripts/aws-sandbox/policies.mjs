@@ -62,7 +62,8 @@ export const trustPolicy = (account, githubRepo) => {
 }
 
 /** The rights only the test harness needs: the one cluster's Data API, its one secret, the account settings and the
- * function addresses of the baori- functions. */
+ * function addresses of the baori- functions, and the item rights and table delete the front desk suite uses on its
+ * baori-sandbox-desk-* tables only. */
 export const harnessPolicy = (inputs, secretArn) =>
   document(
     allow(
@@ -82,6 +83,11 @@ export const harnessPolicy = (inputs, secretArn) =>
       'FunctionAddress',
       'lambda:InvokeFunctionUrl',
       `arn:aws:lambda:${inputs.region}:${inputs.account}:function:${PREFIX}*`,
+    ),
+    allow(
+      'SandboxDeskItems',
+      ['dynamodb:PutItem', 'dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteTable'],
+      `arn:aws:dynamodb:${inputs.region}:${inputs.account}:table/${PREFIX}sandbox-desk-*`,
     ),
   )
 

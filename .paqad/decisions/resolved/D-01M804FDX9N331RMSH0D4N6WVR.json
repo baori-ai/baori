@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804FDX9N331RMSH0D4N6WVR",
+  "category": "architecture-path",
+  "title": "M-3: Momo defaults: schedule, budget share, surprise thresholds",
+  "context": "12.3 M-3",
+  "options": [
+    {
+      "option_key": "weekly",
+      "label": "Weekly; a capped share of each agent's budget; all signals on",
+      "one_line_preview": "Weekly; a capped share of each agent's budget; all signals on",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "daily",
+      "label": "Daily",
+      "one_line_preview": "Daily",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "weekly",
+  "created_at": "2026-11-21T22:43:49.802Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 205,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "weekly",
+  "rationale": "Document recommendation; cost-bounded for customers",
+  "resolved_at": "2026-11-21T22:43:50.683Z",
+  "decision_id": "D-01M804FDX9N331RMSH0D4N6WVR",
+  "fingerprint": "sha256:6571c1eb448c8790e9f9fb1d5b238c2db191f95295a738f3cd0a64690385a2a8",
+  "question": "M-3: Momo defaults: schedule, budget share, surprise thresholds",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:43:49.802Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "weekly",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:50.683Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Document recommendation; cost-bounded for customers"
+  }
+}

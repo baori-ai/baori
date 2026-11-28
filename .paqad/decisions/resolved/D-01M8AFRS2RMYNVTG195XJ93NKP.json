@@ -1,0 +1,53 @@
+{
+  "id": "D-01M8AFRS2RMYNVTG195XJ93NKP",
+  "category": "spec.change",
+  "title": "One spelling for the RSA signature scheme in the new signer seam",
+  "context": "FR-8 froze the signer scheme as rsa-pkcs1-2048-sha256, a fourth spelling. common.json, published and implemented in TS and Go dsse, says rsa-pkcs1v15-sha256; trust-policy.json, published and tagged, labels key algorithms rsa-2048-pkcs1-sha256. The new signer-helper schema and Signer type are not yet published.",
+  "options": [
+    {
+      "option_key": "common",
+      "label": "Use the common.json signatureScheme names in signer-helper.json and the Signer type; keep the trust-policy algorithm labels and map them in one function in TS and Go",
+      "one_line_preview": "Use the common.json signatureScheme names in signer-helper.json and the Signer type; keep the trust-policy algorithm labels and map them in one function in TS and Go",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep",
+      "label": "Keep rsa-pkcs1-2048-sha256 as frozen and map it",
+      "one_line_preview": "Keep rsa-pkcs1-2048-sha256 as frozen and map it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "common",
+  "created_at": "2026-11-25T23:13:34.809Z",
+  "status": "resolved",
+  "change": "01M8AC6S95V3XSHQQ23NN0TSVE",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 227,
+    "none_reason": "D-01M89JY4AS1CKV7MSNBN77CX0N set a declared scheme per key, not the spelling of a new seam; it supports one published name set."
+  },
+  "chosen": "common",
+  "rationale": "Owner delegated. One spelling for signing schemes (the published common.json names) is less to maintain and to secure; the published trust-policy algorithm labels stay and are mapped once.",
+  "resolved_at": "2026-11-25T23:13:41.131Z",
+  "decision_id": "D-01M8AFRS2RMYNVTG195XJ93NKP",
+  "fingerprint": "sha256:0de6fa5b38f702ef45fc0db86f0a4a8146f539e1ffea01c47f2e7f41d5d7bdb9",
+  "question": "One spelling for the RSA signature scheme in the new signer seam",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8AC6S95V3XSHQQ23NN0TSVE",
+  "ttl_until": "2026-12-25T23:13:34.809Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "common",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T23:13:41.131Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated. One spelling for signing schemes (the published common.json names) is less to maintain and to secure; the published trust-policy algorithm labels stay and are mapped once."
+  }
+}

@@ -13,6 +13,8 @@ export interface DeployFlags {
   readonly to?: string
   /** The public key file of the person's presence key, for the first trust policy. */
   readonly presenceKey?: string
+  /** The cosign private key file that signs the agent image, for --target aws only. */
+  readonly signKey?: string
   readonly estimate: boolean
 }
 
@@ -26,11 +28,12 @@ const deployOptions = {
   state: { type: 'string' },
   to: { type: 'string' },
   'presence-key': { type: 'string' },
+  'sign-key': { type: 'string' },
   estimate: { type: 'boolean' },
 } as const
 
 const deployUsage =
-  'baori deploy --target server|aws --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name>] [--estimate]'
+  'baori deploy --target server|aws --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name> --sign-key <cosign private key>] [--estimate]'
 
 const named = ['target', 'company', 'credentials', 'account', 'region', 'state', 'to'] as const
 
@@ -44,8 +47,10 @@ export function deployFlagsOf(args: readonly string[]): DeployFlags {
     }),
   ) as Partial<Record<(typeof named)[number], string>>
   const presence = text(values['presence-key'])
+  const signKey = text(values['sign-key'])
   return {
     ...strings,
+    ...(signKey === undefined ? {} : { signKey }),
     ...(presence === undefined ? {} : { presenceKey: presence }),
     environment: text(values.environment) ?? 'production',
     estimate: values.estimate === true,

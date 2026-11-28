@@ -29,6 +29,8 @@ commands:
     knip: npm run knip
     duplicates: npm run duplicates
     dockerproofs: npm run test:dockerproofs
+    # The Go race run and the 95% per package coverage floor the pre-push go-race job runs.
+    go_coverage: npm run test:go
 
 # block stops the change when a check fails; warn records it and carries on.
 # on_failure: block

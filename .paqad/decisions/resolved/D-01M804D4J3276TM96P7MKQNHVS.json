@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804D4J3276TM96P7MKQNHVS",
+  "category": "architecture-path",
+  "title": "H-5: Brain settings live on the customer side",
+  "context": "12.2 H-5, follows 11:07",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "Customer side, shown in Egret",
+      "one_line_preview": "Customer side, shown in Egret",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "no",
+      "label": "Egret side",
+      "one_line_preview": "Egret side",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-21T22:42:34.692Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 193,
+    "none_reason": "Duplicate of a packet in this change; no earlier answer"
+  },
+  "chosen": "yes",
+  "rationale": "Same ruling as its twin packet in this change (helper retry made a copy)",
+  "resolved_at": "2026-11-21T22:43:31.674Z",
+  "decision_id": "D-01M804D4J3276TM96P7MKQNHVS",
+  "fingerprint": "sha256:0daf045cb5de9ccd4663b80c388fc700a55188db8322c3f5df9f049e211127e7",
+  "question": "H-5: Brain settings live on the customer side",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:42:34.692Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:31.674Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Same ruling as its twin packet in this change (helper retry made a copy)"
+  }
+}

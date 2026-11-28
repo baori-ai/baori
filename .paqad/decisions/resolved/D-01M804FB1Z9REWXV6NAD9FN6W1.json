@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804FB1Z9REWXV6NAD9FN6W1",
+  "category": "architecture-path",
+  "title": "M-1: how Momo learns a ticket's change shipped",
+  "context": "12.3 M-1",
+  "options": [
+    {
+      "option_key": "lesson-id",
+      "label": "The lesson id travels with the ticket",
+      "one_line_preview": "The lesson id travels with the ticket",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "poll",
+      "label": "Poll the ticket system",
+      "one_line_preview": "Poll the ticket system",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "lesson-id",
+  "created_at": "2026-11-21T22:43:46.880Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 203,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "lesson-id",
+  "rationale": "Document recommendation; no polling cost",
+  "resolved_at": "2026-11-21T22:43:47.712Z",
+  "decision_id": "D-01M804FB1Z9REWXV6NAD9FN6W1",
+  "fingerprint": "sha256:58ae75ef20133a2708e8b083691ef48ca76750ecbb21be46ec213d225a376e1c",
+  "question": "M-1: how Momo learns a ticket's change shipped",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:43:46.880Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "lesson-id",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:47.712Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Document recommendation; no polling cost"
+  }
+}

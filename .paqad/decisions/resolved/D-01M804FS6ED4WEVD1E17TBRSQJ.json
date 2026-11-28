@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804FS6ED4WEVD1E17TBRSQJ",
+  "category": "architecture-path",
+  "title": "M-11: Momo trademark check noted only",
+  "context": "12.3 M-11; owner said keep noted only",
+  "options": [
+    {
+      "option_key": "note",
+      "label": "Noted as open, not built or gated",
+      "one_line_preview": "Noted as open, not built or gated",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "now",
+      "label": "Do it now",
+      "one_line_preview": "Do it now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "note",
+  "created_at": "2026-11-21T22:44:01.358Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 212,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "note",
+  "rationale": "Owner instruction 21 Nov",
+  "resolved_at": "2026-11-21T22:44:02.188Z",
+  "decision_id": "D-01M804FS6ED4WEVD1E17TBRSQJ",
+  "fingerprint": "sha256:34b8085194fb1c85d4b3faa53ab81c958fb2f2d5a9afd8f359cf3af245a7c3ad",
+  "question": "M-11: Momo trademark check noted only",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:44:01.358Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "note",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:44:02.188Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner instruction 21 Nov"
+  }
+}

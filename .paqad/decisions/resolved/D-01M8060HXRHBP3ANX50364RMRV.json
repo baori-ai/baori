@@ -1,0 +1,53 @@
+{
+  "id": "D-01M8060HXRHBP3ANX50364RMRV",
+  "category": "spec.change",
+  "title": "Proposals nobody answers close as not answered",
+  "context": "A proposal is an approval on Momo's run; an unanswered one needs a rule so the inbox does not pile up duplicates.",
+  "options": [
+    {
+      "option_key": "not-answered",
+      "label": "Expired proposal closes as not answered (not refused) through the approval deadline and reminders; no second proposal while one is open",
+      "one_line_preview": "Expired proposal closes as not answered (not refused) through the approval deadline and reminders; no second proposal while one is open",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "refused",
+      "label": "Expired proposal counts as refused",
+      "one_line_preview": "Expired proposal counts as refused",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "not-answered",
+  "created_at": "2026-11-21T23:10:39.544Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 219,
+    "none_reason": "Coordinator ruling for a chief architect gap; no earlier answer covers it"
+  },
+  "chosen": "not-answered",
+  "rationale": "Coordinator ruling 22 Nov 2026 closing a chief architect gap",
+  "resolved_at": "2026-11-21T23:10:40.605Z",
+  "decision_id": "D-01M8060HXRHBP3ANX50364RMRV",
+  "fingerprint": "sha256:d92d2eab79dc593524695ad086ba16c41b6b2310fe9a06d085a964b66b0d6705",
+  "question": "Proposals nobody answers close as not answered",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2026-12-21T23:10:39.544Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "not-answered",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T23:10:40.605Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Coordinator ruling 22 Nov 2026 closing a chief architect gap"
+  }
+}

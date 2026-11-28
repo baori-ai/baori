@@ -17,6 +17,13 @@ const FIXED = 'TD-01M8E6ZKHVZSEEBC01SJBBFHWB'
 const PINS = 'TD-01M8E6ZJKRWTQ2Y87CQ2532GWB'
 const CI_KEY = 'TD-01M8E6ZMG7K7PPE0Q7CZH41XE7'
 
+/**
+ * The entries change 01M8H38H04P9R43F3F1S7BHCNW closed: the group entry by ruling OQ10 (group time splits built) and
+ * the callbacks entry by OQ6 to OQ9 (run output delivery built). They keep their recorded design and citing decision
+ * and leave the kept-open list; the branch entry stays open by OQ11. The AC-32, AC-34 and AC-35 titles are kept (NFR-8).
+ */
+const CLOSED_SINCE: ReadonlySet<string> = new Set([GROUPS, CALLBACKS])
+
 // @obligation AC-2
 // @obligation SD-01
 void test('AC-2: the deploy-AWS entry is closed, the pin entry is narrowed to the owner step, the CI signing entry is closed by a test', () => {
@@ -84,10 +91,11 @@ void test('AC-31: the branch and group entries cite decisions:2004 and decisions
 // @obligation AC-32
 void test('AC-32: both entries stay open and the KEPT_OPEN list holds both ids', () => {
   const kept = read('test/loose-ends-branch-acceptance.test.ts')
-  for (const id of [BRANCHES, GROUPS]) {
-    assert.equal(statusOf(td(id)), 'open')
-    assert.ok(kept.includes(`'${id}'`), `${id} is in KEPT_OPEN`)
-  }
+  assert.equal(statusOf(td(BRANCHES)), 'open')
+  assert.ok(kept.includes(`'${BRANCHES}'`), `${BRANCHES} is in KEPT_OPEN`)
+  assert.equal(statusOf(td(GROUPS)), 'closed')
+  assert.match(td(GROUPS), /OQ10/u)
+  assert.ok(!kept.includes(`'${GROUPS}'`), `${GROUPS} left KEPT_OPEN`)
 })
 
 // @obligation AC-33
@@ -101,7 +109,7 @@ void test('AC-33: the engine group, run and split code carries no branch split o
 // @obligation AC-34
 void test('AC-34: the callbacks entry stays open citing decisions:1777 and holds the full recorded design', () => {
   const text = td(CALLBACKS)
-  assert.equal(statusOf(text), 'open')
+  assert.equal(statusOf(text), 'closed')
   assert.match(text, /decisions:1777/u)
   assert.match(
     read('docs/decisions-during-build.md').split('\n')[1776] ?? '',
@@ -135,8 +143,8 @@ void test('AC-35: each slice ruled open names its citing decision and the kept-o
   const kept = read('test/loose-ends-branch-acceptance.test.ts')
   for (const [id, cite] of Object.entries(cites)) {
     assert.match(td(id), cite, id)
-    assert.equal(statusOf(td(id)), 'open', id)
-    assert.ok(kept.includes(`'${id}'`), `${id} is in KEPT_OPEN`)
+    assert.equal(statusOf(td(id)), CLOSED_SINCE.has(id) ? 'closed' : 'open', id)
+    assert.equal(kept.includes(`'${id}'`), !CLOSED_SINCE.has(id), `${id} in KEPT_OPEN`)
   }
 })
 

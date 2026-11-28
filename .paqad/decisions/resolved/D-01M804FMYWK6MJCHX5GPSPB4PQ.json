@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804FMYWK6MJCHX5GPSPB4PQ",
+  "category": "architecture-path",
+  "title": "M-8: Momo price and plans deferred",
+  "context": "12.3 M-8 owner call; owner said leave pricing out",
+  "options": [
+    {
+      "option_key": "defer",
+      "label": "Deferred; no pricing or plan code",
+      "one_line_preview": "Deferred; no pricing or plan code",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "now",
+      "label": "Decide now",
+      "one_line_preview": "Decide now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "defer",
+  "created_at": "2026-11-21T22:43:57.021Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 210,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "defer",
+  "rationale": "Owner instruction 21 Nov",
+  "resolved_at": "2026-11-21T22:43:57.851Z",
+  "decision_id": "D-01M804FMYWK6MJCHX5GPSPB4PQ",
+  "fingerprint": "sha256:644e634b64eae2e4283c9529eb8f9388b219e4ea36de0d6a4a2ed9f430d2c6f5",
+  "question": "M-8: Momo price and plans deferred",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:43:57.021Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "defer",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:57.851Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner instruction 21 Nov"
+  }
+}

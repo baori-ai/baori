@@ -3,7 +3,7 @@ id: "TD-01M7RFM0T6WGD74KVFCPTW6GGD"
 title: "The rules-map test and the rule scripts can time out under full-suite load"
 kind: "bug"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "scripts/rules.mjs"
   - "test/discovered-rules.test.ts"
@@ -16,7 +16,7 @@ session: "cfedf89c-df15-49cf-8ac5-eeee3895c3ce"
 created_at: "2026-11-18T23:24:39.079Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "scripts/rules.mjs runs the scripts through paqad-ai runRuleScriptsAsync with bounded concurrency and a 120 s per-script limit (BAORI_RULES_SCRIPT_TIMEOUT_MS overrides); the AC-32 test carries a matching node:test timeout; proven by test/rules-run-load.test.ts (AC-32, LW-12)."
 ---
 
 ## What

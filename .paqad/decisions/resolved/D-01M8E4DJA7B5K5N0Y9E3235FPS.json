@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8E4DJA7B5K5N0Y9E3235FPS",
+  "category": "implementation",
+  "title": "Slice WJT failed its gate after its last attempt",
+  "context": "The slice gate for workstream WJT failed: typecheck: test/egret-free-e2e.test.ts(108,16): error TS7006: Parameter 'scope' implicitly has an 'any' type.; lint: `npm exec -- eslint packages/baori/src/api.ts packages/baori/src/cli/main.ts packages/baori/test/cli-commands.test.ts packages/baori/test/road-api.test.ts test/egret-free-e2e.test.ts` exited 1: /Users/haiderlasani/Desktop/projects/baori/baori/test/egret-free-e2e.test.ts | 48:30  error  Returning a void expression from an arrow function shorthand is forbidden. Please add braces to the arrow function  @typescript-eslint/no-confusing-void-expression | 109:20  error  Unsafe argument of type `any` assigned to a parameter of type `string`                                              @typescript-eslint/no-unsafe-argument | ✖ 2 problems (2 errors, 0 warnings) | 1 error and 0 warnings potentially fixable with the `--fix` option.",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-27T09:12:10.823Z",
+  "status": "resolved",
+  "change": "01M8DZFD8RPKMQGFRDA1JAXWTV",
+  "workstream": "WJT",
+  "chosen": "redispatch",
+  "rationale": "Gate passed after the lint fix; slice done accepted.",
+  "resolved_at": "2026-11-27T09:12:52.336Z"
+}

@@ -24,6 +24,8 @@ const (
 	CodeDiskLow        = "builder-disk-low"
 	CodeScratchFull    = "builder-scratch-full"
 	CodeFailed         = "builder-failed"
+	// CodeHostReachable is the build refused because the host answers from the build network (OQ13).
+	CodeHostReachable = "builder-host-reachable"
 )
 
 // Failure is a build the builder refused or that failed, with its builder code. A build that reached a host other

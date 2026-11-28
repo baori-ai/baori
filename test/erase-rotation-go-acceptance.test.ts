@@ -35,8 +35,9 @@ void test(
 // @obligation AC-27
 void test('SD-08 AC-27: the rotation debt narrows to older keys and the held message debt closes', () => {
   const rotation = debt('TD-01M7RS62V0HXST65C8S28V0B4V')
-  assert.match(rotation, /^status: "open"$/m)
+  assert.match(rotation, /^status: "closed"$/m)
   assert.match(rotation, /older than the previous one/)
+  assert.match(rotation, /BAORI_MEMORY_KEYS_OLDER/)
   assert.match(rotation, /decisions:1968/)
   const held = debt('TD-01M8EWAKRBRGFFRCBWZR8W972A')
   assert.match(held, /^status: "closed"$/m)

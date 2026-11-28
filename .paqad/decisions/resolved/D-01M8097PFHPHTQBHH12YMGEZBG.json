@@ -1,0 +1,60 @@
+{
+  "id": "D-01M8097PFHPHTQBHH12YMGEZBG",
+  "category": "spec.change",
+  "title": "Name the rewrite failure event lesson.rewrite_failed",
+  "context": "FR-7 freezes the event lesson.rewrite-failed, but rule RL-8498 (baori/contract/004-custom-event-names) refuses a hyphen in a CUSTOM event name; existing names use an underscore (approval.answer_refused, work.near_ceiling).",
+  "options": [
+    {
+      "option_key": "underscore",
+      "label": "lesson.rewrite_failed, as existing names",
+      "one_line_preview": "lesson.rewrite_failed, as existing names",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "dotted",
+      "label": "lesson.rewrite.failed, as the rule suggests",
+      "one_line_preview": "lesson.rewrite.failed, as the rule suggests",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "exempt",
+      "label": "keep lesson.rewrite-failed and exempt it from the rule",
+      "one_line_preview": "keep lesson.rewrite-failed and exempt it from the rule",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "underscore",
+  "created_at": "2026-11-22T00:06:59.313Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 223,
+    "none_reason": "No earlier packet names a CUSTOM event or the event name rule; the closest titles are about Momo scope and defaults."
+  },
+  "chosen": "underscore",
+  "rationale": "Maintenance and usability: the house rule holds with no exemption and the name follows approval.answer_refused and work.near_ceiling; every consumer is new in this change, so nothing outside reads the old spelling.",
+  "resolved_at": "2026-11-22T00:07:13.694Z",
+  "decision_id": "D-01M8097PFHPHTQBHH12YMGEZBG",
+  "fingerprint": "sha256:0fc5f164a08049427d5bf2ca7b71685bd7dfcfcdb7e511d1c32fa864858ba94a",
+  "question": "Name the rewrite failure event lesson.rewrite_failed",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2026-12-22T00:06:59.313Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "underscore",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-22T00:07:13.694Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Maintenance and usability: the house rule holds with no exemption and the name follows approval.answer_refused and work.near_ceiling; every consumer is new in this change, so nothing outside reads the old spelling."
+  }
+}

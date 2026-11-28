@@ -1,0 +1,53 @@
+{
+  "id": "D-01M8057V2BD0DQ0C53SZYMTGBY",
+  "category": "architecture-path",
+  "title": "TD usage families: cache family split into its own tech debt",
+  "context": "TD-01M70H53JG3PHFSRKF1N0XNM0T names storage, memory, knowledge, cache; no cache exists yet",
+  "options": [
+    {
+      "option_key": "split",
+      "label": "Build memory and knowledge homes now; new TD entry for cache",
+      "one_line_preview": "Build memory and knowledge homes now; new TD entry for cache",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "all",
+      "label": "Build cache too",
+      "one_line_preview": "Build cache too",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "split",
+  "created_at": "2026-11-21T22:57:09.708Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 215,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "split",
+  "rationale": "Do not widen: no cache consumer exists; memory and knowledge are what H1 item 4 needs",
+  "resolved_at": "2026-11-21T22:57:10.452Z",
+  "decision_id": "D-01M8057V2BD0DQ0C53SZYMTGBY",
+  "fingerprint": "sha256:e7307932cb33037046ec350fa96ed4b0f853f2a47cf7f1d3969fecf6fae88343",
+  "question": "TD usage families: cache family split into its own tech debt",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:57:09.708Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "split",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:57:10.452Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Do not widen: no cache consumer exists; memory and knowledge are what H1 item 4 needs"
+  }
+}

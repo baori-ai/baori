@@ -1,0 +1,53 @@
+{
+  "id": "D-01M80B197MF8PA2YEX9GWREBN3",
+  "category": "architecture-path",
+  "title": "A lesson answer needs a verified person, never a typed name",
+  "context": "FR-21 refuses Momo, any agent key and the teacher on the lesson answer path. The loopback key path records a typed name as unverified, so any key on the guard machine can type an approver's name. Refusing every unverified lesson answer is the only way to refuse keys; it also refuses a typed name under baori dev.",
+  "options": [
+    {
+      "option_key": "verified",
+      "label": "Refuse every unverified lesson answer; approvers sign in or answer through a channel",
+      "one_line_preview": "Refuse every unverified lesson answer; approvers sign in or answer through a channel",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "typed-in-dev",
+      "label": "Accept typed names under baori dev only",
+      "one_line_preview": "Accept typed names under baori dev only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "verified",
+  "created_at": "2026-11-22T00:38:26.293Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 228,
+    "none_reason": "No earlier packet rules who may answer a lesson approval; the Phase H rulings cover expiry and open proposals only"
+  },
+  "chosen": "verified",
+  "rationale": "Security first: approving a lesson is a permission, and a typed name proves no one; keys and agents are refused by construction. Signed-in console answers and channel answers stay open, so usability holds on a live guard; a dev convenience can follow later without weakening the rule.",
+  "resolved_at": "2026-11-22T00:38:33.246Z",
+  "decision_id": "D-01M80B197MF8PA2YEX9GWREBN3",
+  "fingerprint": "sha256:1b0735ad770eb49fa9c891fcc1153e11dbb836c95bba8b9d51403edde402db50",
+  "question": "A lesson answer needs a verified person, never a typed name",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-20T00:38:26.293Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "verified",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-22T00:38:33.246Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Security first: approving a lesson is a permission, and a typed name proves no one; keys and agents are refused by construction. Signed-in console answers and channel answers stay open, so usability holds on a live guard; a dev convenience can follow later without weakening the rule."
+  }
+}

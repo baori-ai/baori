@@ -1,0 +1,53 @@
+{
+  "id": "D-01M89J861PAZ1V9QCG8SNQM5HV",
+  "category": "spec.change",
+  "title": "I4: do the Egret sign-in statement and step-up confirmation move to DSSE with the C9 documents",
+  "context": "protocol/* holds two more Egret-signed compact JWS documents the brief did not name: identity-statement.json (verified in runtime/internal/callers/egret/issuer.go, E4 console sign-in) and confirmation.json (runtime/internal/callers/stepup/verify.go, action-bound step-up). I4 versions protocol/* at 1.0.0 and says every signed C9 document moves to DSSE with no JWS fallback. signing.VerifyJWT stays for third-party tokens (Teams, OIDC callers, peers, licence), which are not Baori documents. Recommendation: move both to DSSE in this change (payload types application/vnd.baori.c9.identity-statement.v1+json and ...confirmation.v1+json), so every protocol/* v1 document has one signing family before the 24-month promise starts; Egret's signer changes for them in the same step.",
+  "options": [
+    {
+      "option_key": "move",
+      "label": "Move identity-statement and confirmation to DSSE now, with the other C9 documents",
+      "one_line_preview": "Move identity-statement and confirmation to DSSE now, with the other C9 documents",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep",
+      "label": "Keep them on compact JWS in protocol v1; only connector documents move",
+      "one_line_preview": "Keep them on compact JWS in protocol v1; only connector documents move",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "move",
+  "created_at": "2026-11-25T14:37:42.326Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 225,
+    "none_reason": "D-01M7Z6M9 chose that high-risk answers need an action-bound step-up confirmation and D-01M7Z032 put the calls list on the sync reply as a JWS; neither asks which signing format the sign-in statement and the confirmation use once C9 moves to DSSE."
+  },
+  "chosen": "move",
+  "rationale": "Owner delegated: one signing family everywhere, decided before any customer connects, so no connector supports two formats for 24 months.",
+  "resolved_at": "2026-11-25T14:43:04.266Z",
+  "decision_id": "D-01M89J861PAZ1V9QCG8SNQM5HV",
+  "fingerprint": "sha256:d98f6c4c3edb44590d742f190cbac9ac9963f5db1e1c715b99fbae2d7a51357b",
+  "question": "I4: do the Egret sign-in statement and step-up confirmation move to DSSE with the C9 documents",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2026-12-25T14:37:42.326Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "move",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T14:43:04.266Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated: one signing family everywhere, decided before any customer connects, so no connector supports two formats for 24 months."
+  }
+}

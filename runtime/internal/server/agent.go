@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/mcp"
 )
 
@@ -153,4 +154,83 @@ func (s *Server) mcpStart(w http.ResponseWriter, r *http.Request, name string, i
 		return "", false
 	}
 	return runID, true
+}
+
+// startByKey starts an agent through the first of its http or mcp routes that admits the caller's key, delivering
+// its outcome to the address Baori-Deliver-To names once the key passes.
+func (s *Server) startByKey(w http.ResponseWriter, r *http.Request, req runRequest) (string, bool) {
+	if _, err := s.options.Plans.Lookup(req.Agent); err != nil {
+		s.writeError(w, r, err)
+		return "", false
+	}
+	routes := s.options.Entries.Table().Callable(req.Agent)
+	if len(routes) == 0 {
+		writeSentence(w, http.StatusForbidden, NotRouted)
+		return "", false
+	}
+	var first door.Verdict
+	for i, route := range routes {
+		verdict := s.options.Door.Admit(route, s.callOf(r))
+		if verdict.Passed() {
+			return s.startAdmitted(w, r, admitted{route: route, actor: verdict.Actor, req: req})
+		}
+		if i == 0 {
+			first = verdict
+		}
+	}
+	s.refuse(w, r, first)
+	return "", false
+}
+
+// admitted is a start whose key a route admitted: the route, the actor the door gave and the request.
+type admitted struct {
+	route entries.Route
+	actor events.Actor
+	req   runRequest
+}
+
+// startAdmitted reads Baori-Deliver-To, refusing a bad one before any run is made, and starts the run.
+func (s *Server) startAdmitted(w http.ResponseWriter, r *http.Request, start admitted) (string, bool) {
+	deliver, picked := s.deliverTo(w, r)
+	if !picked {
+		return "", false
+	}
+	req := start.req
+	req.deliver = deliver
+	runID, err := s.startThrough(start.route, start.actor, req)
+	if err != nil {
+		s.writeError(w, r, err)
+		return "", false
+	}
+	return runID, true
+}
+
+// DeliverToHeader is the request header a caller of an http route or POST /api/runs picks a declared delivery
+// address with, by its exact name.
+const DeliverToHeader = "Baori-Deliver-To"
+
+// DeliverToRefused is the one sentence of a refused Baori-Deliver-To. It names no declared address and no url.
+const DeliverToRefused = "The Baori-Deliver-To header does not name one delivery address declared for this " +
+	"project. Send exactly one declared address name, or leave the header out."
+
+// deliverTo gives the address name a caller picked, none without the header, and answers 400 itself for an empty
+// value, two values or a name not declared, which is never read as a url.
+func (s *Server) deliverTo(w http.ResponseWriter, r *http.Request) (string, bool) {
+	values, sent := r.Header[DeliverToHeader]
+	if !sent {
+		return "", true
+	}
+	if len(values) == 1 && values[0] != "" {
+		if _, declared := s.options.Entries.Table().Delivery(values[0]); declared {
+			return values[0], true
+		}
+	}
+	writeSentence(w, http.StatusBadRequest, DeliverToRefused)
+	return "", false
+}
+
+// startThrough is the one checked start every door uses: the route is the entry, the door's verdict the actor, and a
+// picked delivery address goes with the request to the engine, which records it on the run.
+func (s *Server) startThrough(route entries.Route, actor events.Actor, req runRequest) (string, error) {
+	return s.startPaired(startSpec{runRequest: req, entry: entryOf(route), actor: actor})
 }

@@ -28,6 +28,7 @@ const GATES = [
   'test:tap',
   'build',
   'test:dockerproofs',
+  'test:go',
 ]
 
 interface Profile {

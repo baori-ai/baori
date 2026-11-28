@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -13,6 +14,7 @@ import (
 
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
+	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
@@ -27,6 +29,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runtenant"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/wakes/eventbridge"
+	"github.com/baori-ai/baori/runtime/internal/worker"
 )
 
 // The commands that read serve's flags, and where a guard keeps its time.
@@ -207,6 +210,7 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 	handler := wakes.Handler{
 		Sweep: e, Starter: api.Scheduled(), Claims: storeOf(s), Scheduler: s.wakes, Now: s.clock.Now, Logger: s.logger,
 		Table: entries.NewSource(s.options.entries).Read,
+		Keyed: deliverywire.Keyed(deliveriesFrom(s, storeOf(s), loaded(entries.NewSource(s.options.entries).Read))),
 		Folders: retention.Sweep{
 			Folder: runFoldersOf(s), Runs: storeOf(s), Now: s.clock.Now,
 			Pending: runFolderOf(s, storeOf(s), bookOf(s)).FinishPending,
@@ -218,6 +222,41 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 		return outcome, fmt.Errorf("%w: %s: %w", errWakeRefused, outcome, err)
 	}
 	return outcome, nil
+}
+
+// deliveriesOf is what run output deliveries read from the guard: the store, the scheduler armed (none under --wakes
+// inside), the declarations as table gives them at send time, a secret by name through the secrets reader, the clock
+// and the log.
+func deliveriesOf(s serving, held store.Store, table func() *entries.Table) deliverywire.Inputs {
+	return deliveriesFrom(s, held, func() (*entries.Table, error) { return table(), nil })
+}
+
+// deliveriesFrom is deliveriesOf over a read that can fail, whose error the deliver wake gives back so the scheduler
+// runs it again.
+func deliveriesFrom(s serving, held store.Store, read func() (*entries.Table, error)) deliverywire.Inputs {
+	return deliverywire.Inputs{
+		Store: held, Scheduler: s.wakes, Table: read, Secret: envOf(s), Now: nowOf(s), Logger: s.logger,
+	}
+}
+
+// checkedWorker is the client of the guard's worker, after one health check that logs a worker not answering and
+// goes on.
+func checkedWorker(ctx context.Context, s serving) *worker.Client {
+	client := worker.New(s.options.worker)
+	compiled.CheckWorker(ctx, client, s.options.worker, s.logger)
+	return client
+}
+
+// loaded is the table the entries file holds when it is read, re-read on each call. A file that does not exist is
+// the empty table, so a removed declaration stops with a recorded failure; any other read error is given back, so a
+// passing failure leaves the delivery for the scheduler's retry.
+func loaded(read func() (*entries.Table, error)) func() (*entries.Table, error) {
+	return func() (*entries.Table, error) {
+		if table, err := read(); !errors.Is(err, fs.ErrNotExist) {
+			return table, err
+		}
+		return &entries.Table{}, nil
+	}
 }
 
 // deskOf opens the front desk with the store: its front_desk table on the embedded file and Postgres, and a desk in
