@@ -13,6 +13,7 @@ export interface EdgeLineProps {
 
 export const EdgeLine = ({ edge, state, marks }: EdgeLineProps): ReactElement => (
   <g className={`edge edge-${edge.kind} line-${state}`} data-edge={edge.id} data-line={state}>
+    {state === 'draft' ? <title>draft</title> : null}
     <path className="line" d={linePath(edge.points)} />
     {state === 'flowing' ? <Pulse points={edge.points} /> : null}
     {edge.lock && marks ? <LockMark at={lockPoint(edge)} /> : null}

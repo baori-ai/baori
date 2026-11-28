@@ -1,0 +1,58 @@
+{
+  "schema_version": "1",
+  "skill": "baori-guide",
+  "version": "1.0.0",
+  "host": "claude-code",
+  "folder_hash": "sha256:d7f1eb4850a4ddaddb8e05439dd2c274cff50aca2827293475ae4398b5191979",
+  "baseline": {
+    "runs": 3,
+    "passed": 0,
+    "verdict": "needed"
+  },
+  "sources": {
+    "count": 14,
+    "non_model": 14,
+    "kind": "repo"
+  },
+  "lint": {
+    "blocking": 0,
+    "warnings": 1
+  },
+  "script_tests": {
+    "command": "npm run test:tap",
+    "tests": 0,
+    "passed": 0,
+    "skipped": 0
+  },
+  "benchmark": {
+    "iterations": 1,
+    "pass_rate_with": 1,
+    "pass_rate_without": 0.1111,
+    "delta_points": 88.89,
+    "token_multiple": 1.011,
+    "models": [
+      "claude-haiku (host fast tier; planned gpt-5-mini not available on this host)",
+      "claude-sonnet (host reasoning tier; planned gpt-5 not available on this host)"
+    ],
+    "claude_version": null,
+    "checks_not_measured": [],
+    "source": "subagent-dispatch"
+  },
+  "trigger": {
+    "validation_score": 1,
+    "description_chars": 563,
+    "batch": "not-offered"
+  },
+  "performance": {
+    "tokens": "measured",
+    "source": "subagent-dispatch"
+  },
+  "creation_cost": {
+    "S5": "unavailable",
+    "S6": 1.2,
+    "source": "host-usage"
+  },
+  "overrides": [],
+  "decisions": [],
+  "labels": []
+}

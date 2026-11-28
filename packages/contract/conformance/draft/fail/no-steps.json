@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.draft",
+  "name": "refund-helper",
+  "job": "Answers refund requests and proposes a refund for a person to approve.",
+  "never": ["Never refund more than the order total.", "Never email a customer without approval."],
+  "limit": {
+    "amount_minor": 5000,
+    "currency": "EUR"
+  },
+  "shaping": "ask-each-time",
+  "case_id": "C-01M89HTRXP29V1Q0SWGP814FR5",
+  "steps": [],
+  "connections": [
+    {
+      "name": "shop",
+      "driver": "@baori/connector-shopify"
+    }
+  ]
+}

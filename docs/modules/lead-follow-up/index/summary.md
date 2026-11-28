@@ -1,6 +1,6 @@
 # Lead follow-up (the example)
 
-**State:** built. **Package:** `lead-follow-up` (private), in `examples/lead-follow-up`, a project of its own beside [Acme Shop](../../acme-shop/index/summary.md).
+**State:** built. **Package:** `lead-follow-up` (private), in `examples/lead-follow-up/agents`, a project of its own beside [Acme Shop](../../acme-shop/index/summary.md).
 
 ## What it is for
 

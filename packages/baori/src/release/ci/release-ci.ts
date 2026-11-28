@@ -3,7 +3,9 @@
  * every signer that would ask the person is refused with release-ci-prompt. In a CI that hands out a token for
  * Sigstore the release is signed keyless; when Sigstore is unreachable (a connect error, a timeout or a 5xx after two
  * retries, all within 30 seconds) and only then, the release falls back to the stored test key, which signs test
- * only. Fulcio or Rekor answering 4xx, or a bundle that does not verify, stops the release with no fallback.
+ * only. Fulcio or Rekor answering 4xx, or a bundle that does not verify, stops the release with no fallback. To a
+ * connected server the desired state is signed by the same keyless session and never by the stored test key: with no
+ * keyless identity the release stops with ci_identity_missing, and a Sigstore outage stops it with no fallback.
  */
 import type { KeyObject } from 'node:crypto'
 
@@ -17,6 +19,7 @@ import { realNet, SigstoreUnreachable, type SigstoreNet } from '../keyless/net.j
 import { startKeyless, type KeylessSession } from '../keyless/signer.js'
 import { releaseCiProduction, releaseCiPrompt, releaseSignFailed } from '../release-errors.js'
 import { runRelease, type Released, type ReleaseRun } from '../run-release.js'
+import { CiIdentityMissing } from './ci-identity-missing.js'
 import { ciOriginOf, ciPins } from './identity.js'
 import { ciTokenSource } from './oidc.js'
 
@@ -57,10 +60,11 @@ export type CiSigner =
       readonly fallback: boolean
     }
 
-/** A CI release and who signed it. */
+/** A CI release, who signed it and, when keyless, the signer choice of its desired state: the same session. */
 export interface CiReleased {
   readonly released: Released
   readonly signer: CiSigner
+  readonly desiredSigner?: SignerChoice
 }
 
 /** Refuses what CI never does, before anything is signed: production, and a strict signature, which asks a person. */
@@ -111,25 +115,37 @@ const keylessRelease = async (
   session: KeylessSession,
 ): Promise<CiReleased> => {
   const ci = ciOriginOf(provider, session.claims)
-  const released = await runRelease({
-    ...run,
-    ci,
-    signer: () => Promise.resolve(session.signer),
-  } as CiRun)
-  return { released, signer: { kind: 'keyless', identity: session.subject } }
+  const desiredSigner: SignerChoice = () => Promise.resolve(session.signer)
+  const released = await runRelease({ ...run, ci, signer: desiredSigner } as CiRun)
+  return { released, signer: { kind: 'keyless', identity: session.subject }, desiredSigner }
 }
 
-const fallingBack = async (run: CiRun, signing: () => Promise<CiReleased>): Promise<CiReleased> => {
+const fallingBack = async (
+  run: CiRun,
+  connected: boolean,
+  signing: () => Promise<CiReleased>,
+): Promise<CiReleased> => {
   try {
     return await signing()
   } catch (error) {
     if (!(error instanceof SigstoreUnreachable)) throw error
+    if (connected)
+      throw releaseSignFailed(
+        `${error.reason}, and a release to a connected server never falls back to the stored test key`,
+      )
     return testKeyRelease(run, error.reason, true)
   }
 }
 
-/** Runs one CI release over the release run. */
-export async function runCiRelease(run: ReleaseRun, ci: CiReleasing): Promise<CiReleased> {
+/**
+ * Runs one CI release over the release run. connected says a server is connected: then only a keyless identity signs,
+ * and none present stops the release with ci_identity_missing before anything is built or signed.
+ */
+export async function runCiRelease(
+  run: ReleaseRun,
+  ci: CiReleasing,
+  connected = false,
+): Promise<CiReleased> {
   const base: CiRun = {
     ...run,
     gate: once(run.gate),
@@ -137,15 +153,17 @@ export async function runCiRelease(run: ReleaseRun, ci: CiReleasing): Promise<Ci
     fromCi: true,
   }
   const source = ciTokenSource(ci.env, ci.fetch)
-  if (source === undefined)
-    return testKeyRelease(base, 'this job hands out no OIDC token for Sigstore', false)
+  const noToken = 'this job hands out no OIDC token for Sigstore'
+  if (source === undefined && connected) throw new CiIdentityMissing(noToken)
+  if (source === undefined) return testKeyRelease(base, noToken, false)
   const pins = ciPins(run.root, source.provider)
-  if (pins.length === 0)
-    throw releaseSignFailed(`the trust policy names no keyless ${source.provider} identity`)
+  const unpinned = `the trust policy names no keyless ${source.provider} identity`
+  if (pins.length === 0 && connected) throw new CiIdentityMissing(unpinned)
+  if (pins.length === 0) throw releaseSignFailed(unpinned)
   const setting = settingOf(rootFor(ci.env, run.root, ci.shippedRoot), run.clock())
   const token = await source.token()
   const net = ci.net ?? realNet(ci.fetch)
-  return fallingBack(base, async () => {
+  return fallingBack(base, connected, async () => {
     const start = { net, setting, token, pins, now: run.clock }
     const session = await startKeyless(ci.key === undefined ? start : { ...start, key: ci.key })
     return keylessRelease(base, source.provider, session)

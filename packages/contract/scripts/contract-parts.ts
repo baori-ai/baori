@@ -33,6 +33,10 @@ export const addedContracts: Readonly<Record<string, string>> = {
   'pull-request.json': 'PullRequest',
   'run-log-read.json': 'RunLogRead',
   'run-log.json': 'RunLog',
+  'environments.json': 'EnvironmentsDoc',
+  'licence.json': 'Licence',
+  'erase-receipt.json': 'EraseReceipt',
+  'draft.json': 'DraftDescription',
 }
 
 /** The route contracts: OpenAPI documents whose type is the UploadRequest the connector checks before the body. */
@@ -46,7 +50,7 @@ export const routeContractFiles: ReadonlySet<string> = new Set([
 
 /** The schemas that refer to common.json by its address. */
 export const newContractFiles =
-  /^(release|trust-policy|state|case|receipt|approval-statement|case-test|attack-library|signer-helper|project|people-map|erase-request|people-document|rollback-request|view-link|pull-request|run-log-read|run-log)\.json$/
+  /^(release|trust-policy|state|case|receipt|approval-statement|case-test|attack-library|signer-helper|project|people-map|erase-request|people-document|rollback-request|view-link|pull-request|run-log-read|run-log|environments|licence|erase-receipt|draft)\.json$/
 
 const read = (dir: string, file: string): unknown =>
   JSON.parse(readFileSync(join(dir, file), 'utf8'))

@@ -1,9 +1,0 @@
-{
-  "extends": "baori/tsconfig.starter.json",
-  "compilerOptions": {
-    "declaration": false,
-    "noEmit": true
-  },
-  "include": ["**/*.ts"],
-  "exclude": ["node_modules"]
-}

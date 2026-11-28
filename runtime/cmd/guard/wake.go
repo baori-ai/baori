@@ -12,10 +12,12 @@ import (
 	"time"
 
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
+	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/runfolder/retention"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/server"
@@ -291,4 +293,36 @@ func deskIn(s serving) frontdesk.Desk {
 		return frontdesk.NewInside(nowOf(s))
 	}
 	return s.kept.desk
+}
+
+// checkServe refuses a --mode, --wait-cap, --page-size, --lanes, --wakes or address serve cannot run with.
+func checkServe(options serveOptions) error {
+	if options.mode != engine.ModeFakes && options.mode != engine.ModeLive {
+		return fmt.Errorf("guard serve: --mode is fakes or live, found %q", options.mode)
+	}
+	if options.waitCap <= 0 || options.waitCap > entrywait.Ceiling {
+		return fmt.Errorf("guard serve: --wait-cap is more than 0s and at most %s, found %s", entrywait.Ceiling,
+			options.waitCap)
+	}
+	if options.pageSize < 0 {
+		return fmt.Errorf("guard serve: --page-size is 0 or more, found %d", options.pageSize)
+	}
+	if _, err := compiled.Lanes(options.lanes); err != nil {
+		return fmt.Errorf("guard serve: %w", err)
+	}
+	if err := checkWakes(options); err != nil {
+		return err
+	}
+	return checkAddr(options)
+}
+
+// checkWakes refuses a --wakes that is not inside or eventbridge, and --dev beside --allow-remote or eventbridge.
+func checkWakes(options serveOptions) error {
+	if options.wakes != wakesInside && options.wakes != wakesEventBridge {
+		return fmt.Errorf("guard serve: --wakes is inside or eventbridge, found %q", options.wakes)
+	}
+	if options.dev && (options.allowRemote || options.wakes != wakesInside) {
+		return errors.New("guard serve: --dev is for baori dev on this machine, never with --allow-remote or --wakes")
+	}
+	return nil
 }

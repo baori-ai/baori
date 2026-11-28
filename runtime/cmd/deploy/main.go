@@ -2,8 +2,9 @@
 // It installs only the images its runtime pin names, fetched by digest and checked with Baori's own release key, which
 // is embedded beside the pin; any other digest is refused with deploy-pin-mismatch. The customer gives no key. It runs
 // no release. On a new server it sets BAORI_TRUST_POLICY_DIGEST once, from --first-policy-digest; a rerun never
-// changes it. It prints one JSON line. BAORI_DEPLOY_PIN_FILE and BAORI_DEPLOY_PIN_KEY_FILE, for tests only, replace
-// the embedded pin and key; either one prints a stderr line saying so and sets override in the JSON line.
+// changes it. It prints one JSON line. BAORI_DEPLOY_PIN_FILE and BAORI_DEPLOY_PIN_KEY_FILE replace the embedded pin
+// and key only in a test build (a go test binary or the deploytest build tag); a shipped build ignores both. Either
+// one prints a stderr line saying so and sets override in the JSON line.
 package main
 
 import (
@@ -26,7 +27,7 @@ type Flags struct {
 	Target, FirstPolicyDigest             string
 	Environment, Company, Account, Region string
 	State, Project, Dir, Credentials      string
-	Estimate                              bool
+	Estimate, Remove                      bool
 	Lanes, Reserved, MemoryMB             int
 }
 
@@ -56,6 +57,7 @@ func parse(args []string) (Flags, error) {
 	set.StringVar(&f.Dir, "dir", ".", "the runtime's folder on the server")
 	set.StringVar(&f.Credentials, "credentials", "", "where the customer's credentials are read from, never a value")
 	set.BoolVar(&f.Estimate, "estimate", false, "print the cost estimate only")
+	set.BoolVar(&f.Remove, "remove", false, "remove the --environment for good, keeping its data")
 	set.IntVar(&f.Lanes, "lanes", 1, "lanes, for the estimate")
 	set.IntVar(&f.Reserved, "reserved", 0, "reserved lanes, for the estimate")
 	set.IntVar(&f.MemoryMB, "memory-mb", 1024, "memory per lane, for the estimate")
@@ -88,7 +90,7 @@ const overrideLine = "deploy: a test override is in effect: " + PinFileKey + " o
 
 // overridden reports whether a test-only setting replaces the embedded pin or release key.
 func overridden(env func(string) string) bool {
-	return env(PinFileKey) != "" || env(PinKeyFileKey) != ""
+	return overrideOf(env, PinFileKey) != "" || overrideOf(env, PinKeyFileKey) != ""
 }
 
 func deploy(ctx context.Context, args []string, d Deps, log *slog.Logger) (Result, error) {
@@ -100,6 +102,9 @@ func deploy(ctx context.Context, args []string, d Deps, log *slog.Logger) (Resul
 	if !known {
 		return Result{}, refuse(StepFlags, CodeUnknownTarget, "Give --target server or --target aws.",
 			errors.New("deploy has no target named "+f.Target))
+	}
+	if f.Remove {
+		return remove(ctx, target, Options{Flags: f, Log: log, Engine: d.Engine, Env: d.Env})
 	}
 	key, err := releaseKey(d.Env)
 	if err != nil {

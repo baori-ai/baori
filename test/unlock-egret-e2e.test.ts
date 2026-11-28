@@ -174,11 +174,15 @@ void test('AC-51: a rollback with no earlier approved release is refused and not
   )
   const approved = await fetch(`${rig.origin}/_baori/v1/environments/staging/approved`)
   const before = await approved.text()
+  const utc = (at: number): string => new Date(at).toISOString().replace(/\.\d{3}Z$/u, 'Z')
+  const now = Date.now()
   const request = {
     environment: 'staging',
     target_release_digest: `sha256:${'3'.repeat(64)}`,
-    sequence: Date.now(),
-    issued_at: new Date().toISOString().replace(/\.\d{3}Z$/u, 'Z'),
+    serving_release_digest: `sha256:${'4'.repeat(64)}`,
+    sequence: now,
+    issued_at: utc(now),
+    expires_at: utc(now + 120_000),
     policy_digest: rig.project.policy,
     contract_version: '1',
   }
@@ -193,7 +197,7 @@ void test('AC-51: a rollback with no earlier approved release is refused and not
   })
   const answer = (await put.json()) as { code: string }
   assert.equal(put.status, 409, JSON.stringify(answer))
-  assert.equal(answer.code, 'rollback-not-approved')
+  assert.equal(answer.code, 'rollback-not-serving')
   assert.equal(put.headers.get(digestHeader), rig.project.policy)
   const after = await fetch(`${rig.origin}/_baori/v1/environments/staging/approved`)
   assert.equal(await after.text(), before)

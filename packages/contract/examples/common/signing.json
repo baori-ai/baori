@@ -244,5 +244,9 @@
   {
     "def": "payloadType",
     "value": "application/vnd.baori.run-log-read.v1+json"
+  },
+  {
+    "def": "payloadType",
+    "value": "application/vnd.baori.licence.v1+json"
   }
 ]

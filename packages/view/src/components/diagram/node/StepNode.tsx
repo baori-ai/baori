@@ -5,6 +5,7 @@ import type { GraphNode } from '../../../diagram/plan-graph.js'
 import { titleOf, toneOf, type StatusWord } from '../../../diagram/words.js'
 import type { StepState } from '../../../state/run-state.js'
 import { JourneyFace } from '../journey/JourneyFace.js'
+import { DraftMark } from './DraftMark.js'
 import { ExpandButton } from './ExpandButton.js'
 import { StepFace } from './StepFace.js'
 
@@ -69,6 +70,7 @@ export const StepNode = (props: StepNodeProps): ReactElement | null => {
           }}
         >
           {faceOf(props, step, status)}
+          <DraftMark path={node.path} />
         </button>
         {onExpand === undefined ? null : (
           <ExpandButton path={node.path} name={title} open={false} onExpand={onExpand} />

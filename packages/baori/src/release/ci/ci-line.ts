@@ -6,6 +6,7 @@
 import { BuildError } from '../../errors/BuildError.js'
 import type { RoadAnswer } from '../../seams/road.js'
 import type { Released } from '../run-release.js'
+import { CiIdentityMissing } from './ci-identity-missing.js'
 import type { CiSigner } from './release-ci.js'
 
 /** What a CI release came to, as the line reads it. */
@@ -39,12 +40,11 @@ export function ciLine(flags: { readonly environment: string }, outcome: CiOutco
   })
 }
 
-/** The one JSON line of a refused CI release: its code and its sentence. */
+/** The one JSON line of a refused CI release: its code, its sentence and, for a seam refusal, the next step. */
 export function ciRefusalLine(error: unknown): string {
   const code = error instanceof BuildError ? error.code : 'release-sign-failed'
-  return JSON.stringify({
-    ok: false,
-    code,
-    message: error instanceof Error ? error.message : String(error),
-  })
+  const message = error instanceof Error ? error.message : String(error)
+  if (error instanceof CiIdentityMissing)
+    return JSON.stringify({ ok: false, code: error.code, message, next_step: error.next_step })
+  return JSON.stringify({ ok: false, code, message })
 }

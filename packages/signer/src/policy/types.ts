@@ -1,5 +1,5 @@
 /** The inputs and outputs of the policy builder (FR-17). */
-import type { TrustPolicy } from '@baori/contract'
+import type { EnvironmentsDoc, TrustPolicy } from '@baori/contract'
 
 /** The plan limits the customer signs; absent means unlimited. */
 export interface PolicyLimits {
@@ -40,6 +40,12 @@ export interface PolicyInput {
   readonly project: string
   readonly previous?: TrustPolicy
   readonly environments: readonly EnvironmentInput[]
+  /**
+   * The environments file (I23), a wish the policy turns into law: each test environment it lists joins the policy with
+   * its reach and limits. An environment also named in environments keeps that entry's reach and people. Production
+   * entries stay in the production block.
+   */
+  readonly environmentsFile?: EnvironmentsDoc
   readonly keys: readonly KeyInput[]
   readonly limits?: PolicyLimits
   readonly calls?: readonly PolicyCall[]

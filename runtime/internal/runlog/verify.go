@@ -2,7 +2,6 @@ package runlog
 
 import (
 	"encoding/json"
-	"errors"
 	"strings"
 	"sync"
 	"time"
@@ -19,9 +18,6 @@ const (
 	requestSkew = 5 * time.Second
 )
 
-// productionEnvironment is the one environment the trust policy holds outside its environments map.
-const productionEnvironment = "production"
-
 // signed is a verified read: the request, its exact payload and the key ids that signed it.
 type signed struct {
 	request contract.RunLogRead
@@ -30,68 +26,19 @@ type signed struct {
 }
 
 // unsigned reports whether a bundle carries no signature at all, so it is told apart from a malformed one.
-func unsigned(raw []byte) bool {
-	var bundle struct {
-		DSSEEnvelope *struct {
-			Signatures []json.RawMessage `json:"signatures"`
-		} `json:"dsseEnvelope"`
-	}
-	return json.Unmarshal(raw, &bundle) == nil && bundle.DSSEEnvelope != nil && len(bundle.DSSEEnvelope.Signatures) == 0
-}
+func unsigned(raw []byte) bool { return chain.UnsignedBundle(raw) }
 
-// scopesFor are the key scopes that may read an environment's log, the ones that may release to it: strict always,
-// test only on an environment the policy marks test. Production is never in the environments map (the schema forbids
-// it), so it takes the strict scope alone. Any other environment the policy does not name has none.
+// scopesFor are the key scopes that may read an environment's log, the ones that may release to it.
 func scopesFor(policy contract.TrustPolicy, environment string) []string {
-	if environment == productionEnvironment {
-		return []string{chain.ScopeStrict}
-	}
-	rules, named := policy.Environments[environment]
-	switch {
-	case !named:
-		return nil
-	case rules.Rules == chain.ScopeTest:
-		return []string{chain.ScopeStrict, chain.ScopeTest}
-	}
-	return []string{chain.ScopeStrict}
+	return chain.ScopesFor(policy, environment)
 }
 
 // verify checks the bundle's signatures under the keys allowed to release to the environment: a signature that names
 // an allowed key and does not hold is run-log-unsigned, no allowed key is run-log-not-allowed.
 func verify(bundle []byte, policy contract.TrustPolicy, environment string) ([]byte, []string, string) {
-	if environment == productionEnvironment {
-		policy.Keys = presenceKeys(policy.Keys)
-	}
-	for _, scope := range scopesFor(policy, environment) {
-		keys, err := chain.KeySetOf(policy, scope)
-		if err != nil {
-			return nil, nil, chain.CodeRunLogNotAllowed
-		}
-		payload, keyIDs, err := dsse.VerifyBundle(bundle, keys, string(dsse.PayloadTypeRunLogRead))
-		var refusal *dsse.Refusal
-		switch {
-		case err == nil:
-			return payload, keyIDs, ""
-		case !errors.As(err, &refusal):
-			return nil, nil, chain.CodeBadBundle
-		case refusal.Code == dsse.CodeChangedBytes:
-			return nil, nil, chain.CodeRunLogUnsigned
-		case refusal.Code != dsse.CodeWrongKey:
-			return nil, nil, chain.CodeBadBundle
-		}
-	}
-	return nil, nil, chain.CodeRunLogNotAllowed
-}
-
-// presenceKeys are the keys that need a person present to sign, the only ones that may read production's log.
-func presenceKeys(keys []contract.TrustPolicyKeysItem) []contract.TrustPolicyKeysItem {
-	held := make([]contract.TrustPolicyKeysItem, 0, len(keys))
-	for _, k := range keys {
-		if k.Presence {
-			held = append(held, k)
-		}
-	}
-	return held
+	return chain.VerifyScoped(bundle, policy, environment, string(dsse.PayloadTypeRunLogRead), chain.ScopedRefusals{
+		Unsigned: chain.CodeRunLogUnsigned, NotAllowed: chain.CodeRunLogNotAllowed,
+	})
 }
 
 // inWindow reports whether a read issued and expiring at these times may still be used at now: it must expire after

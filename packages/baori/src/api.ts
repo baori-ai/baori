@@ -146,3 +146,24 @@ export async function readRunLog(options: RunLogOptions, io: Io, seams: CliSeams
     contract_version: '1',
   }
 }
+
+/**
+ * The CLI commands behind the MCP's I10 tools (create, case save, explain, test, the view, the band, a connector),
+ * and the reads behind environments and the try cost. The MCP runs each in process with the same handler the
+ * terminal runs, never a shell.
+ */
+export { bandCommand } from './cli/band/band-command.js'
+export { caseAddCommand, caseAddFlagsOf } from './cli/case/case-add-command.js'
+export { createCommand, createFlagsOf, createSeams } from './cli/create/create-command.js'
+export { explainCommand } from './cli/explain-command.js'
+export { makeConnectorCommand, scaffoldOf } from './cli/make/connector-command.js'
+export { connectorSkeleton, type SkeletonContract } from './cli/make/connector-skeleton.js'
+export { explainAgentOf } from './cli/parse-flags.js'
+export { previewCommand, type PreviewSeams } from './cli/preview/preview-command.js'
+export { testThroughGuard } from './cli/release/release-seams.js'
+export { loadEnvironments } from './environments/load.js'
+export { scanText } from './scrub/index.js'
+export type { Io } from './cli/io.js'
+export type { CliSeams } from './cli/main.js'
+export type { CreateSeams } from './seams/ai-first.js'
+export { estimateTryCost, type TryCostEstimate, type TryCostInput } from './usage/try-cost.js'

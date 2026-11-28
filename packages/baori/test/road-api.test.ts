@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import {
@@ -145,6 +147,80 @@ void test('EF-21T: baori/api readRunLog signs the read with the test key only an
       { code: 'road-refused' },
     )
     assert.deepEqual(scopes, ['test'])
+  } finally {
+    scratch.drop()
+  }
+})
+
+// @obligation UE-18 UE-19
+void test('UE-18 UE-19: baori/api takes an injected road client, a named target, one run and a strict release', async () => {
+  const scratch = shopProject(testKey('ec'))
+  try {
+    await writeServerRecord(scratch.root, { ...serverOf(), policyDigest })
+    const network = fakeNetwork((request) =>
+      request.url.includes('/run-log')
+        ? {
+            status: 200,
+            body: { environment: 'staging', runs: [], next_cursor: 'c2', contract_version: '1' },
+          }
+        : answers(request),
+    )
+    const base = commandSeams(scratch)
+    const seams = {
+      ...base,
+      road: (server: Parameters<typeof roadClientFor>[0]) => roadClientFor(server, network.fetch),
+      release: {
+        ...base.release,
+        clock: fixedClock,
+        signer: () => Promise.resolve(scratch.key.signer),
+      },
+    }
+    const io = keep(scratch.root)
+    assert.equal((await status(scratch.root, seams)).fixItCount, 2)
+    const done = await rollback({ projectRoot: scratch.root, to: target }, io, seams)
+    assert.equal(done.target, target)
+    const page = await readRunLog(
+      { projectRoot: scratch.root, environment: 'staging', limit: 1, runId: 'r1' },
+      io,
+      seams,
+    )
+    assert.equal(page.next_cursor, 'c2')
+    await assert.rejects(release({ projectRoot: scratch.root, sign: 'strict' }, io, seams), {
+      code: 'road-no-server-id',
+    })
+    await writeServerRecord(scratch.root, { ...serverOf(), server: 'ab'.repeat(32), policyDigest })
+    const sent = await release({ projectRoot: scratch.root, environment: 'qa' }, io, seams)
+    assert.equal(sent.answer?.status, 201)
+  } finally {
+    scratch.drop()
+  }
+})
+
+// @obligation UE-19
+void test('UE-19: baori/api release names a refused source, a half send and a missing trust policy', async () => {
+  const scratch = shopProject(testKey('ec'))
+  try {
+    await writeServerRecord(scratch.root, { ...serverOf(), server: 'ab'.repeat(32), policyDigest })
+    const base = commandSeams(scratch)
+    const over = (answer: (request: Logged) => Reply | Error) => ({
+      ...base,
+      fetch: fakeNetwork(answer).fetch,
+      release: { ...base.release, clock: fixedClock },
+    })
+    const io = keep(scratch.root)
+    const qa = { projectRoot: scratch.root, environment: 'qa' }
+    const sourceRefused = over((request) =>
+      request.url.includes('/sources/')
+        ? { status: 403, body: { code: 'no', sentence: 'Not here.' } }
+        : answers(request),
+    )
+    await assert.rejects(release(qa, io, sourceRefused), { code: 'road-refused' })
+    const desiredDown = over((request) =>
+      request.url.endsWith('/desired') ? new Error('down') : answers(request),
+    )
+    await assert.rejects(release(qa, io, desiredDown), { code: 'road-half-sent' })
+    rmSync(join(scratch.root, '.baori/trust/trust-policy.json'))
+    await assert.rejects(release(qa, io, over(answers)), /no trust policy/u)
   } finally {
     scratch.drop()
   }

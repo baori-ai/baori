@@ -2,6 +2,8 @@
 
 A small sales team answers each new lead the same day. When a lead comes in, Baori finds the person in HubSpot, drafts a short, friendly reply, and waits for a person twice: once before the mail goes, and once before a note about it is saved on the contact. It plays on fakes with no key and no HubSpot account.
 
+The app lives in `agents/` (AF-D165). Paths in this file are relative to it, and `npm run` and `npm test` run from `agents/`.
+
 ## Install
 
 Node 25 or later, and Go, since dev builds the guard.
@@ -11,7 +13,7 @@ npm install
 npm run build
 ```
 
-`npm run build` at the repository root builds `@baori/contract` and `baori`. In this folder, `npm run build` builds the follow-up agent into `.baori/plans/` and `npx baori doctor` lists the `hubspot`, `mail` and `anthropic` connections, each with its dot.
+`npm run build` at the repository root builds `@baori/contract` and `baori`. In `agents/`, `npm run build` builds the follow-up agent into `.baori/plans/` and `npx baori doctor` lists the `hubspot`, `mail` and `anthropic` connections, each with its dot.
 
 ## The story
 
@@ -26,7 +28,7 @@ The mail send was a stand-in for the email connector; it now goes through `@baor
 
 ## Run it
 
-From this folder, `npm run dev` builds the agent, starts the guard and the worker on fakes, and prints how to start a lead and how to answer each approval. Try this input, a contact the HubSpot fake knows:
+From `agents/`, `npm run dev` builds the agent, starts the guard and the worker on fakes, and prints how to start a lead and how to answer each approval. Try this input, a contact the HubSpot fake knows:
 
 ```json
 { "name": "Robin", "email": "robin.example@example.com", "message": "Could you send a price list?" }

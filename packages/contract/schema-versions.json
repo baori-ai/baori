@@ -36,7 +36,7 @@
   },
   "common.json": {
     "version": "1.0.0",
-    "sha256": "cb30a3eea6c4404e063b1c49f3e031b8da1881f8b1585f990eb54de2e28e50ba",
+    "sha256": "aee08bbcb89b7225a85a1a4f7afa053d05b4e0550c1e7762b8631c6df219e7fc",
     "mark": "published"
   },
   "connections.json": {
@@ -56,17 +56,32 @@
   },
   "desired-upload.json": {
     "version": "1.0.0",
-    "sha256": "5f1c60c6ae8d4ea6650c8bafa42c6f3f5d7045bf10689816ef23d27074b5a619",
+    "sha256": "3af20cbe12879cadb4556ad7a4ec71d55120f60e5d7027df08284dade5bc8be2",
     "mark": "published"
+  },
+  "draft.json": {
+    "version": "1.0.0",
+    "sha256": "2fe0b10a36b6ff8ba5f33fcee44a09226345bd49ee9b8033e10fbaefb5d4c65b",
+    "mark": "internal"
   },
   "entries.json": {
     "version": "1.0.0",
     "sha256": "c46d8ffaffedc23e52bf17843e302c116768eb23f77be9b80235e8e31b1708df",
     "mark": "published"
   },
+  "environments.json": {
+    "version": "1.0.0",
+    "sha256": "69a7b60d7d57d36c7f749a6f2702a6068bb40db3784006fd9d58670c39a0f6fb",
+    "mark": "internal"
+  },
+  "erase-receipt.json": {
+    "version": "1.0.0",
+    "sha256": "063f3ee2ba31e76287ab2d30fc26f904f524f68066b55ef4709b71c2bf18d7fd",
+    "mark": "internal"
+  },
   "erase-request.json": {
     "version": "1.0.0",
-    "sha256": "7a4f9244288a862a28dd01a73c2f24f0582f1fe44f7c34c9996b33419a28a273",
+    "sha256": "0b1f46110c2b1cfa8f100898280d79565bf99c60885f028136b3a22020967619",
     "mark": "internal"
   },
   "events.json": {
@@ -93,6 +108,11 @@
     "version": "1.0.0",
     "sha256": "332b44e7fa1362779a5d4aab0699e54c7b5bdcfc9c44b526a2ceafac320f9601",
     "mark": "internal"
+  },
+  "licence.json": {
+    "version": "1.0.0",
+    "sha256": "c209e9dd460efc5080148e873ea164eb2ce0c827255dc709751ce29d00950094",
+    "mark": "published"
   },
   "memory-driver.json": {
     "version": "1.0.0",
@@ -126,7 +146,7 @@
   },
   "picture.json": {
     "version": "1.0.0",
-    "sha256": "32d4e44444000e42c91b972314d8c072957207616a048b0f98cc4273010e481d",
+    "sha256": "1d6c3e9a51c7f42d2fa1755b719340aa479cc97b81ae05f1a146109add99967a",
     "mark": "internal"
   },
   "pinned.json": {
@@ -252,7 +272,7 @@
   "state.json": {
     "version": "1.0.0",
     "sha256": "e2a391a5a815714a23e8ee69818fd80339824d71fb58c09ceae217a2a50a232b",
-    "mark": "published"
+    "mark": "internal"
   },
   "store.json": {
     "version": "1.0.0",

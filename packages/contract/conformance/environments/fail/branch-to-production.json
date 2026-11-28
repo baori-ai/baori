@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.environments",
+  "environments": {
+    "staging": {
+      "rules": "test",
+      "reach": {
+        "domains": ["@example.com"],
+        "systems": ["crm.example.com"]
+      },
+      "limits": {
+        "max_runs_per_day": 500
+      }
+    },
+    "production": {
+      "rules": "production",
+      "limits": {
+        "max_runs_per_day": 5000
+      },
+      "widening": {
+        "allow": ["reach", "limits"]
+      }
+    },
+    "feature-invoice-bot": {
+      "rules": "test",
+      "expires_after_days": 14
+    }
+  },
+  "routes": [
+    {
+      "branch": "main",
+      "to": "production"
+    },
+    {
+      "branch": "feature/*",
+      "to": "feature-{match}",
+      "expires_after_days": 14
+    },
+    {
+      "tag": "v*",
+      "to": "production"
+    }
+  ]
+}

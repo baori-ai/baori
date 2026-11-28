@@ -1,10 +1,12 @@
-import type { ReactElement, ReactNode } from 'react'
+import { useMemo, type ReactElement, type ReactNode } from 'react'
 
-import { lineState } from '../../diagram/edges.js'
+import { draftLine, lineState } from '../../diagram/edges.js'
 import type { Sentences } from '../../diagram/explain.js'
 import { spotClass, type Journey } from '../../diagram/journey/spot.js'
 import type { GraphEdge, GraphNode, PlanGraph } from '../../diagram/plan-graph.js'
-import { stubLine } from '../../diagram/stage/stubs.js'
+import { stubDraft, stubLine } from '../../diagram/stage/stubs.js'
+import { draftPaths } from '../../state/draft/draft-status.js'
+import { useDraft } from '../../hooks/draft/use-draft.js'
 import type { RunState } from '../../state/run-state.js'
 import { EdgeLine } from './EdgeLine.js'
 import { NodeOf } from './NodeOf.js'
@@ -32,9 +34,30 @@ const inertWhen =
     element?.toggleAttribute('inert', faded)
   }
 
+const drawnNode = (node: GraphNode, props: DiagramProps): ReactElement => {
+  const { journey } = props
+  if (journey === undefined) return <NodeOf key={node.id} node={node} drawing={props} />
+  return (
+    <g
+      key={node.id}
+      className={`spot-node ${spotClass(node.id, journey.spotlit)}`}
+      data-node={node.id}
+      ref={inertWhen(spotClass(node.id, journey.spotlit) === 'is-dim')}
+    >
+      <NodeOf node={node} drawing={props} />
+    </g>
+  )
+}
+
+const useDraftPaths = (): ReadonlySet<string> | undefined => {
+  const view = useDraft()
+  return useMemo(() => (view === undefined ? undefined : draftPaths(view)), [view])
+}
+
 export const Diagram = (props: DiagramProps): ReactElement => {
   const { graph, run, live, sentences, journey } = props
   const plain = sentences !== undefined
+  const draft = useDraftPaths()
   const edges = plain ? graph.edges.filter((edge) => !isTechnicalEdge(edge)) : graph.edges
   const stubs = plain ? [] : (graph.stubs ?? [])
   const nodes = plain ? graph.nodes.filter((node) => !isTechnicalNode(node)) : graph.nodes
@@ -49,26 +72,22 @@ export const Diagram = (props: DiagramProps): ReactElement => {
       viewBox={`0 0 ${String(graph.width)} ${String(graph.height)}`}
     >
       {edges.map((edge) => (
-        <EdgeLine key={edge.id} edge={edge} state={lineState(edge, run, live)} marks={!plain} />
+        <EdgeLine
+          key={edge.id}
+          edge={edge}
+          state={draftLine(edge, draft, lineState(edge, run, live))}
+          marks={!plain}
+        />
       ))}
       {stubs.map((stub) => (
-        <StubLine key={stub.id} stub={stub} state={stubLine(stub, run, live)} />
+        <StubLine
+          key={stub.id}
+          stub={stub}
+          state={stubDraft(stub, draft, stubLine(stub, run, live))}
+        />
       ))}
       {props.children}
-      {nodes.map((node) =>
-        journey === undefined ? (
-          <NodeOf key={node.id} node={node} drawing={props} />
-        ) : (
-          <g
-            key={node.id}
-            className={`spot-node ${spotClass(node.id, journey.spotlit)}`}
-            data-node={node.id}
-            ref={inertWhen(spotClass(node.id, journey.spotlit) === 'is-dim')}
-          >
-            <NodeOf node={node} drawing={props} />
-          </g>
-        ),
-      )}
+      {nodes.map((node) => drawnNode(node, props))}
     </svg>
   )
 }

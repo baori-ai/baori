@@ -4,6 +4,7 @@ import { randomBytes as systemRandomBytes } from 'node:crypto'
 import { checkTrustPolicy, type TrustPolicy } from '@baori/contract'
 import { digestOf } from '@baori/contract/signing'
 
+import { environmentInputsOf } from './from-file.js'
 import { keysOf } from './keys.js'
 import { peopleDocumentsOf } from './people.js'
 import { mismatch, utc } from './text.js'
@@ -100,13 +101,15 @@ const digestOfPrevious = (previous: TrustPolicy | undefined): Digest | null =>
 /**
  * Builds the unsigned trust policy and the people documents it names. A key keeps the person it had in the previous
  * policy; a key with samePersonAs takes that key's person; any other key gets a new random person id. limits and calls
- * appear only when given. Throws a sentence that says the fix when the result would not validate.
+ * appear only when given. The environments file, when given, adds its test environments with their reach and limits
+ * (I23). Throws a sentence that says the fix when the result would not validate.
  */
 export function buildPolicy(
-  input: PolicyInput,
+  given: PolicyInput,
   randomBytes: RandomBytes = systemRandomBytes,
   now: () => Date = () => new Date(),
 ): BuiltPolicy {
+  const input: PolicyInput = { ...given, environments: environmentInputsOf(given) }
   const peopleDocuments = peopleDocumentsOf(input)
   const { previous } = input
   const policy: TrustPolicy = {

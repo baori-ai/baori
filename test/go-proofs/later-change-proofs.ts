@@ -1,3 +1,4 @@
+import { deployPinProofs } from './deploy-pin-proofs.js'
 import { egretChainProofs } from './egret-chain-proofs.js'
 import { unlockEgretProofs } from './unlock-egret-proofs.js'
 
@@ -5,7 +6,7 @@ import { unlockEgretProofs } from './unlock-egret-proofs.js'
  * The rows of the table of proving tests in guard-acceptance-proofs.ts that later changes add, as package/TestName,
  * merged into the rows of the same id there so the table stays equal to the @obligation tags: the A8 streaming change
  * (lambdaStreamProofs), the contracts and signing change (contractsProofs), the Egret chain change
- * (egretChainProofs) and the Egret unlock change (unlockEgretProofs).
+ * (egretChainProofs), the Egret unlock change (unlockEgretProofs) and the pinned deploy changes (deployPinProofs).
  */
 const lambdaStreamProofs: Record<string, string[]> = {
   'AC-1': [
@@ -99,7 +100,13 @@ const contractsProofs: Record<string, string[]> = {
 /** The table with the rows of the later changes merged into it, each id keeping its earlier tests first. */
 export function withLaterChangeProofs(table: Record<string, string[]>): Record<string, string[]> {
   const merged = { ...table }
-  for (const rows of [lambdaStreamProofs, contractsProofs, egretChainProofs, unlockEgretProofs])
+  for (const rows of [
+    lambdaStreamProofs,
+    contractsProofs,
+    egretChainProofs,
+    unlockEgretProofs,
+    deployPinProofs,
+  ])
     for (const [id, names] of Object.entries(rows)) merged[id] = [...(merged[id] ?? []), ...names]
   return merged
 }

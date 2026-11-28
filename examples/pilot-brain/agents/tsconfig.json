@@ -1,0 +1,14 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": [
+    "src/**/*.ts",
+    "config/**/*.ts",
+    "entries/**/*.ts",
+    "baori.config.ts",
+    "tests/**/*.ts"
+  ]
+}

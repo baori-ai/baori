@@ -108,6 +108,7 @@ void test('AC-5: the calendar fixture package is gone and the demo project runs 
     '..',
     'examples',
     'acme-shop',
+    'agents',
     'tests',
     'support',
     'fixtures',

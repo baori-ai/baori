@@ -2,7 +2,9 @@ import { randomBytes } from 'node:crypto'
 
 import { digestOf } from '@baori/contract/signing'
 
+import { checkReleaseEnvironment } from '../../environments/release.js'
 import { ciLine, ciRefusalLine } from '../../release/ci/ci-line.js'
+import { desiredSignerOf, headless } from '../../release/ci/ci-signers.js'
 import * as ci from '../../release/ci/release-ci.js'
 import type { SourceBuilding } from '../../release/content.js'
 import { runRelease, type Released, type ReleaseRun } from '../../release/run-release.js'
@@ -91,23 +93,6 @@ export interface ReleaseOutcome {
   readonly signer?: ci.CiSigner
 }
 
-const releasedBy = async (
-  flags: ReleaseFlags,
-  io: Io,
-  seams: ReleaseCommandSeams,
-): Promise<{ released: Released; signer?: ci.CiSigner }> => {
-  const run = runOf(flags, io, seams)
-  if (flags.ci !== true) return { released: await runRelease(run) }
-  return ci.runCiRelease(run, ci.ciReleasingOf(seams, shippedRoot))
-}
-
-/** The seams of a CI release: the same, with a signer choice that refuses anything that would ask the person. */
-const headless = (flags: ReleaseFlags, seams: ReleaseCommandSeams): ReleaseCommandSeams => {
-  if (flags.ci !== true) return seams
-  ci.refuseFromCi(flags)
-  return { ...seams, release: { ...seams.release, signer: ci.withoutPrompt(seams.release.signer) } }
-}
-
 /**
  * baori release: runs the local gate, builds, checks the C8 rules, signs through the chosen signer and writes the
  * signed release bundle to .baori/ship/<n>/. With a connected server it then sends the source and the signed desired
@@ -120,10 +105,17 @@ export async function releaseOver(
   given: ReleaseCommandSeams,
 ): Promise<ReleaseOutcome> {
   const seams = headless(flags, given)
+  await checkReleaseEnvironment(io.cwd, flags)
   const { server, client } = await connectedServer(io, seams)
   await client?.approvedReleases(flags.environment)
-  const ran = await releasedBy(flags, io, seams)
-  const { released } = ran
+  const connected = server?.server !== undefined && client !== undefined
+  const run = runOf(flags, io, seams)
+  const done: Partial<ci.CiReleased> & { released: Released } =
+    flags.ci === true
+      ? await ci.runCiRelease(run, ci.ciReleasingOf(seams, shippedRoot), connected)
+      : { released: await runRelease(run) }
+  const { released, desiredSigner, ...signed } = done
+  const ran: ReleaseOutcome = { released, ...signed }
   if (server?.server === undefined || client === undefined) {
     io.out(noServerLine)
     return ran
@@ -134,7 +126,7 @@ export async function releaseOver(
     digest: released.digest,
     environment: flags.environment,
     scope: flags.sign,
-    signer: seams.release.signer,
+    signer: desiredSignerOf(flags, desiredSigner, seams.release.signer),
     client,
     server,
     serverId: server.server,

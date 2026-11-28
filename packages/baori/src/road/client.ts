@@ -98,6 +98,7 @@ const desiredBody = (send: DesiredSend): string =>
     desired: JSON.parse(Buffer.from(send.desired).toString('utf8')) as unknown,
     release_bundle: base64(send.releaseBundle),
     ...(send.approvalBundle === undefined ? {} : { approval_bundle: base64(send.approvalBundle) }),
+    ...(send.desiredBundle === undefined ? {} : { desired_bundle: base64(send.desiredBundle) }),
   })
 
 /** The reads of the road: what the server approved, and how many tries have failed in a row. */

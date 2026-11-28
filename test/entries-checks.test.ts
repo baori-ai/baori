@@ -13,13 +13,13 @@ void test('AC-30: the open-route rule fires on .public() and by none outside the
   inTemp((dir) => {
     put(dir, 'entries/agents.ts', open)
     put(dir, 'entries/group.ts', none)
-    put(dir, 'examples/acme-shop/entries/agents.ts', open)
+    put(dir, 'examples/acme-shop/agents/entries/agents.ts', open)
     put(dir, 'packages/baori/src/entries/entry.ts', open)
     put(dir, 'test/__fixtures__/shop/entries/agents.ts', open)
     const findings = judgedIn(dir, rule, [
       'entries/agents.ts',
       'entries/group.ts',
-      'examples/acme-shop/entries/agents.ts',
+      'examples/acme-shop/agents/entries/agents.ts',
       'packages/baori/src/entries/entry.ts',
       'test/__fixtures__/shop/entries/agents.ts',
     ])

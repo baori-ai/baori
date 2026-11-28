@@ -1,0 +1,30 @@
+{
+  "id": "D-01M8EVWG8GH1JMHRC9SWHK6XXJ",
+  "category": "implementation",
+  "title": "Slice W29S failed its gate after its last attempt",
+  "context": "The slice gate for workstream W29S failed: ac tag: no owned test names PI-24",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    },
+    {
+      "option_key": "other",
+      "label": "Closed: the missing test tag was added and the W29S slice gate then passed; slice done accepted."
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-27T16:02:17.488Z",
+  "status": "resolved",
+  "change": "01M8EPHYRGWTM4AB73PHQZGW50",
+  "workstream": "W29S",
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-27T16:06:49.620Z"
+}

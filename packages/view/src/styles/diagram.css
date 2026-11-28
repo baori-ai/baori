@@ -537,3 +537,14 @@
 .node-stream[data-stream='cut'] {
   color: var(--color-danger);
 }
+
+.line-draft .line {
+  stroke: var(--color-muted);
+  stroke-dasharray: var(--border-thin) var(--space-1);
+}
+
+.end-draft,
+.node-draft {
+  font-style: italic;
+  color: var(--color-muted);
+}

@@ -63,7 +63,7 @@ const proofs: Record<string, [string, string][]> = {
     ['packages/baori/test/cli-dev-live.test.ts', 'AC-18: without --live'],
     ['runtime/cmd/guard/models_test.go', 'TestAC18WithoutModelsLiveTheGuardCallsNoModel'],
   ],
-  'AC-19': [['examples/acme-shop/tests/support/models.test.ts', 'AC-19']],
+  'AC-19': [['examples/acme-shop/agents/tests/support/models.test.ts', 'AC-19']],
   'AC-20': [['test/live-smoke.test.ts', 'AC-20: the live smoke is off by default']],
 }
 

@@ -9,54 +9,11 @@ import type { Readable } from 'node:stream'
 
 import * as api from 'baori/api'
 
-import { PROTOCOL_VERSION } from './index.js'
-import {
-  answerLine,
-  errorCodes,
-  errorFrame,
-  LineSplitter,
-  RpcError,
-  type Method,
-} from './jsonrpc.js'
-import { toolDefinitions } from './schemas.js'
-import { callTool, type ToolDeps } from './tools.js'
+import { answerLine, errorCodes, errorFrame, LineSplitter } from './jsonrpc.js'
+import { methodsOf } from './methods.js'
+import type { ToolDeps } from './tools.js'
 
-const serverInfo = { name: 'baori-mcp', version: '0.1.0' } as const
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-const invalid = (message: string): RpcError => new RpcError(errorCodes.invalidParams, message)
-
-/** The methods the server answers. */
-export function methodsOf(deps: ToolDeps): ReadonlyMap<string, Method> {
-  return new Map<string, Method>([
-    [
-      'initialize',
-      (params) => {
-        if (!isObject(params) || typeof params.protocolVersion !== 'string')
-          throw invalid('initialize needs a protocolVersion.')
-        return {
-          protocolVersion: PROTOCOL_VERSION,
-          capabilities: { tools: {} },
-          serverInfo,
-          instructions:
-            'Releases this project to its connected Baori server, goes back, and helps fix a failed staging release.',
-        }
-      },
-    ],
-    ['ping', () => ({})],
-    ['tools/list', () => ({ tools: toolDefinitions })],
-    [
-      'tools/call',
-      (params) => {
-        if (!isObject(params) || typeof params.name !== 'string')
-          throw invalid('tools/call needs a tool name.')
-        return callTool(deps, params.name, params.arguments)
-      },
-    ],
-  ])
-}
+export { methodsOf } from './methods.js'
 
 /** What the server reads, writes and runs with. */
 export interface ServeOptions {
@@ -64,11 +21,13 @@ export interface ServeOptions {
   /** Writes one protocol frame (a line). */
   readonly write: (frame: string) => void
   readonly deps: ToolDeps
+  /** How many tools one tools/list page holds; the default unless a test pages a short list. */
+  readonly pageSize?: number
 }
 
 /** Serves one session: answers each input line in order, and resolves when the input ends. */
 export function serve(options: ServeOptions): Promise<void> {
-  const methods = methodsOf(options.deps)
+  const methods = methodsOf(options.deps, options.pageSize)
   let chain: Promise<void> = Promise.resolve()
   const queue = (work: () => Promise<void>): void => {
     chain = chain.then(work)
