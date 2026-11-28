@@ -1005,7 +1005,13 @@
               "encoding": "base64"
             }
           }
-        ]
+        ],
+        "deliveries": {
+          "hooks": {
+            "url": "https://hooks.example.com/baori",
+            "secret": "HOOKS_SECRET"
+          }
+        }
       },
       "tools": {
         "format": 1,
@@ -2578,7 +2584,13 @@
               "encoding": "base64"
             }
           }
-        ]
+        ],
+        "deliveries": {
+          "hooks": {
+            "url": "https://hooks.example.com/baori",
+            "secret": "HOOKS_SECRET"
+          }
+        }
       },
       "tools": {
         "format": 1,
