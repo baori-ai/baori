@@ -147,7 +147,7 @@ func openFakeWith(t *testing.T, api *fakeAPI, budget time.Duration) (*sql.DB, *f
 		Endpoint: server.URL, Region: testRegion, ResourceARN: testCluster, SecretARN: testSecret,
 		Database: testDB, Clock: clock, ResumeBudget: budget,
 		Env: func(key string) string {
-			return map[string]string{keyAccess: "AKID", keySecret: "shhh", keyToken: "token"}[key]
+			return map[string]string{keyAccess: fakeKeyID, keySecret: "shhh", keyToken: "token"}[key]
 		},
 	}))
 	t.Cleanup(func() { _ = db.Close() })

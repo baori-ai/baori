@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/sigv4"
 )
@@ -73,7 +75,7 @@ func (t *transport) execute(ctx context.Context, txID, sql string, args []driver
 		Parameters: params, IncludeResultMetadata: true, TransactionID: txID,
 	})
 	var out executeResult
-	return out, t.read(ctx, pathExecute, body, &out)
+	return out, t.read(ctx, pathExecute, body, &out, isRead(sql))
 }
 
 // batch runs one statement over many parameter sets in a single Data API call, as BatchExecuteStatement does.
@@ -93,7 +95,7 @@ func (t *transport) batch(ctx context.Context, sql string, sets [][]driver.Named
 	var out struct {
 		UpdateResults []executeResult `json:"updateResults"`
 	}
-	return out.UpdateResults, t.read(ctx, pathBatch, body, &out)
+	return out.UpdateResults, t.read(ctx, pathBatch, body, &out, false)
 }
 
 func (t *transport) begin(ctx context.Context) (string, error) {
@@ -103,15 +105,15 @@ func (t *transport) begin(ctx context.Context) (string, error) {
 	var out struct {
 		TransactionID string `json:"transactionId"`
 	}
-	return out.TransactionID, t.read(ctx, pathBegin, body, &out)
+	return out.TransactionID, t.read(ctx, pathBegin, body, &out, true)
 }
 
 func (t *transport) commit(ctx context.Context, id string) error {
-	return t.read(ctx, pathCommit, t.txBody(id), nil)
+	return t.read(ctx, pathCommit, t.txBody(id), nil, false)
 }
 
 func (t *transport) rollback(ctx context.Context, id string) error {
-	return t.read(ctx, pathRollback, t.txBody(id), nil)
+	return t.read(ctx, pathRollback, t.txBody(id), nil, false)
 }
 
 func (t *transport) txBody(id string) []byte {
@@ -119,9 +121,10 @@ func (t *transport) txBody(id string) []byte {
 	return body
 }
 
-// read calls one action through the resume retry and unmarshals its answer into out, which may be nil.
-func (t *transport) read(ctx context.Context, path string, body []byte, out any) error {
-	data, err := t.call(ctx, path, body)
+// read calls one action through the retries and unmarshals its answer into out, which may be nil. replay says the
+// action is a read or a BeginTransaction, which may be sent again after a lost answer.
+func (t *transport) read(ctx context.Context, path string, body []byte, out any, replay bool) error {
+	data, err := t.call(ctx, path, body, replay)
 	if err != nil {
 		return err
 	}
@@ -142,8 +145,7 @@ func (t *transport) post(ctx context.Context, path string, body []byte) (reply, 
 	}
 	answer, err := t.cfg.Client.Do(request)
 	if err != nil {
-		return reply{}, fmt.Errorf("%w: the Data API store %s did not answer; check the cluster and the endpoint in "+
-			"the environment", ErrUnreachable, t.cfg.Database)
+		return reply{}, newUnreachable(t.cfg.Database, err)
 	}
 	defer func() { _ = answer.Body.Close() }()
 	data, _ := io.ReadAll(io.LimitReader(answer.Body, answerLimit))
@@ -168,4 +170,14 @@ func (t *transport) request(ctx context.Context, path string, body []byte) (*htt
 		return nil, fmt.Errorf("the Data API store %s could not sign a request", t.cfg.Database)
 	}
 	return request, nil
+}
+
+// isRead says a statement only reads, so sending it again cannot change data: it starts with SELECT and has no INTO.
+func isRead(sql string) bool {
+	upper := strings.ToUpper(sql)
+	words := strings.Fields(upper)
+	if len(words) == 0 || words[0] != "SELECT" || strings.Contains(upper, "NEXTVAL") || strings.Contains(upper, "SETVAL") {
+		return false
+	}
+	return !slices.Contains(words, "INTO")
 }
