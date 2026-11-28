@@ -36,7 +36,9 @@
       "type": "object",
       "required": ["url", "secret"],
       "additionalProperties": false,
-      "description": "One delivery address: the https url the outcome is posted to and the env key of the secret it is signed with, never the secret's value.",
+      "if": { "anyOf": [{ "required": ["previousSecret"] }, { "required": ["previousUntil"] }] },
+      "then": { "required": ["previousSecret", "previousUntil"] },
+      "description": "One delivery address: the https url the outcome is posted to and the env key of the secret it is signed with, never the secret's value. During a rotation it may also name the previous secret and when it stops signing; the two are given together.",
       "properties": {
         "url": {
           "type": "string",
@@ -49,6 +51,17 @@
           "pattern": "^[A-Z][A-Z0-9_]*$",
           "maxLength": 128,
           "description": "The env key the guard reads the delivery's signing secret from at send time."
+        },
+        "previousSecret": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "maxLength": 128,
+          "description": "During a rotation, the env key of the secret being retired, never its value. Given only with previousUntil."
+        },
+        "previousUntil": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the previous secret stops signing: the guard signs with both until then, at most 30 days ahead. Given only with previousSecret."
         }
       }
     },

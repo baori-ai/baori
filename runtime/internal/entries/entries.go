@@ -5,6 +5,7 @@ package entries
 import (
 	"slices"
 	"strings"
+	"time"
 )
 
 // The kinds of route.
@@ -129,10 +130,22 @@ type Table struct {
 }
 
 // Delivery is one declared delivery address: the https url a run's outcome is posted to and the env key of the
-// secret it is signed with, never the secret's value.
+// secret it is signed with, never the secret's value. During a rotation it also names the env key of the secret
+// being retired and when that secret stops signing.
 type Delivery struct {
-	URL    string `json:"url"`
-	Secret string `json:"secret"`
+	URL            string    `json:"url"`
+	Secret         string    `json:"secret"`
+	PreviousSecret string    `json:"previousSecret,omitempty"`
+	PreviousUntil  time.Time `json:"previousUntil,omitzero"`
+}
+
+// RotationLimit is the longest a previous delivery secret keeps signing; a window reaching further is never honoured.
+const RotationLimit = 30 * 24 * time.Hour
+
+// Rotating says whether an attempt sent now signs with the previous secret too: one is named and its window is still
+// open, previousUntil after now and no more than RotationLimit ahead. At previousUntil itself it no longer signs.
+func (d Delivery) Rotating(now time.Time) bool {
+	return d.PreviousSecret != "" && now.Before(d.PreviousUntil) && !d.PreviousUntil.After(now.Add(RotationLimit))
 }
 
 // Delivery gives the declared delivery address of a name, by exact name; false when the name is not declared.

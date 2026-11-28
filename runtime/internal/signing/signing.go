@@ -78,12 +78,41 @@ func Verify(r Request) error {
 	if !known {
 		return ErrRefused
 	}
+	if listed(r) {
+		verify = verifyListed
+	}
 	err := verify(r)
 	if err == nil || r.Previous == "" || r.Scheme == SchemeTeams {
 		return err
 	}
 	r.Secret = r.Previous
 	return verify(r)
+}
+
+// listed says whether a delivery is a Baori delivery, whose Baori-Signature may carry several signatures joined by
+// commas during a rotation of the sender's secret. Base64 never holds a comma, so the list reads one way only.
+func listed(r Request) bool {
+	return r.Scheme == SchemeHMAC && r.Headers.orDefaults().Signature == DeliverySignatureHeader
+}
+
+// MaxDeliverySignatures is how many signatures a Baori-Signature list may carry: a sender signs with its current
+// secret and, during a rotation, its previous one, and never more.
+const MaxDeliverySignatures = 2
+
+// verifyListed checks each signature of a Baori-Signature list the hmac-sha256 way, so a receiver holding either the
+// current or the previous secret of the sender verifies. A list of more than MaxDeliverySignatures is refused before
+// any hashing, so a caller cannot make one request cost many full-body HMACs. It refuses when none matches.
+func verifyListed(r Request) error {
+	parts := strings.SplitN(r.Header.Get(DeliverySignatureHeader), ",", MaxDeliverySignatures+1)
+	if len(parts) > MaxDeliverySignatures {
+		return ErrRefused
+	}
+	for _, part := range parts {
+		if checkHMAC(r, part) == nil {
+			return nil
+		}
+	}
+	return ErrRefused
 }
 
 // verifiers is the check of each scheme by its name.
@@ -124,6 +153,12 @@ func Stamp(at time.Time) string {
 // for the hmac-sha256 scheme with its default encoding. A sender signs every attempt afresh with a fresh timestamp.
 func Sign(secret, timestamp string, body []byte) string {
 	return base64.StdEncoding.EncodeToString(sign(secret, []byte(timestamp), body))
+}
+
+// SignBoth is the Baori-Signature of an attempt sent during a rotation: the signature under the current secret and the
+// one under the previous secret, joined by a comma, so a receiver holding either verifies. Neither secret is kept.
+func SignBoth(current, previous, timestamp string, body []byte) string {
+	return Sign(current, timestamp, body) + "," + Sign(previous, timestamp, body)
 }
 
 func sign(secret string, parts ...[]byte) []byte {

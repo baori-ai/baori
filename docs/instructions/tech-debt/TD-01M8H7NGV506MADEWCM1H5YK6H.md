@@ -3,7 +3,7 @@ id: "TD-01M8H7NGV506MADEWCM1H5YK6H"
 title: "Delivery secret rotation signs with one secret; dual signing during a switch is not built"
 kind: "follow-up"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/delivery/send.go"
 found_in:
@@ -15,7 +15,7 @@ session: "7ce4de06-d417-4eea-9dfb-aea80fc3edb4"
 created_at: "2026-11-28T14:06:40.447Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by change 01M8HT3D7RWRDKE506V8H6E9JV. An address may name previousSecret and previousUntil (runtime/internal/entries/entries.go, Delivery.Rotating); while previousUntil is after now and at most 30 days ahead, each attempt carries one Baori-Signature header with the signatures under the current and the previous secret joined by a comma (runtime/internal/delivery/send.go, signing.SignBoth), else the single signature byte for byte. Both secrets are read by name at send time and never logged or stored on the run. Tests: TestAC17*, TestAC18*, TestAC19* in runtime/internal/delivery, runtime/internal/signing/delivery_both_test.go, runtime/internal/entries/deliveries_rotation_test.go, and test/delivery-followups-go-acceptance.test.ts."
 ---
 
 ## What
