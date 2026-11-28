@@ -14,16 +14,61 @@
 # The tests reach it only through BAORI_DRIVERS_AWS_ENDPOINT on a loopback address; every AWS client refuses any
 # other host in a test run, so CI never reaches real AWS.
 
+#
+# The AC-11 wake proof (runtime/cmd/deploy/aws_wake_dockerproofs_test.go) runs a guard inside a Floci Lambda container
+# on the Data API store. That guard has one AWS endpoint, so aws-router fronts both: a request signed for rds-data goes
+# to local-data-api and every other one to Floci. Floci starts its Lambda containers on the lambda network, where the
+# router answers as aws-router:8080. Test wiring only: no emulator host enters runtime code.
+
 services:
   aws-emulator:
     # Pinned: Deploy creates the streaming function address, so the proofs need a Floci that answers it.
     image: floci/floci:2.5.0@sha256:a0fbf944d7f338cc0856f1ef83831ea749ff2be71956eb7a7fce08fc21458e19
     ports:
       - '4566:4566'
+    environment:
+      FLOCI_SERVICES_LAMBDA_DOCKER_NETWORK: baori-aws-lambda
+    networks:
+      - default
+      - lambda
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+
+  aws-router:
+    image: nginx:1.27-alpine
+    depends_on:
+      - aws-emulator
+      - local-data-api
+    networks:
+      - default
+      - lambda
+    configs:
+      - source: aws-router
+        target: /etc/nginx/conf.d/default.conf
 
   image-registry:
     image: registry:2
     ports:
       - '5055:5000'
+
+networks:
+  lambda:
+    name: baori-aws-lambda
+
+configs:
+  aws-router:
+    content: |
+      resolver 127.0.0.11 valid=10s ipv6=off;
+      map $$http_authorization $$baori_upstream {
+        ~/rds-data/aws4_request local-data-api:80;
+        default aws-emulator:4566;
+      }
+      server {
+        listen 8080;
+        client_max_body_size 64m;
+        location / {
+          proxy_pass http://$$baori_upstream;
+          proxy_set_header Host $$http_host;
+          proxy_read_timeout 300s;
+        }
+      }
