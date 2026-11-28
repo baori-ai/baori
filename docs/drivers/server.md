@@ -121,7 +121,7 @@ baori deploy --target server --to <runtime address> [--presence-key <file>]
 The CLI builds the first policy with `@baori/signer` and a random person id, signs it once with the presence key, and
 uploads it on `PUT /_baori/v1/policies/{digest}`. The server takes it only when its digest equals
 `BAORI_TRUST_POLICY_DIGEST`, and only once (`first-policy-no-setting`, `first-policy-digest-mismatch`,
-`first-policy-already-enrolled`). A rerun reuses the held policy, so it asks for no new touch.
+`first-policy-already-enrolled`). A rerun reuses the held policy, so it asks for no new touch. Once `BAORI_TRUST_POLICY_DIGEST` is set, every desired state is refused with `policy-unknown` until the named first policy is held (fail closed); an install that names no policy keeps working on the single image key.
 
 Deploy installs only the runtime that this Baori version pins. The pin (`runtime/cmd/deploy/runtime-pin.json`) is checked
 with Baori's release public key embedded in deploy (`runtime/cmd/deploy/release-key.pub`); a pin signed with another key
