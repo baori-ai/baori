@@ -1,7 +1,14 @@
 import { BuildError } from './BuildError.js'
 
 /** The catalog entries that checking a built plan raises. */
-export const planCodes = ['evaluator-stopped', 'invalid-plan', 'misplaced-fakes'] as const
+export const planCodes = [
+  'evaluator-stopped',
+  'invalid-plan',
+  'misplaced-fakes',
+  'wait-for-bad-within',
+  'wait-for-within-short',
+  'wait-for-within-long',
+] as const
 
 /** The catalog entries of baori worker. */
 export const workerCodes = [
