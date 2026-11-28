@@ -29,7 +29,7 @@ void test(
   goProof(`${split}TestAC64OnlyAWaitOverTheThresholdOrTimeLeftUnderSixtySecondsSplits`),
 )
 void test(
-  'AC-65: parallel branches stay in one process on a server, pinned under the recorded debt',
+  'AC-65: parallel branches stay in one process on a server, where no invocation seam is present',
   goProof(`${split}TestAC65ParallelBranchesStayInOneProcessOnAServer`),
 )
 

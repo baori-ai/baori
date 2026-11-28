@@ -49,7 +49,7 @@ func (d *Driver) restore(ctx context.Context, environment drivers.EnvironmentRef
 		return err
 	}
 	for _, held := range versions {
-		if held.Description == previous && held.Version != "$LATEST" {
+		if held.Description == previous && held.Version != latestVersion {
 			return functions.Point(ctx, n.function(), held.Version)
 		}
 	}

@@ -1,5 +1,6 @@
-// Groups split for time at their own child step boundaries (chief ruling OQ10) and parallel branches stay in one
-// process (OQ11), proven by the Go tests named below.
+// Groups split for time at their own child step boundaries (chief ruling OQ10) and, on a server, parallel branches stay
+// in one process (ruling OQ-A of change 01M8HT3D7RWRDKE506V8H6E9JV, which supersedes OQ11), proven by the Go tests
+// named below.
 // @obligation AC-27
 // @obligation AC-28
 // @obligation AC-29
@@ -28,9 +29,10 @@ void test(
   ),
 )
 void test(
-  'AC-29: split.Branches and TestAC65 pass unchanged and the branch entry cites the appended OQ11 ruling',
+  'AC-29: split.Branches and TestAC65 keep a server in one process and the branch entry cites the ruling that cites OQ11',
   goProof(
     'internal/engine/split/TestAC65ParallelBranchesStayInOneProcessOnAServer',
-    `${engine}TestAC29BranchesStayInOneProcessUnderOQ11AndTheGroupEntryIsClosedByOQ10`,
+    `${engine}TestAC29BranchesStayInOneProcessOnAServerAndTheGroupEntryIsClosedByOQ10`,
+    `${engine}TestAC16TheBranchEntryIsClosedCitingTheRulingThatCitesOQ11`,
   ),
 )

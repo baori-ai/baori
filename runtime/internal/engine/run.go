@@ -155,6 +155,9 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		if i > 0 && f.prefix == "" && r.handsOver() {
 			return r.continueNext()
 		}
+		if stopped, ended := siblingEnded(ctx); ended {
+			return stopped
+		}
 		s := &steps[i]
 		outcome := r.runStep(ctx, at{step: s, path: plan.Join(f.prefix, s.ID), key: s.ID, frame: f})
 		if outcome.kind != flowNext {
@@ -165,6 +168,14 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		}
 	}
 	return flow{}
+}
+
+// siblingEnded reports the flow that cuts a step short when a sibling branch has already ended the group.
+func siblingEnded(ctx context.Context) (flow, bool) {
+	if w := watchOf(ctx); w != nil && w.ended() {
+		return flow{kind: flowFail, cutOff: true, message: stoppedBySibling}, true
+	}
+	return flow{}, false
 }
 
 func (r *runner) finish(ctx context.Context, sc *scope.Scope, final flow) {

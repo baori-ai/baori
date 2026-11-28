@@ -42,6 +42,9 @@ func (d *Driver) Deploy(
 	if err := functions.Point(ctx, n.function(), version); err != nil {
 		return drivers.Release{}, err
 	}
+	if err := branchRetries(ctx, functions, n, version); err != nil {
+		return drivers.Release{}, err
+	}
 	if _, err := functions.Address(ctx, n.function()); err != nil {
 		return drivers.Release{}, err
 	}

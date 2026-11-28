@@ -62,6 +62,18 @@ type function struct {
 	alias    string
 	lanes    *int
 	image    string
+	// retries is the MaximumRetryAttempts of the function's asynchronous invocations by qualifier ("" for the
+	// unqualified function), empty until set.
+	retries map[string]any
+}
+
+// policyKey is where the fake keeps an inline policy: under the role's name when the policy is named after the role,
+// and under role/policy otherwise.
+func policyKey(role, policy string) string {
+	if policy == role {
+		return role
+	}
+	return role + "/" + policy
 }
 
 func newFakeAWS(t *testing.T) *fakeAWS {
@@ -149,7 +161,7 @@ func (f *fakeAWS) answer(operation string, r *http.Request, body []byte) (int, a
 		return http.StatusNotFound, errorCode("ResourceNotFoundException")
 	}
 	for _, handler := range []func(string, *http.Request, map[string]any, []byte) (int, any, bool){
-		f.identity, f.lambda, f.lambdaVersions, f.functionAddress, f.gateway, f.data, f.schedule,
+		f.identity, f.lambda, f.lambdaVersions, f.eventConfig, f.functionAddress, f.gateway, f.data, f.schedule,
 	} {
 		if status, answer, done := handler(operation, r, in, body); done {
 			return status, answer
@@ -192,7 +204,7 @@ func (f *fakeAWS) identity(operation string, _ *http.Request, _ map[string]any, 
 		}
 		return http.StatusOK, `<R><ListRoleTagsResult><Tags>` + out.String() + `</Tags></ListRoleTagsResult></R>`, true
 	case "PutRolePolicy":
-		f.policies[name] = form.Get("PolicyDocument")
+		f.policies[policyKey(name, form.Get("PolicyName"))] = form.Get("PolicyDocument")
 		return http.StatusOK, `<R/>`, true
 	}
 	return 0, nil, false
