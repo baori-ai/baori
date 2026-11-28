@@ -22,8 +22,10 @@ const (
 type image struct {
 	guard, node, worker, plans, entries string
 	workerBase                          string
-	tries                               int
-	pause                               time.Duration
+	// storeConfig and connections are the compiled store choice and connections; data is the writable folder.
+	storeConfig, connections, data string
+	tries                          int
+	pause                          time.Duration
 }
 
 // imageFiles are the fixed paths baked into the runtime image.
@@ -31,6 +33,7 @@ func imageFiles() image {
 	return image{
 		guard: "/var/task/guard", node: "/var/task/node", worker: "/var/task/worker.mjs",
 		plans: "/var/task/plans", entries: "/var/task/entries.json", workerBase: "http://127.0.0.1:4318",
+		storeConfig: "/var/task/store.json", connections: "/var/task/connections.json", data: "/tmp/baori",
 		tries: 200, pause: 100 * time.Millisecond,
 	}
 }
@@ -40,6 +43,7 @@ func imageFiles() image {
 func run(ctx context.Context, getenv func(string) string, img image, log io.Writer) int {
 	api, under := lambdart.Under(getenv)
 	addr := guardAddr(getenv, under)
+	warnNoStore(log, img, under)
 	guard := start(log, img.guard, guardArgs(getenv, img, addr)...)
 	start(log, img.node, img.worker)
 	guardUp := img.waitTCP(ctx, probeAddr(addr))
@@ -57,14 +61,13 @@ func run(ctx context.Context, getenv func(string) string, img image, log io.Writ
 	return 1
 }
 
-// guardArgs runs the guard serving on the chosen address, in the mode BAORI_GUARD_MODE names, fakes when unset. A
-// non-loopback address, how the server mode publishes a port, needs the guard's explicit --allow-remote, which the
-// container boundary and the customer's front door gate; the Lambda loopback never carries it.
+// guardArgs runs the guard serving on the chosen address, on the image's declared store (storeArgs), in the mode
+// BAORI_GUARD_MODE names, fakes when unset. A non-loopback address, how the server mode publishes a port, needs the
+// guard's explicit --allow-remote, which the container boundary and the customer's front door gate; the Lambda
+// loopback never carries it.
 func guardArgs(getenv func(string) string, img image, addr string) []string {
-	args := []string{
-		"serve", "--store", "memory", "--addr", addr,
-		"--worker", img.workerBase, "--plans", img.plans, "--entries", img.entries,
-	}
+	args := append([]string{"serve"}, storeArgs(getenv, img)...)
+	args = append(args, "--addr", addr, "--worker", img.workerBase, "--plans", img.plans, "--entries", img.entries)
 	if host, _, err := net.SplitHostPort(addr); err == nil && host != "127.0.0.1" {
 		args = append(args, "--allow-remote")
 	}
