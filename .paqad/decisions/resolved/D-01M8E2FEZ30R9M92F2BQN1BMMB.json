@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8E2FEZ30R9M92F2BQN1BMMB",
+  "category": "implementation",
+  "title": "Slice WB failed its gate after its last attempt",
+  "context": "The slice gate for workstream WB failed: lint: `npm exec -- eslint packages/mcp/src/handover.ts packages/mcp/src/index.ts packages/mcp/src/run-log.ts packages/mcp/src/schemas.ts packages/mcp/src/tools.ts packages/mcp/test/mcp-ef07.test.ts packages/mcp/test/mcp-server.test.ts packages/mcp/test/mcp-support.ts packages/mcp/test/mcp-tools.test.ts packages/mcp/test/tools.test.ts` exited 1: npm notice run baori-monorepo@0.0.0 npx | npm notice run 'eslint' packages/mcp/src/handover.ts packages/mcp/src/index.ts packages/mcp/src/run-log.ts packages/mcp/src/schemas.ts packages/mcp/src/tools.ts packages/mcp/test/mcp-ef07.test.ts packages/mcp/test/mcp-server.test.ts packages/mcp/test/mcp-support.ts packages/mcp/test/mcp-tools.test.ts packages/mcp/test/tools.test.ts | /Users/haiderlasani/Desktop/projects/baori/baori/packages/mcp/test/mcp-ef07.test.ts | 159:23  error  '_read' is assigned a value but never used  @typescript-eslint/no-unused-vars | ✖ 1 problem (1 error, 0 warnings)",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-27T08:38:15.779Z",
+  "status": "resolved",
+  "change": "01M8DZFD8RPKMQGFRDA1JAXWTV",
+  "workstream": "WB",
+  "chosen": "redispatch",
+  "rationale": "The slice gate passed on rerun and slice done was accepted; nothing to redo.",
+  "resolved_at": "2026-11-27T08:39:32.198Z"
+}

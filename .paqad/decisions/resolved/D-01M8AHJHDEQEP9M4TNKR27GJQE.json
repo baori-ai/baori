@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8AHJHDEQEP9M4TNKR27GJQE",
+  "category": "implementation",
+  "title": "Slice W7-scrub failed its gate after its last attempt",
+  "context": "The slice gate for workstream W7-scrub failed: typecheck: packages/baori/test/scrub/detectors.test.ts(4,75): error TS2307: Cannot find module '../src/scrub/index.js' or its corresponding type declarations.; typecheck: packages/baori/test/scrub/detectors.test.ts(5,41): error TS2307: Cannot find module '../src/scrub/support.js' or its corresponding type declarations.; typecheck: packages/baori/test/scrub/detectors.test.ts(6,27): error TS2307: Cannot find module '../src/seams/scrub.js' or its corresponding type declarations.; typecheck: packages/baori/test/scrub/detectors.test.ts(7,31): error TS2307: Cannot find module '../src/seams/scrub.js' or its corresponding type declarations.; typecheck: packages/baori/test/scrub/detectors.test.ts(9,75): error TS7031: Binding element 'kind' implicitly has an 'any' type.; typecheck: packages/baori/test/scrub/detectors.test.ts(11,29): error TS7006: Parameter 'span' implicitly has an 'any' type.; typecheck: packages/baori/test/scrub/detectors.test.ts(143,23): error TS7006: Parameter 'span' implicitly has an 'any' type.; typecheck: packages/baori/test/scrub/detectors.test.ts(144,27): error TS7006: Parameter 'span' implicitly has an 'any' type.; typecheck: packages/baori/test/scrub/detectors.test.ts(147,35): error TS7031: Binding element 'kind' implicitly has an 'any' type.; typecheck: packages/baori/test/scrub/hook.test.ts(8,32): error TS2307: Cannot find module '../src/cli/hook/asked-store.js' or its corresponding type declarations.; typecheck: packages/baori/test/scrub/hook.test.ts(9,33): error TS2307: Cannot find module '../src/cli/hook/prompt-input.js' or its corresponding type declarations.; typecheck: packages/baori/test/scrub/hook.test.ts(10,30): error TS2307: Cannot find module '../src/cli/hook/scrub-hook-entry.js' or its corresponding type declarations.; typecheck: packages/baori/test/scrub/hook.test.ts(11,27): error TS2307: Cannot find module '../src/cli/hook/scrub-hook.js' or its corresponding type declarations.; typecheck: packages/baori/test/scrub/s5-set.test.ts(6,27): error TS2307: Cannot find module '../src/scrub/index.js' or its corresponding type declarations.; typecheck: packages/baori/test/scrub/s5-set.test.ts(7,26): error TS2307: Cannot find module '../src/scrub/scan.js' or its corresponding type declarations.; typecheck: packages/baori/test/scrub/s5-set.test.ts(8,31): error TS2307: Cannot find module '../src/seams/scrub.js' or its corresponding type declarations.; typecheck: packages/baori/test/scrub/s5-set.test.ts(25,36): error TS7031: Binding element 'kind' implicitly has an 'any' type.; typecheck: packages/baori/test/scrub/s5-set.test.ts(41,59): error TS7031: Binding element 'kind' implicitly has an 'any' type.; lint: `npm exec -- eslint packages/baori/src/cli/hook/asked-store.ts packages/baori/src/cli/hook/prompt-input.ts packages/baori/src/cli/hook/scrub-hook-entry.ts packages/baori/src/cli/hook/scrub-hook.ts packages/baori/src/scrub/address.ts packages/baori/src/scrub/bank.ts packages/baori/src/scrub/contact.ts packages/baori/src/scrub/copy.ts packages/baori/src/scrub/date.ts packages/baori/src/scrub/ids.ts packages/baori/src/scrub/index.ts packages/baori/src/scrub/names.ts packages/baori/src/scrub/network.ts packages/baori/src/scrub/scan.ts packages/baori/src/scrub/support.ts packages/baori/test/scrub/detectors.test.ts packages/baori/test/scrub/hook.test.ts packages/baori/test/scrub/s5-set.test.ts` exited 1: 82:18  error  Unsafe call of a type that could not be resolved                                                            @typescript-eslint/no-unsafe-call | 82:23  error  Unsafe member access .includes on a type that cannot be resolved                                            @typescript-eslint/no-unsafe-member-access | 82:59  error  Invalid type \"any\" of template literal expression                                                           @typescript-eslint/restrict-template-expressions | 82:64  error  Unsafe member access .kind on a type that cannot be resolved                                                @typescript-eslint/no-unsafe-member-access | ✖ 156 problems (156 errors, 0 warnings); tests: `node scripts/slice-tests.mjs packages/baori/test/scrub/detectors.test.ts packages/baori/test/scrub/hook.test.ts packages/baori/test/scrub/s5-set.test.ts` exited 1: # fail 3 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 135.237625",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-25T23:45:07.502Z",
+  "status": "resolved",
+  "change": "01M8AC6S95V3XSHQQ23NN0TSVE",
+  "workstream": "W7-scrub",
+  "chosen": "redispatch",
+  "rationale": "The same agent fixed it in place and the W7-scrub slice gate then passed; slice done was accepted.",
+  "resolved_at": "2026-11-25T23:45:48.819Z"
+}

@@ -1,0 +1,61 @@
+{
+  "id": "D-01M8DZZ6H5G5G0469WNG940483",
+  "category": "architecture-path",
+  "title": "I15/I16: how baori deploy carries the first trust policy to a new server on every target",
+  "context": "Deploy must enrol the first policy built by @baori/signer (random person id). Today the connector reads it only from files at install (policyapi.Install via BAORI_TRUST_POLICY_FILE, BUNDLE_FILE, DIGEST; set only in docker/compose.yaml), and PUT /_baori/v1/policies refuses any policy while none is in force (signer-not-trusted, trust on first use closed). drivers.Environment passes no settings to the runtime, and the AWS driver cannot carry a 256 KiB bundle in Lambda settings.",
+  "options": [
+    {
+      "option_key": "digest-pin",
+      "label": "Deploy installs the runtime with one setting, BAORI_TRUST_POLICY_DIGEST (the first policy's digest, computed on the laptop before deploy); the laptop then sends the signed first policy on the existing PUT /_baori/v1/policies/{digest} route, accepted once only when no policy is in force and the digest matches the setting (reuses Install's digest check); drivers.Environment gains a small Settings map",
+      "one_line_preview": "Deploy installs the runtime with one setting, BAORI_TRUST_POLICY_DIGEST (the first policy's digest, computed on the laptop before deploy); the laptop then sends the signed first policy on the existing PUT /_baori/v1/policies/{digest} route, accepted once only when no policy is in force and the digest matches the setting (reuses Install's digest check); drivers.Environment gains a small Settings map",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "files",
+      "label": "Each driver places the policy and bundle files on the server (server driver: state volume; AWS driver: its own store) and sets the three file settings",
+      "one_line_preview": "Each driver places the policy and bundle files on the server (server driver: state volume; AWS driver: its own store) and sets the three file settings",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "enrol-code",
+      "label": "Deploy sets a random one-time enrol code; the laptop sends the first policy with the code",
+      "one_line_preview": "Deploy sets a random one-time enrol code; the laptop sends the first policy with the code",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "digest-pin",
+  "created_at": "2026-11-27T07:54:25.701Z",
+  "status": "resolved",
+  "change": "01M8DZFD8RPKMQGFRDA1JAXWTV",
+  "workstream": "WA",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 222,
+    "none_reason": "D-01M7WXXN is the connector's Egret enrolment secret and D-01M89JY16 the sequence counters after re-enrolment; neither says how the first trust policy reaches a new server from baori deploy."
+  },
+  "chosen": "digest-pin",
+  "rationale": "Owner delegated to the High Table Chief (scalability, maintenance, cost, security both sides); recommended option accepted.: one setting, reuses the existing policy route and Install digest check, works on every target, no secret enrol code to leak.",
+  "resolved_at": "2026-11-27T08:04:21.741Z",
+  "decision_id": "D-01M8DZZ6H5G5G0469WNG940483",
+  "fingerprint": "sha256:97e25aba151d5d6f95c6587731abb1678dc3f9257930092a1857f7cd3dd7c485",
+  "question": "I15/I16: how baori deploy carries the first trust policy to a new server on every target",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8DZFD8RPKMQGFRDA1JAXWTV",
+  "ttl_until": "2027-02-25T07:54:25.701Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "digest-pin",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-27T08:04:21.741Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated to the High Table Chief (scalability, maintenance, cost, security both sides); recommended option accepted.: one setting, reuses the existing policy route and Install digest check, works on every target, no secret enrol code to leak."
+  }
+}

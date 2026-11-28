@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804FCE6AHGFYERX9PMWJH8H",
+  "category": "architecture-path",
+  "title": "M-2: what makes a connection a home for learned knowledge",
+  "context": "12.3 M-2",
+  "options": [
+    {
+      "option_key": "store-list-update",
+      "label": "Store, list and update a document; memory stays in the run database at first",
+      "one_line_preview": "Store, list and update a document; memory stays in the run database at first",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "full",
+      "label": "Full CRUD and search, memory too",
+      "one_line_preview": "Full CRUD and search, memory too",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "store-list-update",
+  "created_at": "2026-11-21T22:43:48.294Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 204,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "store-list-update",
+  "rationale": "Document recommendation; smallest contract, least to maintain",
+  "resolved_at": "2026-11-21T22:43:49.182Z",
+  "decision_id": "D-01M804FCE6AHGFYERX9PMWJH8H",
+  "fingerprint": "sha256:33e6ac0af6a75d7ebc0c741aa17929845784b14f7aa0d32870d9f29a41cf6006",
+  "question": "M-2: what makes a connection a home for learned knowledge",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:43:48.294Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "store-list-update",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:49.182Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Document recommendation; smallest contract, least to maintain"
+  }
+}

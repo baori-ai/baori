@@ -1,0 +1,73 @@
+{
+  "id": "D-01M8ADHG3RJ0V1PAWNPKBCVNQT",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new production approval statement schema in @baori/contract",
+  "context": "Chief architect: The three claims do not truly contradict, but the conflict holds a must-level security finding, so it is a pick. The replay binding is the property that keeps a customer's production safe and cannot be dropped; the schema shape at 1.0.0 with rule 14 fields, an ordered release digest list and pass and fail fixtures (data-modeler) and one shared schema validated by the CLI, connector and stand-in with no copy (integration-architect) are both still built, as the contracts-first constraint already requires.\n\nTarget: new production approval statement schema in @baori/contract\n- security-auditor: The connector binds each statement to its application, environment and policy digest, accepts only a strictly rising production sequence per environment, refuses statements older than approval_expires_after_days by its own clock, and checks the signer against the current policy, so a statement cannot be replayed across environments or after key removal.\n- integration-architect: The CLI, the connector and the stand-in all validate against this one schema and the C10, C8 and C11 schemas; the stand-in carries no copy of its own, so a schema bump breaks all three in the same test run.\n- data-modeler: Added as a new published schema at 1.0.0 with the C10 rule 14 fields (release digests as an ordered list so one statement can carry a release train, application, environment, production sequence, issued_at, policy digest), with pass fixtures and fail fixtures for a missing field, an empty digest list and a non-integer sequence.\n\n[expert-conflict-fork:11d5e41b53fdf9ed]",
+  "options": [
+    {
+      "option_key": "the-connector-binds-each-statement-to-it",
+      "label": "The connector binds each statement to its application, environment and policy digest, accepts only a strictly rising production sequence per environment, refuses statements older than approval_expires_after_days by its own clock, and checks the signer against the current policy, so a statement cannot be replayed across environments or after key removal. — security-auditor",
+      "one_line_preview": "The connector binds each statement to its application, environment and policy digest, accepts only a strictly rising production sequence per environment, refuses statements older than approval_expires_after_days by its own clock, and checks the signer against the current policy, so a statement cannot be replayed across environments or after key removal. — security-auditor",
+      "trade_off": "Easy maintenance: One check in runtime/internal/trust with one stored high-water mark per application and environment; small and testable with fixtures. Security: Strongest: blocks cross-environment replay, stale approvals and approvals from removed keys. Cost effectiveness: Cheap: a few comparisons and one integer stored per environment on the server's own volume. Usability: Refusals carry named codes and a fix sentence; a rollback is simply a new statement with a higher sequence.",
+      "quality_notes": {
+        "easy_maintenance": "One check in runtime/internal/trust with one stored high-water mark per application and environment; small and testable with fixtures.",
+        "security": "Strongest: blocks cross-environment replay, stale approvals and approvals from removed keys.",
+        "cost_effectiveness": "Cheap: a few comparisons and one integer stored per environment on the server's own volume.",
+        "usability": "Refusals carry named codes and a fix sentence; a rollback is simply a new statement with a higher sequence."
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "the-cli-the-connector-and-the-stand-in-a",
+      "label": "The CLI, the connector and the stand-in all validate against this one schema and the C10, C8 and C11 schemas; the stand-in carries no copy of its own, so a schema bump breaks all three in the same test run. — integration-architect",
+      "one_line_preview": "The CLI, the connector and the stand-in all validate against this one schema and the C10, C8 and C11 schemas; the stand-in carries no copy of its own, so a schema bump breaks all three in the same test run. — integration-architect",
+      "trade_off": "Easy maintenance: High: one source of truth, drift caught in one test run. Security: Indirect: prevents a lax copy of the schema, but on its own does not stop replay. Cost effectiveness: Cheap: reuses the generated types and existing fixture runner. Usability: Neutral for people; helps builders get consistent errors.",
+      "quality_notes": {
+        "easy_maintenance": "High: one source of truth, drift caught in one test run.",
+        "security": "Indirect: prevents a lax copy of the schema, but on its own does not stop replay.",
+        "cost_effectiveness": "Cheap: reuses the generated types and existing fixture runner.",
+        "usability": "Neutral for people; helps builders get consistent errors."
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "added-as-a-new-published-schema-at-1-0-0",
+      "label": "Added as a new published schema at 1.0.0 with the C10 rule 14 fields (release digests as an ordered list so one statement can carry a release train, application, environment, production sequence, issued_at, policy digest), with pass fixtures and fail fixtures for a missing field, an empty digest list and a non-integer sequence. — data-modeler",
+      "one_line_preview": "Added as a new published schema at 1.0.0 with the C10 rule 14 fields (release digests as an ordered list so one statement can carry a release train, application, environment, production sequence, issued_at, policy digest), with pass fixtures and fail fixtures for a missing field, an empty digest list and a non-integer sequence. — data-modeler",
+      "trade_off": "Easy maintenance: High: follows the schema-versions.json rules and the contracts-first pattern. Security: Gives the fields the binding needs, but shape alone does not enforce replay rules. Cost effectiveness: Cheap: one schema file and a handful of fixtures. Usability: A release train in one statement means one approval for several releases, fewer prompts.",
+      "quality_notes": {
+        "easy_maintenance": "High: follows the schema-versions.json rules and the contracts-first pattern.",
+        "security": "Gives the fields the binding needs, but shape alone does not enforce replay rules.",
+        "cost_effectiveness": "Cheap: one schema file and a handful of fixtures.",
+        "usability": "A release train in one statement means one approval for several releases, fewer prompts."
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "the-connector-binds-each-statement-to-it",
+  "created_at": "2026-11-25T22:34:39.097Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M8AC6S95V3XSHQQ23NN0TSVE",
+  "chosen": "the-connector-binds-each-statement-to-it",
+  "rationale": "Owner delegated; chief architect's recommendation. The other two claims are built too: one shared schema and the 1.0.0 schema with fixtures.",
+  "resolved_at": "2026-11-25T22:35:09.895Z",
+  "decision_id": "D-01M8ADHG3RJ0V1PAWNPKBCVNQT",
+  "fingerprint": "sha256:35ef2b3131a97f3901c70255988adef1702b7fd1ffa3d833d557a792d2fc6c40",
+  "question": "Experts disagree on new production approval statement schema in @baori/contract",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M8AC6S95V3XSHQQ23NN0TSVE",
+  "ttl_until": "2026-12-25T22:34:39.097Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "the-connector-binds-each-statement-to-it",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T22:35:09.895Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated; chief architect's recommendation. The other two claims are built too: one shared schema and the 1.0.0 schema with fixtures."
+  }
+}

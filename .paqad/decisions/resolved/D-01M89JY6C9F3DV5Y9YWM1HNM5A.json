@@ -1,0 +1,60 @@
+{
+  "id": "D-01M89JY6C9F3DV5Y9YWM1HNM5A",
+  "category": "architecture-path",
+  "title": "Bundle 1: where the mirrored contract OCI artifact lives",
+  "context": "Sets who pays for storage and whether customers need an account.",
+  "options": [
+    {
+      "option_key": "ghcr",
+      "label": "GitHub's free public package store (ghcr.io) under the repo owner",
+      "one_line_preview": "GitHub's free public package store (ghcr.io) under the repo owner",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "own",
+      "label": "A Baori-owned store",
+      "one_line_preview": "A Baori-owned store",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "both",
+      "label": "Both",
+      "one_line_preview": "Both",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "ghcr",
+  "created_at": "2026-11-25T14:49:43.561Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 227,
+    "none_reason": "No earlier packet asks this Bundle 1 signing or contract question; the titles cover other items."
+  },
+  "chosen": "ghcr",
+  "rationale": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override).",
+  "resolved_at": "2026-11-25T14:50:03.756Z",
+  "decision_id": "D-01M89JY6C9F3DV5Y9YWM1HNM5A",
+  "fingerprint": "sha256:891ad74fd920437299861dfb21672bc436b0fd4bf82c022e0a2c38affca0e326",
+  "question": "Bundle 1: where the mirrored contract OCI artifact lives",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2027-02-23T14:49:43.561Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "ghcr",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T14:50:03.756Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override)."
+  }
+}

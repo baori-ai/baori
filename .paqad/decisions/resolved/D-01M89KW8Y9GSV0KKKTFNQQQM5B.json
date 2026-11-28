@@ -1,0 +1,54 @@
+{
+  "id": "D-01M89KW8Y9GSV0KKKTFNQQQM5B",
+  "category": "workflow-or-tool",
+  "title": "W0b: sigstore-go v1.4.1 needs Go 1.27; raise the runtime Go floor or pin v1.4.0",
+  "context": "sigstore-go v1.4.1 (current stable, named in D-01M89J1Y9J27K3QZC7N2CGHR8Q) declares go 1.27.0, so go get raises runtime/go.mod from go 1.26.0 to go 1.27.0. CI reads go-version-file: runtime/go.mod and follows. The three runtime Dockerfiles build FROM golang:1.26-bookworm, whose image sets GOTOOLCHAIN=local, so they would refuse the module until moved to golang:1.27-bookworm (test/aws-sandbox-tooling-fixes.test.ts names that image). v1.4.0 declares go 1.25.8 and keeps Go 1.26 but carries older golang.org/x/crypto v0.58.0, go-jose v4.1.6 and sigstore v1.11.1. Go 1.27 is the current Go release and 1.26 stays supported.",
+  "options": [
+    {
+      "option_key": "go127",
+      "label": "sigstore-go v1.4.1, runtime go 1.27.0; lead moves the three Dockerfiles and the image test to golang:1.27-bookworm",
+      "one_line_preview": "sigstore-go v1.4.1, runtime go 1.27.0; lead moves the three Dockerfiles and the image test to golang:1.27-bookworm",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "v140",
+      "label": "sigstore-go v1.4.0, runtime stays go 1.26.0; no Dockerfile change",
+      "one_line_preview": "sigstore-go v1.4.0, runtime stays go 1.26.0; no Dockerfile change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "go127",
+  "created_at": "2026-11-25T15:06:09.226Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "workstream": "W0b",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 235,
+    "none_reason": "D-01M89J1Y9J27K3QZC7N2CGHR8Q chose sigstore-go but not the Go floor; no earlier answer covers raising the runtime Go version."
+  },
+  "chosen": "go127",
+  "rationale": "Owner delegated: the current sigstore-go carries the newer x/crypto, go-jose and sigstore fixes; Go 1.27 is the current Go release, and moving the three build images is a one-line change each.",
+  "resolved_at": "2026-11-25T15:06:14.360Z",
+  "decision_id": "D-01M89KW8Y9GSV0KKKTFNQQQM5B",
+  "fingerprint": "sha256:ed1b855f1d0e96397a63dffdf1a3649f0e97d6250cf2b7f2536a69e6f046a5d6",
+  "question": "W0b: sigstore-go v1.4.1 needs Go 1.27; raise the runtime Go floor or pin v1.4.0",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2026-12-02T15:06:09.226Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "go127",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T15:06:14.360Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated: the current sigstore-go carries the newer x/crypto, go-jose and sigstore fixes; Go 1.27 is the current Go release, and moving the three build images is a one-line change each."
+  }
+}

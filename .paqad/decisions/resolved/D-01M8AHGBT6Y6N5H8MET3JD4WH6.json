@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8AHGBT6Y6N5H8MET3JD4WH6",
+  "category": "implementation",
+  "title": "Slice W7-scrub failed its gate after its last attempt",
+  "context": "The slice gate for workstream W7-scrub failed: typecheck: packages/baori/src/scrub/date.ts(31,3): error TS18048: 'month' is possibly 'undefined'.; typecheck: packages/baori/src/scrub/date.ts(32,3): error TS18048: 'day' is possibly 'undefined'.; typecheck: packages/baori/src/scrub/date.ts(37,3): error TS18048: 'year' is possibly 'undefined'.; ac tag: no owned test names AC-9; ac tag: no owned test names AC-10",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-25T23:43:56.230Z",
+  "status": "resolved",
+  "change": "01M8AC6S95V3XSHQQ23NN0TSVE",
+  "workstream": "W7-scrub",
+  "chosen": "redispatch",
+  "rationale": "The same agent fixed it in place and the W7-scrub slice gate then passed; slice done was accepted.",
+  "resolved_at": "2026-11-25T23:45:46.381Z"
+}

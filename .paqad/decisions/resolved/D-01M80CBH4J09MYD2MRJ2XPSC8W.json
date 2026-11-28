@@ -1,0 +1,53 @@
+{
+  "id": "D-01M80CBH4J09MYD2MRJ2XPSC8W",
+  "category": "spec.change",
+  "title": "AC-111: O3 has no real AWS number in this change",
+  "context": "The O3 expiry lag needs a real AWS sandbox account, which this build has no access to; Floci gave 60 s, not AWS",
+  "options": [
+    {
+      "option_key": "record-pending",
+      "label": "O3 row records the measure procedure, the 48 h threshold, the Floci dry run and that the sandbox run is pending, with a tech debt entry; AC-111 checks that row instead of a number",
+      "one_line_preview": "O3 row records the measure procedure, the 48 h threshold, the Floci dry run and that the sandbox run is pending, with a tech debt entry; AC-111 checks that row instead of a number",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "block",
+      "label": "Block the change until a sandbox run",
+      "one_line_preview": "Block the change until a sandbox run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "record-pending",
+  "created_at": "2026-11-22T01:01:30.643Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 229,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "record-pending",
+  "rationale": "Correctness does not depend on the lag (readers ignore expired items via ends); RL-0671: a limit accepted for now is named and recorded as tech debt; keeps the build moving at no cost",
+  "resolved_at": "2026-11-22T01:01:31.609Z",
+  "decision_id": "D-01M80CBH4J09MYD2MRJ2XPSC8W",
+  "fingerprint": "sha256:6674e3c42f6da57ed17ae3f872b014dfb7492864c8c3294f6e1918634f69b0ed",
+  "question": "AC-111: O3 has no real AWS number in this change",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2026-12-22T01:01:30.643Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "record-pending",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-22T01:01:31.609Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Correctness does not depend on the lag (readers ignore expired items via ends); RL-0671: a limit accepted for now is named and recorded as tech debt; keeps the build moving at no cost"
+  }
+}

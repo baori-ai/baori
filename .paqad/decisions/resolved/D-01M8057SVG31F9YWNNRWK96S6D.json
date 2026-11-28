@@ -1,0 +1,53 @@
+{
+  "id": "D-01M8057SVG31F9YWNNRWK96S6D",
+  "category": "architecture-path",
+  "title": "O7: fix the empty-tenant front desk debt inside O7",
+  "context": "TD-01M7RTMJQXWC9DDBGK4YD9F5KS: desk items scoped under an empty tenant",
+  "options": [
+    {
+      "option_key": "fix",
+      "label": "Fix it in O7: scope desk keys by the environment's tenant",
+      "one_line_preview": "Fix it in O7: scope desk keys by the environment's tenant",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "later",
+      "label": "Leave as debt",
+      "one_line_preview": "Leave as debt",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fix",
+  "created_at": "2026-11-21T22:57:08.465Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 214,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "fix",
+  "rationale": "Security for customers sharing a table; small change in the same driver",
+  "resolved_at": "2026-11-21T22:57:09.195Z",
+  "decision_id": "D-01M8057SVG31F9YWNNRWK96S6D",
+  "fingerprint": "sha256:8e9283771c4bca93f61886c1927a7236f3e16f192058a6bd9581023fbfa3860c",
+  "question": "O7: fix the empty-tenant front desk debt inside O7",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:57:08.465Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fix",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:57:09.195Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Security for customers sharing a table; small change in the same driver"
+  }
+}

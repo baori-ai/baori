@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804D35EW783QHK5PRYFWQQD",
+  "category": "architecture-path",
+  "title": "H-4: the Brain is built almost entirely as code",
+  "context": "12.2 H-4, more code less AI",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "Code",
+      "one_line_preview": "Code",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "no",
+      "label": "Model-driven",
+      "one_line_preview": "Model-driven",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-21T22:42:33.263Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 193,
+    "none_reason": "Duplicate of a packet in this change; no earlier answer"
+  },
+  "chosen": "yes",
+  "rationale": "Same ruling as its twin packet in this change (helper retry made a copy)",
+  "resolved_at": "2026-11-21T22:43:30.802Z",
+  "decision_id": "D-01M804D35EW783QHK5PRYFWQQD",
+  "fingerprint": "sha256:9577f54e0107f79354c136a5e51b5bb2f53be60cd000aaec59c9a8a2e8766877",
+  "question": "H-4: the Brain is built almost entirely as code",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:42:33.263Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:30.802Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Same ruling as its twin packet in this change (helper retry made a copy)"
+  }
+}

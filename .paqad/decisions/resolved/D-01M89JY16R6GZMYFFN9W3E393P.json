@@ -1,0 +1,60 @@
+{
+  "id": "D-01M89JY16R6GZMYFFN9W3E393P",
+  "category": "spec.change",
+  "title": "Bundle 1: rising sequence scope and re-enrolment",
+  "context": "Decides what the receiver stores and whether a reinstall locks a customer out.",
+  "options": [
+    {
+      "option_key": "scoped",
+      "label": "Per enrolment, per signer key id and per document type, persisted; re-enrolment starts fresh and deletes the old counters",
+      "one_line_preview": "Per enrolment, per signer key id and per document type, persisted; re-enrolment starts fresh and deletes the old counters",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "connector",
+      "label": "Per connector across all documents",
+      "one_line_preview": "Per connector across all documents",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "signer",
+      "label": "Per signer only",
+      "one_line_preview": "Per signer only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "scoped",
+  "created_at": "2026-11-25T14:49:38.264Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 227,
+    "none_reason": "No earlier packet asks this Bundle 1 signing or contract question; the titles cover other items."
+  },
+  "chosen": "scoped",
+  "rationale": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override).",
+  "resolved_at": "2026-11-25T14:50:00.011Z",
+  "decision_id": "D-01M89JY16R6GZMYFFN9W3E393P",
+  "fingerprint": "sha256:a02a8b47467233295f4688bac528a243379852ca29cf8187aa7b7caf0a3f7452",
+  "question": "Bundle 1: rising sequence scope and re-enrolment",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2026-12-25T14:49:38.264Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "scoped",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T14:50:00.011Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override)."
+  }
+}

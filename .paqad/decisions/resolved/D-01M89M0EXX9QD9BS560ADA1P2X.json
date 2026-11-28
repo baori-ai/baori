@@ -1,0 +1,61 @@
+{
+  "id": "D-01M89M0EXX9QD9BS560ADA1P2X",
+  "category": "architecture-path",
+  "title": "Trusted root file shape and who signs a refresh",
+  "context": "FR-15 says a refresh is accepted only when signed under the root in force, and the Go seam Refresh(raw, now) takes no key. The Sigstore trusted root JSON has no serial or expiry and protojson refuses extra fields, so Baori needs its own wrapper file.",
+  "options": [
+    {
+      "option_key": "signers",
+      "label": "Wrapper {serial, expires_at, signers: keyEntry[], sigstore_trusted_root}; a refresh is a c9.trusted-root DSSE envelope signed by a key the root in force names in signers, its payload carrying the new root file as base64 of exact bytes; the shipped root names no signer until the owner makes the root-refresh key, so a refresh fails closed and releases carry new roots",
+      "one_line_preview": "Wrapper {serial, expires_at, signers: keyEntry[], sigstore_trusted_root}; a refresh is a c9.trusted-root DSSE envelope signed by a key the root in force names in signers, its payload carrying the new root file as base64 of exact bytes; the shipped root names no signer until the owner makes the root-refresh key, so a refresh fails closed and releases carry new roots",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "egret-root",
+      "label": "Refresh signed by the Egret root key that signs key rotations; Refresh needs that key passed in, changing the frozen Go seam",
+      "one_line_preview": "Refresh signed by the Egret root key that signs key rotations; Refresh needs that key passed in, changing the frozen Go seam",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keyless",
+      "label": "Refresh signed keylessly by the Baori release workflow identity named in the root; cannot be tested offline with generated fixtures",
+      "one_line_preview": "Refresh signed keylessly by the Baori release workflow identity named in the root; cannot be tested offline with generated fixtures",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "signers",
+  "created_at": "2026-11-25T15:08:26.430Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "workstream": "W4",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 236,
+    "none_reason": "D-01M89JY2A2M5WJFF04HEAKB6MZ rules the refresh path and rules but not the file shape or the signing key"
+  },
+  "chosen": "signers",
+  "rationale": "Owner delegated: best for security and maintenance. Keeps the frozen Refresh(raw, now) seam, is testable offline with committed test keys, and fails closed until the owner makes the root-refresh key.",
+  "resolved_at": "2026-11-25T15:08:39.320Z",
+  "decision_id": "D-01M89M0EXX9QD9BS560ADA1P2X",
+  "fingerprint": "sha256:005e40fbb85c764d66e7565255407fd69efba04a66e1efd484186da2048db09e",
+  "question": "Trusted root file shape and who signs a refresh",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2027-02-23T15:08:26.430Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "signers",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T15:08:39.320Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated: best for security and maintenance. Keeps the frozen Refresh(raw, now) seam, is testable offline with committed test keys, and fails closed until the owner makes the root-refresh key."
+  }
+}

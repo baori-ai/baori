@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804DFECDR5Q40VESC8T30QP",
+  "category": "architecture-path",
+  "title": "H-1: build piece 1 See with the picture",
+  "context": "x",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "Build",
+      "one_line_preview": "Build",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "no",
+      "label": "Not",
+      "one_line_preview": "Not",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-21T22:42:45.836Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 193,
+    "none_reason": "No earlier packet answers Phase H"
+  },
+  "chosen": "yes",
+  "rationale": "Owner request 21 Nov names piece 1 See; document recommends it",
+  "resolved_at": "2026-11-21T22:42:59.259Z",
+  "decision_id": "D-01M804DFECDR5Q40VESC8T30QP",
+  "fingerprint": "sha256:5014b77b87ca76139cff3d7dda142363fdb72189d5a1e808c81daeb6c868118e",
+  "question": "H-1: build piece 1 See with the picture",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:42:45.836Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:42:59.259Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner request 21 Nov names piece 1 See; document recommends it"
+  }
+}

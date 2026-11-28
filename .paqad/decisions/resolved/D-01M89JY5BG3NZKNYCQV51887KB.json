@@ -1,0 +1,60 @@
+{
+  "id": "D-01M89JY5BG3NZKNYCQV51887KB",
+  "category": "spec.change",
+  "title": "Bundle 1: who makes the real S6 signatures",
+  "context": "Hosted build machines have no secure-chip keys.",
+  "options": [
+    {
+      "option_key": "owner",
+      "label": "The owner signs on personal Mac, Windows and Linux machines and uploads the signatures; the workflow_dispatch matrix verifies them",
+      "one_line_preview": "The owner signs on personal Mac, Windows and Linux machines and uploads the signatures; the workflow_dispatch matrix verifies them",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "selfhosted",
+      "label": "Run our own build machines with real keys",
+      "one_line_preview": "Run our own build machines with real keys",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "open",
+      "label": "Keep the check open",
+      "one_line_preview": "Keep the check open",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "owner",
+  "created_at": "2026-11-25T14:49:42.513Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 227,
+    "none_reason": "No earlier packet asks this Bundle 1 signing or contract question; the titles cover other items."
+  },
+  "chosen": "owner",
+  "rationale": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override).",
+  "resolved_at": "2026-11-25T14:50:03.017Z",
+  "decision_id": "D-01M89JY5BG3NZKNYCQV51887KB",
+  "fingerprint": "sha256:256eacfbc88f23b9a483010ee6fe0522812dd65c76ed0b8ca0dfbc3c00a9576d",
+  "question": "Bundle 1: who makes the real S6 signatures",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2026-12-25T14:49:42.513Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "owner",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T14:50:03.017Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override)."
+  }
+}

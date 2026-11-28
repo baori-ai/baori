@@ -1,0 +1,60 @@
+{
+  "id": "D-01M89JY3AJDRN0AMY3X2ZJEMT0",
+  "category": "architecture-path",
+  "title": "Bundle 1: image signature check on the shared verifier",
+  "context": "Two checks mean two trust lists to keep current; imagesig is small and key-based.",
+  "options": [
+    {
+      "option_key": "move",
+      "label": "Move runtime/internal/imagesig onto runtime/internal/dsse now",
+      "one_line_preview": "Move runtime/internal/imagesig onto runtime/internal/dsse now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "debt",
+      "label": "Keep separate and record tech debt",
+      "one_line_preview": "Keep separate and record tech debt",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep",
+      "label": "Keep separate permanently",
+      "one_line_preview": "Keep separate permanently",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "move",
+  "created_at": "2026-11-25T14:49:40.434Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 227,
+    "none_reason": "No earlier packet asks this Bundle 1 signing or contract question; the titles cover other items."
+  },
+  "chosen": "move",
+  "rationale": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override).",
+  "resolved_at": "2026-11-25T14:50:01.465Z",
+  "decision_id": "D-01M89JY3AJDRN0AMY3X2ZJEMT0",
+  "fingerprint": "sha256:63f834d2d65f8f8f0d605c9559317e6719c302ae7b85d57f1f689dc46c86a515",
+  "question": "Bundle 1: image signature check on the shared verifier",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2027-02-23T14:49:40.434Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "move",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T14:50:01.465Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override)."
+  }
+}

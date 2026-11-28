@@ -1,0 +1,60 @@
+{
+  "id": "D-01M89JXZ00WMMNBHZ20TN6MSXR",
+  "category": "spec.change",
+  "title": "Bundle 1: JWS to DSSE cutover",
+  "context": "No customer server is connected yet; one coordinated switch avoids a downgrade surface and two formats.",
+  "options": [
+    {
+      "option_key": "coordinated",
+      "label": "Switch runtime and Egret together; an old peer gets jws-refused with an update sentence, sign-ins and pending step-ups are asked again once",
+      "one_line_preview": "Switch runtime and Egret together; an old peer gets jws-refused with an update sentence, sign-ins and pending step-ups are asked again once",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "grace",
+      "label": "A short dated grace window accepting both formats",
+      "one_line_preview": "A short dated grace window accepting both formats",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "silent",
+      "label": "Refuse silently",
+      "one_line_preview": "Refuse silently",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "coordinated",
+  "created_at": "2026-11-25T14:49:36.001Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 227,
+    "none_reason": "No earlier packet asks this Bundle 1 signing or contract question; the titles cover other items."
+  },
+  "chosen": "coordinated",
+  "rationale": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override).",
+  "resolved_at": "2026-11-25T14:49:58.558Z",
+  "decision_id": "D-01M89JXZ00WMMNBHZ20TN6MSXR",
+  "fingerprint": "sha256:f0994811617d5e6cb07df3417e6e146c895ec29b1d2494c6a07c8b0b89c65aaf",
+  "question": "Bundle 1: JWS to DSSE cutover",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2026-12-25T14:49:36.001Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "coordinated",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T14:49:58.558Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override)."
+  }
+}

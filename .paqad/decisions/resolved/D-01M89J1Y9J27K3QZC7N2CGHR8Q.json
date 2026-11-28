@@ -1,0 +1,60 @@
+{
+  "id": "D-01M89J1Y9J27K3QZC7N2CGHR8Q",
+  "category": "workflow-or-tool",
+  "title": "I3: keyless Sigstore bundle verification library in Go and TypeScript",
+  "context": "I3 needs offline keyless Sigstore bundle verification (Fulcio chain, SCTs, Rekor inclusion, pinned identity incl. Fulcio extensions 1.15 and 1.17) in Go (runtime) and TypeScript. RL-cc7d and depguard allow only sqlite, pgx and mysql in runtime/go.mod. sigstore-go v1.4.1 brings about 50 module requirements; @sigstore/verify 4.1.4 brings three small pure-JS sigstore packages. DSSE PAE and ECDSA P-256 / RSA-2048 key checks are small and stay our own code on the standard library in both languages. E2 precedent (D-01M7VYHB): purpose-built Sigstore tooling over crypto we maintain ourselves. Recommendation: sigstore-go in Go confined by depguard to one package (runtime/internal/dsse/keyless), @sigstore/verify in packages/contract; amend RL-cc7d, its script, its fixtures and depguard to allow exactly sigstore-go.",
+  "options": [
+    {
+      "option_key": "libraries",
+      "label": "sigstore-go (Go, confined to one package) and @sigstore/verify (TS); own DSSE and key checks on the standard library",
+      "one_line_preview": "sigstore-go (Go, confined to one package) and @sigstore/verify (TS); own DSSE and key checks on the standard library",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "own",
+      "label": "Own keyless verification on the standard library in both languages (x509 chain, SCT, Rekor proof, extension parsing)",
+      "one_line_preview": "Own keyless verification on the standard library in both languages (x509 chain, SCT, Rekor proof, extension parsing)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "golibs-only",
+      "label": "sigstore-go in Go, own keyless verification in TypeScript",
+      "one_line_preview": "sigstore-go in Go, own keyless verification in TypeScript",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "libraries",
+  "created_at": "2026-11-25T14:34:17.778Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 225,
+    "none_reason": "D-01M7VYHB and D-01M8057R chose cosign as a build-time CLI for image signatures; this asks which library verifies keyless Sigstore bundles inside the runtime and in TypeScript, which adds a go.mod requirement under RL-cc7d. The earlier reason (no runtime dependency) does not carry over, so no earlier answer fits."
+  },
+  "chosen": "libraries",
+  "rationale": "Owner delegated: the maintained official Sigstore verifiers are safer than hand-rolled x509, SCT and Rekor checks, and cheaper to keep current; sigstore-go stays confined to one package.",
+  "resolved_at": "2026-11-25T14:43:03.776Z",
+  "decision_id": "D-01M89J1Y9J27K3QZC7N2CGHR8Q",
+  "fingerprint": "sha256:dc46a6e42445dd6e7eee5abe50a0370e2aae018c228143029946ab713e3e11ea",
+  "question": "I3: keyless Sigstore bundle verification library in Go and TypeScript",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2026-12-02T14:34:17.778Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "libraries",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T14:43:03.776Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated: the maintained official Sigstore verifiers are safer than hand-rolled x509, SCT and Rekor checks, and cheaper to keep current; sigstore-go stays confined to one package."
+  }
+}

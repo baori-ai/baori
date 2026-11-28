@@ -1,0 +1,60 @@
+{
+  "id": "D-01M89JY4AS1CKV7MSNBN77CX0N",
+  "category": "spec.change",
+  "title": "Bundle 1: RSA signature scheme declared per key",
+  "context": "Microsoft docs conflict: the Windows Hello sample verifies SHA256 with Pkcs1 padding (learn.microsoft.com/en-us/windows/apps/develop/security/windows-hello) while KeyCredentialManager.OpenAsync remarks say PKCS #1 RSA PSS with SHA256 (learn.microsoft.com/en-us/uwp/api/windows.security.credentials.keycredentialmanager.openasync).",
+  "options": [
+    {
+      "option_key": "declared",
+      "label": "Every key entry in C10 and the pinned key set declares its scheme (rsa-pkcs1v15-sha256, rsa-pss-sha256 or ecdsa-p256-sha256); the verifier uses only the declared scheme, never the envelope's word; S6 confirms which scheme Windows Hello enrolment declares",
+      "one_line_preview": "Every key entry in C10 and the pinned key set declares its scheme (rsa-pkcs1v15-sha256, rsa-pss-sha256 or ecdsa-p256-sha256); the verifier uses only the declared scheme, never the envelope's word; S6 confirms which scheme Windows Hello enrolment declares",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "pss",
+      "label": "Accept only PSS everywhere",
+      "one_line_preview": "Accept only PSS everywhere",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "both",
+      "label": "Accept both styles for every RSA key",
+      "one_line_preview": "Accept both styles for every RSA key",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "declared",
+  "created_at": "2026-11-25T14:49:41.465Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 227,
+    "none_reason": "No earlier packet asks this Bundle 1 signing or contract question; the titles cover other items."
+  },
+  "chosen": "declared",
+  "rationale": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override).",
+  "resolved_at": "2026-11-25T14:50:02.193Z",
+  "decision_id": "D-01M89JY4AS1CKV7MSNBN77CX0N",
+  "fingerprint": "sha256:0700c9fcdde61c5d2062e210d0e245890efdea7af739222430a1e74b19e8503c",
+  "question": "Bundle 1: RSA signature scheme declared per key",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M89HTRXP29V1Q0SWGP814FR5",
+  "ttl_until": "2026-12-25T14:49:41.465Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "declared",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-25T14:50:02.193Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated every decision; the chief's recommendation applies (D-01M89JY4AS1CKV7MSNBN77CX0N carries the coordinator's override)."
+  }
+}
