@@ -52,11 +52,14 @@ const (
 )
 
 // defaults are the shipped targets: the server, through the Docker Engine API of runtime/internal/egret/engine, and
-// AWS, with the customer's own credentials.
+// AWS, Azure, Google Cloud and DigitalOcean, each with the customer's own credentials.
 func defaults() Deps {
 	return Deps{
-		Engine: dockerEngine(os.Getenv), Targets: map[string]Target{"server": serverTarget, "aws": awsTarget},
-		Env: os.Getenv,
+		Engine: dockerEngine(os.Getenv), Env: os.Getenv,
+		Targets: map[string]Target{
+			"server": serverTarget, awsdriver.Target: awsTarget, TargetAzure: azureTarget, TargetGCP: gcpTarget,
+			TargetDigitalOcean: digitalOceanTarget,
+		},
 	}
 }
 
@@ -97,8 +100,8 @@ func envOf(o Options) func(string) string {
 func baseImageOf(o Options) func(string) string {
 	env := envOf(o)
 	return func(key string) string {
-		if key == awsdriver.KeyBaseImage && o.Image.Repository != "" {
-			return o.Image.Repository + "@" + o.Image.Digest
+		if key == awsdriver.KeyBaseImage {
+			return baseOf(o, key)
 		}
 		return env(key)
 	}

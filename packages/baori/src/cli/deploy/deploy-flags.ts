@@ -32,8 +32,9 @@ const deployOptions = {
   estimate: { type: 'boolean' },
 } as const
 
-const deployUsage =
-  'baori deploy --target server|aws --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name> --sign-key <cosign private key>] [--estimate]'
+/** The usage line of baori deploy, said in every flag refusal. */
+export const deployUsage =
+  'baori deploy --target server|aws|azure|gcp|digitalocean --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name> --sign-key <cosign private key>] [--estimate]'
 
 const named = ['target', 'company', 'credentials', 'account', 'region', 'state', 'to'] as const
 

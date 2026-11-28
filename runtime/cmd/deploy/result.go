@@ -20,6 +20,12 @@ const (
 	CodeFailed        = "deploy-failed"
 	// CodeConnector names a connector install that failed after the runtime was up.
 	CodeConnector = "deploy-connector-failed"
+	// CodeNothingKept refuses a rollback when the release record keeps no earlier release.
+	CodeNothingKept = "deploy-nothing-kept"
+	// CodeRecordUntrusted refuses a rollback whose release record does not verify.
+	CodeRecordUntrusted = "deploy-record-untrusted"
+	// CodeNotAdditive refuses a rollback past a run database migration that is not additive.
+	CodeNotAdditive = "deploy-schema-not-additive"
 )
 
 // The steps a deploy goes through, named in every failure.
@@ -52,6 +58,9 @@ type Result struct {
 	Pin string `json:"pin,omitempty"`
 	// Pushed is the agent image --push pushed, the customer's repository@sha256:<64 hex>.
 	Pushed string `json:"pushed,omitempty"`
+	// PinBundle is the release-signed runtime pin --print-pin checked: its image, payload and signature, the bundle a
+	// release record keeps so a rollback can check the runtime it ran with again.
+	PinBundle *PinnedImage `json:"pin_bundle,omitempty"`
 }
 
 // EstimateOut is a cost estimate as printed: the label, and a line with the word estimate beside the number.

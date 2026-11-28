@@ -22,8 +22,9 @@ import (
 
 const exitRefused = 2
 
-// Flags are the command's flags. PrintPin, Push and Image are the agent image steps of --target aws, one per run:
-// print the checked runtime pin, push a local agent image, or deploy a pushed and signed one.
+// Flags are the command's flags. PrintPin, Push, Image and RollbackKept are the agent image steps of a cloud target,
+// one per run: print the checked runtime pin, push a local agent image, deploy a pushed and signed one, or redeploy a
+// kept one.
 type Flags struct {
 	Target, FirstPolicyDigest             string
 	Environment, Company, Account, Region string
@@ -39,6 +40,12 @@ type Flags struct {
 	// ImagePayload, ImageSignature and ImageKey are files: the ImagePayload document signed for Image, the signature
 	// cosign sign-blob made over its exact bytes, and the customer's PEM public key that checks it.
 	ImagePayload, ImageSignature, ImageKey string
+	// RollbackKept redeploys a kept release from the release record under Root, checked with ImageKey, with no
+	// build, push or sign. RollbackDigest names the kept release; empty is the one the record names.
+	RollbackKept   bool
+	RollbackDigest string
+	// Root is the project folder whose .baori/releases holds the release record.
+	Root string
 }
 
 // ImagePayload is the cosign simple-signing document the customer signs for an agent image. Beside the repository
@@ -69,7 +76,7 @@ func main() {
 	os.Exit(code)
 }
 
-const usage = "Run deploy --target server|aws --first-policy-digest sha256:<64 hex>."
+const usage = "Run deploy --target server|aws|azure|gcp|digitalocean --first-policy-digest sha256:<64 hex>."
 
 var policyDigest = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
@@ -77,7 +84,7 @@ func parse(args []string) (Flags, error) {
 	f := Flags{}
 	set := flag.NewFlagSet("deploy", flag.ContinueOnError)
 	set.SetOutput(io.Discard)
-	set.StringVar(&f.Target, "target", "", "where to deploy: server or aws")
+	set.StringVar(&f.Target, "target", "", "where to deploy: server, aws, azure, gcp or digitalocean")
 	set.StringVar(&f.FirstPolicyDigest, "first-policy-digest", "", "the first trust policy's digest, sha256:<64 hex>")
 	set.StringVar(&f.Environment, "environment", "production", "the environment's name")
 	set.StringVar(&f.Company, "company", "", "the company's name")
@@ -100,53 +107,6 @@ func parse(args []string) (Flags, error) {
 		return f, refuse(StepFlags, CodeBadFlag, usage, errors.New("--first-policy-digest is not sha256:<64 hex>"))
 	}
 	return f, imageProblem(f)
-}
-
-func imageFlags(set *flag.FlagSet, f *Flags) {
-	set.BoolVar(&f.PrintPin, "print-pin", false, "print the runtime pin checked with the release key, and stop")
-	set.StringVar(&f.Push, "push", "", "the local agent image to push to the customer's repository")
-	set.StringVar(&f.Image, "image", "", "the pushed agent image to deploy, repository@sha256:<64 hex>")
-	set.StringVar(&f.ImagePayload, "image-payload", "", "the file holding the signed payload of --image")
-	set.StringVar(&f.ImageSignature, "image-signature", "", "the file holding the signature of --image-payload")
-	set.StringVar(&f.ImageKey, "image-key", "", "the file holding the customer's PEM public key")
-}
-
-const imageUsage = "Give one of --print-pin, --push <local image> or --image <repository@sha256:<64 hex>>, and " +
-	"--image with --image-payload, --image-signature and --image-key."
-
-// imageProblem refuses agent image flags that do not go together: more than one step, an image named by tag, or an
-// image without its payload, signature and key, or those without the image.
-func imageProblem(f Flags) error {
-	steps := 0
-	for _, given := range []bool{f.PrintPin, f.Push != "", f.Image != ""} {
-		if given {
-			steps++
-		}
-	}
-	switch {
-	case steps > 1:
-		return refuse(StepFlags, CodeBadFlag, imageUsage, errors.New("more than one agent image step was given"))
-	case f.Image != "" && !agentImage.MatchString(f.Image):
-		return refuse(StepFlags, CodeBadFlag, imageUsage, errors.New("--image is not repository@sha256:<64 hex>"))
-	case !imageFiles(f):
-		return refuse(StepFlags, CodeBadFlag, imageUsage,
-			errors.New("--image needs --image-payload, --image-signature and --image-key, and they need --image"))
-	}
-	return nil
-}
-
-// imageFiles says whether the payload, signature and key files are all given with --image, or none without it.
-func imageFiles(f Flags) bool {
-	given := 0
-	for _, file := range []string{f.ImagePayload, f.ImageSignature, f.ImageKey} {
-		if file != "" {
-			given++
-		}
-	}
-	if f.Image == "" {
-		return given == 0
-	}
-	return given == 3
 }
 
 func run(ctx context.Context, args []string, out, logs io.Writer, d Deps) int {
@@ -179,8 +139,11 @@ func deploy(ctx context.Context, args []string, d Deps, log *slog.Logger) (Resul
 	}
 	target, known := d.Targets[f.Target]
 	if !known {
-		return Result{}, refuse(StepFlags, CodeUnknownTarget, "Give --target server or --target aws.",
-			errors.New("deploy has no target named "+f.Target))
+		return Result{}, refuse(StepFlags, CodeUnknownTarget, "Give --target server, aws, azure, gcp or "+
+			"digitalocean.", errors.New("deploy has no target named "+f.Target))
+	}
+	if f, err = ready(f, envOrOS(d.Env)); err != nil {
+		return Result{}, err
 	}
 	if f.Remove {
 		return remove(ctx, target, Options{Flags: f, Log: log, Engine: d.Engine, Env: d.Env})
@@ -193,12 +156,11 @@ func deploy(ctx context.Context, args []string, d Deps, log *slog.Logger) (Resul
 		return Result{}, err
 	}
 	o := Options{Flags: f, Key: key, Log: log, Engine: d.Engine, Env: d.Env}
+	if f.RollbackKept {
+		return rollbackKept(ctx, target, o)
+	}
 	if f.Estimate {
-		driver, environment, err := reach(ctx, target, o, f.Environment, nil)
-		if err != nil {
-			return Result{}, err
-		}
-		return estimateWith(ctx, f, driver, environment)
+		return estimateCost(ctx, target, o)
 	}
 	installs, err := pinned(f, d.Env, key)
 	if err != nil {

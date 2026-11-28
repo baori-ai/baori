@@ -36,7 +36,7 @@ func records(t *testing.T, b *bench) (map[string]string, string) {
 //nolint:gocyclo // one scenario, read top to bottom
 func TestAC19RemovingOneEnvironmentLeavesNothingNamingItAndTheOtherUntouched(t *testing.T) {
 	b := newBench(t)
-	for _, name := range []string{"production", "staging"} {
+	for _, name := range []string{envProduction, "staging"} {
 		if result, code, _ := b.run(t, b.args("--environment", name, policyFlag, drivertest.Digest(50))); code != 0 {
 			t.Fatalf("deploying %s gave %+v", name, result)
 		}

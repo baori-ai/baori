@@ -1,4 +1,4 @@
-import { scrub } from './steps.js'
+import { scrub } from '../steps.js'
 
 /**
  * What runs when the person interrupts: the seam gets a drop function and gives back how to stop listening. The

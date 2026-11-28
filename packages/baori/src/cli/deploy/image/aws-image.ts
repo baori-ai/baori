@@ -2,23 +2,25 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { readEnvironment } from '../../config.js'
-import { buildAgentImage } from '../build/image/build-image.js'
-import { cosignSign } from '../build/image/cosign.js'
-import { dockerBuildImage } from '../build/image/docker.js'
-import { defaultImagePort } from '../build/image/dockerfile.js'
-import { publicKeyOf } from '../build/image/sign.js'
-import { signPayload } from '../build/image/simple-signing.js'
-import { resolveMaxImageMb } from '../build/image/size.js'
-import type { Io } from '../io.js'
+import { readEnvironment } from '../../../config.js'
+import { buildAgentImage } from '../../build/image/build-image.js'
+import { cosignSign } from '../../build/image/cosign.js'
+import { dockerBuildImage } from '../../build/image/docker.js'
+import { defaultImagePort } from '../../build/image/dockerfile.js'
+import { publicKeyOf } from '../../build/image/sign.js'
+import { signPayload } from '../../build/image/simple-signing.js'
+import { resolveMaxImageMb } from '../../build/image/size.js'
+import type { Io } from '../../io.js'
 import { dropOnSignal } from './aws-redact.js'
-import { baseImageVariable, repositoryOfBase } from './aws-prereq.js'
+import { repositoryOfBase } from './aws-prereq.js'
 import { failed, payloadWithRuntime, step, type StepAnswer, type Steps } from './aws-steps.js'
-import type { DeploySeams } from './deploy-command.js'
-import type { DeployFlags } from './deploy-flags.js'
-import { secretsOf } from './go-result.js'
+import { pinned } from './image-pin.js'
+import { recordRelease } from './cloud-image.js'
+import type { DeploySeams } from '../deploy-command.js'
+import type { DeployFlags } from '../deploy-flags.js'
+import { secretsOf } from '../go-result.js'
+import { baseVariableOf } from '../image-targets.js'
 
-const digestAtEnd = /@(sha256:[0-9a-f]{64})$/u
 const imageRef = /^(.+)@(sha256:[0-9a-f]{64})$/u
 
 /** The Go call of one deploy: its arguments, with the first policy digest only for the last step. */
@@ -28,22 +30,6 @@ export interface AwsImageRun {
   readonly seams: DeploySeams
   readonly argsOf: (firstPolicyDigest?: string) => string[]
   readonly firstPolicyDigest: string
-}
-
-/** The runtime pin Go checked with the release key, and the digest the customer's base image variable may name. */
-async function pinned(steps: Steps, named: string): Promise<{ pin: string; runtime: string }> {
-  const pin = (await step(steps, ['--print-pin'])).pin ?? ''
-  const runtime = digestAtEnd.exec(pin)?.[1]
-  const at = { step: 'print the runtime pin', code: 'pin-unreadable' }
-  if (runtime === undefined) throw failed(steps, at, 'the pin is not repository@sha256:<64 hex>')
-  const bound = digestAtEnd.exec(named)?.[1]
-  if (bound !== undefined && bound !== runtime)
-    throw failed(
-      steps,
-      { step: 'check the base image', code: 'base-image-not-pin' },
-      `${baseImageVariable} names a digest that is not the pinned runtime`,
-    )
-  return { pin, runtime }
 }
 
 /** The pinned runtime and the base image variable's value. */
@@ -119,9 +105,10 @@ interface SignedImage {
 }
 
 /**
- * baori deploy --target aws: prints the checked runtime pin, builds the agent image FROM it in the customer's
- * repository, pushes it, signs the pushed digest with the pinned runtime digest bound into the payload, then deploys
- * with --image, --image-payload, --image-signature and --image-key. No key, key path or registry token is printed.
+ * baori deploy --target aws|azure|gcp|digitalocean: prints the checked runtime pin, builds the agent image FROM it in
+ * the customer's repository, pushes it, signs the pushed digest with the pinned runtime digest (and any migration)
+ * bound into the payload, deploys with --image, --image-payload, --image-signature and --image-key, then records the
+ * release for rollback. No key, key path or registry token is printed.
  */
 export async function deployAwsImage(run: AwsImageRun): Promise<StepAnswer> {
   const { flags, io, seams } = run
@@ -135,19 +122,31 @@ export async function deployAwsImage(run: AwsImageRun): Promise<StepAnswer> {
       ...more,
     ],
   }
-  const named = (seams.env ?? readEnvironment)(baseImageVariable) ?? ''
-  const { pin, runtime } = await pinned(steps, named)
-  const image = await builtAndPushed(run, steps, { pin, named })
-  const payload = payloadWithRuntime(image.repository, image.digest, runtime)
+  const variable = baseVariableOf(flags.target)
+  const named = (seams.env ?? readEnvironment)(variable) ?? ''
+  const pin = await pinned(steps, named, variable)
+  const image = await builtAndPushed(run, steps, { pin: pin.pin, named })
+  const payload = payloadWithRuntime(image, pin.runtime, pin.migration)
   const signed = await signPayload(payload, keyPath, seams.signImage ?? cosignSign).catch(
     (error: unknown) => {
       throw failed(steps, { step: 'sign the agent image', code: 'image-sign-failed' }, error)
     },
   )
-  return deployed(run, steps, {
+  const keyFile = publicKeyOf(keyPath)
+  const answer = await deployed(run, steps, {
     pushed: image.pushed,
     payload: signed.payload,
     signature: signed.signature,
-    publicKey: publicKeyOf(keyPath),
+    publicKey: keyFile,
   })
+  recordRelease({
+    ...run,
+    ...image,
+    ...signed,
+    keyFile,
+    runtime: pin.runtime,
+    pinBundle: pin.bundle,
+    migration: pin.migration,
+  })
+  return answer
 }
