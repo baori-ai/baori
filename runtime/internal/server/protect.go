@@ -196,14 +196,19 @@ const StaleOperator = "Your sign-in is older than the operator window, so this o
 	"Sign in again in the console, then press the button again."
 
 // callerFor is the caller a verdict names, operator when its signed-in person carries the operator mark in
-// approvers.json and signed in inside the console's window. It says stale when a marked person outside the window
-// asks for an operator action, which is then refused and applies nothing.
+// approvers.json and signed in inside the console's window, and logs each operator action such a person asks for. It
+// says stale when a marked person outside the window asks for an operator action, which is then refused and applies
+// nothing.
 func (s *Server) callerFor(r *http.Request, verdict door.Verdict) (caller, bool) {
 	who := caller{verdict: verdict}
 	if verdict.Person == nil || s.options.Console == nil || !s.marked(verdict.Person) {
 		return who, false
 	}
 	who.operator = answering.Fresh(verdict.Person, s.options.Console.Window(), s.now())
+	if who.operator && operatorAction(r) {
+		s.options.Logger.Info("a marked console operator asked for an operator action", slog.String("who", who.who()),
+			slog.String("route", r.Method+" "+r.URL.Path), slog.Time("at", s.now()))
+	}
 	return who, !who.operator && operatorAction(r)
 }
 

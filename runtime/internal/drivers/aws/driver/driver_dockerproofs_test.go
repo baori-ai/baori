@@ -21,13 +21,14 @@ import (
 // emulatorKey names the layer 2 emulator's address, set once docker/compose.aws.yaml is up.
 const emulatorKey = "BAORI_TEST_AWS_EMULATOR"
 
-// @obligation AC-69
 // TestAwsDriverPassesDrivertestOnTheEmulator runs the driver contract on the emulator as the customer's account. The
 // emulator keeps each account's IAM apart by a 12-digit access key id, so the customer signs with the account as the
 // key, and the account holds the baori-boundary policy, the same one baori awspolicy --boundary prints, that the
 // customer creates before the first deploy. The emulator signs the customer in as the root user, which the boundary
 // check accepts without a probe, so the proof shows each location role made with the boundary attached rather than
 // the grant check.
+//
+// @obligation AC-69
 func TestAwsDriverPassesDrivertestOnTheEmulator(t *testing.T) {
 	endpoint := os.Getenv(emulatorKey)
 	if endpoint == "" {

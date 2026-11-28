@@ -72,7 +72,8 @@ func workerBytes(t *testing.T, n int) int64 {
 	return b.stub.Received()
 }
 
-// @obligation SD-12 (AC-38): worker bytes grow linearly with the items of a loop.
+// @obligation AC-38
+// TestAC38WorkerBytesGrowLinearly finds worker bytes growing linearly with the items of a loop (SD-12).
 func TestAC38WorkerBytesGrowLinearly(t *testing.T) {
 	at200, at400 := workerBytes(t, 200), workerBytes(t, 400)
 	t.Logf("worker bytes: %d at 200 items, %d at 400 items", at200, at400)
@@ -93,7 +94,9 @@ func (f forgetful) Hold(ctx context.Context, req wire.HoldRequest) (wire.HoldRes
 // noHolder is a worker of before FR-18, which cannot hold a context.
 type noHolder struct{ engine.Worker }
 
-// @obligation SD-12 (AC-39): a worker that lost its context gets it again, and step code reads every earlier value.
+// @obligation AC-39
+// TestAC39ContextUnknownResendsFullContext finds a worker that lost its context getting it again, and step code
+// reading every earlier value (SD-12).
 func TestAC39ContextUnknownResendsFullContext(t *testing.T) {
 	const n = 60
 	stub := func(s *workertest.Stub) engine.Worker { return s }
