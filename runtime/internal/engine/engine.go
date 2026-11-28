@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/admitted"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/engine/drivers"
@@ -213,38 +214,19 @@ type StartRequest struct {
 	Actor    events.Actor
 	// Waiting says a caller waits for the run's answer, so its AI steps run live rather than park on a callback.
 	Waiting bool
+	// Deliver is the declared delivery address name the caller picked with Baori-Deliver-To, empty for none. The
+	// caller has checked it against the entries table; Start records it on the run as Run.Delivery.
+	Deliver string
 }
 
-// admit checks the controls, the plan and the input, and gives whether the run starts queued and its plan encoded.
-func (e *Engine) admit(req StartRequest) (bool, []byte, error) {
-	if err := e.control.AtOnce(); err != nil {
-		return false, nil, err
-	}
-	if err := e.Check(req.Plan); err != nil {
-		return false, nil, err
-	}
-	if err := e.checkCompiled(req.Plan.Input, req.Input); err != nil {
-		return false, nil, err
-	}
-	if e.options.Admit != nil {
-		if err := e.options.Admit(); err != nil {
-			return false, nil, err
-		}
-	}
-	queued, err := e.control.Start()
-	if err != nil {
-		return false, nil, err
-	}
-	data, err := json.Marshal(req.Plan)
-	if err != nil {
-		return false, nil, fmt.Errorf("encoding the plan of %s: %w", req.Plan.Agent, err)
-	}
-	return queued, data, nil
+// admission is what a new run is checked against before it is recorded.
+func (e *Engine) admission() admitted.Admission {
+	return admitted.Admission{Gate: e.control, Check: e.Check, Input: e.checkCompiled, Admit: e.options.Admit}
 }
 
 // Start checks the plan and the input, records the run and starts driving it. It returns the run id at once.
 func (e *Engine) Start(req StartRequest) (string, error) {
-	queued, data, err := e.admit(req)
+	queued, data, err := e.admission().Run(req.Plan, req.Input)
 	if err != nil {
 		return "", err
 	}
@@ -253,6 +235,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 		Input: req.Input, Plan: data, Created: e.options.Clock.Now(), Worker: e.options.Workers.Current(),
 		Actor: req.Actor.OrNone(),
 	})
+	run.Delivery = store.NewDelivery(run.ID, req.Deliver)
 	if queued {
 		defer e.runs.Lock(run.ID)()
 	}

@@ -222,6 +222,14 @@ func (t *Table) Network(connection string, fence Fence, limit int64) http.RoundT
 	})
 }
 
+// Transport is the fenced transport under a name, which the fence's refusals name: one lookup per dial with every
+// address it answers checked and the checked address dialled, no proxy read from the environment, TLS 1.2 or later
+// under the fence's roots, and no connection kept. It admits any scheme and port; a caller limits those itself, as a
+// delivery sender keeps to https.
+func (f Fence) Transport(name string) *http.Transport {
+	return f.transport(name)
+}
+
 func (f Fence) transport(connection string) *http.Transport {
 	return &http.Transport{
 		Proxy:                  nil,

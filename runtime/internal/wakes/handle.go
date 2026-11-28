@@ -68,6 +68,10 @@ type Handler struct {
 	// Table reads the entries file the routes come from, so a wake cancels its schedule only when a table that was
 	// read lacks its route.
 	Table func() (*entries.Table, error)
+	// Keyed runs a sweep wake whose name starts with one of its prefixes from that name alone, as a delivery wake
+	// under DeliverPrefix is; the longest matching prefix wins. Nil, or no matching prefix, settles the store as
+	// before.
+	Keyed map[string]func(ctx context.Context, name string) error
 }
 
 // Handle does one wake and gives its outcome. An error comes only with refused or failed.
@@ -117,6 +121,12 @@ func (h Handler) sweep(ctx context.Context, wake Wake) (string, string, error) {
 		}
 		return "", OutcomeSwept, nil
 	}
+	if run := h.keyed(wake.Name); run != nil {
+		if err := run(ctx, wake.Name); err != nil {
+			return "", OutcomeFailed, fmt.Errorf("the keyed wake %s failed: %w", wake.Name, err)
+		}
+		return "", OutcomeSwept, nil
+	}
 	if err := h.Sweep.ExpireDue(); err != nil {
 		return "", OutcomeFailed, fmt.Errorf("the sweep failed: %w", err)
 	}
@@ -126,6 +136,20 @@ func (h Handler) sweep(ctx context.Context, wake Wake) (string, string, error) {
 		}
 	}
 	return "", OutcomeSwept, nil
+}
+
+// keyed gives the keyed handler whose prefix is the longest that starts name, nil when none does.
+func (h Handler) keyed(name string) func(ctx context.Context, name string) error {
+	best := ""
+	for prefix := range h.Keyed {
+		if strings.HasPrefix(name, prefix) && len(prefix) > len(best) {
+			best = prefix
+		}
+	}
+	if best == "" {
+		return nil
+	}
+	return h.Keyed[best]
 }
 
 // find gives the route a wake names. The wake fails, and nothing is cancelled, when the entries cannot be read or

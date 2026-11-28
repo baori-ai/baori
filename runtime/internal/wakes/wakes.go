@@ -171,6 +171,30 @@ func ForCheckBack(runID, path string, attempt int, at time.Time) Wake {
 	}
 }
 
+// DeliverPrefix starts the name of every delivery wake, and no other.
+const DeliverPrefix = "deliver-"
+
+// DeliveryWake is the one-time sweep wake of one attempt to deliver a run's outcome, named deliver-<run>-<attempt>
+// in full, never hashed, so DeliveryOf reads the run and the attempt back from the name alone.
+func DeliveryWake(runID string, attempt int, at time.Time) Wake {
+	return Wake{Kind: KindSweep, Name: DeliverPrefix + runID + "-" + strconv.Itoa(attempt), At: at.UTC()}
+}
+
+// DeliveryOf reads the run id and the attempt from a delivery wake's name; false when the name is not one, or its
+// attempt is not a whole number from 1.
+func DeliveryOf(name string) (string, int, bool) {
+	rest, found := strings.CutPrefix(name, DeliverPrefix)
+	cut := strings.LastIndex(rest, "-")
+	if !found || cut <= 0 {
+		return "", 0, false
+	}
+	attempt, err := strconv.Atoi(rest[cut+1:])
+	if err != nil || attempt < 1 || rest[cut+1] == '+' {
+		return "", 0, false
+	}
+	return rest[:cut], attempt, true
+}
+
 // Daily is the daily sweep wake, the backstop of every one-time wake that was not armed, and its cadence.
 func Daily() (Wake, entries.Schedule) {
 	hour, minute := dailyHour, 0
