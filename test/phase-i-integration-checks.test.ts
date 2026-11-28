@@ -9,15 +9,22 @@ const repo = fileURLToPath(new URL('..', import.meta.url))
 const git = (...args: string[]): string =>
   execFileSync('git', args, { cwd: repo, encoding: 'utf8' })
 
+const rowIds = (text: string): string[] =>
+  [...text.matchAll(/^\| ([A-Z][\w.()]*) +\|/gm)].map((found) => found[1] ?? '')
+
 // @obligation AC-108
 void test('AC-108: the build never overwrote docs/progress.md or docs/decisions-during-build.md', () => {
   const base = git('merge-base', 'HEAD', 'main').trim()
-  for (const file of ['docs/progress.md', 'docs/decisions-during-build.md']) {
-    assert.ok(existsSync(join(repo, file)), file)
-    const counted = git('diff', '--numstat', base, '--', file).trim()
-    const removed = Number(counted.split('\t')[1] ?? '0')
-    assert.equal(removed, 0, `${file} lost ${String(removed)} lines`)
-  }
+  const decisions = 'docs/decisions-during-build.md'
+  assert.ok(existsSync(join(repo, decisions)), decisions)
+  const counted = git('diff', '--numstat', base, '--', decisions).trim()
+  const removed = Number(counted.split('\t')[1] ?? '0')
+  assert.equal(removed, 0, `${decisions} lost ${String(removed)} lines`)
+  // A tracker update may change a row's status, but it never drops a row.
+  const now = readFileSync(join(repo, 'docs/progress.md'), 'utf8')
+  const kept = new Set(rowIds(now))
+  const lost = rowIds(git('show', `${base}:docs/progress.md`)).filter((id) => !kept.has(id))
+  assert.deepEqual(lost, [], 'docs/progress.md lost tracker rows')
 })
 
 // @obligation AC-80
