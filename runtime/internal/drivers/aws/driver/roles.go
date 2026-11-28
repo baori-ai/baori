@@ -85,9 +85,37 @@ func (p boundaryProbe) resource(region string) string {
 	return "arn:aws:iam::" + p.account + ":role/" + place{account: p.account, region: region}.role(RoleRuntime)
 }
 
+// everyRight are rights only a principal holding every right is allowed on every resource with no boundary named:
+// the role writes and the user writes no scoped policy grants. An administrator (* or iam:* on *) is allowed them all.
+func everyRight() []string {
+	return append(boundedRights(), "iam:CreateUser", "iam:AttachUserPolicy")
+}
+
+// holdsEveryRight tells whether the principal is allowed every everyRight() action on every resource, as an
+// administrator is, so it already holds whatever the boundary would limit.
+func holdsEveryRight(ctx context.Context, identity lambda.IAM, principal string) (bool, error) {
+	values := url.Values{fieldAction: {"SimulatePrincipalPolicy"}, "PolicySourceArn": {principal}}
+	values.Set("ResourceArns.member.1", "*")
+	for at, action := range everyRight() {
+		values.Set("ActionNames.member."+strconv.Itoa(at+1), action)
+	}
+	var answer struct {
+		Decisions []string `xml:"SimulatePrincipalPolicyResult>EvaluationResults>member>EvalDecision"`
+	}
+	if err := iamQuery(ctx, identity.IAM, values, &answer); err != nil {
+		return false, err
+	}
+	allowed := len(answer.Decisions) == len(everyRight())
+	for _, decision := range answer.Decisions {
+		allowed = allowed && decision == "allowed"
+	}
+	return allowed, nil
+}
+
 // refuseUnbounded reads the caller and refuses, before anything changes, a grant that allows a role write naming a
 // policy other than the boundary, as the scoped policy granted before the boundary does. The root user holds every
-// right and is not probed.
+// right and is not probed; a principal allowed every right on every resource, as an administrator is, is accepted as
+// it was before the boundary.
 func refuseUnbounded(ctx context.Context, identity lambda.IAM, region string) (boundaryProbe, error) {
 	principal, err := identity.Caller(ctx)
 	if err != nil {
@@ -99,6 +127,10 @@ func refuseUnbounded(ctx context.Context, identity lambda.IAM, region string) (b
 	probe := boundaryProbe{role: roleOf(principal)}
 	if parts := strings.Split(probe.role, ":"); len(parts) > 4 {
 		probe.account = parts[4]
+	}
+	admin, err := holdsEveryRight(ctx, identity, probe.role)
+	if err != nil || admin {
+		return probe, err
 	}
 	other := "arn:aws:iam::" + probe.account + ":policy/" + notBoundary
 	allowed, err := simulated(ctx, identity.IAM, probe.role, probe.resource(region), other, boundedRights())

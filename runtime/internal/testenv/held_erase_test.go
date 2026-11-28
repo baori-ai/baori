@@ -6,6 +6,8 @@ import (
 	"time"
 )
 
+const bo = "bo@example.com"
+
 func heldStore(t *testing.T, dir string, fill byte) *Store {
 	t.Helper()
 	store, err := NewStore(dir, bytes.Repeat([]byte{fill}, 32), func() time.Time { return time.Unix(1_790_000_000, 0) })
@@ -29,8 +31,8 @@ func TestAC26HeldMessagesAreFoundAndErasedByTheSubjectsID(t *testing.T) {
 	dir := t.TempDir()
 	store, other := heldStore(t, dir, 1), heldStore(t, dir, 2)
 	put(t, store, Held{Recipients: []string{"Ana@Example.com "}, Message: []byte(`{"to":"x"}`)})
-	put(t, store, Held{Recipients: []string{"bo@example.com"}, Message: []byte(`{"body":"for ANA@example.com"}`)})
-	put(t, store, Held{Recipients: []string{"bo@example.com"}, Message: []byte(`{"body":"hello"}`)})
+	put(t, store, Held{Recipients: []string{bo}, Message: []byte(`{"body":"for ANA@example.com"}`)})
+	put(t, store, Held{Recipients: []string{bo}, Message: []byte(`{"body":"hello"}`)})
 	put(t, other, Held{Recipients: []string{"ana@example.com"}, Message: []byte(`{}`)})
 	cases := []struct {
 		name string
@@ -57,5 +59,26 @@ func TestAC26HeldMessagesAreFoundAndErasedByTheSubjectsID(t *testing.T) {
 	}
 	if got, want := len(other.HeldFor("ana@example.com")), 1; got != want {
 		t.Fatalf("got %d under the other key, want %d", got, want)
+	}
+}
+
+// TestAC26HeldEraseMatchesTheWholeIDNeverPartOfALongerOne erases "ann": the message for ann, as a recipient or a
+// whole body value, goes, and the one for joanne@example.com, whose address only contains ann, stays.
+func TestAC26HeldEraseMatchesTheWholeIDNeverPartOfALongerOne(t *testing.T) {
+	store := heldStore(t, t.TempDir(), 1)
+	put(t, store, Held{Recipients: []string{"joanne@example.com"}, Message: []byte(`{"to":"joanne@example.com"}`)})
+	put(t, store, Held{Recipients: []string{bo}, Message: []byte(`{"body":"hi Joanne, from annabel"}`)})
+	put(t, store, Held{Recipients: []string{"Ann"}, Message: []byte(`{"to":"x"}`)})
+	put(t, store, Held{Recipients: []string{bo}, Message: []byte(`{"person":{"id":"ann"}}`)})
+	removed, err := store.EraseFor("ann")
+	if err != nil || removed != 2 {
+		t.Fatalf("got %d removed (%v), want 2", removed, err)
+	}
+	kept := store.List()
+	if len(kept) != 2 {
+		t.Fatalf("got %d kept, want the 2 messages that only contain ann", len(kept))
+	}
+	if got := len(store.HeldFor("joanne@example.com")); got != 1 {
+		t.Fatalf("got %d held for joanne@example.com, want 1", got)
 	}
 }

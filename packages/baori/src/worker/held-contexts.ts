@@ -8,7 +8,7 @@ export const heldPerRun = 16
 /** The most bytes of context text the front holds across every run; the oldest goes first. */
 export const heldBytes: number = 128 * 1024 * 1024
 
-/** One held context: its values, the run it belongs to and the size of the text it came from. */
+/** One held context: its values, the run it belongs to and the UTF-8 byte size of its text. */
 interface Held {
   readonly run: string
   readonly values: Fields
@@ -57,13 +57,14 @@ export class HeldContexts {
     const { run, digest, text } = body
     if (typeof run !== 'string' || typeof digest !== 'string' || typeof text !== 'string')
       return false
-    if (run === '' || text.length > this.limit || digestOf(text) !== digest) return false
+    const size = Buffer.byteLength(text, 'utf8')
+    if (run === '' || size > this.limit || digestOf(text) !== digest) return false
     const values = parsedObject(text)
     if (values === undefined) return false
     const key = keyOf({ run, digest })
     this.forget(key)
-    this.held.set(key, { run, values, size: text.length })
-    this.bytes += text.length
+    this.held.set(key, { run, values, size })
+    this.bytes += size
     this.bound(run)
     return true
   }

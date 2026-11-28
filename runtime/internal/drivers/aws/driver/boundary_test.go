@@ -252,3 +252,53 @@ func TestAC13PartialAttachRerunsSafely(t *testing.T) {
 	}
 	rolesKept(t, fake)
 }
+
+// TestAC11AdminAndRootAreAcceptedWhileOnlyTheOldScopedGrantIsRefused reads four callers: a principal allowed every
+// right on every resource (an administrator) and the root user are accepted as before the boundary and never shown the
+// refusal; the scoped grant made before the boundary is refused with the re-grant sentence; the new scoped grant is
+// accepted.
+func TestAC11AdminAndRootAreAcceptedWhileOnlyTheOldScopedGrantIsRefused(t *testing.T) {
+	for _, caller := range []struct {
+		name    string
+		set     func(*fakeAWS)
+		refused bool
+	}{
+		{name: "administrator", set: func(f *fakeAWS) { f.admin = true; f.granted = map[string]bool{} }},
+		{name: "root", set: func(f *fakeAWS) { f.root = true }},
+		{name: "old scoped grant", set: func(*fakeAWS) {}, refused: true},
+		{name: "new scoped grant", set: func(f *fakeAWS) {
+			f.unbounded = false
+			for _, action := range driver.Needed() {
+				f.granted[action] = true
+			}
+		}},
+	} {
+		t.Run(caller.name, func(t *testing.T) {
+			fake := existingInstall(t)
+			caller.set(fake)
+			callerChecked(t, fake, caller.name, caller.refused)
+		})
+	}
+}
+
+// callerChecked runs the access check and CreateLocation for one caller: a refused one gets the re-grant sentence from
+// both, an accepted one is never shown it and leaves both roles bounded.
+func callerChecked(t *testing.T, fake *fakeAWS, name string, refused bool) {
+	t.Helper()
+	made, _, _ := boundaryDriver(t, fake)
+	access, accessErr := made.VerifyAccess(t.Context(), drivers.Credentials{Source: source})
+	_, locationErr := made.CreateLocation(t.Context(), location)
+	if refused {
+		if !errors.Is(accessErr, driver.ErrBoundary) || !errors.Is(locationErr, driver.ErrBoundary) ||
+			!strings.Contains(locationErr.Error(), "grant the new scoped policy") {
+			t.Fatalf("AC-11 %s is not refused: access %v, location %v", name, accessErr, locationErr)
+		}
+		return
+	}
+	if accessErr != nil || locationErr != nil || len(access.Missing) != 0 {
+		t.Fatalf("AC-11 %s is refused: access %v %v, location %v", name, access.Missing, accessErr, locationErr)
+	}
+	if fake.boundaries[runtimeRole] != boundary || fake.boundaries[schedRole] != boundary {
+		t.Fatalf("AC-11 %s left a role without the boundary: %v", name, fake.boundaries)
+	}
+}
