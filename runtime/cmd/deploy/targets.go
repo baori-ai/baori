@@ -77,19 +77,40 @@ func dockerEngine(env func(string) string) Engine {
 	}
 }
 
-// awsTarget is the AWS driver, whose function holds the pinned runtime from attach on.
+// awsTarget is the AWS driver. The function holds the image being installed from attach on: with --image that is
+// the project's agent image, so CreateFunction already holds the project's files and nobody copies the runtime by
+// hand. Its key is the one that image is checked with: the customer's --image-key for an agent image, Baori's release
+// key for the runtime and the connector.
 func awsTarget(o Options) (drivers.Driver, error) {
-	env := o.Env
-	if env == nil {
-		env = os.Getenv
+	return awsdriver.ForDeploy(baseImageOf(o), o.Key, o.Flags.Credentials)
+}
+
+// envOf is the process settings a target reads, the process environment when none is given.
+func envOf(o Options) func(string) string {
+	if o.Env == nil {
+		return os.Getenv
 	}
-	pinned := func(key string) string {
+	return o.Env
+}
+
+// baseImageOf is the settings the AWS driver reads, with the base image set to the image being installed, by digest.
+func baseImageOf(o Options) func(string) string {
+	env := envOf(o)
+	return func(key string) string {
 		if key == awsdriver.KeyBaseImage && o.Image.Repository != "" {
 			return o.Image.Repository + "@" + o.Image.Digest
 		}
 		return env(key)
 	}
-	return awsdriver.ForDeploy(pinned, o.Key, o.Flags.Credentials)
+}
+
+// localEngine is the Docker Engine on this machine that --push reads the agent image from and pushes it through.
+func localEngine(env func(string) string) *dockerengine.Client {
+	socket := env(SocketKey)
+	if socket == "" {
+		socket = DefaultSocket
+	}
+	return dockerengine.Dial(socket)
 }
 
 func serverTarget(o Options) (drivers.Driver, error) {

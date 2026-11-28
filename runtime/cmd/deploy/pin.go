@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
+	"github.com/baori-ai/baori/runtime/cmd/deploy/agentimage"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
@@ -84,10 +86,19 @@ func (p PinnedImage) check(key *ecdsa.PublicKey) (drivers.ImageRef, error) {
 	return drivers.ImageRef{Repository: repository, Digest: digest, Payload: p.Payload, Signature: p.Signature}, nil
 }
 
-// matches refuses a runtime named elsewhere, such as the AWS base image setting, that is not the pinned one.
+// matches refuses a runtime named elsewhere that is not the pinned one. The AWS base image setting names the
+// customer's repository, where the agent image lives, so only a digest it names is held to the pin; a name that is not
+// a repository, with or without a digest, is refused.
 func (p PinnedImage) matches(named string) error {
-	if named == "" || named == p.Image {
+	if named == "" {
 		return nil
 	}
-	return pinRefusal(errors.New("the runtime image named for this target differs from the pin"))
+	_, digest, err := agentimage.Repository(named)
+	if err != nil {
+		return pinRefusal(errors.New("the base image setting is not a repository name, with or without a digest"))
+	}
+	if _, pinned, _ := strings.Cut(p.Image, "@"); digest != "" && digest != pinned {
+		return pinRefusal(errors.New("the runtime image named for this target differs from the pin"))
+	}
+	return nil
 }
