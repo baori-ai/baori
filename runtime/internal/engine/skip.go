@@ -106,7 +106,7 @@ func (r *runner) askOrSkip(ctx context.Context, a at) (approvalRead, *store.Step
 	if reason := r.changedWithoutOrder(a); reason != "" {
 		return approvalRead{ask: true, reason: reason}, nil
 	}
-	context := a.frame.scope.Snapshot()
+	context := r.contextFor(a.frame.scope)
 	holds, failure := r.conditionOn(ctx, a, func() map[string]any { return context })
 	if failure != nil {
 		return approvalRead{}, failure

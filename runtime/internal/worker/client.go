@@ -93,6 +93,9 @@ func (c *Client) post(ctx context.Context, sent call) error {
 }
 
 func (c *Client) decode(sent call, status int, answer []byte) error {
+	if err := contextUnknown(status, answer); err != nil {
+		return err
+	}
 	if isRedirect(status) {
 		return fmt.Errorf("worker at %s answered %d on %s: %w", c.base, status, sent.path, wire.ErrNoAnswer)
 	}

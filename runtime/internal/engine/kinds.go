@@ -120,10 +120,15 @@ func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse
 		acting := connector.WithActor(connector.WithOperation(ctx, t.operation), r.run.Actor)
 		return r.call(a).Send(builtin.WithCaller(acting, r.builtinCaller()))
 	}
-	return r.worker().Execute(ctx, wire.ExecuteRequest{
-		Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Input: a.input, Context: a.frame.scope.Snapshot(),
-		Attempt: t.attempt, OperationID: t.operation, Person: r.run.Actor.Person(),
+	var answer wire.ExecuteResponse
+	err := r.send(ctx, r.itemContext(ctx, a.frame.scope), func(sent sentContext) (err error) {
+		answer, err = r.worker().Execute(ctx, wire.ExecuteRequest{
+			Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Input: a.input, Context: sent.values, Held: sent.held,
+			Attempt: t.attempt, OperationID: t.operation, Person: r.run.Actor.Person(),
+		})
+		return err
 	})
+	return answer, err
 }
 
 func (r *runner) emitToolCall(a at, call string) {

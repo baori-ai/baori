@@ -14,6 +14,13 @@ type Scope struct {
 	values    map[string]any
 	untrusted map[string]bool
 	paths     []string
+	// sets counts the values set, so a loop's items share one base while nothing changes.
+	sets     int
+	shared   *Base
+	sharedAt int
+	// base is what a loop made this scope from, and own the keys set on it since; both are nil on the run's scope.
+	base *Base
+	own  map[string]bool
 }
 
 // New starts a scope with the run input and the input paths whose values are untrusted (ruling A), such as input.body.
@@ -27,6 +34,10 @@ func (s *Scope) Set(key string, value any, untrusted bool, fields ...string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.values[key] = value
+	s.sets++
+	if s.own != nil {
+		s.own[key] = true
+	}
 	s.untrusted[key] = untrusted
 	s.paths = slices.DeleteFunc(s.paths, func(path string) bool { return strings.HasPrefix(path, key+".") })
 	for _, field := range fields {
@@ -39,7 +50,10 @@ func (s *Scope) Set(key string, value any, untrusted bool, fields ...string) {
 func (s *Scope) Child() *Scope {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return &Scope{values: maps.Clone(s.values), untrusted: maps.Clone(s.untrusted), paths: slices.Clone(s.paths)}
+	return &Scope{
+		values: maps.Clone(s.values), untrusted: maps.Clone(s.untrusted), paths: slices.Clone(s.paths),
+		base: s.frozen(), own: map[string]bool{},
+	}
 }
 
 // Snapshot copies the values.

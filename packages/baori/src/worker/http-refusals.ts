@@ -2,7 +2,15 @@ import type { IncomingMessage } from 'node:http'
 
 import { answerLimit } from './answer-shape.js'
 import { isLocalHostHeader } from './local-host.js'
-import { callRoutes, reportRoute, type CallRoute, type Fields } from './messages.js'
+import {
+  callRoutes,
+  dropRoute,
+  holdRoute,
+  reportRoute,
+  type CallRoute,
+  type Fields,
+  type FrontRoute,
+} from './messages.js'
 
 /** A refusal the front makes itself, before anything reaches the child. */
 export interface Refusal {
@@ -12,6 +20,8 @@ export interface Refusal {
 
 const isCallRoute = (route: string): route is CallRoute =>
   (callRoutes as readonly string[]).includes(route)
+
+const frontRoutes: readonly string[] = [reportRoute, holdRoute, dropRoute]
 
 const routeOf = (request: IncomingMessage): string => (request.url ?? '').split('?')[0] ?? ''
 
@@ -30,9 +40,9 @@ export function headerRefusal(request: IncomingMessage): Refusal | undefined {
 }
 
 /** The route of a call, or why this request is none. */
-export function routeRefusal(request: IncomingMessage): Refusal | CallRoute | typeof reportRoute {
+export function routeRefusal(request: IncomingMessage): Refusal | CallRoute | FrontRoute {
   const route = routeOf(request)
-  if (request.method !== 'POST' || !(isCallRoute(route) || route === reportRoute)) {
+  if (request.method !== 'POST' || !(isCallRoute(route) || frontRoutes.includes(route))) {
     return {
       status: 404,
       sentence: `There is no ${String(request.method)} ${route} on the worker.`,
@@ -42,7 +52,7 @@ export function routeRefusal(request: IncomingMessage): Refusal | CallRoute | ty
   if (type !== 'application/json') {
     return { status: 415, sentence: 'The worker reads application/json only.' }
   }
-  return route
+  return route as CallRoute | FrontRoute
 }
 
 /** Reads the whole body, keeping nothing once it is over the limit, and parses it to an object. */
