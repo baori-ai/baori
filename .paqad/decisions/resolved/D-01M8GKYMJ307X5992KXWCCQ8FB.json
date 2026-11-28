@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8GKYMJ307X5992KXWCCQ8FB",
+  "category": "implementation",
+  "title": "Slice H4 failed its gate after its last attempt",
+  "context": "The slice gate for workstream H4 failed: ac tag: no owned test names SD-12",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-28T08:22:07.683Z",
+  "status": "resolved",
+  "change": "01M8GHKMM2QRQEVQD6NTV1MG49",
+  "workstream": "H4",
+  "chosen": "redispatch",
+  "rationale": "H4 is still running and fixes in place: tag SD-12 in its planned test file test/slim-context-acceptance.test.ts",
+  "resolved_at": "2026-11-28T08:23:15.594Z"
+}
