@@ -126,9 +126,12 @@ type harness struct {
 	trusted  *drivertest.Signer
 }
 
-func env(endpoint string) func(string) string {
+func env(endpoint string) func(string) string { return envKeyed(endpoint, customerKey) }
+
+// envKeyed is env with the customer's access key id set to key.
+func envKeyed(endpoint, key string) func(string) string {
 	values := map[string]string{
-		"BAORI_DRIVERS_AWS_ENDPOINT": endpoint, "ACME_AWS_ACCESS_KEY_ID": customerKey,
+		"BAORI_DRIVERS_AWS_ENDPOINT": endpoint, "ACME_AWS_ACCESS_KEY_ID": key,
 		"ACME_AWS_SECRET_ACCESS_KEY": customerSecret, "ACME_AWS_SESSION_TOKEN": customerToken, "AWS_REGION": region,
 	}
 	return func(key string) string { return values[key] }
@@ -136,9 +139,17 @@ func env(endpoint string) func(string) string {
 
 func newHarness(t drivertest.T, endpoint string, trusted *drivertest.Signer, clock scheduler.Clock) *harness {
 	t.Helper()
+	return newHarnessOn(t, env(endpoint), trusted, clock)
+}
+
+// newHarnessOn is newHarness reading the settings and the customer's credentials from read.
+func newHarnessOn(
+	t drivertest.T, read func(string) string, trusted *drivertest.Signer, clock scheduler.Clock,
+) *harness {
+	t.Helper()
 	h := &harness{recorder: &recorder{base: http.DefaultTransport}, pinned: map[string]bool{}, trusted: trusted}
 	made, err := driver.New(driver.Config{
-		Env: env(endpoint), Credentials: drivers.Credentials{Source: source}, Key: trusted.Public(),
+		Env: read, Credentials: drivers.Credentials{Source: source}, Key: trusted.Public(),
 		BaseImage: "registry.example/baori-runtime:base", HTTP: &http.Client{Transport: h.recorder, Timeout: time.Minute},
 		Clock: clock, Retry: call.Retry{Jitter: func(time.Duration) time.Duration { return 0 }},
 		Pinned: h.pins, MemoryKey: func() (string, error) { return memoryKey, nil },

@@ -121,10 +121,9 @@ func sameHost(host, registry string) bool {
 }
 
 // forward sends a package fetch to the real registry, with the build's headers but none that belong to the
-// connection.
+// connection. The target is the pinned registry and a path allows already checked, never a host the build names.
 func (p *Proxy) forward(ctx context.Context, request *http.Request) (*http.Response, error) {
 	target := "https://" + strings.TrimSuffix(p.Registry, ":443") + request.RequestURI
-	// The target is the pinned registry and a path allows already checked, never a host the build names.
 	out, err := http.NewRequestWithContext(ctx, request.Method, target, http.NoBody) //nolint:gosec // pinned host
 	if err != nil {
 		return nil, fmt.Errorf("building the registry request: %w", err)

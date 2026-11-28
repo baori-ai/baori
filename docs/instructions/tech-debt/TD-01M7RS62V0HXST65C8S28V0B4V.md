@@ -6,7 +6,7 @@ severity: "medium"
 status: "open"
 files:
   - "runtime/cmd/guard/memory_store.go"
-  - "runtime/cmd/guard/memory_erase.go"
+  - "runtime/cmd/guard/memoryerase/memoryerase.go"
 found_in:
   change: "01M7RG64VDNWGRMTKTKCM7GST9"
   issue: null
@@ -31,7 +31,7 @@ An erasure request after a rotation and restart can miss a person's memory recor
 
 ## Narrowed (change 01M8GHKMM2QRQEVQD6NTV1MG49, decisions:1968)
 
-Subject show and erase now also look up the subject's digest under the memory key read now and under `BAORI_MEMORY_KEY_PREVIOUS` (the `memory records under the previous key` part in `runtime/cmd/guard/memory_erase.go`), so a rotation plus a restart no longer hides the records written under the previous key (TestAC26EraseMatchesCurrentAndPreviousKeyAndHeldMessages). Live digests still use the key read at start, as decisions:1968 records. What stays open: records digested under a key older than the previous one. The erase cannot match them, and the part tells the person so in a sentence with the next step: set that older key as `BAORI_MEMORY_KEY_PREVIOUS` and erase again (TestAC28EraseNamesOlderKeysItCouldNotMatch). Re-digesting old records stays with the after-launch re-seal job (section 8.3).
+Subject show and erase now also look up the subject's digest under the memory key read now and under `BAORI_MEMORY_KEY_PREVIOUS` (the `memory records under the previous key` part in `runtime/cmd/guard/memoryerase/memoryerase.go`), so a rotation plus a restart no longer hides the records written under the previous key (TestAC26EraseMatchesCurrentAndPreviousKeyAndHeldMessages). Live digests still use the key read at start, as decisions:1968 records. What stays open: records digested under a key older than the previous one. The erase cannot match them, and the part tells the person so in a sentence with the next step: set that older key as `BAORI_MEMORY_KEY_PREVIOUS` and erase again (TestAC28EraseNamesOlderKeysItCouldNotMatch). Re-digesting old records stays with the after-launch re-seal job (section 8.3).
 
 ## Fix (remaining)
 

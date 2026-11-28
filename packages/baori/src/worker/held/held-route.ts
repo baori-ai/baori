@@ -1,5 +1,5 @@
 import { namedIn, type HeldContexts } from './held-contexts.js'
-import { dropRoute, type Fields, type holdRoute } from './messages.js'
+import { dropRoute, type Fields, type holdRoute } from '../messages.js'
 
 /** What the front answers a hold or a drop with. */
 export interface HeldAnswer {

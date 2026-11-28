@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
+	"github.com/baori-ai/baori/runtime/internal/engine/heldctx"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
@@ -121,9 +122,9 @@ func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse
 		return r.call(a).Send(builtin.WithCaller(acting, r.builtinCaller()))
 	}
 	var answer wire.ExecuteResponse
-	err := r.send(ctx, r.itemContext(ctx, a.frame.scope), func(sent sentContext) (err error) {
+	err := r.contexts.Send(ctx, r.held(), a.frame.scope, func(sent heldctx.Sent) (err error) {
 		answer, err = r.worker().Execute(ctx, wire.ExecuteRequest{
-			Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Input: a.input, Context: sent.values, Held: sent.held,
+			Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Input: a.input, Context: sent.Values, Held: sent.Held,
 			Attempt: t.attempt, OperationID: t.operation, Person: r.run.Actor.Person(),
 		})
 		return err

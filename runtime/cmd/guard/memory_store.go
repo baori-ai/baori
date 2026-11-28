@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/memoryerase"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -319,4 +320,33 @@ func liveKeyed(s serving) bool {
 	}
 	withSecrets(&s)
 	return s.secrets.Env(memoryrules.KeyEnv) != ""
+}
+
+// saltGatedMemory is the memory store the subject service erases through: the engine's store with its driver gated
+// on the erase salt, read through the secrets reader on each erase.
+func saltGatedMemory(s serving, memory *memorystep.Store) *memorystep.Store {
+	if memory == nil || memory.Driver == nil {
+		return memory
+	}
+	salt := func() string {
+		withSecrets(&s)
+		return s.secrets.Env(memoryerase.SaltEnv)
+	}
+	return &memorystep.Store{
+		Driver: memoryerase.SaltGated{Driver: memory.Driver, Salt: salt}, Name: memory.Name, Key: memory.Key,
+		Sealer: memory.Sealer, Real: memory.Real, Durable: memory.Durable, NoDriver: memory.NoDriver,
+	}
+}
+
+// registerPreviousKey registers the records under the previous key with every subject erase on a live guard keyed by
+// BAORI_MEMORY_KEY, and takes them out on any other guard.
+func registerPreviousKey(s serving, memory *memorystep.Store) {
+	if !liveKeyed(s) || memory == nil || memory.Driver == nil {
+		subjects.Unregister(memoryerase.PreviousKeyPart)
+		return
+	}
+	subjects.Register(memoryerase.PreviousKeyRecords{
+		Driver: memory.Driver, Start: memory.Key,
+		Keys: liveRotation(s, func(k memoryrules.Keys) []byte { return k.Digest }),
+	})
 }
