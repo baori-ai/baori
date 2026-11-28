@@ -6,6 +6,7 @@ import { accessOf } from '../../entries/group.js'
 import { parseRepeatWindow } from '../../entries/rate-limit.js'
 import { checkSchedule, scheduleWords } from '../../entries/Schedule.js'
 import type { Project } from '../../project/load-project.js'
+import { deliveriesOf } from './deliveries.js'
 import { routeEvents } from './route-events.js'
 import type { FoundRoute } from './run-entries.js'
 
@@ -103,7 +104,12 @@ export function checkedEntries(document: unknown): Entries {
 /** The entries document: every route, sorted by kind, address and agent, schema-checked. */
 export function compileEntries(project: Project, routes: readonly FoundRoute[]): Entries {
   const compiled = routes.map((route) => routeOf(project, route)).sort(order)
-  return checkedEntries({ entries: entriesFormat, routes: compiled })
+  const deliveries = deliveriesOf(project.config)
+  return checkedEntries({
+    entries: entriesFormat,
+    routes: compiled,
+    ...(deliveries === undefined ? {} : { deliveries }),
+  })
 }
 
 /** The stable text of entries.json. */
