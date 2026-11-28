@@ -74,6 +74,11 @@ func verifySlack(r Request) error {
 // verifyHMAC checks the named signature header, after its prefix, against the HMAC of <timestamp><raw body>, in hex
 // or base64. An unstamped delivery signs the raw body alone, and AlgorithmSHA1 is taken only when a package names it.
 func verifyHMAC(r Request) error {
+	return checkHMAC(r, r.Header.Get(r.Headers.orDefaults().Signature))
+}
+
+// checkHMAC checks one signature, as sent, against the hmac-sha256 of the timestamp and the raw body.
+func checkHMAC(r Request, signature string) error {
 	headers := r.Headers.orDefaults()
 	stamp := ""
 	if !headers.Unstamped {
@@ -83,7 +88,7 @@ func verifyHMAC(r Request) error {
 		}
 	}
 	key, keyed := keyOf(headers, r.Secret)
-	text, found := strings.CutPrefix(strings.TrimSpace(r.Header.Get(headers.Signature)), headers.Prefix)
+	text, found := strings.CutPrefix(strings.TrimSpace(signature), headers.Prefix)
 	got, ok := decode(headers.Encoding, text)
 	if !keyed || !found || !ok || !hmac.Equal(got, signWith(hashOf(headers.Algorithm), key, []byte(stamp), r.Body)) {
 		return ErrRefused

@@ -1623,7 +1623,7 @@ export interface EventShape {
   }
 }
 /**
- * One delivery address: the https url the outcome is posted to and the env key of the secret it is signed with, never the secret's value.
+ * One delivery address: the https url the outcome is posted to and the env key of the secret it is signed with, never the secret's value. During a rotation it may also name the previous secret and when it stops signing; the two are given together.
  */
 export interface Delivery {
   /**
@@ -1634,6 +1634,14 @@ export interface Delivery {
    * The env key the guard reads the delivery's signing secret from at send time.
    */
   secret: string
+  /**
+   * During a rotation, the env key of the secret being retired, never its value. Given only with previousUntil.
+   */
+  previousSecret?: string
+  /**
+   * When the previous secret stops signing: the guard signs with both until then, at most 30 days ahead. Given only with previousSecret.
+   */
+  previousUntil?: string
 }
 
 /**

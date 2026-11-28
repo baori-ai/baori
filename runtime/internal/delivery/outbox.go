@@ -13,10 +13,14 @@ import (
 // final status it arms deliver-<run>-1 first, then writes the delivery pending in that same update, so the end and the
 // outbox land together and a crash between the two leaves the run unended and the wake a no-op. When the wake cannot be
 // armed after every attempt the delivery is written failed with the schedule sentence, never pending with no wake.
+// With inline sending on and time left in the invocation, the wake is armed one lease later and attempt 1 is sent at
+// once after the write, the wake standing by for an inline attempt that fails or is interrupted.
 type Outbox struct {
 	store.Store
 	arming wakes.Arming
 	now    func() time.Time
+	inline *Handler
+	end    time.Time
 }
 
 // Ended says whether a run status is one a run never leaves, every one of which delivers: completed, stopped (a
@@ -37,16 +41,33 @@ func (o *Outbox) UpdateRun(run store.Run) error {
 		return o.Store.UpdateRun(written)
 	}
 	now := o.now()
-	pending := *run.Delivery
-	pending.State, pending.Attempts, pending.NextAt, pending.LastFailure = store.DeliveryPending, 1, now.UTC(), ""
-	if err := o.arming.ArmOne(context.Background(), wakes.DeliveryWake(run.ID, 1, now)); err != nil {
+	inline := o.inlineDue(now)
+	at := now
+	if inline {
+		at = now.Add(leaseFor)
+	}
+	pending := o.armFirst(run.ID, *run.Delivery, at)
+	written.Delivery = &pending
+	if err := o.Store.UpdateRun(written); err != nil {
+		return err
+	}
+	if inline && pending.State == store.DeliveryPending {
+		o.inline.Inline(context.Background(), run.ID, at)
+	}
+	return nil
+}
+
+// armFirst arms deliver-<run>-1 at the time given and gives the delivery pending at attempt 1, or failed with the
+// schedule sentence when the wake cannot be armed.
+func (o *Outbox) armFirst(runID string, pending store.Delivery, at time.Time) store.Delivery {
+	pending.State, pending.Attempts, pending.NextAt, pending.LastFailure = store.DeliveryPending, 1, at.UTC(), ""
+	if err := o.arming.ArmOne(context.Background(), wakes.DeliveryWake(runID, 1, at)); err != nil {
 		o.arming.Logger.LogAttrs(context.Background(), slog.LevelError, "delivery not scheduled",
-			slog.String("runId", run.ID), slog.String("address", pending.Address), slog.String("error", err.Error()))
+			slog.String("runId", runID), slog.String("address", pending.Address), slog.String("error", err.Error()))
 		pending.State, pending.NextAt = store.DeliveryFailed, time.Time{}
 		pending.LastFailure = Sentence(pending.Address, stop(ClassSchedule))
 	}
-	written.Delivery = &pending
-	return o.Store.UpdateRun(written)
+	return pending
 }
 
 // kept gives the delivery the store holds for a run when it has already started, pending, sent or failed.
