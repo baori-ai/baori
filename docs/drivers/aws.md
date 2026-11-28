@@ -50,7 +50,7 @@ proofs did not catch that the store read only the body: on 23 November 2026 in e
 failed after 3.4 seconds with `refused a statement with status 400 (unknown)`. The store now reads the header first,
 cut at the first `:` and keeping the part after the last `#`, and falls back to the body's `__type`. It retries only
 an exact `DatabaseResumingException`, with backoff from one second up to eight, inside the resume budget, and gives
-`ErrResuming` once the budget is spent. The budget is 60 seconds unless the dataapi connection in
+`ErrResuming` once the budget is spent. Other failures keep their cause: the unreachable error wraps `ErrUnreachable` and the client error (`errors.Is` and `errors.As` both work), and its sentence names the connection and the kind of failure only, never the URL, headers, credentials or SQL. A dial or DNS failure (on any call), a lost reply to a read (a SELECT without INTO, nextval or setval) or to BeginTransaction, and a 503 `ServiceUnavailableError` or 504 `DatabaseUnavailableException` on a read or BeginTransaction are sent again: at most 3 sends inside 5 seconds, with jittered backoff of 200 then 400 ms. The resume wait keeps its own budget and is not capped by those 5 seconds. A write, commit or rollback that was sent and whose reply was lost is never sent again; it wraps `ErrOutcomeUnknown` (`outcome unknown: ...`). The budget is 60 seconds unless the dataapi connection in
 `config/connections.ts` sets `resumeBudgetSeconds`, a positive whole number of seconds with no upper bound (the Lambda
 function timeout caps the wait); the guard refuses any other value when it starts, naming the connection and the
 setting. Real resumes took 15.9, 18.7, 19.8 and 32.7 seconds; the last, a fresh cluster's first resume, came within
@@ -142,9 +142,7 @@ looks like one is never read as a wake) and runs the guard's own `guard wake` co
 entries, worker and store flags as `serve`, the payload as `--wake` and the invocation's time left as `--time-left`.
 The guard's wake handler claims each wake by its route and time, so a wake delivered twice does its work once. A
 handled wake answers `{"wake":"handled"}`; one the guard did not handle is answered on the Runtime API's error path as
-`Baori.WakeFailed`, so the scheduler's retry policy delivers it again. `guard wake` needs a durable store it can share
-with `serve`, so a wake reaches its work only once the image's guard runs on the Data API store; on `--store memory`
-it refuses, the invocation fails and the scheduler retries. A7 times the scheduler's lateness from Lambda's `START`
+`Baori.WakeFailed`, so the scheduler's retry policy delivers it again. `guard wake` opens the store `serve` holds: the bootstrap reads the compiled store choice the image carries (`/var/task/store.json` and `/var/task/connections.json`, which an agent image built with a declared store carries) and gives both the same `--store-config` and `--connections`, with `--wakes eventbridge` when the function has its `BAORI_WAKES_GROUP` setting. The Data API connection reads its database secret from Secrets Manager through its `secretArn`, never from an argument. `deploy --target aws` refuses a project whose `config/store.ts` does not name a dataapi connection, before it calls AWS (code `deploy-no-durable-store`); an image that still has no store choice runs on `--store memory`, logs one line naming the fix and arms nothing outside. A7 times the scheduler's lateness from Lambda's `START`
 line until a sandbox run times the wake's own work.
 
 ### Queue
@@ -177,22 +175,22 @@ are open item A3 below.
 
 ## How the methods behave
 
-| Method              | What the AWS driver does                                                                                                                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VerifyAccess`      | Signs in through STS and simulates every needed action with IAM; the missing ones are listed. The root user holds `*`.                                                                                                    |
-| `CreateLocation`    | Creates the runtime role and the scheduler role for the account and region, tagged.                                                                                                                                       |
-| `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function, both APIs and the group; see below.                                                                                                       |
-| `Deploy`            | Checks the cosign signature with `imagesig` before any call, publishes the image as a version and points the live alias.                                                                                                  |
-| `ApplyScaling`      | Lanes are reserved concurrency, `Reserved` is provisioned concurrency on the live alias, `MemoryMB` is the memory.                                                                                                        |
-| `Wake` / `Sleep`    | Invokes the live alias once / removes every warm copy.                                                                                                                                                                    |
-| `Schedule`          | Arms the wake in EventBridge Scheduler under its name; `Unschedule` deletes it, one already gone counting as deleted.                                                                                                     |
-| `Pause` / `Stop`    | `ErrNotSupported`: pausing one agent or run is a B7 control the runtime console applies in the run database.                                                                                                              |
-| `EmergencyStop`     | Caps the function at zero lanes and removes warm copies; nothing starts until scaling is applied again.                                                                                                                   |
-| `Health`            | Reads the function and its alias without invoking anything.                                                                                                                                                               |
-| `Metrics`           | Reads the function's memory and lanes cap without invoking anything.                                                                                                                                                      |
-| `EstimateCost`      | Works an estimate out from the us-east-1 list prices, whatever the region, and the scaling, always labelled `estimate`, rounded to the cent, with every assumption in its basis; deploy's estimate line names the prices. |
-| `Inventory`         | Lists every resource tagged `baori:managed` through the tagging API.                                                                                                                                                      |
-| `Remove`            | Deletes the group, both APIs and the function, trying each even when one fails; keeps every piece of data.                                                                                                                |
+| Method              | What the AWS driver does                                                                                                                                                                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VerifyAccess`      | Signs in through STS and simulates every needed action with IAM, the four role writes with the `baori-boundary` permissions boundary named; the missing ones are listed. A grant that lets the deployer write a `baori-*` role without that boundary is refused. The root user holds `*`. |
+| `CreateLocation`    | Creates the runtime role and the scheduler role for the account and region, tagged, with the `baori-boundary` permissions boundary, and attaches it to a role made before it, naming each role it attaches to.                                                                            |
+| `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function, both APIs and the group; see below.                                                                                                                                                                       |
+| `Deploy`            | Checks the cosign signature with `imagesig` before any call, publishes the image as a version and points the live alias.                                                                                                                                                                  |
+| `ApplyScaling`      | Lanes are reserved concurrency, `Reserved` is provisioned concurrency on the live alias, `MemoryMB` is the memory.                                                                                                                                                                        |
+| `Wake` / `Sleep`    | Invokes the live alias once / removes every warm copy.                                                                                                                                                                                                                                    |
+| `Schedule`          | Arms the wake in EventBridge Scheduler under its name; `Unschedule` deletes it, one already gone counting as deleted.                                                                                                                                                                     |
+| `Pause` / `Stop`    | `ErrNotSupported`: pausing one agent or run is a B7 control the runtime console applies in the run database.                                                                                                                                                                              |
+| `EmergencyStop`     | Caps the function at zero lanes and removes warm copies; nothing starts until scaling is applied again.                                                                                                                                                                                   |
+| `Health`            | Reads the function and its alias without invoking anything.                                                                                                                                                                                                                               |
+| `Metrics`           | Reads the function's memory and lanes cap without invoking anything.                                                                                                                                                                                                                      |
+| `EstimateCost`      | Works an estimate out from the us-east-1 list prices, whatever the region, and the scaling, always labelled `estimate`, rounded to the cent, with every assumption in its basis; deploy's estimate line names the prices.                                                                 |
+| `Inventory`         | Lists every resource tagged `baori:managed` through the tagging API.                                                                                                                                                                                                                      |
+| `Remove`            | Deletes the group, both APIs and the function, trying each even when one fails; keeps every piece of data.                                                                                                                                                                                |
 
 Every call retries only throttling and server errors, with capped exponential backoff and full jitter
 (`runtime/internal/drivers/aws/call`), and every create is idempotent: an idempotency token where the service has one
@@ -288,7 +286,7 @@ Some rights are checked by AWS on the driver's behalf rather than called by name
 
 `Needed()` lists actions, not resources. Granting it on every resource would let the deployer create any role, give it
 any inline policy and pass it, which is a path to an administrator. So grant the IAM role rights only on
-`arn:aws:iam::<account>:role/baori-*`, limit `iam:PassRole` with the condition `iam:PassedToService` to
+`arn:aws:iam::<account>:role/baori-*` and only with the `baori-boundary` permissions boundary named (see Permissions boundary below), limit `iam:PassRole` with the condition `iam:PassedToService` to
 `lambda.amazonaws.com` and `scheduler.amazonaws.com`, grant `iam:SimulatePrincipalPolicy` only on the caller's own
 role ARN (`VerifyAccess` simulates the caller's own role), and grant the four ECR rights only on the base image's
 repository. That policy is generated, not written by hand: `driver.ScopedPolicy` in
@@ -297,6 +295,83 @@ exactly once and on its resource, and an IAM or ECR right it cannot place fails 
 Print it with `cd runtime && go run ./cmd/awspolicy --account <account> --repository <ECR repository ARN> --deployer
 <the deploying role's ARN>`. Name the deploying role outside `baori-*` (the sandbox uses `sandbox-deployer`), so it
 can never rewrite its own policy with the role rights it holds.
+
+### Permissions boundary
+
+Every `baori-*` role carries the permissions boundary `arn:aws:iam::<account>:policy/baori-boundary`. The cloud account owner creates that managed policy; the deployer holds no right on it. The scoped policy allows `iam:CreateRole`, `iam:PutRolePolicy`, `iam:AttachRolePolicy` and `iam:PutRolePermissionsBoundary` on `role/baori-*` only with the condition `StringEquals` `iam:PermissionsBoundary` equal to that ARN, and denies `iam:DeleteRolePermissionsBoundary` on `role/baori-*` and `iam:CreatePolicyVersion`, `iam:DeletePolicyVersion`, `iam:SetDefaultPolicyVersion` and `iam:DeletePolicy` on the boundary policy, so the deployer can never edit, detach or widen it. The boundary allows only what the runtime and scheduler roles hold and denies every IAM action outside `role/baori-*`. `driver.BoundaryPolicy` in `runtime/internal/drivers/aws/driver/boundary.go` generates it:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Items",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem"
+      ],
+      "Resource": ["arn:aws:dynamodb:*:<account>:table/baori-*"]
+    },
+    {
+      "Sid": "Objects",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": ["arn:aws:s3:::baori-*/*"]
+    },
+    {
+      "Sid": "Secrets",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:GetSecretValue"],
+      "Resource": ["arn:aws:secretsmanager:*:<account>:secret:baori/*"]
+    },
+    { "Sid": "DataAPI", "Effect": "Allow", "Action": ["rds-data:*"], "Resource": ["*"] },
+    {
+      "Sid": "Schedules",
+      "Effect": "Allow",
+      "Action": [
+        "scheduler:CreateSchedule",
+        "scheduler:UpdateSchedule",
+        "scheduler:DeleteSchedule"
+      ],
+      "Resource": ["arn:aws:scheduler:*:<account>:schedule/baori-*"]
+    },
+    {
+      "Sid": "PassSchedulerRole",
+      "Effect": "Allow",
+      "Action": ["iam:PassRole"],
+      "Resource": ["arn:aws:iam::<account>:role/baori-scheduler-*"]
+    },
+    {
+      "Sid": "Logs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": [
+        "arn:aws:logs:*:<account>:log-group:/aws/lambda/baori-*",
+        "arn:aws:logs:*:<account>:log-group:/aws/lambda/baori-*:*"
+      ]
+    },
+    {
+      "Sid": "InvokeFunctions",
+      "Effect": "Allow",
+      "Action": ["lambda:InvokeFunction"],
+      "Resource": ["arn:aws:lambda:*:<account>:function:baori-*"]
+    },
+    {
+      "Sid": "NoIAMOutsideBaoriRoles",
+      "Effect": "Deny",
+      "Action": ["iam:*"],
+      "NotResource": "arn:aws:iam::<account>:role/baori-*"
+    }
+  ]
+}
+```
+
+#### Upgrading an existing install
+
+An install made before the boundary has `baori-*` roles without it, and its granted scoped policy lets the deployer write those roles without the boundary. Deploy then refuses before it changes anything, with: "the permissions boundary is missing from the deployer's grant, since its role rights on the baori-* roles do not require the baori-boundary policy (arn:aws:iam::<account>:policy/baori-boundary), so the cloud account owner must create that policy and grant the new scoped policy (see docs/drivers/aws.md, section Permissions boundary), then run deploy again". The account owner: 1) creates the managed policy `baori-boundary` from the JSON above; 2) replaces the deployer's policy with the new `go run ./cmd/awspolicy` output; 3) runs deploy again. Deploy attaches the boundary to each existing `baori-*` role with `iam:PutRolePermissionsBoundary` and names each one (`permissions boundary attached role=...`). If it stops halfway, the error names the roles still without the boundary, and running deploy again attaches only those. Roll back by granting the old scoped policy again (and an older deploy command); roles keep the boundary, which only narrows them.
 
 The base image (`BAORI_AWS_BASE_IMAGE`) must be in an ECR repository in the customer's own account, in the region the
 customer deploys to. Sharing one base image from a Baori-owned account with many customer accounts is not supported yet

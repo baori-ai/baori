@@ -52,7 +52,7 @@ Validation uses Ajv in 2020-12 mode with `allErrors`. `dataClass` is registered 
 - `internal/events`: the event shape and the hub that wakes stream readers. `internal/server`: the HTTP API and the SSE stream.
 - `internal/wakes`: the wake scheduler seam and the handling of one wake delivered from outside. `internal/wakes/eventbridge`: the Amazon EventBridge Scheduler driver, signed by `internal/sigv4`. `internal/wakes/wakestest`: a recorder for tests.
 
-The real TypeScript worker is not connected yet: the guard calls `/health`, `/map`, `/execute`, `/condition`, `/output`, `/fake` and `/reconcile` over local HTTP, and in the tests the stub answers. The guard never evaluates user code; the worker never holds a key. The behaviour and API are in `docs/modules/guard/`.
+The real TypeScript worker is not connected yet: the guard calls `/health`, `/map`, `/execute`, `/condition`, `/output`, `/fake` and `/reconcile` over local HTTP, plus `POST /context` and `POST /context/drop` to hold a run's loop context once by SHA-256 digest (the step calls then carry `held: {run, digest}`, and a 409 `{"contextUnknown": true}` makes the guard send it again), and in the tests the stub answers. The guard never evaluates user code; the worker never holds a key. The behaviour and API are in `docs/modules/guard/`.
 
 ## Driver seams
 
