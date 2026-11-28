@@ -28,6 +28,17 @@ export interface BaoriConfig {
   readonly runFolderDays?: number
   /** How baori build --image is configured. */
   readonly build?: BuildSettings
+  /**
+   * Named https addresses a caller may ask a run's result to be sent to. Each holds the url and the
+   * NAME of the environment variable that holds its signing secret, never the secret itself.
+   */
+  readonly deliveries?: Readonly<Record<string, DeliveryAddress>>
+}
+
+/** One delivery address: where the result goes and the name of the secret that signs it. */
+interface DeliveryAddress {
+  readonly url: string
+  readonly secret: string
 }
 
 /** The settings of baori build --image. */
