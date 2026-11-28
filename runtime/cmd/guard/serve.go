@@ -17,20 +17,22 @@ import (
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
-	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
+	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/secrets"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/heldtable"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker"
 )
@@ -65,6 +67,8 @@ type serveOptions struct {
 	waitCap    time.Duration
 	wakes      string
 	wake       string
+	// due is guard wake --due: fire every held wake that is due once, with no wake read.
+	due bool
 	// timeLeft is how long the invocation guard wake runs in has left, as its caller tells it; none on a server.
 	timeLeft time.Duration
 	// secrets is the folder of one file per secret read before the environment; BAORI_SECRETS_DIR when empty.
@@ -97,7 +101,8 @@ func parseCommand(name string, args []string) (serveOptions, error) {
 	if name == wakeCommandName {
 		flags.StringVar(&options.wake, "wake", "", "the wake as JSON, read from standard input when empty")
 		flags.DurationVar(&options.timeLeft, "time-left", 0, "how long this invocation has left, none when zero")
-		takes = "--wakes, --allow-remote, --wake and --time-left"
+		flags.BoolVar(&options.due, "due", false, "fire every held wake that is due once, under --wakes held")
+		takes = "--wakes, --allow-remote, --wake, --time-left and --due"
 	}
 	if name == scaleCommandName {
 		flags.StringVar(&options.agent, "agent", "", "the agent the scale test runs")
@@ -186,8 +191,20 @@ type serving struct {
 	// checkpointed wraps the checkpoint book, as guard scale holds a loop at its first checkpoint mid-loop to kill it
 	// there. It may be nil.
 	checkpointed func(checkpoints.Book) checkpoints.Book
-	// rearm tells serve's arming goroutine that the routes were reloaded, under --wakes eventbridge.
+	// rearm tells serve's arming goroutine that the routes were reloaded, under --wakes eventbridge or held.
 	rearm chan struct{}
+	// held is the held wakes table of the store under --wakes held; nil otherwise.
+	held *heldtable.Table
+	// fence is what every delivery attempt leaves through; the zero fence resolves and checks as production does.
+	fence connections.Fence
+	// stop is the stop signal of guard wake in a job execution, SIGTERM in production and a test's channel; nil
+	// elsewhere.
+	stop <-chan os.Signal
+	// holder names this process's run leases; empty gives each start a fresh one.
+	holder string
+	// left is given the store and what finishes the drives a stop signal left running; nil in production, where the
+	// process ends.
+	left func(held store.Store, finish func())
 }
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
@@ -206,10 +223,10 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	folders := finishedErasures(ctx, s, runFolderOf(s, memoryStore, book), memoryStore)
 	e := engine.New(phase.Replays(engine.Options{
 		Store: delivered.Store, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
-		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
+		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes, Slices: s.slices,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book, Admit: p.testEnv.AdmitRun,
-		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize, Slices: s.slices,
+		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize, BranchWakes: branchWakesOf(s),
 	}))
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())
@@ -231,7 +248,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Reach: reachOf(s, table, tools), StepUp: trusted.gate, Broadcast: extra.Broadcast,
 	})
 	mountRest(s, api, extra, phase, front, routes, plans, e)
-	return e, api, nil
+	return e, withResend(api, delivered), nil
 }
 
 // withLicences passes the --licences folder to the licence check as BAORI_LICENCE_DIR, over the setting; with no
@@ -260,35 +277,11 @@ func testEnvOf(ctx context.Context, s serving) (*framewire.TestEnv, error) {
 	return testEnv, nil
 }
 
-// start reads the settings (the --licences folder, the server stores the subject erase reaches), checks where wakes
-// are armed, opens the store, then wires the guard over it. serve and guard wake refuse
-// --wakes eventbridge off the Postgres store before it.
-func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Server, error) {
-	withSecrets(s)
-	s.env = withLicences(s.env, s.options.licences)
-	phasehwire.RegisterServerStores(s.env)
-	armer, err := wakesOf(*s)
-	if err != nil {
-		return kept{}, nil, nil, err
-	}
-	s.wakes = armer
-	if armer != nil && !s.waking {
-		s.rearm = make(chan struct{}, 1)
-	}
-	opened, err := startStore(ctx, s)
-	if err != nil {
-		return kept{}, nil, nil, err
-	}
-	e, api, err := wire(ctx, *s)
-	if err != nil {
-		_ = opened.Close()
-		return kept{}, nil, nil, err
-	}
-	return opened, e, api, nil
-}
-
 // serve refuses --wakes eventbridge off the Postgres store, then serves.
 func serve(ctx context.Context, listener net.Listener, s serving) error {
+	if s.options.wakes == wakesInside && heldTarget(envOf(s)) {
+		s.options.wakes = wakesHeld
+	}
 	if err := checkWakesStore(s); err != nil {
 		_ = listener.Close()
 		return err
@@ -317,6 +310,7 @@ func serveChecked(ctx context.Context, listener net.Listener, s serving) error {
 		_ = listener.Close()
 		return err
 	}
+	startHeldTicker(watching, &owner, s, e, api)
 	web := &http.Server{
 		Handler:           guardclock.WithTestRoutes(s.clock, api.Handler()),
 		ReadHeaderTimeout: headerTimeout,
