@@ -1,4 +1,5 @@
 import { Flow } from '../flow/Flow.js'
+import type { EventClass, WaitForOptions } from '../flow/EventVerbs.js'
 import type {
   Entries,
   EntriesCtx,
@@ -43,6 +44,11 @@ export class Agent {
   /** Starts the flow with a search. */
   search<K extends KnowledgeClass>(cls: K): Flow<Searched<Start<this>, K>, KeyOf<K>> {
     return new Flow<Start<this>, never>().search(cls)
+  }
+
+  /** Starts the flow by waiting for an event. */
+  waitFor(event: EventClass, options: WaitForOptions): Flow<Start<this>, never> {
+    return new Flow<Start<this>, never>().waitFor(event, options)
   }
 
   /** Starts the flow with a parallel group. */

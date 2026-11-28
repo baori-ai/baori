@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -297,10 +298,24 @@ func (s *Server) deliverEvent(w http.ResponseWriter, r *http.Request) {
 		Event: req.Name, Source: req.Source, RunID: req.RunID, Payload: req.Payload,
 	})
 	if err != nil {
-		s.writeError(w, r, err)
+		s.writeDeliveryError(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, delivered)
+}
+
+// writeDeliveryError answers a delivery that failed. An event that came after the waitFor step it was for ended is
+// refused with the status and a fixed sentence alone, the run id and its data left out: 410 when the step's deadline
+// passed, 409 when another event settled it.
+func (s *Server) writeDeliveryError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, engine.ErrWaitExpired):
+		writeSentence(w, http.StatusGone, engine.ErrWaitExpired.Error())
+	case errors.Is(err, engine.ErrWaitSettled):
+		writeSentence(w, http.StatusConflict, engine.ErrWaitSettled.Error())
+	default:
+		s.writeError(w, r, err)
+	}
 }
 
 // fromLoopback judges the connection itself; Host and X-Forwarded-For are for anyone to write. A call a proxy on this

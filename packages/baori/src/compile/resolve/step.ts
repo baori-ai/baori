@@ -3,6 +3,7 @@ import { subAgentFallback, withinNotSlow } from '../../errors/flow.js'
 import { lowerFirst } from '../../names.js'
 import { Agent } from '../../steps/Agent.js'
 import { AiStep } from '../../steps/AiStep.js'
+import { Event } from '../../steps/Event.js'
 import { CodeStep } from '../../steps/CodeStep.js'
 import { Tool } from '../../steps/Tool.js'
 import { keyOrders } from '../emit/key-orders.js'
@@ -16,6 +17,7 @@ import type { Request, Resolved } from './request.js'
 import { resolveAi } from './ai.js'
 import { resolveCode } from './code.js'
 import { resolveTool } from './tool.js'
+import { resolveWaitFor } from './wait-for.js'
 
 function resolveInstance(request: Request, instance: unknown, inherited?: Wiring): Resolved {
   if (instance instanceof Tool) return resolveTool(request, instance, inherited)
@@ -60,6 +62,7 @@ const fileOf = (unit: Unit): string => (unit.sub ? unit.project.classFile(unit.n
 
 /** Resolves a step line and its .orUse fallback, which inherits the line's wiring. */
 export function resolveStep(request: Request): Resolved {
+  if (request.line.instance instanceof Event) return resolveWaitFor(request, request.line.instance)
   const owner = resolveInstance(request, request.line.instance)
   const target = request.line.node.fallback
   if (target === undefined) {

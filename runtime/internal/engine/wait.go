@@ -52,7 +52,7 @@ func (r *runner) runWaitFor(_ context.Context, a at) store.StepResult {
 		return failureOf(err, 1)
 	}
 	if !found {
-		return store.StepResult{Status: events.StatusWaiting, Attempt: 1, Awaiting: a.step.Event}
+		return waitParked(a.step, r.e.options.Clock.Now())
 	}
 	r.custom(a, events.NameWaitEnded, map[string]any{keyStep: ref(a), keyEvent: a.step.Event})
 	return taken
@@ -67,7 +67,7 @@ type Delivered = earlyevent.Delivered
 // Deliver gives an outside event to the runs waiting for it and resumes each one once. It says how many took it and
 // how many have it queued; a second delivery of the same event finds nobody waiting and changes nothing.
 func (e *Engine) Deliver(d Delivery) (Delivered, error) {
-	got := Delivered{}
+	got, reached := Delivered{}, false
 	for _, status := range []string{store.RunRunning, store.RunWaiting} {
 		runs, err := e.options.Store.Runs(status)
 		if err != nil {
@@ -77,12 +77,16 @@ func (e *Engine) Deliver(d Delivery) (Delivered, error) {
 			if d.RunID != "" && d.RunID != run.ID {
 				continue
 			}
+			reached = true
 			if err := e.deliverTo(run.ID, d, &got); err != nil {
 				return got, err
 			}
 		}
 	}
-	return got, nil
+	if reached {
+		return got, nil
+	}
+	return got, e.lateForEnded(d)
 }
 
 // deliverTo reads the run's saved results without its lock and takes the lock only when a step waits for the event,
@@ -96,7 +100,7 @@ func (e *Engine) deliverTo(runID string, d Delivery, got *Delivered) error {
 	}
 	a, _, found := seen.awaiting(d)
 	if !found {
-		return e.holdEarly(runID, d)
+		return e.notAwaited(seen, d)
 	}
 	if err := checkAgainst(a.step.Payload, d.Payload); err != nil {
 		return err
@@ -108,7 +112,7 @@ func (e *Engine) deliverTo(runID string, d Delivery, got *Delivered) error {
 			e.resume(runID)
 		}
 		if later {
-			e.failedLater(runID, "an event could not be given to its run", failed)
+			e.failedLater(runID, "an event could not be given to its run", notLate(failed))
 		}
 	})
 	if !now {
@@ -121,57 +125,30 @@ func (e *Engine) deliverTo(runID string, d Delivery, got *Delivered) error {
 	return failed
 }
 
-// holdEarly keeps an event no step waits for yet, and gives it at once to a step that parked for it as it was held.
-func (e *Engine) holdEarly(runID string, d Delivery) error {
-	early := earlyevent.Early{
-		RunID: d.RunID, Event: d.Event, Source: d.Source, Payload: d.Payload, At: e.options.Clock.Now(),
-		Again: d.Took != nil,
-	}
-	if held, err := earlyevent.Hold(e.options.Store, early); !held || !e.parkedFor(runID, d) {
-		return err
-	}
-	e.runs.After(runID, func(bool) {
-		e.failedLater(runID, "a held early event could not be given to its run", e.giveHeld(early))
-	})
-	return nil
-}
-
 func (e *Engine) deliverLocked(runID string, d Delivery) (bool, error) {
 	r, err := e.load(runID)
 	if err != nil {
 		return false, err
 	}
 	a, res, found := r.awaiting(d)
-	if !found || r.run.Status == store.RunHeld {
+	if !found {
+		return false, r.late(d)
+	}
+	if r.run.Status == store.RunHeld {
 		return false, nil
 	}
 	if err := checkAgainst(a.step.Payload, d.Payload); err != nil {
 		return false, err
 	}
+	if err := r.claimArrival(a, res, d); err != nil {
+		return false, err
+	}
+	r.cancelDeadline(res)
 	r.custom(a, events.NameWaitEnded, map[string]any{keyStep: ref(a), "event": d.Event})
 	done := res
 	done.Status, done.Output, done.Awaiting, done.Took = events.StatusDone, d.Payload, "", d.Took
 	r.complete(a, callback.Done(res, done, modelHost{r: r, a: a}))
 	return true, r.failed()
-}
-
-// parkedFor reads the run again, after an early event was held, and says whether a step parked for it meanwhile.
-func (e *Engine) parkedFor(runID string, d Delivery) bool {
-	now, err := e.load(runID)
-	return err == nil && len(earlyevent.Awaiting(now.saved, d.Event)) > 0
-}
-
-// giveHeld gives an early event just held to the step that parked as it was held, under the run's lock, so it never
-// waits for the next start or wake; the drive then goes on.
-func (e *Engine) giveHeld(early earlyevent.Early) error {
-	return earlyevent.GiveHeld(e.options.Store, early, func(took *store.Took, payload any) error {
-		d := Delivery{Event: early.Event, Source: early.Source, RunID: early.RunID, Payload: payload, Took: took}
-		given, err := e.deliverLocked(early.RunID, d)
-		if given && err == nil {
-			e.resume(early.RunID)
-		}
-		return err
-	})
 }
 
 func (r *runner) awaiting(d Delivery) (at, store.StepResult, bool) {
@@ -360,10 +337,11 @@ func (r *runner) savedSteps() []store.StepResult {
 	return store.WithPaths(r.saved)
 }
 
-// armWaits arms a one-time sweep wake at the deadline of each step of the paused run that waits on a ticket, and the
-// wake that stops it when it parked at its budget.
+// armWaits arms a one-time sweep wake at the deadline of each step of the paused run that waits on a ticket, the
+// wake that stops it when it parked at its budget, and the keyed wake at the deadline of each parked waitFor step.
 func (r *runner) armWaits() {
 	r.e.arm(slog.String("runId", r.run.ID), slowtool.TicketWakes(r.run.ID, r.savedSteps())...)
 	r.e.arm(slog.String("runId", r.run.ID), checkback.Wakes(r.run.ID, r.savedSteps(), slowtool.Grace)...)
 	r.armParked()
+	r.armWaitDeadlines()
 }
