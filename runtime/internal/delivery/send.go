@@ -8,7 +8,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"net/url"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -34,14 +33,10 @@ type Attempt struct {
 
 // Send posts the attempt, signed afresh with a new timestamp, and gives how it ended.
 func (s Sender) Send(ctx context.Context, attempt Attempt) Outcome {
-	target, err := url.Parse(attempt.URL)
-	if err != nil || target.Scheme != "https" || target.User != nil || target.Host == "" {
-		return stop(ClassURL)
-	}
 	timed, cancel := context.WithTimeout(ctx, AttemptTimeout)
 	defer cancel()
-	request, err := http.NewRequestWithContext(timed, http.MethodPost, target.String(), bytes.NewReader(attempt.Body))
-	if err != nil {
+	request, err := http.NewRequestWithContext(timed, http.MethodPost, attempt.URL, bytes.NewReader(attempt.Body))
+	if err != nil || request.URL.Scheme != "https" || request.URL.User != nil || request.URL.Host == "" {
 		return stop(ClassURL)
 	}
 	stamp := signing.Stamp(s.Now())

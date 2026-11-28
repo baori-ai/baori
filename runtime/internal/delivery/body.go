@@ -43,9 +43,6 @@ func BodyOf(run store.Run, ended time.Time) ([]byte, error) {
 	if len(body.Output) > OutputCap {
 		body.Output, body.OutputOmitted, body.OutputURL = nil, true, RunPath(run.ID)
 	}
-	data, err := json.Marshal(body)
-	if err != nil {
-		return nil, fmt.Errorf("encoding the delivery body of run %s: %w", run.ID, err)
-	}
-	return data, nil
+	// Every field of the body encodes: the output is JSON the line above made.
+	return json.Marshal(body)
 }
