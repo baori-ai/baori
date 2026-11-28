@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8E2N9GRYW7H4DV6V4MQ47VB",
+  "category": "implementation",
+  "title": "Slice WM failed its gate after its last attempt",
+  "context": "The slice gate for workstream WM failed: typecheck: packages/baori/test/egret-folder-gone.test.ts(10,55): error TS6305: Output file '/Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/dist/egret-folder/read.d.ts' has not been built from source file '/Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/src/egret-folder/read.ts'.; lint: `npm exec -- eslint packages/baori/test/egret-folder-gone.test.ts packages/baori/test/egret-reads-scan.test.ts` exited 1: npm notice run 'eslint' packages/baori/test/egret-folder-gone.test.ts packages/baori/test/egret-reads-scan.test.ts | /Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/test/egret-folder-gone.test.ts | 16:79  error  Forbidden non-null assertion                                                                 @typescript-eslint/no-non-null-assertion | 95:15  error  Unexpected nullable boolean value in conditional. Please handle the nullish case explicitly  @typescript-eslint/strict-boolean-expressions | ✖ 2 problems (2 errors, 0 warnings)",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-27T08:41:26.808Z",
+  "status": "resolved",
+  "change": "01M8DZFD8RPKMQGFRDA1JAXWTV",
+  "workstream": "WM",
+  "chosen": "redispatch",
+  "rationale": "WM is still running and retries its gate.",
+  "resolved_at": "2026-11-27T08:42:27.528Z"
+}

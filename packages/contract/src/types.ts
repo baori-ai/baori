@@ -1328,6 +1328,12 @@ export interface Entries {
    * Every way in, sorted by kind, address and agent.
    */
   routes: Route[]
+  /**
+   * Where a finished run's outcome may be sent, by address name. A caller picks one by name with the Baori-Deliver-To header; left out when the project declares none.
+   */
+  deliveries?: {
+    [k: string]: Delivery
+  }
 }
 export interface Route {
   /**
@@ -1615,6 +1621,19 @@ export interface EventShape {
       [k: string]: unknown
     }
   }
+}
+/**
+ * One delivery address: the https url the outcome is posted to and the env key of the secret it is signed with, never the secret's value.
+ */
+export interface Delivery {
+  /**
+   * The https url the outcome is posted to.
+   */
+  url: string
+  /**
+   * The env key the guard reads the delivery's signing secret from at send time.
+   */
+  secret: string
 }
 
 /**

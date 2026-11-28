@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8H8QAQT8D3EWX37AW7AFBJ5",
+  "category": "implementation",
+  "title": "Slice C2 failed its gate after its last attempt",
+  "context": "The slice gate for workstream C2 failed: heavy run: test/discovered-rules.test.ts starts a full suite, build or lint run",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-28T14:25:08.346Z",
+  "status": "resolved",
+  "change": "01M8H38H04P9R43F3F1S7BHCNW",
+  "workstream": "C2",
+  "chosen": "redispatch",
+  "rationale": "The slice tests pass (14/14, npm run rules clean); the gate refuses only because test/discovered-rules.test.ts AC-32 runs npm run rules over the tree by its spec, which the gate counts as a heavy run. Lead decides how C2 is signed off.",
+  "resolved_at": "2026-11-28T14:25:18.550Z"
+}

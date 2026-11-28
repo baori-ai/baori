@@ -15,6 +15,7 @@ import (
 
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
+	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
@@ -195,26 +196,26 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	if err != nil {
 		return nil, nil, err
 	}
-	client, held := worker.New(s.options.worker), peersHeld(s)
-	compiled.CheckWorker(ctx, client, s.options.worker, s.logger)
+	client, held, routes := checkedWorker(ctx, s), peersHeld(s), loadEntries(s)
 	hub, tools := events.NewHub(), compiled.Tools(s.options.tools, s.options.mode == engine.ModeLive, s.logger)
 	memoryStore, live, book := storeOf(s), connectorOf(ctx, s, table, tools, held, p.testEnv), bookOf(s)
 	phase, phaseErr := phaseOf(s, memoryStore, p, table, tools, live)
 	memoryStore, tools, live = overPhase(phase, memoryStore, tools, live)
+	delivered, sendErr := deliverywire.Build(deliveriesOf(s, memoryStore, routes.Table))
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
 	folders := finishedErasures(ctx, s, runFolderOf(s, memoryStore, book), memoryStore)
 	e := engine.New(phase.Replays(engine.Options{
-		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
+		Store: delivered.Store, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book, Admit: p.testEnv.AdmitRun,
 		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize, Slices: s.slices,
 	}))
-	plans, routes := server.NewPlans(os.DirFS(s.options.plans), e.Check), loadEntries(s)
+	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())
 	front, trusted := frontOf(s, memoryStore, hintFetcher(live, tools))
 	extra, extraErr := extraOf(ctx, s, memoryStore, hub, e, trusted, held, p.testEnv)
-	if err := errors.Join(compiled.Reloaded(plans), refuseOpenRemote(s, routes), extraErr, phaseErr); err != nil {
+	if err := errors.Join(compiled.Reloaded(plans), refuseOpenRemote(s, routes), extraErr, phaseErr, sendErr); err != nil {
 		e.Close()
 		return nil, nil, err
 	}

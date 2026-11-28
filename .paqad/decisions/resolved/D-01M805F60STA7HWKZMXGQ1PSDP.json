@@ -1,0 +1,53 @@
+{
+  "id": "D-01M805F60STA7HWKZMXGQ1PSDP",
+  "category": "architecture-path",
+  "title": "Brain: two existing things found to be the same",
+  "context": "data-modeler question: when two things already in the picture match, join, link or flag",
+  "options": [
+    {
+      "option_key": "link",
+      "label": "Link them as a possible duplicate and flag it for a person to join; never join by itself",
+      "one_line_preview": "Link them as a possible duplicate and flag it for a person to join; never join by itself",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "join",
+      "label": "Join automatically",
+      "one_line_preview": "Join automatically",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "link",
+  "created_at": "2026-11-21T23:01:10.297Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 216,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "link",
+  "rationale": "Security and correctness: a wrong automatic join loses history; a person always approves; cheap to build",
+  "resolved_at": "2026-11-21T23:01:11.135Z",
+  "decision_id": "D-01M805F60STA7HWKZMXGQ1PSDP",
+  "fingerprint": "sha256:fc7cbb341a613851c447fea12086910e6f88cf11fd375477692f08f2de388156",
+  "question": "Brain: two existing things found to be the same",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T23:01:10.297Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "link",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T23:01:11.135Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Security and correctness: a wrong automatic join loses history; a person always approves; cheap to build"
+  }
+}

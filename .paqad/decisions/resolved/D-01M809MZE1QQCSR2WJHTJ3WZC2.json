@@ -1,0 +1,53 @@
+{
+  "id": "D-01M809MZE1QQCSR2WJHTJ3WZC2",
+  "category": "architecture-path",
+  "title": "O7: the guard's tenant comes from BAORI_TENANT, default 'default', stamped on each run and each desk key",
+  "context": "FR-17 says the guard wiring passes run.Tenant (default 'default') into every desk key, and D-01M8057SVG31F9YWNNRWK96S6D scopes desk keys by the environment's tenant, but nothing names where a guard learns its tenant. AC-15 needs a guard whose runs carry tenant acme.",
+  "options": [
+    {
+      "option_key": "env",
+      "label": "One guard setting BAORI_TENANT (default 'default', checked against a safe name pattern) names the environment's tenant; the guard stamps it on each run it creates and on each desk key",
+      "one_line_preview": "One guard setting BAORI_TENANT (default 'default', checked against a safe name pattern) names the environment's tenant; the guard stamps it on each run it creates and on each desk key",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fixed",
+      "label": "Every guard uses tenant 'default' with no setting; no guard can carry another tenant",
+      "one_line_preview": "Every guard uses tenant 'default' with no setting; no guard can carry another tenant",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "env",
+  "created_at": "2026-11-22T00:14:14.466Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 223,
+    "none_reason": "D-01M8057SVG31F9YWNNRWK96S6D says fix with the environment's tenant but not where the guard reads it; no earlier packet names a tenant setting"
+  },
+  "chosen": "env",
+  "rationale": "Security: one named tenant per environment scopes every desk key and run, never empty; usability: default 'default' needs no setting; maintenance: one guard setting read in storewire; cost: none",
+  "resolved_at": "2026-11-22T00:14:22.831Z",
+  "decision_id": "D-01M809MZE1QQCSR2WJHTJ3WZC2",
+  "fingerprint": "sha256:8ea132d6a048ee7dbe52ef0d9f453c1deee9f9614cd426953eadd186715afcf4",
+  "question": "O7: the guard's tenant comes from BAORI_TENANT, default 'default', stamped on each run and each desk key",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-20T00:14:14.466Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "env",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-22T00:14:22.831Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Security: one named tenant per environment scopes every desk key and run, never empty; usability: default 'default' needs no setting; maintenance: one guard setting read in storewire; cost: none"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7WXXHFEND1RX74FMYK1448G",
+  "category": "architecture-path",
+  "title": "E3 connector module home",
+  "context": "No module-map.yml entry or technical.md section owns runtime/internal/egret.",
+  "options": [
+    {
+      "option_key": "own_module",
+      "label": "Its own new control-plane module with a module-map entry",
+      "one_line_preview": "Its own new control-plane module with a module-map entry",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "under_connectors",
+      "label": "Under the existing connectors module",
+      "one_line_preview": "Under the existing connectors module",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "under_server",
+      "label": "Under the runtime server area",
+      "one_line_preview": "Under the runtime server area",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "own_module",
+  "created_at": "2026-11-20T16:51:28.878Z",
+  "status": "resolved",
+  "change": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 185,
+    "none_reason": "E3-connector-specific decision; nearest-worded history items concern other subsystems (B9a/B15/B23) whose reasons do not transfer."
+  },
+  "chosen": "own_module",
+  "rationale": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability).",
+  "resolved_at": "2026-11-20T16:52:50.880Z",
+  "decision_id": "D-01M7WXXHFEND1RX74FMYK1448G",
+  "fingerprint": "sha256:e9383462d67b9aaf81f214f878d5b07698aa3e49fc98bfc3cb163be3cde70233",
+  "question": "E3 connector module home",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "ttl_until": "2027-02-18T16:51:28.878Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "own_module",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-20T16:52:50.880Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability)."
+  }
+}

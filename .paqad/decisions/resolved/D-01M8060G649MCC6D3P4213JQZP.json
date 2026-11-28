@@ -1,0 +1,53 @@
+{
+  "id": "D-01M8060G649MCC6D3P4213JQZP",
+  "category": "spec.change",
+  "title": "Brain record words: kind is the specific type, group holds the eight kinds",
+  "context": "The section 10 H3 table uses kind for article, signup, invoice; H-2 speaks of eight kinds. One pair of words is needed for the stuck setting, the index and the See board.",
+  "options": [
+    {
+      "option_key": "kind-group",
+      "label": "kind is the specific type, the eight kinds go in group",
+      "one_line_preview": "kind is the specific type, the eight kinds go in group",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "kind-sort",
+      "label": "kind is one of the eight, sort is the specific type",
+      "one_line_preview": "kind is one of the eight, sort is the specific type",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "kind-group",
+  "created_at": "2026-11-21T23:10:37.765Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 218,
+    "none_reason": "Coordinator ruling for a chief architect gap; no earlier answer covers it"
+  },
+  "chosen": "kind-group",
+  "rationale": "Coordinator ruling 22 Nov 2026 closing a chief architect gap",
+  "resolved_at": "2026-11-21T23:10:38.970Z",
+  "decision_id": "D-01M8060G649MCC6D3P4213JQZP",
+  "fingerprint": "sha256:79cb4c2fd8b09bb529fe3428ed8a8b11b4f15b9f3de78565353b0e05661596b7",
+  "question": "Brain record words: kind is the specific type, group holds the eight kinds",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2026-12-21T23:10:37.765Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "kind-group",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T23:10:38.970Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Coordinator ruling 22 Nov 2026 closing a chief architect gap"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7WXXB7ERDR0SY9M3EWTV1JA",
+  "category": "spec.change",
+  "title": "E3 key rotation never-older gate",
+  "context": "Pinned.Rotate checked only the time window, not the never-older sequence rule, so an old root-signed rotation can be replayed within its window to reinstate a retired key.",
+  "options": [
+    {
+      "option_key": "never_older",
+      "label": "Apply the never-older sequence rule to rotations too",
+      "one_line_preview": "Apply the never-older sequence rule to rotations too",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "window_only",
+      "label": "Accept any root-signed rotation inside its time window",
+      "one_line_preview": "Accept any root-signed rotation inside its time window",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "never_older",
+  "created_at": "2026-11-20T16:51:22.479Z",
+  "status": "resolved",
+  "change": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 185,
+    "none_reason": "E3-connector-specific decision; nearest-worded history items concern other subsystems (B9a/B15/B23) whose reasons do not transfer."
+  },
+  "chosen": "never_older",
+  "rationale": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability).",
+  "resolved_at": "2026-11-20T16:52:46.262Z",
+  "decision_id": "D-01M7WXXB7ERDR0SY9M3EWTV1JA",
+  "fingerprint": "sha256:53601e3050e9239ad11774ebe1501056371ed3d890bc3639f2607efe4a79438e",
+  "question": "E3 key rotation never-older gate",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "ttl_until": "2026-12-20T16:51:22.479Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "never_older",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-20T16:52:46.262Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability)."
+  }
+}

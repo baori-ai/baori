@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804EE5BDMZM6JE0EPQV76MA",
+  "category": "architecture-path",
+  "title": "H-8: Brain free and paid split deferred",
+  "context": "12.2 H-8 owner call; owner said defer",
+  "options": [
+    {
+      "option_key": "defer",
+      "label": "Deferred; build the full Brain, no split",
+      "one_line_preview": "Deferred; build the full Brain, no split",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "now",
+      "label": "Decide now",
+      "one_line_preview": "Decide now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "defer",
+  "created_at": "2026-11-21T22:43:17.291Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 200,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "defer",
+  "rationale": "Owner instruction 21 Nov",
+  "resolved_at": "2026-11-21T22:43:18.129Z",
+  "decision_id": "D-01M804EE5BDMZM6JE0EPQV76MA",
+  "fingerprint": "sha256:a5592e056791de1dbc6b1999610ebd670863968ef951e9b5a367109fdc0038f6",
+  "question": "H-8: Brain free and paid split deferred",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:43:17.291Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "defer",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:18.129Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner instruction 21 Nov"
+  }
+}

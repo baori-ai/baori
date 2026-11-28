@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804D1S4H6YWGZCNEBP3GVG6",
+  "category": "architecture-path",
+  "title": "H-3: six things a business changes are the whole surface",
+  "context": "12.2 H-3",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "Inputs, doors, measures, problems, plays, boards",
+      "one_line_preview": "Inputs, doors, measures, problems, plays, boards",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "no",
+      "label": "Open surface",
+      "one_line_preview": "Open surface",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-21T22:42:31.845Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 193,
+    "none_reason": "Duplicate of a packet in this change; no earlier answer"
+  },
+  "chosen": "yes",
+  "rationale": "Same ruling as its twin packet in this change (helper retry made a copy)",
+  "resolved_at": "2026-11-21T22:43:29.965Z",
+  "decision_id": "D-01M804D1S4H6YWGZCNEBP3GVG6",
+  "fingerprint": "sha256:2dcb32faf4286b0d7ca658f1be82f6eab9757b610a5331da265c2b0256dcb1c8",
+  "question": "H-3: six things a business changes are the whole surface",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:42:31.845Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:29.965Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Same ruling as its twin packet in this change (helper retry made a copy)"
+  }
+}

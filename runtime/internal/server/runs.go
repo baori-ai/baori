@@ -32,6 +32,8 @@ type runRequest struct {
 	ThreadID string `json:"threadId"`
 	// waiting says the caller asked to wait for the run's answer, so its AI steps run live.
 	waiting bool
+	// deliver is the declared delivery address name the caller picked with Baori-Deliver-To, empty for none.
+	deliver string
 }
 
 func (s *Server) startRun(w http.ResponseWriter, r *http.Request) {

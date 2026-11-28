@@ -1,0 +1,53 @@
+{
+  "id": "D-01M8060PR19258XG5HH7M12DZM",
+  "category": "spec.change",
+  "title": "Own acceptance criteria for added Momo and Brain scope",
+  "context": "The qa verdicts found the weekly health report, ticket brief, fleet review top 5, licence check, See board and scale targets without criteria.",
+  "options": [
+    {
+      "option_key": "own-acs",
+      "label": "Each gets its own AC with a named test",
+      "one_line_preview": "Each gets its own AC with a named test",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "non-goal",
+      "label": "Mark them non-goals",
+      "one_line_preview": "Mark them non-goals",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "own-acs",
+  "created_at": "2026-11-21T23:10:44.481Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 222,
+    "none_reason": "Coordinator ruling for a chief architect gap; no earlier answer covers it"
+  },
+  "chosen": "own-acs",
+  "rationale": "Coordinator ruling 22 Nov 2026 closing a chief architect gap",
+  "resolved_at": "2026-11-21T23:10:45.507Z",
+  "decision_id": "D-01M8060PR19258XG5HH7M12DZM",
+  "fingerprint": "sha256:2f8e1859264d9d5a585ec0d523784a833b4677aae4bcdcd916fc15031423dd13",
+  "question": "Own acceptance criteria for added Momo and Brain scope",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2026-12-21T23:10:44.481Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "own-acs",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T23:10:45.507Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Coordinator ruling 22 Nov 2026 closing a chief architect gap"
+  }
+}

@@ -27,3 +27,7 @@ Land with the Lambda driver: split a group's branches into their own invocations
 ## Stays open (change 01M8GHKMM2QRQEVQD6NTV1MG49)
 
 Cited at decisions:2004 (Q-B2-c) and decisions:2019 of `docs/decisions-during-build.md`. In plain words, the exposure: parallel branches run inside one guard process. When the invocation runs out of time, the run is not cut cleanly at a branch. The group that was running past the time left is resumed from the run's record by the next invocation, and it repeats the work it had not yet saved. Tools with side effects rely on their idempotency key so a repeat is not a second effect. No engine code changes in this change; `TestAC65ParallelBranchesStayInOneProcessOnAServer` still pins today's behaviour.
+
+## Stays open (change 01M8H38H04P9R43F3F1S7BHCNW, ruling OQ11)
+
+Cited by the ruling appended on 2026-11-28 for change 01M8H38H04P9R43F3F1S7BHCNW OQ11 (KEEP OPEN), which reaffirms decisions:2004 (Q-B2-c) and the 2026-11-28 Q7 ruling for branches. In plain words: running each branch in its own Lambda invocation would fan out and join through the store, raising the customer's Lambda and store cost and adding failure modes, while the group time split of OQ10 (runtime/internal/engine/groupsplit) already bounds how long a group runs in one invocation. Branches therefore stay in one process; a group with a branch in flight splits only once every running branch has ended and saved. `split.Branches` still answers continue and `TestAC65ParallelBranchesStayInOneProcessOnAServer` is unchanged.

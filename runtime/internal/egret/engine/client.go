@@ -61,6 +61,7 @@ type request struct {
 	path   string
 	body   io.Reader
 	kind   string
+	auth   string
 }
 
 // send makes one call and hands back the answer when it is 2xx; any other status is an APIError with the engine's
@@ -76,6 +77,9 @@ func (c *Client) send(ctx context.Context, call request) (*http.Response, error)
 	}
 	if call.kind != "" {
 		asked.Header.Set("Content-Type", call.kind)
+	}
+	if call.auth != "" {
+		asked.Header.Set("X-Registry-Auth", call.auth)
 	}
 	answer, err := c.http.Do(asked)
 	if err != nil {

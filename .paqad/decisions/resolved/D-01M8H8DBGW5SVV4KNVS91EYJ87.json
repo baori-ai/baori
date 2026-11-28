@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8H8DBGW5SVV4KNVS91EYJ87",
+  "category": "implementation",
+  "title": "Slice C2 failed its gate after its last attempt",
+  "context": "The slice gate for workstream C2 failed: heavy run: test/discovered-rules.test.ts starts a full suite, build or lint run; tests: `node scripts/slice-tests.mjs test/discovered-rules.test.ts test/rules-run-load.test.ts` exited 1: # fail 1 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 125448.469834",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-28T14:19:41.468Z",
+  "status": "resolved",
+  "change": "01M8H38H04P9R43F3F1S7BHCNW",
+  "workstream": "C2",
+  "chosen": "redispatch",
+  "rationale": "C2's own code passes; the gate failed on an integration finding in the whole-tree npm run rules run, which slice Z is fixing; re-run the gate rather than drop AC-32.",
+  "resolved_at": "2026-11-28T14:20:33.852Z"
+}

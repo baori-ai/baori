@@ -6,6 +6,7 @@ package signing
 import (
 	"crypto/hmac"
 	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"hash"
 	"net/http"
@@ -98,6 +99,31 @@ func verifiers() map[string]func(Request) error {
 		SchemeTwilio:       verifyTwilio,
 		SchemeSecretHeader: verifySecretHeader,
 	}
+}
+
+// The headers a Baori delivery carries: its stable id, the same on every attempt so a receiver dedupes on it, its
+// unix-seconds timestamp and its hmac-sha256 signature, base64.
+const (
+	DeliveryIDHeader        = "Baori-Delivery"
+	DeliveryTimestampHeader = "Baori-Timestamp"
+	DeliverySignatureHeader = "Baori-Signature"
+)
+
+// DeliveryHeaders are where a Baori delivery carries its signature and timestamp, the signature base64 as the
+// scheme's default. A receiver verifies with Request{Scheme: SchemeHMAC, Headers: DeliveryHeaders()}.
+func DeliveryHeaders() Headers {
+	return Headers{Signature: DeliverySignatureHeader, Timestamp: DeliveryTimestampHeader}
+}
+
+// Stamp is a time as the hmac-sha256 scheme's timestamp header carries it: unix seconds.
+func Stamp(at time.Time) string {
+	return strconv.FormatInt(at.Unix(), 10)
+}
+
+// Sign is the hmac-sha256 signature of a timestamp and a raw body under secret, base64, exactly what Verify checks
+// for the hmac-sha256 scheme with its default encoding. A sender signs every attempt afresh with a fresh timestamp.
+func Sign(secret, timestamp string, body []byte) string {
+	return base64.StdEncoding.EncodeToString(sign(secret, []byte(timestamp), body))
 }
 
 func sign(secret string, parts ...[]byte) []byte {

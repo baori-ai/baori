@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804EFHY0AX34CV6EWCE9HV5",
+  "category": "architecture-path",
+  "title": "H-9: public Baori runs Baori page deferred",
+  "context": "12.2 H-9; owner said defer",
+  "options": [
+    {
+      "option_key": "defer",
+      "label": "Deferred until the pilot shows real numbers",
+      "one_line_preview": "Deferred until the pilot shows real numbers",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "now",
+      "label": "Build now",
+      "one_line_preview": "Build now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "defer",
+  "created_at": "2026-11-21T22:43:18.718Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 200,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "defer",
+  "rationale": "Owner instruction and document recommendation",
+  "resolved_at": "2026-11-21T22:43:19.575Z",
+  "decision_id": "D-01M804EFHY0AX34CV6EWCE9HV5",
+  "fingerprint": "sha256:b6f9daa218afa53b35bbc2a0d73a546ca282c0f864faf11ce8871220ce2dadb0",
+  "question": "H-9: public Baori runs Baori page deferred",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:43:18.718Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "defer",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:19.575Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner instruction and document recommendation"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "D-01M89PNEZWVWS44E7MP1THQW7D",
+  "category": "implementation",
+  "title": "Slice W5 failed its gate after its last attempt",
+  "context": "The slice gate for workstream W5 failed: tests: `npx tsx --test --test-reporter=tap runtime/cmd/connector/connector_compose_test.go runtime/cmd/connector/connector_link_test.go runtime/cmd/connector/wire_test.go runtime/internal/egret/apply/apply_test.go runtime/internal/egret/apply/calls_test.go runtime/internal/egret/client_test.go runtime/internal/egret/conformance/conformance_test.go runtime/internal/egret/dsse_test.go runtime/internal/egret/enrol_test.go runtime/internal/egret/freshness_test.go runtime/internal/egret/helpers_test.go runtime/internal/egret/observe/observe_test.go runtime/internal/egret/reconcile_test.go runtime/internal/egret/seq_test.go runtime/internal/egret/sequence_test.go runtime/internal/egret/serve_loop_test.go runtime/internal/egret/sign_test.go runtime/internal/egret/store_test.go runtime/internal/egret/sync_test.go runtime/internal/egret/trustedroot_test.go runtime/internal/egret/verify_test.go test/c9-dsse-go-acceptance.test.ts` exited 1: # fail 21 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 7241.26275",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    },
+    {
+      "option_key": "other",
+      "label": "Keep the slice: the lead signs Go slices off on go test, race, lint and goProof results, since the slice gate runs Go files through tsx."
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-25T15:54:51.772Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "workstream": "W5",
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-25T15:55:19.082Z"
+}

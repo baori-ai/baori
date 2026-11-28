@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/approved"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/engine/groupsplit"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/listening"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
@@ -53,15 +54,14 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 		})
 	}
 	children.Wait()
-	return merged(outcomes)
+	return r.boundary(a).Ended(merged(outcomes))
 }
 
 // runLoop goes through an each or a reduce step's list. The loop package drives the items in their lanes; each item
 // runs the inner steps here, as any group runs its children, under <loop>/<item key> with the item as c.item. The
 // first item that fails, stops or parks ends the loop with what it ended with.
 func (r *runner) runLoop(ctx context.Context, a at) flow {
-	var mu sync.Mutex
-	var ended *flow
+	boundary, ended := r.boundary(a), &groupsplit.First[flow]{}
 	host := loop.Host{
 		Step: a.step, Scope: a.frame.scope, Path: a.path,
 		Lanes: r.e.options.Lanes.Cap(r.slices().LanesAllowed(
@@ -69,16 +69,7 @@ func (r *runner) runLoop(ctx context.Context, a at) flow {
 		Order: r.e.options.Lanes.Order(), PageSize: r.e.options.PageSize,
 		RunItem: func(ctx context.Context, prefix string, own *scope.Scope) bool {
 			inner := frame{scope: own, prefix: prefix, parent: a.span, fence: a.frame.fence}
-			outcome := r.runSteps(ctx, inner, a.step.Steps)
-			if outcome.kind == flowNext {
-				return true
-			}
-			mu.Lock()
-			defer mu.Unlock()
-			if ended == nil {
-				ended = &outcome
-			}
-			return false
+			return ended.Next(groupsplit.Run(boundary, func() flow { return r.runSteps(ctx, inner, a.step.Steps) }))
 		},
 	}
 	release, err := r.checkpointed(ctx, a, &host)
@@ -91,13 +82,14 @@ func (r *runner) runLoop(ctx context.Context, a at) flow {
 		output, _, err = loop.Drive(ctx, host)
 	}
 	handedOver := release()
+	last, stopped := ended.Ended()
 	switch {
-	case handedOver && err == nil && ended == nil:
+	case handedOver && err == nil && !stopped:
 		return r.continueNext()
 	case err != nil:
 		return flow{kind: flowFail, message: err.Error()}
-	case ended != nil:
-		return *ended
+	case stopped:
+		return boundary.Ended(last)
 	}
 	return flow{output: output}
 }
@@ -194,6 +186,14 @@ func (r *runner) parallelFrame(a at) frame {
 	return frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: f}
 }
 
+// boundary is a group's child boundaries in this invocation, where it splits for time as the top level does (OQ10).
+func (r *runner) boundary(a at) *groupsplit.Boundary[flow] {
+	return groupsplit.New(groupsplit.Options[flow]{
+		End: r.e.options.InvocationEnd, Now: r.e.options.Clock.Now, Arm: r.continueNext, Top: r.top, Path: a.path,
+		Split: flow{kind: flowPause, status: store.RunRunning, message: groupsplit.Marker},
+	})
+}
+
 // restoreSteps puts back the keys the children of a failed group left, at any depth, from their saved results.
 func (r *runner) restoreSteps(sc *scope.Scope, prefix string, steps []plan.Step) {
 	restore.Steps(sc, r.result, prefix, steps)
@@ -212,10 +212,10 @@ func (r *runner) runAgent(ctx context.Context, a at) flow {
 		untrusted = []string{plan.InputRoot}
 	}
 	child := r.newScope(a.input, untrusted)
-	f := frame{scope: child, prefix: a.path, parent: a.span, fence: a.frame.fence}
-	outcome := r.runSteps(ctx, f, a.step.Plan.Steps)
+	f, boundary := frame{scope: child, prefix: a.path, parent: a.span, fence: a.frame.fence}, r.boundary(a)
+	outcome := groupsplit.Steps(boundary, a.step.Plan.Steps, func(one []plan.Step) flow { return r.runSteps(ctx, f, one) })
 	if outcome.kind == flowPause {
-		return outcome
+		return boundary.Ended(outcome)
 	}
 	if outcome.kind == flowNext {
 		output, err := r.output(ctx, outputOf{plan: a.step.Plan, path: a.path, scope: child})

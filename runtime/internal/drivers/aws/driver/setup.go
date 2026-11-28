@@ -30,12 +30,14 @@ const RootRights = "*"
 // tags also needs its service's tag right (iam:TagRole for CreateRole). A role made before the permissions boundary
 // gets it with iam:PutRolePermissionsBoundary. When it creates or updates a function from an image, Lambda checks the
 // caller's ECR pull rights and, with the caller's repository policy rights, adds the statement that lets Lambda itself
-// read the image.
+// read the image. Pushing the agent image to that repository needs the registry token right and the five push rights.
 func Needed() []string {
 	return []string{
 		"iam:CreateRole", "iam:TagRole", "iam:GetRole", "iam:ListRoleTags", "iam:PutRolePolicy", "iam:PassRole",
 		"iam:PutRolePermissionsBoundary", "iam:SimulatePrincipalPolicy", "ecr:BatchGetImage",
 		"ecr:GetDownloadUrlForLayer", "ecr:GetRepositoryPolicy", "ecr:SetRepositoryPolicy",
+		"ecr:GetAuthorizationToken", "ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload",
+		"ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage",
 		"lambda:CreateFunction", "lambda:GetFunction", "lambda:UpdateFunctionCode", "lambda:PublishVersion",
 		"lambda:ListVersionsByFunction", "lambda:CreateAlias", "lambda:UpdateAlias", "lambda:GetAlias",
 		"lambda:PutFunctionConcurrency", "lambda:DeleteFunctionConcurrency", "lambda:GetFunctionConcurrency",
@@ -94,15 +96,16 @@ func (d *Driver) VerifyAccess(ctx context.Context, credentials drivers.Credentia
 	if probe.root {
 		return drivers.Access{Missing: []string{}, Extra: []string{RootRights}}, nil
 	}
-	return missingRights(ctx, identity, probe, region)
+	return missingRights(ctx, identity, probe, region, repositoryOf(d.cfg.BaseImage))
 }
 
-// missingRights lists the Needed() actions the caller is not allowed, in Needed() order.
-func missingRights(ctx context.Context, identity lambda.IAM, probe boundaryProbe, region string) (
+// missingRights lists the Needed() actions the caller is not allowed, in Needed() order. The image and push rights
+// are simulated on the base image's repository, the one resource the scoped policy grants them on, when
+// BAORI_AWS_BASE_IMAGE names an ECR repository; every other plain right, ecr:GetAuthorizationToken among them, on "*".
+func missingRights(ctx context.Context, identity lambda.IAM, probe boundaryProbe, region, repository string) (
 	drivers.Access, error,
 ) {
-	plain := slices.DeleteFunc(Needed(), func(action string) bool { return slices.Contains(boundedRights(), action) })
-	denied, err := identity.Denied(ctx, probe.role, plain)
+	denied, err := deniedPlain(ctx, identity, probe.role, repository)
 	if err != nil {
 		return drivers.Access{}, err
 	}
@@ -118,6 +121,24 @@ func missingRights(ctx context.Context, identity lambda.IAM, probe boundaryProbe
 		}
 	}
 	return drivers.Access{Missing: missing, Extra: []string{}}, nil
+}
+
+// deniedPlain simulates every right but the bounded role writes: the image and push rights on the repository when one
+// is named, and the rest on every resource.
+func deniedPlain(ctx context.Context, identity lambda.IAM, role, repository string) ([]string, error) {
+	scoped := imageRights()
+	if repository == "" {
+		scoped = nil
+	}
+	plain := slices.DeleteFunc(Needed(), func(action string) bool {
+		return slices.Contains(boundedRights(), action) || slices.Contains(scoped, action)
+	})
+	denied, err := identity.Denied(ctx, role, plain)
+	if err != nil || len(scoped) == 0 {
+		return denied, err
+	}
+	onRepository, err := identity.Denied(ctx, role, scoped, repository)
+	return append(denied, onRepository...), err
 }
 
 // runtimePolicy is the inline policy of the role the function runs as. Its logs statement covers only the log

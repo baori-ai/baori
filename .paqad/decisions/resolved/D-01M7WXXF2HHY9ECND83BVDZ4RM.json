@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7WXXF2HHY9ECND83BVDZ4RM",
+  "category": "architecture-path",
+  "title": "E3 restore reconcile over an outbound-only link",
+  "context": "The sync reply carried no field to open a reconcile case or deliver a document, and ObservedState omitted the last-applied desired/snapshot seq and hashes, so the restore reconcile was unreachable on an outbound-only connector.",
+  "options": [
+    {
+      "option_key": "sync_reply",
+      "label": "The connector carries held-document details and last-applied seq/hashes in every sync, and Egret replies with the ask in the sync reply",
+      "one_line_preview": "The connector carries held-document details and last-applied seq/hashes in every sync, and Egret replies with the ask in the sync reply",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "scheduled_call",
+      "label": "A separate reconcile call the connector makes on a schedule",
+      "one_line_preview": "A separate reconcile call the connector makes on a schedule",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "owner_oob",
+      "label": "The owner confirms out of band and the connector learns on the next sync",
+      "one_line_preview": "The owner confirms out of band and the connector learns on the next sync",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "sync_reply",
+  "created_at": "2026-11-20T16:51:26.418Z",
+  "status": "resolved",
+  "change": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 185,
+    "none_reason": "E3-connector-specific decision; nearest-worded history items concern other subsystems (B9a/B15/B23) whose reasons do not transfer."
+  },
+  "chosen": "sync_reply",
+  "rationale": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability).",
+  "resolved_at": "2026-11-20T16:52:48.979Z",
+  "decision_id": "D-01M7WXXF2HHY9ECND83BVDZ4RM",
+  "fingerprint": "sha256:b0faf365f49130400a310a426ae14fa2c410470e5e0def6ba84f96c38eca8177",
+  "question": "E3 restore reconcile over an outbound-only link",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7WBCS2F0P6WVEA6X6MBMHMP",
+  "ttl_until": "2027-02-18T16:51:26.418Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "sync_reply",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-20T16:52:48.979Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Auto-accepted the chief-architect recommended option (ranked security, maintenance, scalability, cost, usability)."
+  }
+}

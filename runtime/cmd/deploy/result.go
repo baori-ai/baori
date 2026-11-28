@@ -48,6 +48,10 @@ type Result struct {
 	Estimate *EstimateOut `json:"estimate,omitempty"`
 	// Override is true when a test-only setting replaced the embedded runtime pin or release key.
 	Override bool `json:"override,omitempty"`
+	// Pin is the runtime image --print-pin checked with the release key, repository@sha256:<64 hex>.
+	Pin string `json:"pin,omitempty"`
+	// Pushed is the agent image --push pushed, the customer's repository@sha256:<64 hex>.
+	Pushed string `json:"pushed,omitempty"`
 }
 
 // EstimateOut is a cost estimate as printed: the label, and a line with the word estimate beside the number.

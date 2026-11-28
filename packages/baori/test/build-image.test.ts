@@ -114,7 +114,7 @@ void test('AC-7: the image carries the store choice only when baori build wrote 
   assert.doesNotMatch(plain.state.dockerfile, /store\.json/)
   const stored = scratch()
   mkdirSync(join(stored, '.baori'))
-  writeFileSync(join(stored, '.baori', 'store.json'), '{}')
+  writeFileSync(join(stored, '.baori', 'store.json'), '{"store":1,"connection":"main"}')
   const seam = fakeBuild(1024)
   await buildAgentImage(base(stored, seam.build))
   assert.match(seam.state.dockerfile, /^COPY \.baori\/store\.json \/var\/task\/store\.json$/m)

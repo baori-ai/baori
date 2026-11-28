@@ -1,0 +1,30 @@
+{
+  "id": "D-01M89MQ4Q371B0917WFYHGWWVW",
+  "category": "implementation",
+  "title": "Slice W0b failed its gate after its last attempt",
+  "context": "The slice gate for workstream W0b failed: tests: `npx tsx --test --test-reporter=tap runtime/internal/dsse/dsse_test.go` exited 1: # fail 1 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 118.379209",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    },
+    {
+      "option_key": "other",
+      "label": "Keep the slice: the gate ran a Go test file through tsx; go test ./internal/dsse/ passes, so the lead runs the Go tests and signs the slice off"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-25T15:20:49.635Z",
+  "status": "resolved",
+  "change": "01M89HTRXP29V1Q0SWGP814FR5",
+  "workstream": "W0b",
+  "chosen": "other",
+  "rationale": "The gate picked the Node runner for a _test.go file; the slice's own runner passes.",
+  "resolved_at": "2026-11-25T15:20:59.839Z"
+}

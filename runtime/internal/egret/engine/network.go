@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 )
@@ -35,14 +36,59 @@ type Network struct {
 	Internal bool
 }
 
-// CreateNetwork creates a bridge network.
+// The bridge options that keep the network's gateway address from answering for the host: with gateway mode
+// isolated the host does not take part in the network's traffic. Engines before the option reads it ignore it or refuse
+// it; CreateNetwork asks for it and, where the engine refuses it, makes the network without it.
+//
+//nolint:gochecknoglobals // a fixed pair of options, never changed
+var isolation = map[string]string{
+	"com.docker.network.bridge.gateway_mode_ipv4": "isolated",
+	"com.docker.network.bridge.gateway_mode_ipv6": "isolated",
+}
+
+type networkBody struct {
+	Name     string            `json:"Name"`
+	Driver   string            `json:"Driver"`
+	Internal bool              `json:"Internal"`
+	Options  map[string]string `json:"Options,omitempty"`
+}
+
+// CreateNetwork creates a bridge network. An internal one asks for gateway isolation; an engine that refuses the
+// option gets the same network without it, and the builder's host reach check then decides whether it is safe.
 func (c *Client) CreateNetwork(ctx context.Context, network Network) error {
-	body := struct {
-		Name     string `json:"Name"`
-		Driver   string `json:"Driver"`
-		Internal bool   `json:"Internal"`
-	}{Name: network.Name, Driver: "bridge", Internal: network.Internal}
-	return c.exchange(ctx, http.MethodPost, "/networks/create", body, nil)
+	body := networkBody{Name: network.Name, Driver: "bridge", Internal: network.Internal}
+	if network.Internal {
+		body.Options = isolation
+	}
+	err := c.exchange(ctx, http.MethodPost, "/networks/create", body, nil)
+	var refused *APIError
+	if body.Options != nil && errors.As(err, &refused) && refused.Status >= http.StatusBadRequest &&
+		refused.Status != http.StatusConflict {
+		body.Options = nil
+		err = c.exchange(ctx, http.MethodPost, "/networks/create", body, nil)
+	}
+	return err
+}
+
+// Gateways gives the gateway addresses of a network, IPv4 and IPv6, as the engine's address plan names them.
+func (c *Client) Gateways(ctx context.Context, name string) ([]string, error) {
+	var read struct {
+		IPAM struct {
+			Config []struct {
+				Gateway string `json:"Gateway"`
+			} `json:"Config"`
+		} `json:"IPAM"`
+	}
+	if err := c.exchange(ctx, http.MethodGet, "/networks/"+url.PathEscape(name), nil, &read); err != nil {
+		return nil, err
+	}
+	var gateways []string
+	for _, entry := range read.IPAM.Config {
+		if entry.Gateway != "" {
+			gateways = append(gateways, entry.Gateway)
+		}
+	}
+	return gateways, nil
 }
 
 // Connect attaches a container to a network under an alias the other containers on it reach it by.

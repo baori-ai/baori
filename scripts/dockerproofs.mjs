@@ -12,7 +12,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 // their own compose projects, from the images built here. The release compose proof drives the real baori CLI
 // (policy:send) against the compose connector, so the CLI is built before the services come up. At most four test
 // packages run at once beside the containers, since more starve them on a 16 GB machine; BAORI_DOCKERPROOFS_PACKAGES
-// sets another number.
+// sets another number. BAORI_DOCKERPROOFS_RUN (a go test -run pattern) and BAORI_DOCKERPROOFS_PATH (a package path
+// under runtime, ./... by default) run one proof alone, verbose, with the same containers and settings.
 
 const root = join(import.meta.dirname, '..')
 const PROJECT = 'baori-dockerproofs'
@@ -24,7 +25,12 @@ const BUILDER_IMAGES = [
 const WAIT_MS = 180_000
 const JOBS = `-p=${process.env.BAORI_DOCKERPROOFS_PACKAGES || '4'}`
 const FILES = ['docker/compose.yaml', 'docker/compose.aws.yaml', 'docker/compose.streams.yaml']
-const SERVICES = ['postgres', 'local-data-api', 'aws-emulator', 'image-registry', 'soketi']
+const AWS_SERVICES = ['aws-emulator', 'aws-router']
+const SERVICES = ['postgres', 'local-data-api', ...AWS_SERVICES, 'image-registry', 'soketi']
+const RUN = process.env.BAORI_DOCKERPROOFS_RUN
+const ONLY = RUN ? ['-v', '-run', RUN] : []
+const PACKAGES = process.env.BAORI_DOCKERPROOFS_PATH || './...'
+const GO = ['test', '-race', '-tags', 'dockerproofs', '-count=1', JOBS, '-timeout', '45m', './...']
 
 const PROOF_ENV = {
   BAORI_TEST_RUNTIME_IMAGE: IMAGE,
@@ -35,6 +41,9 @@ const PROOF_ENV = {
   BAORI_TEST_DATA_API_ENDPOINT: 'http://127.0.0.1:8080',
   BAORI_TEST_AWS_EMULATOR: 'http://127.0.0.1:4566',
   BAORI_TEST_IMAGE_REGISTRY: '127.0.0.1:5055',
+  // The one AWS endpoint a guard inside a Floci Lambda container reaches: aws-router on the lambda network, which
+  // sends Data API calls to local-data-api and the rest to Floci (docker/compose.aws.yaml).
+  BAORI_TEST_AWS_LAMBDA_ENDPOINT: 'http://aws-router:8080',
   BAORI_TEST_SOKETI_URL: 'http://127.0.0.1:6001',
   BAORI_TEST_BUILDER_IMAGE: 'baori-builder',
   BAORI_TEST_PROXY_IMAGE: 'baori-connector',
@@ -134,13 +143,10 @@ const proofs = async () => {
   if (compose('up', '-d', '--wait', ...SERVICES) !== 0)
     throw new Error(`the services ${SERVICES.join(', ')} did not come up healthy`)
   for (const [name, url] of READY) await waitFor(name, url)
-  return goTest(
-    ['test', '-race', '-tags', 'dockerproofs', '-count=1', JOBS, '-timeout', '45m', './...'],
-    {
-      cwd: join(root, 'runtime'),
-      env: { ...process.env, ...PROOF_ENV, CGO_ENABLED: '1' },
-    },
-  )
+  return goTest([...GO.slice(0, -1), ...ONLY, PACKAGES], {
+    cwd: join(root, 'runtime'),
+    env: { ...process.env, ...PROOF_ENV, CGO_ENABLED: '1' },
+  })
 }
 
 const main = async () => {

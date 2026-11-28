@@ -1,0 +1,53 @@
+{
+  "id": "D-01M804CYWCSSZZMPNCRX7W82SW",
+  "category": "architecture-path",
+  "title": "H-1: build piece 1 See with the picture",
+  "context": "remaining-build 12.2 H-1; owner request 21 Nov names piece 1 See",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "Build piece 1 See (picture, inputs, measures, problems, first board, weekly brief)",
+      "one_line_preview": "Build piece 1 See (picture, inputs, measures, problems, first board, weekly brief)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "no",
+      "label": "The picture alone",
+      "one_line_preview": "The picture alone",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-21T22:42:28.877Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 193,
+    "none_reason": "Duplicate of a packet in this change; no earlier answer"
+  },
+  "chosen": "yes",
+  "rationale": "Same ruling as its twin packet in this change (helper retry made a copy)",
+  "resolved_at": "2026-11-21T22:43:28.212Z",
+  "decision_id": "D-01M804CYWCSSZZMPNCRX7W82SW",
+  "fingerprint": "sha256:5014b77b87ca76139cff3d7dda142363fdb72189d5a1e808c81daeb6c868118e",
+  "question": "H-1: build piece 1 See with the picture",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-19T22:42:28.877Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-21T22:43:28.212Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Same ruling as its twin packet in this change (helper retry made a copy)"
+  }
+}

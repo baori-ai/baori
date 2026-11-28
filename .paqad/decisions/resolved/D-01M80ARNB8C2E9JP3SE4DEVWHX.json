@@ -1,0 +1,53 @@
+{
+  "id": "D-01M80ARNB8C2E9JP3SE4DEVWHX",
+  "category": "architecture-path",
+  "title": "Where the weekly health report is kept",
+  "context": "Version 14 has no table for the weekly health report and no other step may be added; Momo stores it on Monday and the console shows it.",
+  "options": [
+    {
+      "option_key": "shelf",
+      "label": "Keep each week's report as a document in learning_cursors under the name report:<week>",
+      "one_line_preview": "Keep each week's report as a document in learning_cursors under the name report:<week>",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "recompute",
+      "label": "Recompute it on demand from the weekly rows, losing the fleet review of that Monday",
+      "one_line_preview": "Recompute it on demand from the weekly rows, losing the fleet review of that Monday",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "shelf",
+  "created_at": "2026-11-22T00:33:43.785Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 228,
+    "none_reason": "No earlier packet answers this Phase H question; earlier ones cover Phases B to E"
+  },
+  "chosen": "shelf",
+  "rationale": "A cursor row per week keeps the exact report Momo made, adds no schema step, and cannot collide with an agent name because agent names hold no colon.",
+  "resolved_at": "2026-11-22T00:33:44.726Z",
+  "decision_id": "D-01M80ARNB8C2E9JP3SE4DEVWHX",
+  "fingerprint": "sha256:ecdc6be52374f547487d3d9445b38bc8fe5f1691d0980229b13ec0d555cd8eed",
+  "question": "Where the weekly health report is kept",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2027-02-20T00:33:43.785Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "shelf",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-22T00:33:44.726Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "A cursor row per week keeps the exact report Momo made, adds no schema step, and cannot collide with an agent name because agent names hold no colon."
+  }
+}

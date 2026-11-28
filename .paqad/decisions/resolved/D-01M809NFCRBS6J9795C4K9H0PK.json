@@ -1,0 +1,53 @@
+{
+  "id": "D-01M809NFCRBS6J9795C4K9H0PK",
+  "category": "spec.change",
+  "title": "O7: W1 edits the unlisted call sites that build an untenanted desk key",
+  "context": "Refusing an empty tenant (AC-12) breaks callers FR-17 does not list and no workstream owns: internal/engine/callback/webhook.go (model webhook de-dup key has no tenant) and its tests, and cmd/guard/store.go (Cards and tickets.Checked built without Tenant). Leaving them breaks the guard and callback tests until Z.",
+  "options": [
+    {
+      "option_key": "w1",
+      "label": "W1 adds a Tenant to those call sites (webhook.go field, store.go two fields, the callback tests), nothing else in those files",
+      "one_line_preview": "W1 adds a Tenant to those call sites (webhook.go field, store.go two fields, the callback tests), nothing else in those files",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "z",
+      "label": "W1 only requests the edits from Z; the callback package and guard stay red until integration",
+      "one_line_preview": "W1 only requests the edits from Z; the callback package and guard stay red until integration",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "w1",
+  "created_at": "2026-11-22T00:14:30.809Z",
+  "status": "resolved",
+  "change": "01M804BX743JSRJZK9P7MTRT0E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 225,
+    "none_reason": "No earlier packet covers ownership of these call sites in this change"
+  },
+  "chosen": "w1",
+  "rationale": "Maintenance: keeps every package green in the shared checkout; security: the refusal ships with its callers fixed; no other workstream owns these paths, so no overlap",
+  "resolved_at": "2026-11-22T00:14:36.901Z",
+  "decision_id": "D-01M809NFCRBS6J9795C4K9H0PK",
+  "fingerprint": "sha256:91d5f34a35e211be6521c4d07d4163c7893fdc8af54b66f3901a8bbd0cb36b94",
+  "question": "O7: W1 edits the unlisted call sites that build an untenanted desk key",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M804BX743JSRJZK9P7MTRT0E",
+  "ttl_until": "2026-12-22T00:14:30.809Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "w1",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-22T00:14:36.901Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Maintenance: keeps every package green in the shared checkout; security: the refusal ships with its callers fixed; no other workstream owns these paths, so no overlap"
+  }
+}

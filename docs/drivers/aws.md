@@ -175,22 +175,22 @@ are open item A3 below.
 
 ## How the methods behave
 
-| Method              | What the AWS driver does                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VerifyAccess`      | Signs in through STS and simulates every needed action with IAM, the four role writes with the `baori-boundary` permissions boundary named; the missing ones are listed. A grant that lets the deployer write a `baori-*` role without that boundary is refused. The root user, and a principal allowed every right on every resource (`*` or `iam:*` on `*`), is accepted. |
-| `CreateLocation`    | Creates the runtime role and the scheduler role for the account and region, tagged, with the `baori-boundary` permissions boundary, and attaches it to a role made before it, naming each role it attaches to.                                                                                                                                                              |
-| `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function, both APIs and the group; see below.                                                                                                                                                                                                                                                         |
-| `Deploy`            | Checks the cosign signature with `imagesig` before any call, publishes the image as a version and points the live alias.                                                                                                                                                                                                                                                    |
-| `ApplyScaling`      | Lanes are reserved concurrency, `Reserved` is provisioned concurrency on the live alias, `MemoryMB` is the memory.                                                                                                                                                                                                                                                          |
-| `Wake` / `Sleep`    | Invokes the live alias once / removes every warm copy.                                                                                                                                                                                                                                                                                                                      |
-| `Schedule`          | Arms the wake in EventBridge Scheduler under its name; `Unschedule` deletes it, one already gone counting as deleted.                                                                                                                                                                                                                                                       |
-| `Pause` / `Stop`    | `ErrNotSupported`: pausing one agent or run is a B7 control the runtime console applies in the run database.                                                                                                                                                                                                                                                                |
-| `EmergencyStop`     | Caps the function at zero lanes and removes warm copies; nothing starts until scaling is applied again.                                                                                                                                                                                                                                                                     |
-| `Health`            | Reads the function and its alias without invoking anything.                                                                                                                                                                                                                                                                                                                 |
-| `Metrics`           | Reads the function's memory and lanes cap without invoking anything.                                                                                                                                                                                                                                                                                                        |
-| `EstimateCost`      | Works an estimate out from the us-east-1 list prices, whatever the region, and the scaling, always labelled `estimate`, rounded to the cent, with every assumption in its basis; deploy's estimate line names the prices.                                                                                                                                                   |
-| `Inventory`         | Lists every resource tagged `baori:managed` through the tagging API.                                                                                                                                                                                                                                                                                                        |
-| `Remove`            | Deletes the group, both APIs and the function, trying each even when one fails; keeps every piece of data.                                                                                                                                                                                                                                                                  |
+| Method              | What the AWS driver does                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VerifyAccess`      | Signs in through STS and simulates every needed action with IAM, the four role writes with the `baori-boundary` permissions boundary named and the nine repository-scoped ECR rights on the base image's repository; the missing ones are listed. A grant that lets the deployer write a `baori-*` role without that boundary is refused. The root user, and a principal allowed every right on every resource (`*` or `iam:*` on `*`), is accepted. |
+| `CreateLocation`    | Creates the runtime role and the scheduler role for the account and region, tagged, with the `baori-boundary` permissions boundary, and attaches it to a role made before it, naming each role it attaches to.                                                                                                                                                                                                                                       |
+| `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function, both APIs and the group; see below.                                                                                                                                                                                                                                                                                                                                  |
+| `Deploy`            | Checks the cosign signature with `imagesig` before any call, publishes the image as a version and points the live alias.                                                                                                                                                                                                                                                                                                                             |
+| `ApplyScaling`      | Lanes are reserved concurrency, `Reserved` is provisioned concurrency on the live alias, `MemoryMB` is the memory.                                                                                                                                                                                                                                                                                                                                   |
+| `Wake` / `Sleep`    | Invokes the live alias once / removes every warm copy.                                                                                                                                                                                                                                                                                                                                                                                               |
+| `Schedule`          | Arms the wake in EventBridge Scheduler under its name; `Unschedule` deletes it, one already gone counting as deleted.                                                                                                                                                                                                                                                                                                                                |
+| `Pause` / `Stop`    | `ErrNotSupported`: pausing one agent or run is a B7 control the runtime console applies in the run database.                                                                                                                                                                                                                                                                                                                                         |
+| `EmergencyStop`     | Caps the function at zero lanes and removes warm copies; nothing starts until scaling is applied again.                                                                                                                                                                                                                                                                                                                                              |
+| `Health`            | Reads the function and its alias without invoking anything.                                                                                                                                                                                                                                                                                                                                                                                          |
+| `Metrics`           | Reads the function's memory and lanes cap without invoking anything.                                                                                                                                                                                                                                                                                                                                                                                 |
+| `EstimateCost`      | Works an estimate out from the us-east-1 list prices, whatever the region, and the scaling, always labelled `estimate`, rounded to the cent, with every assumption in its basis; deploy's estimate line names the prices.                                                                                                                                                                                                                            |
+| `Inventory`         | Lists every resource tagged `baori:managed` through the tagging API.                                                                                                                                                                                                                                                                                                                                                                                 |
+| `Remove`            | Deletes the group, both APIs and the function, trying each even when one fails; keeps every piece of data.                                                                                                                                                                                                                                                                                                                                           |
 
 Every call retries only throttling and server errors, with capped exponential backoff and full jitter
 (`runtime/internal/drivers/aws/call`), and every create is idempotent: an idempotency token where the service has one
@@ -204,6 +204,11 @@ Each signed image becomes a published Lambda version whose description is its di
 gives the version it already has. Versions are never deleted, so a version a run pins is always kept and listed in
 `Release.Kept`. Rollback points the live alias at the newest earlier version a run still pins. `Remove` refuses with
 `ErrPinned` while a run pins a version, since the function's versions go with it.
+
+For the project agent image (below), rollback is redeploying the earlier commit: `baori deploy --target aws` builds,
+pushes and signs that commit's image again and deploys its digest. Rolling back without a rebuild needs the earlier
+signature kept, and is deferred ([TD-01M8H7NKAAZW7M4B2AXCG4540C](../instructions/tech-debt/TD-01M8H7NKAAZW7M4B2AXCG4540C.md)).
+An older guard still reads runs that carry the new optional `delivery` field.
 
 ## Remove and an attach that fails part way
 
@@ -257,6 +262,115 @@ The connector settings are the same as on a server: `BAORI_TRUST_POLICY_DIGEST`,
 `BAORI_RUN_LOG_DIR` (see [the server driver](server.md#server-settings)). On Lambda the run log folder is per instance.
 Known gap: nothing installs a connector on AWS yet, so these settings have no reader there until it does.
 
+## The project agent image
+
+Since change 01M8H38H04P9R43F3F1S7BHCNW (28 November 2026), the function no longer runs the bare runtime image. It
+runs the project's own agent image, built FROM the pinned runtime, so it holds `.baori/plans`, `entries.json`,
+`tools.json`, `store.json` and `connections.json`, and scheduled wakes find the project's store. `--image` is a flag of
+`runtime/cmd/deploy` again, for `--target aws` only, and only as `repository@sha256:<64 hex>` with its payload,
+signature and public key; `--payload` and `--signature` stay unknown.
+
+```sh
+baori deploy --target aws --credentials env:<PREFIX> --account <12-digit id> --region <name> \
+  --to https://<your runtime address> --sign-key <cosign private key file>
+```
+
+The flow, in this order, and every check runs before any build, push or cloud change, so a stopped deploy is safe to
+run again:
+
+1. **Prerequisites.** The CLI checks that docker and cosign run, that the `--sign-key` file and the `.pub` beside it
+   exist, and that `BAORI_AWS_BASE_IMAGE` is set. Each refusal is one sentence (`deploy-prerequisite`) ending "Nothing
+   was built, pushed or changed." A CI deploy needs docker and cosign on the runner too.
+2. **Rights.** `runtime/cmd/deploy --print-pin` runs VerifyAccess first. A missing right is refused
+   (`deploy-access-missing`) naming each right, with the scoped policy printed, before anything else.
+3. **Build FROM the pin.** The CLI builds the agent image FROM the runtime digest the release pins (checked with
+   Baori's release key). The build refuses (`deploy-image-fields`) when `store.json` or `connections.json` hold a field
+   outside their names-and-endpoints schema, and no `.env*` file enters the build context. A symbolic link anywhere
+   in the carried `.baori` files is refused (`deploy-image-link`) before anything is copied, and the copy follows no
+   link, so a link cannot carry a `.env` or credentials file into the image.
+4. **Push to the customer's ECR.** `--push` proves the image's layers start with the pinned runtime's layers (a label is
+   never proof), fetches an ECR token with `ecr:GetAuthorizationToken` and pushes through the Docker Engine API. The
+   token stays in that process's memory: never in a docker config file, argv, a child environment, a log or the CLI.
+   It answers the pushed manifest digest, never the local image id.
+5. **Sign.** The CLI signs that pushed digest with `--sign-key` (`cosign sign-blob`) over a simple-signing payload that
+   also binds the pinned runtime digest under `baori.runtime-digest`. The temporary payload and signature files are
+   removed afterwards, also on Ctrl-C. The private key never leaves the CLI and is never printed.
+6. **Deploy by digest.** `--image <repository@sha256:...>` with `--image-payload`, `--image-signature` and
+   `--image-key <the .pub>`: deploy checks the customer signature and that the bound runtime digest equals the pin, then
+   creates or updates the function from that digest, never a tag. It reads no local engine, so it works from CI.
+
+The two keys are never interchangeable: the runtime pin is checked only with Baori's release key, the agent image only
+with the customer's key.
+
+`BAORI_AWS_BASE_IMAGE` names the customer's own ECR repository (`<account>.dkr.ecr.<region>.amazonaws.com/<name>`),
+where the agent images are pushed. A tag in it is refused; a digest in it must equal the pin.
+
+### Push rights and the re-grant
+
+Pushing needs rights the deployer did not hold before. `driver.ScopedPolicy` now holds `ecr:GetAuthorizationToken`
+alone on `*` in the `RegistryAuthorizationToken` statement, and on the base image's repository ARN only the five push
+rights (`ecr:BatchCheckLayerAvailability`, `ecr:InitiateLayerUpload`, `ecr:UploadLayerPart`,
+`ecr:CompleteLayerUpload`, `ecr:PutImage`) beside Lambda's pull rights (`ecr:BatchGetImage`,
+`ecr:GetDownloadUrlForLayer`). No delete, lifecycle, replication or tag right is granted. The two repository policy
+rights `ecr:GetRepositoryPolicy` and `ecr:SetRepositoryPolicy` stay, because Lambda requires the caller that creates a
+function from an image to hold them; they are the only policy rights. The AWS pages this follows, read on
+28 November 2026:
+
+- [GetAuthorizationToken](https://docs.aws.amazon.com/AmazonECR/latest/APIReference/API_GetAuthorizationToken.html):
+  the call names no resource and returns a token valid for 12 hours.
+- [Pushing an image, IAM permissions](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-push-iam.html): a
+  push to one repository needs `CompleteLayerUpload`, `UploadLayerPart`, `InitiateLayerUpload`,
+  `BatchCheckLayerAvailability`, `PutImage` and `BatchGetImage` on the repository ARN, and `ecr:GetAuthorizationToken`
+  on `*` in its own statement.
+- [Create a Lambda function using a container image](https://docs.aws.amazon.com/lambda/latest/dg/images-create.html):
+  the creating caller needs `ecr:SetRepositoryPolicy`, `GetRepositoryPolicy`, `BatchGetImage` and
+  `GetDownloadUrlForLayer` on the repository.
+
+**Existing installs must re-grant.** An install granted before this change lacks the token and push rights. Its next
+`baori deploy --target aws` stops before any build, push or AWS change, names each missing right and prints the
+policy; the running function keeps serving its earlier image. Print the new policy with
+`cd runtime && go run ./cmd/awspolicy --account <account> --repository <ECR repository ARN> --deployer <the deploying
+role's ARN>`, replace the deployer's granted policy with it, wait a few minutes for IAM to apply it, then deploy again.
+
+### Keeping images
+
+Each deploy adds one agent image to the customer's repository, and the customer pays its storage. Baori sets no ECR
+lifecycle rule and asks for no lifecycle right, and offers no setting for it. A rule the customer can set, keeping the
+last five agent images (all are tagged `agent-...`):
+
+```json
+{
+  "rules": [
+    {
+      "rulePriority": 1,
+      "description": "Keep the last five Baori agent images",
+      "selection": {
+        "tagStatus": "tagged",
+        "tagPrefixList": ["agent-"],
+        "countType": "imageCountMoreThan",
+        "countNumber": 5
+      },
+      "action": { "type": "expire" }
+    }
+  ]
+}
+```
+
+It keeps the live image and the ones pushed before it, so an earlier commit's image is still there. Never let a rule
+expire the digest the function runs: a count rule counts pushes, so five pushes that never deployed would push the
+live image out; raise the count, or redeploy, before that. Turn on tag immutability for the repository so a tag is
+never moved to another image. See the AWS pages on
+[lifecycle policies](https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html) and
+[tag mutability](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html) (not re-read for
+this change; check the current rule format there).
+
+### Deliveries on AWS
+
+A run that a caller asked to deliver (`Baori-Deliver-To`) posts its outcome at least once. Each attempt is a one-time
+EventBridge Scheduler wake `deliver-<run>-<n>` that deletes itself after firing (ActionAfterCompletion DELETE), so a
+retry ladder leaves no schedule behind. Receivers dedupe on the `Baori-Delivery` header. See
+[the guard's deliveries](../modules/guard/features/guard-command/technical.md#deliveries).
+
 ## The rights the customer grants
 
 `driver.Needed()` in `runtime/internal/drivers/aws/driver/setup.go` is every AWS action the driver calls, and
@@ -265,7 +379,7 @@ Known gap: nothing installs a connector on AWS yet, so these settings have no re
 | Service          | Rights                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | IAM              | `iam:CreateRole`, `iam:TagRole`, `iam:GetRole`, `iam:ListRoleTags`, `iam:PutRolePolicy`, `iam:PassRole`, `iam:SimulatePrincipalPolicy`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ECR              | `ecr:BatchGetImage`, `ecr:GetDownloadUrlForLayer`, `ecr:GetRepositoryPolicy`, `ecr:SetRepositoryPolicy`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ECR              | `ecr:GetAuthorizationToken`, `ecr:BatchGetImage`, `ecr:GetDownloadUrlForLayer`, `ecr:GetRepositoryPolicy`, `ecr:SetRepositoryPolicy`, `ecr:BatchCheckLayerAvailability`, `ecr:InitiateLayerUpload`, `ecr:UploadLayerPart`, `ecr:CompleteLayerUpload`, `ecr:PutImage`                                                                                                                                                                                                                                                                                                                                                                      |
 | Lambda           | `lambda:CreateFunction`, `lambda:GetFunction`, `lambda:UpdateFunctionCode`, `lambda:PublishVersion`, `lambda:ListVersionsByFunction`, `lambda:CreateAlias`, `lambda:UpdateAlias`, `lambda:GetAlias`, `lambda:PutFunctionConcurrency`, `lambda:DeleteFunctionConcurrency`, `lambda:GetFunctionConcurrency`, `lambda:PutProvisionedConcurrencyConfig`, `lambda:DeleteProvisionedConcurrencyConfig`, `lambda:UpdateFunctionConfiguration`, `lambda:CreateFunctionUrlConfig`, `lambda:GetFunctionUrlConfig`, `lambda:UpdateFunctionUrlConfig`, `lambda:AddPermission`, `lambda:InvokeFunction`, `lambda:DeleteFunction`, `lambda:TagResource` |
 | API Gateway      | `apigateway:GET`, `apigateway:POST`, `apigateway:DELETE`, `apigateway:TagResource`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | S3               | `s3:CreateBucket`, `s3:PutBucketTagging`, `s3:PutLifecycleConfiguration`, `s3:GetLifecycleConfiguration`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -288,12 +402,22 @@ Some rights are checked by AWS on the driver's behalf rather than called by name
 any inline policy and pass it, which is a path to an administrator. So grant the IAM role rights only on
 `arn:aws:iam::<account>:role/baori-*` and only with the `baori-boundary` permissions boundary named (see Permissions boundary below), limit `iam:PassRole` with the condition `iam:PassedToService` to
 `lambda.amazonaws.com` and `scheduler.amazonaws.com`, grant `iam:SimulatePrincipalPolicy` only on the caller's own
-role ARN (`VerifyAccess` simulates the caller's own role), and grant the four ECR rights only on the base image's
-repository. That policy is generated, not written by hand: `driver.ScopedPolicy` in
+role ARN (`VerifyAccess` simulates the caller's own role), grant `ecr:GetAuthorizationToken` alone in its own
+statement on `*` (the call names no repository, so AWS cannot scope it), and grant the nine other ECR rights only on
+the base image's repository. That policy is generated, not written by hand: `driver.ScopedPolicy` in
 `runtime/internal/drivers/aws/driver/policy.go` builds it from `Needed()`, its tests prove every action is granted
 exactly once and on its resource, and an IAM or ECR right it cannot place fails the build instead of landing on `*`.
 Print it with `cd runtime && go run ./cmd/awspolicy --account <account> --repository <ECR repository ARN> --deployer
-<the deploying role's ARN>`. Name the deploying role outside `baori-*` (the sandbox uses `sandbox-deployer`), so it
+<the deploying role's ARN>`.
+
+`VerifyAccess` asks IAM about each right on the resource that policy grants it on. IAM's `SimulatePrincipalPolicy`
+evaluates every action on `*` when the request names no `ResourceArns`, and a right granted only on one repository
+simulates as denied on `*` ([SimulatePrincipalPolicy, ResourceArns.member.N](https://docs.aws.amazon.com/IAM/latest/APIReference/API_SimulatePrincipalPolicy.html), read 2026-11-28).
+So when `BAORI_AWS_BASE_IMAGE` names an ECR repository (`<account>.dkr.ecr.<region>.amazonaws.com/<name>`, with or
+without a tag or digest), the nine repository-scoped ECR rights are simulated with `ResourceArns` set to
+`arn:aws:ecr:<region>:<account>:repository/<name>`, and `ecr:GetAuthorizationToken` and every other plain right on
+`*`. A base image that names no ECR repository leaves every plain right simulated on `*`, as before. A customer who
+grants exactly the generated policy passes the check. Name the deploying role outside `baori-*` (the sandbox uses `sandbox-deployer`), so it
 can never rewrite its own policy with the role rights it holds.
 
 ### Permissions boundary
@@ -386,6 +510,8 @@ the image with the deployer's rights, not the function's.
 The sandbox tests need rights beyond `Needed()`: `TestSandboxConcurrency` reads the account's concurrency limit with
 `lambda:GetAccountSettings`, `TestSandboxStreamingCeiling` opens the function address with `lambda:InvokeFunctionUrl`
 on the `baori-*` functions, and `TestSandboxAuroraResume` uses the Data API on the sandbox cluster with its secret.
+The front desk suite also needs `dynamodb:PutItem`, `GetItem`, `UpdateItem` and `DeleteTable` on its own
+`baori-sandbox-desk-*` tables, which the harness-only policy grants on those tables only.
 The sandbox role `sandbox-deployer` holds them in a separate harness-only policy, so its `baori-needed` policy stays
 exactly the `ScopedPolicy` output. `node scripts/aws-sandbox.mjs setup|teardown|sweep|env` sets the sandbox up and
 tears it down; every subcommand prints its plan with `--dry-run` and refuses to change anything without `--yes`.
