@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"testing/synctest"
+
+	"github.com/baori-ai/baori/runtime/internal/egret/builder/egressproxy"
 )
 
 // contextFiles reads an image build context the stand-in received.
@@ -53,7 +55,9 @@ func TestSameLayoutAsB26(t *testing.T) {
 		t.Fatalf("the context holds %v with Dockerfile:\n%s", names, files["Dockerfile"])
 	}
 	name := buildName("a")
-	if got := docker.put[name]; !slices.Equal(got, []string{".canary/", ".canary/secret", "source.tar.zst"}) {
+	if got := docker.put[name]; !slices.Equal(got, []string{
+		".canary/", ".canary/secret", "source.tar.zst", ".ca/", egressproxy.TrustFile,
+	}) {
 		t.Fatalf("the scratch got %v", got)
 	}
 }

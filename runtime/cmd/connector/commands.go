@@ -86,7 +86,10 @@ func builderProxy(ctx context.Context, run local) error {
 	if registry == "" {
 		return fmt.Errorf("set BAORI_BUILDER_REGISTRY to the package registry host and port the build may reach")
 	}
-	return egressproxy.ServeProxy(ctx, net.JoinHostPort("", egressproxy.ProxyPort), registry, run.out)
+	return egressproxy.Serve(ctx, egressproxy.Settings{
+		Address: net.JoinHostPort("", egressproxy.ProxyPort), Registry: registry,
+		Build: run.env("BAORI_BUILDER_BUILD"), Log: run.out,
+	})
 }
 
 // passkeyCode prints a single-use enrol code for one person of the policy, good for ten minutes (FR-34). It runs on

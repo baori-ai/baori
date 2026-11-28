@@ -8,7 +8,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/egret/builder/egressproxy"
 	"github.com/baori-ai/baori/runtime/internal/egret/engine"
 )
 
@@ -68,6 +70,8 @@ type standin struct {
 	rawArchive []byte
 	// tags names images: each tag and the image it names.
 	tags map[string]string
+	// caPEM is the build CA every -proxy box publishes in its log as it starts; nil publishes none.
+	caPEM []byte
 	// forced is set when any image removal asks for force.
 	forced bool
 	// kernel is the kernel the engine runs on, and landed the one a probe container prints.
@@ -82,7 +86,9 @@ type standin struct {
 }
 
 func newStandin(runtimes ...string) *standin {
+	ca, _ := egressproxy.NewCA("registry.npmjs.org", time.Now())
 	return &standin{
+		caPEM:    ca.PEM(),
 		runtimes: runtimes, boxes: map[string]*box{}, volumes: map[string]int64{}, networks: map[string]bool{},
 		images: map[string][]byte{}, put: map[string][]string{}, made: map[string]*box{}, inside: map[string]bool{},
 		joined: map[string]string{}, behave: func(string, []string) outcome { return okOutcome() },
@@ -189,16 +195,24 @@ func (s *standin) create(w http.ResponseWriter, name string, data []byte) {
 	_ = json.NewEncoder(w).Encode(map[string]string{"Id": name})
 }
 
+// start runs a box: a probe prints the kernel it landed on, and a proxy publishes the build CA first.
+func (s *standin) start(one *box) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	one.started, one.does = true, s.behave(one.name, one.env)
+	if strings.HasSuffix(one.name, "-probe") {
+		one.does = outcome{logs: s.landed + "\n"}
+	}
+	if strings.HasSuffix(one.name, "-proxy") && s.caPEM != nil {
+		one.does.logs = string(egressproxy.CALine(s.caPEM)) + one.does.logs
+	}
+	s.starts = append(s.starts, one.name)
+}
+
 func (s *standin) act(w http.ResponseWriter, r *http.Request, one *box, action string, data []byte) {
 	switch action {
 	case "POST start":
-		s.mu.Lock()
-		one.started, one.does = true, s.behave(one.name, one.env)
-		if strings.HasSuffix(one.name, "-probe") {
-			one.does = outcome{logs: s.landed + "\n"}
-		}
-		s.starts = append(s.starts, one.name)
-		s.mu.Unlock()
+		s.start(one)
 	case "POST wait":
 		s.wait(w, r, one)
 		return
@@ -248,7 +262,7 @@ func (s *standin) kill(one *box) {
 func (s *standin) keepPut(name string, data []byte) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.put[name] = tarNames(data)
+	s.put[name] = append(s.put[name], tarNames(data)...)
 }
 
 func (s *standin) archive(w http.ResponseWriter, r *http.Request, one *box) {
