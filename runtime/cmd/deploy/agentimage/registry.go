@@ -50,14 +50,14 @@ func RegionOf(repository, fallback string) string {
 }
 
 // GrantPolicy is the scoped policy a refused access check prints for the customer repository, with the deployer's
-// role left as DeployerPlaceholder. It is empty when the repository is not an ECR repository of account.
+// role left as DeployerPlaceholder. It is empty when the repository is not an ECR repository of account. The match
+// holds every shape the policy checks, so ScopedPolicy never refuses it; a refusal would give "" anyway.
 func GrantPolicy(account, repository string) string {
 	parts := ecrRepository.FindStringSubmatch(repository)
 	if parts == nil || parts[1] != account {
 		return ""
 	}
 	arn := "arn:aws:ecr:" + parts[2] + ":" + account + ":repository/" + parts[3]
-	// The match above holds every shape the policy checks, so it is never refused; a refusal would give "" anyway.
 	policy, _ := driver.ScopedPolicy(account, arn, "arn:aws:iam::"+account+":role/"+DeployerPlaceholder)
 	return policy
 }
