@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -21,13 +21,14 @@ const builtOf = (bytes: number): ImageBuilt => ({
 
 interface FakeBuild {
   readonly build: BuildImage
-  readonly state: { calls: number }
+  readonly state: { calls: number; dockerfile: string }
 }
 
 const fakeBuild = (bytes: number): FakeBuild => {
-  const state = { calls: 0 }
+  const state = { calls: 0, dockerfile: '' }
   const build: BuildImage = (request) => {
     state.calls += 1
+    state.dockerfile = request.dockerfileText
     return Promise.resolve({ ...builtOf(bytes), tag: request.tag })
   }
   return { build, state }
@@ -103,4 +104,22 @@ void test('after signing it self-checks the signature with the public key when p
     verify,
   })
   assert.equal(verifiedWith, join(keyDir, 'cosign.pub'))
+})
+
+// @obligation AC-7
+void test('AC-7: the image carries the store choice only when baori build wrote .baori/store.json', async () => {
+  const bare = scratch()
+  const plain = fakeBuild(1024)
+  await buildAgentImage(base(bare, plain.build))
+  assert.doesNotMatch(plain.state.dockerfile, /store\.json/)
+  const stored = scratch()
+  mkdirSync(join(stored, '.baori'))
+  writeFileSync(join(stored, '.baori', 'store.json'), '{}')
+  const seam = fakeBuild(1024)
+  await buildAgentImage(base(stored, seam.build))
+  assert.match(seam.state.dockerfile, /^COPY \.baori\/store\.json \/var\/task\/store\.json$/m)
+  assert.match(
+    seam.state.dockerfile,
+    /^COPY \.baori\/connections\.json \/var\/task\/connections\.json$/m,
+  )
 })

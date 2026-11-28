@@ -34,3 +34,20 @@ void test('a named runtime image and port are used', () => {
   assert.match(named, /^FROM registry\.example\/baori-runtime:2$/m)
   assert.match(named, /^EXPOSE 8080$/m)
 })
+
+// @obligation AC-7
+void test('AC-7: a declared store copies the store choice and connections where the bootstrap reads them', () => {
+  const stored = agentDockerfile({
+    runtimeImage: defaultRuntimeImage,
+    port: defaultImagePort,
+    store: true,
+  })
+  assert.deepEqual(stored.split('\n').slice(1, 6), [
+    'COPY .baori/plans /var/task/plans',
+    'COPY .baori/entries.json /var/task/entries.json',
+    'COPY .baori/tools.json /var/task/tools.json',
+    'COPY .baori/store.json /var/task/store.json',
+    'COPY .baori/connections.json /var/task/connections.json',
+  ])
+  assert.doesNotMatch(text, /store\.json|connections\.json/)
+})
