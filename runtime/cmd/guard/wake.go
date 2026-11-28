@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -12,7 +11,6 @@ import (
 	"sync"
 	"time"
 
-	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
@@ -20,7 +18,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
-	"github.com/baori-ai/baori/runtime/internal/runfolder/retention"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -89,12 +86,16 @@ func wakesOf(s serving) (wakes.Scheduler, error) {
 // checkWakesStore refuses --wakes eventbridge on any store but Postgres: guard wake opens the store serve holds, which
 // on --store memory is a store of its own and on the embedded file is locked while serve runs.
 func checkWakesStore(s serving) error {
-	if s.options.wakes != wakesEventBridge {
-		return nil
-	}
 	command := serveCommandName
 	if s.waking {
 		command = wakeCommandName
+	}
+	if s.options.wakes == wakesHeld && s.options.store == storeMemory {
+		return fmt.Errorf("guard %s: --wakes held keeps its wakes in the store, and --store memory keeps none; run "+
+			"it on the embedded or Postgres store", command)
+	}
+	if s.options.wakes != wakesEventBridge {
+		return nil
 	}
 	if s.options.store == storeMemory {
 		return fmt.Errorf("guard %s: --wakes eventbridge needs the Postgres store, and --store memory keeps a store "+
@@ -121,6 +122,9 @@ func startTimers(ctx context.Context, owner *sync.WaitGroup, s serving, e *engin
 		return err
 	}
 	if s.wakes == nil {
+		if err := e.ArmWaitDeadlines(); err != nil {
+			s.logger.Error("the waitFor deadlines were not timed again", slog.String("error", err.Error()))
+		}
 		owner.Go(func() { e.WatchExpiry(ctx) })
 		owner.Go(func() { scheduler.New(s.clock, api.Scheduled()).Run(ctx) })
 		s.logger.Info("the guard keeps its own time, so no wakes are armed")
@@ -160,70 +164,6 @@ func rearmRoutes(ctx context.Context, s serving, api *server.Server) {
 	}
 }
 
-// runWake is guard wake, the target an outside scheduler runs: it reads one wake, wires the guard as serve does without
-// listening, handles the wake, waits for the runs it moved and exits; non-zero when the wake was refused or failed.
-func runWake(ctx context.Context, args []string, in io.Reader, logger *slog.Logger) error {
-	options, err := parseCommand(wakeCommandName, append([]string{"--wakes=" + wakesEventBridge}, args...))
-	if err != nil {
-		return err
-	}
-	payload := []byte(options.wake)
-	if options.wake == "" {
-		payload, err = io.ReadAll(io.LimitReader(in, wakeInputLimit))
-		if err != nil {
-			return fmt.Errorf("guard wake: reading the wake: %w", err)
-		}
-	}
-	if options.wakes != wakesEventBridge {
-		return errors.New("guard wake runs under --wakes eventbridge only, as its wakes come from outside the guard")
-	}
-	wake, err := wakes.Parse(payload)
-	if err != nil {
-		logger.Error("wake handled", slog.String("outcome", wakes.OutcomeRefused), slog.String("error", err.Error()))
-		return fmt.Errorf("guard wake: %w", err)
-	}
-	_, err = handleWake(ctx, serving{options: options, logger: logger, clock: guardclock.Guard()}, wake)
-	return err
-}
-
-// handleWake refuses --wakes eventbridge off the Postgres store, then handles one wake.
-func handleWake(ctx context.Context, s serving, wake wakes.Wake) (string, error) {
-	s.waking = true
-	if err := checkWakesStore(s); err != nil {
-		return wakes.OutcomeFailed, err
-	}
-	return handleChecked(ctx, s, wake)
-}
-
-// handleChecked wires the guard and handles one wake, as guard wake does.
-func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, error) {
-	s.waking = true
-	opened, e, api, err := start(ctx, &s)
-	if err != nil {
-		return wakes.OutcomeFailed, err
-	}
-	defer func() { _ = opened.Close() }()
-	defer e.Close()
-	if err := startSlowTools(s, e, api); err != nil {
-		return wakes.OutcomeFailed, err
-	}
-	handler := wakes.Handler{
-		Sweep: e, Starter: api.Scheduled(), Claims: storeOf(s), Scheduler: s.wakes, Now: s.clock.Now, Logger: s.logger,
-		Table: entries.NewSource(s.options.entries).Read,
-		Keyed: deliverywire.Keyed(deliveriesFrom(s, storeOf(s), loaded(entries.NewSource(s.options.entries).Read))),
-		Folders: retention.Sweep{
-			Folder: runFoldersOf(s), Runs: storeOf(s), Now: s.clock.Now,
-			Pending: runFolderOf(s, storeOf(s), bookOf(s)).FinishPending,
-		},
-	}
-	outcome, err := handler.Handle(ctx, wake)
-	e.Wait()
-	if err != nil {
-		return outcome, fmt.Errorf("%w: %s: %w", errWakeRefused, outcome, err)
-	}
-	return outcome, nil
-}
-
 // deliveriesOf is what run output deliveries read from the guard: the store, the scheduler armed (none under --wakes
 // inside), the declarations as table gives them at send time, a secret by name through the secrets reader, the clock
 // and the log.
@@ -236,6 +176,7 @@ func deliveriesOf(s serving, held store.Store, table func() *entries.Table) deli
 func deliveriesFrom(s serving, held store.Store, read func() (*entries.Table, error)) deliverywire.Inputs {
 	return deliverywire.Inputs{
 		Store: held, Scheduler: s.wakes, Table: read, Secret: envOf(s), Now: nowOf(s), Logger: s.logger,
+		InvocationEnd: invocationEnd(s), Fence: s.fence,
 	}
 }
 
@@ -355,10 +296,12 @@ func checkServe(options serveOptions) error {
 	return checkAddr(options)
 }
 
-// checkWakes refuses a --wakes that is not inside or eventbridge, and --dev beside --allow-remote or eventbridge.
+// checkWakes refuses a --wakes that is not inside, eventbridge or held, and --dev beside --allow-remote or a --wakes
+// other than inside.
 func checkWakes(options serveOptions) error {
-	if options.wakes != wakesInside && options.wakes != wakesEventBridge {
-		return fmt.Errorf("guard serve: --wakes is inside or eventbridge, found %q", options.wakes)
+	if options.wakes != wakesInside && options.wakes != wakesEventBridge && options.wakes != wakesHeld {
+		return fmt.Errorf("guard serve: --wakes is inside or eventbridge, or held on a cloud install, found %q",
+			options.wakes)
 	}
 	if options.dev && (options.allowRemote || options.wakes != wakesInside) {
 		return errors.New("guard serve: --dev is for baori dev on this machine, never with --allow-remote or --wakes")

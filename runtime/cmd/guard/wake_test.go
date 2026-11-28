@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
@@ -106,7 +107,8 @@ func newWakeGuard(t *testing.T, plans map[string]string, routes string) *wakeGua
 func (g *wakeGuard) serving() serving {
 	s := serving{
 		options: g.options, logger: slog.New(slog.NewJSONHandler(g.logs, nil)), clock: g.clock,
-		env: func(string) string { return "" },
+		env:   func(string) string { return "" },
+		fence: connections.Fence{Resolver: noResolver{}},
 	}
 	if g.env != nil {
 		s.env = g.env
