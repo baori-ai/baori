@@ -30,30 +30,44 @@ var ErrUnreachable = errors.New("the Data API store cannot be reached")
 // ErrResuming marks a cluster still resuming when the retry budget ran out.
 var ErrResuming = errors.New("the Data API store was resuming and did not answer within the retry budget")
 
-// call sends one action, retrying only the DatabaseResumingException within the budget on the injectable clock.
-func (t *transport) call(ctx context.Context, path string, body []byte) ([]byte, error) {
+// call sends one action on the injectable clock. It retries a DatabaseResumingException within the resume budget, a
+// request that never left, and, when replay says the action is a read or a BeginTransaction, a 503 or 504, the last
+// two under the try cap. A write whose answer was lost is never sent again.
+func (t *transport) call(ctx context.Context, path string, body []byte, replay bool) ([]byte, error) {
 	wait := resumeInitial
-	deadline := t.cfg.Clock.Now().Add(t.cfg.ResumeBudget)
+	first := t.cfg.Clock.Now()
+	deadline := first.Add(t.cfg.ResumeBudget)
+	tries := 1
 	for {
 		answer, err := t.post(ctx, path, body)
 		if err != nil {
-			return nil, err
+			if t.resend(ctx, err, replay, &tries, first) {
+				continue
+			}
+			return nil, lost(err)
 		}
 		if answer.status == http.StatusOK {
 			return answer.body, nil
 		}
-		if resuming(answer) {
-			if !t.cfg.Clock.Now().Before(deadline) {
-				return nil, fmt.Errorf("%w: %s", ErrResuming, t.cfg.Database)
-			}
-			if slept := t.cfg.Clock.Sleep(ctx, wait); slept != nil {
-				return nil, slept
-			}
-			wait = min(2*wait, resumeCeiling)
+		if replay && transient(answer) && t.again(ctx, &tries, first) {
 			continue
 		}
-		return nil, t.refusal(answer)
+		if !resuming(answer) {
+			return nil, t.refusal(answer)
+		}
+		if err := t.waitResume(ctx, deadline, wait); err != nil {
+			return nil, err
+		}
+		wait = min(2*wait, resumeCeiling)
 	}
+}
+
+// waitResume sleeps one resume step, or says the budget ran out.
+func (t *transport) waitResume(ctx context.Context, deadline time.Time, wait time.Duration) error {
+	if !t.cfg.Clock.Now().Before(deadline) {
+		return fmt.Errorf("%w: %s", ErrResuming, t.cfg.Database)
+	}
+	return t.cfg.Clock.Sleep(ctx, wait)
 }
 
 // resuming says whether an answer is the resuming error: a 400 whose code is exactly DatabaseResumingException.
