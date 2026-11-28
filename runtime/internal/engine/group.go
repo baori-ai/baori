@@ -5,14 +5,12 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
-	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/approved"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/groupsplit"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
-	"github.com/baori-ai/baori/runtime/internal/engine/listening"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/restore"
@@ -26,42 +24,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
-// runParallel runs its children at once. A child's optional failure is settled inside runStep, so any failure that
-// comes back is a required one: it cancels the siblings still running and fails the group. A child holding a gate is
-// not cancelled, so the gate's answer decides whatever order the children finish in; it still stops on the run's own
-// cancel and on its worker deadline. No write in the group starts once a sibling has ended it.
-func (r *runner) runParallel(ctx context.Context, a at) flow {
-	group, cancel := context.WithCancel(ctx)
-	defer cancel()
-	steps := a.step.Steps
-	f := r.parallelFrame(a)
-	outcomes := make([]flow, len(steps))
-	work := listening.NewSiblings(len(steps))
-	var children sync.WaitGroup
-	for i := range steps {
-		children.Go(func() {
-			s := &steps[i]
-			childContext := group
-			if stepplan.HoldsGateOrFallback(s) {
-				childContext = ctx
-			}
-			child := at{step: s, path: plan.Join(a.path, s.ID), key: s.ID, frame: f}
-			outcomes[i] = r.untilSiblingsEnd(childContext, child, r.runStep(childContext, child), work)
-			if outcomes[i].kind == flowFail || outcomes[i].kind == flowStop {
-				f.fence.Raise(s.ID)
-				cancel()
-			}
-		})
-	}
-	children.Wait()
-	return r.boundary(a).Ended(merged(outcomes))
-}
-
 // runLoop goes through an each or a reduce step's list. The loop package drives the items in their lanes; each item
 // runs the inner steps here, as any group runs its children, under <loop>/<item key> with the item as c.item. The
 // first item that fails, stops or parks ends the loop with what it ended with.
 func (r *runner) runLoop(ctx context.Context, a at) flow {
-	boundary, ended := r.boundary(a), &groupsplit.First[flow]{}
+	boundary, ended := r.boundary(ctx, a), &groupsplit.First[flow]{}
 	host := loop.Host{
 		Step: a.step, Scope: a.frame.scope, Path: a.path,
 		Lanes: r.e.options.Lanes.Cap(r.slices().LanesAllowed(
@@ -186,12 +153,17 @@ func (r *runner) parallelFrame(a at) frame {
 	return frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: f}
 }
 
-// boundary is a group's child boundaries in this invocation, where it splits for time as the top level does (OQ10).
-func (r *runner) boundary(a at) *groupsplit.Boundary[flow] {
-	return groupsplit.New(groupsplit.Options[flow]{
+// boundary is a group's child boundaries in this invocation, where it splits for time as the top level does (OQ10),
+// and where a branch whose sibling in its own invocation ended the group stops.
+func (r *runner) boundary(ctx context.Context, a at) *groupsplit.Boundary[flow] {
+	options := groupsplit.Options[flow]{
 		End: r.e.options.InvocationEnd, Now: r.e.options.Clock.Now, Arm: r.continueNext, Top: r.top, Path: a.path,
 		Split: flow{kind: flowPause, status: store.RunRunning, message: groupsplit.Marker},
-	})
+	}
+	if w := watchOf(ctx); w != nil {
+		options.Stopped, options.Stop = w.ended, flow{kind: flowFail, cutOff: true, message: stoppedBySibling}
+	}
+	return groupsplit.New(options)
 }
 
 // restoreSteps puts back the keys the children of a failed group left, at any depth, from their saved results.
@@ -212,7 +184,7 @@ func (r *runner) runAgent(ctx context.Context, a at) flow {
 		untrusted = []string{plan.InputRoot}
 	}
 	child := r.newScope(a.input, untrusted)
-	f, boundary := frame{scope: child, prefix: a.path, parent: a.span, fence: a.frame.fence}, r.boundary(a)
+	f, boundary := frame{scope: child, prefix: a.path, parent: a.span, fence: a.frame.fence}, r.boundary(ctx, a)
 	outcome := groupsplit.Steps(boundary, a.step.Plan.Steps, func(one []plan.Step) flow { return r.runSteps(ctx, f, one) })
 	if outcome.kind == flowPause {
 		return boundary.Ended(outcome)
