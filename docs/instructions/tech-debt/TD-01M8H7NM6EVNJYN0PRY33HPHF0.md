@@ -3,7 +3,7 @@ id: "TD-01M8H7NM6EVNJYN0PRY33HPHF0"
 title: "No general secret scanner over the agent image build context"
 kind: "gap"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "packages/baori/src/cli/build/image/image-context.ts"
 found_in:
@@ -15,7 +15,7 @@ session: "7ce4de06-d417-4eea-9dfb-aea80fc3edb4"
 created_at: "2026-11-28T14:06:43.859Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by change 01M8HT3D7RWRDKE506V8H6E9JV (W5): secret-scan.ts scans the final build context before Docker; proven by packages/baori/test/image-secret-scan.test.ts and test/image-secret-scan-acceptance.test.ts."
 ---
 
 ## What
