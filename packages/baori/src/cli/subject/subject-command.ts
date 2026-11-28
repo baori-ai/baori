@@ -54,5 +54,15 @@ export async function subjectCommand(flags: SubjectFlags, io: Io): Promise<numbe
     return 1
   }
   io.out(JSON.stringify(body, null, 2))
+  for (const note of notesIn(body)) io.err(note)
   return 0
+}
+
+/** The sentences an erase answer carries about what it could not reach, such as records under older memory keys. */
+export function notesIn(body: unknown): readonly string[] {
+  if (typeof body !== 'object' || body === null || !('notes' in body)) return []
+  const { notes } = body
+  return Array.isArray(notes)
+    ? notes.filter((note): note is string => typeof note === 'string')
+    : []
 }

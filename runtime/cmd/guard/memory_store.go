@@ -232,12 +232,16 @@ func secretsEnv() func(string) string {
 	return s.env
 }
 
-// subjectsOf is the show and erase service over every place this guard keeps a subject.
+// subjectsOf is the show and erase service over every place this guard keeps a subject. Its erase refuses before it
+// removes anything while BAORI_ERASE_SALT is unset, and a live guard's erase also reaches the memory records digested
+// under BAORI_MEMORY_KEY_PREVIOUS (decisions:1968).
 func subjectsOf(
 	s serving, runs store.Store, p engineParts, folders runfolder.Indexer, book checkpoints.Book,
 ) *subjects.Service {
+	registerPreviousKey(s, p.memory)
 	service := &subjects.Service{
-		Store: runs, Memory: p.memory, Knowledge: p.knowledge, Folders: folders, Loops: book, Audit: s.logger,
+		Store: runs, Memory: saltGatedMemory(s, p.memory), Knowledge: p.knowledge, Folders: folders, Loops: book,
+		Audit: s.logger,
 	}
 	if s.clock != nil {
 		service.Now = s.clock.Now

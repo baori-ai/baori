@@ -12,9 +12,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/brain/picture"
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/hooks"
+	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/shadow"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/learntable"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
+	"github.com/baori-ai/baori/runtime/internal/testenv"
 )
 
 // The names subject:show and subject:erase give the two version 14 parts this package adds.
@@ -186,7 +188,9 @@ func (p BrainPart) Erase(ctx context.Context, tenant, kind, _ string) (int, erro
 // says how long the operator's backups keep data.
 const (
 	RunLogsPart       = "run logs"
+	HeldMessagesPart  = "held test messages"
 	runLogSetting     = "BAORI_RUN_LOG_DIR"
+	heldSetting       = "BAORI_HELD_DIR"
 	backupHoldSetting = "BAORI_BACKUP_HOLD_DAYS"
 )
 
@@ -195,7 +199,8 @@ var backupOnce sync.Once //nolint:gochecknoglobals // one registration per proce
 
 // RegisterServerStores registers the server's own file stores with the subject erase: the run logs under
 // BAORI_RUN_LOG_DIR, the shadow answers under BAORI_SHADOW_DIR (even with shadow mode off, so answers kept earlier
-// stay erasable), and, with BAORI_BACKUP_HOLD_DAYS set, the backups as a copy every receipt lists with its date.
+// stay erasable), the held test-environment messages under BAORI_HELD_DIR and, with BAORI_BACKUP_HOLD_DAYS set, the
+// backups as a copy every receipt lists with its date.
 // It gives the names of the parts it registered.
 func RegisterServerStores(env func(string) string) []string {
 	var named []string
@@ -206,6 +211,10 @@ func RegisterServerStores(env func(string) string) []string {
 	if dir := env(shadow.DirSetting); dir != "" {
 		subjects.Register(shadow.Part(dir))
 		named = append(named, shadow.PartName)
+	}
+	if part, ok := heldPartOf(env); ok {
+		subjects.Register(part)
+		named = append(named, HeldMessagesPart)
 	}
 	days, err := strconv.Atoi(env(backupHoldSetting))
 	if err == nil && days > 0 && days <= 3650 {
@@ -220,4 +229,67 @@ type backupHolder struct{ days int }
 func (b backupHolder) Held(_ context.Context, at time.Time) ([]contract.EraseReceiptHeldCopyDef, error) {
 	until := contract.UtcTime(at.UTC().AddDate(0, 0, b.days).Format(time.RFC3339))
 	return []contract.EraseReceiptHeldCopyDef{{Where: "backup", Until: until}}, nil
+}
+
+// HeldPart is the test environment's held messages as one more place a person's data lives. A held message keeps the
+// raw address or name it was for, sealed, so the part finds the person by the asked id (subjects.AskedID): it opens
+// each message under the memory key and under BAORI_MEMORY_KEY_PREVIOUS, and matches its recipients and body.
+type HeldPart struct {
+	Stores []*testenv.Store
+}
+
+var _ hooks.SubjectPart = HeldPart{}
+
+// Name names the part.
+func (HeldPart) Name() string { return HeldMessagesPart }
+
+// Show lists the held messages that name the person by id, time and reason, never a recipient or a body.
+func (p HeldPart) Show(ctx context.Context, _, _, _ string) ([]map[string]any, error) {
+	shown := []map[string]any{}
+	id, asked := subjects.AskedID(ctx)
+	if !asked {
+		return shown, nil
+	}
+	for _, store := range p.Stores {
+		for _, info := range store.HeldFor(id) {
+			shown = append(shown, map[string]any{"id": info.ID, "at": info.At, "reason": info.Reason})
+		}
+	}
+	return shown, nil
+}
+
+// Erase deletes every held message that names the person.
+func (p HeldPart) Erase(ctx context.Context, _, _, _ string) (int, error) {
+	id, asked := subjects.AskedID(ctx)
+	if !asked {
+		return 0, nil
+	}
+	removed := 0
+	for _, store := range p.Stores {
+		count, err := store.EraseFor(id)
+		removed += count
+		if err != nil {
+			return removed, err
+		}
+	}
+	return removed, nil
+}
+
+// heldPartOf opens the held messages under BAORI_HELD_DIR under the memory key and the previous one, as the test
+// environment seals them under the memory key; with no folder or no key it registers nothing.
+func heldPartOf(env func(string) string) (HeldPart, bool) {
+	dir, part := env(heldSetting), HeldPart{}
+	if dir == "" {
+		return part, false
+	}
+	for _, read := range []func(func(string) string) ([]byte, error){memory.LiveKey, memory.PreviousKey} {
+		secret, err := read(env)
+		if err != nil || len(secret) == 0 {
+			continue
+		}
+		if store, err := testenv.NewStore(dir, secret, time.Now); err == nil {
+			part.Stores = append(part.Stores, store)
+		}
+	}
+	return part, len(part.Stores) > 0
 }
