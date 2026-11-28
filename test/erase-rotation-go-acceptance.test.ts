@@ -20,6 +20,12 @@ void test(
   goProof(guard('phasehwire/TestAC26HeldTestMessagesAreRegisteredAndErasedForTheAskedSubject')),
 )
 
+// @obligation AC-26
+void test(
+  'SD-08 AC-26: a held message erase matches the whole id, never an id that only contains it',
+  goProof('internal/testenv/TestAC26HeldEraseMatchesTheWholeIDNeverPartOfALongerOne'),
+)
+
 // @obligation AC-27
 void test(
   'SD-08 AC-27: an erase with BAORI_ERASE_SALT unset refuses before anything is erased',

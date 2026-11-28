@@ -139,3 +139,20 @@ void test('INV-11: the front holds no more bytes than its bound, dropping the ol
   const over = JSON.stringify({ pad: 'z'.repeat(limit) })
   assert.equal(contexts.hold({ run: 'c', digest: digestOf(over), text: over }), false)
 })
+
+// @obligation INV-11
+void test('INV-11: the byte bound counts UTF-8 bytes, so multi-byte text is measured by its bytes', () => {
+  const limit = 1000
+  const contexts = new HeldContexts(limit)
+  // 400 characters of three bytes each: 1,200 bytes, over the bound though under it in characters.
+  const wide = JSON.stringify({ pad: '€'.repeat(400) })
+  assert.ok(wide.length < limit && Buffer.byteLength(wide, 'utf8') > limit)
+  assert.equal(contexts.hold({ run: 'a', digest: digestOf(wide), text: wide }), false)
+  // Two texts of 610 bytes each, under the bound in characters together, do not fit: the older one goes.
+  const first = JSON.stringify({ pad: '€'.repeat(200) })
+  const second = JSON.stringify({ pad: 'é'.repeat(300) })
+  assert.ok(contexts.hold({ run: 'a', digest: digestOf(first), text: first }))
+  assert.ok(contexts.hold({ run: 'b', digest: digestOf(second), text: second }))
+  assert.equal(contexts.size, 1)
+  assert.equal(contexts.joined({ run: 'a', digest: digestOf(first) }, {}), undefined)
+})

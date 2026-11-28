@@ -17,6 +17,12 @@ void test(
   goProof(driver('TestAC11ExistingInstallRefusesThenAttachesTheBoundary')),
 )
 
+// @obligation AC-11
+void test(
+  'AC-11: an administrator and the root user are accepted, only the scoped grant made before the boundary is refused',
+  goProof(driver('TestAC11AdminAndRootAreAcceptedWhileOnlyTheOldScopedGrantIsRefused')),
+)
+
 // @obligation AC-12
 void test(
   'AC-12: the boundary refusal names what is missing, who fixes it and the next step',

@@ -46,6 +46,8 @@ type fakeAWS struct {
 	// names, as the grant made before the boundary does.
 	granted   map[string]bool
 	unbounded bool
+	// admin allows every action on every resource whatever boundary a request names, as * or iam:* on * does.
+	admin bool
 	// refuseBoundary is a role whose next boundary attach is refused, as a stop halfway through.
 	refuseBoundary string
 	// page is how many APIs one list answer holds before it gives a next token; zero holds them all.
@@ -245,10 +247,7 @@ func (f *fakeAWS) simulate(form url.Values) string {
 	named := form.Get("ContextEntries.member.1.ContextKeyValues.member.1")
 	for at := 1; form.Get("ActionNames.member."+strconv.Itoa(at)) != ""; at++ {
 		action := form.Get("ActionNames.member." + strconv.Itoa(at))
-		allowed := f.granted[action]
-		if slices.Contains(boundedWrites(), action) && !f.unbounded {
-			allowed = allowed && named == driver.BoundaryARN(account)
-		}
+		allowed := f.allows(form, action, named)
 		decision := "implicitDeny"
 		if allowed {
 			decision = "allowed"
@@ -258,6 +257,22 @@ func (f *fakeAWS) simulate(form url.Values) string {
 	}
 	return `<R><SimulatePrincipalPolicyResult><EvaluationResults>` + out.String() +
 		`</EvaluationResults></SimulatePrincipalPolicyResult></R>`
+}
+
+// allows is one simulated decision: a scoped grant holds the role writes on the baori- roles only, never on every
+// resource, and only with the boundary named unless it is the grant made before the boundary.
+func (f *fakeAWS) allows(form url.Values, action, named string) bool {
+	if f.admin {
+		return true
+	}
+	allowed := f.granted[action]
+	if !slices.Contains(boundedWrites(), action) {
+		return allowed
+	}
+	if resource := form.Get("ResourceArns.member.1"); resource == "" || resource == "*" {
+		return false
+	}
+	return allowed && (f.unbounded || named == driver.BoundaryARN(account))
 }
 
 func boundedWrites() []string {
