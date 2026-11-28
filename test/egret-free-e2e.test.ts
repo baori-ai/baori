@@ -160,7 +160,7 @@ void test('EF-21T AC-40: pull, then rollback to the pulled release is refused, t
 
 // @obligation EF-21T
 // @obligation EF-07
-void test('EF-21T: the MCP answers a production release with the command and asks for no person, and run_log marks outside text', async () => {
+void test('EF-21T: the MCP answers a production release with the command and asks for no person, and run_log_list marks outside text', async () => {
   const l = await laptop()
   try {
     const server = fakeRuntime()
@@ -172,16 +172,15 @@ void test('EF-21T: the MCP answers a production release with the command and ask
       seams: seamsOf(server.fetchOf, asked),
     } as unknown as ToolDeps
     const text = async (name: string, args: unknown): Promise<Record<string, unknown>> =>
-      JSON.parse((await callTool(deps, name, args)).content[0]?.text ?? '') as Record<
-        string,
-        unknown
-      >
-    const release = await text('release', { environment: 'production' })
+      (await callTool(deps, name, args)).structuredContent
+    const release = await text('release_propose', { environment: 'production' })
     assert.equal(release.command, 'baori release --env production')
-    const log = await text('run_log', { environment: 'qa', limit: 5 })
+    const log = await text('run_log_list', { environment: 'qa', limit: 5 })
     assert.match(JSON.stringify(log), /"outside_text":true/u)
-    const production = await text('run_log', { environment: 'production' })
-    assert.equal(production.command, 'baori logs --env production')
+    const production = await callTool(deps, 'run_log_list', { environment: 'production' })
+    assert.equal(production.isError, true)
+    assert.equal(production.structuredContent.code, 'signing_needed')
+    assert.match(String(production.structuredContent.next_step), /baori logs --env production/u)
     assert.deepEqual(asked, ['test'])
     assert.equal(server.puts.length, 0)
   } finally {

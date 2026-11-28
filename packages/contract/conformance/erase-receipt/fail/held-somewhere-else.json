@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.erase-receipt",
+  "request_ref": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "scope": "subject",
+  "subject_fingerprint": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "erased_at": "2026-11-27T10:00:00Z",
+  "parts": [
+    {
+      "part": "cases",
+      "erased": 3,
+      "failed": 0
+    },
+    {
+      "part": "run_logs",
+      "erased": 12,
+      "failed": 0
+    },
+    {
+      "part": "held_messages",
+      "erased": 1,
+      "failed": 0
+    },
+    {
+      "part": "people_documents",
+      "erased": 1,
+      "failed": 0
+    },
+    {
+      "part": "shadow_answers",
+      "erased": 0,
+      "failed": 1,
+      "next_step": "Run baori erase subject again once the server is reachable."
+    }
+  ],
+  "still_held": [
+    {
+      "where": "laptop",
+      "until": "2027-02-25T10:00:00Z"
+    },
+    {
+      "where": "backup",
+      "until": "2026-12-27T00:00:00Z"
+    }
+  ]
+}

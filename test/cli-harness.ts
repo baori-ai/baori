@@ -7,7 +7,7 @@ import { requireFreshDist, type StreamEvent } from './worker-harness.js'
 
 export const repo = fileURLToPath(new URL('..', import.meta.url))
 export const bin = join(repo, 'packages/baori/bin/baori.js')
-export const shop = join(repo, 'examples/acme-shop')
+export const shop = join(repo, 'examples/acme-shop/agents')
 const waitLimitMs = 90_000
 const lastLine = '/api/approvals/<approvalId>'
 
@@ -46,7 +46,7 @@ export interface DevStart {
 }
 
 /** The support triage example, the shoe shop desk the connector suites add their ways in to. */
-const triage = join(repo, 'examples/support-triage')
+const triage = join(repo, 'examples/support-triage/agents')
 
 /**
  * A fresh copy of Acme Shop beside it, with no build output and no storage folder, so each dev run

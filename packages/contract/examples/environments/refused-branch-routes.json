@@ -1,0 +1,47 @@
+[
+  {
+    "schema_version": "1.0.0",
+    "doc_type": "baori.environments",
+    "environments": {
+      "staging": {
+        "rules": "test"
+      }
+    },
+    "routes": [
+      {
+        "branch": "main",
+        "to": "production"
+      }
+    ]
+  },
+  {
+    "schema_version": "1.0.0",
+    "doc_type": "baori.environments",
+    "environments": {
+      "staging": {
+        "rules": "test"
+      }
+    },
+    "routes": [
+      {
+        "branch": "main",
+        "to": "prod"
+      }
+    ]
+  },
+  {
+    "schema_version": "1.0.0",
+    "doc_type": "baori.environments",
+    "environments": {
+      "staging": {
+        "rules": "test"
+      }
+    },
+    "routes": [
+      {
+        "branch": "main",
+        "to": "live"
+      }
+    ]
+  }
+]

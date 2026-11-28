@@ -93,3 +93,23 @@ func TestUE37TheServedWiringHasNoNilSeamAndNoFake(t *testing.T) {
 		t.Fatalf("serving a broken wiring gave %v", err)
 	}
 }
+
+// @obligation AC-67 PI-14
+// TestAC67TheWiredPipelineReportsEachStageToObservedState: the stage the wired apply pipeline reports lands in the
+// observed state the road serves, one after another, so a staging release reads received, building, installing,
+// starting, testing, then live.
+func TestAC67TheWiredPipelineReportsEachStageToObservedState(t *testing.T) {
+	on := servedParts(t)
+	sources := on.road.sourcesOf(on.settings.Env, on.chain, on.pipe)
+	order := []seams.Stage{
+		seams.StageReceived, seams.StageBuilding, seams.StageInstalling, seams.StageStarting, seams.StageTesting,
+		seams.StageLive,
+	}
+	for _, stage := range order {
+		on.pipe.Stage(stagingEnv, "sha256:release", stage)
+		blocks := sources.Stages(t.Context())
+		if len(blocks) != 1 || blocks[0].Stage != string(stage) || blocks[0].Environment != stagingEnv {
+			t.Fatalf("after %s the observed state reads %+v", stage, blocks)
+		}
+	}
+}

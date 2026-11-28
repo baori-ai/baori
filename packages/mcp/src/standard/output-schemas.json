@@ -1,0 +1,153 @@
+{
+  "error": {
+    "type": "object",
+    "properties": {
+      "code": { "type": "string" },
+      "message": { "type": "string" },
+      "next_step": { "type": "string", "minLength": 1 }
+    },
+    "required": ["code", "message", "next_step"],
+    "additionalProperties": false
+  },
+  "project_status": {
+    "type": "object",
+    "properties": {
+      "connected": { "type": "boolean" },
+      "server": { "type": "string" },
+      "failed_tries": { "type": "integer", "minimum": 0 },
+      "sentence": { "type": "string" }
+    },
+    "required": ["connected", "sentence"],
+    "additionalProperties": false
+  },
+  "proposal": {
+    "type": "object",
+    "properties": {
+      "tool": { "type": "string" },
+      "environment": { "type": "string" },
+      "command": { "type": "string" },
+      "needs_person": { "type": "boolean" },
+      "failed_tries": { "type": "integer", "minimum": 0 },
+      "limit": { "type": "integer", "minimum": 1 },
+      "stopped": { "type": "boolean" },
+      "sentence": { "type": "string" },
+      "next_step": { "type": "string", "minLength": 1 }
+    },
+    "required": ["tool", "environment", "needs_person", "sentence", "next_step"],
+    "additionalProperties": false
+  },
+  "fix_try_list": {
+    "type": "object",
+    "properties": {
+      "tries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "environment": { "type": "string" },
+            "failed_tries": { "type": "integer", "minimum": 0 },
+            "limit": { "type": "integer", "minimum": 1 },
+            "stopped": { "type": "boolean" }
+          },
+          "required": ["environment", "failed_tries", "limit", "stopped"],
+          "additionalProperties": false
+        }
+      },
+      "next_cursor": { "type": "string" }
+    },
+    "required": ["tries"],
+    "additionalProperties": false
+  },
+  "run_log_list": {
+    "type": "object",
+    "properties": {
+      "environment": { "type": "string" },
+      "notice": { "type": "string" },
+      "runs": { "type": "array", "items": { "type": "object" } },
+      "kept_days": { "type": "integer" },
+      "next_cursor": { "type": "string" }
+    },
+    "required": ["environment", "notice", "runs", "kept_days"],
+    "additionalProperties": false
+  },
+  "docs_search": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string" },
+      "answers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "title": { "type": "string" },
+            "excerpt": { "type": "string" },
+            "old": { "type": "boolean" },
+            "last_updated": { "type": "string" }
+          },
+          "required": ["id", "title", "excerpt", "old", "last_updated"],
+          "additionalProperties": false
+        }
+      },
+      "next_cursor": { "type": "string" }
+    },
+    "required": ["query", "answers"],
+    "additionalProperties": false
+  },
+  "command_output": {
+    "type": "object",
+    "properties": {
+      "command": { "type": "string" },
+      "exit_code": { "type": "integer" },
+      "out": { "type": "array", "items": { "type": "string" } },
+      "err": { "type": "array", "items": { "type": "string" } }
+    },
+    "required": ["command", "exit_code", "out", "err"],
+    "additionalProperties": false
+  },
+  "environment_list": {
+    "type": "object",
+    "properties": {
+      "environments": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "rules": { "type": "string", "enum": ["test", "production"] },
+            "expires_after_days": { "type": "integer" }
+          },
+          "required": ["name", "rules"],
+          "additionalProperties": false
+        }
+      },
+      "from_file": { "type": "boolean" },
+      "next_cursor": { "type": "string" }
+    },
+    "required": ["environments", "from_file"],
+    "additionalProperties": false
+  },
+  "connector_write": {
+    "type": "object",
+    "properties": {
+      "folder": { "type": "string" },
+      "files": { "type": "array", "items": { "type": "string" } },
+      "sentence": { "type": "string" }
+    },
+    "required": ["folder", "files", "sentence"],
+    "additionalProperties": false
+  },
+  "try_cost_estimate": {
+    "type": "object",
+    "properties": {
+      "label": { "type": "string", "enum": ["estimate"] },
+      "usd": { "type": "number", "minimum": 0 },
+      "low": { "type": "number", "minimum": 0 },
+      "high": { "type": "number", "minimum": 0 },
+      "basis": { "type": "string", "enum": ["past_tries", "context_size"] },
+      "sentence": { "type": "string" }
+    },
+    "required": ["label", "usd", "low", "high", "basis", "sentence"],
+    "additionalProperties": false
+  }
+}

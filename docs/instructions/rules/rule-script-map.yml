@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-27T09:26:23.710Z
-rule_files_hash: sha256-dee54a0069060fe6aa6a141b1807ac89a10cefb94077ad634dfcd3c8bbaf67ea
+generated_at: 2026-11-27T16:29:13.389Z
+rule_files_hash: sha256-69c90242c16940207bcb29496b1cadf382f279b5bcdf1250ca1c31d6d8a49bb3
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1930,8 +1930,8 @@ rules:
         fixtures_passed: true
   - id: RL-8fca
     source: docs/instructions/rules/baori/testing.md
-    text: Framework code (the repo root and `packages/`) keeps its TypeScript tests in `test/` as `<subject>.test.ts`; an application under `examples/<p>/` keeps them in `tests/` or `tests/<module>/`; a Go test lives next to its code as `<file>_test.go`.
-    text_hash: 7bfe52d692d2a2e0e6507eb8135ef5fa81972012390f6d2c7b97343409fe0ee6
+    text: Framework code (the repo root and `packages/`) keeps its TypeScript tests in `test/` as `<subject>.test.ts`; an application under `examples/<p>/agents/` keeps them in `tests/` or `tests/<module>/`; a Go test lives next to its code as `<file>_test.go`.
+    text_hash: 1b0dbff0e6160a8fd982afffc99430852edcfee97204ae17904fd8454a0c951e
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1940,7 +1940,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-04T21:12:05.793Z
+        last_validated_at: 2026-11-27T16:29:08.500Z
         fixtures_passed: true
   - id: RL-1095
     source: docs/instructions/rules/baori/testing.md

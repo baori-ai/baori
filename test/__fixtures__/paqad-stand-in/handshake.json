@@ -1,0 +1,137 @@
+{
+  "revision": "2025-06-18",
+  "otherRevision": {
+    "code": "protocol_revision_unsupported",
+    "next_step": "Connect with revision 2025-06-18.",
+    "supported": ["2025-06-18"],
+    "requested": "2024-11-05"
+  },
+  "tools": [
+    {
+      "name": "project_status",
+      "title": "Project connection and failed tries",
+      "description": "Says whether this project is connected to a server and how many fix tries have failed in a row.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "server": {
+            "type": "string"
+          },
+          "failed_tries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sentence": {
+            "type": "string"
+          }
+        },
+        "required": ["connected", "sentence"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "fix_try_list",
+      "title": "Failed fix tries per environment",
+      "description": "Lists how many fix tries have failed in a row on an environment, and whether fix_propose has stopped.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$",
+            "minLength": 1
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "tries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "environment": {
+                  "type": "string"
+                },
+                "failed_tries": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "stopped": {
+                  "type": "boolean"
+                }
+              },
+              "required": ["environment", "failed_tries", "limit", "stopped"],
+              "additionalProperties": false
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": ["tries"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ],
+  "toolsPaged": true,
+  "results": [
+    {
+      "tool": "project_status",
+      "structuredContent": {
+        "connected": true,
+        "server": "https://runtime.example.test",
+        "failed_tries": 1,
+        "sentence": "This project is connected to https://runtime.example.test."
+      }
+    },
+    {
+      "tool": "fix_try_list",
+      "structuredContent": {
+        "tries": [
+          {
+            "environment": "staging",
+            "failed_tries": 1,
+            "limit": 3,
+            "stopped": false
+          }
+        ]
+      }
+    }
+  ],
+  "badCursor": {
+    "tools/list": "cursor_invalid",
+    "fix_try_list": "cursor_invalid"
+  }
+}

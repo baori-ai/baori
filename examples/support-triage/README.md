@@ -2,6 +2,8 @@
 
 The support desk of a small shoe shop answers every Zendesk ticket from what the shop wrote down, and puts a customer who writes again at the top of the owner's list. It keeps a notebook about each customer and a bookshelf of the shop's own policies, and the living view shows both. It plays on fakes with no key and no Zendesk account.
 
+The app lives in `agents/` (AF-D165). Paths in this file are relative to it, and `npm run` and `npm test` run from `agents/`.
+
 ## Install
 
 Node 25 or later, and Go, since dev builds the guard.
@@ -11,7 +13,7 @@ npm install
 npm run build
 ```
 
-`npm run build` at the repository root builds `@baori/contract` and `baori`. In this folder, `npm run build` builds the triage agent into `.baori/plans/` and `npx baori doctor` lists the `shop`, `drive`, `anthropic`, `zendesk`, `zendesk-tickets` and `slack` connections, each with its dot.
+`npm run build` at the repository root builds `@baori/contract` and `baori`. In `agents/`, `npm run build` builds the triage agent into `.baori/plans/` and `npx baori doctor` lists the `shop`, `drive`, `anthropic`, `zendesk`, `zendesk-tickets` and `slack` connections, each with its dot.
 
 ## The story
 
@@ -27,7 +29,7 @@ npm run build
 
 ## Run it
 
-From this folder, `npm run dev` builds the agent, starts the guard and the worker on fakes, and prints how to start a run. Play takes the samples in `app/support/agents/triage/samples.json` in order: Sara twice about one parcel, another customer, worn shoes and a delivery question the policies do not answer. Open the living view to watch the notebook and the bookshelf beside the flow.
+From `agents/`, `npm run dev` builds the agent, starts the guard and the worker on fakes, and prints how to start a run. Play takes the samples in `app/support/agents/triage/samples.json` in order: Sara twice about one parcel, another customer, worn shoes and a delivery question the policies do not answer. Open the living view to watch the notebook and the bookshelf beside the flow.
 
 The flow is in `app/support/agents/triage/Triage.ts` and its permissions in `app/support/agents/triage/agent.yaml`. `npm test` runs the example's own tests; `test/support-triage-play.test.ts` at the repository root plays every step of the story on fakes.
 

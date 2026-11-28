@@ -2,11 +2,12 @@ import type { ModelArtifact } from '../cli/build/image/model-weights.js'
 import { BuildError } from './BuildError.js'
 
 const commands =
-  'Run baori build, baori dev, baori doctor, baori explain, baori story, baori entries:list, ' +
+  'Run baori create, baori build, baori dev, baori doctor, baori explain, baori story, baori entries:list, ' +
   'baori connections:accept, baori connections:record, baori make:connector, baori make:memory, ' +
   'baori make:knowledge, baori knowledge:sync, baori key:create, ' +
-  'baori key:list, baori key:revoke, baori subject:show, baori subject:erase, baori rollback, baori deploy ' +
-  'or baori test --scale.'
+  'baori key:list, baori key:revoke, baori subject:show, baori subject:erase, baori erase, baori release, ' +
+  'baori rollback, baori deploy, baori band, baori preview, baori receipt, baori risk, baori trust-card, ' +
+  'baori leave or baori test --scale.'
 
 export function badCommand(given: string | undefined): BuildError {
   const opening =

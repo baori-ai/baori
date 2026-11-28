@@ -97,7 +97,8 @@
         "application/vnd.baori.rollback-request.v1+json",
         "application/vnd.baori.c9.view-link.v1+json",
         "application/vnd.baori.pull-request.v1+json",
-        "application/vnd.baori.run-log-read.v1+json"
+        "application/vnd.baori.run-log-read.v1+json",
+        "application/vnd.baori.licence.v1+json"
       ]
     },
     "signatureRefusal": {

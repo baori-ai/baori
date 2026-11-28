@@ -36,8 +36,8 @@ import { storyCommand } from './story/story-command.js'
 import { subjectCommand, subjectFlagsOf } from './subject/subject-command.js'
 import type { CaseSeams } from './test/case-mode.js'
 import { caseAddCommand, caseAddFlagsOf } from './case/case-add-command.js'
-import { eraseCommand, eraseFlagsOf } from './erase/erase-command.js'
 import { runScrubHook } from './hook/scrub-hook-entry.js'
+import { aiFirstCommands } from './ai-first/commands.js'
 import { policySendCommand, policySendFlagsOf } from './policy/send-command.js'
 import type { RoadClientFor } from '../seams/road.js'
 import { rollbackCommand } from './rollback/rollback-command.js'
@@ -69,7 +69,7 @@ export interface CliSeams {
   readonly stdin?: Readable
 }
 
-type Handler = (rest: readonly string[], io: Io, seams: CliSeams) => Promise<number> | number
+export type Handler = (rest: readonly string[], io: Io, seams: CliSeams) => Promise<number> | number
 
 const now = (): Date => new Date()
 
@@ -114,10 +114,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
     'case:add',
     (rest, io) => caseAddCommand(caseAddFlagsOf(rest), io, { scanner: scanText, clock: now }),
   ],
-  [
-    'erase',
-    (rest, io, seams) => eraseCommand(eraseFlagsOf(rest), io, { confirm: seams.terminal?.() }),
-  ],
+  ...aiFirstCommands(),
   ['hook:scrub', (_rest, io, seams) => runScrubHook(seams.stdin ?? process.stdin, writerOf(io))],
   ['policy:send', (rest, io) => policySendCommand(policySendFlagsOf(rest), io)],
   ['policy:remove-limits', (rest, io) => removeLimitsCommand(removeLimitsFlagsOf(rest), io)],

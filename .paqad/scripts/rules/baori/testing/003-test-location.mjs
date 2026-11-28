@@ -19,12 +19,12 @@ const SKIP = [
   /^docs\/instructions\/workflows\//,
 ];
 const FRAMEWORK_HOME = /^(?:packages\/[^/]+\/)?test\/[^/]+\.test\.ts$/;
-const APP_HOME = /^examples\/[^/]+\/tests\/(?:[^/]+\/)?[^/]+\.test\.ts$/;
+const APP_HOME = /^examples\/[^/]+\/agents\/tests\/(?:[^/]+\/)?[^/]+\.test\.ts$/;
 
 const homeOf = (file) => {
   const name = file.split('/').pop();
   const app = /^(examples\/[^/]+)\//.exec(file);
-  if (app) return { where: 'an application keeps its tests in tests/ or tests/<module>/', to: app[1] + '/tests/' + name };
+  if (app) return { where: 'an application keeps its tests in tests/ or tests/<module>/', to: app[1] + '/agents/tests/' + name };
   const pkg = /^(packages\/[^/]+)\//.exec(file);
   return { where: "framework code keeps its tests in test/", to: (pkg ? pkg[1] + '/' : '') + 'test/' + name };
 };

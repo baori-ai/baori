@@ -36,7 +36,9 @@ interface Validating {
 }
 
 void test('AC-11: example inputs refuse an unknown key, and every open input states why', async () => {
-  const example = pathToFileURL(join(root, 'examples/acme-shop/app/support/tools/LookupOrder.ts'))
+  const example = pathToFileURL(
+    join(root, 'examples/acme-shop/agents/app/support/tools/LookupOrder.ts'),
+  )
   const { LookupOrder } = (await import(example.href)) as {
     LookupOrder: new () => { readonly input: Validating }
   }
@@ -52,7 +54,7 @@ void test('AC-11: example inputs refuse an unknown key, and every open input sta
       .filter(Boolean)
   assert.deepEqual(grep('input = z\\.object\\('), [])
   const open = [
-    'examples/lead-follow-up/app/sales/schemas/Lead.ts',
+    'examples/lead-follow-up/agents/app/sales/schemas/Lead.ts',
     ...grep('input = z\\.looseObject\\('),
   ]
   open.push('packages/baori/test/__fixtures__/worker-shop/app/tools/attacks.ts')

@@ -10,7 +10,7 @@ import { bin, repo } from './cli-harness.js'
 
 type Env = Readonly<Record<string, string | undefined>>
 
-const demo = join(repo, 'examples/acme-shop/tests/support/fixtures/calendar')
+const demo = join(repo, 'examples/acme-shop/agents/tests/support/fixtures/calendar')
 const runtime = join(repo, 'runtime')
 const needs = [
   'GOOGLE_WORKSPACE_CLIENT_ID',

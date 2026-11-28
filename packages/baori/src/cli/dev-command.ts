@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { startWorker, type RunningWorker } from '../worker/index.js'
+import { startDevState } from '../state/dev-state.js'
 import { bannerOf } from './dev/banner.js'
 import { printBuilt } from './build-command.js'
 import { buildProject, type Built } from './build/build-project.js'
@@ -12,13 +13,12 @@ import type { Io } from './io.js'
 import { guardFiles, plansFolder } from './build/plans-folder.js'
 import { projectSamples, startChoiceOf, writeSamples, type StartChoice } from './dev/samples.js'
 import { viewPart } from './dev/view-bundle.js'
-import { landingOf, plansFingerprint, watchLanded } from './dev/landed-plans.js'
-import { nextWorker } from './dev/next-worker.js'
+import { plansFingerprint, watchRebuilds, type RebuildWatch } from './dev/landed-plans.js'
 import { goLive, type LiveStart } from './dev/live.js'
 import { printLiveTools } from './doctor/doctor-tools.js'
 import { watchSignals, type Signals } from './dev/signals.js'
 import { settleMs, stopInOrder, supervise } from './dev/supervise.js'
-import { retireDone, workerSetOf, type WorkerSet } from './dev/worker-set.js'
+import { workerSetOf, type WorkerSet } from './dev/worker-set.js'
 
 /** What baori dev was asked for. */
 export interface DevFlags {
@@ -45,6 +45,19 @@ interface Stage {
 
 const samplesFolder = (scratch: string): string => join(scratch, 'samples')
 
+/** What the rebuild watch of a dev run reads. */
+const rebuildWatchOf = (
+  stage: Stage,
+  built: Built,
+  guard: { readonly guardUrl: string; readonly set: WorkerSet },
+): RebuildWatch => ({
+  root: built.project.root,
+  baseline: stage.baseline,
+  samples: samplesFolder(stage.scratch),
+  io: stage.io,
+  ...guard,
+})
+
 /** Runs the guard beside a started worker, prints the block and holds both until the end. */
 async function beside(stage: Stage, worker: RunningWorker, built: Built): Promise<number> {
   const { flags, io, signals } = stage
@@ -70,46 +83,17 @@ async function beside(stage: Stage, worker: RunningWorker, built: Built): Promis
   }
   const { agents, entries } = built
   io.out(bannerOf({ agents, guardUrl: guard.url, start: stage.start, entries }))
-  const stopWatching = watchRebuilds(stage, built, { guardUrl: guard.url, set })
+  const stopWatching = watchRebuilds(rebuildWatchOf(stage, built, { guardUrl: guard.url, set }))
+  const stopState = await startDevState({ root: built.project.root, say: io.err })
   const part = {
     ...set.part,
     stop: async () => {
+      stopState()
       await stopWatching()
       await set.part.stop()
     },
   }
   return supervise(part, guardPart, signals)
-}
-
-/** Watches the plans folder while dev runs, and swaps in a new worker when a build lands. */
-function watchRebuilds(
-  stage: Stage,
-  built: Built,
-  live: { readonly guardUrl: string; readonly set: WorkerSet },
-): () => Promise<void> {
-  const { root } = built.project
-  const folder = join(root, plansFolder)
-  const { guardUrl, set } = live
-  return watchLanded(
-    {
-      landed: landingOf(() => plansFingerprint(folder), stage.baseline),
-      onLanded: (lastTry) =>
-        nextWorker(
-          {
-            root,
-            guardUrl,
-            samples: samplesFolder(stage.scratch),
-            io: stage.io,
-            onSwapped: set.add,
-          },
-          lastTry,
-        ),
-      afterTick: () => retireDone(guardUrl, set),
-    },
-    (error) => {
-      stage.io.err(String(error))
-    },
-  )
 }
 
 async function serve(stage: Omit<Stage, 'binary' | 'start' | 'baseline'>): Promise<number> {

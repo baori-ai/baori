@@ -19,7 +19,7 @@ const base = 'e1ba5266'
 const sinceBase = { skip: baseWithheld(base) }
 
 const example = (file: string, title: string): TsProof => ({
-  file: `examples/lead-follow-up/tests/sales/${file}`,
+  file: `examples/lead-follow-up/agents/tests/sales/${file}`,
   title,
 })
 const door = (name: string): string => `internal/door/${name}`
@@ -49,7 +49,7 @@ void test(
 
 void test('AC-30: the example builds as its own project with no warning', async () => {
   assert.match(leads.printed, /follow-up: module sales, 9 steps, 0 warnings/u)
-  const plan = read('examples/lead-follow-up/package.json')
+  const plan = read('examples/lead-follow-up/agents/package.json')
   assert.match(plan, /"build": "baori build"/u)
   await proven(
     [],

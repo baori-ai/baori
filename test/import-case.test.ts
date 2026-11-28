@@ -5,7 +5,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-const example = fileURLToPath(new URL('../examples/acme-shop/', import.meta.url))
+const example = fileURLToPath(new URL('../examples/acme-shop/agents/', import.meta.url))
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)'(\.{1,2}\/[^']+)'/g
 
 const typescriptFiles = (root: string): string[] =>

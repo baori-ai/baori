@@ -16,6 +16,8 @@ export interface FakeOptions {
   readonly parked?: readonly object[]
   readonly events?: readonly Event[]
   readonly codes?: readonly object[]
+  /** The step test results a dev guard serves; absent, the route answers like a guard without the feed. */
+  readonly stepTests?: readonly object[]
   readonly search?: (query: URLSearchParams) => object
   readonly onStart?: () => Scripted
   readonly onAnswer?: (body: object) => Scripted

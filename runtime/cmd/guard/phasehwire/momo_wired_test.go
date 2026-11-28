@@ -104,7 +104,7 @@ func placedOne(placed []any) (placement, bool) {
 // knowledge lesson, opens the one Jira ticket of the agent lesson and keeps the weekly health report a week later.
 func TestAWholeMomoWeekOnceWired(t *testing.T) {
 	jiraEdge := &fakeJira{}
-	g := wiredGuard(t, withApprovers(t), entitledSnapshot(t), onFakeJira(jiraEdge))
+	g := wiredGuard(t, withApprovers(t), entitledLicence(t), onFakeJira(jiraEdge))
 	g.now = time.Date(2026, 11, 23, 9, 0, 0, 0, time.UTC)
 	api := server.New(server.Options{})
 	g.w.Mount(api, g.running(t, map[string]any{}, map[string]string{agentMomo: momoPlan, refund: refundPlan}))

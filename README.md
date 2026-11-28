@@ -19,7 +19,7 @@ Design complete, first slice in progress. Nothing here is released yet.
 ```bash
 npm install
 npm run build
-cd examples/acme-shop
+cd examples/acme-shop/agents
 npm run dev
 ```
 

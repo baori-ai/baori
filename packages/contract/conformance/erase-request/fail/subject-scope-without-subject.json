@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.erase-request",
+  "application": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+  "environment": "staging",
+  "policy_digest": "sha256:7d1e0c3b2a4f5968e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4",
+  "issued_at": "2026-11-25T14:57:56Z",
+  "nonce": "q2v7mF0xYp3LkT9wZbN4cA",
+  "scope": "subject"
+}

@@ -38,3 +38,5 @@ From `docs/requirements.md` section 14, step 7: the refund and fraud-check agent
 ## Typecheck
 
 Has a `tsconfig.json` in the root project references, so `npm run typecheck` covers it.
+
+**Phase I (27 November 2026):** the project now lives in `examples/acme-shop/agents` (AF-D165). Its workspace and tests run from there: `npm test --workspace examples/acme-shop/agents`.

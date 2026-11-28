@@ -4,10 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"slices"
+	"strconv"
+	"sync"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/brain"
 	"github.com/baori-ai/baori/runtime/internal/brain/picture"
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/hooks"
+	"github.com/baori-ai/baori/runtime/internal/shadow"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/learntable"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
@@ -175,4 +180,44 @@ func (p BrainPart) Erase(ctx context.Context, tenant, kind, _ string) (int, erro
 		return e.err
 	})
 	return removed, err
+}
+
+// The server file stores the guard registers with every subject show and erase (I32, FR-49), and the setting that
+// says how long the operator's backups keep data.
+const (
+	RunLogsPart       = "run logs"
+	runLogSetting     = "BAORI_RUN_LOG_DIR"
+	backupHoldSetting = "BAORI_BACKUP_HOLD_DAYS"
+)
+
+// backupHolder is registered once per process, so a guard wired again lists its backups once.
+var backupOnce sync.Once //nolint:gochecknoglobals // one registration per process, as subjects.Register keeps
+
+// RegisterServerStores registers the server's own file stores with the subject erase: the run logs under
+// BAORI_RUN_LOG_DIR, the shadow answers under BAORI_SHADOW_DIR (even with shadow mode off, so answers kept earlier
+// stay erasable), and, with BAORI_BACKUP_HOLD_DAYS set, the backups as a copy every receipt lists with its date.
+// It gives the names of the parts it registered.
+func RegisterServerStores(env func(string) string) []string {
+	var named []string
+	if dir := env(runLogSetting); dir != "" {
+		subjects.Register(subjects.FilesPart{PartName: RunLogsPart, Dir: dir})
+		named = append(named, RunLogsPart)
+	}
+	if dir := env(shadow.DirSetting); dir != "" {
+		subjects.Register(shadow.Part(dir))
+		named = append(named, shadow.PartName)
+	}
+	days, err := strconv.Atoi(env(backupHoldSetting))
+	if err == nil && days > 0 && days <= 3650 {
+		backupOnce.Do(func() { subjects.RegisterHolder(backupHolder{days: days}) })
+	}
+	return named
+}
+
+// backupHolder lists the operator's backups as a copy that still holds an erased subject for its days.
+type backupHolder struct{ days int }
+
+func (b backupHolder) Held(_ context.Context, at time.Time) ([]contract.EraseReceiptHeldCopyDef, error) {
+	until := contract.UtcTime(at.UTC().AddDate(0, 0, b.days).Format(time.RFC3339))
+	return []contract.EraseReceiptHeldCopyDef{{Where: "backup", Until: until}}, nil
 }

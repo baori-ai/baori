@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/fixit"
+	"github.com/baori-ai/baori/runtime/internal/egret/gate"
 	"github.com/baori-ai/baori/runtime/internal/egret/golive"
 	"github.com/baori-ai/baori/runtime/internal/egret/pages"
 	"github.com/baori-ai/baori/runtime/internal/egret/passkey"
@@ -74,6 +75,7 @@ type roadParts struct {
 	pulled    *road.Pulled
 	runLogs   *runlog.Store
 	nonces    *runlog.Nonces
+	erase     *eraseParts
 	origin    string
 	first     string
 }
@@ -111,6 +113,9 @@ func (w wiring) roadOf(env func(string) string, dir string, parts chainParts) (*
 		pulled: &road.Pulled{Dir: dir}, first: first,
 	}
 	w.runLogOf(env, dir, r)
+	if err := w.eraseOf(env, dir, r); err != nil {
+		return nil, err
+	}
 	if err := w.passkeysOf(dir, parts, r); err != nil {
 		return nil, err
 	}
@@ -153,8 +158,9 @@ func personsOf(parts chainParts) passkey.Persons {
 }
 
 // mountRoad mounts the runtime road on the public mux: desired state, trusted roots, people documents, rollback, the
-// approved releases, the pull, the signed run log read, the fix-it count, the shell's assets, and, with a server
-// passkey, the enrol, Go live, widening and viewing link pages. Every road reply names the policy in force.
+// approved releases, the pull, the signed run log read, the signed erase, the fix-it count, the shell's assets,
+// and, with a server passkey, the enrol, Go live, widening and viewing link pages. Every road reply names the policy
+// in force.
 func (w wiring) mountRoad(mux *http.ServeMux, p chainParts, r *roadParts, pipe *apply.Pipeline, s egret.Settings,
 	pinned egret.Pinned,
 ) {
@@ -164,7 +170,8 @@ func (w wiring) mountRoad(mux *http.ServeMux, p chainParts, r *roadParts, pipe *
 	mux.Handle(chain.DesiredPattern, road.NewDesiredHandler(road.DesiredOptions{
 		Policies: p.policies, Signers: signers, Runner: runner, Sequences: r.sequences, Progress: r.progress,
 		Pulled: r.pulled, Environment: s.Environment, Server: serverIDOf(s.Store), Now: w.clock.Now,
-		Limiter: chain.NewLimiter(w.clock),
+		Limiter: chain.NewLimiter(w.clock), Walls: &gate.Walls{Now: w.clock.Now},
+		Keyless: road.Keyless(pipe, w.clock.Now),
 	}))
 	mux.Handle(chain.TrustedRootPattern, road.NewTrustedRootHandler(road.RootOptions{
 		Policies: p.policies, Roots: pipe, Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
@@ -186,6 +193,7 @@ func (w wiring) mountRoad(mux *http.ServeMux, p chainParts, r *roadParts, pipe *
 		Environment: s.Environment, Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
 	}))
 	w.mountRunLog(mux, p, r, s.Environment)
+	w.mountErase(mux, p, r, approved, s.Environment)
 	mux.Handle(chain.FixItPattern, name(fixit.Handler(r.tries, chain.NewLimiter(w.clock))))
 	mux.Handle("GET "+pages.Prefix, pages.Assets(nil))
 	if r.passkeys == nil {

@@ -4,6 +4,7 @@ export const workspaces = [
   'packages/signer',
   'packages/mcp',
   'packages/baori',
+  'packages/create-baori',
   ...'airtable calendly confluence email github gohighlevel google-drive google-workspace hubspot intercom jira linear mailchimp microsoft-365 mollie mysql notion perspective postgres s3 sharepoint shopify slack stripe teams telegram twilio whatsapp woocommerce zendesk'
     .split(' ')
     .map((name) => `packages/connector-${name}`),
@@ -16,9 +17,8 @@ export const workspaces = [
   'packages/tokens',
   'packages/stream-client',
   'packages/view',
-  'packages/momo',
   'packages/brain',
   ...['acme-shop', 'lead-follow-up', 'support-triage', 'pilot-brain'].map(
-    (name) => `examples/${name}`,
+    (name) => `examples/${name}/agents`,
   ),
 ]

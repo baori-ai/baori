@@ -5,3 +5,6 @@ storage/
 !.baori/frozen.json
 !.baori/attacks-seen.json
 !.baori/last-release.json
+!.baori/set-aside
+!.baori/config/
+!.baori/erased.json

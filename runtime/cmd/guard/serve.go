@@ -16,7 +16,9 @@ import (
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
+	"github.com/baori-ai/baori/runtime/internal/learning/licence"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
@@ -70,6 +72,9 @@ type serveOptions struct {
 	pageSize int
 	// lanes is how a for each loop's lanes run: policy, in-order or shuffled (section 7, B17).
 	lanes string
+	// licences is the folder the store agents' licences are held in, one <agent>.json each (AF-D169);
+	// BAORI_LICENCE_DIR when empty.
+	licences string
 	// dev is set only by baori dev: Momo's licence check allows it without a grant (licence.ModeDev).
 	dev bool
 	// agent and scaleInput are guard scale's: the agent to run, and its scale/<agent>.json.
@@ -102,7 +107,7 @@ func parseCommand(name string, args []string) (serveOptions, error) {
 		return options, fmt.Errorf(
 			"guard %s: %w, it takes --addr, --plans, --entries, --keys, --connections, --tools, --worker, --mode, --view, "+
 				"--samples, --models, --models-live, --spend, --approvers, --console, --store, --store-config, --wait-cap, "+
-				"--secrets, --page-size, --lanes, --dev, %s",
+				"--secrets, --page-size, --lanes, --licences, --dev, %s",
 			name, err, takes)
 	}
 	if flags.NArg() > 0 {
@@ -137,40 +142,11 @@ func serveFlags(flags *flag.FlagSet, options *serveOptions) {
 	flags.StringVar(&options.wakes, "wakes", wakesInside, "inside keeps time in the guard, eventbridge arms wakes outside")
 	flags.StringVar(&options.secrets, "secrets", "", "the folder of one file per secret, read before the environment")
 	flags.IntVar(&options.pageSize, "page-size", 0, "the most items in one page a loop reads, none when zero")
+	flags.StringVar(&options.licences, "licences", "",
+		"the folder of the store agents' licences, BAORI_LICENCE_DIR when empty")
 	flags.BoolVar(&options.dev, "dev", false, "baori dev only: Momo runs without a licence grant, never on a remote guard")
 	flags.StringVar(&options.lanes, "lanes", slice.LanesPolicy,
 		"policy, in-order or shuffled: how each loops run their lanes")
-}
-
-func checkServe(options serveOptions) error {
-	if options.mode != engine.ModeFakes && options.mode != engine.ModeLive {
-		return fmt.Errorf("guard serve: --mode is fakes or live, found %q", options.mode)
-	}
-	if options.waitCap <= 0 || options.waitCap > entrywait.Ceiling {
-		return fmt.Errorf("guard serve: --wait-cap is more than 0s and at most %s, found %s", entrywait.Ceiling,
-			options.waitCap)
-	}
-	if options.pageSize < 0 {
-		return fmt.Errorf("guard serve: --page-size is 0 or more, found %d", options.pageSize)
-	}
-	if _, err := compiled.Lanes(options.lanes); err != nil {
-		return fmt.Errorf("guard serve: %w", err)
-	}
-	if err := checkWakes(options); err != nil {
-		return err
-	}
-	return checkAddr(options)
-}
-
-// checkWakes refuses a --wakes that is not inside or eventbridge, and --dev beside --allow-remote or eventbridge.
-func checkWakes(options serveOptions) error {
-	if options.wakes != wakesInside && options.wakes != wakesEventBridge {
-		return fmt.Errorf("guard serve: --wakes is inside or eventbridge, found %q", options.wakes)
-	}
-	if options.dev && (options.allowRemote || options.wakes != wakesInside) {
-		return errors.New("guard serve: --dev is for baori dev on this machine, never with --allow-remote or --wakes")
-	}
-	return nil
 }
 
 func runServe(ctx context.Context, args []string) error {
@@ -257,6 +233,20 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	return e, api, nil
 }
 
+// withLicences passes the --licences folder to the licence check as BAORI_LICENCE_DIR, over the setting; with no
+// flag the settings are left as they are.
+func withLicences(env func(string) string, folder string) func(string) string {
+	if folder == "" {
+		return env
+	}
+	return func(name string) string {
+		if name == licence.LicenceDir {
+			return folder
+		}
+		return env(name)
+	}
+}
+
 // testEnvOf reads the guard's test environment (ruling 9): with BAORI_HELD_DIR set, mail leaves only inside the reach
 // of the verified policy feed, each run asks the day's ceiling first, and the held messages are purged at seven days
 // each hour until the guard stops. Unset, it is nil and the guard is untouched.
@@ -269,10 +259,13 @@ func testEnvOf(ctx context.Context, s serving) (*framewire.TestEnv, error) {
 	return testEnv, nil
 }
 
-// start checks where wakes are armed, opens the store, then wires the guard over it. serve and guard wake refuse
+// start reads the settings (the --licences folder, the server stores the subject erase reaches), checks where wakes
+// are armed, opens the store, then wires the guard over it. serve and guard wake refuse
 // --wakes eventbridge off the Postgres store before it.
 func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Server, error) {
 	withSecrets(s)
+	s.env = withLicences(s.env, s.options.licences)
+	phasehwire.RegisterServerStores(s.env)
 	armer, err := wakesOf(*s)
 	if err != nil {
 		return kept{}, nil, nil, err

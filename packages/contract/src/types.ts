@@ -4730,6 +4730,10 @@ export interface Thing {
   floor?: string
   dataClass: 'public' | 'internal' | 'personal' | 'secret'
   links: string[]
+  /**
+   * True while the step that files this thing is a draft, not yet built and tested (I9). The living view draws it in the draft style with the word draft. Absent means built.
+   */
+  draft?: boolean
 }
 /**
  * One of a thing's ids in one connected tool; a personal value is a keyed digest.
@@ -5624,6 +5628,7 @@ export interface SignerHelperRequest {
     | 'application/vnd.baori.c9.view-link.v1+json'
     | 'application/vnd.baori.pull-request.v1+json'
     | 'application/vnd.baori.run-log-read.v1+json'
+    | 'application/vnd.baori.licence.v1+json'
   /**
    * The standard base64 of the exact PAE bytes to sign.
    */
@@ -5697,9 +5702,11 @@ export interface PeopleMap {
 }
 
 /**
- * The erase request seam of I21 (ruling Q3): asks a server to erase what it holds about one case, named by its fingerprint only, never by its content. Signed as a DSSE envelope with payload type application/vnd.baori.erase-request.v1+json by a key in the current trust policy: a test key only for a test environment, a presence key for production. Nothing reads it yet.
+ * The erase request seam of I21 and I32 (ruling Q3): asks a server to erase what it holds about one case or one subject. A case is named by its fingerprint only, never by its content. A subject is named by its kind and id, which travel only inside this signed request to the customer's own server so it can find the person; the server's receipt and logs keep only a salted fingerprint. Signed as a DSSE envelope with payload type application/vnd.baori.erase-request.v1+json by a key in the current trust policy: a test key only for a test environment, a presence key for production. Read by the runtime road's erase route.
  */
-export interface EraseRequest {
+export type EraseRequest = {
+  [k: string]: unknown
+} & {
   schema_version: string
   doc_type: 'baori.erase-request'
   /**
@@ -5711,9 +5718,20 @@ export interface EraseRequest {
    */
   environment: string
   /**
-   * The case fingerprint: sha256 of the normalised case bytes. A hash, never the content.
+   * What the request erases: one case (the default when absent) or one subject.
    */
-  case_fingerprint: string
+  scope?: 'case' | 'subject'
+  /**
+   * The case fingerprint: sha256 of the normalised case bytes. A hash, never the content. Required for scope case, absent for scope subject.
+   */
+  case_fingerprint?: string
+  /**
+   * The subject to erase, for scope subject only: its kind and id as the application knows them. Never written to a receipt or a log.
+   */
+  subject?: {
+    kind: string
+    id: string
+  }
   /**
    * A digest over exact bytes, or over normalised bytes (UTF-8, LF line endings, no byte-order mark) where people edit the file. A writer writes sha256:<64 lowercase hex>; a reader accepts the x-reader-pattern so a later algorithm needs no format change.
    */
@@ -6019,6 +6037,232 @@ export interface RunLogAnswer {
   outside_text: true
 }
 
+export type ExpiryDays = number
+export type EnvironmentRoute = BranchRoute | TagRoute
+/**
+ * A branch or tag name; a trailing * matches every name that starts with the part before it.
+ */
+export type RoutePattern = string
+/**
+ * The environment a branch route leads to: a route target that is never production, prod or live.
+ */
+export type BranchTarget = string
+/**
+ * The environment a route leads to. {match} takes the matched part of the branch, lower case, with / and _ turned into -, so feature/Invoice_Bot becomes feature-invoice-bot.
+ */
+export type RouteTarget = string
+
+/**
+ * The environments file of I23 (.baori/config/environments.json, committed): the environment names, the routes from a branch or tag to an environment, and each environment's limits and widening settings. It is a wish: the CLI turns it into a trust policy update, the server follows only the signed policy and never reads this file. A branch route never targets production, prod or live, so no branch can make a second production. An absent file means one environment named for the current target.
+ */
+export interface EnvironmentsDoc {
+  schema_version: string
+  doc_type: 'baori.environments'
+  /**
+   * The environments by name. Names are lower case and unique.
+   */
+  environments: {
+    [k: string]: EnvironmentEntry
+  }
+  /**
+   * The routes in order; the first that matches a branch or tag wins.
+   */
+  routes?: EnvironmentRoute[]
+}
+export interface EnvironmentEntry {
+  /**
+   * test: a test environment with its own walls; production: real customers.
+   */
+  rules: 'test' | 'production'
+  expires_after_days?: ExpiryDays
+  /**
+   * The wished reach: domains and systems only, never a named person (AF-D93).
+   */
+  reach?: {
+    domains?: string[]
+    systems?: string[]
+  }
+  /**
+   * This environment's own limits, so a test environment over its quota leaves production alone.
+   */
+  limits?: {
+    max_runs_per_day?: number
+  }
+  /**
+   * Which widenings this environment accepts at all. Each one still needs the decoded change and a person's click (AF-D90); absent means all three.
+   */
+  widening?: {
+    allow?: ('reach' | 'people' | 'limits')[]
+  }
+}
+/**
+ * A branch route. Its target is never production, prod or live.
+ */
+export interface BranchRoute {
+  branch: RoutePattern
+  to: BranchTarget
+  expires_after_days?: ExpiryDays
+}
+/**
+ * A tag route, the only route that may lead to production.
+ */
+export interface TagRoute {
+  tag: RoutePattern
+  to: RouteTarget
+  expires_after_days?: ExpiryDays
+}
+
+/**
+ * The licence of one store agent (I34, AF-D169): its own document, signed by that store agent's own Eliyce licence key as a DSSE envelope with payload type application/vnd.baori.licence.v1+json. It lasts at most 30 days from issued_at, is renewed after 7 days, and follows the Egret account on one clock. The runtime checks it for store agents only, never for the customer's own agents, and fails closed.
+ */
+export interface Licence {
+  schema_version: string
+  doc_type: 'baori.licence'
+  /**
+   * The store agent this licence is for, such as momo.
+   */
+  store_agent_id: string
+  /**
+   * The Egret account that pays for the store agent.
+   */
+  account_id: string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  issued_at: string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  expires_at: string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  renew_after: string
+  /**
+   * The Egret account state on the shared clock: open and problem run, closed stops the store agent.
+   */
+  account_state: 'open' | 'problem' | 'closed'
+  /**
+   * The Eliyce licence key of this store agent that signed the envelope.
+   */
+  key_id: string
+}
+
+/**
+ * The receipt of an erase (I21, I32): which parts were erased and how many records each, and which signed releases and backups still hold the subject until when. It never names the person: no name, email or id, only the request reference and a salted fingerprint of the subject. A repeated request returns the same receipt.
+ */
+export interface EraseReceipt {
+  schema_version: string
+  doc_type: 'baori.erase-receipt'
+  /**
+   * The reference of the signed erase request, so a second submit finds the same receipt.
+   */
+  request_ref: string
+  scope: 'case' | 'subject'
+  /**
+   * A salted digest of the subject. The salt never leaves the server.
+   */
+  subject_fingerprint: string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  erased_at: string
+  /**
+   * One entry per registered subject part.
+   */
+  parts: ErasedPart[]
+  /**
+   * Signed releases and backups that still hold the subject, each with the date it expires.
+   */
+  still_held: HeldCopy[]
+}
+export interface ErasedPart {
+  /**
+   * The registered subject part, such as cases or run_logs.
+   */
+  part: string
+  erased: number
+  failed: number
+  /**
+   * What to do about the failed records, in plain words.
+   */
+  next_step?: string
+}
+export interface HeldCopy {
+  where: 'signed_release' | 'backup'
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  until: string
+}
+
+/**
+ * The draft description that baori create checks before it writes a project (I5): the job in one sentence, the never-lines, the person's limit, the shaping choice, the case id, the steps with titles and kinds, and the connections. The AI writes it in conversation; code checks it against this schema and writes every file, with no model call.
+ */
+export interface DraftDescription {
+  schema_version: string
+  doc_type: 'baori.draft'
+  /**
+   * The agent's name, used for its files.
+   */
+  name: string
+  /**
+   * What the agent does, in one sentence.
+   */
+  job: string
+  /**
+   * The never-lines: what the agent must never do, one sentence each.
+   */
+  never: string[]
+  limit: MoneyMinor
+  /**
+   * The shaping choice the person made.
+   */
+  shaping: string
+  /**
+   * A case id: C- and an uppercase ULID.
+   */
+  case_id: string
+  steps: DraftStep[]
+  connections: DraftConnection[]
+}
+/**
+ * An amount as integer minor units of an ISO 4217 currency, never a decimal.
+ */
+export interface DraftStep {
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  id: string
+  title: string
+  /**
+   * The plan step kind the stub is made as.
+   */
+  kind:
+    | 'tool'
+    | 'ai'
+    | 'code'
+    | 'gate'
+    | 'approval'
+    | 'notify'
+    | 'wait'
+    | 'waitFor'
+    | 'agent'
+    | 'research'
+    | 'memory'
+    | 'knowledge'
+}
+export interface DraftConnection {
+  /**
+   * A lowercase name: a letter first, then letters, digits, underscore, dot or hyphen, at most 63 characters.
+   */
+  name: string
+  /**
+   * The driver package, such as @baori/connector-shopify.
+   */
+  driver: string
+}
+
 /**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
@@ -6148,6 +6392,7 @@ export const payloadTypes = [
   'application/vnd.baori.c9.view-link.v1+json',
   'application/vnd.baori.pull-request.v1+json',
   'application/vnd.baori.run-log-read.v1+json',
+  'application/vnd.baori.licence.v1+json',
 ] as const
 
 /** $defs.signatureRefusal of schema/common.json, in its order. */

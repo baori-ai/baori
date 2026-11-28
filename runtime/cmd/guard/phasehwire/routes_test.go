@@ -34,7 +34,7 @@ func (g *guard) serve(method, path, body string, m phasehwire.Mounting) *httptes
 // TestTheLearnedRoutesServeOnceWired reads the counts and the setup, switches Momo on as the signed-in person and
 // finds no weekly report kept yet, on a guard whose connector holds a verified snapshot that grants Momo.
 func TestTheLearnedRoutesServeOnceWired(t *testing.T) {
-	g := wiredGuard(t, entitledSnapshot(t))
+	g := wiredGuard(t, entitledLicence(t))
 	g.w.Serving(func() []string { return []string{refund, "intake"} })
 	none := phasehwire.Mounting{}
 	if counts := g.serve(http.MethodGet, "/api/learning/counts", "", none); counts.Code != http.StatusOK ||
