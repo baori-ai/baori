@@ -87,6 +87,8 @@ type Run struct {
 	HeldAt time.Time `json:"heldAt,omitzero"`
 	// Deadline is the earliest deadline of the run's steps that wait on a slow tool's ticket, zero when none does.
 	Deadline time.Time `json:"deadline,omitzero"`
+	// Delivery is where the run's outcome is sent when it ends, nil when the caller asked for no delivery.
+	Delivery *Delivery `json:"delivery,omitempty"`
 }
 
 // ReasonBudget is the reason of a run waiting at its budget for a person to raise the limit or stop it.

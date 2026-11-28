@@ -22,14 +22,45 @@ import (
 
 const exitRefused = 2
 
-// Flags are the command's flags.
+// Flags are the command's flags. PrintPin, Push and Image are the agent image steps of --target aws, one per run:
+// print the checked runtime pin, push a local agent image, or deploy a pushed and signed one.
 type Flags struct {
 	Target, FirstPolicyDigest             string
 	Environment, Company, Account, Region string
 	State, Project, Dir, Credentials      string
 	Estimate, Remove                      bool
 	Lanes, Reserved, MemoryMB             int
+	// PrintPin prints the runtime pin, checked with Baori's release key, as Result.Pin, and changes nothing.
+	PrintPin bool
+	// Push is the local agent image to push to the customer's repository; the pushed repo@sha256 is Result.Pushed.
+	Push string
+	// Image is the pushed agent image to deploy, repository@sha256:<64 hex>, never a tag.
+	Image string
+	// ImagePayload, ImageSignature and ImageKey are files: the ImagePayload document signed for Image, the signature
+	// cosign sign-blob made over its exact bytes, and the customer's PEM public key that checks it.
+	ImagePayload, ImageSignature, ImageKey string
 }
+
+// ImagePayload is the cosign simple-signing document the customer signs for an agent image. Beside the repository
+// and digest it binds the FROM proof: Optional[RuntimeDigestKey] is the digest of the pinned runtime the agent image
+// was built FROM, which deploy holds equal to the pin its release key checked.
+type ImagePayload struct {
+	Critical struct {
+		Identity struct {
+			Reference string `json:"docker-reference"`
+		} `json:"identity"`
+		Image struct {
+			Digest string `json:"docker-manifest-digest"`
+		} `json:"image"`
+		Type string `json:"type"`
+	} `json:"critical"`
+	Optional map[string]string `json:"optional"`
+}
+
+// RuntimeDigestKey is the key of ImagePayload.Optional that holds the pinned runtime digest, sha256:<64 hex>.
+const RuntimeDigestKey = "baori.runtime-digest"
+
+var agentImage = regexp.MustCompile(`^[a-z0-9][a-z0-9._/:-]*@sha256:[0-9a-f]{64}$`)
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -61,13 +92,61 @@ func parse(args []string) (Flags, error) {
 	set.IntVar(&f.Lanes, "lanes", 1, "lanes, for the estimate")
 	set.IntVar(&f.Reserved, "reserved", 0, "reserved lanes, for the estimate")
 	set.IntVar(&f.MemoryMB, "memory-mb", 1024, "memory per lane, for the estimate")
+	imageFlags(set, &f)
 	if err := set.Parse(args); err != nil {
 		return f, refuse(StepFlags, CodeBadFlag, usage, err)
 	}
 	if f.FirstPolicyDigest != "" && !policyDigest.MatchString(f.FirstPolicyDigest) {
 		return f, refuse(StepFlags, CodeBadFlag, usage, errors.New("--first-policy-digest is not sha256:<64 hex>"))
 	}
-	return f, nil
+	return f, imageProblem(f)
+}
+
+func imageFlags(set *flag.FlagSet, f *Flags) {
+	set.BoolVar(&f.PrintPin, "print-pin", false, "print the runtime pin checked with the release key, and stop")
+	set.StringVar(&f.Push, "push", "", "the local agent image to push to the customer's repository")
+	set.StringVar(&f.Image, "image", "", "the pushed agent image to deploy, repository@sha256:<64 hex>")
+	set.StringVar(&f.ImagePayload, "image-payload", "", "the file holding the signed payload of --image")
+	set.StringVar(&f.ImageSignature, "image-signature", "", "the file holding the signature of --image-payload")
+	set.StringVar(&f.ImageKey, "image-key", "", "the file holding the customer's PEM public key")
+}
+
+const imageUsage = "Give one of --print-pin, --push <local image> or --image <repository@sha256:<64 hex>>, and " +
+	"--image with --image-payload, --image-signature and --image-key."
+
+// imageProblem refuses agent image flags that do not go together: more than one step, an image named by tag, or an
+// image without its payload, signature and key, or those without the image.
+func imageProblem(f Flags) error {
+	steps := 0
+	for _, given := range []bool{f.PrintPin, f.Push != "", f.Image != ""} {
+		if given {
+			steps++
+		}
+	}
+	switch {
+	case steps > 1:
+		return refuse(StepFlags, CodeBadFlag, imageUsage, errors.New("more than one agent image step was given"))
+	case f.Image != "" && !agentImage.MatchString(f.Image):
+		return refuse(StepFlags, CodeBadFlag, imageUsage, errors.New("--image is not repository@sha256:<64 hex>"))
+	case !imageFiles(f):
+		return refuse(StepFlags, CodeBadFlag, imageUsage,
+			errors.New("--image needs --image-payload, --image-signature and --image-key, and they need --image"))
+	}
+	return nil
+}
+
+// imageFiles says whether the payload, signature and key files are all given with --image, or none without it.
+func imageFiles(f Flags) bool {
+	given := 0
+	for _, file := range []string{f.ImagePayload, f.ImageSignature, f.ImageKey} {
+		if file != "" {
+			given++
+		}
+	}
+	if f.Image == "" {
+		return given == 0
+	}
+	return given == 3
 }
 
 func run(ctx context.Context, args []string, out, logs io.Writer, d Deps) int {
