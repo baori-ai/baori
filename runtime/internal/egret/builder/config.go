@@ -2,7 +2,8 @@
 // in one separate sandboxed builder container per build, never inside the connector, and re-runs the made-up case
 // copies and the attack fixtures from the build with no network. The sandbox runs under a VM-class runtime (gVisor
 // runsc by default, Kata accepted) as user 2000 with a read-only root, quotas, no secrets, no connection keys and a
-// canary for every BAORI_* name, and reaches only the package registry through an allow-only CONNECT proxy. A missing
+// canary for every BAORI_* name, and reaches only the package registry through a TLS-terminating proxy that lets
+// through package fetches alone, under a CA made in memory for that build and trusted only inside it. A missing
 // sandbox runtime refuses every build with builder-sandbox-missing (fail closed); a failed build removes its scratch
 // and image and never touches the running release.
 package builder
