@@ -13,9 +13,11 @@ export const deployCodes = [
   'deploy-prerequisite',
   'deploy-image-fields',
   'deploy-image-link',
+  'deploy-image-secret',
 ] as const
 
-const deployUsage = 'baori deploy --target server|aws --to <runtime address> [--estimate]'
+const deployUsage =
+  'baori deploy --target server|aws|azure|gcp|digitalocean --to <runtime address> [--estimate]'
 
 export function deployNoTarget(): BuildError {
   return new BuildError(
@@ -55,7 +57,7 @@ export function deployFlagForTarget(flag: string, target: string, needed: boolea
     : `baori deploy --target ${target} does not read --${flag}, so it is refused rather than dropped.`
   return new BuildError(
     'deploy-flag-for-target',
-    `${said} Run baori deploy --target aws --credentials env|env:<PREFIX> --account <id> --region <name>, or --target server without them.`,
+    `${said} Run baori deploy --target aws|gcp --credentials env|env:<PREFIX> --account <id> --region <name>, --target azure|digitalocean with --region and an optional --account, or --target server without them.`,
   )
 }
 
@@ -67,11 +69,11 @@ export function deployPinMismatch(): BuildError {
   )
 }
 
-/** Something baori deploy --target aws needs before it builds, pushes or changes anything is missing: one sentence. */
-export function deployPrerequisite(missing: string, fix: string): BuildError {
+/** Something an agent image deploy needs before it builds, pushes or changes anything is missing: one sentence. */
+export function deployPrerequisite(missing: string, fix: string, target = 'aws'): BuildError {
   return new BuildError(
     'deploy-prerequisite',
-    `baori deploy --target aws needs ${missing}, and it is not there. ${fix} Nothing was built, pushed or changed.`,
+    `baori deploy --target ${target} needs ${missing}, and it is not there. ${fix} Nothing was built, pushed or changed.`,
   )
 }
 

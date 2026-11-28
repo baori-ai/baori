@@ -57,21 +57,39 @@ func pinned(f Flags, env func(string) string, key *ecdsa.PublicKey) ([]installat
 			return nil, err
 		}
 	}
+	if !withConnector(f.Target) {
+		return []installation{first}, nil
+	}
 	return []installation{first, {image: connector, environment: f.Environment + connectorSuffix}}, nil
 }
 
-// targetPin reads the pin for the target: --push and --image are for --target aws only, and on AWS a digest the base
-// image setting names must be the pinned runtime's.
+// withConnector says whether the target installs the connector beside the runtime: the server and AWS do. Azure,
+// Google Cloud and DigitalOcean run the agent image alone, since a second environment there is a second database.
+func withConnector(target string) bool {
+	return target == "server" || target == awsdriver.Target
+}
+
+// targetPin reads the pin for the target: --push and --image are for the cloud targets only, and on a cloud a digest
+// the base image setting names must be the pinned runtime's.
 func targetPin(f Flags, env func(string) string) (Pin, error) {
-	if (f.Push != "" || f.Image != "") && f.Target != awsdriver.Target {
-		return Pin{}, refuse(StepFlags, CodeBadFlag, "Give --push and --image with --target aws only.",
-			errors.New("--push and --image are agent image steps of --target aws"))
+	if err := cloudOnly(f); err != nil {
+		return Pin{}, err
 	}
 	pin, err := readPin(env)
-	if err != nil || f.Target != awsdriver.Target {
+	if err != nil || baseKeyOf(f.Target) == "" {
 		return pin, err
 	}
-	return pin, pin.Runtime.matches(env(awsdriver.KeyBaseImage))
+	return pin, pin.Runtime.matches(env(baseKeyOf(f.Target)))
+}
+
+// cloudOnly refuses an agent image step on a target that runs no agent image.
+func cloudOnly(f Flags) error {
+	if (f.Push != "" || f.Image != "" || f.RollbackKept) && baseKeyOf(f.Target) == "" {
+		return refuse(StepFlags, CodeBadFlag, "Give --push, --image and --rollback-kept with --target aws, azure, "+
+			"gcp or digitalocean only.", errors.New("--push, --image and --rollback-kept are agent image steps of a "+
+			"cloud target"))
+	}
+	return nil
 }
 
 // settingsOf is the one setting deploy gives the runtime: the first policy's digest, when given. The driver keeps a
@@ -185,6 +203,15 @@ func connectorRefusal(runtime string, err error) *refusal {
 		"not installed again; only the connector is.", err)
 }
 
+// estimateCost reaches the target and prints its cost estimate; nothing is installed.
+func estimateCost(ctx context.Context, target Target, o Options) (Result, error) {
+	driver, environment, err := reach(ctx, target, o, o.Flags.Environment, nil)
+	if err != nil {
+		return Result{}, err
+	}
+	return estimateWith(ctx, o.Flags, driver, environment)
+}
+
 func estimateWith(ctx context.Context, f Flags, driver drivers.Driver, environment drivers.EnvironmentRef,
 ) (Result, error) {
 	estimate, err := driver.EstimateCost(ctx, environment, drivers.Scaling{
@@ -196,7 +223,7 @@ func estimateWith(ctx context.Context, f Flags, driver drivers.Driver, environme
 	return Result{OK: true, Step: "estimate", Estimate: estimateOf(estimate)}, nil
 }
 
-// The agent image steps of --target aws, named in every refusal.
+// The agent image steps of a cloud target, named in every refusal.
 const (
 	StepPrintPin = "print the runtime pin"
 	StepPush     = "push the agent image"
@@ -205,18 +232,17 @@ const (
 
 const (
 	rebuildAgent = "Build the agent image FROM the runtime deploy --print-pin prints, then push it again."
-	resignAgent  = "Build, push and sign the agent image again with baori deploy --target aws, then deploy it."
-	nameRepo     = "Set BAORI_AWS_BASE_IMAGE to your ECR repository, then run deploy again."
+	resignAgent  = "Build, push and sign the agent image again with baori deploy, then deploy it."
 )
 
 func refOf(image drivers.ImageRef) string { return image.Repository + "@" + image.Digest }
 
 // agentInstall reads and checks the signed agent image of --image: its signature verifies under --image-key, the
-// runtime digest its payload binds equals the pin the release key checked, and it is in the customer repository
-// BAORI_AWS_BASE_IMAGE names. No local engine is read, so it deploys from any machine.
+// runtime digest its payload binds equals the pin the release key checked, and it is in the customer repository the
+// target's base image setting names. No local engine is read, so it deploys from any machine.
 func agentInstall(f Flags, env func(string) string, runtime drivers.ImageRef) (installation, error) {
 	repository := ""
-	if named := env(awsdriver.KeyBaseImage); named != "" {
+	if named := env(baseKeyOf(f.Target)); named != "" {
 		repository, _, _ = agentimage.Repository(named)
 	}
 	signed, err := agentimage.Read(f.Image, agentimage.Files{
@@ -246,7 +272,7 @@ func granted(ctx context.Context, target Target, o Options, repository string) e
 	if len(access.Missing) == 0 {
 		return nil
 	}
-	recovery := "Grant the missing rights with the scoped policy in docs/drivers/aws.md, then run deploy again."
+	recovery := "Grant the missing rights named in docs/drivers/" + o.Flags.Target + ".md, then run deploy again."
 	if policy := agentimage.GrantPolicy(o.Flags.Account, repository); policy != "" {
 		recovery = "Grant the missing rights with this scoped policy, putting your deployer's role in place of " +
 			agentimage.DeployerPlaceholder + ", then run deploy again: " + policy
@@ -255,40 +281,20 @@ func granted(ctx context.Context, target Target, o Options, repository string) e
 		fmt.Errorf("the deploy credentials are missing %s", strings.Join(access.Missing, ", ")))
 }
 
-// printPin prints the runtime pin the release key checked, after the access check on --target aws, and changes
-// nothing.
+// printPin prints the runtime pin the release key checked, after the access check on a cloud target, and changes
+// nothing. Beside it is the release-signed pin bundle, which baori deploy keeps in the release record.
 func printPin(ctx context.Context, target Target, o Options, runtime drivers.ImageRef) (Result, error) {
-	if o.Flags.Target == awsdriver.Target {
-		repository, _, _ := agentimage.Repository(envOf(o)(awsdriver.KeyBaseImage))
+	if key := baseKeyOf(o.Flags.Target); key != "" {
+		repository, _, _ := agentimage.Repository(envOf(o)(key))
 		if err := granted(ctx, target, o, repository); err != nil {
 			return Result{}, err
 		}
 	}
-	return Result{OK: true, Step: StepPrintPin, Pin: refOf(runtime)}, nil
+	bundle := pinnedOf(runtime)
+	return Result{OK: true, Step: StepPrintPin, Pin: refOf(runtime), PinBundle: &bundle}, nil
 }
 
-// pushAgent proves the local agent image is built FROM the pinned runtime by layer prefix, then pushes it to the
-// customer repository with the registry token held in memory, and prints the pushed repository@sha256.
-func pushAgent(ctx context.Context, target Target, o Options, runtime drivers.ImageRef) (Result, error) {
-	env := envOf(o)
-	named := env(awsdriver.KeyBaseImage)
-	if named == "" {
-		return Result{}, refuse(StepPush, CodeBadFlag, nameRepo, agentimage.ErrNoRepository)
-	}
-	repository, _, err := agentimage.Repository(named)
-	if err != nil {
-		return Result{}, refuse(StepPush, CodeBadFlag, nameRepo, err)
-	}
-	if err := granted(ctx, target, o, repository); err != nil {
-		return Result{}, err
-	}
-	login := agentimage.ECRLogin(env, o.Flags.Credentials, agentimage.RegionOf(repository, o.Flags.Region))
-	pushed, err := agentimage.Push(ctx, localEngine(env), refOf(runtime), o.Flags.Push, repository, login)
-	if errors.Is(err, agentimage.ErrNotFrom) || errors.Is(err, agentimage.ErrNoRuntimeLayers) {
-		return Result{}, refuse(StepPush, chain.CodeDeployPinMismatch, rebuildAgent, err)
-	}
-	if err != nil {
-		return Result{}, refuse(StepPush, CodeFailed, rerun, err)
-	}
-	return Result{OK: true, Step: StepPush, Pushed: pushed}, nil
+// pinnedOf is a checked image in the pin's own JSON shape.
+func pinnedOf(image drivers.ImageRef) PinnedImage {
+	return PinnedImage{Image: refOf(image), Payload: image.Payload, Signature: image.Signature}
 }

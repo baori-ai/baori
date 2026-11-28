@@ -8,6 +8,12 @@ export const localId = `sha256:${'c'.repeat(64)}`
 export const repository = '123456789012.dkr.ecr.eu-west-3.amazonaws.com/my-agent'
 export const pin = `${repository}@${runtimeDigest}`
 export const pushed = `${repository}@${agentDigest}`
+/** The release-signed pin bundle the fake Go --print-pin gives beside the pin, with fake payload and signature. */
+export const pinBundle = {
+  image: pin,
+  payload: Buffer.from('fake-pin-payload').toString('base64'),
+  signature: Buffer.from('fake-pin-signature').toString('base64'),
+}
 export const token = 'planted-ecr-token-QUJDREVGR0g'
 export const keyBody = 'PLANTEDPRIVATEKEYBODY0123456789'
 

@@ -5,6 +5,7 @@ import { scrub } from './steps.js'
 import type { DeployFlags } from './deploy-flags.js'
 import type { DeploySeams } from './deploy-command.js'
 import { readEnvironment } from '../../config.js'
+import { awsKeys, imageTargetOf } from './image-targets.js'
 
 /** The one JSON line the Go deploy command prints. */
 interface GoResult {
@@ -38,12 +39,9 @@ export function report(result: GoResult, flags: DeployFlags, io: Io): void {
   for (const kept of result.kept ?? []) io.out(`kept for pinned runs: ${kept}`)
 }
 
-/** The AWS keys a credentials reference of env or env:<PREFIX> names. */
-const awsKeys = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN']
-
 /**
- * The secret values deploy must never print: the AWS keys env or env:<PREFIX> names, or the one
- * variable another reference names, and the Egret key.
+ * The secret values deploy must never print: the target's credential keys env or env:<PREFIX> names (the AWS ones for
+ * the server), or the one variable another reference names, and the Egret key.
  */
 export function secretsOf(flags: DeployFlags, seams: DeploySeams): (string | undefined)[] {
   const env = seams.env ?? readEnvironment
@@ -55,7 +53,7 @@ export function secretsOf(flags: DeployFlags, seams: DeploySeams): (string | und
       ? []
       : prefix === undefined
         ? [env(source)]
-        : awsKeys.map((key) => env(prefix + key))
+        : (imageTargetOf(flags.target)?.keys ?? awsKeys).map((key) => env(prefix + key))
   return [...credentials, env('BAORI_EGRET_KEY')]
 }
 

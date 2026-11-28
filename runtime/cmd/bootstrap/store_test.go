@@ -110,3 +110,20 @@ func TestALambdaImageWithNoDeclaredStoreLogsTheFix(t *testing.T) {
 		t.Fatalf("a Lambda image with a declared store logged %q", log.String())
 	}
 }
+
+// @obligation AC-63
+func TestAC63ACloudImageWithNoDeclaredStoreStillGivesTheGuardTheDurableStoresFlags(t *testing.T) {
+	bare := imageFiles()
+	bare.storeConfig = filepath.Join(t.TempDir(), "store.json")
+	for _, target := range []string{"azure", "gcp", "digitalocean"} {
+		serve := guardArgs(env(map[string]string{keyTarget: target}), bare, serverGuard)
+		if flagValue(serve, "--store") != filepath.Join(bare.data, "baori.db") ||
+			flagValue(serve, "--store-config") != bare.storeConfig {
+			t.Errorf("on %s serve got %v", target, serve)
+		}
+	}
+	aws := guardArgs(env(map[string]string{keyTarget: "aws"}), bare, serverGuard)
+	if flagValue(aws, "--store") != storeMemory {
+		t.Errorf("an image elsewhere with no declared store got %v", aws)
+	}
+}

@@ -16,6 +16,8 @@ import (
 const (
 	loopbackGuard = "127.0.0.1:4317"
 	serverGuard   = "0.0.0.0:4317"
+	keyPort       = "PORT"
+	keyRuntimeAPI = lambdart.Key
 )
 
 // image names the files the runtime image holds and how long the bootstrap waits for the guard and the worker.
@@ -24,8 +26,10 @@ type image struct {
 	workerBase                          string
 	// storeConfig and connections are the compiled store choice and connections; data is the writable folder.
 	storeConfig, connections, data string
-	tries                          int
-	pause                          time.Duration
+	// extra are the further flags a job gave guard serve after the serve argument.
+	extra []string
+	tries int
+	pause time.Duration
 }
 
 // imageFiles are the fixed paths baked into the runtime image.
@@ -74,13 +78,22 @@ func guardArgs(getenv func(string) string, img image, addr string) []string {
 	if mode := getenv("BAORI_GUARD_MODE"); mode != "" {
 		args = append(args, "--mode", mode)
 	}
-	return args
+	return append(args, img.extra...)
 }
 
 // wakeArgs is the guard's wake command for one scheduler wake: the same mode, plans, entries, worker and store flags
 // as serve, less the listening address serve alone takes, then the payload as --wake and the invocation's time left.
 func wakeArgs(serve []string, payload []byte, timeLeft time.Duration) []string {
-	args := []string{"wake"}
+	args := append(wakeFlags(serve), "--wake", string(payload))
+	if timeLeft > 0 {
+		args = append(args, "--time-left", timeLeft.String())
+	}
+	return args
+}
+
+// wakeFlags is guard wake with serve's flags, less the listening address serve alone takes.
+func wakeFlags(serve []string) []string {
+	args := []string{passWake}
 	for i := 1; i < len(serve); i++ {
 		switch serve[i] {
 		case "--addr":
@@ -89,10 +102,6 @@ func wakeArgs(serve []string, payload []byte, timeLeft time.Duration) []string {
 		default:
 			args = append(args, serve[i])
 		}
-	}
-	args = append(args, "--wake", string(payload))
-	if timeLeft > 0 {
-		args = append(args, "--time-left", timeLeft.String())
 	}
 	return args
 }
@@ -110,13 +119,17 @@ func waker(log io.Writer, guard string, serve []string) lambdart.WakeFunc {
 	}
 }
 
-// guardAddr serves on the loopback under Lambda, and on every interface as a server so the published port reaches it.
+// guardAddr serves on the loopback under Lambda, and on every interface as a server so the published port reaches it:
+// the port the cloud names in PORT, as Container Apps, Cloud Run and App Platform do, else 4317.
 func guardAddr(getenv func(string) string, under bool) string {
 	if override := getenv("BAORI_GUARD_ADDR"); override != "" {
 		return override
 	}
 	if under {
 		return loopbackGuard
+	}
+	if port := getenv(keyPort); port != "" {
+		return net.JoinHostPort("0.0.0.0", port)
 	}
 	return serverGuard
 }

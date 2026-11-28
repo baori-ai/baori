@@ -76,7 +76,7 @@ func awsBench(t *testing.T) (*bench, *awsFake) {
 
 // awsArgs is a complete --target aws argument list.
 func awsArgs() []string {
-	return []string{targetFlag, "aws", "--account", "123456789012", "--region", "eu-west-3", "--credentials", "env"}
+	return []string{targetFlag, "aws", flagAccount, "123456789012", flagRegion, "eu-west-3", flagCredentials, "env"}
 }
 
 // @obligation AC-17 PI-04
