@@ -161,6 +161,7 @@ func ServerCodes() []string {
 		"production-two-person", "production-author-unmatched", CodePolicyExpired,
 		"builder-sandbox-missing", CodeBuilderBusy, "builder-timeout", "builder-quota", "builder-host-refused",
 		"builder-env-read", "builder-secret-read", "builder-disk-low", "builder-scratch-full", "builder-failed",
+		"builder-host-reachable",
 		CodeStateNotWritable,
 	}, RoadCodes())
 }

@@ -97,7 +97,10 @@ func builderSentences() map[string]string {
 		"builder-disk-low":        "Free disk space on the server, then sync again.",
 		"builder-scratch-full":    "Make the build write less than the builder's scratch limit.",
 		"builder-failed":          "Fix the build so it passes locally with baori release, then release again.",
-		CodeStateNotWritable:      "Make the connector's state volume writable, then sync again.",
+		"builder-host-reachable": "The build network reached this server on port 8444, 2375 or 2376, or the check " +
+			"could not finish; close those ports to the build network or let the Docker engine isolate its " +
+			"gateway, then sync again.",
+		CodeStateNotWritable: "Make the connector's state volume writable, then sync again.",
 	}
 }
 
