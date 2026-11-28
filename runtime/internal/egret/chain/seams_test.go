@@ -32,7 +32,7 @@ func frozenServerCodes() []string {
 		production-presence-keys-short production-break-glass-hold production-two-person production-author-unmatched
 		production-policy-expired
 		builder-sandbox-missing builder-busy builder-timeout builder-quota builder-host-refused builder-env-read
-		builder-secret-read builder-disk-low builder-scratch-full builder-failed
+		builder-secret-read builder-disk-low builder-scratch-full builder-failed builder-host-reachable
 		state-not-writable
 		desired-outside-policy desired-other-environment desired-other-server desired-old-sequence root-lower-serial
 		root-expired

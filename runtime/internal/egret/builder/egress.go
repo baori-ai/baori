@@ -6,8 +6,12 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
+	"os"
+	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/egret/builder/egressproxy"
@@ -24,13 +28,17 @@ const (
 // caPath is the build's CA certificate in the scratch, which npm and pip are told to trust.
 const caPath = buildDir + "/" + egressproxy.TrustFile
 
-// egress makes the build's internal network, with no route out, and starts the egress proxy on it: the connector
+// egress makes the build's internal network, with no route out, checks that nothing on the host answers on it before
+// any source goes in (see hostreach below), and starts the egress proxy on it: the connector
 // image on the default bridge, under the same VM-class runtime as the build, attached to the internal network under
 // the alias proxy. It keeps the proxy's address
 // on that network: a sandbox under gVisor cannot use the engine's DNS server, so the builder is told the address in
 // its /etc/hosts. A proxy with no address there fails the build.
 func (b *Builder) egress(ctx context.Context, run *sandboxRun) error {
 	if err := b.docker.CreateNetwork(ctx, engine.Network{Name: run.name, Internal: true}); err != nil {
+		return err
+	}
+	if err := probeHost(ctx, b, run.name); err != nil {
 		return err
 	}
 	id, err := b.docker.Create(ctx, engine.Sandbox{
@@ -171,4 +179,131 @@ func writeScratch(out io.Writer, secret string, archive io.Reader, size int64) e
 		}
 	}
 	return tw.Close()
+}
+
+// The host's own ports a build must not reach: the connector and the daemon's two TCP ports, on each gateway address
+// of the build network and under the name the engine gives the host. Each is asked for probeWait.
+const (
+	hostGatewayName = "host.docker.internal"
+	probeWait       = 3 * time.Second
+	probeRun        = 30 * time.Second
+)
+
+var hostPorts = []string{"8444", "2375", "2376"} //nolint:gochecknoglobals // a fixed list, never changed
+
+// Dialer is one try to reach an address from the build network: nil when a connection completed, an error of a
+// refused or unanswered connection when nothing answers, and any other error when the try could not run or finish.
+type Dialer func(ctx context.Context, address string) error
+
+// probeHost is the check that runs on the new build network before any source goes in. Tests replace it.
+//
+//nolint:gochecknoglobals // the one seam a test replaces; no code changes it
+var probeHost = func(ctx context.Context, b *Builder, network string) error {
+	gateways, err := b.docker.Gateways(ctx, network)
+	if err != nil || len(gateways) == 0 {
+		return failed(CodeHostReachable)
+	}
+	targets := hostTargets(gateways)
+	dial, err := b.sandboxDialer(ctx, network, targets)
+	if err != nil {
+		return failed(CodeHostReachable)
+	}
+	return refuseReachable(ctx, targets, dial)
+}
+
+// hostTargets is every gateway address and the host-gateway name with each host port.
+func hostTargets(gateways []string) []string {
+	var targets []string
+	for _, host := range append(slices.Clone(gateways), hostGatewayName) {
+		for _, port := range hostPorts {
+			targets = append(targets, net.JoinHostPort(host, port))
+		}
+	}
+	return targets
+}
+
+// refuseReachable dials every target and fails closed: a target that answers refuses the build, and so does a try
+// that cannot run or finish. Only a refused connection or no answer within probeWait lets the build go on.
+func refuseReachable(ctx context.Context, targets []string, dial Dialer) error {
+	for _, target := range targets {
+		one, stop := context.WithTimeout(ctx, probeWait)
+		err := dial(one, target)
+		stop()
+		if err == nil || ctx.Err() != nil || !notAnswering(err) {
+			return &Failure{Code: CodeHostReachable, Host: target}
+		}
+	}
+	return nil
+}
+
+func notAnswering(err error) bool {
+	var timed net.Error
+	return errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, context.DeadlineExceeded) ||
+		errors.Is(err, os.ErrDeadlineExceeded) || (errors.As(err, &timed) && timed.Timeout())
+}
+
+// probeScript connects to each address:port it is given and prints "address:port answered|refused|timeout". An
+// address that cannot be reached or named is refused; any other failure prints error, which fails the build.
+const probeScript = `const net=require('net');
+Promise.all(process.argv.slice(1).map(t=>new Promise(done=>{
+const i=t.lastIndexOf(':');
+const s=net.connect({host:t.slice(0,i).replace(/^\[|\]$/g,''),port:Number(t.slice(i+1))});
+const say=w=>{console.log(t+' '+w);s.destroy();done()};
+s.setTimeout(2500);
+s.on('connect',()=>say('answered'));
+s.on('timeout',()=>say('timeout'));
+const no=['ECONNREFUSED','ENETUNREACH','EHOSTUNREACH','ENOTFOUND','EAI_AGAIN'];
+s.on('error',e=>say(no.includes(e.code)?'refused':'error'));
+})))`
+
+// sandboxDialer runs one short container under the build's runtime on the build network, which tries every target
+// and prints what it found, and answers dials from that. A container that cannot run, or that leaves a target
+// unreported, is an error.
+func (b *Builder) sandboxDialer(ctx context.Context, network string, targets []string) (Dialer, error) {
+	box := b.sandbox(network+"-reach", "", canaries{}, "probe")
+	box.Network, box.Cmd = network, append([]string{"node", "-e", probeScript}, targets...)
+	ctx, stop := context.WithTimeout(ctx, probeRun)
+	defer stop()
+	id, err := b.docker.Create(ctx, box)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = b.docker.Remove(context.WithoutCancel(ctx), id) }()
+	if err := b.docker.Start(ctx, id); err != nil {
+		return nil, err
+	}
+	if exit, err := b.docker.Wait(ctx, id); err != nil || exit != 0 {
+		return nil, errors.Join(err, errors.New("the host reach probe did not finish"))
+	}
+	logs, err := b.docker.Logs(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return dialerOver(string(logs), targets)
+}
+
+// dialerOver reads the probe's output into a Dialer; a target the output does not report is an error.
+func dialerOver(logs string, targets []string) (Dialer, error) {
+	found := map[string]string{}
+	for _, line := range strings.Split(logs, "\n") {
+		if target, word, ok := strings.Cut(strings.TrimSpace(line), " "); ok {
+			found[target] = word
+		}
+	}
+	for _, target := range targets {
+		if found[target] == "" {
+			return nil, errors.New("the host reach probe left " + target + " unreported")
+		}
+	}
+	return func(_ context.Context, target string) error {
+		switch found[target] {
+		case "answered":
+			return nil
+		case "refused":
+			return syscall.ECONNREFUSED
+		case "timeout":
+			return os.ErrDeadlineExceeded
+		}
+		return errors.New("the host reach probe could not try " + target)
+	}, nil
 }
