@@ -12,6 +12,7 @@ import (
 // TestAC17HeldCheckFailsClosedWhenADigestIsDeclared proves a server whose BAORI_TRUST_POLICY_DIGEST names a first
 // policy refuses every desired state with policy-unknown until a policy is held, a server naming no trust policy
 // applies as before, and once the policy is held the policy check decides for both.
+// @obligation SD-05
 func TestAC17HeldCheckFailsClosedWhenADigestIsDeclared(t *testing.T) {
 	one, two := newSigningKey(t), newSigningKey(t)
 	first := signed(t, policyWith(1, "", one, two), one)

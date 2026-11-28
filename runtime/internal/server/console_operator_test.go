@@ -82,6 +82,7 @@ func (s *consoleSite) controlAction() string {
 	return held.Action
 }
 
+// @obligation SD-04
 func TestAC14OperatorMarkGrantsControlsOnlyInsideTheWindow(t *testing.T) {
 	claimed := http.Header{"X-Baori-Operator": {"true"}}
 	cases := []struct {

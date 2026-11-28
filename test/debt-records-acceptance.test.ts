@@ -18,6 +18,7 @@ const PINS = 'TD-01M8E6ZJKRWTQ2Y87CQ2532GWB'
 const CI_KEY = 'TD-01M8E6ZMG7K7PPE0Q7CZH41XE7'
 
 // @obligation AC-2
+// @obligation SD-01
 void test('AC-2: the deploy-AWS entry is closed, the pin entry is narrowed to the owner step, the CI signing entry is closed by a test', () => {
   assert.equal(statusOf(td(FIXED)), 'closed')
   assert.match(td(FIXED), /6e910747/u)
