@@ -18,9 +18,40 @@
       "items": {
         "$ref": "#/$defs/route"
       }
+    },
+    "deliveries": {
+      "type": "object",
+      "description": "Where a finished run's outcome may be sent, by address name. A caller picks one by name with the Baori-Deliver-To header; left out when the project declares none.",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/delivery"
+      }
     }
   },
   "$defs": {
+    "delivery": {
+      "type": "object",
+      "required": ["url", "secret"],
+      "additionalProperties": false,
+      "description": "One delivery address: the https url the outcome is posted to and the env key of the secret it is signed with, never the secret's value.",
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9][a-z0-9.-]*(:[0-9]{1,5})?(/[A-Za-z0-9._~%/?&=+-]*)?$",
+          "maxLength": 2048,
+          "description": "The https url the outcome is posted to."
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "maxLength": 128,
+          "description": "The env key the guard reads the delivery's signing secret from at send time."
+        }
+      }
+    },
     "route": {
       "type": "object",
       "required": ["kind", "address", "agent", "file", "auth", "public"],
