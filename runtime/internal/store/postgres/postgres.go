@@ -52,6 +52,29 @@ func Open(ctx context.Context, connection, address string, pool Pool) (*Store, e
 	return openWith(ctx, connection, address, dial, pool)
 }
 
+// OpenSignedIn is Open for a server whose password is asked for before each new connection, as Cloud SQL IAM
+// database authentication takes a short-lived token: password runs in pgx's before-connect hook and its answer is the
+// connection's password. The url names no password.
+func OpenSignedIn(
+	ctx context.Context, connection, address string, pool Pool, password func(context.Context) (string, error),
+) (*Store, error) {
+	return openWith(ctx, connection, address, signedIn(password), pool)
+}
+
+// signedIn dials with the password asked for before each new connection.
+func signedIn(password func(context.Context) (string, error)) func(pgx.ConnConfig) *sql.DB {
+	return func(config pgx.ConnConfig) *sql.DB {
+		return stdlib.OpenDB(config, stdlib.OptionBeforeConnect(func(ctx context.Context, each *pgx.ConnConfig) error {
+			secret, err := password(ctx)
+			if err != nil {
+				return err
+			}
+			each.Password = secret
+			return nil
+		}))
+	}
+}
+
 // The pool defaults of the long-lived store handle (RL-4cf8). They are small on purpose: a guard runs few runs at
 // once, and a database shared by several guards, or reached through a pooler, has a connection budget of its own.
 const (
@@ -68,6 +91,11 @@ const (
 	ConnMaxLifetimeSetting = "BAORI_STORE_CONN_MAX_LIFETIME"
 	ConnMaxIdleTimeSetting = "BAORI_STORE_CONN_MAX_IDLE_TIME"
 )
+
+// DatabaseURLSetting names the whole url of the run database on a cloud install (Azure, Google Cloud and
+// DigitalOcean): the guard opens its store on it when no compiled store config names another key. The url holds the
+// password, so a driver keeps it as a secret, never a plain-text setting.
+const DatabaseURLSetting = "BAORI_DATABASE_URL"
 
 // Pool holds the limits set on the store's *sql.DB instead of the driver's unbounded defaults.
 type Pool struct {
