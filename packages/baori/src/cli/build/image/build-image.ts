@@ -7,6 +7,7 @@ import { agentDockerfile, storeChoiceFile } from './dockerfile.js'
 import type { BuildImage, ImageBuilt } from './docker.js'
 import { findModelArtifacts } from './model-weights.js'
 import { publicKeyOf, signBuilt, verifySigned, type Signed } from './sign.js'
+import { stageContext } from './image-context.js'
 import { imageSizeWarning } from './size.js'
 
 /** What building an agent image needs: where, what to call it, and the seams it runs through. */
@@ -52,7 +53,8 @@ async function signedWhenAsked(
 
 /**
  * Builds the small, hardened agent image. It refuses a bundled model weight or model server before
- * any docker build (B30), warns when the built image is over the ceiling, and signs it with the
+ * any docker build (B30), refuses a store.json or connections.json holding more than names and endpoints, builds from a
+ * staged context with no .env file in it, warns when the built image is over the ceiling, and signs it with the
  * customer's key when one is given.
  */
 export async function buildAgentImage(options: AgentImageBuild): Promise<ImageResult> {
@@ -63,7 +65,13 @@ export async function buildAgentImage(options: AgentImageBuild): Promise<ImageRe
     port: options.port,
     store: existsSync(join(options.root, storeChoiceFile)),
   })
-  const built = await options.build({ contextDir: options.root, dockerfileText, tag: options.tag })
+  const context = stageContext(options.root)
+  let built: ImageBuilt
+  try {
+    built = await options.build({ contextDir: context.dir, dockerfileText, tag: options.tag })
+  } finally {
+    context.drop()
+  }
   const warning = imageSizeWarning(built.bytes, options.maxMb)
   const signed = await signedWhenAsked(built, options)
   return {
