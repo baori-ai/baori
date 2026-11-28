@@ -124,6 +124,21 @@ type Route struct {
 // Table is every route the guard serves. The empty table routes nothing.
 type Table struct {
 	Routes []Route `json:"routes"`
+	// Deliveries is every declared delivery address by name, nil when the project declares none.
+	Deliveries map[string]Delivery `json:"deliveries,omitempty"`
+}
+
+// Delivery is one declared delivery address: the https url a run's outcome is posted to and the env key of the
+// secret it is signed with, never the secret's value.
+type Delivery struct {
+	URL    string `json:"url"`
+	Secret string `json:"secret"`
+}
+
+// Delivery gives the declared delivery address of a name, by exact name; false when the name is not declared.
+func (t *Table) Delivery(name string) (Delivery, bool) {
+	found, ok := t.Deliveries[name]
+	return found, ok
 }
 
 // PathKey is an http path as routes match it: no trailing slash, except the root.
