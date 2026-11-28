@@ -7,14 +7,19 @@ import {
   deployNoTarget,
   deployStepFailed,
 } from '../../errors/deploy/deploy-errors.js'
-import { runTool, type ToolResult } from '../build/image/run-tool.js'
+import type { BuildImage } from '../build/image/docker.js'
+import type { SignImage } from '../build/image/cosign.js'
+import { runTool, type RunTool, type ToolResult } from '../build/image/run-tool.js'
 import type { Io } from '../io.js'
 import { answered, report, secretsOf } from './go-result.js'
 import type { DeployFlags } from './deploy-flags.js'
 import { badFlag } from '../../errors/cli.js'
 import { dropMade, firstPolicyOf, type FirstPolicySeams } from './first-policy.js'
 import { sendFirstPolicy } from './first-send.js'
-import { shellWord } from './shell-word.js'
+import { deployAwsImage } from './aws-image.js'
+import { preflight } from './aws-prereq.js'
+import type { OnInterrupt } from './aws-redact.js'
+import { rerunOf } from './rerun.js'
 
 /** How the Go deploy command (runtime/cmd/deploy) is run: its arguments, giving its output. */
 export type RunDeploy = (args: readonly string[]) => Promise<ToolResult>
@@ -30,12 +35,20 @@ export interface DeploySeams extends FirstPolicySeams {
   readonly runDeploy?: RunDeploy
   readonly env?: ((name: string) => string | undefined) | undefined
   readonly fetch?: typeof fetch
+  /** Builds the agent image (--target aws); the real one runs docker. */
+  readonly buildImage?: BuildImage
+  /** Signs the pushed agent image (--target aws); the real one runs cosign. */
+  readonly signImage?: SignImage
+  /** Finds out whether docker and cosign run; the real one spawns them. */
+  readonly tool?: RunTool
+  /** Drops the temporary payload and signature on an interrupt. */
+  readonly interrupt?: OnInterrupt
 }
 
 interface GoCall {
   readonly flags: DeployFlags
   readonly io: Io
-  readonly firstPolicyDigest?: string
+  readonly firstPolicyDigest?: string | undefined
 }
 
 /** The flags only --target aws reads. */
@@ -50,12 +63,15 @@ function checkTargetFlags(flags: DeployFlags): void {
   const target = String(flags.target)
   if (target === 'aws') {
     if (flags.state !== undefined) throw deployAwsState()
+    if (flags.signKey === undefined && !flags.estimate)
+      throw deployFlagForTarget('sign-key', target, true)
     for (const flag of awsOnly)
       if (flags[flag] === undefined) throw deployFlagForTarget(flag, target, true)
     return
   }
   for (const flag of awsOnly)
     if (flags[flag] !== undefined) throw deployFlagForTarget(flag, target, false)
+  if (flags.signKey !== undefined) throw deployFlagForTarget('sign-key', target, false)
 }
 
 /**
@@ -73,26 +89,6 @@ function argsOf({ flags, io, firstPolicyDigest }: GoCall): string[] {
   if (firstPolicyDigest !== undefined) args.push('--first-policy-digest', firstPolicyDigest)
   if (flags.estimate) args.push('--estimate')
   return args
-}
-
-/** The command to run again after the first policy could not be sent: references and paths only, no secret, each
- * value one shell word. */
-function rerunOf(flags: DeployFlags): string {
-  const parts = [
-    'baori deploy',
-    `--target ${shellWord(String(flags.target))}`,
-    `--environment ${shellWord(flags.environment)}`,
-  ]
-  for (const [name, value] of [
-    ['to', flags.to],
-    ['company', flags.company],
-    ['credentials', flags.credentials],
-    ['account', flags.account],
-    ['region', flags.region],
-    ['state', flags.state],
-  ] as const)
-    if (value !== undefined) parts.push(`--${name} ${shellWord(value)}`)
-  return parts.join(' ')
 }
 
 /** Sends the first policy after the install; a failure names the command to run again, which resumes here. */
@@ -155,9 +151,22 @@ export async function deployCommand(
       'baori deploy needs --to, the address of your runtime',
       'baori deploy --to https://<your runtime address>',
     )
+  const image = flags.target === 'aws'
+  if (image) await preflight(flags, io, seams)
   const policy = await firstPolicyOf(flags, io, seams)
-  const ran = await run(argsOf({ flags, io, firstPolicyDigest: policy.digest }))
-  report(answered(ran, secretsOf(flags, seams)), flags, io)
+  const result = image
+    ? await deployAwsImage({
+        flags,
+        io,
+        seams: { ...seams, runDeploy: run },
+        argsOf: (firstPolicyDigest) => argsOf({ flags, io, firstPolicyDigest }),
+        firstPolicyDigest: policy.digest,
+      })
+    : answered(
+        await run(argsOf({ flags, io, firstPolicyDigest: policy.digest })),
+        secretsOf(flags, seams),
+      )
+  report(result, flags, io)
   await enrol({ flags, io, seams, policy })
   return 0
 }
