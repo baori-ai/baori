@@ -235,14 +235,17 @@ const NotRouted = "This agent has no http or mcp route, so it cannot be started 
 
 type callerKey struct{}
 
-// caller is who presented a valid key on an /api/ route.
+// caller is who presented a valid key on an /api/ route, and whether the guard found it a marked console operator
+// signed in inside the window.
 type caller struct {
-	verdict door.Verdict
+	verdict  door.Verdict
+	operator bool
 }
 
-// full says the caller passes every /api/ route: the dev key in fakes mode, or a key holding operator.
+// full says the caller passes every /api/ route: the dev key in fakes mode, a key holding operator, or a console
+// session whose person approvers.json marks as an operator, signed in inside the window.
 func (c caller) full() bool {
-	return c.verdict.Dev || c.verdict.Key.Holds(keys.Operator)
+	return c.verdict.Dev || c.verdict.Key.Holds(keys.Operator) || c.operator
 }
 
 // who names the caller for an audit record: the dev key, a signed-in person, or a key by its name.
@@ -274,7 +277,11 @@ func (s *Server) locked(next http.Handler) http.Handler {
 			s.refuse(w, r, verdict)
 			return
 		}
-		who := caller{verdict: verdict}
+		who, stale := s.callerFor(r, verdict)
+		if stale {
+			s.refuseStale(w, r, who)
+			return
+		}
 		if door.OperatorOnly(r.URL.Path) && !who.full() {
 			s.refuse(w, r, door.Verdict{Status: http.StatusForbidden, Sentence: door.NotForKey, Key: verdict.Key})
 			return

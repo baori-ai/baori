@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"net/http"
 	"regexp"
@@ -58,6 +59,8 @@ type Config struct {
 	Pinned func(ctx context.Context, environment drivers.EnvironmentRef) ([]string, error)
 	// MemoryKey makes the memory key an attach stores; nil is secrets.MemoryKey.
 	MemoryKey func() (string, error)
+	// Log names each role the permissions boundary is attached to; nil is slog.Default().
+	Log *slog.Logger
 	// HTTP, Clock and Retry are the transport, the time and the backoff; nil and zero are the defaults.
 	HTTP  *http.Client
 	Clock scheduler.Clock
@@ -92,6 +95,9 @@ func New(cfg Config) (*Driver, error) {
 	}
 	if cfg.MemoryKey == nil {
 		cfg.MemoryKey = secrets.MemoryKey
+	}
+	if cfg.Log == nil {
+		cfg.Log = slog.Default()
 	}
 	return &Driver{cfg: cfg, credentials: read}, nil
 }

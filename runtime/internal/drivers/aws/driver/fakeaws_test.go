@@ -7,10 +7,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 )
 
 // fakeAWS answers every call the driver makes on one address, as the emulator does, keeping just enough state for
@@ -37,6 +40,16 @@ type fakeAWS struct {
 	policies map[string]string
 	// permissions are the statements added to the functions' resource policies, in order.
 	permissions []map[string]any
+	// boundaries maps a role to the permissions boundary it holds.
+	boundaries map[string]string
+	// granted are the actions the simulation allows; unbounded allows the role writes whatever boundary a request
+	// names, as the grant made before the boundary does.
+	granted   map[string]bool
+	unbounded bool
+	// admin allows every action on every resource whatever boundary a request names, as * or iam:* on * does.
+	admin bool
+	// refuseBoundary is a role whose next boundary attach is refused, as a stop halfway through.
+	refuseBoundary string
 	// page is how many APIs one list answer holds before it gives a next token; zero holds them all.
 	page int
 }
@@ -57,7 +70,8 @@ func newFakeAWS(t *testing.T) *fakeAWS {
 		roles: map[string]map[string]string{}, functions: map[string]*function{}, apis: map[string]map[string]any{},
 		tagged: map[string]map[string]string{}, secrets: map[string]string{}, schedules: map[string]map[string]any{},
 		groups: map[string]int{}, answers: map[string][]int{}, calls: map[string]int{}, lost: map[string]int{},
-		lifecycle: map[string]string{}, policies: map[string]string{},
+		lifecycle: map[string]string{}, policies: map[string]string{}, boundaries: map[string]string{},
+		granted: map[string]bool{actionCreateRole: true},
 	}
 	server := httptest.NewServer(fake)
 	t.Cleanup(server.Close)
@@ -149,7 +163,6 @@ func (f *fakeAWS) id() string {
 	return "a" + strconv.Itoa(f.nextID)
 }
 
-//nolint:gocyclo // one scenario, read top to bottom
 func (f *fakeAWS) identity(operation string, _ *http.Request, _ map[string]any, body []byte) (int, any, bool) {
 	form, _ := url.ParseQuery(string(body))
 	name := form.Get("RoleName")
@@ -162,23 +175,16 @@ func (f *fakeAWS) identity(operation string, _ *http.Request, _ map[string]any, 
 		return http.StatusOK, `<R><GetCallerIdentityResult><Arn>arn:aws:sts::123456789012:assumed-role/deployer/s` +
 			`</Arn></GetCallerIdentityResult></R>`, true
 	case opSimulate:
-		return http.StatusOK, `<R><SimulatePrincipalPolicyResult><EvaluationResults><member><EvalActionName>` +
-			`iam:CreateRole</EvalActionName><EvalDecision>allowed</EvalDecision></member></EvaluationResults>` +
-			`</SimulatePrincipalPolicyResult></R>`, true
+		return http.StatusOK, f.simulate(form), true
+	case opPutBoundary:
+		status, answer := f.putBoundary(name, form.Get("PermissionsBoundary"))
+		return status, answer, true
 	case "CreateRole":
-		if _, there := f.roles[name]; there {
-			return http.StatusConflict, `<ErrorResponse><Error><Code>EntityAlreadyExists</Code></Error></ErrorResponse>`, true
-		}
-		tags := map[string]string{}
-		for at := 1; form.Get("Tags.member."+strconv.Itoa(at)+".Key") != ""; at++ {
-			member := "Tags.member." + strconv.Itoa(at)
-			tags[form.Get(member+".Key")] = form.Get(member + ".Value")
-		}
-		f.roles[name] = tags
-		arn := `<R><CreateRoleResult><Role><Arn>arn:role/` + name + `</Arn></Role></CreateRoleResult></R>`
-		return http.StatusOK, arn, true
+		status, answer := f.createRole(name, form)
+		return status, answer, true
 	case "GetRole":
-		return http.StatusOK, `<R><GetRoleResult><Role><Arn>arn:role/` + name + `</Arn></Role></GetRoleResult></R>`, true
+		status, answer := f.getRole(name)
+		return status, answer, true
 	case opRoleTags:
 		var out strings.Builder
 		for key, value := range f.roles[name] {
@@ -190,4 +196,85 @@ func (f *fakeAWS) identity(operation string, _ *http.Request, _ map[string]any, 
 		return http.StatusOK, `<R/>`, true
 	}
 	return 0, nil, false
+}
+
+func (f *fakeAWS) createRole(name string, form url.Values) (int, string) {
+	if _, there := f.roles[name]; there {
+		return http.StatusConflict, `<ErrorResponse><Error><Code>EntityAlreadyExists</Code></Error></ErrorResponse>`
+	}
+	tags := map[string]string{}
+	for at := 1; form.Get("Tags.member."+strconv.Itoa(at)+".Key") != ""; at++ {
+		member := "Tags.member." + strconv.Itoa(at)
+		tags[form.Get(member+".Key")] = form.Get(member + ".Value")
+	}
+	f.roles[name] = tags
+	if boundary := form.Get("PermissionsBoundary"); boundary != "" {
+		f.boundaries[name] = boundary
+	}
+	return http.StatusOK, `<R><CreateRoleResult><Role><Arn>arn:role/` + name + `</Arn></Role></CreateRoleResult></R>`
+}
+
+func (f *fakeAWS) putBoundary(name, boundary string) (int, string) {
+	if _, there := f.roles[name]; !there {
+		return http.StatusNotFound, noSuchRole
+	}
+	if name == f.refuseBoundary {
+		f.refuseBoundary = ""
+		return http.StatusForbidden, `<ErrorResponse><Error><Code>AccessDenied</Code></Error></ErrorResponse>`
+	}
+	f.boundaries[name] = boundary
+	return http.StatusOK, `<R/>`
+}
+
+func (f *fakeAWS) getRole(name string) (int, string) {
+	if _, there := f.roles[name]; !there {
+		return http.StatusNotFound, noSuchRole
+	}
+	held := ""
+	if boundary := f.boundaries[name]; boundary != "" {
+		held = `<PermissionsBoundary><PermissionsBoundaryArn>` + boundary +
+			`</PermissionsBoundaryArn></PermissionsBoundary>`
+	}
+	return http.StatusOK, `<R><GetRoleResult><Role><Arn>arn:role/` + name + `</Arn>` + held + `</Role></GetRoleResult></R>`
+}
+
+const noSuchRole = `<ErrorResponse><Error><Code>NoSuchEntity</Code></Error></ErrorResponse>`
+
+// simulate answers the policy simulation from the granted actions: a role write is allowed only when the request names
+// the boundary, unless the grant is the one made before the boundary.
+func (f *fakeAWS) simulate(form url.Values) string {
+	var out strings.Builder
+	named := form.Get("ContextEntries.member.1.ContextKeyValues.member.1")
+	for at := 1; form.Get("ActionNames.member."+strconv.Itoa(at)) != ""; at++ {
+		action := form.Get("ActionNames.member." + strconv.Itoa(at))
+		allowed := f.allows(form, action, named)
+		decision := "implicitDeny"
+		if allowed {
+			decision = "allowed"
+		}
+		out.WriteString("<member><EvalActionName>" + action + "</EvalActionName><EvalDecision>" + decision +
+			"</EvalDecision></member>")
+	}
+	return `<R><SimulatePrincipalPolicyResult><EvaluationResults>` + out.String() +
+		`</EvaluationResults></SimulatePrincipalPolicyResult></R>`
+}
+
+// allows is one simulated decision: a scoped grant holds the role writes on the baori- roles only, never on every
+// resource, and only with the boundary named unless it is the grant made before the boundary.
+func (f *fakeAWS) allows(form url.Values, action, named string) bool {
+	if f.admin {
+		return true
+	}
+	allowed := f.granted[action]
+	if !slices.Contains(boundedWrites(), action) {
+		return allowed
+	}
+	if resource := form.Get("ResourceArns.member.1"); resource == "" || resource == "*" {
+		return false
+	}
+	return allowed && (f.unbounded || named == driver.BoundaryARN(account))
+}
+
+func boundedWrites() []string {
+	return []string{actionCreateRole, "iam:PutRolePolicy", "iam:PutRolePermissionsBoundary", "iam:AttachRolePolicy"}
 }

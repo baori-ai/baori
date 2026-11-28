@@ -72,3 +72,7 @@ What an operator does instead:
 - Or run them in a container, one per project, so a signal reaches nothing outside it.
 - Or, on Linux, start the worker in its own PID namespace (for example `unshare --user --pid --fork` where unprivileged user namespaces are allowed), so the front's pid is not visible.
 - Keep the sandbox step before live mode: live mode must put the sealed processes behind one of these boundaries, and nothing describes the worker as sealed against signals.
+
+## Ruling R2 recorded (change 01M8GHKMM2QRQEVQD6NTV1MG49)
+
+This entry stays open under D-01M6P9QH9QVBRS6638PZ18JTXE and ruling R2, recorded at decisions:1084 of `docs/decisions-during-build.md`. No JavaScript half fix is made: replacing `process.kill` in the child is bypassable and would read as a wall that is not there. The pins at `packages/baori/test/worker-sealed-attacks.test.ts` lines 66 and 75 stay as they are, so the day an operating system boundary exists they fail and say so.

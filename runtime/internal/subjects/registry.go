@@ -175,3 +175,15 @@ func receiptName(name string) string {
 	}
 	return clean[:min(len(clean), 63)]
 }
+
+// noted is a part that can say what its erase could not reach, such as records under memory keys older than the
+// previous one.
+type noted interface{ Note() string }
+
+// appendNote adds the part's note to the erase answer when the part has one to say.
+func appendNote(notes []string, part hooks.SubjectPart) []string {
+	if n, ok := part.(noted); ok && n.Note() != "" {
+		return append(notes, n.Note())
+	}
+	return notes
+}

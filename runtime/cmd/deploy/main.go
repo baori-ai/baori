@@ -106,6 +106,9 @@ func deploy(ctx context.Context, args []string, d Deps, log *slog.Logger) (Resul
 	if f.Remove {
 		return remove(ctx, target, Options{Flags: f, Log: log, Engine: d.Engine, Env: d.Env})
 	}
+	if err := checkLambdaStore(f); err != nil {
+		return Result{}, err
+	}
 	key, err := releaseKey(d.Env)
 	if err != nil {
 		return Result{}, err

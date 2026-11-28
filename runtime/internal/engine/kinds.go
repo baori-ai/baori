@@ -120,8 +120,8 @@ func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse
 		acting := connector.WithActor(connector.WithOperation(ctx, t.operation), r.run.Actor)
 		return r.call(a).Send(builtin.WithCaller(acting, r.builtinCaller()))
 	}
-	return r.worker().Execute(ctx, wire.ExecuteRequest{
-		Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Input: a.input, Context: a.frame.scope.Snapshot(),
+	return r.contexts.Execute(ctx, r.held(), a.frame.scope, r.worker(), wire.ExecuteRequest{
+		Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Input: a.input,
 		Attempt: t.attempt, OperationID: t.operation, Person: r.run.Actor.Person(),
 	})
 }

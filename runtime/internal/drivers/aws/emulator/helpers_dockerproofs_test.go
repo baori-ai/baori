@@ -6,8 +6,10 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/xml"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"strings"
@@ -18,6 +20,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
 )
 
@@ -49,7 +52,57 @@ func needEmulator(t *testing.T) proof {
 		aws.EndpointKey: p.endpoint, "AWS_REGION": region, "CUSTOMER_AWS_ACCESS_KEY_ID": "customer-key",
 		"CUSTOMER_AWS_SECRET_ACCESS_KEY": "customer-secret",
 	}
+	p.createBoundary(t)
 	return p
+}
+
+// createBoundary creates the baori-boundary policy in the emulator's account, the same policy baori awspolicy
+// --boundary prints, as the customer does before the first deploy, counting one already there as made. The emulator
+// signs the customer in as the root user, which the boundary check accepts without a probe, so the proofs show each
+// location role made with the boundary attached rather than the grant check.
+func (p proof) createBoundary(t *testing.T) {
+	t.Helper()
+	document, err := driver.BoundaryPolicy(account)
+	if err != nil {
+		t.Fatalf("the boundary policy: %v", err)
+	}
+	_, err = p.iamAsk(t, url.Values{
+		"Action": {"CreatePolicy"}, "PolicyName": {driver.BoundaryName}, "PolicyDocument": {document},
+	})
+	if err != nil && !call.Is(err, "EntityAlreadyExists") {
+		t.Fatalf("creating the %s policy on the emulator: %v", driver.BoundaryName, err)
+	}
+}
+
+// iamAsk sends one IAM query to the emulator and gives the answer's body.
+func (p proof) iamAsk(t *testing.T, form url.Values) ([]byte, error) {
+	t.Helper()
+	client := p.client(lambda.IAMService)
+	client.Global = lambda.IAMGlobal
+	form.Set("Version", "2010-05-08")
+	answer, err := client.Do(t.Context(), call.Request{
+		Method: http.MethodPost, Path: "/", Body: []byte(form.Encode()),
+		Header: http.Header{"Content-Type": {"application/x-www-form-urlencoded; charset=utf-8"}},
+	})
+	return answer.Body, err
+}
+
+// requireBounded fails the proof unless each location role carries the baori-boundary policy as its boundary.
+func (p proof) requireBounded(t *testing.T) {
+	t.Helper()
+	for _, kind := range []string{driver.RoleRuntime, driver.RoleScheduler} {
+		name := "baori-" + kind + "-" + region
+		answer, err := p.iamAsk(t, url.Values{"Action": {"GetRole"}, "RoleName": {name}})
+		var role struct {
+			Boundary string `xml:"GetRoleResult>Role>PermissionsBoundary>PermissionsBoundaryArn"`
+		}
+		if err == nil {
+			err = xml.Unmarshal(answer, &role)
+		}
+		if err != nil || role.Boundary != driver.BoundaryARN(account) {
+			t.Fatalf("the role %s has the boundary %q (%v), want %s", name, role.Boundary, err, driver.BoundaryARN(account))
+		}
+	}
 }
 
 func (p proof) read(key string) string { return p.env[key] }
@@ -105,6 +158,7 @@ func (p proof) setUp(t *testing.T, signer *drivertest.Signer, base string) (*dri
 	if err != nil {
 		t.Fatalf("CreateLocation: %v", err)
 	}
+	p.requireBounded(t)
 	wanted := drivers.Environment{Name: "production", Company: "acme" + suffix()}
 	environment := drivers.EnvironmentRef{Location: location, ID: driver.EnvironmentID(location, wanted)}
 	t.Cleanup(func() { removeAtEnd(t, made, environment) })

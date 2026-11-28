@@ -133,7 +133,10 @@ func (b *Builder) prepare(ctx context.Context, run *sandboxRun, source string) e
 		return err
 	}
 	run.builder = id
-	return b.putSource(ctx, id, run.marks.secret, source)
+	if err := b.putSource(ctx, id, run.marks.secret, source); err != nil {
+		return err
+	}
+	return b.trustBuildCA(ctx, run)
 }
 
 // runSandbox starts the build, watches its scratch and waits for it within the time limit ctx carries, then gives

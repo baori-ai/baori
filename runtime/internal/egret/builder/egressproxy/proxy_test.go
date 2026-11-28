@@ -1,187 +1,183 @@
 package egressproxy
 
 import (
-	"bufio"
-	"bytes"
-	"context"
-	"errors"
-	"fmt"
-	"io"
-	"net"
 	"net/http"
-	"net/http/httptest"
-	"runtime"
+	"slices"
 	"strings"
-	"sync"
 	"testing"
-	"time"
 )
 
-// npmRegistry is the registry host and port the proxy lets a build reach.
-const npmRegistry = "registry.npmjs.org:443"
-
-// lockedLog is a log the proxy writes to while the test reads it.
-type lockedLog struct {
-	mu   sync.Mutex
-	text bytes.Buffer
+// ac18Case is one request through the proxy: what the build asks, what it gets, and what is logged as refused.
+type ac18Case struct {
+	name, method, target, host string
+	want                       int
+	refused                    string
 }
 
-func (l *lockedLog) Write(p []byte) (int, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.text.Write(p)
+func ac18Cases() []ac18Case {
+	return append(fetchCases(), refusedCases()...)
 }
 
-func (l *lockedLog) bytes() []byte {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return bytes.Clone(l.text.Bytes())
+// fetchCases are the package fetches that pass.
+func fetchCases() []ac18Case {
+	return []ac18Case{
+		{"package metadata", http.MethodGet, leftPad, "", http.StatusOK, ""},
+		{"a tarball", http.MethodGet, leftPad + "/-/left-pad-1.3.0.tgz", "", http.StatusOK, ""},
+		{"a tarball head", http.MethodHead, leftPad + "/-/left-pad-1.3.0.tgz", "", http.StatusOK, ""},
+		{"scoped metadata", http.MethodGet, "https://example.com/@types%2fnode", "", http.StatusOK, ""},
+		{"scoped tarball", http.MethodGet, "https://example.com/@types/node/-/node-20.1.0.tgz", "", http.StatusOK, ""},
+		{"the pip index", http.MethodGet, "https://example.com/simple/requests/", "", http.StatusOK, ""},
+	}
 }
 
-// echoDial stands in for the registry: every dial reaches a peer that echoes what it reads. A dial to fail.example
-// fails.
-func echoDial(dialled *[]string) func(context.Context, string, string) (net.Conn, error) {
-	return func(_ context.Context, _, address string) (net.Conn, error) {
-		*dialled = append(*dialled, address)
-		if strings.HasPrefix(address, "fail.example") {
-			return nil, errors.New("no route")
+// refusedCases are the requests that are refused.
+func refusedCases() []ac18Case {
+	return []ac18Case{
+		{
+			"a doubled slash", http.MethodGet, "https://example.com//left-pad", "", http.StatusForbidden,
+			"GET //left-pad",
+		},
+		{
+			"a long path", http.MethodGet, "https://example.com/" + strings.Repeat("a", maxPath), "",
+			http.StatusForbidden, "GET an unnamed path",
+		},
+		{"a publish", http.MethodPut, leftPad, "", http.StatusForbidden, "PUT /left-pad"},
+		{
+			"an audit post", http.MethodPost, "https://example.com/-/npm/v1/security/audits", "",
+			http.StatusForbidden, "POST /-/npm/v1/security/audits",
+		},
+		{
+			"an unpublish", http.MethodDelete, leftPad + "/-rev/1", "", http.StatusForbidden,
+			"DELETE /left-pad/-rev/1",
+		},
+		{"another path", http.MethodGet, "https://example.com/-/whoami", "", http.StatusForbidden, "GET /-/whoami"},
+		{
+			"a query", http.MethodGet, leftPad + "?write=true", "", http.StatusForbidden,
+			"GET /left-pad",
+		},
+		{
+			"dot segments", http.MethodGet, "https://example.com/simple/../../etc/passwd", "", http.StatusForbidden,
+			"GET /simple/../../etc/passwd",
+		},
+		{
+			"encoded dots", http.MethodGet, "https://example.com/%2e%2e/secret", "", http.StatusForbidden,
+			"GET /%2e%2e/secret",
+		},
+		{
+			"another Host inside", http.MethodGet, leftPad, "evil.example",
+			http.StatusForbidden, "evil.example (GET /left-pad)",
+		},
+		{"another host", http.MethodGet, "https://evil.example/left-pad", "", 0, "evil.example:443"},
+	}
+}
+
+// @obligation AC-18
+// TestAC18ProxyAllowsOnlyRegistryHostAndPaths proves package fetches from the registry pass through the
+// TLS-terminating proxy, and every other host, method, path, query, a path walking out with dot segments, a CONNECT to
+// another host, a TLS name or Host other than the registry and a registry with an untrusted certificate are refused,
+// logged as builder-host-refused and never reach the registry.
+func TestAC18ProxyAllowsOnlyRegistryHostAndPaths(t *testing.T) {
+	f := newFixture(t, true)
+	for _, c := range ac18Cases() {
+		t.Run(c.name, func(t *testing.T) { f.passesOrRefuses(t, c.method, c.target, c.host, c.want, c.refused) })
+	}
+	t.Run("another TLS name", func(t *testing.T) {
+		if got, _ := f.fetch(t, f.buildClient(t, "evil.example"), http.MethodGet, leftPad,
+			"", nil); got != 0 {
+			t.Fatalf("got %d, want no answer", got)
 		}
-		client, server := net.Pipe()
-		go func() {
-			_, _ = io.Copy(server, server)
-		}()
-		return client, nil
-	}
-}
-
-func connect(t *testing.T, proxy, host string) (int, net.Conn) {
-	t.Helper()
-	conn, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", proxy)
-	if err != nil {
-		t.Fatalf("dialling the proxy: %v", err)
-	}
-	t.Cleanup(func() { _ = conn.Close() })
-	_, _ = fmt.Fprintf(conn, "CONNECT %s HTTP/1.1\r\nHost: %s\r\n\r\n", host, host)
-	answer, err := http.ReadResponse(bufio.NewReader(conn), nil)
-	if err != nil {
-		t.Fatalf("reading the proxy's answer: %v", err)
-	}
-	_ = answer.Body.Close()
-	return answer.StatusCode, conn
-}
-
-// plainRefused fails the test unless a plain HTTP proxy request for evil.example is refused.
-func plainRefused(t *testing.T, proxy string) {
-	t.Helper()
-	request, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, proxy, nil)
-	request.Host = "evil.example"
-	answer, err := http.DefaultClient.Do(request)
-	if err != nil {
-		t.Fatalf("a plain request: %v", err)
-	}
-	_ = answer.Body.Close()
-	if answer.StatusCode != http.StatusForbidden {
-		t.Fatalf("a plain request got %d", answer.StatusCode)
-	}
-}
-
-// @obligation AC-28
-// TestOnlyRegistry proves the proxy refuses example.com and a plain HTTP request, logging each refused host, and opens
-// a working tunnel to the registry host alone.
-func TestOnlyRegistry(t *testing.T) {
-	log := &lockedLog{}
-	dialled := []string{}
-	proxy := &Proxy{Registry: npmRegistry, Log: log, Dial: echoDial(&dialled)}
-	server := httptest.NewServer(proxy)
-	t.Cleanup(server.Close)
-	address := strings.TrimPrefix(server.URL, "http://")
-	if status, _ := connect(t, address, "example.com:443"); status != http.StatusForbidden {
-		t.Fatalf("example.com got %d", status)
-	}
-	plainRefused(t, server.URL)
-	status, tunnel := connect(t, address, npmRegistry)
-	if status != http.StatusOK {
-		t.Fatalf("the registry got %d", status)
-	}
-	_, _ = io.WriteString(tunnel, "ping")
-	echoed := make([]byte, 4)
-	if _, err := io.ReadFull(tunnel, echoed); err != nil || string(echoed) != "ping" {
-		t.Fatalf("the tunnel echoed %q %v", echoed, err)
-	}
-	if got := RefusedHosts(log.bytes()); len(got) != 2 || got[0] != "example.com:443" || got[1] != "evil.example" {
-		t.Fatalf("refused hosts %v", got)
-	}
-	if len(dialled) != 1 || dialled[0] != npmRegistry {
-		t.Fatalf("dialled %v", dialled)
-	}
-}
-
-// TestProxyNamesNoOddHostAndAnswersAFailedDial proves a host outside the host shape is logged as unnamed, each refused
-// host is read once, and a registry that does not answer is a 502.
-func TestProxyNamesNoOddHostAndAnswersAFailedDial(t *testing.T) {
-	log := &lockedLog{}
-	dialled := []string{}
-	proxy := &Proxy{Registry: "fail.example:443", Log: log, Dial: echoDial(&dialled)}
-	server := httptest.NewServer(proxy)
-	t.Cleanup(server.Close)
-	address := strings.TrimPrefix(server.URL, "http://")
-	if status, _ := connect(t, address, "fail.example:443"); status != http.StatusBadGateway {
-		t.Fatalf("a failed dial got %d", status)
-	}
-	connect(t, address, "a_b:1")
-	connect(t, address, "a_c:1")
-	got := RefusedHosts(append(log.bytes(), []byte("not json\n{\"event\":\"other\",\"host\":\"x\"}\n")...))
-	if len(got) != 1 || got[0] != "an unnamed host" {
-		t.Fatalf("refused hosts %v", got)
-	}
-}
-
-// TestAProxyThatCannotTakeTheConnectionOpensNoTunnel proves a CONNECT to the registry on a connection the proxy cannot
-// take over answers nothing and leaves the registry closed.
-func TestAProxyThatCannotTakeTheConnectionOpensNoTunnel(t *testing.T) {
-	dialled := []string{}
-	proxy := &Proxy{Registry: npmRegistry, Log: &lockedLog{}, Dial: echoDial(&dialled)}
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequestWithContext(t.Context(), http.MethodConnect, "/", nil)
-	request.Host = npmRegistry
-	proxy.ServeHTTP(recorder, request)
-	if len(dialled) != 1 || recorder.Body.Len() != 0 {
-		t.Fatalf("got %v dialled and %q written", dialled, recorder.Body.String())
-	}
-}
-
-// TestServeProxyStopsWithItsContext proves the proxy serves on its address until its context ends, and an address
-// it cannot listen on is an error.
-func TestServeProxyStopsWithItsContext(t *testing.T) {
-	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("finding a port: %v", err)
-	}
-	address := listener.Addr().String()
-	_ = listener.Close()
-	ctx, cancel := context.WithCancel(t.Context())
-	served := make(chan error, 1)
-	go func() { served <- ServeProxy(ctx, address, npmRegistry, io.Discard) }()
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		conn, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", address)
-		if err == nil {
-			_ = conn.Close()
-			break
+		if !strings.Contains(string(f.log.bytes()), `"host":"evil.example"`) {
+			t.Fatalf("the TLS name was not logged: %s", f.log.bytes())
 		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the proxy did not listen: %v", err)
+	})
+	t.Run("an untrusted registry certificate", func(t *testing.T) {
+		untrusted := newFixture(t, false)
+		got, body := untrusted.fetch(t, untrusted.client, http.MethodGet, leftPad, "", nil)
+		if got != http.StatusBadGateway || len(untrusted.registry.requests()) != 0 {
+			t.Fatalf("got %d (%s) and the registry saw %v", got, body, untrusted.registry.requests())
 		}
-		runtime.Gosched()
+		if refused := RefusedHosts(untrusted.log.bytes()); len(refused) != 1 {
+			t.Fatalf("refused %v", refused)
+		}
+	})
+}
+
+// @obligation AC-19
+// TestAC19RefusalLogCarriesNoSecrets proves a refused request is logged with the build, host, method and path alone:
+// its token, cookie, query and every header stay out of the log.
+func TestAC19RefusalLogCarriesNoSecrets(t *testing.T) {
+	f := newFixture(t, true)
+	secret := http.Header{
+		"Authorization": {"Bearer npm_s3cr3tT0ken"}, "Cookie": {"session=s3cr3tCookie"},
+		"Npm-Otp": {"s3cr3tOtp"},
 	}
-	if status, _ := connect(t, address, "example.com:443"); status != http.StatusForbidden {
-		t.Fatalf("got %d", status)
+	cases := []struct {
+		name, method, target, want string
+	}{
+		{
+			"a publish with a token", http.MethodPut, leftPad + "?token=s3cr3tQuery",
+			`{"event":"builder-host-refused","build":"` + testBuild +
+				`","host":"example.com:443","method":"PUT","path":"/left-pad"}`,
+		},
+		{
+			"another host with a token", http.MethodGet, "https://evil.example/x?token=s3cr3tQuery",
+			`{"event":"builder-host-refused","build":"` + testBuild +
+				`","host":"evil.example:443","method":"CONNECT"}`,
+		},
 	}
-	cancel()
-	if err := <-served; err != nil {
-		t.Fatalf("stopping: %v", err)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f.fetch(t, f.client, c.method, c.target, "", secret)
+			log := string(f.log.bytes())
+			if !strings.Contains(log, c.want+"\n") {
+				t.Fatalf("got log %s, want the line %s", log, c.want)
+			}
+			for _, leak := range []string{"s3cr3t", "Bearer", "Authorization", "Cookie", "token"} {
+				if strings.Contains(log, leak) {
+					t.Fatalf("the log holds %q: %s", leak, log)
+				}
+			}
+		})
 	}
-	if err := ServeProxy(t.Context(), "256.0.0.1:1", "r:443", io.Discard); err == nil {
-		t.Fatal("an address that cannot be listened on gave no error")
+}
+
+// @obligation AC-20
+// TestAC20RefusalIsShownInBuildOutput proves a build refused another host or a path is told, in the proxy's answer,
+// one sentence naming what it asked for and that only the registry, and only package fetches from it, are allowed:
+// as plain text for a host, and under error for a path inside the tunnel, the field npm prints in the build's
+// output. The refused host is also what RefusedHosts gives the builder for its failure sentence.
+func TestAC20RefusalIsShownInBuildOutput(t *testing.T) {
+	f := newFixture(t, true)
+	cases := []struct {
+		name, method, target, want string
+	}{
+		{
+			"a plain request for another host", http.MethodGet, f.proxy.URL + "/x",
+			"The build asked for " + strings.TrimPrefix(f.proxy.URL, "http://") +
+				", and a build may reach only the package registry example.com:443.\n",
+		},
+		{
+			"a publish", http.MethodPut, leftPad,
+			`{"error":"The build asked example.com:443 for PUT /left-pad, and a build may only fetch packages ` +
+				`(GET or HEAD of package metadata and tarballs), never publish or reach any other path."}` + "\n",
+		},
 	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got, body := f.fetch(t, f.client, c.method, c.target, "", nil); got != http.StatusForbidden ||
+				body != c.want {
+				t.Fatalf("got %d %q, want 403 %q", got, body, c.want)
+			}
+		})
+	}
+	t.Run("a CONNECT to another host", func(t *testing.T) {
+		want := "The build asked for evil.example:443, and a build may reach only the package registry " +
+			"example.com:443.\n"
+		if got := connectBody(t, strings.TrimPrefix(f.proxy.URL, "http://"), "evil.example:443"); got != want {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+		if got := RefusedHosts(f.log.bytes()); !slices.Contains(got, "evil.example:443") {
+			t.Fatalf("the builder reads refused %v", got)
+		}
+	})
 }

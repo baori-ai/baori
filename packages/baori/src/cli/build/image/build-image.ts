@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { modelBundled } from '../../../errors/cli.js'
 import type { SignImage, VerifyImage } from './cosign.js'
-import { agentDockerfile } from './dockerfile.js'
+import { agentDockerfile, storeChoiceFile } from './dockerfile.js'
 import type { BuildImage, ImageBuilt } from './docker.js'
 import { findModelArtifacts } from './model-weights.js'
 import { publicKeyOf, signBuilt, verifySigned, type Signed } from './sign.js'
@@ -57,7 +58,11 @@ async function signedWhenAsked(
 export async function buildAgentImage(options: AgentImageBuild): Promise<ImageResult> {
   const artifacts = findModelArtifacts(options.root)
   if (artifacts.length > 0) throw modelBundled(artifacts)
-  const dockerfileText = agentDockerfile({ runtimeImage: options.runtimeImage, port: options.port })
+  const dockerfileText = agentDockerfile({
+    runtimeImage: options.runtimeImage,
+    port: options.port,
+    store: existsSync(join(options.root, storeChoiceFile)),
+  })
   const built = await options.build({ contextDir: options.root, dockerfileText, tag: options.tag })
   const warning = imageSizeWarning(built.bytes, options.maxMb)
   const signed = await signedWhenAsked(built, options)

@@ -53,7 +53,7 @@ func TestAC1ScopedPolicyPlacesEachActionOnItsResource(t *testing.T) {
 	if simulate.Resource != policyDeployer || len(simulate.Action) != 1 || simulate.Condition != nil {
 		t.Fatalf("AC-1 the simulation statement is %+v", simulate)
 	}
-	roleRights := []string{"iam:CreateRole", "iam:TagRole", "iam:GetRole", "iam:ListRoleTags", "iam:PutRolePolicy"}
+	roleRights := []string{"iam:TagRole", "iam:GetRole", "iam:ListRoleTags"}
 	for _, action := range roleRights {
 		if got := statementOf(t, document, action); got.Resource != baoriRoles || got.Condition != nil {
 			t.Fatalf("AC-1 %s sits on %+v", action, got)
@@ -99,18 +99,22 @@ func TestAC1ScopedPolicyPutsImageRightsOnTheRepositoryAndTheRestOnEveryResource(
 }
 
 // TestAC2ScopedPolicyGrantsEveryNeededActionOnceAndNoOther counts every granted action: each Needed() action exactly
-// once, nothing else, every statement an Allow; and a right no statement places is refused, not granted on *.
+// once, and iam:AttachRolePolicy beside the role writes on the boundary condition, nothing else, every statement named
+// and every Deny only on the boundary; and a right no statement places is refused, not granted on *.
 func TestAC2ScopedPolicyGrantsEveryNeededActionOnceAndNoOther(t *testing.T) {
 	counts := map[string]int{}
 	for _, statement := range scoped(t).Statement {
-		if statement.Effect != "Allow" || statement.Sid == "" {
-			t.Fatalf("AC-2 the statement %+v is not a named Allow", statement)
+		if statement.Sid == "" || (statement.Effect != effectAllow && statement.Effect != effectDeny) {
+			t.Fatalf("AC-2 the statement %+v is not a named Allow or Deny", statement)
+		}
+		if statement.Effect == effectDeny {
+			continue
 		}
 		for _, action := range statement.Action {
 			counts[action]++
 		}
 	}
-	needed := driver.Needed()
+	needed := append(driver.Needed(), "iam:AttachRolePolicy")
 	if len(counts) != len(needed) {
 		t.Fatalf("AC-2 the policy grants %d actions, Needed() has %d", len(counts), len(needed))
 	}
