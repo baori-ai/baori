@@ -37,6 +37,9 @@ const KEPT_OPEN = [
   'TD-01M79Y6NJK5M523DE6V056XK9V',
   'TD-01M7ASCP1PVF9A6MBQ06X9100P',
   'TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA',
+  'TD-01M7NE1A7PSNM8FAFVSKRX0P5G',
+  'TD-01M7RJKX75YT0FHAH0CJG0KV90',
+  'TD-01M7RTMKES728NFX6W0BXQD37J',
 ]
 
 void test('AC-61: the full check runs build, every workspace, the root suites under a time limit and Go under -race at the floor, before each push and in CI', () => {
@@ -54,6 +57,7 @@ void test('AC-61: the full check runs build, every workspace, the root suites un
   assert.match(read('.github/workflows/verified-packages.yml'), /run: npm run listing:check\n/)
 })
 
+// @obligation AC-45
 void test('AC-62: overview.md matches the TD files, every debt this change closed is closed and every one it kept is open', () => {
   const all = debts()
   assert.equal(readFileSync(join(DEBT_DIR, 'overview.md'), 'utf8'), overviewOf(all))

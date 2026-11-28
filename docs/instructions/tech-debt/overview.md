@@ -1,18 +1,11 @@
 <!-- paqad:tech-debt:start -->
-- [TD-01M8EWAKRBRGFFRCBWZR8W972A](TD-01M8EWAKRBRGFFRCBWZR8W972A.md) (gap, medium): Held test-environment messages are not reached by the subject erase
-- [TD-01M8E6ZMG7K7PPE0Q7CZH41XE7](TD-01M8E6ZMG7K7PPE0Q7CZH41XE7.md) (gap, low): release --ci desired state is still signed with the stored test key
-- [TD-01M8E6ZKHVZSEEBC01SJBBFHWB](TD-01M8E6ZKHVZSEEBC01SJBBFHWB.md) (gap, medium): baori deploy --target aws installs no connector, so first policy enrolment cannot complete on AWS
-- [TD-01M8E6ZJKRWTQ2Y87CQ2532GWB](TD-01M8E6ZJKRWTQ2Y87CQ2532GWB.md) (gap, medium): Runtime pin and Baori release key ship as empty placeholders; test-only pin overrides read in production
+- [TD-01M8E6ZJKRWTQ2Y87CQ2532GWB](TD-01M8E6ZJKRWTQ2Y87CQ2532GWB.md) (gap, medium): The owner has not yet filled the runtime pin and the Baori release key files
 - [TD-01M8CXNAPWCD855WQ4AC9QJ3N4](TD-01M8CXNAPWCD855WQ4AC9QJ3N4.md) (debt, low): Tests leave tmp-egret-* folders under packages/baori/test/__fixtures__, which feed false duplication rows
 - [TD-01M8AY7HKYVJ9XT5BY6H8D8V1V](TD-01M8AY7HKYVJ9XT5BY6H8D8V1V.md) (gap, medium): Host reachability through the build network gateway depends on the Docker engine version
-- [TD-01M8AY7C2R7GTEVHG28AHR5HP6](TD-01M8AY7C2R7GTEVHG28AHR5HP6.md) (gap, medium): Builder egress CONNECT tunnel to the registry is opaque (publish or CDN-fronted exfiltration stays possible)
-- [TD-01M89TWNDP95679PAZXB2CVTXB](TD-01M89TWNDP95679PAZXB2CVTXB.md) (gap, medium): Desired state trust policy envelope is carried but never verified or digest-checked by the runtime
 - [TD-01M89KN1B5E2PFQKC2114GM69W](TD-01M89KN1B5E2PFQKC2114GM69W.md) (bug, low): A deployed guard tells public visitors to run npm run build
-- [TD-01M89KN0WFZ4SHPYFSXXE0K889](TD-01M89KN0WFZ4SHPYFSXXE0K889.md) (bug, medium): The Data API store fails a statement on one transport error and hides its cause
 - [TD-01M89KN0D8HCX792GX3HDX5YEK](TD-01M89KN0D8HCX792GX3HDX5YEK.md) (gap, low): The sandbox sweep skips the tables the front desk suite makes for itself
 - [TD-01M89KMZY6HVWTKS0RRNAEDSKZ](TD-01M89KMZY6HVWTKS0RRNAEDSKZ.md) (gap, medium): The sandbox harness policy lacks the DynamoDB item rights the front desk suite needs
 - [TD-01M88GCXZ9Q57DQG6J1SAF66VR](TD-01M88GCXZ9Q57DQG6J1SAF66VR.md) (gap, high): Scheduler wakes on Lambda always fail: the image's guard runs on --store memory, which guard wake refuses
-- [TD-01M875G0NJ4FDS2CZB4QDSV2WV](TD-01M875G0NJ4FDS2CZB4QDSV2WV.md) (debt, medium): Scoped policy lets its holder mint an admin baori- role (no permissions boundary on CreateRole/PutRolePolicy)
 - [TD-01M87575NDM1X6HTZKMG1Z54BZ](TD-01M87575NDM1X6HTZKMG1Z54BZ.md) (follow-up, medium): Run the sandbox tooling once against real AWS (AC-24): setup, tests, sweep, teardown
 - [TD-01M86KPMBNW6K0SY0ANKCMPVJ5](TD-01M86KPMBNW6K0SY0ANKCMPVJ5.md) (gap, low): The base image must be in the customer's own account; sharing one from a Baori account is not supported
 - [TD-01M851NF4HMEQX1NSNB1GGY9JN](TD-01M851NF4HMEQX1NSNB1GGY9JN.md) (gap, low): The AWS driver signs global hosts for us-east-1 only, so aws-cn and aws-us-gov are not supported
@@ -20,14 +13,12 @@
 - [TD-01M80CEXNXVWV4EV8KP4B9Z06P](TD-01M80CEXNXVWV4EV8KP4B9Z06P.md) (gap, low): O3: DynamoDB expiry lag not yet measured on real AWS
 - [TD-01M80CEWXFV5D3FV9RJSGKD7N2](TD-01M80CEWXFV5D3FV9RJSGKD7N2.md) (follow-up, low): Cache usage family has no config file and no consumer
 - [TD-01M7XZVPB5YB8G9CWRTAEXJV66](TD-01M7XZVPB5YB8G9CWRTAEXJV66.md) (debt, low): Pre-push hook clone test fails inside a git worktree (core.hooksPath is absolute)
-- [TD-01M7SXQT2PFBD1QXCE230HNHQR](TD-01M7SXQT2PFBD1QXCE230HNHQR.md) (debt, medium): Acceptance 4 at 10,000 items misses NFR-4: each item's worker call carries the whole context
 - [TD-01M7SPTS2H19VBTB82ZB636FMC](TD-01M7SPTS2H19VBTB82ZB636FMC.md) (gap, low): Erasure does not yet reach ticket checks and short answers on the front desk
 - [TD-01M7SPH5Z51RBBJM3D516VZR2N](TD-01M7SPH5Z51RBBJM3D516VZR2N.md) (gap, low): SharePoint has no source search yet: its search sits in an OData path
 - [TD-01M7RTMKES728NFX6W0BXQD37J](TD-01M7RTMKES728NFX6W0BXQD37J.md) (gap, medium): Only top-level steps split for time; groups must split before the Lambda driver relies on rule 3
-- [TD-01M7RS62V0HXST65C8S28V0B4V](TD-01M7RS62V0HXST65C8S28V0B4V.md) (gap, medium): Subject show and erase miss records digested under the previous memory key after a rotation and restart
+- [TD-01M7RS62V0HXST65C8S28V0B4V](TD-01M7RS62V0HXST65C8S28V0B4V.md) (gap, medium): Subject show and erase miss records digested under memory keys older than the previous one
 - [TD-01M7RJKX75YT0FHAH0CJG0KV90](TD-01M7RJKX75YT0FHAH0CJG0KV90.md) (debt, medium): Parallel branches run in one process until the Lambda driver splits them into their own invocations
 - [TD-01M7RFM0T6WGD74KVFCPTW6GGD](TD-01M7RFM0T6WGD74KVFCPTW6GGD.md) (bug, medium): The rules-map test and the rule scripts can time out under full-suite load
-- [TD-01M7R7Z19K49V4G6119VCF4BRY](TD-01M7R7Z19K49V4G6119VCF4BRY.md) (gap, medium): B7: a signed-in Console session can never hold operator rights for the controls
 - [TD-01M7QSW29NJ441938S781CWMV4](TD-01M7QSW29NJ441938S781CWMV4.md) (debt, low): Ticket sweep re-scans every waiting run without a deadline after any busy run
 - [TD-01M7QEH1BG6AWG8PDCENTHSM49](TD-01M7QEH1BG6AWG8PDCENTHSM49.md) (gap, low): Run and sync leases use each guard's own clock, so cross-host clock skew over the lease term breaks exclusivity
 - [TD-01M7PQ5XQHW23FQ0NC1N639RA7](TD-01M7PQ5XQHW23FQ0NC1N639RA7.md) (bug, low): A settle in the month after its reservation leaves the spend file's reservation open
@@ -133,13 +124,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 130 open, 127 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 121 open, 136 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 1    |
-| medium   | 22   |
-| low      | 107  |
+| medium   | 14   |
+| low      | 106  |
 
 ## Re-rated as features
 

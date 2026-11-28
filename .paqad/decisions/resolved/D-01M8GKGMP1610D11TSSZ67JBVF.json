@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8GKGMP1610D11TSSZ67JBVF",
+  "category": "implementation",
+  "title": "Slice C failed its gate after its last attempt",
+  "context": "The slice gate for workstream C failed: ac tag: no owned test names SD-03",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-11-28T08:14:29.058Z",
+  "status": "resolved",
+  "change": "01M8GHKMM2QRQEVQD6NTV1MG49",
+  "workstream": "C",
+  "chosen": "redispatch",
+  "rationale": "The slice was fixed in place and its gate passed (stage slice done); nothing left to dispatch",
+  "resolved_at": "2026-11-28T08:16:40.147Z"
+}
