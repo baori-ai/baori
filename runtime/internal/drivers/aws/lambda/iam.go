@@ -103,11 +103,15 @@ func (i IAM) Caller(ctx context.Context) (string, error) {
 	return who.ARN, err
 }
 
-// Denied gives the actions the principal is not allowed, from IAM's policy simulation.
-func (i IAM) Denied(ctx context.Context, principal string, actions []string) ([]string, error) {
+// Denied gives the actions the principal is not allowed, from IAM's policy simulation, on the resources named, or on
+// every resource (IAM's "*") when none is named.
+func (i IAM) Denied(ctx context.Context, principal string, actions []string, resources ...string) ([]string, error) {
 	values := url.Values{fieldAction: {"SimulatePrincipalPolicy"}, "PolicySourceArn": {principal}}
 	for at, action := range actions {
 		values.Set("ActionNames.member."+strconv.Itoa(at+1), action)
+	}
+	for at, resource := range resources {
+		values.Set("ResourceArns.member."+strconv.Itoa(at+1), resource)
 	}
 	var simulated struct {
 		Results []struct {

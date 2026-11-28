@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
@@ -72,6 +73,20 @@ func TestAC1ScopedPolicyPassesBaoriRolesOnlyToLambdaAndTheScheduler(t *testing.T
 	}
 }
 
+// pushAndPullRights are the registry rights the base-image repository statement holds: Lambda's pull and repository
+// policy rights as the function's caller, and the five push rights the AWS push page lists (BatchGetImage is shared).
+func pushAndPullRights() []string {
+	return []string{
+		"ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:GetRepositoryPolicy", "ecr:SetRepositoryPolicy",
+		"ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload",
+		putImageRight,
+	}
+}
+
+const registryTokenRight = "ecr:GetAuthorizationToken" //nolint:gosec // an action name, not a credential
+
+const putImageRight = "ecr:PutImage"
+
 // TestAC1ScopedPolicyPutsImageRightsOnTheRepositoryAndTheRestOnEveryResource reads the image rights' statement and
 // every other action's: only the IAM and ECR rights are narrowed, every other action sits on every resource.
 func TestAC1ScopedPolicyPutsImageRightsOnTheRepositoryAndTheRestOnEveryResource(t *testing.T) {
@@ -79,16 +94,16 @@ func TestAC1ScopedPolicyPutsImageRightsOnTheRepositoryAndTheRestOnEveryResource(
 	if document.Version != "2012-10-17" {
 		t.Fatalf("the policy version is %q", document.Version)
 	}
-	image := []string{
-		"ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:GetRepositoryPolicy", "ecr:SetRepositoryPolicy",
-	}
-	for _, action := range image {
-		if got := statementOf(t, document, action); got.Resource != policyRepository || len(got.Action) != 4 {
+	for _, action := range pushAndPullRights() {
+		if got := statementOf(t, document, action); got.Resource != policyRepository || len(got.Action) != 9 {
 			t.Fatalf("AC-1 %s sits on %+v", action, got)
 		}
 	}
 	for _, action := range driver.Needed() {
 		got := statementOf(t, document, action)
+		if action == registryTokenRight {
+			continue
+		}
 		if (action[:4] == "iam:" || action[:4] == "ecr:") == (got.Resource == "*") {
 			t.Fatalf("AC-1 %s sits on %q", action, got.Resource)
 		}
@@ -128,7 +143,7 @@ func TestAC2ScopedPolicyGrantsEveryNeededActionOnceAndNoOther(t *testing.T) {
 // TestAC2ScopedPolicyRefusesAnActionItCannotPlace hands the generator a right no narrow statement holds: it refuses,
 // so a new IAM or ECR right in Needed() fails this build instead of being granted on every resource.
 func TestAC2ScopedPolicyRefusesAnActionItCannotPlace(t *testing.T) {
-	for _, unplaced := range []string{"iam:DeleteRole", "ecr:PutImage", "lambda", "s3:*", "*"} {
+	for _, unplaced := range []string{"iam:DeleteRole", "ecr:DeleteRepository", "lambda", "s3:*", "*"} {
 		t.Run(unplaced, func(t *testing.T) {
 			text, err := driver.PlacedPolicy(append(driver.Needed(), unplaced), policyAccount, policyRepository,
 				policyDeployer)
@@ -169,5 +184,45 @@ func TestAC3ScopedPolicyRefusesInputsOutsideTheAccount(t *testing.T) {
 				t.Fatalf("AC-3 got %q %v, want a refusal", text, err)
 			}
 		})
+	}
+}
+
+// TestAC5NeededHoldsTheTokenAndPushRightsAndNoDeleteOrLifecycleRight reads Needed(): the registry token and the five
+// push rights are there, and no image or repository delete, lifecycle or repository policy write beyond Lambda's two.
+func TestAC5NeededHoldsTheTokenAndPushRightsAndNoDeleteOrLifecycleRight(t *testing.T) {
+	needed := driver.Needed()
+	for _, want := range append(pushAndPullRights(), registryTokenRight) {
+		if !slices.Contains(needed, want) {
+			t.Fatalf("AC-5 Needed() lacks %s", want)
+		}
+	}
+	for _, banned := range []string{
+		"ecr:BatchDeleteImage", "ecr:DeleteRepository", "ecr:PutLifecyclePolicy", "ecr:DeleteRepositoryPolicy",
+		"ecr:CreateRepository",
+	} {
+		if slices.Contains(needed, banned) {
+			t.Fatalf("AC-5 Needed() holds %s", banned)
+		}
+	}
+}
+
+// TestAC5RegistryTokenIsAloneOnEveryResourceAndPushRightsOnTheRepositoryOnly reads the statements: the token right is
+// the one action on '*' that is an ECR right, and every other ECR right is a push or pull right on the repository ARN.
+// Lambda's two repository policy rights stay from before this change; nothing deletes, expires or tags.
+func TestAC5RegistryTokenIsAloneOnEveryResourceAndPushRightsOnTheRepositoryOnly(t *testing.T) {
+	document := scoped(t)
+	token := statementOf(t, document, registryTokenRight)
+	if token.Resource != "*" || !slices.Equal(token.Action, []string{registryTokenRight}) || token.Condition != nil {
+		t.Fatalf("AC-5 the token statement is %+v", token)
+	}
+	for _, statement := range document.Statement {
+		for _, action := range statement.Action {
+			if !strings.HasPrefix(action, "ecr:") || action == registryTokenRight {
+				continue
+			}
+			if statement.Resource != policyRepository || !slices.Contains(pushAndPullRights(), action) {
+				t.Fatalf("AC-5 %s sits on %q beyond the push and pull rights", action, statement.Resource)
+			}
+		}
 	}
 }
