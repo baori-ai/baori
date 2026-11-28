@@ -35,9 +35,10 @@ var (
 // rolesPrefix starts the name of every role the driver makes, the roles the scoped policy lets the deployer rewrite.
 const rolesPrefix = "baori-"
 
-// roleRights are the role actions the driver takes on the location's roles, every one named baori-.
+// roleRights are the role actions the driver takes on the location's roles, every one named baori-, that change no
+// role's rights: tagging and reading.
 func roleRights() []string {
-	return []string{"iam:CreateRole", "iam:TagRole", "iam:GetRole", "iam:ListRoleTags", "iam:PutRolePolicy"}
+	return []string{"iam:TagRole", "iam:GetRole", "iam:ListRoleTags"}
 }
 
 // imageRights are the actions Lambda checks against the caller on the base image's repository.
@@ -67,9 +68,11 @@ type PolicyDocument struct {
 }
 
 // ScopedPolicy is the policy the customer grants: every action of Needed() exactly once, the role rights only on the
-// roles named baori-, the role pass only to Lambda and the scheduler, the policy simulation only on the deployer's own
-// role and the image rights only on the base image's repository. It refuses an input outside the account and a
-// deployer role named baori-, which the role rights would let rewrite its own policy.
+// roles named baori-, the four rights that write a role's permissions only when the request names the baori-boundary
+// policy as its permissions boundary, an explicit deny on removing that boundary or editing that policy, the role pass
+// only to Lambda and the scheduler, the policy simulation only on the deployer's own role and the image rights only on
+// the base image's repository. It refuses an input outside the account and a deployer role named baori-, which the role
+// rights would let rewrite its own policy.
 func ScopedPolicy(account, repositoryARN, deployerARN string) (string, error) {
 	return scopedPolicy(Needed(), account, repositoryARN, deployerARN)
 }
@@ -81,6 +84,10 @@ func scopedPolicy(actions []string, account, repositoryARN, deployerARN string) 
 	roles := "arn:aws:iam::" + account + ":role/baori-*"
 	statements := []PolicyStatement{
 		{Sid: "SimulateOwnRole", Resource: deployerARN},
+		{
+			Sid: "BaoriRolesOnlyWithTheBoundary", Resource: roles, Action: []string{attachRolePolicy},
+			Condition: map[string]map[string][]string{"StringEquals": {boundaryKey: {BoundaryARN(account)}}},
+		},
 		{Sid: "BaoriRoles", Resource: roles},
 		{Sid: "PassBaoriRoles", Resource: roles, Condition: map[string]map[string][]string{
 			"StringEquals": {passedService: passedTo()},
@@ -102,6 +109,7 @@ func scopedPolicy(actions []string, account, repositoryARN, deployerARN string) 
 			document.Statement = append(document.Statement, statement)
 		}
 	}
+	document.Statement = append(document.Statement, boundaryDenials(account)...)
 	out, err := json.Marshal(document)
 	return string(out), err
 }
@@ -112,17 +120,19 @@ func placed(action string) (int, error) {
 	switch {
 	case action == simulate:
 		return 0, nil
-	case slices.Contains(roleRights(), action):
+	case slices.Contains(boundedRights(), action):
 		return 1, nil
-	case action == passRole:
+	case slices.Contains(roleRights(), action):
 		return 2, nil
-	case slices.Contains(imageRights(), action):
+	case action == passRole:
 		return 3, nil
+	case slices.Contains(imageRights(), action):
+		return 4, nil
 	case strings.HasPrefix(action, rolePrefix), strings.HasPrefix(action, imagePrefix),
 		!strings.Contains(action, ":"), strings.Contains(action, everyResource):
 		return 0, fmt.Errorf("%w: no statement places %q", ErrPolicy, action)
 	default:
-		return 4, nil
+		return 5, nil
 	}
 }
 

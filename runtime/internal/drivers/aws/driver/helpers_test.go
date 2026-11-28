@@ -13,6 +13,11 @@ const (
 	opCaller         = "GetCallerIdentity"
 	opSimulate       = "SimulatePrincipalPolicy"
 	opRoleTags       = "ListRoleTags"
+	opPutBoundary    = "PutRolePermissionsBoundary"
+	actionCreateRole = "iam:CreateRole"
+	effectAllow      = "Allow"
+	effectDeny       = "Deny"
+	tagOwner         = "owner"
 	opDescribeTable  = "DescribeTable"
 	opPostAlias      = "POST 2015-03-31 functions aliases"
 )
