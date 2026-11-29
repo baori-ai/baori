@@ -29,3 +29,5 @@ It fails closed: the approver can still approve unchanged or decline, and no wri
 ## Follow-up
 
 Let a plan say a field is free text, or at least accept a change equal to the current value. Formatted money needs a parser agreed with the worker.
+
+Partly met: an approval step may now mark such a field `text` in `changeKinds`, which admits any changed string, and `start` or `end` for ISO times (an end must stay after its start). A field with no mark still fails closed as described above.

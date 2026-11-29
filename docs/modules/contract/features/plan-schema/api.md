@@ -22,7 +22,7 @@ The package also serves the files themselves: `@baori/contract/schema/plan.json`
 
 - `checkPlan` never throws on bad input; it returns every problem at once. [The validation API](../validation/api.md) describes `Checked`, `Problem`, `WalkOptions` and `explain`.
 - Unknown fields are refused, so a typo such as `modle` fails validation. Only the `metadata` maps take free fields.
-- An approval step may name a dotted path in `canChange`, such as `meeting.start`, and may carry `changeKinds`, an object from each such name to `text`, `start` or `end`. `text` admits any changed string; `start` and `end` admit only an ISO 8601 date-time, and an end must be after the start. The schema describes the field; the runtime enforces it.
+- An approval step may name a dotted path in `canChange`, such as `meeting.start`, and may carry `changeKinds`, an object from each such name to `text`, `start` or `end`. `text` admits any changed string; `start` and `end` admit only an ISO 8601 date-time in the same form as the proposed value: no offset when the proposal has none, an offset when it has one, and an end must be after the start. Overlapping `canChange` names, such as `message` and `message.subject`, are refused by the compiler. The schema describes the field; the runtime enforces it.
 - The contract only describes and checks a plan. The compiler in `baori` produces it.
 
 ## Example
