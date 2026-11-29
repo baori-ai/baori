@@ -1,0 +1,81 @@
+{
+  "id": "D-01M8K823ZVEJ9YCBAR9K72VEJE",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on checkLimit in runtime/internal/store/approval/rules.go",
+  "context": "Chief architect: Owner question 2 is ruled for a per-field marker (text or time kind) declared by the agent author, not a looser digit rule. It lets 'Q3 follow-up' and an ISO time through while a raised amount stays refused on every undeclared field. That is the safest choice for us and for customers, and it keeps the existing refusal tests unchanged.\n\nTarget: checkLimit in runtime/internal/store/approval/rules.go\n- security-auditor: Letting a changed subject or ISO time through must be scoped to fields the agent declares as free text or a time, never a global loosening of hasDigit/checkTextRange: the existing refusals (a raised number, money-looking text such as 1,200.00 over 140.00, an object as a change) keep their tests and stay ErrRaised on every other field.\n- integration-architect: checkLimit treats a granted text leaf (message.subject) and a granted date-time leaf as text, not as a number: a changed subject containing a digit (e.g. 'Q3 follow-up') and a changed ISO time are accepted, while a raised number on a numeric field stays refused as ErrRaised.\n- qa-engineer: A changed subject whose original holds a digit (for example 'Q3 follow-up') is today refused as ErrRaised, contradicting 'the approver may change the subject'; the fix must let free text through for names declared as text or time while a unit test proves a raised number (and a raised decimal text such as '140.00' to '1,200.00') stays refused.\n\n[expert-conflict-fork:da695f4ac4b6d72f]",
+  "options": [
+    {
+      "option_key": "letting-a-changed-subject-or-iso-time-th",
+      "label": "Letting a changed subject or ISO time through must be scoped to fields the agent declares as free text or a time, never a global loosening of hasDigit/checkTextRange: the existing refusals (a raised number, money-looking text such as 1,200.00 over 140.00, an object as a change) keep their tests and stay ErrRaised on every other field. — security-auditor",
+      "one_line_preview": "Letting a changed subject or ISO time through must be scoped to fields the agent declares as free text or a time, never a global loosening of hasDigit/checkTextRange: the existing refusals (a raised number, money-looking text such as 1,200.00 over 140.00, an object as a change) keep their tests and stay ErrRaised on every other field. — security-auditor",
+      "trade_off": "Easy maintenance: One explicit marker in the contract; behaviour you can read in the agent file Security: Default stays strict; only declared fields are loosened Cost effectiveness: Small contract and schema addition; no rewrite of the existing rules Usability: Subjects with numbers and new times just work on declared fields",
+      "quality_notes": {
+        "easy_maintenance": "One explicit marker in the contract; behaviour you can read in the agent file",
+        "security": "Default stays strict; only declared fields are loosened",
+        "cost_effectiveness": "Small contract and schema addition; no rewrite of the existing rules",
+        "usability": "Subjects with numbers and new times just work on declared fields"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "checklimit-treats-a-granted-text-leaf-me",
+      "label": "checkLimit treats a granted text leaf (message.subject) and a granted date-time leaf as text, not as a number: a changed subject containing a digit (e.g. 'Q3 follow-up') and a changed ISO time are accepted, while a raised number on a numeric field stays refused as ErrRaised. — integration-architect",
+      "one_line_preview": "checkLimit treats a granted text leaf (message.subject) and a granted date-time leaf as text, not as a number: a changed subject containing a digit (e.g. 'Q3 follow-up') and a changed ISO time are accepted, while a raised number on a numeric field stays refused as ErrRaised. — integration-architect",
+      "trade_off": "Easy maintenance: Has to guess a field's kind from its value or name, which is fragile Security: Risk that a money-looking text field is read as text and a raised amount slips through Cost effectiveness: Slightly less code, but more risk of support cost later Usability: Same result for subject and time",
+      "quality_notes": {
+        "easy_maintenance": "Has to guess a field's kind from its value or name, which is fragile",
+        "security": "Risk that a money-looking text field is read as text and a raised amount slips through",
+        "cost_effectiveness": "Slightly less code, but more risk of support cost later",
+        "usability": "Same result for subject and time"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "a-changed-subject-whose-original-holds-a",
+      "label": "A changed subject whose original holds a digit (for example 'Q3 follow-up') is today refused as ErrRaised, contradicting 'the approver may change the subject'; the fix must let free text through for names declared as text or time while a unit test proves a raised number (and a raised decimal text such as '140.00' to '1,200.00') stays refused. — qa-engineer",
+      "one_line_preview": "A changed subject whose original holds a digit (for example 'Q3 follow-up') is today refused as ErrRaised, contradicting 'the approver may change the subject'; the fix must let free text through for names declared as text or time while a unit test proves a raised number (and a raised decimal text such as '140.00' to '1,200.00') stays refused. — qa-engineer",
+      "trade_off": "Easy maintenance: Same marker approach, framed around the test Security: Same as the pick Cost effectiveness: Same as the pick Usability: Same as the pick",
+      "quality_notes": {
+        "easy_maintenance": "Same marker approach, framed around the test",
+        "security": "Same as the pick",
+        "cost_effectiveness": "Same as the pick",
+        "usability": "Same as the pick"
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "letting-a-changed-subject-or-iso-time-th",
+  "created_at": "2026-11-29T08:52:02.171Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M8K7EYPFHJF48BTYHT9ZJTBM",
+  "earlier_check": {
+    "status": "done",
+    "candidates": [
+      "D-01M7H6JTST120E0QXXH1T1J395",
+      "D-01M6K7XQMBRE3QHDP22PNMP3SH"
+    ],
+    "none_reason": "Earlier answers concern plan loading and erase; none is about which changed values the approval limit check admits."
+  },
+  "chosen": "letting-a-changed-subject-or-iso-time-th",
+  "rationale": "High Table chief recommendation auto-accepted under the owner's standing ruling: a per-field text or time mark admits a changed subject or time; every other field stays strict.",
+  "resolved_at": "2026-11-29T08:52:32.744Z",
+  "decision_id": "D-01M8K823ZVEJ9YCBAR9K72VEJE",
+  "fingerprint": "sha256:19aec0b0d6e8fb35f8de5f3998d29aafbb7616eb0a3dc30e935b92327c20477b",
+  "question": "Experts disagree on checkLimit in runtime/internal/store/approval/rules.go",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M8K7EYPFHJF48BTYHT9ZJTBM",
+  "ttl_until": "2026-12-29T08:52:02.171Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "letting-a-changed-subject-or-iso-time-th",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-29T08:52:32.744Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief recommendation auto-accepted under the owner's standing ruling: a per-field text or time mark admits a changed subject or time; every other field stays strict."
+  }
+}

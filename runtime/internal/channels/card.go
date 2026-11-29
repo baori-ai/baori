@@ -113,10 +113,7 @@ func stateOf(approval store.Approval) string {
 func valuesOf(approval store.Approval) []Value {
 	values := make([]Value, 0, len(approval.CanChange))
 	for _, name := range approval.CanChange {
-		proposed, found := approval.Proposed[name]
-		if !found {
-			proposed = approval.Shows[name]
-		}
+		proposed, _ := proposedOf(approval, name)
 		value := Value{Name: name, Proposed: proposed, Approved: proposed}
 		if agreed, changed := approval.Agreed[name]; changed {
 			value.Approved, value.Changed = agreed, !same(agreed, proposed)

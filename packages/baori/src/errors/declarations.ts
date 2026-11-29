@@ -148,3 +148,24 @@ export function invalidManifest(file: string, problems: string, cause?: unknown)
     { cause },
   )
 }
+
+/** Two canChange names where one is inside the other, which a change could not set both of. */
+export function overlappingCanChange(
+  declared: Declared,
+  parent: string,
+  child: string,
+): BuildError {
+  return new BuildError(
+    'invalid-manifest',
+    `${declared.cls} has canChange names ${parent} and ${child}, and ${child} is inside ${parent}. ` +
+      `Keep one of them: a change cannot set a field and a field inside it.`,
+  )
+}
+
+/** A changeKinds problem: the key or kind it names and the fix, under the approval's class. */
+export function badChangeKinds(declared: Declared, problem: string, fix: string): BuildError {
+  return new BuildError(
+    'invalid-manifest',
+    `${declared.cls} has changeKinds that ${problem}. ${fix}`,
+  )
+}

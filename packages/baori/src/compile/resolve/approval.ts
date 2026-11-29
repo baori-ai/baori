@@ -9,10 +9,11 @@ import { timingOf, withinWords } from '../config/approval-defaults.js'
 import { checkReads } from '../reads.js'
 import { compact, schemaAt, type Fields, type JsonSchema } from '../scope.js'
 import { slotOf } from '../unit.js'
+import { canChangeOf, changeKindsOf } from './change-kinds.js'
 import { conditionOf, declared, wordsOf, type Request, type Resolved } from './request.js'
 
 const settings = [
-  ...['approvers', 'count', 'canChange', 'remindAfter', 'remindAgainAfter'],
+  ...['approvers', 'count', 'canChange', 'changeKinds', 'remindAfter', 'remindAgainAfter'],
   ...['escalateAfter', 'escalateTo'],
 ]
 const notChannels = new Set([...settings, 'within'])
@@ -107,7 +108,8 @@ export function resolveApproval(request: Request, approval: Approval): Resolved 
     after: line.node.after?.code,
     ...people,
     shows: shown.shows,
-    canChange: approval.canChange ?? entry.canChange,
+    canChange: canChangeOf(request, approval, entry),
+    changeKinds: changeKindsOf(request, approval, entry),
     ...timing,
   })
   return { step, keys: [[key, shown.schema]] }

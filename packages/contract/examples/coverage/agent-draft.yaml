@@ -13,3 +13,11 @@ tools:
       supported: true
       retention: 1d
       scope: key
+approvals:
+  bookMeeting:
+    approvers: [organiser]
+    canChange: [subject, start.dateTime, end.dateTime]
+    changeKinds:
+      subject: text
+      start.dateTime: start
+      end.dateTime: end
