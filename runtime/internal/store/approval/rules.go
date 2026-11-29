@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/baori-ai/baori/runtime/internal/bind"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -151,16 +152,22 @@ func admit(approval *store.Approval, a store.Answer) (store.Answer, error) {
 	return answer, nil
 }
 
+// checkChange admits a change only to a field named in canChange, by its whole name. A dotted name must reach a value
+// in what was proposed, because the approved input never grows a branch. A field the plan marks is held to its mark,
+// and a change touching the start or end must leave the end after the start.
 func checkChange(approval *store.Approval, change map[string]any) error {
 	for name, value := range change {
 		if !slices.Contains(approval.CanChange, name) {
 			return fmt.Errorf("%w: %s", store.ErrNotChangeable, name)
 		}
+		if strings.Contains(name, ".") && !reaches(approval, name) {
+			return fmt.Errorf("%w: %s is not in what was proposed", store.ErrNotChangeable, name)
+		}
 		if err := checkLimit(approval, name, value); err != nil {
 			return err
 		}
 	}
-	return nil
+	return checkOrder(approval, change)
 }
 
 // checkLimit holds a change to what was proposed: a number stays between zero and it, so a change never grows the write
@@ -169,6 +176,9 @@ func checkChange(approval *store.Approval, change map[string]any) error {
 // nothing to compare them to, digits over a list or object, which could hold a number those digits raise, or a list or
 // object as the change, which could hold a higher number inside it.
 func checkLimit(approval *store.Approval, name string, value any) error {
+	if kind, marked := markedKind(approval, name); marked {
+		return checkKind(name, kind, value)
+	}
 	baseline := proposedValue(approval, name)
 	if limit, isNumber := number(baseline); isNumber {
 		got, gotNumber := number(value)
@@ -228,10 +238,27 @@ func inRange(got, limit float64) bool {
 }
 
 func proposedValue(approval *store.Approval, name string) any {
-	if value, ok := approval.Proposed[name]; ok {
-		return value
+	value, _ := lookup(approval, name)
+	return value
+}
+
+// reaches says a dotted change name reaches a value: in the bound input when there is one, so a change never lands
+// beside it, and in what is shown otherwise.
+func reaches(approval *store.Approval, name string) bool {
+	within := approval.Proposed
+	if within == nil {
+		within = approval.Shows
 	}
-	return approval.Shows[name]
+	_, found := bind.At(within, name)
+	return found
+}
+
+// lookup reads a change name in what was proposed, then in what is shown, by its literal key or its dotted path.
+func lookup(approval *store.Approval, name string) (any, bool) {
+	if value, ok := bind.At(approval.Proposed, name); ok {
+		return value, true
+	}
+	return bind.At(approval.Shows, name)
 }
 
 func number(value any) (float64, bool) {

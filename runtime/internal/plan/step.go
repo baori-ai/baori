@@ -93,13 +93,16 @@ type Step struct {
 	Output json.RawMessage `json:"output,omitempty"`
 	Unwrap string          `json:"unwrap,omitempty"`
 
-	Approval    string         `json:"approval,omitempty"`
-	Approvers   []string       `json:"approvers,omitempty"`
-	Count       int            `json:"count,omitempty"`
-	Via         map[string]any `json:"via,omitempty"`
-	Shows       []string       `json:"shows,omitempty"`
-	CanChange   []string       `json:"canChange,omitempty"`
-	RemindAfter Duration       `json:"remindAfter,omitzero"`
+	Approval  string         `json:"approval,omitempty"`
+	Approvers []string       `json:"approvers,omitempty"`
+	Count     int            `json:"count,omitempty"`
+	Via       map[string]any `json:"via,omitempty"`
+	Shows     []string       `json:"shows,omitempty"`
+	CanChange []string       `json:"canChange,omitempty"`
+	// ChangeKinds marks a changeable field text, start or end, by its canChange name; an unmarked field keeps the
+	// strict change rules.
+	ChangeKinds map[string]string `json:"changeKinds,omitempty"`
+	RemindAfter Duration          `json:"remindAfter,omitzero"`
 	// RemindAgainAfter is when the second reminder comes due, set only beside RemindAfter.
 	RemindAgainAfter Duration `json:"remindAgainAfter,omitzero"`
 	EscalateAfter    Duration `json:"escalateAfter,omitzero"`
