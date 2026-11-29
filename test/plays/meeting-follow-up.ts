@@ -13,7 +13,7 @@ import { finished, type StreamEvent } from '../worker-harness.js'
 const meetings = join(repo, 'examples/meeting-follow-up/agents')
 
 /** The Teams user id the approvers file maps to jo, the organiser who answers the cards. */
-export const joInTeams = '0b6c8a47-3d52-4e1f-9a7b-5c2d1e8f4a60'
+const joInTeams = '0b6c8a47-3d52-4e1f-9a7b-5c2d1e8f4a60'
 
 /** A meeting held on Wednesday 18 November 2026; the fake calendar of the week after is empty. */
 export const meeting = {
