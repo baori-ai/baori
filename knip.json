@@ -200,6 +200,23 @@
         "@baori/model-anthropic"
       ]
     },
+    "examples/meeting-follow-up/agents": {
+      "entry": [
+        "app/*/agents/*/*.ts",
+        "app/*/slots/*.ts",
+        "app/fakes/*.ts",
+        "baori.config.ts",
+        "config/**/*.ts",
+        "entries/*.ts",
+        "tests/*/*.test.ts"
+      ],
+      "project": ["**/*.ts"],
+      "ignoreDependencies": [
+        "@baori/connector-microsoft-365",
+        "@baori/connector-teams",
+        "@baori/model-anthropic"
+      ]
+    },
     "examples/support-triage/agents": {
       "entry": [
         "app/*/agents/*/*.ts",
