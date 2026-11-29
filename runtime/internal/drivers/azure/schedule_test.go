@@ -16,6 +16,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
+// stopSignals is how many stop signals a test sends before the drive reads one, as a cloud may send SIGTERM twice,
+// so every send finds room and no sender is left blocked when the test ends.
+const stopSignals = 3
+
 func (h *harness) job(ref drivers.EnvironmentRef, suffix string) string {
 	return toJSON(h.fake.stored[strings.ToLower(pathOf(ref, "Microsoft.App/jobs/"+ref.ID+suffix))])
 }
@@ -179,7 +183,7 @@ func TestAC44InvokeStartsOneRunJobExecutionCarryingTheWake(t *testing.T) {
 // @obligation AC-44
 // @obligation SV-73
 func TestAC44ASigtermMidStepArmsExactlyOneContinueWakeAndNoStepResultIsLost(t *testing.T) {
-	stop := make(chan os.Signal, 3)
+	stop := make(chan os.Signal, stopSignals)
 	armed := []string{}
 	saved := []string{}
 	running := make(chan struct{})

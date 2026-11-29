@@ -14,13 +14,14 @@ func TestOutsideATestRunAnyHostIsReached(t *testing.T) {
 }
 
 func TestFullJitterDrawsFromZeroToTheCap(t *testing.T) {
+	filled := (Retry{}).filled()
+	if filled.Attempts != DefaultAttempts || filled.Jitter == nil {
+		t.Fatalf("got %+v, want the defaults", filled)
+	}
 	for range 50 {
-		if got := full(time.Second); got < 0 || got > time.Second {
+		if got := filled.Jitter(time.Second); got < 0 || got > time.Second {
 			t.Fatalf("drew %v, want 0 to 1s", got)
 		}
-	}
-	if filled := (Retry{}).filled(); filled.Attempts != DefaultAttempts || filled.Jitter == nil {
-		t.Fatalf("got %+v, want the defaults", filled)
 	}
 }
 

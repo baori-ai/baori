@@ -32,7 +32,8 @@ const MetadataHostSetting = "GCE_METADATA_HOST"
 // The metadata server, its token address for the account the guard runs as, and the header both sides carry.
 const (
 	metadataHost   = "metadata.google.internal"
-	tokenPath      = "/computeMetadata/v1/instance/service-accounts/default/token"
+	accountsPath   = "/computeMetadata/v1/instance/service-accounts/"
+	defaultAccount = "default"
 	flavorHeader   = "Metadata-Flavor"
 	flavorGoogle   = "Google"
 	socketDir      = "/cloudsql/"
@@ -116,7 +117,7 @@ type answer struct {
 }
 
 func (t *Tokens) fetch(ctx context.Context) (string, time.Duration, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, t.base+tokenPath, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, t.base+accountsPath+defaultAccount+"/token", nil)
 	if err != nil {
 		return "", 0, fmt.Errorf("%w: %w", ErrToken, err)
 	}

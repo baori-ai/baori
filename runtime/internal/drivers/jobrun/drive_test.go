@@ -16,6 +16,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
+// stopSignals is how many stop signals a test sends before the drive reads one, as a cloud may send SIGTERM twice,
+// so every send finds room and no sender is left blocked when the test ends.
+const stopSignals = 2
+
 func noon() time.Time { return time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC) }
 
 type armed struct {
@@ -54,7 +58,7 @@ func TestAnExecutionSplitsBeforeAStepOnlyWhenLessThanLowTimeIsLeft(t *testing.T)
 }
 
 func TestAStopSignalSavesTheRunAndArmsExactlyOneContinueWake(t *testing.T) {
-	stop := make(chan os.Signal, 2)
+	stop := make(chan os.Signal, stopSignals)
 	stop <- syscall.SIGTERM
 	stop <- syscall.SIGTERM
 	saved, armer := []string{}, &armed{}

@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/drivers/jobrun"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
@@ -182,12 +183,7 @@ func (d *Driver) kept(ctx context.Context, environment drivers.EnvironmentRef, c
 }
 
 func checkScaling(scaling drivers.Scaling) error {
-	if scaling.Lanes < 0 || scaling.Reserved < 0 || scaling.MemoryMB < 0 ||
-		(scaling.Lanes > 0 && scaling.Reserved > scaling.Lanes) {
-		return fmt.Errorf("%w: lanes %d, reserved %d and memory %d MB must be zero or more, with no more reserved "+
-			"than lanes", ErrScaling, scaling.Lanes, scaling.Reserved, scaling.MemoryMB)
-	}
-	return nil
+	return drivercommon.CheckScaling(scaling, ErrScaling)
 }
 
 func scaled(scaling drivers.Scaling) func(doc) {

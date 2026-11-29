@@ -9,8 +9,6 @@ package gcp
 import (
 	"context"
 	"crypto/ecdsa"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -19,6 +17,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
@@ -49,7 +48,6 @@ const (
 	pollEvery      = 3 * time.Second
 	pollDeadline   = 20 * time.Minute
 	slugLimit      = 12
-	hashLength     = 8
 	labelLimit     = 63
 )
 
@@ -110,10 +108,7 @@ func New(cfg Config) (*Driver, error) {
 }
 
 func (d *Driver) now() time.Time {
-	if d.cfg.Clock == nil {
-		return scheduler.SystemClock{}.Now()
-	}
-	return d.cfg.Clock.Now()
+	return drivercommon.Now(d.cfg.Clock)
 }
 
 func (d *Driver) plain(host string) *rest.Client {
@@ -145,7 +140,6 @@ type place struct {
 var (
 	projectShape = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
 	regionShape  = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]+$`)
-	slugDrop     = regexp.MustCompile(`[^a-z0-9]+`)
 	labelDrop    = regexp.MustCompile(`[^a-z0-9_-]+`)
 )
 
@@ -159,33 +153,20 @@ func placeOf(location drivers.LocationRef) (place, error) {
 
 func (p place) parent() string { return "projects/" + p.project + "/locations/" + p.region }
 
-func slug(text string) string {
-	cleaned := strings.Trim(slugDrop.ReplaceAllString(strings.ToLower(text), "-"), "-")
-	return strings.TrimRight(cleaned[:min(len(cleaned), slugLimit)], "-")
-}
-
-// EnvironmentID is the name every resource of an environment is named from: baori, the company and environment
-// names, and a digest of the location, company and name, so two environments never share one.
-func EnvironmentID(location drivers.LocationRef, environment drivers.Environment) string {
-	sum := sha256.Sum256([]byte(location.ID + "\x00" + environment.Company + "\x00" + environment.Name))
-	return "baori-" + slug(environment.Company) + "-" + slug(environment.Name) + "-" +
-		hex.EncodeToString(sum[:])[:hashLength]
-}
-
 type names struct {
 	place
 	env string
 }
 
 func namesOf(ref drivers.EnvironmentRef) (names, error) {
-	where, err := placeOf(ref.Location)
-	if err != nil {
-		return names{}, err
-	}
-	if !strings.HasPrefix(ref.ID, "baori-") || len(ref.ID) > 48 {
-		return names{}, fmt.Errorf("%w: %q is not an environment this driver attached", ErrLocation, ref.ID)
-	}
-	return names{place: where, env: ref.ID}, nil
+	where, err := drivercommon.Place(ref, placeOf, 48, ErrLocation)
+	return names{place: where, env: ref.ID}, err
+}
+
+// EnvironmentID is the name every resource of an environment is named from: baori, the company and environment
+// names, and a digest of the location, company and name, so two environments never share one.
+func EnvironmentID(location drivers.LocationRef, environment drivers.Environment) string {
+	return drivercommon.EnvironmentID(location, environment, slugLimit)
 }
 
 func (n names) service() string        { return n.parent() + "/services/" + n.env }
