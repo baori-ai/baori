@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/engine/split"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -141,7 +142,7 @@ func TestAC15ABranchPayloadNamingAnotherRunOrWorkspaceIsRefused(t *testing.T) {
 		"not a branch wake": ours.HandleBranch(context.Background(), "deliver-run-a-1"),
 	}
 	for what, err := range refused {
-		if !errors.Is(err, ErrBranchRefused) {
+		if !errors.Is(err, branchrun.ErrRefused) {
 			t.Errorf("a wake naming %s gave %v, want it refused", what, err)
 		}
 	}
@@ -154,7 +155,8 @@ func awayOf(t *testing.T, e *Engine) []bool {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return r.sendAway(context.Background(), at{step: r.stepAt("both"), path: "both"})
+	group := branching{acting: acting{r}, a: at{step: r.stepAt("both"), path: "both"}}
+	return branchrun.SendAway(context.Background(), group)
 }
 
 // A branch whose wake cannot be started through the invocation seam is not away: it runs in the group's own
@@ -215,7 +217,7 @@ type meetingStore struct {
 }
 
 func (s meetingStore) TakeLease(lease store.Lease, now time.Time) (store.Lease, bool, error) {
-	if lease.Scope == LeaseBranch {
+	if lease.Scope == branchrun.Lease {
 		s.at.meet()
 	}
 	return s.Store.TakeLease(lease, now)

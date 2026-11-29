@@ -129,6 +129,12 @@ func (e *Engine) HandOff(others Others) {
 	e.others.Store(&others)
 }
 
+// open loads a run as branchrun and waitdue reach it.
+func (e *Engine) open(runID string) (acting, error) {
+	r, err := e.load(runID)
+	return acting{r}, err
+}
+
 // handedOff gives a run another part of the guard owns to it, and says whether it did.
 func (e *Engine) handedOff(ctx context.Context, runID string) bool {
 	others := e.others.Load()
@@ -176,6 +182,20 @@ func (e *Engine) Close() {
 	if e.options.Channels != nil {
 		e.options.Channels.Close()
 	}
+}
+
+// Workers lists every worker with its live runs. Running, waiting and parked runs all hold their worker.
+func (e *Engine) Workers() ([]WorkerStatus, error) {
+	runs, err := e.options.Store.Runs("")
+	if err != nil {
+		return nil, fmt.Errorf("listing the runs: %w", err)
+	}
+	return e.options.Workers.StatusesOf(runs, stepplan.Final), nil
+}
+
+// AddWorker makes a new worker current for every run started from now on.
+func (e *Engine) AddWorker(address string, worker Worker) int {
+	return e.options.Workers.Add(address, worker)
 }
 
 // arm arms wakes of what is already in the store, apart from the run's drive, and never fails the run.
@@ -355,7 +375,7 @@ func (e *Engine) acting() control.Acting {
 	return control.Acting{Store: e.options.Store, Now: e.options.Clock.Now, Arm: e.arm}
 }
 
-// acting is a run as a control moves it under its lock.
+// acting is a run as a control moves it under its lock, and as branchrun and waitdue reach it.
 type acting struct{ r *runner }
 
 func (a acting) Record() *store.Run        { return &a.r.run }
@@ -369,6 +389,13 @@ func (a acting) End(reason string) {
 func (a acting) Applied(v map[string]any) {
 	a.r.append(events.Custom(events.NameControlApplied, v), a.r.rootTrace())
 }
+
+func (a acting) Top() *plan.Plan                             { return a.r.top }
+func (a acting) Result(path string) (store.StepResult, bool) { return a.r.result(path) }
+func (a acting) Drop(ctx context.Context)                    { a.r.contexts.Drop(ctx, a.r.held()) }
+func (a acting) Failed() error                               { return a.r.failed() }
+func (a acting) Lock() func()                                { return a.r.e.runs.Lock(a.r.run.ID) }
+func (a acting) Next()                                       { a.r.continueNext() }
 
 func (a acting) Thawed(thawed control.Thawed) {
 	a.r.mu.Lock()

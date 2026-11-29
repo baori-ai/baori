@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -89,13 +90,13 @@ func TestAC14ABranchWhoseEveryDeliveryCrashedIsDrivenByItsKeyedCheckOnce(t *test
 		name := branchName(t, runID, 0)
 		checks := checksArmed(armed, name)
 		expect(t, "branch checks armed", len(checks), 1)
-		expect(t, "the branch check armed past the deliveries", checks[0].Equal(started.Add(engine.BranchCheckAfter)), true)
-		crashed := store.Lease{Scope: engine.LeaseBranch, Key: name, Holder: "crashed", Until: started.Add(runlock.Term)}
+		expect(t, "the branch check armed past the deliveries", checks[0].Equal(started.Add(branchrun.CheckAfter)), true)
+		crashed := store.Lease{Scope: branchrun.Lease, Key: name, Holder: "crashed", Until: started.Add(runlock.Term)}
 		if _, _, err := b.store.TakeLease(crashed, started); err != nil {
 			t.Fatal(err)
 		}
 		b.handle(armed, branchName(t, runID, 1))
-		pass(engine.BranchCheckAfter)
+		pass(branchrun.CheckAfter)
 		b.handle(armed, name)
 		b.handle(armed, name)
 		expect(t, "runs of the branch whose deliveries crashed", b.executed("both.b0"), 1)

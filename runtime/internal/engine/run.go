@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/engine/heldctx"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
@@ -155,8 +156,8 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		if i > 0 && f.prefix == "" && r.handsOver() {
 			return r.continueNext()
 		}
-		if stopped, ended := siblingEnded(ctx); ended {
-			return stopped
+		if branchrun.Stopped(ctx) {
+			return flow{kind: flowFail, cutOff: true, message: branchrun.StoppedBySibling}
 		}
 		s := &steps[i]
 		outcome := r.runStep(ctx, at{step: s, path: plan.Join(f.prefix, s.ID), key: s.ID, frame: f})
@@ -168,14 +169,6 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		}
 	}
 	return flow{}
-}
-
-// siblingEnded reports the flow that cuts a step short when a sibling branch has already ended the group.
-func siblingEnded(ctx context.Context) (flow, bool) {
-	if w := watchOf(ctx); w != nil && w.ended() {
-		return flow{kind: flowFail, cutOff: true, message: stoppedBySibling}, true
-	}
-	return flow{}, false
 }
 
 func (r *runner) finish(ctx context.Context, sc *scope.Scope, final flow) {
@@ -322,6 +315,14 @@ func (r *runner) saveNow(path string, res store.StepResult) {
 	}
 }
 
+// Keep holds a step result read again from the store, as a branch in its own invocation saved it there.
+func (a acting) Keep(path string, res store.StepResult) {
+	a.r.mu.Lock()
+	defer a.r.mu.Unlock()
+	a.r.saved[path] = res
+	a.r.count(path, res)
+}
+
 func (r *runner) count(path string, res store.StepResult) {
 	if !r.ledger.Count(path, res.Cost) {
 		r.e.options.Logger.Warn("a cost in another currency is left out of the run total",
@@ -334,20 +335,6 @@ func (r *runner) saveOutbox(via map[string]any, path, text string) []string {
 	return outbox.Save(r.e.options.Store.SaveOutbox, r.e.options.Clock.Now, message, via, func(err error) {
 		r.fail(fmt.Errorf("writing to the outbox: %w", err))
 	})
-}
-
-// Workers lists every worker with its live runs. Running, waiting and parked runs all hold their worker.
-func (e *Engine) Workers() ([]WorkerStatus, error) {
-	runs, err := e.options.Store.Runs("")
-	if err != nil {
-		return nil, fmt.Errorf("listing the runs: %w", err)
-	}
-	return e.options.Workers.StatusesOf(runs, stepplan.Final), nil
-}
-
-// AddWorker makes a new worker current for every run started from now on.
-func (e *Engine) AddWorker(address string, worker Worker) int {
-	return e.options.Workers.Add(address, worker)
 }
 
 // indexMoved regenerates the run's index after its record moved on. The index is a copy of the record, so a failure is

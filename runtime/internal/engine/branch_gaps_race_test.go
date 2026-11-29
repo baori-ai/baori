@@ -19,7 +19,7 @@ type claimingStore struct {
 }
 
 func (s claimingStore) ClaimUnique(scope string, key []string, holder string) (bool, error) {
-	if scope == claimInParent {
+	if scope == "branch:parent" {
 		s.at.meet()
 	}
 	return s.Store.ClaimUnique(scope, key, holder)

@@ -310,6 +310,12 @@ func ownerOf(r *http.Request) (string, bool) {
 	return found.who(), found.full()
 }
 
+// Owner names the caller of a mounted owner's route and says whether it has full access, the same check the owner's
+// sign-in and subject routes make, with no step-up, as the delivery resend route takes it.
+func (s *Server) Owner(r *http.Request) (string, bool) {
+	return ownerOf(r)
+}
+
 // signInPrefix is where the sign-in pages live: outside the entries front door, since a personal link is what admits
 // a person, and posted as forms from the page itself.
 const signInPrefix = "/sign-in/"
