@@ -2672,3 +2672,27 @@ Decisions the builders made while building, for the log.
 - **A person on the run under baori dev.** The play test gives the run a person with a key made by `baori key:create` in the project copy; on fakes the guard treats the key's owner as the signed-in person of the endUser Outlook connection, so no `baori connect` is needed there. The run is started by `sam` and answered by `jo`, because the guard refuses an answer from the person who started the run. A run started with the dev key has no person and fails at the first Outlook call with the sentence that names the missing person (AC-15).
 - **Refused, as the run reads.** A refused card ends the run `stopped`, with `stoppedBy` naming the approval step, the step error 'declined by jo' and approval.answered carrying `decision: declined`, `by: jo` and `via: teams`. The plan's "ends refused" is this outcome; no new outcome word is added.
 - **The card outcome is read from the card record.** A card update after an answer is not written as notify.sent (D-01M7S2AV1P0B6H9JFAKF7EAKTB leaves it to the card's own record), so the play test reads the guard's card record read-only from the dev store and checks that each answered card says `answered` and keeps it after a second press. The person sign-in helper of the sign-in demo moved to `test/sign-in/person-connect.ts` and the demo uses it.
+
+## 2026-11-29: Meeting Follow-up, F4 to F10 on fakes (change 01M8KW7PDSJQEJRMSQZ3QBXH77)
+
+One change on `feature/-meeting-follow-up-f4-to-f10` plays F4 to F10 of `real-agent-test-plan.md` on fakes through `baori dev`. The High Table chief ruled on the owner's behalf, and every ruling was auto-accepted.
+
+- **F4 wording (accepted).** The guard's sentence is kept. The Teams reply is `Message.toRecipients: This field cannot be changed here.`, the approval stays pending, and a later approve by jo sends once to the original recipients.
+- **F9 Option A (accepted).** On fakes a single withdraw keeps the sign-in row marked needs-sign-in; a live withdraw still deletes. A new `SignIns` seam is asked in the fakes branch of `sendOut`, before the worker is called, with no retry. A person who never signed in runs as today.
+- **F9 supersedes in part (accepted).** For withdrawn rows only, this supersedes by reference the builder choice "A person on the run under baori dev" of the F1 to F3 entry, which treated the key's owner as signed in. A person who never signed in is still treated that way.
+- **F9 sentence on fakes (accepted).** `connection outlook needs sam to sign in again, because the sign-in was withdrawn: <how to sign in>, then start the run again`. The live sentence is unchanged.
+- **F8 (accepted).** The lost answer settles as "happened". "Did not happen" is not played.
+- **F9 outcome (accepted).** The run fails at the first Outlook step, with no card and nothing sent. Signing in again lets a new run send.
+- **F5 (accepted).** No new route. A press by an unmapped Teams user is answered in its own reply only, and the approval stays pending.
+- **Numbering (accepted).** The criteria are AC-16 to AC-24.
+- **Dev tests (accepted).** Tests that start `baori dev` run one at a time.
+
+Decisions the builders made while building, for the log.
+
+- **Helpers split.** The play helpers moved into `test/plays/meeting-follow-up-ops.ts` because eslint caps a file at 150 lines; the main helper file re-exports them.
+- **The AI fake puts the notes in the body.** So F10 can tell which run an email came from.
+- **The lost answer is a throwing fake in a copy only.** A throwing `Tool.fake` for `outlook/send-message` is written into the test copy, never into the example.
+- **F8 counts send attempts.** `write.sent` is emitted once for the lost send, the attempt, before the run parks, so the test counts attempts and not completed sends.
+- **F7 reminder.** It shows as an `approval.reminded` event and a nudged entry in the card record.
+- **Sends counted by step name.** `write.sent` events carry no tool name, so the F9 play counts sends by step name.
+- **WithdrawAll keeps deleting on fakes (debt).** A withdraw with no actor still deletes every row on fakes, so those people run as never signed in.
