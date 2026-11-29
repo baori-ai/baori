@@ -2,37 +2,16 @@ import { Agent, tool, type AgentFlow } from 'baori'
 
 import { BookMeeting } from '../../approvals/BookMeeting.js'
 import { SendFollowUp } from '../../approvals/SendFollowUp.js'
+import { addressesOf, inviteesOf, onlyAttendees } from '../../lib/recipients.js'
 import { FollowUpResult, Meeting } from '../../schemas/Meeting.js'
 import { weekAfter } from '../../slots/free-slot.js'
 import { DraftFollowUp } from '../../steps/DraftFollowUp.js'
 import { PickSlot } from '../../steps/PickSlot.js'
 
-interface Recipient {
-  readonly emailAddress: { readonly address: string }
-}
-
 const noSlot =
   'The week after the meeting has no free hour from Monday to Friday, 09:00 to 17:00, so no follow-up was drafted and no approval asked.'
 const stranger =
   'The draft is addressed to someone who did not attend the meeting, so no approval was asked and nothing was sent. Address it to the attendees only.'
-
-const list = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : [])
-
-/** The addresses of a send's recipients, or none when the value is not a list. */
-const addressesOf = (recipients: unknown): string[] =>
-  list(recipients).map((one) => (one as Recipient).emailAddress.address)
-
-/** Whether the send has a recipient and every one of them attended, ignoring case. */
-function onlyAttendees(recipients: unknown, attendees: unknown): boolean {
-  const known = list(attendees).map((one) => String(one).toLowerCase())
-  const sent = addressesOf(recipients)
-  if (!Array.isArray(recipients)) return true
-  return sent.length > 0 && sent.every((address) => known.includes(address.toLowerCase()))
-}
-
-/** The attendees as the invitation takes them. */
-const inviteesOf = (attendees: unknown): Recipient[] =>
-  list(attendees).map((address) => ({ emailAddress: { address: String(address) } }))
 
 export default class MeetingFollowUp extends Agent {
   readonly title = 'Follow up a meeting, with a person approving the email and the next meeting'

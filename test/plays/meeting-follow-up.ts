@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
@@ -26,6 +27,24 @@ const json = { 'content-type': 'application/json', ...devHeaders }
 /** A fresh copy of the example beside it, with no build output and no store, removed by drop. */
 export function meetingsCopy(): ExampleCopy {
   return exampleCopy(meetings, 'meetings')
+}
+
+/** An address that attended no meeting of the play, which the stranger copy's AI fake drafts to. */
+export const strangerAddress = 'mallory@example.net'
+
+/**
+ * A fresh copy of the example whose AI fake adds a non-attendee to the draft's recipients,
+ * so a run reaches the attendee check with a draft the check must stop. Removed by drop.
+ */
+export function strangerCopy(): ExampleCopy {
+  const copy = exampleCopy(meetings, 'meetings-stranger')
+  const fake = join(copy.root, 'app', 'fakes', 'ai.ts')
+  const drafted = 'toRecipients: attendees.map((address) => ({ emailAddress: { address } })),'
+  const source = readFileSync(fake, 'utf8')
+  assert.ok(source.includes(drafted), 'the AI fake drafts to the attendees')
+  const toStranger = `toRecipients: [...attendees, '${strangerAddress}'].map((address) => ({ emailAddress: { address } })),`
+  writeFileSync(fake, source.replace(drafted, toStranger))
+  return copy
 }
 
 /** Makes a person's operator key with baori key:create in the project and gives its value. */

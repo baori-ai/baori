@@ -12,6 +12,8 @@ import {
   personKey,
   playMeetings,
   sent,
+  strangerAddress,
+  strangerCopy,
   type Meetings,
 } from './plays/meeting-follow-up.js'
 import type { StreamEvent } from './worker-harness.js'
@@ -187,4 +189,35 @@ void test('AC-15: a run with no person on its key fails at the first Outlook cal
   assert.match(String(failed.error), /run it as a signed-in person/u)
   assert.equal(named(whole, 'approval.requested').length, 0)
   assert.equal(sent(whole), 0)
+})
+
+// @obligation AC-14
+void test('AC-14: a draft addressed to someone who did not attend stops the run with a plain reason before any card, and nothing is sent', async () => {
+  const strange = strangerCopy()
+  const key = personKey(strange.root, 'sam')
+  const other = await playMeetings(strange.root)
+  try {
+    const run = meetingsOf(other)
+    const url = await run.start(key)
+    const whole = await run.whole(url)
+    const asked = outputOf(whole, 'draft') as { message: { toRecipients: unknown[] } }
+    assert.deepEqual(asked.message.toRecipients.at(-1), {
+      emailAddress: { address: strangerAddress },
+    })
+    assert.equal(whole.at(-1)?.outcome, 'stopped')
+    const gate = 'unlessDraftMessageToRecipientsInputAttendees'
+    assert.equal((whole.at(-1)?.stoppedBy as { id?: string } | undefined)?.id, gate)
+    assert.match(
+      JSON.stringify(named(whole, 'gate.stopped').map(({ value }) => value?.action)),
+      /did not attend the meeting, so no approval was asked and nothing was sent/u,
+    )
+    assert.equal(named(whole, 'approval.requested').length, 0)
+    assert.equal(await run.waiting(url), undefined)
+    assert.deepEqual(tools(whole), ['outlook/list-events'])
+    assert.equal(sent(whole), 0)
+  } finally {
+    process.kill(-(other.child.pid ?? 0), 'SIGINT')
+    await other.ended
+    strange.drop()
+  }
 })
