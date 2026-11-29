@@ -3,14 +3,21 @@ import { useState } from 'react'
 import { heldName, holdName } from '../data/answerer.js'
 import { tabStoreOf } from '../data/key-hold.js'
 import { changeOf, fieldText, type Typed } from '../state/answer.js'
+import { startAt } from '../state/paths/dotted-path.js'
 import type { PendingRow } from '../state/run-rows.js'
 import type { ApprovalState } from '../state/run-state.js'
 import type { Answering } from './use-actions.js'
 
 const startingText = (approval: ApprovalState): Typed =>
   Object.fromEntries(
-    approval.canChange.map((field) => [field, fieldText(approval.proposed[field])]),
+    approval.canChange.map((field) => [field, fieldText(proposedFor(approval, field))]),
   )
+
+const proposedFor = (approval: ApprovalState, field: string): unknown =>
+  startAt(approval.proposed, approval.shows, field)
+
+const flatProposed = (approval: ApprovalState): Readonly<Record<string, unknown>> =>
+  Object.fromEntries(approval.canChange.map((field) => [field, proposedFor(approval, field)]))
 
 const NO_NAME = 'Type your name as approvers.json has it, then answer.'
 
@@ -79,7 +86,7 @@ export function useAnswerForm(
       if (pending === undefined) return
       const by = named()
       if (by === undefined) return
-      const change = decision === 'approved' ? changeOf(typed, approval.proposed) : {}
+      const change = decision === 'approved' ? changeOf(typed, flatProposed(approval)) : {}
       onAnswer({
         id: pending.id,
         revision: pending.revision,
