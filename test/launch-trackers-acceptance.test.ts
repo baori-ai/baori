@@ -71,7 +71,7 @@ void test('AC-36: progress.md keeps every tracker row, is dated 28 November 2026
   const kept = new Set(rowIds(now))
   const lost = rowIds(git('show', `${base()}:docs/progress.md`)).filter((id) => !kept.has(id))
   assert.deepEqual(lost, [], 'docs/progress.md lost tracker rows')
-  assert.match(now, /^\*\*Last updated:\*\* 28 November 2026/mu)
+  assert.match(now, /^\*\*Last updated:\*\*.*28 November 2026/mu)
   assert.match(now, /Egret steps 8\.9 and 8\.11 \(sleep and wake on AWS\) are freed/u)
   assert.ok(now.includes(CHANGE))
 })

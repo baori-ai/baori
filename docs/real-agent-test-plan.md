@@ -87,6 +87,7 @@ Turns meeting notes into a follow-up email and a next meeting. Nothing leaves wi
 Run the same scenarios in three places, in this order, so a failure points to the layer that broke:
 
 1. **Locally**, with fakes for every tool. The scenarios become the agents' own tests.
+   - **F1, F2 and F3: built locally on fakes** (29 November 2026, change 01M8K7EYPFHJF48BTYHT9ZJTBM). The Meeting Follow-up agent is `examples/meeting-follow-up/agents`, on the Microsoft path, and `test/meeting-follow-up-play.test.ts` plays each scenario through `baori dev`, pressing the Teams fake as the approver. F4 to F10 are not built yet.
 2. **Locally, with the real tools.** This is where the connection journey is felt.
 3. **On AWS**, deployed with `baori deploy --target aws` to the kept sandbox. F7 and F10 matter most here.
 
