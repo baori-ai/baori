@@ -487,6 +487,12 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
   - _Rejected:_ one merged server for the bundle (one product's failure takes the other down, and the names would need prefixes again); product prefixes in tool names.
   - _Done when:_ the I11 checks above, plus: the built plugin declares one MCP server per product; no tool name in the bundle starts with a product name; the plugin's permission list names only standard tool names.
   - _Trace:_ AF-D166, AF-D167 · the owner's ruling of 27 November 2026.
+- **Ruled 29 November 2026 (Egret's layout question, change 01M8MD61M6GYZ5EN3E92KKDDJC).**
+  - _What changes:_ nothing is decided anew; the layout already ruled is recorded and pinned by a test. A plugin release ships one folder per host, built in one run from one source: `<out>/claude-code` and `<out>/codex`, each pushed to its own plugin repo. This answers Egret's request, so Egret's `tools/bundle` reads Baori's per-host folders. Found and not fixed: (1) the source folder is `plugins/baori`, while AF-D87 names `plugins/shared`, `plugins/claude-code` and `plugins/codex`; (2) the design's D164 (Egret's numbering) calls the host OpenAI, while the folder is named `codex`; (3) the Codex copy still carries `${CLAUDE_PLUGIN_ROOT}` paths (Paqad U-2).
+  - _Why:_ AF-D68 (one plugin per host, built from one source) and AF-D87 (names say which host) already rule it; Egret needs to know the folder names to bundle them, and a test keeps them from drifting.
+  - _Rejected:_ one shared folder for both hosts (the manifests differ and each host installs from its own repo); reopening AF-D68 or AF-D87; renaming `plugins/baori` or the `codex` folder in this change.
+  - _Done when:_ `test/plugin-layout.test.ts` builds the plugin once and finds exactly `<out>/claude-code` and `<out>/codex`, each with its host manifest; `plugins/build/assemble.mjs` is unchanged.
+  - _Trace:_ AF-D68, AF-D87, I11 · Egret's request for the per-host folders · change 01M8MD61M6GYZ5EN3E92KKDDJC, W4.
 
 ### I12. The band
 
