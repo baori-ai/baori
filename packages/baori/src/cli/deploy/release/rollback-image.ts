@@ -31,7 +31,7 @@ function digestNamed(named: string): string {
 }
 
 /** The release a rollback goes to: the one named, or the default the last deploy recorded; never a step back twice. */
-export function pickRelease(record: ReleaseRecord, named?: string): Release {
+function pickRelease(record: ReleaseRecord, named?: string): Release {
   const kept = record.releases.map((one) => one.digest).join(', ')
   if (named !== undefined) {
     const found = record.releases.find((one) => one.digest === digestNamed(named))
@@ -44,7 +44,7 @@ export function pickRelease(record: ReleaseRecord, named?: string): Release {
 }
 
 /** Refuses a release whose runtime predates a non-additive run database migration: rollback never restores data. */
-export function checkSchema(record: ReleaseRecord, release: Release): void {
+function checkSchema(record: ReleaseRecord, release: Release): void {
   const level = release.migration?.level
   const blocking = record.releases.find(
     (one) => one.migration?.breaking === true && level !== undefined && one.migration.level > level,

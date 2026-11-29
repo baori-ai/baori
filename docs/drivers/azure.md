@@ -69,7 +69,7 @@ plus its timeout as the invocation end (`jobrun.Execution.End`).
 When Azure stops an execution it sends SIGTERM. `azure.Stopper` takes that signal through an injected channel, cancels
 the step in flight, waits for the step to return and save its result, and then calls `OnStop`, which arms exactly one
 continue wake. A second signal does nothing more, and a step that ends first arms nothing. The guard wake in the job
-does the same through `jobrun.Execution.Drive` and `jobrun.Continue` (`runtime/cmd/guard/jobstop.go`): the job's
+does the same through `jobrun.Execution.Drive` and `jobrun.Continue` (`runtime/cmd/guard/wakecmd.go`): the job's
 timeout reaches it as `--time-left`, the stop signal lets go of every running run's lease this process holds, and one
 continue wake is armed for when any lease it renewed has lapsed (`runlock.Term` later), so the next execution resumes
 the run from its record. A step that answers before the process ends keeps its result.

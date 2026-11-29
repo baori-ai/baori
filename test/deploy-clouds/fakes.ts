@@ -5,8 +5,8 @@ import { join } from 'node:path'
 
 import type { Signer } from '@baori/contract/signing'
 
-import type { DeploySeams } from '../packages/baori/src/cli/deploy/deploy-command.js'
-import type { Io } from '../packages/baori/src/cli/io.js'
+import type { DeploySeams } from '../../packages/baori/src/cli/deploy/deploy-command.js'
+import type { Io } from '../../packages/baori/src/cli/io.js'
 
 const presencePair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
 export const address = 'http://127.0.0.1:8443'

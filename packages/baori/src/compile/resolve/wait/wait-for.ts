@@ -1,12 +1,16 @@
-import { waitForBadWithin, waitForWithinLong, waitForWithinShort } from '../../errors/wait-for.js'
-import { kebabCase, lowerFirst } from '../../names.js'
-import type { Event } from '../../steps/Event.js'
-import { convertSchema } from '../convert-schema.js'
-import { deadlinesOf } from '../config/deadlines.js'
-import { parkThresholdOf } from '../config/park-threshold.js'
-import { compact } from '../scope.js'
-import type { Where } from '../../errors/where.js'
-import type { Request, Resolved } from './request.js'
+import {
+  waitForBadWithin,
+  waitForWithinLong,
+  waitForWithinShort,
+} from '../../../errors/wait/wait-for.js'
+import { kebabCase, lowerFirst } from '../../../names.js'
+import type { Event } from '../../../steps/Event.js'
+import { convertSchema } from '../../convert-schema.js'
+import { deadlinesOf } from '../../config/deadlines.js'
+import { parkThresholdOf } from '../../config/park-threshold.js'
+import { compact } from '../../scope.js'
+import type { Where } from '../../../errors/where.js'
+import type { Request, Resolved } from '../request.js'
 
 const UNIT_MS: Readonly<Record<string, number>> = {
   ms: 1,

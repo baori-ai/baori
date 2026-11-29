@@ -23,7 +23,7 @@ const lineAt = (text: string, index: number): number => {
 }
 
 /** The first secret-shaped value in a text, by the fixed detectors and then the secret-named high-entropy rule. */
-export function findInText(text: string): Found | undefined {
+function findInText(text: string): Found | undefined {
   for (const { name, pattern } of textDetectors) {
     const hit = pattern.exec(text)
     if (hit) return { line: lineAt(text, hit.index), detector: name }
@@ -46,7 +46,7 @@ const isBinary = (path: string): boolean => {
 }
 
 /** The first PEM private key block in a binary file, read in chunks so a model weight is never held whole. */
-export function findPemInBinary(path: string): Found | undefined {
+function findPemInBinary(path: string): Found | undefined {
   const fd = openSync(path, 'r')
   try {
     const buffer = Buffer.alloc(chunkBytes + overlapBytes)

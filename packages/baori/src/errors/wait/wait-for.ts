@@ -1,5 +1,5 @@
-import { BuildError } from './BuildError.js'
-import { place, type Where } from './where.js'
+import { BuildError } from '../BuildError.js'
+import { place, type Where } from '../where.js'
 
 /** A waitFor within that is no duration. */
 export function waitForBadWithin(where: Where, value: unknown): BuildError {

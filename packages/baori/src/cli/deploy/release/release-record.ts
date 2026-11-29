@@ -104,7 +104,7 @@ function signedFully(one: Record<string, unknown>): boolean {
 }
 
 /** One release, checked for shape and for agreeing with itself: its payload binds the digest and the runtime it names. */
-export function releaseOf(value: unknown): Release {
+function releaseOf(value: unknown): Release {
   const one = (value ?? {}) as Record<string, unknown>
   if (!namesImage(one))
     throw untrusted('a kept release does not name its image and runtime by digest')

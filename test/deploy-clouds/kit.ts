@@ -1,11 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { SignImage } from '../packages/baori/src/cli/build/image/cosign.js'
-import type { BuildImage } from '../packages/baori/src/cli/build/image/docker.js'
-import type { DeploySeams, RunDeploy } from '../packages/baori/src/cli/deploy/deploy-command.js'
-import type { Migration } from '../packages/baori/src/cli/deploy/release/release-record.js'
-import { main, type CliSeams } from '../packages/baori/src/cli/main.js'
+import type { SignImage } from '../../packages/baori/src/cli/build/image/cosign.js'
+import type { BuildImage } from '../../packages/baori/src/cli/build/image/docker.js'
+import type { DeploySeams, RunDeploy } from '../../packages/baori/src/cli/deploy/deploy-command.js'
+import type { Migration } from '../../packages/baori/src/cli/deploy/release/release-record.js'
+import { main, type CliSeams } from '../../packages/baori/src/cli/main.js'
 import {
   address,
   answer,
@@ -14,7 +14,7 @@ import {
   project,
   refused,
   type Project,
-} from './deploy-clouds-fakes.js'
+} from './fakes.js'
 
 /** The flags each cloud reads beside --target, as runtime/cmd/deploy takes them (clouds.go). */
 export const cloudFlags: Readonly<Record<string, readonly string[]>> = {

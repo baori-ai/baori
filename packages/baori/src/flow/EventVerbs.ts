@@ -7,7 +7,7 @@ import { TimeVerbs } from './TimeVerbs.js'
 export type EventClass = new () => Event
 
 /** A waitFor that gives the run to a team when the event does not come. */
-export type HandOver = Otherwise & { readonly action: 'handover' }
+type HandOver = Otherwise & { readonly action: 'handover' }
 
 /** What a waitFor does when the event does not come within its time. */
 export interface WaitForOptions {

@@ -1,5 +1,5 @@
-import { compact } from '../scope.js'
-import type { Request, Resolved } from './request.js'
+import { compact } from '../../scope.js'
+import type { Request, Resolved } from '../request.js'
 
 /** Resolves a wait line: a duration or a moment. */
 export function resolveWait(request: Request): Resolved {

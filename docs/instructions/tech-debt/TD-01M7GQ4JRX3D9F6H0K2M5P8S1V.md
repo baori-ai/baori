@@ -5,7 +5,7 @@ kind: "gap"
 severity: "low"
 status: "open"
 files:
-  - "runtime/cmd/guard/mcp.go"
+  - "runtime/cmd/guard/mcpcmd/mcpcmd.go"
   - "runtime/internal/connector/client.go"
 found_in:
   change: "01M7D0XX05ZQK2KE6068BS0NDH"

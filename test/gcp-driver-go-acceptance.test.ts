@@ -42,7 +42,7 @@ void test('AC-46: docs/drivers/gcp.md answers every capability question with dat
   assert.match(doc, /Least-privilege role/)
   assert.match(doc, /Workload Identity Federation/)
   assert.match(doc, /drivers\.ErrNotSupported/)
-  assert.doesNotMatch(doc, /—/u)
+  assert.doesNotMatch(doc, /\u2014/u)
 })
 
 // @obligation AC-47
