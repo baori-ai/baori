@@ -3,8 +3,9 @@ import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 
+import { resultProblems } from '@baori/contract/mcp-standard'
+
 import { conformanceProblems, outputShapeOf, problemOf, type Snapshot } from '../src/index.js'
-import { resultProblems } from '../src/standard/conformance-results.js'
 import { callTool, type ToolDeps } from '../src/tools.js'
 import { printedBy } from '../src/tools/commands.js'
 import { defineTool, failed, hintsOf } from '../src/tools/define.js'

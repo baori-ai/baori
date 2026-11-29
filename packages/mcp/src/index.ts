@@ -12,11 +12,14 @@ export {
   RULES,
   TOOL_NAMES,
   TOOL_RENAMES,
+  conformanceProblems,
   outputShapeOf,
+  problemOf,
   type Hints,
+  type Problem,
   type Rename,
   type Rules,
+  type Shape,
+  type Snapshot,
   type ToolNames,
-} from './standard/standard.js'
-export { problemOf, type Shape } from './standard/shape.js'
-export { conformanceProblems, type Snapshot, type Problem } from './standard/conformance.js'
+} from '@baori/contract/mcp-standard'

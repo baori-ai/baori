@@ -4,9 +4,9 @@
  * a result with isError and { code, message, next_step }. An old tool name answers tool_renamed naming the new tool.
  * Nothing here takes, shows or returns a key, a sign-in code or a fingerprint.
  */
+import { problemOf, TOOL_NAMES, TOOL_RENAMES } from '@baori/contract/mcp-standard'
+
 import { errorCodes, RpcError } from './jsonrpc.js'
-import { problemOf } from './standard/shape.js'
-import { TOOL_NAMES, TOOL_RENAMES } from './standard/standard.js'
 import { failed, type Outcome, type Tool, type ToolDeps } from './tools/define.js'
 import { commandTools } from './tools/i10-commands.js'
 import { dataTools } from './tools/i10-data.js'

@@ -2,10 +2,11 @@
  * Records the conformance snapshot of Baori's MCP server: the full tools/list over short pages, one recorded result
  * per tool, the errors, a made-up cursor on every paged list and both initialize answers.
  */
+import type { ListedTool, Recorded, Snapshot } from '@baori/contract/mcp-standard'
+
 import { PROTOCOL_VERSION } from '../../src/index.js'
 import { RpcError } from '../../src/jsonrpc.js'
 import { methodsOf } from '../../src/server.js'
-import type { ListedTool, Recorded, Snapshot } from '../../src/standard/conformance.js'
 import type { ToolDeps, ToolResult } from '../../src/tools.js'
 
 /** The arguments each tool is called with when its result is recorded. */
@@ -89,8 +90,10 @@ export async function recordSnapshot(deps: ToolDeps): Promise<Snapshot> {
   const hello = (await invoke(methods, 'initialize', { protocolVersion: PROTOCOL_VERSION })) as {
     protocolVersion: string
   }
-  const other = (await invoke(methods, 'initialize', { protocolVersion: '2024-11-05' })) as {
-    error: { data: { code?: unknown; next_step?: unknown } }
+  const requested = '2024-11-05'
+  const other = (await invoke(methods, 'initialize', { protocolVersion: requested })) as {
+    protocolVersion?: unknown
+    error?: { data?: { code?: unknown } }
   }
   const { tools, paged } = await allTools(methods)
   const results: Recorded[] = []
@@ -100,7 +103,11 @@ export async function recordSnapshot(deps: ToolDeps): Promise<Snapshot> {
   results.push(recorded('status', await callOf(methods, 'status', {})))
   return {
     revision: hello.protocolVersion,
-    otherRevision: other.error.data,
+    otherRevision: {
+      requested,
+      answered: other.protocolVersion,
+      ...(other.error === undefined ? {} : { code: other.error.data?.code ?? 'refused' }),
+    },
     tools,
     toolsPaged: paged,
     results,
