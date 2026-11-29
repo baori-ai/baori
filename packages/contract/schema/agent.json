@@ -291,7 +291,15 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Fields the approver may change. A name may be a dotted path such as meeting.start."
+          },
+          "changeKinds": {
+            "type": "object",
+            "additionalProperties": {
+              "enum": ["text", "start", "end"]
+            },
+            "description": "How a changed value is checked, by canChange name: text, start or end."
           },
           "remindAfter": {
             "$ref": "plan.json#/$defs/duration"

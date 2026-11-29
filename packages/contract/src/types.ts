@@ -197,9 +197,15 @@ export type ApprovalStep = Common & {
   via: Via1
   shows?: Reads3
   /**
-   * Shown fields the approver may change, for example amount.
+   * Shown fields the approver may change, for example amount. A name may be a dotted path such as meeting.start, matched whole segment by whole segment; a top-level key with that exact dotted name wins.
    */
   canChange?: string[]
+  /**
+   * How a changed value is checked, by canChange name. text admits any changed string; start and end admit only an ISO 8601 date-time, and an end must be after the start.
+   */
+  changeKinds?: {
+    [k: string]: 'text' | 'start' | 'end'
+  }
   remindAfter?: Duration
   /**
    * A duration such as 5s, 10m, 2d, 1w.
@@ -956,7 +962,16 @@ export interface AgentManifest {
        */
       approvers: [string, ...string[]]
       count?: number
+      /**
+       * Fields the approver may change. A name may be a dotted path such as meeting.start.
+       */
       canChange?: string[]
+      /**
+       * How a changed value is checked, by canChange name: text, start or end.
+       */
+      changeKinds?: {
+        [k: string]: 'text' | 'start' | 'end'
+      }
       /**
        * A duration such as 5s, 10m, 2d, 1w.
        */

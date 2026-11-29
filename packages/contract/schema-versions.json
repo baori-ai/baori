@@ -1,7 +1,7 @@
 {
   "agent.json": {
     "version": "1.0.0",
-    "sha256": "b2069036cd5c336f062bbc0d7a2ccf5edd0b1c1473352bc31df107345d3254cf",
+    "sha256": "eb67c6ed665db149a5c638ef87a75b3cdd62b43e84a509c0e07e6e16bea6d089",
     "mark": "published"
   },
   "approval-statement.json": {
@@ -156,7 +156,7 @@
   },
   "plan.json": {
     "version": "1.0.0",
-    "sha256": "22909dde9cc0d66a3ffb63db5ab25d67ccf968e4f9c1d27f5292a132b0016676",
+    "sha256": "a6915129f5a639c78e7a3ccb2e88614b77a0a3db351ad689543efc012b06ec75",
     "mark": "published"
   },
   "policy-upload.json": {
