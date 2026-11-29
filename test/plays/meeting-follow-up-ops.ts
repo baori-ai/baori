@@ -27,7 +27,7 @@ export function lostAnswerCopy(): ExampleCopy {
 }
 
 /** Stops dev, the guard and the worker with Ctrl+C and waits until dev has ended. */
-export async function stopMeetings(dev: Dev): Promise<void> {
+async function stopMeetings(dev: Dev): Promise<void> {
   process.kill(-(dev.child.pid ?? 0), 'SIGINT')
   assert.deepEqual(await dev.ended, { code: 0, signal: null })
 }
