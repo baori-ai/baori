@@ -54,8 +54,8 @@ export function failed(
 }
 
 /** The keys of the signed payload's optional map that bind the run database migration of the pinned runtime. */
-export const migrationLevelKey = 'baori.migration-level'
-export const migrationBreakingKey = 'baori.migration-breaking'
+const migrationLevelKey = 'baori.migration-level'
+const migrationBreakingKey = 'baori.migration-breaking'
 
 /**
  * The simple-signing payload the customer signs: repository, digest and the runtime digest the image is FROM, and the

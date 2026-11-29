@@ -17,7 +17,7 @@ import type { Request, Resolved } from './request.js'
 import { resolveAi } from './ai.js'
 import { resolveCode } from './code.js'
 import { resolveTool } from './tool.js'
-import { resolveWaitFor } from './wait-for.js'
+import { resolveWaitFor } from './wait/wait-for.js'
 
 function resolveInstance(request: Request, instance: unknown, inherited?: Wiring): Resolved {
   if (instance instanceof Tool) return resolveTool(request, instance, inherited)

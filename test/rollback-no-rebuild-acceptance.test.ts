@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import {
@@ -8,8 +10,6 @@ import {
 } from '../packages/baori/src/cli/deploy/release/release-history.js'
 import type { Release } from '../packages/baori/src/cli/deploy/release/release-record.js'
 import { main } from '../packages/baori/src/cli/main.js'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 
 const repo = 'registry.example.test/my-agent'
 const runtime = `sha256:${'e'.repeat(64)}`

@@ -68,7 +68,7 @@ A step that ends at its deadline carries the error `wait_expired: no event <name
 | 400    | `resend_takes_nothing` | The request carried a body or a query                                                       | Send an empty body and no query                           |
 | 500    | `resend_not_started`   | The store or scheduler failed; nothing was written and no resend was used                   | Try again                                                 |
 
-A branch wake for a run this workspace does not hold, or for a group or branch that cannot go away, is refused (`ErrBranchRefused`), logged with its reason, and answered as success so Lambda does not retry it.
+A branch wake for a run this workspace does not hold, or for a group or branch that cannot go away, is refused (`branchrun.ErrRefused`), logged with its reason, and answered as success so Lambda does not retry it.
 
 ## Run output
 

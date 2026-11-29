@@ -20,7 +20,7 @@ import {
   waitForBadWithin,
   waitForWithinLong,
   waitForWithinShort,
-} from '../../src/errors/wait-for.js'
+} from '../../src/errors/wait/wait-for.js'
 import { releaseCiProduction, releaseCiPrompt } from '../../src/release/release-errors.js'
 import { serverRefusal, serverRefusalCodes } from '../../src/seams/server-refusals.js'
 

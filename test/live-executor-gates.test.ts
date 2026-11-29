@@ -78,8 +78,8 @@ void test(
     'internal/connector/TestInv2TheTokenLeavesOnlyForAHostTheConnectionLists',
     'internal/connector/TestFR18ARedirectToADeclaredHostIsFollowedWithoutTheCredential',
     'internal/connector/TestAC34ARateLimitedSourceIsWaitedForAsToldAndRetriedABoundedNumberOfTimes',
-    'cmd/guard/TestMcpListPrintsTheToolListAndTheVersion',
-    'cmd/guard/TestMcpCallRunsTheToolOnceWithTheArgumentsFromStandardInput',
+    'cmd/guard/mcpcmd/TestMcpListPrintsTheToolListAndTheVersion',
+    'cmd/guard/mcpcmd/TestMcpCallRunsTheToolOnceWithTheArgumentsFromStandardInput',
     'cmd/guard/TestFR9ALiveGuardReadsAConnectionSourceThroughItsPackageAndAFolderFromTheProject',
   ),
 )

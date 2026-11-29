@@ -37,7 +37,7 @@ export const highEntropyName = 'secret-named high-entropy value'
 const entropyFloor = 3.5
 
 /** Bits of Shannon entropy per character of a value. */
-export function entropyOf(value: string): number {
+function entropyOf(value: string): number {
   const counts = new Map<string, number>()
   for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1)
   let bits = 0

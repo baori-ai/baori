@@ -17,7 +17,7 @@ import {
   printed,
   repositories,
   type CloudKit,
-} from './deploy-clouds-kit.js'
+} from './deploy-clouds/kit.js'
 
 const clouds = ['azure', 'gcp', 'digitalocean'] as const
 const at = (kit: CloudKit) => ({ root: kit.p.root, target: kit.target, environment: 'production' })

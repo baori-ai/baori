@@ -50,7 +50,7 @@ export function writeRecord(at: RecordAt, record: ReleaseRecord): void {
 }
 
 /** The record after a deploy: the release first, an older one of the same digest dropped, the oldest beyond ten dropped. */
-export function withDeploy(
+function withDeploy(
   before: ReleaseRecord | undefined,
   at: RecordAt,
   release: Release,

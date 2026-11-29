@@ -12,7 +12,7 @@ import { resolveNotify } from './notify.js'
 import { resolveParallel } from './parallel.js'
 import type { Request, Resolved } from './request.js'
 import { resolveStep } from './step.js'
-import { resolveWait } from './wait.js'
+import { resolveWait } from './wait/wait.js'
 
 type Resolver = (request: Request) => Resolved
 

@@ -40,7 +40,7 @@ void test('AC-51: docs/drivers/digitalocean.md answers every capability question
     /https:\/\/docs\.digitalocean\.com\/products\/app-platform\/details\/limits\//u,
   )
   assert.match(page, /ErrNotSupported/u)
-  assert.doesNotMatch(page, /—/u)
+  assert.doesNotMatch(page, /\u2014/u)
 })
 
 // @obligation AC-52

@@ -65,7 +65,7 @@ longer run goes on in a Cloud Run job execution, whose own timeout is the invoca
 ends an instance, the shared `jobrun` package (`Execution.Drive` and `Continue`, the same one the Azure driver uses)
 saves the run and arms exactly one continue wake
 (`TestAC49AStopSignalMidStepOnTheRunJobSavesTheRunAndArmsOneContinueWakeThroughTheSharedJobrunPackage`), and the guard
-wake in the job runs inside it (`runtime/cmd/guard/jobstop.go`). The service and both jobs set their container command
+wake in the job runs inside it (`runtime/cmd/guard/wakecmd.go`). The service and both jobs set their container command
 to `/var/task/bootstrap`, since the image's entrypoint is the Lambda base script, which ignores arguments; the due job's
 arguments are `wake --due --time-left 5m0s` and a run job execution's `wake --wake <wake JSON> --time-left 1h0m0s`, the
 same form as Azure's. Cloud Run
