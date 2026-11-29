@@ -19,12 +19,12 @@ All of it goes through `packages/view/src/data/api.ts`, `controls-api.ts`, `sse.
 
 ## What it writes
 
-| Route                      | Body the view sends                                                                                                                                                                |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/runs`           | `agent`, and the next sample as `input`                                                                                                                                            |
+| Route                      | Body the view sends                                                                                                                                                                                                                                                                                                     |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/runs`           | `agent`, and the next sample as `input`                                                                                                                                                                                                                                                                                 |
 | `POST /api/approvals/{id}` | `decision`, `revision`, `change` when a value changed (a dotted `canChange` name such as `message.subject` is read from the nested proposed value and sent back under the same dotted key), `comment` when one was typed, trimmed, `by`, the name the person typed as `.baori/approvers.json` has it, and `via: "view"` |
-| `POST /api/parked/{id}`    | `operationId`, `happened` and the fixed `by: "local developer"`                                                                                                                    |
-| `POST /api/controls/...`   | A move, or `held/release` and `held/cancel`, with the `revision` read, the optional `reason` and the chosen `runs`                                                                 |
+| `POST /api/parked/{id}`    | `operationId`, `happened` and the fixed `by: "local developer"`                                                                                                                                                                                                                                                         |
+| `POST /api/controls/...`   | A move, or `held/release` and `held/cancel`, with the `revision` read, the optional `reason` and the chosen `runs`                                                                                                                                                                                                      |
 
 `by` is wording, not a verified person: the guard looks an approval answer's name up in `.baori/approvers.json`, and the view keeps the name in `sessionStorage` for the tab.
 

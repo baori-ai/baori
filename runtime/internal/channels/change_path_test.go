@@ -18,6 +18,7 @@ const (
 	endName      = "end.dateTime"
 	proposedFrom = "2026-11-24T10:00:00"
 	proposedTo   = "2026-11-24T11:00:00"
+	startParent  = "start"
 	endSentence  = "The end must be after the start."
 	timeSentence = "Give a time, such as 2026-11-24T10:00:00."
 )
@@ -142,7 +143,6 @@ func TestATeamsTextFieldTakesDigits(t *testing.T) {
 //
 // @obligation AC-5
 func TestATeamsChangeToAFieldAndAFieldInsideItIsRefused(t *testing.T) {
-	const startParent = "start"
 	note := eventNote()
 	note.Approval.CanChange = append(note.Approval.CanChange, startParent)
 	d := newInvokeDesk(t, note)
@@ -150,5 +150,54 @@ func TestATeamsChangeToAFieldAndAFieldInsideItIsRefused(t *testing.T) {
 	body := d.answer(submit(change), ownTenant, teams.FakeService).Body.String()
 	if !strings.Contains(body, "This field cannot be changed here.") || len(d.engine.answers) != 0 {
 		t.Errorf("got %s with %d answers, want the inner field refused", body, len(d.engine.answers))
+	}
+}
+
+// TestATeamsChangeIsCheckedAgainstWhatWasAgreedBefore proves AC-10 and AC-5 on the Teams fake when an earlier approver
+// already agreed a change: an end moved before the agreed start is answered with the end-after-start sentence, and a
+// change to a parent of a field agreed before is refused as not changeable; nothing is answered in either case.
+//
+// @obligation AC-10 AC-5
+func TestATeamsChangeIsCheckedAgainstWhatWasAgreedBefore(t *testing.T) {
+	cases := []struct {
+		name   string
+		extra  []string
+		change map[string]string
+		want   string
+	}{
+		{"an end before the agreed start", nil, map[string]string{endName: "2026-11-24T10:15:00"}, endSentence},
+		{
+			"a parent of an agreed field",
+			[]string{startParent},
+			map[string]string{startParent: "x"},
+			"This field cannot be changed here.",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			note := eventNote()
+			note.Approval.CanChange = append(note.Approval.CanChange, tc.extra...)
+			note.Approval.Agreed = map[string]any{startName: "2026-11-24T10:30:00"}
+			d := newInvokeDesk(t, note)
+			body := d.answer(submit(tc.change), ownTenant, teams.FakeService).Body.String()
+			if !strings.Contains(body, tc.want) || len(d.engine.answers) != 0 {
+				t.Errorf("got %s with %d answers, want %q and no answer", body, len(d.engine.answers), tc.want)
+			}
+		})
+	}
+}
+
+// TestATeamsDottedNameTheProposalLacksIsRefused proves AC-4 on the Teams fake: a dotted canChange name with no value in
+// the proposal is refused as not changeable, since a change never adds a branch the proposal lacks.
+//
+// @obligation AC-4
+func TestATeamsDottedNameTheProposalLacksIsRefused(t *testing.T) {
+	note := eventNote()
+	note.Approval.CanChange = append(note.Approval.CanChange, "location.displayName")
+	d := newInvokeDesk(t, note)
+	change := map[string]string{"location.displayName": "Room 2"}
+	body := d.answer(submit(change), ownTenant, teams.FakeService).Body.String()
+	if !strings.Contains(body, "This field cannot be changed here.") || len(d.engine.answers) != 0 {
+		t.Errorf("got %s with %d answers, want the missing branch refused", body, len(d.engine.answers))
 	}
 }
