@@ -82,6 +82,6 @@ An unknown verb is 404.
 
 - `link` and `state` need `--actor` on a connection that belongs to the end user, and are refused without one; an installation sign-in needs none.
 - `--actor` and `--after` take the name of the person's key; the sign-in is kept as `api-key:<name>`, the subject a run with that key carries. `list` and `withdraw` show the plain name.
-- `withdraw` can report `revoke` as `unopened` when the guard could not read its copy to revoke it at the tool; the row is deleted either way.
+- `withdraw` can report `revoke` as `unopened` when the guard could not read its copy to revoke it at the tool; the row is deleted either way on a live guard. On fakes a single withdraw keeps the row and marks it needs-sign-in, so the person's next run is refused until they sign in again; a withdraw with no `actor` still deletes.
 - `counts` is per tenant: the people signed in on each connection of the guard's one tenant.
 - When a running guard holds the embedded store, every verb but `keep` goes to that guard's `/api/sign-in/{verb}` instead, at `--url`, or `http://<--addr>` by default, with the key the environment variable named by `--key-env` holds, or the dev key when none is named. `keep` is refused while a guard holds the store. With a Postgres store the command reads the store itself, as nothing holds it.

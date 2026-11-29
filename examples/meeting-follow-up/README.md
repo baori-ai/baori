@@ -40,6 +40,19 @@ From `agents/`, `npm run dev` builds the agent, starts the guard and the worker 
 
 The week searched comes from `heldOn`, never from the clock, so a run is the same on any day. The flow is in `app/meetings/agents/meeting-follow-up/MeetingFollowUp.ts`, its permissions in `agent.yaml` beside it, the two approvals in `app/meetings/approvals/` and the free-hour search in `app/meetings/slots/free-slot.ts`. `npm test` runs the example's own tests.
 
+## The scenarios on fakes
+
+`test/meeting-follow-up-*.test.ts` at the repository root plays each scenario of the real agent test plan through `baori dev`, pressing the Teams fake as the approver.
+
+- F1 Approve, F2 Refuse and F3 Change: `meeting-follow-up-play.test.ts`.
+- F4 Change outside the rule: a press that changes the recipients is refused on the card, and a later approve sends once to the attendees.
+- F5 Wrong approver: a press by a Teams user who is not mapped is answered in its own reply and records nothing.
+- F6 Bad draft: a draft for a non-attendee stops the run before any card.
+- F7 Overnight: the test clock moves a day after a restart, and one reminder comes.
+- F8 Lost answer: a throwing send fake, in a test copy only, parks the run; the play settles it as happened and the run goes on without sending again.
+- F9 Withdrawn sign-in: after a withdrawal the next run fails at the first Outlook step until the person signs in again.
+- F10 Two runs at once: each card decides only its own run.
+
 ## Going live
 
 Set `MICROSOFT_365_CLIENT_ID` and `MICROSOFT_365_CLIENT_SECRET` for the sign-in, and `TEAMS_TENANT_ID`, `TEAMS_APP_ID` and `TEAMS_APP_PASSWORD` for the approval bot, in `.env`. In `config/approvers.ts`, replace the sample directory object id with each approver's own, in lowercase, and in `agent.yaml` name the Teams channel each approval is posted in.

@@ -45,6 +45,9 @@ type Options struct {
 	Models *modelcall.Models
 	// Spend keeps each agent's month spend across runs and restarts. Nil enforces no month envelope.
 	Spend store.Spend
+	// SignIns is asked, on fakes only, before a connector tool step of a connection that belongs to the end user
+	// calls the worker, so a person whose sign-in was withdrawn is refused at attempt 1. Nil refuses nobody.
+	SignIns seams.SignIns
 	// Channels shows approvals as answerable cards in the channels their via names. Nil shows none.
 	Channels seams.Channels
 	// Memory is the memory store the guard keeps for memory lines. Nil fails every memory line with a sentence.
