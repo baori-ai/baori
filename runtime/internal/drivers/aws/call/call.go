@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/sigv4"
 )
@@ -124,11 +125,7 @@ func (c *Client) once(ctx context.Context, request Request) (Answer, error) {
 	if err != nil {
 		return Answer{}, err
 	}
-	client := c.HTTP
-	if client == nil {
-		client = &http.Client{Timeout: requestTimeout}
-	}
-	answer, err := client.Do(built)
+	answer, err := drivercommon.HTTPClient(c.HTTP, requestTimeout).Do(built)
 	if err != nil {
 		return Answer{}, &Error{Action: action(request), Network: true, Service: c.Service, Region: c.signingRegion()}
 	}

@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/drivers/jobrun"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -18,12 +18,10 @@ import (
 )
 
 const (
-	tickDeadline  = "30s"
-	describedAs   = "baori:"
-	descLimit     = 500
-	minutesInHour = 60
-	hoursInDay    = 24
-	zoneUTC       = "UTC"
+	tickDeadline = "30s"
+	describedAs  = "baori:"
+	descLimit    = 500
+	zoneUTC      = "UTC"
 )
 
 // ErrWake refuses a wake the driver cannot hold.
@@ -81,20 +79,7 @@ func (d *Driver) tickAction(ctx context.Context, n names, action string) error {
 }
 
 func cadenceOf(wake drivers.Wake) (entries.Schedule, error) {
-	every := wake.Every
-	switch {
-	case every <= 0 || every%time.Minute != 0:
-		return entries.Schedule{}, fmt.Errorf("%w: a repeating wake repeats every whole number of minutes", ErrWake)
-	case every < time.Hour && minutesInHour%int(every/time.Minute) == 0:
-		return entries.Schedule{Cadence: "everyMinutes", Every: int(every / time.Minute), Zone: zoneUTC}, nil
-	case every == time.Hour:
-		return entries.Schedule{Cadence: "hourly", Zone: zoneUTC}, nil
-	case every == hoursInDay*time.Hour:
-		hour, minute := wake.At.UTC().Hour(), wake.At.UTC().Minute()
-		return entries.Schedule{Cadence: "daily", Hour: &hour, Minute: &minute, Zone: zoneUTC}, nil
-	}
-	return entries.Schedule{}, fmt.Errorf("%w: a repeating wake repeats every minute count dividing an hour, hourly "+
-		"or daily, not every %v", ErrWake, every)
+	return drivercommon.Cadence(wake, ErrWake)
 }
 
 func armed(wake drivers.Wake) wakes.Wake {

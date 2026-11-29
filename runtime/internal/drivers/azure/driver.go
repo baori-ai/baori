@@ -14,13 +14,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"maps"
 	"net/http"
 	"regexp"
 	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
@@ -28,9 +28,9 @@ import (
 
 // The tags every resource the driver creates carries.
 const (
-	TagManaged     = "baori:managed"
-	TagEnvironment = "baori:environment"
-	TagCompany     = "baori:company"
+	TagManaged     = drivercommon.TagManaged
+	TagEnvironment = drivercommon.TagEnvironment
+	TagCompany     = drivercommon.TagCompany
 )
 
 // The settings the driver reads from the guard's environment: the three endpoint seams, empty in production.
@@ -136,10 +136,7 @@ func New(cfg Config) (*Driver, error) {
 }
 
 func (d *Driver) now() time.Time {
-	if d.cfg.Clock == nil {
-		return scheduler.SystemClock{}.Now()
-	}
-	return d.cfg.Clock.Now()
+	return drivercommon.Now(d.cfg.Clock)
 }
 
 func (d *Driver) client(base, key string, tokens *rest.Tokens) *rest.Client {
@@ -175,6 +172,14 @@ func placeOf(location drivers.LocationRef) (place, error) {
 		return place{}, fmt.Errorf("%w: %q is not <subscription id>:<region>", ErrLocation, location.ID)
 	}
 	return place{subscription: strings.ToLower(subscription), region: region}, nil
+}
+
+func namesOf(ref drivers.EnvironmentRef) (names, error) {
+	where, err := drivercommon.Place(ref, placeOf, 28, ErrLocation)
+	if err != nil {
+		return names{}, err
+	}
+	return names{place: where, env: ref.ID}, nil
 }
 
 func (p place) group() string    { return "baori-" + p.region }
@@ -217,17 +222,6 @@ type names struct {
 	env string
 }
 
-func namesOf(ref drivers.EnvironmentRef) (names, error) {
-	where, err := placeOf(ref.Location)
-	if err != nil {
-		return names{}, err
-	}
-	if !strings.HasPrefix(ref.ID, "baori-") || len(ref.ID) > 28 {
-		return names{}, fmt.Errorf("%w: %q is not an environment this driver attached", ErrLocation, ref.ID)
-	}
-	return names{place: where, env: ref.ID}, nil
-}
-
 func (n names) app() string    { return n.env }
 func (n names) dueJob() string { return n.env + "-due" }
 func (n names) runJob() string { return n.env + "-run" }
@@ -241,13 +235,5 @@ func (n names) serverPath() string {
 func (n names) jobPath(job string) string { return n.path("Microsoft.App", "jobs", job) }
 
 func tagsOf(n names, environment drivers.Environment) map[string]string {
-	tags := maps.Clone(environment.Tags)
-	if tags == nil {
-		tags = map[string]string{}
-	}
-	tags[TagManaged], tags[TagEnvironment] = statusOK, n.env
-	if environment.Company != "" {
-		tags[TagCompany] = environment.Company
-	}
-	return tags
+	return drivercommon.Tags(environment, n.env)
 }

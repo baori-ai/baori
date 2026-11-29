@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/secrets"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 )
 
 // The health codes.
@@ -126,12 +127,8 @@ func (d *Driver) Remove(ctx context.Context, environment drivers.EnvironmentRef)
 	if err != nil {
 		return drivers.Removed{}, err
 	}
-	pinned, err := d.cfg.Pinned(ctx, environment)
-	if err != nil {
+	if err := drivercommon.Unpinned(ctx, d.cfg.Pinned, environment); err != nil {
 		return drivers.Removed{}, err
-	}
-	if len(pinned) > 0 {
-		return drivers.Removed{}, fmt.Errorf("%w: %s", drivers.ErrPinned, strings.Join(pinned, ", "))
 	}
 	stopped, failed := d.stopAll(ctx, n)
 	kept, keptErr := d.keptData(ctx, n)

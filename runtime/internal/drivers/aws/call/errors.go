@@ -5,11 +5,12 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
-	"math/rand/v2"
 	"net/http"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 )
 
 // Error is a refused or unreached call: the status, the AWS error code, the action, the service and the region the
@@ -83,36 +84,14 @@ const (
 )
 
 func (r Retry) filled() Retry {
-	if r.Attempts <= 0 {
-		r.Attempts = DefaultAttempts
-	}
-	if r.Base <= 0 {
-		r.Base = DefaultBase
-	}
-	if r.Ceiling <= 0 {
-		r.Ceiling = DefaultCeiling
-	}
-	if r.Jitter == nil {
-		r.Jitter = full
-	}
-	return r
-}
-
-func full(capped time.Duration) time.Duration {
-	return rand.N(capped + 1) //nolint:gosec // backoff jitter needs no secure randomness
+	return Retry(drivercommon.Backoff(r).Filled(drivercommon.Backoff{
+		Attempts: DefaultAttempts, Base: DefaultBase, Ceiling: DefaultCeiling,
+	}))
 }
 
 // Capped is the cap of the wait after the attempt: Base doubled for each attempt before it, at most Ceiling.
 func (r Retry) Capped(attempt int) time.Duration {
-	r = r.filled()
-	wait := r.Base
-	for range attempt - 1 {
-		if wait >= r.Ceiling {
-			break
-		}
-		wait *= 2
-	}
-	return min(wait, r.Ceiling)
+	return drivercommon.Backoff(r.filled()).Capped(attempt)
 }
 
 // Wait is the jittered wait after the attempt.

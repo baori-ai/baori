@@ -2,12 +2,14 @@ package digitalocean
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"net/http"
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 )
 
 const appURN = "do:app:"
@@ -21,12 +23,8 @@ func (d *Driver) Remove(ctx context.Context, environment drivers.EnvironmentRef)
 	if err != nil {
 		return drivers.Removed{}, err
 	}
-	pinned, err := d.cfg.Pinned(ctx, environment)
-	if err != nil {
+	if err := drivercommon.Unpinned(ctx, d.cfg.Pinned, environment); err != nil {
 		return drivers.Removed{}, err
-	}
-	if len(pinned) > 0 {
-		return drivers.Removed{}, fmt.Errorf("%w: %s", drivers.ErrPinned, strings.Join(pinned, ", "))
 	}
 	tags, err := d.tagsOf(ctx, n.place)
 	if err != nil {
@@ -50,4 +48,39 @@ func (d *Driver) Remove(ctx context.Context, environment drivers.EnvironmentRef)
 			drivers.Item{Kind: "dbaas", ID: databaseURN + database.ID, Tags: maps.Clone(tags)})
 	}
 	return removed, err
+}
+
+// Inventory lists everything in the location's DigitalOcean Project by its resource names (URNs such as do:app:<id>
+// and do:dbaas:<id>), since an app cannot be tagged. Every item carries the location's tags, which the project's
+// description keeps.
+func (d *Driver) Inventory(ctx context.Context, location drivers.LocationRef) ([]drivers.Item, error) {
+	where, err := placeOf(location)
+	if err != nil {
+		return nil, err
+	}
+	tags, err := d.tagsOf(ctx, where)
+	if err != nil {
+		return nil, err
+	}
+	items := []drivers.Item{}
+	err = d.each(ctx, "/v2/projects/"+where.project+"/resources", "resources", func(raw json.RawMessage) error {
+		var resource struct {
+			URN string `json:"urn"`
+		}
+		if err := json.Unmarshal(raw, &resource); err != nil {
+			return err
+		}
+		items = append(items, drivers.Item{Kind: kindOf(resource.URN), ID: resource.URN, Tags: maps.Clone(tags)})
+		return nil
+	})
+	return items, err
+}
+
+// kindOf is the kind of a resource from its URN: app for do:app:<id>, dbaas for do:dbaas:<id>.
+func kindOf(urn string) string {
+	parts := strings.SplitN(urn, ":", 3)
+	if len(parts) < 3 {
+		return "unknown"
+	}
+	return parts[1]
 }

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 )
 
 const (
@@ -59,21 +60,18 @@ func placeOf(location drivers.LocationRef) (place, error) {
 	return place{region: region, project: project}, nil
 }
 
+func namesOf(ref drivers.EnvironmentRef) (names, error) {
+	where, err := drivercommon.Place(ref, placeOf, appLimit, ErrLocation)
+	if err != nil {
+		return names{}, err
+	}
+	return names{place: where, env: ref.ID}, nil
+}
+
 // names are the resources of one environment.
 type names struct {
 	place
 	env string
-}
-
-func namesOf(ref drivers.EnvironmentRef) (names, error) {
-	where, err := placeOf(ref.Location)
-	if err != nil {
-		return names{}, err
-	}
-	if !strings.HasPrefix(ref.ID, "baori-") || len(ref.ID) > appLimit {
-		return names{}, fmt.Errorf("%w: %q is not an environment this driver attached", ErrLocation, ref.ID)
-	}
-	return names{place: where, env: ref.ID}, nil
 }
 
 func (n names) app() string      { return n.env }
