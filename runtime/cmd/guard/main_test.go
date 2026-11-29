@@ -301,3 +301,9 @@ func TestAPlansDirectoryThatIsMissingClosesTheListener(t *testing.T) {
 		t.Errorf("the listener was left open")
 	}
 }
+
+func TestGuardMcpThroughTheMainDoorNamesItsUsage(t *testing.T) {
+	if err := run([]string{"mcp"}); err == nil || !strings.Contains(err.Error(), "guard mcp: use") {
+		t.Errorf("got %v, want the guard mcp usage", err)
+	}
+}

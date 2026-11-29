@@ -233,7 +233,7 @@ func TestAC39GuardToolsPrintsWhetherEachToolIsCalledLive(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	if err := runTools([]string{mcpFile, conns, "--tools", tools}, &out); err != nil {
+	if err := runTools([]string{connectionsFlag, conns, "--tools", tools}, &out); err != nil {
 		t.Fatal(err)
 	}
 	want := `{"tools":[{"tool":"desk/read","live":true,"hosts":["api.desk.example"]},{"tool":"desk/traced",` +
@@ -242,7 +242,7 @@ func TestAC39GuardToolsPrintsWhetherEachToolIsCalledLive(t *testing.T) {
 	if strings.TrimSpace(out.String()) != want {
 		t.Errorf("guard tools printed %s", out.String())
 	}
-	for _, args := range [][]string{{"-x"}, {mcpFile, tools}, {mcpFile, conns, "--tools", conns}} {
+	for _, args := range [][]string{{"-x"}, {connectionsFlag, tools}, {connectionsFlag, conns, "--tools", conns}} {
 		if err := runTools(args, &bytes.Buffer{}); err == nil || !strings.HasPrefix(err.Error(), "guard tools:") {
 			t.Errorf("%v must be refused with a sentence, got %v", args, err)
 		}
@@ -278,3 +278,5 @@ func TestAC38ALiveGuardListsTheToolsItCallsAndTheirHosts(t *testing.T) {
 		t.Error("a live guard with no tools must reach nothing")
 	}
 }
+
+const connectionsFlag = "--connections"

@@ -12,11 +12,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/delivery"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/wakes/held"
@@ -73,9 +75,9 @@ func waitDueName(t *testing.T, run string) string {
 // @obligation AC-63
 func TestAC63TheKeyedWakesReachTheBranchDeadlineAndDeliveryHandlersAndLogEachWithItsRun(t *testing.T) {
 	logs := &lockedBuffer{}
-	refused := &keyedRecorder{branch: engine.ErrBranchRefused, waitDue: errors.New("the store is down")}
+	refused := &keyedRecorder{branch: branchrun.ErrRefused, waitDue: errors.New("the store is down")}
 	delivered := []string{}
-	keyed := keyedWakes(slogTo(logs), refused, map[string]keyHandler{
+	keyed := keyedwire.Wakes(slogTo(logs), refused, map[string]keyedwire.KeyHandler{
 		wakes.DeliverPrefix: func(_ context.Context, name string) error {
 			delivered = append(delivered, name)
 			return nil
@@ -211,8 +213,8 @@ func TestAC63BranchWakesAreAnAsyncSelfInvokeOnLambdaAndNoneOnAServer(t *testing.
 	if branchWakesOf(serving{env: func(name string) string { return env[name] }}) != nil {
 		t.Fatal("a guard off Lambda has an invocation seam")
 	}
-	env[keyFunctionVersion] = "7"
-	invoker := branchWakesOf(serving{env: with(env, keyFunctionName, "baori-guard")})
+	env[keyedwire.FunctionVersionKey] = "7"
+	invoker := branchWakesOf(serving{env: with(env, keyedwire.FunctionNameKey, "baori-guard")})
 	wake, err := wakes.ForBranch(wakes.BranchKey{Run: "run_a", Group: "both", Branch: 1}, slotAt(9))
 	if err != nil || invoker == nil {
 		t.Fatalf("no seam on Lambda: %v", err)
@@ -233,7 +235,7 @@ func TestAC63BranchWakesAreAnAsyncSelfInvokeOnLambdaAndNoneOnAServer(t *testing.
 // invokedAsBranch says whether a request is a signed async invoke of the function's version given.
 func invokedAsBranch(got *http.Request, function, version string) bool {
 	return got.URL.Path == "/2015-03-31/functions/"+function+"/invocations" &&
-		got.URL.Query().Get("Qualifier") == version && got.Header.Get(invocationHeader) == "Event" &&
+		got.URL.Query().Get("Qualifier") == version && got.Header.Get(keyedwire.InvocationHeader) == "Event" &&
 		strings.HasPrefix(got.Header.Get("Authorization"), "AWS4-HMAC-SHA256")
 }
 
@@ -243,7 +245,9 @@ func invokedAsBranch(got *http.Request, function, version string) bool {
 // @obligation SV-9A
 // @obligation AC-63
 func TestAC63GuardWakeHoldsItsWakesInTheStoreOnACloudInstall(t *testing.T) {
-	cloud := func(name string) string { return map[string]string{keyTargetSetting: targetDigitalOcean}[name] }
+	cloud := func(name string) string {
+		return map[string]string{keyTargetSetting: keyedwire.TargetDigitalOcean}[name]
+	}
 	if wakesModeOf(cloud) != wakesHeld || wakesModeOf(func(string) string { return "" }) != wakesEventBridge {
 		t.Fatal("the --wakes guard wake runs under does not follow the target")
 	}
@@ -289,15 +293,9 @@ func TestAC63GuardWakeDueFiresTheHeldWakesOfACloudInstallOnce(t *testing.T) {
 	}
 }
 
-// AC-15: a guard Lambda did not name a version for leaves the qualifier off, so the invoke reaches the unqualified
-// function rather than a made-up version.
-//
-// @obligation AC-15
-func TestAC15ABranchWakeWithNoFunctionVersionCarriesNoQualifier(t *testing.T) {
-	if got := (selfInvoker{}).qualifier(); got != nil {
-		t.Fatalf("no version gave the query %v", got)
-	}
-	if got := (selfInvoker{version: "12"}).qualifier().Get("Qualifier"); got != "12" {
-		t.Fatalf("version 12 gave the qualifier %q", got)
+func TestHeldWakesWithNoStoreKeptRefuseTheStart(t *testing.T) {
+	s := &serving{options: serveOptions{wakes: wakesHeld}}
+	if err := startHeld(t.Context(), s); err == nil || !strings.Contains(err.Error(), "--wakes held needs") {
+		t.Fatalf("got %v, want the held wakes refused with no store", err)
 	}
 }

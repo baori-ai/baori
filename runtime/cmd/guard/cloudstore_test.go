@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres/cloudsql"
 )
@@ -38,7 +39,7 @@ func TestAC45ACloudInstallOpensItsStoreOnTheWholeDatabaseURLAndNeverSaysTheURL(t
 		Scheme: postgres.Name, User: url.UserPassword("baori", "fake-password"), Host: "127.0.0.1:1", Path: "/postgres",
 		RawQuery: "sslmode=disable&connect_timeout=1",
 	}).String()
-	for _, target := range []string{targetAzure, targetDigitalOcean, targetGoogle} {
+	for _, target := range []string{keyedwire.TargetAzure, keyedwire.TargetDigitalOcean, targetGoogle} {
 		s := cloudServing(t, map[string]string{keyTargetSetting: target, postgres.DatabaseURLSetting: address})
 		_, err := openStore(t.Context(), s, nil)
 		if !errors.Is(err, postgres.ErrUnreachable) || !strings.Contains(err.Error(), cloudDatabase) ||
@@ -50,8 +51,11 @@ func TestAC45ACloudInstallOpensItsStoreOnTheWholeDatabaseURLAndNeverSaysTheURL(t
 
 func TestACloudInstallWithNoDatabaseSettingIsRefusedNamingTheSettingToSet(t *testing.T) {
 	for _, settings := range []map[string]string{
-		{keyTargetSetting: targetAzure},
-		{keyTargetSetting: targetAzure, cloudsql.ConnectionSetting: fakeConnection, cloudsql.UserSetting: "baori@a.iam"},
+		{keyTargetSetting: keyedwire.TargetAzure},
+		{
+			keyTargetSetting: keyedwire.TargetAzure, cloudsql.ConnectionSetting: fakeConnection,
+			cloudsql.UserSetting: "baori@a.iam",
+		},
 		{keyTargetSetting: targetGoogle, cloudsql.ConnectionSetting: fakeConnection},
 	} {
 		_, err := openStore(t.Context(), cloudServing(t, settings), nil)
@@ -105,7 +109,7 @@ func TestAMetadataHostOutsideThisMachineStopsTheGoogleStore(t *testing.T) {
 
 func TestACloudStoreWithAPoolSettingItCannotReadStopsNamingTheSetting(t *testing.T) {
 	s := cloudServing(t, map[string]string{
-		keyTargetSetting: targetAzure, postgres.DatabaseURLSetting: "postgres://baori@127.0.0.1:1/postgres",
+		keyTargetSetting: keyedwire.TargetAzure, postgres.DatabaseURLSetting: "postgres://baori@127.0.0.1:1/postgres",
 		postgres.MaxOpenConnsSetting: "many",
 	})
 	_, err := openStore(t.Context(), s, nil)
@@ -121,7 +125,7 @@ func TestAC55ACloudInstallWhoseDatabaseCACannotBeReadRefusesToStartNamingTheSett
 		RawQuery: "sslmode=require&connect_timeout=1",
 	}).String()
 	s := cloudServing(t, map[string]string{
-		keyTargetSetting: targetDigitalOcean, postgres.DatabaseURLSetting: address,
+		keyTargetSetting: keyedwire.TargetDigitalOcean, postgres.DatabaseURLSetting: address,
 		postgres.DatabaseCASetting: "not a certificate",
 	})
 	_, err := openStore(t.Context(), s, nil)

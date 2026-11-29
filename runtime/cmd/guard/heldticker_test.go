@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/wakes/held"
@@ -42,10 +43,10 @@ func TestAC63ADigitalOceanServeFiresItsHeldWakesEachMinuteAndNoOtherInstallDoes(
 	ctx, cancel := context.WithCancel(context.Background())
 	var owner sync.WaitGroup
 	elsewhere := s
-	elsewhere.env = func(string) string { return targetAzure }
+	elsewhere.env = func(string) string { return keyedwire.TargetAzure }
 	startHeldTicker(ctx, &owner, elsewhere, e, api)
 	onDigitalOcean := s
-	onDigitalOcean.env = func(string) string { return targetDigitalOcean }
+	onDigitalOcean.env = func(string) string { return keyedwire.TargetDigitalOcean }
 	told := sleepTold{ManualClock: g.clock, slept: make(chan struct{}, 1)}
 	onDigitalOcean.clock = told
 	startHeldTicker(ctx, &owner, onDigitalOcean, e, api)

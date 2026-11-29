@@ -1,4 +1,6 @@
-package main
+// Package mcpcmd is guard mcp: it reaches the MCP server of one connection for the build and the record command, so
+// a connection's key is read in the guard's own process and never by the caller.
+package mcpcmd
 
 import (
 	"context"
@@ -9,16 +11,9 @@ import (
 	"io"
 	"log/slog"
 
-	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
-	"github.com/baori-ai/baori/runtime/internal/connector/mail"
-	"github.com/baori-ai/baori/runtime/internal/connector/statements"
-	"github.com/baori-ai/baori/runtime/internal/door"
-	"github.com/baori-ai/baori/runtime/internal/engine"
-	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/mcp/client"
-	"github.com/baori-ai/baori/runtime/internal/server"
 )
 
 const mcpUsage = "use `guard mcp list --connections <file> <connection>` or " +
@@ -147,56 +142,8 @@ func runMCP(ctx context.Context, args []string, streams mcpStreams) error {
 	return json.NewEncoder(streams.out).Encode(answer)
 }
 
-// connectorOf builds, for a live guard, what calls the connector tools: the mcp tools, each connection held against
-// its pins at start, and the API description and package tools the executor expresses. The key is read here, from the
-// guard's environment, only when a call is made, never by the worker. On a test environment, mail goes only inside the
-// reach and the rest is held (testEnv; nil on production). On fakes nothing is built or reached.
-func connectorOf(
-	ctx context.Context, s serving, table *connections.Table, tools *connections.Tools, calls *framewire.Peers,
-	testEnv *framewire.TestEnv,
-) engine.Connector {
-	if s.options.mode != engine.ModeLive {
-		return nil
-	}
-	source := connector.Source{Table: table, Env: s.env, Logger: s.logger}
-	if held := signInsOf(s, table); held != nil {
-		source.Tokens = held
-	}
-	return &connector.Live{
-		MCP: connector.Pinned(ctx, source, tools), HTTP: &connector.Executor{Source: source, Tools: tools},
-		Mail:       testEnv.Wrap(&mail.Executor{Source: source, Tools: tools}),
-		Statements: &statements.Executor{Source: source, Tools: tools},
-		MySQL:      &statements.MySQL{Source: source, Tools: tools}, Peers: calls.Seam(table),
-	}
-}
-
-// hintFetcher reads the item a hint notice names with its route's fetch tool, a compiled read tool, through the live
-// connector. On fakes it reads none, so a notice is keyed on its id alone.
-func hintFetcher(live engine.Connector, tools *connections.Tools) door.Fetcher {
-	if live == nil {
-		return nil
-	}
-	return func(ctx context.Context, route entries.Route, input any) (any, error) {
-		name := route.Signing.Connection + "/" + route.Signing.Fetch
-		tool, found := tools.Find(name)
-		if !found || tool.Access != "read" {
-			return nil, fmt.Errorf("the fetch tool %s is not a compiled read tool. Run baori build again", name)
-		}
-		return live.Call(ctx, tool, input)
-	}
-}
-
-// reachOf lists, for a live guard, the connector tools the executor expresses and their hosts, from the same answer
-// guard tools gives. On fakes a run reaches nothing.
-func reachOf(s serving, table *connections.Table, tools *connections.Tools) []server.Reach {
-	if s.options.mode != engine.ModeLive || tools == nil {
-		return nil
-	}
-	reach := []server.Reach{}
-	for _, line := range connector.Callable(table, tools) {
-		if line.Live {
-			reach = append(reach, server.Reach{Tool: line.Tool, Hosts: line.Hosts})
-		}
-	}
-	return reach
+// Run is guard mcp with its arguments: in holds a call's arguments, out takes the JSON answer, log takes a refused
+// server request and env is the guard's own environment.
+func Run(ctx context.Context, args []string, in io.Reader, out, log io.Writer, env func(string) string) error {
+	return runMCP(ctx, args, mcpStreams{in: in, out: out, log: log, env: env})
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
@@ -279,7 +280,7 @@ func testEnvOf(ctx context.Context, s serving) (*framewire.TestEnv, error) {
 
 // serve refuses --wakes eventbridge off the Postgres store, then serves.
 func serve(ctx context.Context, listener net.Listener, s serving) error {
-	if s.options.wakes == wakesInside && heldTarget(envOf(s)) {
+	if s.options.wakes == wakesInside && keyedwire.HeldTarget(envOf(s)) {
 		s.options.wakes = wakesHeld
 	}
 	if err := checkWakesStore(s); err != nil {

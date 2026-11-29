@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
@@ -171,21 +172,22 @@ func TestTheContinueWakeIsArmedAfterTheRunTheWakeIsOf(t *testing.T) {
 	deadline, _ := wakes.ForWaitDeadline(wakes.StepKey{Run: "run_w", Path: "p", Attempt: 1}, slotAt(9))
 	cases := map[string]wakes.Wake{
 		"run_b": branch, "run_w": deadline, "run_d": wakes.DeliveryWake("run_d", 1, slotAt(9)),
-		"run_c": wakes.ForCheckBack("run_c", "p", 1, slotAt(9)), wakes.DailyName: {Name: wakes.DailyName}, dueRun: {},
+		"run_c": wakes.ForCheckBack("run_c", "p", 1, slotAt(9)), wakes.DailyName: {Name: wakes.DailyName},
+		keyedwire.DueRun: {},
 	}
 	for want, wake := range cases {
-		if got := runOfWake(wake); got != want {
+		if got := keyedwire.RunOfWake(wake); got != want {
 			t.Errorf("the wake %s is of %s, want %s", wake.Name, got, want)
 		}
 	}
 }
 
 func TestOnlyACloudInstallListensForTheJobStopSignal(t *testing.T) {
-	if stop, unwire := jobStop(func(string) string { return "" }); stop != nil {
+	if stop, unwire := keyedwire.JobStop(func(string) string { return "" }); stop != nil {
 		unwire()
 		t.Fatal("a guard off the clouds listens for the stop signal")
 	}
-	stop, unwire := jobStop(func(string) string { return targetAzure })
+	stop, unwire := keyedwire.JobStop(func(string) string { return keyedwire.TargetAzure })
 	defer unwire()
 	if stop == nil {
 		t.Fatal("a guard on Azure does not listen for the stop signal")
