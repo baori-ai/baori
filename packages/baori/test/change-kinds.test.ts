@@ -127,3 +127,12 @@ void test('AC-9: more than one start or end in one approval is refused', async (
 void test('AC-9: a bad kind map in agent.yaml is refused the same way', async () => {
   await refused('', `, canChange: [a], changeKinds: { b: text }`, 'b, which is not in canChange')
 })
+
+// @obligation AC-5
+void test('AC-5: canChange names where one is inside the other are refused, naming both, from the class or agent.yaml', async () => {
+  const both = 'message and message.subject, and message.subject is inside message'
+  await refused(`  override readonly canChange = ['message.subject', 'message']`, '', both)
+  await refused('', `, canChange: [message, message.subject]`, both)
+  const step = await stepOf(`  override readonly canChange = ['message', 'messages.subject']`)
+  assert.deepEqual(step.canChange, ['message', 'messages.subject'])
+})
