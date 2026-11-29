@@ -71,3 +71,15 @@ void test('AC-4: a previousUntil that is not a date-time is refused', () => {
   const doc = withAddress({ ...base, previousSecret: 'OLD_SECRET', previousUntil: 'soon' })
   assert.equal(checkEntries(doc).ok, false)
 })
+
+// @obligation SV-3C
+void test('AC-4: the shipped example declares a rotating address and passes', () => {
+  const doc = example()
+  assert.deepEqual(doc.deliveries?.billing, {
+    url: 'https://billing.example.com/baori',
+    secret: 'BILLING_HOOKS_SECRET',
+    previousSecret: 'BILLING_HOOKS_SECRET_OLD',
+    previousUntil: '2026-12-01T00:00:00Z',
+  })
+  assert.ok(checkEntries(doc).ok)
+})
