@@ -2696,3 +2696,45 @@ Decisions the builders made while building, for the log.
 - **F7 reminder.** It shows as an `approval.reminded` event and a nudged entry in the card record.
 - **Sends counted by step name.** `write.sent` events carry no tool name, so the F9 play counts sends by step name.
 - **WithdrawAll keeps deleting on fakes (debt).** A withdraw with no actor still deletes every row on fakes, so those people run as never signed in.
+
+## 2026-11-29: MCP standard and set-up follow-ups for Egret (change 01M8MD61M6GYZ5EN3E92KKDDJC)
+
+Status: accepted. The owner delegated every ruling to the High Table chief; each was taken as recommended, for scalability, maintenance, cost, security and usability.
+
+One change on `feature/-mcp-standard-follow-ups` answers five requests from the Egret CLI repository: the action word `submit` (EC-Q7), the server set-up as a library (EC-Q5), the standard in the contract tarballs, the plugin layout and MCP revision negotiation.
+
+The High Table chief's rulings.
+
+- **a. The standard lives inside `@baori/contract` (accepted).** JSON in a shipped `mcp-standard/` folder, code in `src/mcp-standard/`, exported as `./mcp-standard`. `@baori/mcp` imports it and keeps no copy. The reason: Egret pins the contract tarball already, so it gets the standard with the signer at no extra release, and the packed list stays at four. Rejected: a new `packages/mcp-standard` package (a fifth tarball to pin and release); packing `@baori/mcp` whole (it depends on `baori` and would pull the whole package).
+- **b. `openWorldHint` is fixed per verb for `submit` only (accepted).** A verb may carry an optional fixed hint; only `submit` sets it, true. Other verbs keep openWorld per tool. The reason: a send to another product always reaches outside Baori, so the standard can say it, while a read or a write may or may not. Rejected: every tool saying it for itself (a tool could forget it); fixing it for every verb (it would be wrong for most).
+- **c. `submit` is checked by propose-only (accepted).** The `propose-only` rule covers `propose` and `submit`, so no submit result holds a signature or an envelope. The reason: signing stays on the person's own device, never inside a send. Rejected: leaving submit unchecked.
+- **d. `protocol_revision_unsupported` is removed (accepted).** Removed from the doc first, then from `rules.json`. The server answers another revision with its own, as MCP's lifecycle rule says and as the Go runtime already does, and the client decides. The reason: nothing has launched, and a row that nothing can send only misleads. Rejected: keeping it listed as retired (Egret reads the standard as data and would keep a dead row).
+- **e. The set-up library takes the Go runner from the caller and has no default (accepted).** Without a runner it fails at once and never looks for `runtime/`. The reason: outside this repository there is no source to build the deploy program from, and a repo-relative `go run` on the library path would break there. Rejected: shipping a built deploy program in the plugin bundle (a binary to build, sign and keep in step with the pin).
+- **f. Missing answers stop the library with a typed error (accepted).** The error lists every missing answer, before any cloud or network step, and the library never prompts or ends the caller's process. The reason: a hidden question could stall Egret or pick a wrong default silently. Rejected: the command's defaults with a report.
+- **g. A server that already holds a trust policy keeps it (accepted).** Only the runtime is updated, and the result says already-enrolled, as the command does today. The reason: if set-up could replace the policy, whoever runs it could change who the server trusts. Rejected: refusing the whole call; replacing the policy after a confirm.
+- **Item 4, one folder per host (accepted, confirms AF-D68, AF-D87 and I11).** A release builds `<out>/claude-code` and `<out>/codex` in one run from one source, each for its own plugin repo. Nothing is reopened; `test/plugin-layout.test.ts` pins the layout and `plugins/build/assemble.mjs` is unchanged. The reason: Egret's `tools/bundle` needs the folder names, and a test keeps them from drifting. Rejected: one shared folder for both hosts (the manifests differ and each host installs from its own repo); reopening AF-D68 or AF-D87; renaming `plugins/baori` or the `codex` folder.
+
+Decisions the builders made while building, for the log.
+
+- **New `rules.json` keys.** The pinned-revision check reads `other_revision_answer: "own"`. The propose-only rule has `next_step_actions` (only `propose`), so a clean submit result passes without a next step. Each verb may carry `openWorldHint`.
+- **The conformance snapshot `otherRevision` is now `{ requested, answered }`.** It was the refusal code. Egret's and Paqad's recorders must record the pair; a refusal or an echo is a problem, the server's own revision passes.
+- **One-action is stricter.** A tool whose hint differs from a hint its verb fixes (read only, destructive, idempotent, open world) gets one problem per hint. Baori's tools and the stand-in pass.
+- **The library lets an unfilled pin through.** The committed `runtime-pin.json` has an empty image and an empty key, and the Go deploy program embeds the same unfilled pin and refuses it itself. Refusing it in the library as well would fail every existing CLI test for no gain. A half-filled pin is refused, and a filled pin is checked in the library against the shipped release key before any runner call. The library never reads an env override.
+- **The packaged pin and key are copies.** `packages/baori/runtime-pin.json` and `packages/baori/release-key.pub` are byte copies of the ones in `runtime/cmd/deploy`, listed in the package `files`, and a test keeps them identical.
+- **Presence-key check order.** A missing `--presence-key` is now caught before the agent-image preflight (docker, cosign, sign-key files), not after. The words are the same; output changes only when both are missing at once.
+- **Unknown option names are refused** by the library, so no `releaseKey` or other option can slip in.
+
+Found, not fixed.
+
+- **A built deploy program in the plugin bundle.** Not shipped; Egret injects its own runner.
+- **Source folder names.** The source is `plugins/baori`, while AF-D87 names `plugins/shared`, `plugins/claude-code` and `plugins/codex`.
+- **Host name.** The design's D164 (Egret's numbering) names the host OpenAI; the folder is `codex`.
+- **Codex paths.** The Codex copy still uses `${CLAUDE_PLUGIN_ROOT}` paths (Paqad U-2).
+- **The pin fill script.** `scripts/deploy-pin.mjs` `fill` writes only `runtime/cmd/deploy/runtime-pin.json`, so the packaged copies must be refreshed with it; the identity test fails until they are, which is the intended guard. Once the pin is filled, CLI tests whose fake `--print-pin` answers a made-up digest need a pin-aware fixture.
+
+What Egret must do after this lands.
+
+- Re-pin the new `contract-v1.0.0-rc.N` tarballs and import the standard from `@baori/contract/mcp-standard` instead of its byte copy.
+- Record `otherRevision` as `{ requested, answered }` in its conformance snapshot, and drop `protocol_revision_unsupported` from what it reads.
+- Import `baori/deploy` from the bundled Baori and pass its own Go runner to `setUpServer`; add only its enrolment code and the proof check.
+- Bundle the per-host folders `claude-code` and `codex` for the plugin.
