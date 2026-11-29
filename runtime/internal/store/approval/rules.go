@@ -156,6 +156,9 @@ func admit(approval *store.Approval, a store.Answer) (store.Answer, error) {
 // in what was proposed, because the approved input never grows a branch. A field the plan marks is held to its mark,
 // and a change touching the start or end must leave the end after the start.
 func checkChange(approval *store.Approval, change map[string]any) error {
+	if err := checkOverlap(approval, change); err != nil {
+		return err
+	}
 	for name, value := range change {
 		if !slices.Contains(approval.CanChange, name) {
 			return fmt.Errorf("%w: %s", store.ErrNotChangeable, name)
@@ -170,6 +173,17 @@ func checkChange(approval *store.Approval, change map[string]any) error {
 	return checkOrder(approval, change)
 }
 
+// checkOverlap refuses a change that names a field and a field inside it, such as message and message.subject, by
+// itself or with a change agreed before: the two would set the same value twice, so neither can be applied as asked.
+func checkOverlap(approval *store.Approval, change map[string]any) error {
+	names := slices.AppendSeq(slices.Collect(maps.Keys(change)), maps.Keys(approval.Agreed))
+	if parent, child, found := bind.Overlap(names); found {
+		return fmt.Errorf("%w: %s and %s cannot both be changed, because %s is inside %s",
+			store.ErrNotChangeable, parent, child, child, parent)
+	}
+	return nil
+}
+
 // checkLimit holds a change to what was proposed: a number stays between zero and it, so a change never grows the write
 // in either direction, and a number held as text is treated the same. Text, a boolean or null over a value that is not
 // a number has no order to break, so it passes. Anything else cannot be shown to stay in range: a number or digits with
@@ -177,7 +191,7 @@ func checkChange(approval *store.Approval, change map[string]any) error {
 // object as the change, which could hold a higher number inside it.
 func checkLimit(approval *store.Approval, name string, value any) error {
 	if kind, marked := markedKind(approval, name); marked {
-		return checkKind(name, kind, value)
+		return checkKind(name, kind, value, proposedValue(approval, name))
 	}
 	baseline := proposedValue(approval, name)
 	if limit, isNumber := number(baseline); isNumber {

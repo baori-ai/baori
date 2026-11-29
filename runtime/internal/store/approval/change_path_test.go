@@ -104,7 +104,8 @@ func TestADottedNameAbsentFromTheProposalIsRefused(t *testing.T) {
 }
 
 // TestAMarkedFieldIsHeldToItsKind proves AC-9 at the guard: a text-marked subject takes digits, a start or end field
-// takes an ISO date-time moved earlier or later and refuses non-ISO text, a number, a list or an object.
+// takes an ISO date-time moved earlier or later in the form proposed, so an offset over a local proposed time is
+// refused, and refuses non-ISO text, a number, a list or an object.
 //
 // @obligation AC-9
 func TestAMarkedFieldIsHeldToItsKind(t *testing.T) {
@@ -122,7 +123,14 @@ func TestAMarkedFieldIsHeldToItsKind(t *testing.T) {
 			map[string]any{startName: "2026-11-25T14:00:00", endName: "2026-11-25T15:00:00"},
 			nil,
 		},
-		{"end with an offset", eventApproval(), map[string]any{endName: "2026-11-24T12:00:00+01:00"}, nil},
+		{"start with a fraction", eventApproval(), map[string]any{startName: "2026-11-24T09:30:00.5"}, nil},
+		{"end with an offset", eventApproval(), map[string]any{endName: "2026-11-24T12:00:00+01:00"}, store.ErrRaised},
+		{"end in UTC", eventApproval(), map[string]any{endName: "2026-11-24T12:00:00Z"}, store.ErrRaised},
+		{
+			"a mixed pair", eventApproval(),
+			map[string]any{startName: "2026-11-24T12:00:00", endName: "2026-11-24T13:00:00+02:00"},
+			store.ErrRaised,
+		},
 		{"start not ISO", eventApproval(), map[string]any{startName: "tomorrow at 10"}, store.ErrRaised},
 		{"start as a number", eventApproval(), map[string]any{startName: 1700000000.0}, store.ErrRaised},
 		{"end as a list", eventApproval(), map[string]any{endName: []any{endAt}}, store.ErrRaised},

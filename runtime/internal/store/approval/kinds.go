@@ -18,17 +18,27 @@ func markedKind(approval *store.Approval, name string) (string, bool) {
 }
 
 // checkKind holds a change to its field's mark: a text field takes any text, digits included, and a start or end field
-// takes only a strict ISO 8601 date-time. A number, a list, an object or null is refused for every mark.
-func checkKind(name, kind string, value any) error {
+// takes only a strict ISO 8601 date-time in the form of the proposed value, with no offset when that has none and with
+// one when it has one. A number, a list, an object or null is refused for every mark.
+func checkKind(name, kind string, value, proposed any) error {
 	text, isText := value.(string)
 	if !isText {
 		return fmt.Errorf("%w: %s is marked %s and takes text, not %v", store.ErrRaised, name, kind, value)
 	}
-	if bind.IsTimeKind(kind) && !bind.IsTime(text) {
-		return fmt.Errorf("%w: %s is marked %s and takes a date-time such as 2026-11-24T10:00:00, not %q",
-			store.ErrRaised, name, kind, text)
+	if bind.IsTimeKind(kind) && !bind.SameTimeForm(proposed, text) {
+		return fmt.Errorf("%w: %s is marked %s and takes a date-time in the form proposed, such as %s, not %q",
+			store.ErrRaised, name, kind, timeExample(proposed), text)
 	}
 	return nil
+}
+
+// timeExample is the proposed date-time when there is one, so the refusal shows the form to give, and a local one if
+// not.
+func timeExample(proposed any) string {
+	if text, isText := proposed.(string); isText && bind.IsTime(text) {
+		return text
+	}
+	return "2026-11-24T10:00:00"
 }
 
 // checkOrder refuses a change that touches a start or end field and leaves the end at or before the start, laying the

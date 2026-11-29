@@ -1,6 +1,7 @@
 package channels
 
 import (
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -42,9 +43,25 @@ func (d *Desk) checkSubmit(press Press) (map[string]any, map[string]string) {
 		change[name] = value
 	}
 	if len(problems) == 0 {
+		overlapProblem(approval, change, problems)
+	}
+	if len(problems) == 0 {
 		orderProblem(approval, change, problems)
 	}
 	return change, problems
+}
+
+// overlapProblem refuses a change naming a field and a field inside it, by itself or with a change agreed before, on
+// the inner field: the guard would refuse it as not changeable.
+func overlapProblem(approval store.Approval, change map[string]any, problems map[string]string) {
+	names := slices.AppendSeq(slices.Collect(maps.Keys(change)), maps.Keys(approval.Agreed))
+	if parent, child, found := bind.Overlap(names); found {
+		if _, inChange := change[child]; inChange {
+			problems[child] = notChangeable
+			return
+		}
+		problems[parent] = notChangeable
+	}
 }
 
 // orderProblem lays the change over the values agreed so far and what was proposed, and puts the end-after-start
@@ -95,9 +112,10 @@ func firstField(press Press) string {
 	return names[0]
 }
 
-// markedValue reads a field the plan marks: text as it is, and a start or end only as a strict date-time.
-func markedValue(kind, text string) (any, string) {
-	if bind.IsTimeKind(kind) && !bind.IsTime(text) {
+// markedValue reads a field the plan marks: text as it is, and a start or end only as a strict date-time in the form
+// of the proposed value, so a time proposed with no offset takes none.
+func markedValue(kind, text string, proposed any) (any, string) {
+	if bind.IsTimeKind(kind) && !bind.SameTimeForm(proposed, text) {
 		return nil, notATime
 	}
 	return text, ""
@@ -112,7 +130,7 @@ func valueOf(approval store.Approval, name, text string) (any, string) {
 		return nil, notChangeable
 	}
 	if kind := approval.ChangeKinds[name]; kind == bind.KindText || bind.IsTimeKind(kind) {
-		return markedValue(kind, text)
+		return markedValue(kind, text, proposed)
 	}
 	return plainValue(proposed, text)
 }
