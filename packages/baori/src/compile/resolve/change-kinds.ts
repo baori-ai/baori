@@ -1,4 +1,4 @@
-import { badChangeKinds, type Declared } from '../../errors/declarations.js'
+import { badChangeKinds, overlappingCanChange, type Declared } from '../../errors/declarations.js'
 import type { Approval, ChangeKind } from '../../steps/Approval.js'
 import { declared, type Request } from './request.js'
 
@@ -51,4 +51,22 @@ export function changeKindsOf(
   eachName(at, map, approval.canChange ?? yaml?.canChange ?? [])
   pairing(at, map)
   return map
+}
+
+/** The canChange names from the class, else agent.yaml, refusing a name that is inside another, such as message.subject beside message. */
+export function canChangeOf(
+  request: Request,
+  approval: Approval,
+  entry: { readonly canChange?: readonly string[] },
+): readonly string[] | undefined {
+  const names = approval.canChange ?? entry.canChange
+  if (names === undefined) return undefined
+  const sorted = [...names].sort()
+  for (const [index, parent] of sorted.entries()) {
+    const child = sorted.slice(index + 1).find((name) => name.startsWith(`${parent}.`))
+    if (child !== undefined) {
+      throw overlappingCanChange(declared(request, approval.constructor.name), parent, child)
+    }
+  }
+  return names
 }
