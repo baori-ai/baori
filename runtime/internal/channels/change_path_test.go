@@ -69,8 +69,8 @@ func TestTheTeamsFormShowsTheNestedProposedValues(t *testing.T) {
 
 // TestATeamsChangeMustLeaveTheEndAfterTheStart proves AC-10 and AC-9 on the Teams fake: an end at or before the start,
 // or only the start moved past the proposed end, is answered with the end-after-start sentence and nothing is
-// answered, so the card keeps waiting; a time that is no ISO date-time is answered with the time sentence; an end one
-// second after the start is passed on.
+// answered, so the card keeps waiting; a time that is no ISO date-time, or that carries an offset (Z or +02:00) the
+// proposed local time has none of, is answered with the time sentence; an end one second after the start is passed on.
 //
 // @obligation AC-10 AC-9
 func TestATeamsChangeMustLeaveTheEndAfterTheStart(t *testing.T) {
@@ -83,6 +83,13 @@ func TestATeamsChangeMustLeaveTheEndAfterTheStart(t *testing.T) {
 		{"one second before", map[string]string{endName: "2026-11-24T09:59:59"}, endSentence},
 		{"only the start past the end", map[string]string{startName: "2026-11-24T12:00:00"}, endSentence},
 		{"not a time", map[string]string{startName: "tomorrow at ten"}, timeSentence},
+		{"an end in UTC", map[string]string{endName: "2026-11-24T12:00:00Z"}, timeSentence},
+		{"a start with an offset", map[string]string{startName: "2026-11-24T09:00:00+02:00"}, timeSentence},
+		{
+			"a mixed pair",
+			map[string]string{startName: "2026-11-24T12:00:00", endName: "2026-11-24T13:00:00+02:00"},
+			timeSentence,
+		},
 		{"one second after", map[string]string{endName: "2026-11-24T10:00:01"}, ""},
 	}
 	for _, tc := range cases {
@@ -127,5 +134,21 @@ func TestATeamsTextFieldTakesDigits(t *testing.T) {
 	d.answer(submit(map[string]string{eventSubject: "Q3 follow-up, 2 actions"}), ownTenant, teams.FakeService)
 	if len(d.engine.answers) != 1 || d.engine.answers[0].Answer.Change[eventSubject] != "Q3 follow-up, 2 actions" {
 		t.Errorf("got %+v, want the subject passed on as text", d.engine.answers)
+	}
+}
+
+// TestATeamsChangeToAFieldAndAFieldInsideItIsRefused proves a submitted change naming a parent and its child is refused
+// on the card as not changeable, with nothing answered, so the guard never has to apply both.
+//
+// @obligation AC-5
+func TestATeamsChangeToAFieldAndAFieldInsideItIsRefused(t *testing.T) {
+	const startParent = "start"
+	note := eventNote()
+	note.Approval.CanChange = append(note.Approval.CanChange, startParent)
+	d := newInvokeDesk(t, note)
+	change := map[string]string{startParent: "x", startName: "2026-11-24T09:00:00"}
+	body := d.answer(submit(change), ownTenant, teams.FakeService).Body.String()
+	if !strings.Contains(body, "This field cannot be changed here.") || len(d.engine.answers) != 0 {
+		t.Errorf("got %s with %d answers, want the inner field refused", body, len(d.engine.answers))
 	}
 }

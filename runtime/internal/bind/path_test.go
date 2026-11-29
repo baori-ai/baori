@@ -9,6 +9,8 @@ import (
 )
 
 const (
+	messageName = "message"
+	subjectKey  = "subject"
 	subjectPath = "message.subject"
 	startPath   = "start.dateTime"
 	endPath     = "end.dateTime"
@@ -156,4 +158,51 @@ func TestEndAfterStartComparesThePair(t *testing.T) {
 	if start != startPath || end != endPath || !paired {
 		t.Errorf("got %s %s %v, want the start and end names paired", start, end, paired)
 	}
+}
+
+func TestOverlapFindsAParentAndItsChild(t *testing.T) {
+	parent, child, found := bind.Overlap([]string{subjectPath, subjectKey, messageName})
+	if !found || parent != messageName || child != subjectPath {
+		t.Fatalf("Overlap = %q, %q, %v; want message, %s, true", parent, child, found, subjectPath)
+	}
+	for _, names := range [][]string{
+		{subjectPath, "message.body", "start.dateTime"},
+		{messageName, "messages.subject"},
+		{"start.dateTime", "start.date"},
+		nil,
+	} {
+		if _, _, found := bind.Overlap(names); found {
+			t.Errorf("Overlap(%v) found a pair, want none", names)
+		}
+	}
+}
+
+// A change holding a parent and its child gives one result whatever the map order and never panics, whether the parent
+// is set to text, which leaves no object for the child, or to an object, which the child is then laid into.
+func TestApplyWithAParentAndItsChildIsStable(t *testing.T) {
+	for _, parent := range []any{changedText, map[string]any{subjectKey: "inner", "body": "kept"}} {
+		var first map[string]any
+		for range 50 {
+			got := bind.Apply(proposal(), map[string]any{messageName: parent, subjectPath: followUp + " 2"})
+			if first == nil {
+				first = got
+				continue
+			}
+			if !mapsEqual(first, got) {
+				t.Fatalf("Apply gave %v then %v", first, got)
+			}
+		}
+		if message, isObject := first[messageName].(map[string]any); isObject && message[subjectKey] != followUp+" 2" {
+			t.Errorf("the child was not laid into the parent object: %v", message)
+		}
+		if text, isText := first[messageName].(string); isText && text != changedText {
+			t.Errorf("message = %q, want %q", text, changedText)
+		}
+	}
+}
+
+func mapsEqual(a, b map[string]any) bool {
+	left, errA := bind.Digest(a)
+	right, errB := bind.Digest(b)
+	return errA == nil && errB == nil && left == right
 }

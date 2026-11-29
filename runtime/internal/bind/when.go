@@ -25,6 +25,27 @@ func IsTime(value any) bool {
 	return ok
 }
 
+// SameTimeForm says a changed start or end is a strict date-time in the form of the value it replaces: with no offset
+// when the proposed value has none, and with an offset (Z or +02:00) when it has one. A write such as Outlook's
+// create-event takes a local date-time beside its own timeZone, so an offset it was not proposed with would only fail
+// at the write, after the person approved. A proposed value that is no date-time counts as having no offset.
+func SameTimeForm(proposed, changed any) bool {
+	if !IsTime(changed) {
+		return false
+	}
+	return hasOffset(proposed) == hasOffset(changed)
+}
+
+// hasOffset says a value is a date-time read with an offset rather than as a local time.
+func hasOffset(value any) bool {
+	text, isText := value.(string)
+	if !isText {
+		return false
+	}
+	_, err := time.Parse(localLayout, text)
+	return err != nil && IsTime(text)
+}
+
 // TimePair gives the names marked start and end, and tells whether the marks name exactly one of each.
 func TimePair(kinds map[string]string) (string, string, bool) {
 	start, end, starts, ends := "", "", 0, 0
