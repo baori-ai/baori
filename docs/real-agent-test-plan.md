@@ -87,7 +87,8 @@ Turns meeting notes into a follow-up email and a next meeting. Nothing leaves wi
 Run the same scenarios in three places, in this order, so a failure points to the layer that broke:
 
 1. **Locally**, with fakes for every tool. The scenarios become the agents' own tests.
-   - **F1, F2 and F3: built locally on fakes** (29 November 2026, change 01M8K7EYPFHJF48BTYHT9ZJTBM). The Meeting Follow-up agent is `examples/meeting-follow-up/agents`, on the Microsoft path, and `test/meeting-follow-up-play.test.ts` plays each scenario through `baori dev`, pressing the Teams fake as the approver. F4 to F10 are not built yet.
+   - **F1, F2 and F3: built locally on fakes** (29 November 2026, change 01M8K7EYPFHJF48BTYHT9ZJTBM). The Meeting Follow-up agent is `examples/meeting-follow-up/agents`, on the Microsoft path, and `test/meeting-follow-up-play.test.ts` plays each scenario through `baori dev`, pressing the Teams fake as the approver. F4 to F10 are built in the next bullet.
+   - **F4 to F10: built locally on fakes** (29 November 2026, change 01M8KW7PDSJQEJRMSQZ3QBXH77). `test/meeting-follow-up-faults.test.ts` plays F4, F5 and F10, `test/meeting-follow-up-play.test.ts` plays F6, `test/meeting-follow-up-overnight.test.ts` plays F7 with the test clock and a restart, `test/meeting-follow-up-lost-answer.test.ts` plays F8 (settled as happened only) and `test/meeting-follow-up-signin.test.ts` plays F9. Settling a parked send as did not happen (not played) records the write as failed, fails the send step with `the write did not happen, <person> said so` and no fallback, and never sends the write again.
 2. **Locally, with the real tools.** This is where the connection journey is felt.
 3. **On AWS**, deployed with `baori deploy --target aws` to the kept sandbox. F7 and F10 matter most here.
 
