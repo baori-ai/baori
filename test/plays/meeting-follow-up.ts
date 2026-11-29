@@ -24,6 +24,12 @@ export const meeting = {
 
 const json = { 'content-type': 'application/json', ...devHeaders }
 
+/** A meeting with other notes, so two runs started together can be told apart. */
+export const meetingWith = (notes: string): typeof meeting => ({ ...meeting, notes })
+
+/** A Teams user id the approvers file does not map to anyone. */
+export const strangerInTeams = '7d1e9c20-5b4a-4f38-8c6d-2a9e0b3f1c75'
+
 /** A fresh copy of the example beside it, with no build output and no store, removed by drop. */
 export function meetingsCopy(): ExampleCopy {
   return exampleCopy(meetings, 'meetings')
@@ -57,9 +63,13 @@ export function personKey(root: string, person: string): string {
   return value
 }
 
-/** Dev of the example on fakes, in its own process group, serving. */
-export async function playMeetings(root: string): Promise<Dev> {
-  const dev = startDev({ cwd: root, detached: true })
+/** Dev of the example on fakes, in its own process group, serving; the binary is the testclock launcher for a clock. */
+export async function playMeetings(root: string, options: { binary?: string } = {}): Promise<Dev> {
+  const dev = startDev({
+    cwd: root,
+    detached: true,
+    ...(options.binary === undefined ? {} : { binary: options.binary }),
+  })
   await dev.serving()
   return dev
 }
@@ -84,11 +94,12 @@ interface Listed {
 
 /** One running example: start a meeting, wait on it, press its Teams cards and read them. */
 export interface Meetings {
-  readonly start: (key: string) => Promise<string>
+  readonly start: (key: string, input?: object) => Promise<string>
   readonly until: (url: string, count: number) => Promise<StreamEvent[]>
   readonly whole: (url: string) => Promise<StreamEvent[]>
   readonly waiting: (url: string) => Promise<Listed | undefined>
   readonly press: (card: Listed, action: string, change?: object) => Promise<string>
+  readonly pressBy: (card: Listed, action: string, user: string) => Promise<string>
   readonly cards: (approvalId: string) => string[]
 }
 
@@ -97,8 +108,8 @@ export function meetingsOf(dev: Dev): Meetings {
   const api = dev.value(/Run API: (\S+)/u)
   const guard = api.replace(/\/api\/runs$/u, '')
   return {
-    async start(key: string): Promise<string> {
-      const body = JSON.stringify({ agent: 'meeting-follow-up', input: meeting })
+    async start(key: string, input: object = meeting): Promise<string> {
+      const body = JSON.stringify({ agent: 'meeting-follow-up', input })
       const headers = { ...json, authorization: `Bearer ${key}` }
       const started = await fetch(api, { method: 'POST', headers, body })
       assert.equal(started.status, 202)
@@ -116,7 +127,8 @@ export function meetingsOf(dev: Dev): Meetings {
       }
       return listed.approvals.find((one) => url.includes(one.runId) && one.status === 'pending')
     },
-    press: (card, action, change) => pressAsJo(guard, { card, action, change }),
+    press: (card, action, change) => pressAs(guard, { card, action, change }),
+    pressBy: (card, action, user) => pressAs(guard, { card, action, user }),
     cards: (approvalId) => cardStates(join(dev.root, 'storage', 'baori.db'), approvalId),
   }
 }
@@ -126,14 +138,15 @@ interface Pressing {
   readonly card: Listed
   readonly action: string
   readonly change?: object | undefined
+  readonly user?: string | undefined
 }
 
-/** Presses a card on the Teams fake as jo, through the guard's press route, and gives its reply. */
-async function pressAsJo(guard: string, { card, action, change }: Pressing): Promise<string> {
+/** Presses a card on the Teams fake as a Teams user, jo unless named, and gives the reply. */
+async function pressAs(guard: string, { card, action, change, user }: Pressing): Promise<string> {
   const body = JSON.stringify({
     approvalId: card.id,
     revision: card.revision,
-    user: joInTeams,
+    user: user ?? joInTeams,
     action,
     ...(change === undefined ? {} : { change }),
   })
@@ -159,3 +172,5 @@ function cardStates(file: string, approvalId: string): string[] {
     store.close()
   }
 }
+
+export * from './meeting-follow-up-ops.js'

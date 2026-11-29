@@ -2,12 +2,12 @@ import { AI } from 'baori/testing'
 
 import { DraftFollowUp } from '../meetings/steps/DraftFollowUp.js'
 
-AI.fake(DraftFollowUp, ({ attendees }) => ({
+AI.fake(DraftFollowUp, ({ notes, attendees }) => ({
   message: {
     subject: 'Follow-up on our meeting',
     body: {
       contentType: 'Text' as const,
-      content: 'Thanks for your time today. The notes and next steps are below.',
+      content: notes,
     },
     toRecipients: attendees.map((address) => ({ emailAddress: { address } })),
   },
