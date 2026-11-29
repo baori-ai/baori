@@ -8,6 +8,7 @@ import { after, before, test } from 'node:test'
 import { addressIn, buildGuard } from '../packages/baori/dist/cli/guard-process.js'
 import { bin, repo } from './cli-harness.js'
 import { exampleCopy, type ExampleCopy } from './connectors/example-copies.js'
+import { connectPerson } from './sign-in/person-connect.js'
 import { framework, type RunningWorker } from './worker-harness.js'
 
 const fixture = join(repo, 'examples/acme-shop/agents/tests/support/fixtures/calendar')
@@ -108,38 +109,9 @@ function owner(verb: string, key: string, extra: readonly string[]): Record<stri
   return JSON.parse(ran.stdout) as Record<string, unknown>
 }
 
-/** Waits for the line baori connect prints the sign-in address on, and gives the link in it. */
-function addressFrom(child: ChildProcess): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let said = ''
-    child.stdout?.setEncoding('utf8')
-    child.stdout?.on('data', (chunk: string) => {
-      said += chunk
-      const found = /sign in to calendar: (\S+)/u.exec(said)?.[1]
-      if (found !== undefined) resolve(new URL(found).searchParams.get('link') ?? '')
-    })
-    child.once('exit', (code) => {
-      reject(new Error(`baori connect stopped with ${String(code)} before an address: ${said}`))
-    })
-  })
-}
-
-/** Runs baori connect for a person while the guard holds the store, and signs them in on its fakes page. */
-async function connect(actor: keyof typeof people): Promise<void> {
-  const args = [bin, 'connect', 'calendar', '--as', actor, '--url', url, '--key', people[actor]]
-  const child = spawn(process.execPath, args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] })
-  const exited = new Promise<number | null>((resolve) => child.once('exit', resolve))
-  const link = await addressFrom(child)
-  const start = await fetch(`${url}/sign-in/start`, {
-    method: 'POST',
-    body: new URLSearchParams({ link }),
-    redirect: 'manual',
-  })
-  const location = new URL(start.headers.get('location') ?? '', url)
-  const back = await fetch(`${url}${location.pathname}${location.search}`)
-  assert.match(await back.text(), /signed in/iu)
-  assert.equal(await exited, 0)
-}
+/** Signs a person in to the calendar connection through the running guard that holds the store. */
+const connect = (actor: keyof typeof people): Promise<void> =>
+  connectPerson({ root, url, connection: 'calendar', actor, key: people[actor] })
 
 /** Runs the calendar agent with a person's own key and gives the events it read. */
 async function readAs(key: string): Promise<string[]> {
