@@ -52,7 +52,7 @@ void test('AC-8: progress.md has the Meeting Follow-up section with the change, 
   assert.ok(section.includes(CHANGE))
   for (const scenario of ['F1 Approve', 'F2 Refuse', 'F3 Change'])
     assert.ok(section.includes(`**${scenario}:** Built on fakes`), scenario)
-  assert.equal(titles().length, 5)
+  assert.equal(titles().length, 6)
   for (const title of titles()) assert.ok(section.includes(title), title)
   assert.match(now, /^\| L3 +\| Four example agents to copy/mu)
 })
@@ -109,5 +109,5 @@ void test('AC-8: the decisions log only grew, by one dated section that records 
     'The time order refusal reuses the raised-change error.',
   ]
   for (const line of [...rulings, ...choices]) assert.ok(added.includes(`- **${line}`), line)
-  assert.doesNotMatch(added, /—/u)
+  assert.doesNotMatch(added, /\u2014/u)
 })
