@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
+	"github.com/baori-ai/baori/runtime/cmd/guard/mcpcmd"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire/homes"
 	"github.com/baori-ai/baori/runtime/internal/approvers"
@@ -87,7 +88,7 @@ func runUntilStopped(name string, args []string) error {
 	case wakeCommandName:
 		return runWake(ctx, args, os.Stdin, slog.New(slog.NewTextHandler(os.Stderr, nil)))
 	default:
-		return runMCP(ctx, args, mcpStreams{in: os.Stdin, out: os.Stdout, log: os.Stderr, env: secretsEnv()})
+		return mcpcmd.Run(ctx, args, os.Stdin, os.Stdout, os.Stderr, secretsEnv())
 	}
 }
 

@@ -1,4 +1,4 @@
-package main
+package mcpcmd
 
 import (
 	"bytes"
@@ -164,7 +164,7 @@ func TestMcpNamesEachFailureByKindWithNoKeyValueInIt(t *testing.T) {
 		want    string
 	}{
 		"the key is not set":           {mcpHost, nil, 0, "", mcpTracker, "no-key"},
-		"the connection is not mcp":    {mcpHost, withKey(), 0, "", shopName, "unknown-connection"},
+		"the connection is not mcp":    {mcpHost, withKey(), 0, "", "shop", "unknown-connection"},
 		"the host is not listed":       {"mcp.tracker.example", withKey(), 0, "", mcpTracker, "host"},
 		"the server refuses the token": {mcpHost, withKey(), http.StatusUnauthorized, "", mcpTracker, "refused"},
 		"the server speaks another":    {mcpHost, withKey(), 0, "2024-11-05", mcpTracker, "version"},
@@ -214,22 +214,22 @@ func TestMcpUsageProblemsAreSentences(t *testing.T) {
 		in   io.Reader
 		want string
 	}{
-		"no command":            {nil, nil, mcpUse},
-		"another command":       {[]string{"watch"}, nil, mcpUse},
-		"an unknown flag":       {[]string{mcpList, "--nope"}, nil, "flag provided but not defined"},
-		"no connection":         {[]string{mcpList}, nil, "guard mcp list: use"},
-		"a call with no tool":   {[]string{mcpCall, mcpTracker}, nil, "guard mcp call: use"},
-		"no connections file":   {[]string{mcpList, mcpFile, "/none.json", mcpTracker}, nil, "run baori build first"},
-		"arguments not JSON":    {call, strings.NewReader("["), "not a JSON object"},
-		"arguments null":        {call, strings.NewReader("null"), "not a JSON object"},
-		"arguments unreadable":  {call, iotest.ErrReader(io.ErrClosedPipe), "could not be read"},
-		"through the main door": {[]string{"mcp"}, nil, mcpUse},
+		"no command":           {nil, nil, mcpUse},
+		"another command":      {[]string{"watch"}, nil, mcpUse},
+		"an unknown flag":      {[]string{mcpList, "--nope"}, nil, "flag provided but not defined"},
+		"no connection":        {[]string{mcpList}, nil, "guard mcp list: use"},
+		"a call with no tool":  {[]string{mcpCall, mcpTracker}, nil, "guard mcp call: use"},
+		"no connections file":  {[]string{mcpList, mcpFile, "/none.json", mcpTracker}, nil, "run baori build first"},
+		"arguments not JSON":   {call, strings.NewReader("["), "not a JSON object"},
+		"arguments null":       {call, strings.NewReader("null"), "not a JSON object"},
+		"arguments unreadable": {call, iotest.ErrReader(io.ErrClosedPipe), "could not be read"},
+		"through Run":          {nil, nil, mcpUse},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			var err error
-			if name == "through the main door" {
-				err = run(c.args)
+			if name == "through Run" {
+				err = Run(context.Background(), c.args, c.in, io.Discard, io.Discard, func(string) string { return "" })
 			} else {
 				err = runMCP(context.Background(), c.args, streams(c.in))
 			}

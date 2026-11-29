@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
+	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/scale"
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -99,7 +100,7 @@ func openStore(ctx context.Context, s serving, table *connections.Table) (kept, 
 		}
 		return openPostgres(ctx, s, table, config.Connection)
 	}
-	if heldTarget(envOf(s)) {
+	if keyedwire.HeldTarget(envOf(s)) {
 		return openCloud(ctx, s)
 	}
 	if err := storewire.CheckIgnored(s.options.store); err != nil {
