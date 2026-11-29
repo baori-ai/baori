@@ -11,3 +11,14 @@ Actor: a person eligible to answer one approval, reading the email in any mail a
 | 5    | the full page    | a high-risk answer goes to the full page and its step-up confirmation bound to the approval and the answer; only then is it recorded  | `runtime/internal/mailconfirm/mailconfirm_test.go` |
 
 The page sends no-store, no-referrer, noindex and DENY framing headers and runs no script.
+
+## Exits played on fakes for an email the Meeting Follow-up agent asks to send
+
+These exits are played through `baori dev` on fakes, with the email card answered on Teams.
+
+| Exit                          | What happens                                                                                                                                  | Guarded by                                   |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| F4: a change outside the rule | a change to the recipients is refused with `Message.toRecipients: This field cannot be changed here.`; nothing is sent and the card waits     | `test/meeting-follow-up-faults.test.ts`      |
+| F5: not an approver           | a press by a Teams user who is not an approver is refused in that person's own reply only; nothing is recorded and the card waits             | `test/meeting-follow-up-faults.test.ts`      |
+| F8: the answer is lost        | the send's answer never comes back, so the write is unknown and the run is parked for a person to say whether it happened; it is never resent | `test/meeting-follow-up-lost-answer.test.ts` |
+| F9: the sign-in is withdrawn  | the run stops at the first Outlook step with no card and nothing sent; the person signs in again and a new run is started                     | `test/meeting-follow-up-signin.test.ts`      |

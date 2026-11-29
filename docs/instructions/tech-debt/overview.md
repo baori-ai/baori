@@ -1,4 +1,8 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M8M1X5ZA5GCV9B4FB7N3348Y](TD-01M8M1X5ZA5GCV9B4FB7N3348Y.md) (bug, medium): The compose proof of calls between agents hangs on main: the caller key is read as not P-256
+- [TD-01M8KYYKNMRAZQBC5J16597C2X](TD-01M8KYYKNMRAZQBC5J16597C2X.md) (bug, low): run.parked is emitted before the parked status is saved, so an immediate parked listing can miss the run
+- [TD-01M8KYM9CZNSBP5R9NCWZ9PBK5](TD-01M8KYM9CZNSBP5R9NCWZ9PBK5.md) (gap, low): On fakes a withdraw of every sign-in still deletes the rows, so those people run as never signed in
+- [TD-01M8KYHN90EVJWVFYKJVFNC2AT](TD-01M8KYHN90EVJWVFYKJVFNC2AT.md) (gap, low): A sign-in refused at a write step still records write.sent
 - [TD-01M8J66C328V11G6D349Q4YVSQ](TD-01M8J66C328V11G6D349Q4YVSQ.md) (gap, medium): The base image runs unsigned before the first deploy on the clouds
 - [TD-01M8J666415WVVQWEGWEMKMX3A](TD-01M8J666415WVVQWEGWEMKMX3A.md) (gap, medium): Migration keys are not signed until the Go --print-pin gives a schema
 - [TD-01M8J661819DD3001M9W4FFP6H](TD-01M8J661819DD3001M9W4FFP6H.md) (gap, medium): The connector is not installed on Azure, Google Cloud or DigitalOcean
@@ -128,13 +132,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 125 open, 153 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 129 open, 153 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 15   |
-| low      | 110  |
+| medium   | 16   |
+| low      | 113  |
 
 ## Re-rated as features
 
