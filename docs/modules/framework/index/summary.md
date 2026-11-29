@@ -8,15 +8,17 @@ What developers write agents with. A developer learns three things: a step, an a
 
 The `baori` command builds agents into plans, runs the dev loop and explains a flow in plain words.
 
+`baori/deploy` exports the server set-up (`setUpServer(options, runner)`) for a caller outside this repository, such as Egret: the runtime install or update and the first trust policy, with the Go deploy program passed in as a required runner. The `baori deploy` command is a thin adapter over it. See [api.md](../../../../packages/baori/api.md). The MCP tool standard no longer lives in `@baori/mcp`; it comes from `@baori/contract/mcp-standard`.
+
 ## What the manifest already fixes
 
-| Item           | Value                                                                      |
-| -------------- | -------------------------------------------------------------------------- |
-| Entry points   | `baori` (main), `baori/testing` (fakes) and `baori/worker` (`startWorker`) |
-| CLI            | `bin/baori.js`                                                             |
-| Depends on     | `@baori/contract`, `@standard-schema/spec`, `yaml`                         |
-| Schema library | `zod` 4.2 or later as an optional peer; any Standard Schema library works  |
-| Tests          | `tsx --test test/*.test.ts`                                                |
+| Item           | Value                                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| Entry points   | `baori` (main), `baori/testing` (fakes), `baori/worker` (`startWorker`) and `baori/deploy` (`setUpServer`) |
+| CLI            | `bin/baori.js`                                                                                             |
+| Depends on     | `@baori/contract`, `@standard-schema/spec`, `yaml`                                                         |
+| Schema library | `zod` 4.2 or later as an optional peer; any Standard Schema library works                                  |
+| Tests          | `tsx --test test/*.test.ts`                                                                                |
 
 ## Memory and knowledge
 
