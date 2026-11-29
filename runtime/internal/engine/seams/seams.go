@@ -45,6 +45,13 @@ type Holders interface {
 	Holding(role string) (map[string]map[string]string, error)
 }
 
+// SignIns is the guard's hosted sign-in as a fakes run consults it, a driver seam: internal/signin satisfies it. Held
+// gives the sentence that refuses a connector call of the connection for the person a run carries, as a sign-in
+// withdrawn on fakes does, and nil when the call may go on.
+type SignIns interface {
+	Held(connection, tenant, actor string) error
+}
+
 // Channels is the outbound seam to approval channels, a driver seam: internal/channels satisfies it. The engine tells
 // it what happened to an approval under the run's lock and never waits on a channel: Send returns at once, and the
 // engine writes notify.sent for each card the report names, under the run's lock again. It never asks a channel for a

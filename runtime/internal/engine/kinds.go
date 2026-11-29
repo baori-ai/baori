@@ -122,10 +122,32 @@ func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse
 		acting := connector.WithActor(connector.WithOperation(ctx, t.operation), r.run.Actor)
 		return r.call(a).Send(builtin.WithCaller(acting, r.builtinCaller()))
 	}
+	if err := r.heldOnFakes(a); err != nil {
+		return wire.ExecuteResponse{}, err
+	}
 	return r.contexts.Execute(ctx, r.held(), a.frame.scope, r.worker(), wire.ExecuteRequest{
 		Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Input: a.input,
 		Attempt: t.attempt, OperationID: t.operation, Person: r.run.Actor.Person(),
 	})
+}
+
+// heldOnFakes asks the sign-ins, on fakes, whether a connector tool step may call the worker for the run's person. A
+// refusal is the guard's own stated failure, with its refused event, never retried, so the step fails at attempt 1
+// and the worker sees nothing.
+func (r *runner) heldOnFakes(a at) error {
+	held := r.e.options.SignIns
+	if held == nil || r.e.options.Mode != ModeFakes || !grant.IsConnector(a.step) {
+		return nil
+	}
+	tenant, actor := connector.ActorOf(connector.WithActor(context.Background(), r.run.Actor))
+	if actor == "" {
+		return nil
+	}
+	if err := held.Held(a.step.Connection, tenant, actor); err != nil {
+		r.call(a).Refused(err)
+		return &grant.Stated{Message: err.Error(), Refused: true}
+	}
+	return nil
 }
 
 func (r *runner) emitToolCall(a at, call string) {
