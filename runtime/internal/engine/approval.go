@@ -129,6 +129,7 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 	approval := store.Approval{
 		ID: "apr_" + r.e.options.IDs.Hex(stepplan.IDSize), RunID: r.run.ID, Path: a.path, Approvers: a.step.Approvers,
 		Count: max(a.step.Count, 1), CanChange: a.step.CanChange, Status: store.ApprovalPending, Shows: shown,
+		ChangeKinds: maps.Clone(a.step.ChangeKinds),
 	}
 	now := r.e.options.Clock.Now()
 	approval.ExpiresAt, approval.RemindAt = approved.Due(now, a.step.Within), approved.Due(now, a.step.RemindAfter)

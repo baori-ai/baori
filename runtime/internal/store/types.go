@@ -201,28 +201,30 @@ func (e *SettledOperation) Is(target error) bool { return target == ErrSettled }
 // answer at or after it counts and a reopen never moves it. An approval with no deadline has it zero. RemindAt and
 // EscalateAt are set the same way from remindAfter and escalateAfter, and Reminded and Escalated say each was sent.
 type Approval struct {
-	ID          string         `json:"id"`
-	RunID       string         `json:"runId"`
-	Path        string         `json:"path"`
-	Approvers   []string       `json:"approvers"`
-	Count       int            `json:"count"`
-	CanChange   []string       `json:"canChange,omitempty"`
-	Status      string         `json:"status"`
-	Shows       map[string]any `json:"shows,omitempty"`
-	Binds       string         `json:"binds,omitempty"`
-	OperationID string         `json:"operationId,omitempty"`
-	Digest      string         `json:"digest,omitempty"`
-	Proposed    map[string]any `json:"proposed,omitempty"`
-	Agreed      map[string]any `json:"agreed,omitempty"`
-	Revision    int            `json:"revision"`
-	Answers     []Answer       `json:"answers,omitempty"`
-	Reopened    []string       `json:"reopened,omitempty"`
-	FailedSteps []FailedStep   `json:"failedSteps,omitempty"`
-	ExpiresAt   time.Time      `json:"expiresAt,omitzero"`
-	RemindAt    time.Time      `json:"remindAt,omitzero"`
-	EscalateAt  time.Time      `json:"escalateAt,omitzero"`
-	Reminded    bool           `json:"reminded,omitempty"`
-	Escalated   bool           `json:"escalated,omitempty"`
+	ID        string   `json:"id"`
+	RunID     string   `json:"runId"`
+	Path      string   `json:"path"`
+	Approvers []string `json:"approvers"`
+	Count     int      `json:"count"`
+	CanChange []string `json:"canChange,omitempty"`
+	// ChangeKinds is the plan's text, start or end mark of a changeable field, by its canChange name.
+	ChangeKinds map[string]string `json:"changeKinds,omitempty"`
+	Status      string            `json:"status"`
+	Shows       map[string]any    `json:"shows,omitempty"`
+	Binds       string            `json:"binds,omitempty"`
+	OperationID string            `json:"operationId,omitempty"`
+	Digest      string            `json:"digest,omitempty"`
+	Proposed    map[string]any    `json:"proposed,omitempty"`
+	Agreed      map[string]any    `json:"agreed,omitempty"`
+	Revision    int               `json:"revision"`
+	Answers     []Answer          `json:"answers,omitempty"`
+	Reopened    []string          `json:"reopened,omitempty"`
+	FailedSteps []FailedStep      `json:"failedSteps,omitempty"`
+	ExpiresAt   time.Time         `json:"expiresAt,omitzero"`
+	RemindAt    time.Time         `json:"remindAt,omitzero"`
+	EscalateAt  time.Time         `json:"escalateAt,omitzero"`
+	Reminded    bool              `json:"reminded,omitempty"`
+	Escalated   bool              `json:"escalated,omitempty"`
 	// RemindAgainAt is when the second reminder comes due, zero when the plan gives none; RemindedAgain says it went.
 	RemindAgainAt time.Time `json:"remindAgainAt,omitzero"`
 	RemindedAgain bool      `json:"remindedAgain,omitempty"`
