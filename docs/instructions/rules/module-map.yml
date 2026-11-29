@@ -266,6 +266,15 @@ modules:
       - examples/lead-follow-up/agents
     evidence: {}
     features: []
+  - name: Meeting follow-up (the example)
+    slug: meeting-follow-up
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - examples/meeting-follow-up/agents
+    evidence: {}
+    features: []
   - name: Support triage (the example)
     slug: support-triage
     auto_update_module_name: false
