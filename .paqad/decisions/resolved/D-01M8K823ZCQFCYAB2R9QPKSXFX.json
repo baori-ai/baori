@@ -1,0 +1,80 @@
+{
+  "id": "D-01M8K823ZCQFCYAB2R9QPKSXFX",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on bind.Apply in runtime/internal/bind/check.go",
+  "context": "Chief architect: All three claims want dotted paths with the native Graph shape kept. The security claim is the strictest and covers the other two: only the leaf changes, the parent is never replaced and no new branch is created, so recipients and attendees cannot be altered through a change. The no-flattening rule and the sibling refusal unit test (integration and QA claims) still apply under it.\n\nTarget: bind.Apply in runtime/internal/bind/check.go\n- security-auditor: Apply sets only the named leaf inside a copy of the proposed object and never replaces the parent object or creates a branch the proposal lacks; the proposed message.toRecipients and the event attendees reach the sent input byte-identical after any change.\n- integration-architect: canChange accepts dotted paths (message.subject, start.dateTime, end.dateTime) and merges only that leaf into the bound send-message and create-event inputs, keeping the Graph-shaped nesting; the connector input is never flattened, since connector-microsoft-365 owns that contract.\n- qa-engineer: Dotted canChange names (message.subject, start.dateTime) must lay a change over the nested key only and keep sibling keys (message.toRecipients, message.body, start.timeZone); a unit test must show a change to message.toRecipients or a sibling not named in canChange is still refused, and pick one approach (dotted paths in the guard, not flattening the tool input) so the tool still receives its native nested shape.\n\n[expert-conflict-fork:ca3a13557d7a3098]",
+  "options": [
+    {
+      "option_key": "apply-sets-only-the-named-leaf-inside-a-",
+      "label": "Apply sets only the named leaf inside a copy of the proposed object and never replaces the parent object or creates a branch the proposal lacks; the proposed message.toRecipients and the event attendees reach the sent input byte-identical after any change. — security-auditor",
+      "one_line_preview": "Apply sets only the named leaf inside a copy of the proposed object and never replaces the parent object or creates a branch the proposal lacks; the proposed message.toRecipients and the event attendees reach the sent input byte-identical after any change. — security-auditor",
+      "trade_off": "Easy maintenance: One small path-set helper in bind with a narrow, testable contract Security: Strongest: no parent swap and no new branch, so recipients and attendees cannot change Cost effectiveness: A few lines of Go and table tests, no connector changes Usability: The approver edits subject and time; the rest of the mail and invite stays as proposed",
+      "quality_notes": {
+        "easy_maintenance": "One small path-set helper in bind with a narrow, testable contract",
+        "security": "Strongest: no parent swap and no new branch, so recipients and attendees cannot change",
+        "cost_effectiveness": "A few lines of Go and table tests, no connector changes",
+        "usability": "The approver edits subject and time; the rest of the mail and invite stays as proposed"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "canchange-accepts-dotted-paths-message-s",
+      "label": "canChange accepts dotted paths (message.subject, start.dateTime, end.dateTime) and merges only that leaf into the bound send-message and create-event inputs, keeping the Graph-shaped nesting; the connector input is never flattened, since connector-microsoft-365 owns that contract. — integration-architect",
+      "one_line_preview": "canChange accepts dotted paths (message.subject, start.dateTime, end.dateTime) and merges only that leaf into the bound send-message and create-event inputs, keeping the Graph-shaped nesting; the connector input is never flattened, since connector-microsoft-365 owns that contract. — integration-architect",
+      "trade_off": "Easy maintenance: Keeps one connector contract; does not say what happens to a branch the proposal lacks Security: Leaf-only merge, but leaves parent replacement and new branches unstated Cost effectiveness: Same cost as the pick Usability: Same approver experience",
+      "quality_notes": {
+        "easy_maintenance": "Keeps one connector contract; does not say what happens to a branch the proposal lacks",
+        "security": "Leaf-only merge, but leaves parent replacement and new branches unstated",
+        "cost_effectiveness": "Same cost as the pick",
+        "usability": "Same approver experience"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "dotted-canchange-names-message-subject-s",
+      "label": "Dotted canChange names (message.subject, start.dateTime) must lay a change over the nested key only and keep sibling keys (message.toRecipients, message.body, start.timeZone); a unit test must show a change to message.toRecipients or a sibling not named in canChange is still refused, and pick one approach (dotted paths in the guard, not flattening the tool input) so the tool still receives its native nested shape. — qa-engineer",
+      "one_line_preview": "Dotted canChange names (message.subject, start.dateTime) must lay a change over the nested key only and keep sibling keys (message.toRecipients, message.body, start.timeZone); a unit test must show a change to message.toRecipients or a sibling not named in canChange is still refused, and pick one approach (dotted paths in the guard, not flattening the tool input) so the tool still receives its native nested shape. — qa-engineer",
+      "trade_off": "Easy maintenance: Names the test that guards the rule, which helps future edits Security: Siblings are protected, but byte-identity of the sent input is not stated Cost effectiveness: Same cost as the pick Usability: Same approver experience",
+      "quality_notes": {
+        "easy_maintenance": "Names the test that guards the rule, which helps future edits",
+        "security": "Siblings are protected, but byte-identity of the sent input is not stated",
+        "cost_effectiveness": "Same cost as the pick",
+        "usability": "Same approver experience"
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "apply-sets-only-the-named-leaf-inside-a-",
+  "created_at": "2026-11-29T08:52:02.157Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M8K7EYPFHJF48BTYHT9ZJTBM",
+  "earlier_check": {
+    "status": "done",
+    "candidates": [
+      "D-01M6K7XQMBRE3QHDP22PNMP3SH"
+    ],
+    "none_reason": "Earlier answers concern other files and questions; none is about how an approved change is merged into a write's input."
+  },
+  "chosen": "apply-sets-only-the-named-leaf-inside-a-",
+  "rationale": "High Table chief recommendation auto-accepted under the owner's standing ruling: set only the named field inside a copy, never replace a parent, recipients stay byte-identical.",
+  "resolved_at": "2026-11-29T08:52:32.070Z",
+  "decision_id": "D-01M8K823ZCQFCYAB2R9QPKSXFX",
+  "fingerprint": "sha256:08e7a1efcae455c348298514ceb93f76e505d55335604440740b43eb113690c2",
+  "question": "Experts disagree on bind.Apply in runtime/internal/bind/check.go",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M8K7EYPFHJF48BTYHT9ZJTBM",
+  "ttl_until": "2026-12-29T08:52:02.157Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "apply-sets-only-the-named-leaf-inside-a-",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-29T08:52:32.070Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief recommendation auto-accepted under the owner's standing ruling: set only the named field inside a copy, never replace a parent, recipients stay byte-identical."
+  }
+}

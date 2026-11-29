@@ -75,6 +75,7 @@ func CloneApproval(approval Approval) Approval {
 	copied := approval
 	copied.Approvers = slices.Clone(approval.Approvers)
 	copied.CanChange = slices.Clone(approval.CanChange)
+	copied.ChangeKinds = maps.Clone(approval.ChangeKinds)
 	copied.Shows = CloneMap(approval.Shows)
 	copied.Proposed = CloneMap(approval.Proposed)
 	copied.Agreed = CloneMap(approval.Agreed)

@@ -822,7 +822,14 @@
           "items": {
             "type": "string"
           },
-          "description": "Shown fields the approver may change, for example amount."
+          "description": "Shown fields the approver may change, for example amount. A name may be a dotted path such as meeting.start, matched whole segment by whole segment; a top-level key with that exact dotted name wins."
+        },
+        "changeKinds": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": ["text", "start", "end"]
+          },
+          "description": "How a changed value is checked, by canChange name. text admits any changed string; start and end admit only an ISO 8601 date-time, and an end must be after the start."
         },
         "remindAfter": {
           "$ref": "#/$defs/duration"

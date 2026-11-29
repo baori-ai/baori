@@ -18,7 +18,7 @@ export const workspaces = [
   'packages/stream-client',
   'packages/view',
   'packages/brain',
-  ...['acme-shop', 'lead-follow-up', 'support-triage', 'pilot-brain'].map(
+  ...['acme-shop', 'lead-follow-up', 'meeting-follow-up', 'support-triage', 'pilot-brain'].map(
     (name) => `examples/${name}/agents`,
   ),
 ]

@@ -33,7 +33,15 @@ export const keyOrders: Readonly<Record<string, readonly string[]>> = {
   gate: [...head, 'condition', 'otherwise'],
   approval: [
     ...[...head, 'approval', 'condition', 'after', 'approvers', 'count', 'via', 'shows'],
-    ...['canChange', 'remindAfter', 'remindAgainAfter', 'escalateAfter', 'escalateTo', 'within'],
+    ...[
+      'canChange',
+      'changeKinds',
+      'remindAfter',
+      'remindAgainAfter',
+      'escalateAfter',
+      'escalateTo',
+      'within',
+    ],
     'otherwise',
     'binds',
   ],

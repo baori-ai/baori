@@ -291,6 +291,12 @@
       "via": {
         "email": true
       },
+      "canChange": ["meeting.title", "meeting.start", "meeting.end"],
+      "changeKinds": {
+        "meeting.title": "text",
+        "meeting.start": "start",
+        "meeting.end": "end"
+      },
       "remindAfter": "1d",
       "remindAgainAfter": "3d",
       "within": "7d"
