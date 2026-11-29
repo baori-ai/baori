@@ -24,7 +24,6 @@
   "files": [
     "dist",
     "bin",
-    "src/standard/*.json",
     "src/docs/docs-key.pub",
     "README.md"
   ],
@@ -33,6 +32,7 @@
     "test": "tsx --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' 'test/**/*.test.ts'"
   },
   "dependencies": {
+    "@baori/contract": "*",
     "baori": "*"
   },
   "publishConfig": {

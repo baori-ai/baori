@@ -3,10 +3,11 @@
  * fix_try_list and run_log_list. The write tools only propose: they never call baori/api release or rollback and
  * never reach the signer; each answers with the command a person types and confirms with their key.
  */
+import type { Shape } from '@baori/contract/mcp-standard'
+
 import { failedTries, fixItEnvironment, fixItLimit, stopSentence } from '../fix-it.js'
 import { releaseCommand, releaseProposal, rollbackProposal } from '../handover.js'
 import { runLogOf } from '../run-log.js'
-import type { Shape } from '../standard/shape.js'
 import {
   cursorField,
   defineTool,

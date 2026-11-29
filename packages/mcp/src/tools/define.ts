@@ -2,11 +2,17 @@
  * What a tool is under the standard: a name, a title from the rename table, a description, a strict input shape, an
  * output shape, all four hints from its action word, and a run that gives data or a stable error with a next step.
  */
+import {
+  checkOf,
+  namedTool,
+  outputShapeOf,
+  RULES,
+  type Hints,
+  type Shape,
+} from '@baori/contract/mcp-standard'
 import type * as BaoriApi from 'baori/api'
 
 import type { DocsSource } from '../docs/search.js'
-import type { Shape } from '../standard/shape.js'
-import { checkOf, namedTool, outputShapeOf, RULES, type Hints } from '../standard/standard.js'
 
 /**
  * The CLI's functions the tools may call. baori/api's release and rollback are left out: no tool reaches the signer
@@ -83,7 +89,10 @@ export const cursorField: Shape = { type: 'string', minLength: 1, maxLength: 512
 
 const destructiveTools = (checkOf('four-hints').destructive_tools ?? []) as readonly string[]
 
-/** The four hints of a tool from its action word, the last word of its name. */
+/**
+ * The four hints of a tool from its action word, the last word of its name. openWorldHint is the tool's own value
+ * unless the action word fixes it (submit is always open world).
+ */
 export function hintsOf(name: string, openWorld = false): Hints {
   const word = RULES.actions[name.slice(name.lastIndexOf('_') + 1)]
   if (word === undefined) throw new Error(`${name} does not end in an action word.`)
@@ -91,7 +100,7 @@ export function hintsOf(name: string, openWorld = false): Hints {
     readOnlyHint: word.readOnlyHint,
     destructiveHint: word.destructiveHint ?? destructiveTools.includes(name),
     idempotentHint: word.idempotentHint,
-    openWorldHint: openWorld,
+    openWorldHint: word.openWorldHint ?? openWorld,
   }
 }
 

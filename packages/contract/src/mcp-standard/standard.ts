@@ -7,10 +7,10 @@ import { readFileSync } from 'node:fs'
 
 import type { Shape } from './shape.js'
 
-/** One data file of the standard. From src/standard and dist/standard alike it reads src/standard/<name>. */
+/** One data file of the standard, a fixed name in mcp-standard/ at the package root. From src/mcp-standard and dist/mcp-standard alike that is two folders up. */
 const dataOf = (name: string): unknown =>
   JSON.parse(
-    readFileSync(new URL(`../../src/standard/${name}`, import.meta.url), 'utf8'),
+    readFileSync(new URL(`../../mcp-standard/${name}`, import.meta.url), 'utf8'),
   ) as unknown
 
 /** The four safety hints, all written out on every tool. */
@@ -21,12 +21,16 @@ export interface Hints {
   readonly openWorldHint: boolean
 }
 
-/** One action word and the hints it gives; propose leaves destructiveHint to the tool. */
+/**
+ * One action word and the hints it gives. propose leaves destructiveHint to the tool; only a word that names
+ * openWorldHint (today submit) fixes it, every other word leaves it to the tool.
+ */
 interface ActionWord {
   readonly kind: string
   readonly readOnlyHint: boolean
   readonly destructiveHint?: boolean
   readonly idempotentHint: boolean
+  readonly openWorldHint?: boolean
 }
 
 /** One rule of the standard, with its check as data. */
