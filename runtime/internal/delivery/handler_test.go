@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -196,4 +197,72 @@ func carriesSmallOutput(t *testing.T, ended time.Time) {
 	if !strings.Contains(string(small), `"output":"done"`) || strings.Contains(string(small), "outputUrl") {
 		t.Errorf("a small output reads %s, want it carried whole", small)
 	}
+}
+
+// @obligation SV-30
+// @obligation AC-18
+func TestAC18PreviousUntilOneSecondAheadSignsTwiceAndEqualToNowOrPastSignsOnce(t *testing.T) {
+	rows := []struct {
+		name       string
+		ahead      time.Duration
+		signatures int
+	}{
+		{"one second ahead", time.Second, 2},
+		{"equal to now", 0, 1},
+		{"past", -time.Second, 1},
+	}
+	for _, row := range rows {
+		b, _ := newRotationBench(t, newClock().Now().Add(row.ahead))
+		runID := "run-rotation-window-0000000000"
+		b.ended(runID, store.RunCompleted)
+		b.fire(wakeName(runID, 1))
+		got := len(strings.Split(signatureSent(b.recv, 0), ","))
+		if got != row.signatures || !b.verifiesWith(testSecret, 0) {
+			t.Errorf("%s: sent %d signatures, want %d, each verified by the current secret", row.name, got, row.signatures)
+		}
+		if old := b.verifiesWith(previousValue, 0); old != (row.signatures == 2) {
+			t.Errorf("%s: a receiver holding only the old secret verified %v, want %v", row.name, old, row.signatures == 2)
+		}
+	}
+}
+
+// @obligation SV-30
+// @obligation AC-17
+func TestAC17AnUnsetPreviousSecretLeavesTheSingleSignatureInsideTheWindow(t *testing.T) {
+	b, e := newRotationBench(t, newClock().Now().Add(time.Hour))
+	e.mu.Lock()
+	delete(e.values, previousName)
+	e.mu.Unlock()
+	runID := "run-previous-unset-00000000000"
+	b.ended(runID, store.RunCompleted)
+	b.fire(wakeName(runID, 1))
+	if strings.Contains(signatureSent(b.recv, 0), ",") || b.verifiesWith(previousValue, 0) {
+		t.Errorf("sent %q, want the single current signature", signatureSent(b.recv, 0))
+	}
+}
+
+// @obligation SV-31
+// @obligation AC-19
+func TestAC19BothSecretsAreReadByNameAtSendTimeAndAppearNowhere(t *testing.T) {
+	b, e := newRotationBench(t, newClock().Now().Add(time.Hour))
+	first := "run-rotation-read-first-000000"
+	b.ended(first, store.RunCompleted)
+	b.fire(wakeName(first, 1))
+	e.set(secretName, "fake-orders-secret-replaced")
+	e.set(previousName, "fake-previous-secret-replaced")
+	second := "run-rotation-read-second-00000"
+	b.ended(second, store.RunCompleted)
+	b.fire(wakeName(second, 1))
+	if !b.verifiesWith("fake-orders-secret-replaced", 1) || !b.verifiesWith("fake-previous-secret-replaced", 1) ||
+		b.verifiesWith(testSecret, 1) {
+		t.Error("the second attempt was not signed with the values the environment held when it was sent")
+	}
+	e.mu.Lock()
+	asked := slices.Clone(e.asked)
+	e.mu.Unlock()
+	if !slices.Equal(asked, []string{secretName, previousName, secretName, previousName}) {
+		t.Errorf("read %v, want both names read once per send", asked)
+	}
+	secretsAppearNowhere(t, b, []string{first, second},
+		[]string{testSecret, previousValue, "fake-orders-secret-replaced", "fake-previous-secret-replaced"})
 }

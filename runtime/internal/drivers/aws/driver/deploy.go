@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/apigw"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambdart"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
@@ -40,6 +41,9 @@ func (d *Driver) Deploy(
 		return drivers.Release{}, err
 	}
 	if err := functions.Point(ctx, n.function(), version); err != nil {
+		return drivers.Release{}, err
+	}
+	if err := branchRetries(ctx, functions, n, version); err != nil {
 		return drivers.Release{}, err
 	}
 	if _, err := functions.Address(ctx, n.function()); err != nil {
@@ -114,12 +118,7 @@ func (d *Driver) ApplyScaling(ctx context.Context, environment drivers.Environme
 }
 
 func checkScaling(scaling drivers.Scaling) error {
-	if scaling.Lanes < 0 || scaling.Reserved < 0 || scaling.MemoryMB < 0 ||
-		(scaling.Lanes > 0 && scaling.Reserved > scaling.Lanes) {
-		return fmt.Errorf("%w: lanes %d, reserved %d and memory %d MB must be zero or more, with no more reserved "+
-			"than lanes", ErrScaling, scaling.Lanes, scaling.Reserved, scaling.MemoryMB)
-	}
-	return nil
+	return drivercommon.CheckScaling(scaling, ErrScaling)
 }
 
 // Wake starts a copy of the live alias with a wake call; the run database resumes on the first statement it runs.

@@ -1,12 +1,6 @@
-import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import {
-  deployAwsState,
-  deployFlagForTarget,
-  deployNoTarget,
-  deployStepFailed,
-} from '../../errors/deploy/deploy-errors.js'
+import { deployNoTarget, deployStepFailed } from '../../errors/deploy/deploy-errors.js'
 import type { BuildImage } from '../build/image/docker.js'
 import type { SignImage } from '../build/image/cosign.js'
 import { runTool, type RunTool, type ToolResult } from '../build/image/run-tool.js'
@@ -16,10 +10,13 @@ import type { DeployFlags } from './deploy-flags.js'
 import { badFlag } from '../../errors/cli.js'
 import { dropMade, firstPolicyOf, type FirstPolicySeams } from './first-policy.js'
 import { sendFirstPolicy } from './first-send.js'
-import { deployAwsImage } from './aws-image.js'
-import { preflight } from './aws-prereq.js'
-import type { OnInterrupt } from './aws-redact.js'
+import { deployAwsImage } from './image/aws-image.js'
+import { preflight } from './image/aws-prereq.js'
+import type { OnInterrupt } from './image/aws-redact.js'
 import { rerunOf } from './rerun.js'
+import { checkTargetFlags } from './image/cloud-image.js'
+import { goArgsOf as argsOf } from './go-args.js'
+import { imageTargetOf } from './image-targets.js'
 
 /** How the Go deploy command (runtime/cmd/deploy) is run: its arguments, giving its output. */
 export type RunDeploy = (args: readonly string[]) => Promise<ToolResult>
@@ -35,60 +32,14 @@ export interface DeploySeams extends FirstPolicySeams {
   readonly runDeploy?: RunDeploy
   readonly env?: ((name: string) => string | undefined) | undefined
   readonly fetch?: typeof fetch
-  /** Builds the agent image (--target aws); the real one runs docker. */
+  /** Builds the agent image (an agent image target); the real one runs docker. */
   readonly buildImage?: BuildImage
-  /** Signs the pushed agent image (--target aws); the real one runs cosign. */
+  /** Signs the pushed agent image (an agent image target); the real one runs cosign. */
   readonly signImage?: SignImage
   /** Finds out whether docker and cosign run; the real one spawns them. */
   readonly tool?: RunTool
   /** Drops the temporary payload and signature on an interrupt. */
   readonly interrupt?: OnInterrupt
-}
-
-interface GoCall {
-  readonly flags: DeployFlags
-  readonly io: Io
-  readonly firstPolicyDigest?: string | undefined
-}
-
-/** The flags only --target aws reads. */
-const awsOnly = ['account', 'region'] as const
-
-/**
- * Refuses, before anything is signed, checked or sent, the flags the target cannot take: --state
- * with aws, which keeps no local file; --account or --region missing for aws, or given to another
- * target.
- */
-function checkTargetFlags(flags: DeployFlags): void {
-  const target = String(flags.target)
-  if (target === 'aws') {
-    if (flags.state !== undefined) throw deployAwsState()
-    if (flags.signKey === undefined && !flags.estimate)
-      throw deployFlagForTarget('sign-key', target, true)
-    for (const flag of awsOnly)
-      if (flags[flag] === undefined) throw deployFlagForTarget(flag, target, true)
-    return
-  }
-  for (const flag of awsOnly)
-    if (flags[flag] !== undefined) throw deployFlagForTarget(flag, target, false)
-  if (flags.signKey !== undefined) throw deployFlagForTarget('sign-key', target, false)
-}
-
-/**
- * The Go deploy command's arguments (runtime/cmd/deploy), per target: --credentials goes through
- * unchanged, as a reference (env or env:<PREFIX> for aws), never a value; --account and --region
- * for aws; --state for server alone.
- */
-function argsOf({ flags, io, firstPolicyDigest }: GoCall): string[] {
-  const args = ['--target', String(flags.target), '--environment', flags.environment]
-  if (flags.target === 'aws')
-    args.push('--account', String(flags.account), '--region', String(flags.region))
-  else args.push('--state', resolve(flags.state ?? join(io.cwd, '.baori', 'deploy', 'state.json')))
-  if (flags.company !== undefined) args.push('--company', flags.company)
-  if (flags.credentials !== undefined) args.push('--credentials', flags.credentials)
-  if (firstPolicyDigest !== undefined) args.push('--first-policy-digest', firstPolicyDigest)
-  if (flags.estimate) args.push('--estimate')
-  return args
 }
 
 /** Sends the first policy after the install; a failure names the command to run again, which resumes here. */
@@ -132,7 +83,8 @@ async function enrol({ flags, io, seams, policy }: Enrol): Promise<void> {
  * baori deploy: installs the pinned runtime with the customer's own credentials, without Egret, then sends the first
  * trust policy (built here with the presence key, only its digest goes to the install) to the new runtime. A rerun
  * updates the runtime and resumes the policy upload; it never makes a second policy. It refuses before any change
- * when no target or address is given; --estimate prints the cost estimate. No secret is printed.
+ * when no target or address is given; --estimate prints the cost estimate. A kept agent image goes back with
+ * baori rollback --target (AF-D122, AF-D164). No secret is printed.
  */
 export async function deployCommand(
   flags: DeployFlags,
@@ -151,7 +103,7 @@ export async function deployCommand(
       'baori deploy needs --to, the address of your runtime',
       'baori deploy --to https://<your runtime address>',
     )
-  const image = flags.target === 'aws'
+  const image = imageTargetOf(flags.target) !== undefined
   if (image) await preflight(flags, io, seams)
   const policy = await firstPolicyOf(flags, io, seams)
   const result = image

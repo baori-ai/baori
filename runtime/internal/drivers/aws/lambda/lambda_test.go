@@ -27,6 +27,8 @@ type scripted struct {
 	mu      sync.Mutex
 	replies map[string][]reply
 	bodies  map[string][]string
+	// queries keeps each call's raw query string by the same key as bodies.
+	queries map[string][]string
 }
 
 func (s *scripted) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -38,6 +40,10 @@ func (s *scripted) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.bodies[key] = append(s.bodies[key], string(body))
+	if s.queries == nil {
+		s.queries = map[string][]string{}
+	}
+	s.queries[key] = append(s.queries[key], r.URL.RawQuery)
 	queued := s.replies[key]
 	if len(queued) == 0 {
 		w.WriteHeader(http.StatusOK)

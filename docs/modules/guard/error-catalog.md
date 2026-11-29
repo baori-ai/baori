@@ -45,6 +45,31 @@ At start, a missing or broken `.baori/entries.json` routes nothing and logs one 
 | 202                | `{"runIds": [...]}`                                                                                                                                               | On a path with `.on` routes, the runs the delivery started or, with `Idempotent-Replayed: true`, the runs a resent delivery started first                                                           | Nothing                                         |
 | 200                | `{"runIds": []}`                                                                                                                                                  | On a path with `.on` routes, a delivery none of whose events starts a run: no route subscribes to them, or each is malformed or refused by the agent's input; each is logged by source, type and id | Nothing                                         |
 
+## Late events and delivery resend
+
+A `POST /api/events` that targets a `waitFor` step whose deadline has passed, or that another event already settled, changes nothing and answers with a fixed sentence and no run data.
+
+| Status | Sentence                                                                                                 | Cause                                                    | Fix                                      |
+| ------ | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------- |
+| 410    | `the step this event was for stopped waiting when its deadline passed; start a new run to send it again` | The targeted `waitFor` step ended at its deadline        | Start a new run and send the event again |
+| 409    | `another event already settled the step this event was for; there is nothing to send it to`              | Another event, or the deadline, already settled the step | Nothing to send                          |
+
+A step that ends at its deadline carries the error `wait_expired: no event <name> within <within>, by <deadline>`, and its `otherwise` applies.
+
+`POST /api/runs/{id}/delivery/resend` answers with `{"error": <sentence>, "code": <code>}`.
+
+| Status | Code                   | Cause                                                                                       | Fix                                                       |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| 403    | `not_owner`            | The caller is not the project's owner                                                       | Sign in as the owner                                      |
+| 404    | `run_not_found`        | No run by this id                                                                           | Check the run id                                          |
+| 409    | `delivery_not_failed`  | The delivery has not ended failed                                                           | Wait for the round to end                                 |
+| 409    | `resend_limit_reached` | Three resends were already made for this run                                                | Read the run with GET /api/runs/<id> and fix the receiver |
+| 409    | `resend_in_progress`   | A resend round is running or another request holds the lease; this does not use up a resend | Try again when the round ends                             |
+| 400    | `resend_takes_nothing` | The request carried a body or a query                                                       | Send an empty body and no query                           |
+| 500    | `resend_not_started`   | The store or scheduler failed; nothing was written and no resend was used                   | Try again                                                 |
+
+A branch wake for a run this workspace does not hold, or for a group or branch that cannot go away, is refused (`branchrun.ErrRefused`), logged with its reason, and answered as success so Lambda does not retry it.
+
 ## Run output
 
 A run whose output the agent's output schema refuses ends failed with the code `output_invalid` and the sentence `The output of <agent> does not match its output schema: <field path> <rule>. The output was held back and not stored; fix what the agent returns.` The output is not recorded in `RUN_FINISHED`, the run API, the stream or MCP. A missing or null output is checked the same way, and its field path reads `the value`; only an agent with no output schema has its output not checked.

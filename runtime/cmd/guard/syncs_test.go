@@ -126,3 +126,13 @@ func TestAC34ALiveGuardAsksASetAtItsSourcesThroughThePackages(t *testing.T) {
 		t.Fatalf("the store asks at the source through %#v", known.AtSource)
 	}
 }
+
+func TestThePhaseHRoutesListTheAgentOfEachLoadedPlan(t *testing.T) {
+	plans := server.NewPlans(os.DirFS(plansDir(t)), func(*plan.Plan) error { return nil })
+	if err := plans.Reload(); err != nil {
+		t.Fatalf("loading the plans: %v", err)
+	}
+	if names := agentsOf(plans)(); len(names) != 1 || names[0] == "" {
+		t.Fatalf("got the agents %v, want the one loaded plan's agent", names)
+	}
+}

@@ -7,12 +7,9 @@ package driver
 import (
 	"context"
 	"crypto/ecdsa"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
-	"maps"
 	"net/http"
 	"regexp"
 	"strings"
@@ -22,20 +19,20 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/s3"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/secrets"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 )
 
 // The tags every resource the driver creates carries.
 const (
-	TagManaged     = "baori:managed"
-	TagEnvironment = "baori:environment"
-	TagCompany     = "baori:company"
+	TagManaged     = drivercommon.TagManaged
+	TagEnvironment = drivercommon.TagEnvironment
+	TagCompany     = drivercommon.TagCompany
 )
 
 const (
-	nameLimit  = 24
-	hashLength = 8
-	statusOK   = "true"
+	nameLimit = 24
+	statusOK  = "true"
 )
 
 // ErrLocation refuses a location or environment reference the driver cannot read.
@@ -118,8 +115,13 @@ type place struct {
 var (
 	accountShape = regexp.MustCompile(`^[0-9]{12}$`)
 	regionShape  = regexp.MustCompile(`^[a-z]{2}(-[a-z]+)+-[0-9]$`)
-	slugDrop     = regexp.MustCompile(`[^a-z0-9]+`)
 )
+
+// EnvironmentID is the name every resource of an environment is named from: baori, the company and environment
+// names, and a digest of the location, company and name, so two environments never share one.
+func EnvironmentID(location drivers.LocationRef, environment drivers.Environment) string {
+	return drivercommon.EnvironmentID(location, environment, nameLimit/2)
+}
 
 func placeOf(location drivers.LocationRef) (place, error) {
 	account, region, _ := strings.Cut(location.ID, ":")
@@ -129,34 +131,18 @@ func placeOf(location drivers.LocationRef) (place, error) {
 	return place{account: account, region: region}, nil
 }
 
-func slug(text string) string {
-	cleaned := strings.Trim(slugDrop.ReplaceAllString(strings.ToLower(text), "-"), "-")
-	return strings.TrimRight(cleaned[:min(len(cleaned), nameLimit/2)], "-")
-}
-
-// EnvironmentID is the name every resource of an environment is named from: baori, the company and environment
-// names, and a digest of the location, company and name, so two environments never share one.
-func EnvironmentID(location drivers.LocationRef, environment drivers.Environment) string {
-	sum := sha256.Sum256([]byte(location.ID + "\x00" + environment.Company + "\x00" + environment.Name))
-	return "baori-" + slug(environment.Company) + "-" + slug(environment.Name) + "-" +
-		hex.EncodeToString(sum[:])[:hashLength]
+func namesOf(ref drivers.EnvironmentRef) (names, error) {
+	where, err := drivercommon.Place(ref, placeOf, 48, ErrLocation)
+	if err != nil {
+		return names{}, err
+	}
+	return names{place: where, env: ref.ID}, nil
 }
 
 // names are the resources of one environment.
 type names struct {
 	place
 	env string
-}
-
-func namesOf(ref drivers.EnvironmentRef) (names, error) {
-	where, err := placeOf(ref.Location)
-	if err != nil {
-		return names{}, err
-	}
-	if !strings.HasPrefix(ref.ID, "baori-") || len(ref.ID) > 48 {
-		return names{}, fmt.Errorf("%w: %q is not an environment this driver attached", ErrLocation, ref.ID)
-	}
-	return names{place: where, env: ref.ID}, nil
 }
 
 func (n names) function() string { return n.env }
@@ -180,13 +166,5 @@ func (p place) roleARN(kind string) string {
 }
 
 func tagsOf(n names, environment drivers.Environment) map[string]string {
-	tags := maps.Clone(environment.Tags)
-	if tags == nil {
-		tags = map[string]string{}
-	}
-	tags[TagManaged], tags[TagEnvironment] = statusOK, n.env
-	if environment.Company != "" {
-		tags[TagCompany] = environment.Company
-	}
-	return tags
+	return drivercommon.Tags(environment, n.env)
 }

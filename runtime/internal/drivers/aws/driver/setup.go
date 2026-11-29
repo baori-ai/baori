@@ -44,7 +44,7 @@ func Needed() []string {
 		"lambda:PutProvisionedConcurrencyConfig", "lambda:DeleteProvisionedConcurrencyConfig",
 		"lambda:UpdateFunctionConfiguration", "lambda:CreateFunctionUrlConfig", "lambda:GetFunctionUrlConfig",
 		"lambda:UpdateFunctionUrlConfig", "lambda:AddPermission", "lambda:InvokeFunction", "lambda:DeleteFunction",
-		"lambda:TagResource",
+		"lambda:TagResource", "lambda:PutFunctionEventInvokeConfig",
 		"apigateway:GET", "apigateway:POST", "apigateway:DELETE", "apigateway:TagResource",
 		"s3:CreateBucket", "s3:PutBucketTagging",
 		"s3:PutLifecycleConfiguration", "s3:GetLifecycleConfiguration", "dynamodb:CreateTable",
@@ -278,7 +278,10 @@ func (d *Driver) compute(ctx context.Context, n names, tags, given map[string]st
 		Name: n.function(), ImageURI: d.cfg.BaseImage, Role: n.roleARN(RoleRuntime), Env: withSettings(n, given),
 		Tags: tags,
 	})
-	return err
+	if err != nil {
+		return err
+	}
+	return d.allowSelfInvoke(ctx, n)
 }
 
 func (d *Driver) doors(ctx context.Context, n names, tags map[string]string) error {

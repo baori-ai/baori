@@ -1010,6 +1010,12 @@
           "hooks": {
             "url": "https://hooks.example.com/baori",
             "secret": "HOOKS_SECRET"
+          },
+          "billing": {
+            "url": "https://billing.example.com/baori",
+            "secret": "BILLING_HOOKS_SECRET",
+            "previousSecret": "BILLING_HOOKS_SECRET_OLD",
+            "previousUntil": "2026-12-01T00:00:00Z"
           }
         }
       },
@@ -2589,6 +2595,12 @@
           "hooks": {
             "url": "https://hooks.example.com/baori",
             "secret": "HOOKS_SECRET"
+          },
+          "billing": {
+            "url": "https://billing.example.com/baori",
+            "secret": "BILLING_HOOKS_SECRET",
+            "previousSecret": "BILLING_HOOKS_SECRET_OLD",
+            "previousUntil": "2026-12-01T00:00:00Z"
           }
         }
       },

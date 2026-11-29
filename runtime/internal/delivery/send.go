@@ -21,17 +21,19 @@ type Sender struct {
 	Now   func() time.Time
 }
 
-// Attempt is one post: the address name, the url declared under it now, its secret, the stable delivery id and the
-// encoded body.
+// Attempt is one post: the address name, the url declared under it now, its secret, the previous secret while a
+// rotation window is open (empty otherwise), the stable delivery id and the encoded body.
 type Attempt struct {
-	Address string
-	URL     string
-	Secret  string
-	ID      string
-	Body    []byte
+	Address  string
+	URL      string
+	Secret   string
+	Previous string
+	ID       string
+	Body     []byte
 }
 
-// Send posts the attempt, signed afresh with a new timestamp, and gives how it ended.
+// Send posts the attempt, signed afresh with a new timestamp, and gives how it ended. With a previous secret the one
+// Baori-Signature header carries both signatures joined by a comma; without one it is the single signature alone.
 func (s Sender) Send(ctx context.Context, attempt Attempt) Outcome {
 	timed, cancel := context.WithTimeout(ctx, AttemptTimeout)
 	defer cancel()
@@ -44,7 +46,7 @@ func (s Sender) Send(ctx context.Context, attempt Attempt) Outcome {
 	request.Header.Set("User-Agent", "baori-guard")
 	request.Header.Set(signing.DeliveryIDHeader, attempt.ID)
 	request.Header.Set(signing.DeliveryTimestampHeader, stamp)
-	request.Header.Set(signing.DeliverySignatureHeader, signing.Sign(attempt.Secret, stamp, attempt.Body))
+	request.Header.Set(signing.DeliverySignatureHeader, signatureOf(attempt, stamp))
 	response, err := s.client(attempt.Address).Do(request)
 	if err != nil {
 		return failure(err)
@@ -52,6 +54,14 @@ func (s Sender) Send(ctx context.Context, attempt Attempt) Outcome {
 	_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, ResponseCap))
 	_ = response.Body.Close()
 	return answered(response.StatusCode)
+}
+
+// signatureOf signs an attempt under its secret, and under the previous secret too while one is given.
+func signatureOf(attempt Attempt, stamp string) string {
+	if attempt.Previous == "" {
+		return signing.Sign(attempt.Secret, stamp, attempt.Body)
+	}
+	return signing.SignBoth(attempt.Secret, attempt.Previous, stamp, attempt.Body)
 }
 
 func (s Sender) client(address string) *http.Client {

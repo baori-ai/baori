@@ -1,0 +1,67 @@
+{
+  "id": "D-01M8HV92HD1BC87J8KEPBSDWFZ",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new .baori/releases/<target>-<environment>.json",
+  "context": "Chief architect: The file lives in the customer repository where anyone with commit rights can edit it, so it must be re-verified before any cloud call. The other claim's points (newest 10, shared by all drivers, no registry client) are already required by EX-solution-architect-7 and EX-devops-engineer-1, so nothing is lost.\n\nTarget: new .baori/releases/<target>-<environment>.json\n- security-auditor: OQ-H (a) is safe only if the file is treated as untrusted: rollback re-verifies the image digest signature and the kept pin bundle against Baori's release key before deploying, and refuses on mismatch.\n- application-architect: OQ-H (a): rollback reads the release record from the customer repository (newest 10, with the pin bundle) through packages/baori/src/cli/deploy; no registry client is added. The record format is shared by all drivers, not AWS-only.\n\n[expert-conflict-fork:5022ee1c9e1d4a16]",
+  "options": [
+    {
+      "option_key": "oq-h-a-is-safe-only-if-the-file-is-treat",
+      "label": "OQ-H (a) is safe only if the file is treated as untrusted: rollback re-verifies the image digest signature and the kept pin bundle against Baori's release key before deploying, and refuses on mismatch. — security-auditor",
+      "one_line_preview": "OQ-H (a) is safe only if the file is treated as untrusted: rollback re-verifies the image digest signature and the kept pin bundle against Baori's release key before deploying, and refuses on mismatch. — security-auditor",
+      "trade_off": "Easy maintenance: reuses the existing signature and pin verification code Security: a tampered record is refused before any cloud change Cost effectiveness: no registry client, no extra storage, verification is local Usability: rollback in minutes; a refusal names the mismatch",
+      "quality_notes": {
+        "easy_maintenance": "reuses the existing signature and pin verification code",
+        "security": "a tampered record is refused before any cloud change",
+        "cost_effectiveness": "no registry client, no extra storage, verification is local",
+        "usability": "rollback in minutes; a refusal names the mismatch"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "oq-h-a-rollback-reads-the-release-record",
+      "label": "OQ-H (a): rollback reads the release record from the customer repository (newest 10, with the pin bundle) through packages/baori/src/cli/deploy; no registry client is added. The record format is shared by all drivers, not AWS-only. — application-architect",
+      "one_line_preview": "OQ-H (a): rollback reads the release record from the customer repository (newest 10, with the pin bundle) through packages/baori/src/cli/deploy; no registry client is added. The record format is shared by all drivers, not AWS-only. — application-architect",
+      "trade_off": "Easy maintenance: one record format for every driver Security: does not require re-verifying the record, so a hand-edited file could roll back to an unsigned image Cost effectiveness: no registry client or extra storage Usability: same rollback speed",
+      "quality_notes": {
+        "easy_maintenance": "one record format for every driver",
+        "security": "does not require re-verifying the record, so a hand-edited file could roll back to an unsigned image",
+        "cost_effectiveness": "no registry client or extra storage",
+        "usability": "same rollback speed"
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "oq-h-a-is-safe-only-if-the-file-is-treat",
+  "created_at": "2026-11-28T19:49:24.141Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M8HT3D7RWRDKE506V8H6E9JV",
+  "earlier_check": {
+    "status": "done",
+    "candidates": [
+      "D-01M70C3DFTRPGCZV7GJCFBTCAF"
+    ],
+    "none_reason": "The earlier connections.json conflict was about secret values in a compiled file; this one is about trusting a release record for rollback, a different question."
+  },
+  "chosen": "oq-h-a-is-safe-only-if-the-file-is-treat",
+  "rationale": "Owner's standing ruling: auto-accept the High Table chief's recommendation (record is untrusted and re-verified before any cloud call).",
+  "resolved_at": "2026-11-28T19:50:13.294Z",
+  "decision_id": "D-01M8HV92HD1BC87J8KEPBSDWFZ",
+  "fingerprint": "sha256:63a244d78d0eb57b4738cf69ceccd69f38ec5b2ff6731406731c50f7e134e6b6",
+  "question": "Experts disagree on new .baori/releases/<target>-<environment>.json",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M8HT3D7RWRDKE506V8H6E9JV",
+  "ttl_until": "2026-12-28T19:49:24.141Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "oq-h-a-is-safe-only-if-the-file-is-treat",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-28T19:50:13.294Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner's standing ruling: auto-accept the High Table chief's recommendation (record is untrusted and re-verified before any cloud call)."
+  }
+}

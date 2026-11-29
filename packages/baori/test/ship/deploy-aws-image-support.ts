@@ -14,6 +14,7 @@ import {
   pemOf,
   localId,
   pin,
+  pinBundle,
   pushed,
   repository,
   type Kit,
@@ -46,7 +47,7 @@ function goFake(self: Kit, options: Options): RunDeploy {
     self.go.push(args)
     if (args.includes('--print-pin')) {
       self.events.push('print-pin')
-      return Promise.resolve(answer({ pin }))
+      return Promise.resolve(answer({ pin, pin_bundle: pinBundle }))
     }
     if (args.includes('--push')) {
       self.events.push('push')

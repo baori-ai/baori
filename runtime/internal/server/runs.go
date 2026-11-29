@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/waitdue"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/mcp"
@@ -297,10 +299,24 @@ func (s *Server) deliverEvent(w http.ResponseWriter, r *http.Request) {
 		Event: req.Name, Source: req.Source, RunID: req.RunID, Payload: req.Payload,
 	})
 	if err != nil {
-		s.writeError(w, r, err)
+		s.writeDeliveryError(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, delivered)
+}
+
+// writeDeliveryError answers a delivery that failed. An event that came after the waitFor step it was for ended is
+// refused with the status and a fixed sentence alone, the run id and its data left out: 410 when the step's deadline
+// passed, 409 when another event settled it.
+func (s *Server) writeDeliveryError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, waitdue.ErrExpired):
+		writeSentence(w, http.StatusGone, waitdue.ErrExpired.Error())
+	case errors.Is(err, waitdue.ErrSettled):
+		writeSentence(w, http.StatusConflict, waitdue.ErrSettled.Error())
+	default:
+		s.writeError(w, r, err)
+	}
 }
 
 // fromLoopback judges the connection itself; Host and X-Forwarded-For are for anyone to write. A call a proxy on this

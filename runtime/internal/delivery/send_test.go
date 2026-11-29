@@ -17,6 +17,7 @@ func TestAC14ARebindingNameAnHTTPURLOrARedirectIsRefusedAndNothingReachesThatAdd
 	refused := []string{
 		"10.0.0.7", "192.168.1.4", "::1", "::ffff:127.0.0.1", "100.64.3.2", "169.254.169.254", "fd00::5",
 		"fd00:ec2::254", "fe80::1", "0.0.0.0", "::", "::ffff:10.0.0.1",
+		"64:ff9b::a9fe:a9fe", "64:ff9b::7f00:1", "2002:a00:1::1", "::a00:1", "198.18.0.1", "2001::1",
 	}
 	for _, address := range refused {
 		seen := &dials{}
@@ -156,5 +157,45 @@ func TestAC18TwoXXDeliversRetryableAnswersRetryAndRedirectsAndOtherFourXXStop(t 
 	}
 	if delivery.AttemptTimeout != 10*time.Second {
 		t.Errorf("an attempt is bounded at %s, want 10s", delivery.AttemptTimeout)
+	}
+}
+
+// signatureSent is the Baori-Signature a receiver got on its request n, from 0.
+func signatureSent(r *receiver, n int) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.got[n].Header.Get(signing.DeliverySignatureHeader)
+}
+
+// @obligation SV-30
+// @obligation AC-17
+func TestAC17AnAttemptWithAPreviousSecretCarriesBothSignaturesInOneHeader(t *testing.T) {
+	target := newReceiver(t, status(http.StatusOK))
+	clock := newClock()
+	attempt := attemptTo(target.url("/in"))
+	attempt.Previous = previousValue
+	sender := delivery.Sender{Fence: target.fence(&dials{}), Now: clock.Now}
+	if got := sender.Send(context.Background(), attempt); !got.Delivered {
+		t.Fatalf("got %+v, want delivered", got)
+	}
+	stamp := signing.Stamp(clock.Now())
+	want := signing.Sign(testSecret, stamp, attempt.Body) + "," + signing.Sign(previousValue, stamp, attempt.Body)
+	if len(target.got[0].Header.Values(signing.DeliverySignatureHeader)) != 1 || signatureSent(target, 0) != want {
+		t.Errorf("sent %v, want one header %q", target.got[0].Header.Values(signing.DeliverySignatureHeader), want)
+	}
+}
+
+// @obligation SV-30
+// @obligation AC-17
+func TestAC17AnAttemptWithNoPreviousSecretCarriesTheSingleSignatureByteForByte(t *testing.T) {
+	target := newReceiver(t, status(http.StatusOK))
+	clock := newClock()
+	attempt := attemptTo(target.url("/in"))
+	sender := delivery.Sender{Fence: target.fence(&dials{}), Now: clock.Now}
+	if got := sender.Send(context.Background(), attempt); !got.Delivered {
+		t.Fatalf("got %+v, want delivered", got)
+	}
+	if want := signing.Sign(testSecret, signing.Stamp(clock.Now()), attempt.Body); signatureSent(target, 0) != want {
+		t.Errorf("sent %q, want exactly %q", signatureSent(target, 0), want)
 	}
 }

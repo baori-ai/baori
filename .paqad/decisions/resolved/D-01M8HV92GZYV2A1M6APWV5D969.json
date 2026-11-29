@@ -1,0 +1,60 @@
+{
+  "id": "D-01M8HV92GZYV2A1M6APWV5D969",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on packages/baori/src/cli/build/image/image-context.ts",
+  "context": "Chief architect: Both claims agree on no allowlist; the security claim is the must-level one and adds dotfiles and scanning the exact final context, which closes the gap between what is scanned and what is shipped. Build it as the driver-neutral module beside image-context.ts the other claim describes; that placement is already required by EX-devops-engineer-3.\n\nTarget: packages/baori/src/cli/build/image/image-context.ts\n- security-auditor: OQ-I: the secret scanner fails the build on a hit, reports file and line with the value masked (never printed or written to logs), scans dotfiles and the final context actually sent to the image, and ships with no allowlist file.\n- application-architect: OQ-I: the secret scanner is a new module beside image-context.ts called before the context is sent, with fixed detectors and no allowlist file; it is driver-neutral so all four clouds get it.\n\n[expert-conflict-fork:a8cf17bae20c6f37]",
+  "options": [
+    {
+      "option_key": "oq-i-the-secret-scanner-fails-the-build-",
+      "label": "OQ-I: the secret scanner fails the build on a hit, reports file and line with the value masked (never printed or written to logs), scans dotfiles and the final context actually sent to the image, and ships with no allowlist file. — security-auditor",
+      "one_line_preview": "OQ-I: the secret scanner fails the build on a hit, reports file and line with the value masked (never printed or written to logs), scans dotfiles and the final context actually sent to the image, and ships with no allowlist file. — security-auditor",
+      "trade_off": "Easy maintenance: one scan over the one context that ships, no allowlist file to keep current Security: scans exactly what ships, including dotfiles such as .env and .npmrc, and never leaks the value in logs Cost effectiveness: one pass at build time, no extra service or storage Usability: a hit names file and line; a false alarm is fixed by removing or excluding the file",
+      "quality_notes": {
+        "easy_maintenance": "one scan over the one context that ships, no allowlist file to keep current",
+        "security": "scans exactly what ships, including dotfiles such as .env and .npmrc, and never leaks the value in logs",
+        "cost_effectiveness": "one pass at build time, no extra service or storage",
+        "usability": "a hit names file and line; a false alarm is fixed by removing or excluding the file"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "oq-i-the-secret-scanner-is-a-new-module-",
+      "label": "OQ-I: the secret scanner is a new module beside image-context.ts called before the context is sent, with fixed detectors and no allowlist file; it is driver-neutral so all four clouds get it. — application-architect",
+      "one_line_preview": "OQ-I: the secret scanner is a new module beside image-context.ts called before the context is sent, with fixed detectors and no allowlist file; it is driver-neutral so all four clouds get it. — application-architect",
+      "trade_off": "Easy maintenance: one driver-neutral module shared by all four clouds Security: does not say dotfiles are scanned or that values are masked in logs Cost effectiveness: same single pass, no extra service Usability: same stop-the-build behaviour, message wording unspecified",
+      "quality_notes": {
+        "easy_maintenance": "one driver-neutral module shared by all four clouds",
+        "security": "does not say dotfiles are scanned or that values are masked in logs",
+        "cost_effectiveness": "same single pass, no extra service",
+        "usability": "same stop-the-build behaviour, message wording unspecified"
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "oq-i-the-secret-scanner-fails-the-build-",
+  "created_at": "2026-11-28T19:49:24.128Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M8HT3D7RWRDKE506V8H6E9JV",
+  "chosen": "oq-i-the-secret-scanner-fails-the-build-",
+  "rationale": "Owner's standing ruling: auto-accept the High Table chief's recommendation (security claim; the module placement fits inside it).",
+  "resolved_at": "2026-11-28T19:50:12.516Z",
+  "decision_id": "D-01M8HV92GZYV2A1M6APWV5D969",
+  "fingerprint": "sha256:37fea126c12aefb815b1945c5068c9445ee0751801f607b03d664c5622fa399f",
+  "question": "Experts disagree on packages/baori/src/cli/build/image/image-context.ts",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M8HT3D7RWRDKE506V8H6E9JV",
+  "ttl_until": "2026-12-28T19:49:24.128Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "oq-i-the-secret-scanner-fails-the-build-",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-28T19:50:12.516Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner's standing ruling: auto-accept the High Table chief's recommendation (security claim; the module placement fits inside it)."
+  }
+}
