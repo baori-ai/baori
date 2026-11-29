@@ -1,0 +1,23 @@
+{
+  "name": "meeting-follow-up",
+  "version": "0.1.0",
+  "description": "Meeting follow-up: meeting notes become a follow-up email and a next meeting in the first free hour, each behind its own Teams approval. Plays on fakes, no key needed.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=25"
+  },
+  "scripts": {
+    "dev": "baori dev",
+    "build": "baori build",
+    "test": "tsx --test tests/*/*.test.ts"
+  },
+  "dependencies": {
+    "@baori/connector-microsoft-365": "*",
+    "@baori/connector-teams": "*",
+    "@baori/model-anthropic": "*",
+    "baori": "*",
+    "zod": "^4.6.0"
+  }
+}
