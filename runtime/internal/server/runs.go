@@ -12,6 +12,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/waitdue"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/mcp"
@@ -309,10 +310,10 @@ func (s *Server) deliverEvent(w http.ResponseWriter, r *http.Request) {
 // passed, 409 when another event settled it.
 func (s *Server) writeDeliveryError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
-	case errors.Is(err, engine.ErrWaitExpired):
-		writeSentence(w, http.StatusGone, engine.ErrWaitExpired.Error())
-	case errors.Is(err, engine.ErrWaitSettled):
-		writeSentence(w, http.StatusConflict, engine.ErrWaitSettled.Error())
+	case errors.Is(err, waitdue.ErrExpired):
+		writeSentence(w, http.StatusGone, waitdue.ErrExpired.Error())
+	case errors.Is(err, waitdue.ErrSettled):
+		writeSentence(w, http.StatusConflict, waitdue.ErrSettled.Error())
 	default:
 		s.writeError(w, r, err)
 	}

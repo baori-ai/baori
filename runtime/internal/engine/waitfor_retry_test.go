@@ -12,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
+	"github.com/baori-ai/baori/runtime/internal/engine/waitdue"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/storetest"
@@ -139,7 +140,7 @@ func TestAC36ADeadlineThatLosesToAnArrivalThatNeverSavedChecksAgainAndEndsTheSte
 	expect(t, "the step expired", reply.Expired, true)
 	expect(t, "run status", run.Status, store.RunStopped)
 	_, err := l.engine.Deliver(engine.Delivery{Event: eventNam, RunID: l.runID})
-	expect(t, "a retry of the event is refused as expired", errors.Is(err, engine.ErrWaitExpired), true)
+	expect(t, "a retry of the event is refused as expired", errors.Is(err, waitdue.ErrExpired), true)
 }
 
 // @obligation AC-39

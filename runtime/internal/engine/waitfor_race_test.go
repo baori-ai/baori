@@ -13,6 +13,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
+	"github.com/baori-ai/baori/runtime/internal/engine/waitdue"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/storetest"
@@ -153,7 +154,7 @@ func TestAC39ADeadlineThatWinsTheRaceEndsTheStepOnceAndTheArrivalIsRefusedAsExpi
 	s, runID, got := raceOnce(t, stepplan.WaitDeadlineHolder)
 	run, reply, byDeadline := got.settledOnce(t, s, runID)
 	expect(t, "the claim records the deadline settled it", byDeadline, true)
-	expect(t, "the arrival is refused as expired", errors.Is(got.arrival, engine.ErrWaitExpired), true)
+	expect(t, "the arrival is refused as expired", errors.Is(got.arrival, waitdue.ErrExpired), true)
 	expect(t, "the step expired", reply.Expired, true)
 	expect(t, "run status", run.Status, store.RunStopped)
 }
@@ -182,7 +183,7 @@ func TestAC39ADeadlineAndAnArrivalWritingAtOnceEndTheStepExactlyOnceEveryTime(t 
 			s, runID, got := raceOnce(t, "")
 			run, reply, byDeadline := got.settledOnce(t, s, runID)
 			if byDeadline {
-				expect(t, "the arrival is refused as expired", errors.Is(got.arrival, engine.ErrWaitExpired), true)
+				expect(t, "the arrival is refused as expired", errors.Is(got.arrival, waitdue.ErrExpired), true)
 				expect(t, "run status", run.Status, store.RunStopped)
 				return
 			}

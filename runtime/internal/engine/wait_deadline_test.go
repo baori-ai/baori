@@ -10,6 +10,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
+	"github.com/baori-ai/baori/runtime/internal/engine/waitdue"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
@@ -243,9 +244,9 @@ func TestAC38ALateTargetedEventIsRefusedAndNeverHeld(t *testing.T) {
 		pass(waitWithin + time.Second)
 		b.fire(deadlineWakes(armed)[0])
 		_, err := b.engine.Deliver(engine.Delivery{Event: eventNam, RunID: expired})
-		expect(t, "a late event for an expired step is refused", errors.Is(err, engine.ErrWaitExpired), true)
+		expect(t, "a late event for an expired step is refused", errors.Is(err, waitdue.ErrExpired), true)
 		_, err = b.engine.Deliver(engine.Delivery{Event: eventNam, RunID: settled})
-		expect(t, "a late event for a settled step is refused", errors.Is(err, engine.ErrWaitSettled), true)
+		expect(t, "a late event for a settled step is refused", errors.Is(err, waitdue.ErrSettled), true)
 		for _, runID := range []string{expired, settled} {
 			held, _ := b.store.TicketAnswers(runID)
 			expect(t, "events held", len(held), 0)

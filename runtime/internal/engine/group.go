@@ -7,10 +7,13 @@ import (
 	"slices"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/approved"
+	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
+	"github.com/baori-ai/baori/runtime/internal/engine/cards"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/groupsplit"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
+	"github.com/baori-ai/baori/runtime/internal/engine/listening"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/restore"
@@ -23,6 +26,46 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
+
+// runParallel runs a parallel group's children at once, each branch in this invocation or, where the invocation seam
+// is present, in its own (branchrun.Parallel).
+func (r *runner) runParallel(ctx context.Context, a at) flow {
+	return branchrun.Parallel[flow](ctx, branching{acting: acting{r}, a: a, f: r.parallelFrame(a)})
+}
+
+// branching is a parallel group as branchrun runs it: its run, the group, and the frame its children run in.
+type branching struct {
+	acting
+	a at
+	f frame
+}
+
+func (b branching) At() (string, *plan.Step) { return b.a.path, b.a.step }
+
+func (b branching) Fence() *fence.Fence { return b.f.fence }
+
+func (b branching) Ends(o flow) bool { return o.kind == flowFail || o.kind == flowStop }
+
+func (b branching) SplitForTime(o flow) bool { return isPaused(o) && o.status == store.RunRunning }
+
+func (b branching) Child(ctx context.Context, i int) flow { return b.r.runStep(ctx, b.child(i)) }
+
+func (b branching) Away() flow {
+	return flow{kind: flowPause, status: store.RunRunning, message: branchrun.AwayMarker}
+}
+
+func (b branching) Settle(ctx context.Context, i int, outcome flow, work *listening.Siblings) flow {
+	return b.r.untilSiblingsEnd(ctx, b.child(i), outcome, work)
+}
+
+func (b branching) Joined(ctx context.Context, all []flow) flow {
+	return b.r.boundary(ctx, b.a).Ended(merged(all))
+}
+
+func (b branching) child(i int) at {
+	s := &b.a.step.Steps[i]
+	return at{step: s, path: plan.Join(b.a.path, s.ID), key: s.ID, frame: b.f}
+}
 
 // runLoop goes through an each or a reduce step's list. The loop package drives the items in their lanes; each item
 // runs the inner steps here, as any group runs its children, under <loop>/<item key> with the item as c.item. The
@@ -145,8 +188,7 @@ func (r *runner) parallelFrame(a at) frame {
 	for i := range steps {
 		s := &steps[i]
 		res, ran := r.result(plan.Join(a.path, s.ID))
-		carried := s.Optional || s.OrUse != nil || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue)
-		if ran && (res.Status == events.StatusStopped || (hasFailed(res.Status) && !carried)) {
+		if ran && branchrun.EndsGroup(s, res) {
 			f.Raise(s.ID)
 		}
 	}
@@ -160,8 +202,8 @@ func (r *runner) boundary(ctx context.Context, a at) *groupsplit.Boundary[flow] 
 		End: r.e.options.InvocationEnd, Now: r.e.options.Clock.Now, Arm: r.continueNext, Top: r.top, Path: a.path,
 		Split: flow{kind: flowPause, status: store.RunRunning, message: groupsplit.Marker},
 	}
-	if w := watchOf(ctx); w != nil {
-		options.Stopped, options.Stop = w.ended, flow{kind: flowFail, cutOff: true, message: stoppedBySibling}
+	if w := branchrun.WatchOf(ctx); w != nil {
+		options.Stopped, options.Stop = w.Ended, flow{kind: flowFail, cutOff: true, message: branchrun.StoppedBySibling}
 	}
 	return groupsplit.New(options)
 }
@@ -298,12 +340,12 @@ func (r *runner) tellTeam(a at, action *plan.FailureAction, text string) {
 			slog.String("runId", r.run.ID), slog.String("team", action.To), slog.Any("error", err))
 		return
 	}
-	shown := cardsShown{runID: r.run.ID, step: ref(a), trace: r.stepTrace(a)}
+	shown := cards.Shown{RunID: r.run.ID, Step: ref(a), Trace: r.stepTrace(a)}
 	for _, via := range handover.People(people) {
 		note := ChannelNote{
 			Kind: NoteHandedOver, Approval: store.Approval{RunID: r.run.ID}, Agent: r.top.Agent, Title: text, Via: via,
 		}
-		r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.recordCards(shown, sent) })
+		r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.cardRecorder().Record(shown, sent) })
 	}
 }
 
