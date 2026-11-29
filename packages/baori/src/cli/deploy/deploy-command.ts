@@ -1,31 +1,17 @@
-import { fileURLToPath } from 'node:url'
-
-import { deployNoTarget, deployStepFailed } from '../../errors/deploy/deploy-errors.js'
+import { DeploySetUpError, setUpServer } from '../../deploy.js'
+import { badFlag } from '../../errors/cli.js'
+import { deployNoTarget } from '../../errors/deploy/deploy-errors.js'
 import type { BuildImage } from '../build/image/docker.js'
 import type { SignImage } from '../build/image/cosign.js'
-import { runTool, type RunTool, type ToolResult } from '../build/image/run-tool.js'
+import type { RunTool } from '../build/image/run-tool.js'
 import type { Io } from '../io.js'
-import { answered, report, secretsOf } from './go-result.js'
 import type { DeployFlags } from './deploy-flags.js'
-import { badFlag } from '../../errors/cli.js'
-import { dropMade, firstPolicyOf, type FirstPolicySeams } from './first-policy.js'
-import { sendFirstPolicy } from './first-send.js'
-import { deployAwsImage } from './image/aws-image.js'
-import { preflight } from './image/aws-prereq.js'
-import type { OnInterrupt } from './image/aws-redact.js'
-import { rerunOf } from './rerun.js'
+import type { FirstPolicySeams } from './first-policy.js'
+import { goDeploy, type RunDeploy } from './go-runner.js'
+import { dropOnSignal, type OnInterrupt } from './image/aws-redact.js'
 import { checkTargetFlags } from './image/cloud-image.js'
-import { goArgsOf as argsOf } from './go-args.js'
-import { imageTargetOf } from './image-targets.js'
 
-/** How the Go deploy command (runtime/cmd/deploy) is run: its arguments, giving its output. */
-export type RunDeploy = (args: readonly string[]) => Promise<ToolResult>
-
-const runtimeFolder = fileURLToPath(new URL('../../../../../runtime', import.meta.url))
-
-/** The real seam: go run ./cmd/deploy in Baori's runtime folder. */
-export const goDeploy: RunDeploy = (args) =>
-  runTool('go', { args: ['run', './cmd/deploy', ...args], cwd: runtimeFolder })
+export { goDeploy, type RunDeploy } from './go-runner.js'
 
 /** The seams baori deploy runs through: the Go command and the environment. */
 export interface DeploySeams extends FirstPolicySeams {
@@ -42,49 +28,39 @@ export interface DeploySeams extends FirstPolicySeams {
   readonly interrupt?: OnInterrupt
 }
 
-/** Sends the first policy after the install; a failure names the command to run again, which resumes here. */
-interface Enrol {
-  readonly flags: DeployFlags
-  readonly io: Io
-  readonly seams: DeploySeams
-  readonly policy: Awaited<ReturnType<typeof firstPolicyOf>>
+const presenceUsage =
+  'baori deploy --target server|aws --to https://<your runtime address> --presence-key <public key file>'
+
+/** The seams of baori deploy the library takes; the other CLI seams (the guard, release, cases) stay here. */
+const deploySeams = [
+  'env',
+  'fetch',
+  'buildImage',
+  'signImage',
+  'tool',
+  'presence',
+  'clock',
+  'random',
+] as const
+
+/** The seams given, as the library's options take them: only the deploy ones a test or the terminal set. */
+function seamsOf(seams: DeploySeams): Record<string, unknown> {
+  return Object.fromEntries(
+    deploySeams.flatMap((name) => (seams[name] === undefined ? [] : [[name, seams[name]]])),
+  )
 }
 
-async function enrol({ flags, io, seams, policy }: Enrol): Promise<void> {
-  if (policy.sequence !== 1) {
-    io.out('this runtime already holds a trust policy, so only the runtime was updated')
-    return
-  }
-  try {
-    const sent = await sendFirstPolicy({
-      to: String(flags.to),
-      policy,
-      root: io.cwd,
-      send: seams.fetch ?? fetch,
-      now: seams.clock ?? (() => new Date()),
-    })
-    if (sent.kind === 'kept') {
-      io.out(sent.said)
-      return
-    }
-    if (policy.made) await dropMade(io.cwd)
-    io.out('this runtime already holds a trust policy, so only the runtime was updated')
-  } catch (error) {
-    throw deployStepFailed({
-      step: 'send the first trust policy',
-      code: 'first-policy-not-sent',
-      said: (error as Error).message,
-      recover: `The runtime is installed. Run ${rerunOf(flags)} again: it sends the same policy.`,
-    })
-  }
+/** The flags given, as the library's options take them. */
+function answersOf(flags: DeployFlags): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(flags).filter(([, value]) => value !== undefined))
 }
 
 /**
- * baori deploy: installs the pinned runtime with the customer's own credentials, without Egret, then sends the first
- * trust policy (built here with the presence key, only its digest goes to the install) to the new runtime. A rerun
- * updates the runtime and resumes the policy upload; it never makes a second policy. It refuses before any change
- * when no target or address is given; --estimate prints the cost estimate. A kept agent image goes back with
- * baori rollback --target (AF-D122, AF-D164). No secret is printed.
+ * baori deploy: the terminal adapter of baori/deploy. It reads the flags, refuses a missing target, target flag or
+ * address in the same order and words as before, injects today's go run runner, and prints through the terminal.
+ * The set-up itself (the pin check, the install with the customer's own credentials, the first trust policy and a
+ * rerun that resumes it) is setUpServer, the same function a library caller gets. --estimate prints the cost
+ * estimate. A kept agent image goes back with baori rollback --target (AF-D122, AF-D164). No secret is printed.
  */
 export async function deployCommand(
   flags: DeployFlags,
@@ -93,32 +69,27 @@ export async function deployCommand(
 ): Promise<number> {
   if (flags.target === undefined) throw deployNoTarget()
   checkTargetFlags(flags)
-  const run = seams.runDeploy ?? goDeploy
-  if (flags.estimate) {
-    report(answered(await run(argsOf({ flags, io })), secretsOf(flags, seams)), flags, io)
-    return 0
-  }
-  if (flags.to === undefined)
+  if (!flags.estimate && flags.to === undefined)
     throw badFlag(
       'baori deploy needs --to, the address of your runtime',
       'baori deploy --to https://<your runtime address>',
     )
-  const image = imageTargetOf(flags.target) !== undefined
-  if (image) await preflight(flags, io, seams)
-  const policy = await firstPolicyOf(flags, io, seams)
-  const result = image
-    ? await deployAwsImage({
-        flags,
-        io,
-        seams: { ...seams, runDeploy: run },
-        argsOf: (firstPolicyDigest) => argsOf({ flags, io, firstPolicyDigest }),
-        firstPolicyDigest: policy.digest,
-      })
-    : answered(
-        await run(argsOf({ flags, io, firstPolicyDigest: policy.digest })),
-        secretsOf(flags, seams),
-      )
-  report(result, flags, io)
-  await enrol({ flags, io, seams, policy })
+  try {
+    await setUpServer(
+      {
+        ...answersOf(flags),
+        ...seamsOf(seams),
+        interrupt: seams.interrupt ?? dropOnSignal,
+        root: io.cwd,
+        say: io.out,
+        warn: io.err,
+      },
+      seams.runDeploy ?? goDeploy,
+    )
+  } catch (error) {
+    if (error instanceof DeploySetUpError && error.missing.includes('presenceKey'))
+      throw badFlag('baori deploy needs --presence-key for the first trust policy', presenceUsage)
+    throw error
+  }
   return 0
 }

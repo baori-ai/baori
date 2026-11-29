@@ -38,6 +38,10 @@
       "types": "./dist/api.d.ts",
       "import": "./dist/api.js"
     },
+    "./deploy": {
+      "types": "./dist/deploy.d.ts",
+      "import": "./dist/deploy.js"
+    },
     "./tsconfig.starter.json": "./tsconfig.starter.json"
   },
   "files": [
@@ -45,6 +49,8 @@
     "dist",
     "bin",
     "README.md",
+    "release-key.pub",
+    "runtime-pin.json",
     "tsconfig.starter.json"
   ],
   "sideEffects": false,
