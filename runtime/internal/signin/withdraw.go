@@ -36,15 +36,22 @@ func revokeLine(revoke string) string {
 	return ""
 }
 
-// Withdrawal says whether a sign-in was there and what the vendor's revoke did. The local row is gone either way.
+// Withdrawal says whether a sign-in was there and what the vendor's revoke did. The local row is gone either way, or
+// on fakes, after a single withdrawal, kept marked needs-sign-in.
 type Withdrawal struct {
 	Found  bool
 	Revoke string
 }
 
 // Withdraw removes one sign-in for good: it revokes at the vendor where the package declares a revoke address,
-// once, through the fence, and deletes the row whatever the vendor said.
+// once, through the fence, and deletes the row whatever the vendor said. On fakes it keeps the row marked
+// needs-sign-in instead, so a fakes run of that person is refused until they sign in again.
 func (s *Service) Withdraw(ctx context.Context, connection, tenant, actor, who string) (Withdrawal, error) {
+	return s.withdraw(ctx, connection, tenant, actor, who, s.cfg.Fakes)
+}
+
+// withdraw withdraws one sign-in, keeping its row marked needs-sign-in when keep says so. WithdrawAll never keeps one.
+func (s *Service) withdraw(ctx context.Context, connection, tenant, actor, who string, keep bool) (Withdrawal, error) {
 	row := s.rowOf(connection, tenant, actor)
 	found, err := s.cfg.Store.ReadSignIn(row.connection, row.tenant, row.actor)
 	if errors.Is(err, store.ErrNotFound) {
@@ -54,11 +61,25 @@ func (s *Service) Withdraw(ctx context.Context, connection, tenant, actor, who s
 		return Withdrawal{}, err
 	}
 	done := Withdrawal{Found: true, Revoke: s.revoke(ctx, row, found)}
-	if _, err := s.cfg.Store.DeleteSignIn(row.connection, row.tenant, row.actor); err != nil {
+	if err := s.drop(row, found, keep); err != nil {
 		return Withdrawal{}, err
 	}
 	s.record("withdrawn", row, who, done.Revoke)
 	return done, nil
+}
+
+// drop deletes a withdrawn row, or when kept marks it needs-sign-in. A fakes row a new sign-in replaced meanwhile is
+// left as that sign-in made it.
+func (s *Service) drop(row rowKey, found store.SignIn, keep bool) error {
+	if !keep {
+		_, err := s.cfg.Store.DeleteSignIn(row.connection, row.tenant, row.actor)
+		return err
+	}
+	err := s.cfg.Store.MarkNeedsSignIn(row.connection, row.tenant, row.actor, found.Sealed)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil
+	}
+	return err
 }
 
 // revoke asks the vendor to revoke the sign-in once, through the fence, where the package declares a revoke address
@@ -141,7 +162,7 @@ func (s *Service) withdrawEach(ctx context.Context, connection, tenant, who stri
 			return count
 		}
 		for _, row := range rows {
-			if _, err := s.Withdraw(ctx, connection, tenant, row.Actor, who); err == nil {
+			if _, err := s.withdraw(ctx, connection, tenant, row.Actor, who, false); err == nil {
 				count++
 			}
 			after = row.Actor

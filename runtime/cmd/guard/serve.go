@@ -222,13 +222,13 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	delivered, sendErr := deliverywire.Build(deliveriesOf(s, memoryStore, routes.Table))
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
 	folders := finishedErasures(ctx, s, runFolderOf(s, memoryStore, book), memoryStore)
-	e := engine.New(phase.Replays(engine.Options{
+	e := engine.New(phase.Replays(withSignIns(engine.Options{
 		Store: delivered.Store, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes, Slices: s.slices,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book, Admit: p.testEnv.AdmitRun,
 		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize, BranchWakes: branchWakesOf(s),
-	}))
+	}, s, table)))
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())
 	front, trusted := frontOf(s, memoryStore, hintFetcher(live, tools))
@@ -250,6 +250,18 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	})
 	mountRest(s, api, extra, phase, front, routes, plans, e)
 	return e, withResend(api, delivered), nil
+}
+
+// withSignIns lets a fakes engine refuse a person whose sign-in was withdrawn. Live, or with no sign-in service,
+// SignIns stays a nil interface, never a typed nil, so the engine never asks through one.
+func withSignIns(o engine.Options, s serving, table *connections.Table) engine.Options {
+	if s.options.mode != engine.ModeFakes {
+		return o
+	}
+	if service := signInsOf(s, table); service != nil {
+		o.SignIns = service
+	}
+	return o
 }
 
 // withLicences passes the --licences folder to the licence check as BAORI_LICENCE_DIR, over the setting; with no

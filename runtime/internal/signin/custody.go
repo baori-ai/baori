@@ -17,12 +17,14 @@ import (
 const Margin = time.Minute
 
 // Refused is a call refused for want of a sign-in: the connection, whose sign-in it needs, and the single-use address
-// that person signs in at. It carries no vendor value, state or secret.
+// that person signs in at. Withdrawn says the sign-in was withdrawn on fakes, so the person signs in again for that
+// reason. It carries no vendor value, state or secret.
 type Refused struct {
 	Connection string
 	Actor      string
 	Address    string
 	Again      bool
+	Withdrawn  bool
 }
 
 // Error gives the one sentence run output, doctor and baori connect all show.
@@ -30,6 +32,10 @@ func (r *Refused) Error() string {
 	whose := "this guard"
 	if r.Actor != store.InstallationActor {
 		whose = events.SubjectName(r.Actor)
+	}
+	if r.Withdrawn {
+		return fmt.Sprintf("connection %s needs %s to sign in again, because the sign-in was withdrawn: "+
+			"open %s, then start the run again", r.Connection, whose, r.Address)
 	}
 	if r.Again {
 		return fmt.Sprintf("connection %s needs %s to sign in again, because the tool refused to renew the sign-in: "+
@@ -102,6 +108,34 @@ func (s *Service) Token(ctx context.Context, connection, tenant, actor string) (
 		return tokens.Access, nil
 	}
 	return s.renew(ctx, row, tokens.Access)
+}
+
+// Held says whether a fakes run may call a connection that belongs to the end user for its person. It reads the row
+// Token reads live: a row a withdrawal on fakes marked needs-sign-in is refused, asking the person to sign in again.
+// A connection that is not the end user's, a run with no person and a person with no row all pass, as fakes ran
+// before; a sign-in made again replaces the marked row, so the next run passes.
+func (s *Service) Held(connection, tenant, actor string) error {
+	if !s.EndUser(connection) || actor == "" {
+		return nil
+	}
+	row := s.rowOf(connection, tenant, actor)
+	found, err := s.cfg.Store.ReadSignIn(row.connection, row.tenant, row.actor)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("the guard could not read the sign-in of %s on connection %s: %w; check that the guard's "+
+			"store can be read, then start the run again", row.actor, row.connection, err)
+	}
+	if !found.NeedsSignIn {
+		return nil
+	}
+	refused := s.refuse(row, false)
+	var asked *Refused
+	if errors.As(refused, &asked) {
+		asked.Withdrawn = true
+	}
+	return refused
 }
 
 // Renew renews a token the vendor answered 401 to, once: a token another run already renewed is given as it is.
