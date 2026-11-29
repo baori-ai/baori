@@ -43,14 +43,18 @@ function repositoryOf(reference: string): string {
   return colon > name.lastIndexOf('/') ? name.slice(0, colon) : name
 }
 
-function releaseKeyOf(text: string): KeyObject {
+function parsedKey(text: string): KeyObject | null {
   try {
-    const key = createPublicKey(text)
-    if (key.asymmetricKeyType === 'ec' && key.asymmetricKeyDetails?.namedCurve === 'prime256v1')
-      return key
+    return createPublicKey(text)
   } catch {
-    // said below
+    return null
   }
+}
+
+function releaseKeyOf(text: string): KeyObject {
+  const key = parsedKey(text)
+  if (key?.asymmetricKeyType === 'ec' && key.asymmetricKeyDetails?.namedCurve === 'prime256v1')
+    return key
   throw deployPinRefused('the release key shipped with Baori is not a P-256 public key')
 }
 
