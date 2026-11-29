@@ -192,6 +192,7 @@ void test('AC-15: a run with no person on its key fails at the first Outlook cal
 })
 
 // @obligation AC-14
+// @obligation AC-18
 void test('AC-14: a draft addressed to someone who did not attend stops the run with a plain reason before any card, and nothing is sent', async () => {
   const strange = strangerCopy()
   const key = personKey(strange.root, 'sam')
