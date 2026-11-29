@@ -87,10 +87,6 @@ func (b *bench) file(t *testing.T, name string, data []byte) string {
 	return path
 }
 
-func pinnedOf(image drivers.ImageRef) PinnedImage {
-	return PinnedImage{Image: image.Repository + "@" + image.Digest, Payload: image.Payload, Signature: image.Signature}
-}
-
 // pinOf is a pin with runtime n and connector n+100, both signed by signer.
 func (b *bench) pinOf(t *testing.T, signer *drivertest.Signer, n int) Pin {
 	t.Helper()
@@ -112,8 +108,8 @@ func (b *bench) pin(t *testing.T, pin Pin) {
 
 func (b *bench) args(more ...string) []string {
 	return append([]string{
-		targetFlag, "server", "--company", "acme", "--state", filepath.Join(b.dir, "state.json"),
-		"--credentials", "the environment variable BAORI_TEST_SECRET",
+		targetFlag, "server", "--company", companyName, "--state", filepath.Join(b.dir, "state.json"),
+		flagCredentials, "the environment variable BAORI_TEST_SECRET",
 	}, more...)
 }
 

@@ -36,27 +36,44 @@ func (h Handler) Handle(ctx context.Context, name string) error {
 	if !ok {
 		return nil
 	}
-	holder := h.holder + "-" + strconv.FormatInt(h.calls.Add(1), 10)
-	lease := store.Lease{Scope: LeaseScope, Key: runID, Holder: holder, Until: h.now().Add(leaseFor)}
-	if _, took, err := h.store.TakeLease(lease, h.now()); err != nil || !took {
+	release, took, err := h.claim(runID, h.now().Add(leaseFor))
+	if err != nil || !took {
 		return err
 	}
-	defer func() { _, _ = h.store.FreeLease(LeaseScope, runID, holder) }()
-	run, _, err := h.store.LoadRun(runID)
-	if errors.Is(err, store.ErrNotFound) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("reading run %s for its delivery: %w", runID, err)
-	}
-	if run.Delivery == nil || run.Delivery.State != store.DeliveryPending || run.Delivery.Attempts != attempt {
-		return nil
+	defer release()
+	run, due, err := h.due(runID, attempt)
+	if err != nil || !due {
+		return err
 	}
 	outcome, err := h.attempt(ctx, run)
 	if err != nil {
 		return err
 	}
 	return h.settle(ctx, run, outcome)
+}
+
+// claim takes the run's delivery lease until the time given, under a holder name of its own, and gives what lets it
+// go. It says false, with no error, when another holder has it.
+func (h Handler) claim(runID string, until time.Time) (func(), bool, error) {
+	holder := h.holder + "-" + strconv.FormatInt(h.calls.Add(1), 10)
+	lease := store.Lease{Scope: LeaseScope, Key: runID, Holder: holder, Until: until}
+	if _, took, err := h.store.TakeLease(lease, h.now()); err != nil || !took {
+		return nil, false, err
+	}
+	return func() { _, _ = h.store.FreeLease(LeaseScope, runID, holder) }, true, nil
+}
+
+// due re-reads a run and says whether attempt n of its delivery is the one still to send: pending at that attempt. A
+// run that is gone is not due.
+func (h Handler) due(runID string, attempt int) (store.Run, bool, error) {
+	run, _, err := h.store.LoadRun(runID)
+	if errors.Is(err, store.ErrNotFound) {
+		return run, false, nil
+	}
+	if err != nil {
+		return run, false, fmt.Errorf("reading run %s for its delivery: %w", runID, err)
+	}
+	return run, run.Delivery != nil && run.Delivery.State == store.DeliveryPending && run.Delivery.Attempts == attempt, nil
 }
 
 // attempt sends to the address as it is declared now, never a url kept on the run. A secret name under BAORI_ is
@@ -82,8 +99,22 @@ func (h Handler) attempt(ctx context.Context, run store.Run) (Outcome, error) {
 		return Outcome{}, err
 	}
 	return h.sender.Send(ctx, Attempt{
-		Address: run.Delivery.Address, URL: declared.URL, Secret: secret, ID: run.Delivery.ID, Body: body,
+		Address: run.Delivery.Address, URL: declared.URL, Secret: secret, Previous: h.previous(declared, secret),
+		ID: run.Delivery.ID, Body: body,
 	}), nil
+}
+
+// previous reads the previous secret by name at send time while the address's rotation window is open, and gives
+// empty when the window is shut, the name is reserved or unset, or it reads the same as the current secret.
+func (h Handler) previous(declared entries.Delivery, current string) string {
+	if !declared.Rotating(h.now()) || strings.HasPrefix(declared.PreviousSecret, reservedPrefix) {
+		return ""
+	}
+	value, set := h.secrets(declared.PreviousSecret)
+	if !set || value == current {
+		return ""
+	}
+	return value
 }
 
 // ended is when the run ended: the time of its last event, or when it was created if it kept none.
@@ -95,6 +126,12 @@ func (h Handler) ended(run store.Run) time.Time {
 	return stream[len(stream)-1].Timestamp.Time
 }
 
+// stepOf is where an attempt stands in its round of MaxAttempts, from 0: a resend starts a new round, so the ladder
+// begins again at its first wait.
+func stepOf(attempt int) int {
+	return (attempt - 1) % MaxAttempts
+}
+
 // settle writes how the attempt ended: sent, the next attempt armed and counted, or failed with its sentence.
 func (h Handler) settle(ctx context.Context, run store.Run, outcome Outcome) error {
 	next := *run.Delivery
@@ -103,8 +140,8 @@ func (h Handler) settle(ctx context.Context, run store.Run, outcome Outcome) err
 	switch {
 	case outcome.Delivered:
 		next.State, next.NextAt, next.LastFailure = store.DeliverySent, time.Time{}, ""
-	case outcome.Retry && next.Attempts < MaxAttempts:
-		wait = Ladder()[next.Attempts-1]
+	case outcome.Retry && stepOf(next.Attempts) < MaxAttempts-1:
+		wait = Ladder()[stepOf(next.Attempts)]
 		at := now.Add(wait).UTC()
 		if err := h.scheduler.Once(ctx, wakes.DeliveryWake(run.ID, next.Attempts+1, at)); err != nil {
 			return fmt.Errorf("arming delivery attempt %d of run %s: %w", next.Attempts+1, run.ID, err)

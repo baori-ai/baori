@@ -103,6 +103,13 @@ to the newest kept release and deletes nothing.
 Egret, through `runtime/cmd/deploy`. It never runs a release; a release reaches the server with `baori release` on the
 runtime road.
 
+## What the 28 November 2026 change means for a server (change 01M8HT3D7RWRDKE506V8H6E9JV)
+
+- **Branches stay in one process.** The server has no invocation seam, so `split.Branches` keeps every parallel branch in the group's process (ruling OQ-A, "the server keeps one process"). Only the Lambda driver sends branches to their own invocations.
+- **waitFor deadlines run in process.** With no wake scheduler, the guard times a parked `waitFor` deadline on its own clock and, when it restarts, arms the parked deadlines once at start. A deadline that passes ends the step by its `otherwise`; a late targeted event is refused 410, or 409 when another event settled the step.
+- **Deliveries.** A guard on `--wakes inside` still delivers nothing and says so at start, so inline first send, owner resend and secret rotation apply where wakes are armed. The fence refuses the IPv6 forms that hide a private IPv4 on every target.
+- **Rollback.** `Rollback` is unchanged: it moves the front door back to the newest kept release. The release record `.baori/releases/<target>-<environment>.json` is written for the image targets (AWS and the three new clouds); the server driver keeps its own kept releases and writes none. `baori rollback --target server` is refused (the server keeps no agent image), and `baori deploy` has no `--rollback` option.
+
 ## Setting up a server with `baori deploy` (change 01M8DZFD8RPKMQGFRDA1JAXWTV, 27 November 2026)
 
 `baori deploy` installs or updates the runtime and enrols the first trust policy. It takes no release input.

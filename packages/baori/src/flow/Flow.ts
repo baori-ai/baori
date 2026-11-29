@@ -19,13 +19,13 @@ import { listOf, loopBody, type ToolSource } from './loop-body.js'
 import { toCondition, type Fn } from './nodes.js'
 import { OnFailed } from './OnFailed.js'
 import { researchLine, type Researched, type ResearchParts } from './research.js'
-import { TimeVerbs } from './TimeVerbs.js'
+import { EventVerbs } from './EventVerbs.js'
 
 /** A class that can be an approval line. */
 type ApprovalClass = Keyed & (new () => { readonly approvers: readonly string[] })
 
 /** The flow builder: each verb appends a line, each modifier amends the line before. */
-export class Flow<C, L extends string> extends TimeVerbs<C, Flow<C, never>> {
+export class Flow<C, L extends string> extends EventVerbs<C, Flow<C, never>> {
   /** A step: a tool, an AI step, a code step or a sub-agent. */
   step<S extends StepClass>(cls: S): Flow<Grow<C, S>, KeyOf<S>> {
     return this.addLine({ kind: 'step', target: cls }).retype()

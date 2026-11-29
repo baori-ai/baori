@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/builtin"
 	"github.com/baori-ai/baori/runtime/internal/connector"
+	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
@@ -292,26 +294,6 @@ func (r *runner) outboxOnly(via map[string]any) map[string]any {
 	return handover.OutboxOnly(via, r.e.options.Channels.Holds)
 }
 
-// tellCards tells the approval channels of a note, with the approval as the store holds it now. They show it away
-// from the run's lock, and recordCards writes notify.sent for each card they report while the approval is pending.
-func (r *runner) tellCards(a at, kind string, given store.Approval) {
-	if r.e.options.Channels == nil {
-		return
-	}
-	approval := given
-	if current, err := r.e.options.Store.Approval(given.ID); err == nil {
-		approval = current
-	}
-	note := ChannelNote{
-		Kind: kind, Approval: approval, Agent: r.top.Agent, Title: approvalText(a), Risk: r.top.Risk, Via: a.step.Via,
-	}
-	shown := cardsShown{
-		runID: r.run.ID, step: ref(a), trace: r.stepTrace(a), approvalID: approval.ID,
-		settled: approval.Status != store.ApprovalPending,
-	}
-	r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.recordCards(shown, sent) })
-}
-
 // heldToTheLineOfASkip holds a read fallback's whole input to the line of each upper check that cleared a skip of the
 // write it falls back from. Nobody answered that skip, so a field of the fallback's own has only the line to answer
 // to. A fallback under an approval a person answered is left to what the person approved.
@@ -344,4 +326,25 @@ func (r *runner) readHeldToASkip(a at) (store.StepResult, bool) {
 // shownInput is the input of a step as an event may carry it, with no value a connector tool marks secret.
 func (r *runner) shownInput(a at) any {
 	return grant.ShownInput(r.e.options.Tools, a.step, a.input)
+}
+
+// HandleBranch is the keyed handler of a branch wake (wakes.BranchPrefix): it runs one branch of a parallel group in
+// this invocation, as branchrun.Handle says.
+func (e *Engine) HandleBranch(ctx context.Context, name string) error {
+	return branchrun.Handle(ctx, name, e.open)
+}
+
+// Drive replays the run's top-level steps from their saved results up to the one that holds the group, and runs that
+// one, which reaches the focused branch alone.
+func (a acting) Drive(ctx context.Context, group string) {
+	head, _, _ := strings.Cut(group, ".")
+	r := a.r
+	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput(r.run.Input)), parent: r.run.RootSpan}
+	for i := range r.top.Steps {
+		s := &r.top.Steps[i]
+		outcome := r.runStep(ctx, at{step: s, path: s.ID, key: s.ID, frame: top})
+		if s.ID == head || outcome.kind != flowNext {
+			return
+		}
+	}
 }

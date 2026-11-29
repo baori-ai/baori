@@ -117,3 +117,21 @@ func TestAC28FirstKeepsTheFirstEndingOfChildrenRunningAtOnce(t *testing.T) {
 		t.Errorf("the group ended with %q %t, want the first ending", got, stopped)
 	}
 }
+
+// AC-14 (SV-23): a child boundary whose sibling branch ended the group does not start the child and gives the stop
+// outcome, before any time check.
+func TestAC14AChildBoundaryStopsWhenASiblingBranchEndedTheGroup(t *testing.T) {
+	ended := false
+	b := groupsplit.New(groupsplit.Options[string]{
+		Now: now, Split: split, Stop: failed, Stopped: func() bool { return ended },
+	})
+	ran := []string{}
+	run := func(one []string) string {
+		ran = append(ran, one...)
+		ended = true
+		return ""
+	}
+	if got := groupsplit.Steps(b, []string{"a", "b"}, run); got != failed || strings.Join(ran, ",") != "a" {
+		t.Errorf("a sibling's ending gave %q after %v, want the stop after the first child", got, ran)
+	}
+}

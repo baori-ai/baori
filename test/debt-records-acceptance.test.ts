@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -20,9 +20,10 @@ const CI_KEY = 'TD-01M8E6ZMG7K7PPE0Q7CZH41XE7'
 /**
  * The entries change 01M8H38H04P9R43F3F1S7BHCNW closed: the group entry by ruling OQ10 (group time splits built) and
  * the callbacks entry by OQ6 to OQ9 (run output delivery built). They keep their recorded design and citing decision
- * and leave the kept-open list; the branch entry stays open by OQ11. The AC-32, AC-34 and AC-35 titles are kept (NFR-8).
+ * and leave the kept-open list. Change 01M8HT3D7RWRDKE506V8H6E9JV closes the branch entry by ruling OQ-A, which cites OQ11,
+ * decisions:2004 and Q7, so it leaves the list too. The AC-32, AC-34 and AC-35 titles are kept (NFR-8).
  */
-const CLOSED_SINCE: ReadonlySet<string> = new Set([GROUPS, CALLBACKS])
+const CLOSED_SINCE: ReadonlySet<string> = new Set([GROUPS, CALLBACKS, BRANCHES])
 
 // @obligation AC-2
 // @obligation SD-01
@@ -91,8 +92,9 @@ void test('AC-31: the branch and group entries cite decisions:2004 and decisions
 // @obligation AC-32
 void test('AC-32: both entries stay open and the KEPT_OPEN list holds both ids', () => {
   const kept = read('test/loose-ends-branch-acceptance.test.ts')
-  assert.equal(statusOf(td(BRANCHES)), 'open')
-  assert.ok(kept.includes(`'${BRANCHES}'`), `${BRANCHES} is in KEPT_OPEN`)
+  assert.equal(statusOf(td(BRANCHES)), 'closed')
+  assert.match(td(BRANCHES), /OQ-A/u)
+  assert.ok(!kept.includes(`'${BRANCHES}'`), `${BRANCHES} left KEPT_OPEN`)
   assert.equal(statusOf(td(GROUPS)), 'closed')
   assert.match(td(GROUPS), /OQ10/u)
   assert.ok(!kept.includes(`'${GROUPS}'`), `${GROUPS} left KEPT_OPEN`)
@@ -152,4 +154,159 @@ void test('AC-35: each slice ruled open names its citing decision and the kept-o
 void test('AC-36: the entrywait code holds no callback delivery', () => {
   const code = read('runtime/internal/entrywait/entrywait.go')
   assert.doesNotMatch(code, /hmac|outbox|X-Baori-Signature|callback/iu)
+})
+
+const BUILD = '01M8HT3D7RWRDKE506V8H6E9JV'
+const CLOSED_BY_BUILD = [
+  'TD-01M8HBKAVC3SMFRZT6HW8VFJCA',
+  'TD-01M7D7BWP5ZCZXH629P6Q9HYMK',
+  'TD-01M7RJKX75YT0FHAH0CJG0KV90',
+  'TD-01M8H7NGV506MADEWCM1H5YK6H',
+  'TD-01M8H7NHKVNHX3548DN2NFAP8X',
+  'TD-01M8H7NJFQZ6E3PVVA03RM1H0C',
+  'TD-01M8H7NKAAZW7M4B2AXCG4540C',
+  'TD-01M8H7NM6EVNJYN0PRY33HPHF0',
+  'TD-01M8H7NN1E62X717H6YKCB8982',
+]
+
+// @obligation AC-64
+// @obligation SV-9B
+void test('AC-64: the nine entries this change closed are closed with a reason naming it and are out of the overview list', () => {
+  const overview = read('docs/instructions/tech-debt/overview.md')
+  const listed = overview.split('<!-- paqad:tech-debt:end -->')[0] ?? ''
+  for (const id of CLOSED_BY_BUILD) {
+    const text = td(id)
+    assert.equal(statusOf(text), 'closed', id)
+    assert.match(text, /^closed_reason: ".*01M8HT3D7RWRDKE506V8H6E9JV/mu, id)
+    assert.ok(!listed.includes(id), `${id} is still listed`)
+    assert.ok(!read('test/loose-ends-branch-acceptance.test.ts').includes(`'${id}'`), id)
+  }
+  assert.match(overview, /Re-triaged .* 125 open, 153 closed\./u)
+  assert.match(overview, /\| medium +\| 15 +\|/u)
+  assert.match(overview, /\| low +\| 110 +\|/u)
+})
+
+interface Limit {
+  readonly id: string
+  readonly title: RegExp
+  readonly pin: { readonly file: string; readonly test: string }
+}
+
+const LIMITS: readonly Limit[] = [
+  {
+    id: 'TD-01M8HYA6A990A9D7KFYTKCA1CP',
+    title: /keyless federation is not built/u,
+    pin: {
+      file: 'runtime/internal/drivers/azure/auth_test.go',
+      test: 'TestAC45TheClientSecretTravelsOnlyInTheTokenRequestAndTheBearerTokenOnlyInTheHeader',
+    },
+  },
+  {
+    id: 'TD-01M8HYA779X1T32KWJR856T5TZ',
+    title: /Azure driver has not been run/u,
+    pin: {
+      file: 'runtime/internal/drivers/azure/driver_test.go',
+      test: 'TestAC41TheAzureDriverPassesTheSharedSuiteUnchangedOnTheArmFake',
+    },
+  },
+  {
+    id: 'TD-01M8HYA7ZZM43N1T6FPHE6HXQ5',
+    title: /Google Cloud driver has not been run/u,
+    pin: {
+      file: 'runtime/internal/drivers/gcp/driver_test.go',
+      test: 'TestAC47TheGoogleCloudDriverPassesDrivertestOnFakesOfTheDocumentedShapes',
+    },
+  },
+  {
+    id: 'TD-01M8HYA8RKMGMMXM4X51RVJGNH',
+    title: /DigitalOcean driver has not been run/u,
+    pin: {
+      file: 'runtime/internal/drivers/digitalocean/driver_test.go',
+      test: 'TestDigitalOceanDriverPassesDrivertestOnHttptestFakes',
+    },
+  },
+  {
+    id: 'TD-01M8HYA9H81DMAB0864ZF5XF1S',
+    title: /SKIP LOCKED/u,
+    pin: {
+      file: 'runtime/internal/store/sqlstore/heldtable/table_test.go',
+      test: 'TestAC57ThePostgresDialectSkipsRowsAnotherClaimHolds',
+    },
+  },
+  {
+    id: 'TD-01M8HYABXFBVT6JJZ2JV2WHCFJ',
+    title: /honest DNS64/u,
+    pin: {
+      file: 'runtime/internal/connections/fence_embedded_test.go',
+      test: 'TestAC6LocalUseNAT64HidingANonPublicIPv4AtAnyPrefixLengthIsRefusedAndAPublicOneIsReached',
+    },
+  },
+  {
+    id: 'TD-01M8HYACPKMGMKNVBGW1R56EBG',
+    title: /migration\.breaking flag/u,
+    pin: {
+      file: 'runtime/cmd/deploy/agentimage/kept_test.go',
+      test: 'TestAC29AKeptImageWhoseRuntimePredatesANonAdditiveMigrationIsRefusedWithANamedReason',
+    },
+  },
+  {
+    id: 'TD-01M8HYADFR2WFWCFQEH464XK7N',
+    title: /stay in the group's invocation/u,
+    pin: {
+      file: 'runtime/internal/engine/branch_invocation_test.go',
+      test: 'TestAC14AGateHolderIsNotCancelledByABranchThatFailedAway',
+    },
+  },
+]
+
+// @obligation AC-64
+// @obligation SV-9B
+void test("AC-64: each limit this change accepted is an open entry that names a Go test pinning today's behaviour, and the test exists", () => {
+  for (const { id, title, pin } of LIMITS) {
+    const text = td(id)
+    assert.equal(statusOf(text), 'open', id)
+    assert.match(text, title, id)
+    assert.ok(text.includes(BUILD), `${id} names the change`)
+    assert.ok(text.includes(pin.test), `${id} names its pin ${pin.test}`)
+    assert.match(
+      read(pin.file),
+      new RegExp(`^func ${pin.test}\\(`, 'mu'),
+      `${pin.test} is in ${pin.file}`,
+    )
+    assert.ok(
+      read('docs/instructions/tech-debt/overview.md').includes(id),
+      `${id} is in the overview`,
+    )
+  }
+})
+
+// @obligation AC-64
+// @obligation SV-9B
+void test('AC-64: the Google Cloud memory key limit is pinned by the driver source and its doc, memory key not created', () => {
+  const id = 'TD-01M8HYAABHM56JG47E73TZVQ15'
+  assert.equal(statusOf(td(id)), 'open')
+  assert.match(td(id), /memory key not created/u)
+  const driver = readdirSync(join(repo, 'runtime/internal/drivers/gcp'))
+    .filter((file) => file.endsWith('.go') && !file.endsWith('_test.go'))
+    .map((file) => read(`runtime/internal/drivers/gcp/${file}`))
+    .join('\n')
+  assert.doesNotMatch(driver, /BAORI_MEMORY_KEY/u)
+  assert.match(read('docs/drivers/gcp.md'), /\*\*G7\. Memory key\.\*\* Not created by this driver/u)
+})
+
+// @obligation AC-64
+// @obligation SV-9B
+void test('AC-64: the DigitalOcean request timeout limit is pinned by the open item and a driver that sets none, digitalocean request timeout unmeasured', () => {
+  const id = 'TD-01M8HYAB43PMTQQ8S38AZQMRTP'
+  assert.equal(statusOf(td(id)), 'open')
+  assert.match(td(id), /digitalocean request timeout unmeasured/u)
+  assert.match(
+    read('docs/drivers/digitalocean.md'),
+    /request\s+timeout, WebSocket and server-sent event behaviour/u,
+  )
+  const driver = readdirSync(join(repo, 'runtime/internal/drivers/digitalocean'))
+    .filter((file) => file.endsWith('.go') && !file.endsWith('_test.go'))
+    .map((file) => read(`runtime/internal/drivers/digitalocean/${file}`))
+    .join('\n')
+  assert.doesNotMatch(driver, /timeout_seconds|request_timeout|websocket/iu)
 })

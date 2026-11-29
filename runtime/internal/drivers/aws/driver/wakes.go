@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/wakes/eventbridge"
@@ -18,12 +18,6 @@ import (
 
 // ErrWake refuses a wake the driver cannot arm.
 var ErrWake = fmt.Errorf("%w: the wake is refused", drivers.ErrNotSupported)
-
-const (
-	zoneUTC       = "UTC"
-	minutesInHour = 60
-	hoursInDay    = 24
-)
 
 // ScheduleName is the one name a wake is armed under, made from its id alone so Unschedule finds it: the id itself
 // when it fits a schedule name, as every id the wakes package makes from a run or an approval does, or a digest of it.
@@ -56,20 +50,7 @@ func (d *Driver) scheduler(n names) (*eventbridge.Client, error) {
 
 // cadenceOf is the cadence of a repeating wake: every N minutes under an hour, hourly, or daily at the first time.
 func cadenceOf(wake drivers.Wake) (entries.Schedule, error) {
-	every := wake.Every
-	switch {
-	case every <= 0 || every%time.Minute != 0:
-		return entries.Schedule{}, fmt.Errorf("%w: a repeating wake repeats every whole number of minutes", ErrWake)
-	case every < time.Hour && minutesInHour%int(every/time.Minute) == 0:
-		return entries.Schedule{Cadence: "everyMinutes", Every: int(every / time.Minute), Zone: zoneUTC}, nil
-	case every == time.Hour:
-		return entries.Schedule{Cadence: "hourly", Zone: zoneUTC}, nil
-	case every == hoursInDay*time.Hour:
-		hour, minute := wake.At.UTC().Hour(), wake.At.UTC().Minute()
-		return entries.Schedule{Cadence: "daily", Hour: &hour, Minute: &minute, Zone: zoneUTC}, nil
-	}
-	return entries.Schedule{}, fmt.Errorf("%w: a repeating wake repeats every minute count dividing an hour, hourly "+
-		"or daily, not every %v", ErrWake, every)
+	return drivercommon.Cadence(wake, ErrWake)
 }
 
 // Schedule arms the wake in the environment's schedule group, to invoke the live alias even while no copy runs: a

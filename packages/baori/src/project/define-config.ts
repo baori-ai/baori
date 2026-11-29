@@ -39,6 +39,10 @@ export interface BaoriConfig {
 interface DeliveryAddress {
   readonly url: string
   readonly secret: string
+  /** During a rotation: the name of the secret being retired. Give it with previousUntil. */
+  readonly previousSecret?: string
+  /** During a rotation: when the previous secret stops signing, an ISO date-time at most 30 days ahead. */
+  readonly previousUntil?: string
 }
 
 /** The settings of baori build --image. */

@@ -23,6 +23,9 @@ export const honestChildCodes: ReadonlySet<CatalogCode> = new Set<CatalogCode>([
   'config-bad-park-threshold',
   'env-outside-config',
   'env-bad-key',
+  'wait-for-bad-within',
+  'wait-for-within-short',
+  'wait-for-within-long',
   ...connectorCodes,
   ...memoryCodes,
 ])

@@ -68,6 +68,19 @@ func (f *fakeAWS) lambda(operation string, r *http.Request, in map[string]any, _
 	return 0, nil, false
 }
 
+// eventConfig keeps the MaximumRetryAttempts a deploy puts on the function's asynchronous invocations.
+func (f *fakeAWS) eventConfig(operation string, r *http.Request, in map[string]any, _ []byte) (int, any, bool) {
+	if operation != "PUT 2019-09-25 functions event-invoke-config" {
+		return 0, nil, false
+	}
+	held := f.functions[last(r, 1)]
+	if held.retries == nil {
+		held.retries = map[string]any{}
+	}
+	held.retries[r.URL.Query().Get("Qualifier")] = in["MaximumRetryAttempts"]
+	return http.StatusOK, map[string]any{}, true
+}
+
 //nolint:gocyclo // one scenario, read top to bottom
 func (f *fakeAWS) lambdaVersions(operation string, r *http.Request, in map[string]any, _ []byte) (int, any, bool) {
 	switch operation {

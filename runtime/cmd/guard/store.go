@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
+	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/scale"
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -99,6 +100,9 @@ func openStore(ctx context.Context, s serving, table *connections.Table) (kept, 
 		}
 		return openPostgres(ctx, s, table, config.Connection)
 	}
+	if keyedwire.HeldTarget(envOf(s)) {
+		return openCloud(ctx, s)
+	}
 	if err := storewire.CheckIgnored(s.options.store); err != nil {
 		return kept{}, err
 	}
@@ -129,20 +133,9 @@ func openPostgres(ctx context.Context, s serving, table *connections.Table, name
 	if err != nil {
 		return kept{}, err
 	}
-	if _, err := memoryKeyOf(s); s.options.mode == engine.ModeLive && err != nil {
-		return kept{}, fmt.Errorf("guard serve: the store connection %s is Postgres, and %s cannot be read (%w); set "+
-			"it to the same 32 random bytes as 64 hex digits on every host, since each host would otherwise seal the "+
-			"stored run inputs under its own key file and no other host could open them", name, memoryrules.KeyEnv, err)
-	}
-	pool, err := postgres.PoolFrom(s.env)
-	if err != nil {
-		return kept{}, fmt.Errorf("guard serve: %w", err)
-	}
-	opened, err := postgres.Open(ctx, name, address, pool)
-	if err != nil {
-		return kept{}, fmt.Errorf("guard serve: %w", err)
-	}
-	return keptOf(s, opened, postgres.Name, name)
+	return openPostgresWith(s, name, func(pool postgres.Pool) (*postgres.Store, error) {
+		return postgres.Open(ctx, name, address, pool)
+	})
 }
 
 // durable is a store the guard keeps on disk or on Postgres: its runs, memory, knowledge and month spend.
@@ -237,7 +230,7 @@ func startSlowTools(s serving, e *engine.Engine, api *server.Server) error {
 	}
 	var leases *runlock.Leases
 	if s.kept != nil && s.kept.kind != storeMemory {
-		leases = &runlock.Leases{Store: s.kept.Store, Holder: "guard_" + freshSecret()[:16], Clock: s.clock}
+		leases = &runlock.Leases{Store: s.kept.Store, Holder: holderOf(s), Clock: s.clock}
 	}
 	var minter slowtool.Minter = ticketMinter{keys: keys, base: consoleOf(s.options)}
 	if s.minted != nil {

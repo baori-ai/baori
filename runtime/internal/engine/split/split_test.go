@@ -32,12 +32,31 @@ func TestAC66TheThresholdIsTheConfiguredSecondsOrThirty(t *testing.T) {
 	}
 }
 
-// TD-01M7RJKX75YT0FHAH0CJG0KV90: parallel branches stay in one process; each branch in its own invocation lands
-// with the Lambda driver. This pin fails the day branches start to split, so the debt is closed on purpose.
+// AC-10 (SV-20): a server has no invocation seam, so parallel branches stay in one process whatever their number.
 func TestAC65ParallelBranchesStayInOneProcessOnAServer(t *testing.T) {
-	for _, branches := range []int{1, 2, 16} {
-		if got := split.Branches(branches); got.Split || split.ReasonBranches == "" {
-			t.Errorf("%d branches split: %+v", branches, got)
+	for _, branches := range []int{0, 1, 2, 16, 17} {
+		group := split.Group{Branches: branches}
+		if got := split.Branches(group); got.Split || split.Own(group) != 0 || split.ReasonBranches == "" {
+			t.Errorf("%d branches on a server split: %+v", branches, got)
 		}
+	}
+}
+
+// AC-12 (SV-21): with the invocation seam, 0 and 1 branches keep today's path, 16 all get their own invocation, and of
+// 17 the first 16 do and the 17th runs in the group's own invocation.
+func TestAC12WithTheSeamZeroAndOneStayAndAtMostSixteenBranchesGetTheirOwnInvocation(t *testing.T) {
+	rows := map[int]int{0: 0, 1: 0, 2: 2, 16: 16, 17: 16}
+	for branches, own := range rows {
+		group := split.Group{Branches: branches, Invocations: true}
+		verdict := split.Branches(group)
+		if got := split.Own(group); got != own || verdict.Split != (own > 0) {
+			t.Errorf("%d branches gave %d own invocations and %+v, want %d", branches, got, verdict, own)
+		}
+		if verdict.Split && verdict.Reason != split.ReasonBranches {
+			t.Errorf("%d branches split for %q", branches, verdict.Reason)
+		}
+	}
+	if split.BranchCap != 16 || split.BranchRetries != 2 {
+		t.Errorf("the cap is %d and the retries %d, want 16 and 2", split.BranchCap, split.BranchRetries)
 	}
 }

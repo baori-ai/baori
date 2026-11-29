@@ -57,6 +57,13 @@ type Options struct {
 	// Wakes arms the one-time wakes of an approval and of a run parked at its budget outside the guard. Nil arms
 	// nothing, as a guard whose own loops keep the time.
 	Wakes wakes.Scheduler
+	// BranchWakes starts each branch of a parallel group in its own invocation, as the keyed branch wake
+	// wakes.ForBranch names, as Lambda's async self-invoke of its own function does. Nil keeps every branch in this
+	// process, as on a server.
+	BranchWakes wakes.Invoker
+	// WaitDeadlines arms and cancels the keyed wait-deadline wake (wakes.ForWaitDeadline) of a parked waitFor step,
+	// as a server's in-process timer does. Nil arms it through Wakes.
+	WaitDeadlines wakes.Scheduler
 	// Tickets mints the ticket address of a slow tool's call on the front door. Nil gives its run no ticket.
 	Tickets slowtool.Minter
 	// Leases makes each run's lock take its store lease too, so two guard processes never drive one run. Nil keeps

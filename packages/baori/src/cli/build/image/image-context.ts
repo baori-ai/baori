@@ -14,6 +14,7 @@ import { basename, join, relative } from 'node:path'
 import { checkConnections, checkStore } from '@baori/contract'
 
 import { imageHoldsFields, imageHoldsLink } from '../../../errors/deploy/deploy-errors.js'
+import { scanContext } from './secret-scan.js'
 
 /** The compiled files the agent image carries, from the project root. Nothing else enters its build context. */
 const carried = [
@@ -113,6 +114,7 @@ export function stageContext(root: string): ImageContext {
       })
       openModes(join(dir, file))
     }
+    scanContext(dir)
   } catch (error) {
     drop()
     throw error

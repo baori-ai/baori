@@ -6,7 +6,8 @@
 // in flight end and save, and only the outermost group, once no child is in flight anywhere below it, arms the continue
 // wake: the run stays running and its lease is freed as the drive ends, so every saved child is durable first. The
 // next invocation resumes the run from its record, where every finished child is settled from its saved result and
-// never runs again. Parallel branches still never split into their own invocations (OQ11, split.Branches).
+// never runs again. A boundary also stops a child of a branch whose sibling, in its own invocation, ended the group:
+// the child does not start and the boundary gives the stop outcome (ruling OQ-D of change 01M8HT3D7RWRDKE506V8H6E9JV).
 package groupsplit
 
 import (
@@ -22,14 +23,17 @@ import (
 const Marker = "a group split for time: " + split.ReasonTimeLow
 
 // Options is what one group's boundaries need: the invocation end and clock, the split outcome a child that does not
-// start gives, how the continue wake is armed, and the plan and path of the group.
+// start gives, how the continue wake is armed, and the plan and path of the group. Stopped, when set, says before each
+// child whether a sibling branch ended the group, and a child it stops gives Stop.
 type Options[F comparable] struct {
-	End   time.Time
-	Now   func() time.Time
-	Split F
-	Arm   func() F
-	Top   *plan.Plan
-	Path  string
+	End     time.Time
+	Now     func() time.Time
+	Split   F
+	Arm     func() F
+	Top     *plan.Plan
+	Path    string
+	Stopped func() bool
+	Stop    F
 }
 
 // Boundary is one group's child boundaries in one invocation.
@@ -52,8 +56,12 @@ func (b *Boundary[F]) Due() bool {
 	return split.Between(b.options.End, b.options.Now()).Split
 }
 
-// Run starts one child through child, or gives the split outcome when the child is due not to start.
+// Run starts one child through child, or gives the stop outcome when a sibling branch ended the group, or the split
+// outcome when the child is due not to start.
 func Run[F comparable](b *Boundary[F], child func() F) F {
+	if b.options.Stopped != nil && b.options.Stopped() {
+		return b.options.Stop
+	}
 	if b.Due() {
 		return b.options.Split
 	}

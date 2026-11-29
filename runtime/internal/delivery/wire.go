@@ -28,6 +28,11 @@ type Options struct {
 	Logger    *slog.Logger
 	// Holder names this process in the delivery lease; empty is pid-<pid>.
 	Holder string
+	// Inline sends attempt 1 at once from the guard that ends the run, the armed wake standing by.
+	Inline bool
+	// InvocationEnd is when the invocation ends, as guard wake is told; zero on a server. With less than
+	// split.LowTime left the first attempt is left to the wake.
+	InvocationEnd time.Time
 }
 
 // Wired is deliveries put together: the outbox store the engine writes runs through, the handler of deliver wakes,
@@ -62,8 +67,12 @@ func New(options Options) Wired {
 		calls: &atomic.Int64{},
 	}
 	arming := wakes.Arming{Scheduler: options.Scheduler, Sleep: sleep, Logger: logger}
+	outbox := &Outbox{Store: options.Store, arming: arming, now: now, end: options.InvocationEnd}
+	if options.Inline {
+		outbox.inline = &handler
+	}
 	return Wired{
-		Store:   &Outbox{Store: options.Store, arming: arming, now: now},
+		Store:   outbox,
 		Handler: handler,
 		Keyed:   map[string]func(ctx context.Context, name string) error{wakes.DeliverPrefix: handler.Handle},
 	}

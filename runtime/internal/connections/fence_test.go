@@ -57,7 +57,7 @@ func TestAC1ARebindingHostIsDialledOnlyAtThePinnedPublicAddressFromOneLookup(t *
 	if status, _, err := fetch(t, network, "https://"+vendor+"/v1/x"); err != nil || status != http.StatusOK {
 		t.Fatalf("the first call must reach the pinned public address, got %d %v", status, err)
 	}
-	if dialed := s.Dialed(); len(dialed) != 1 || dialed[0] != "203.0.113.10:443" || resolver.Lookups(vendor) != 1 {
+	if dialed := s.Dialed(); len(dialed) != 1 || dialed[0] != publicDial || resolver.Lookups(vendor) != 1 {
 		t.Fatalf("one lookup and one dial at the checked address, got %v after %d", dialed, resolver.Lookups(vendor))
 	}
 	fresh := table.Network(pay, fence, 0)
@@ -75,6 +75,9 @@ func TestAC2EveryAddressOffThePublicInternetIsRefusedBeforeAByteIsSent(t *testin
 		"::1": "loopback", "::ffff:127.0.0.1": "loopback", "169.254.169.254": "link-local", "10.0.0.8": private,
 		"192.168.1.1": private, "100.64.0.1": private, "0.0.0.0": "unspecified", "224.0.0.1": "multicast",
 		"fe80::1": "link-local", "fd00::1": private, "::": "unspecified", "ff02::1": "multicast",
+		"64:ff9b::a9fe:a9fe": "embeds a link-local", "64:ff9b::7f00:1": "embeds a loopback",
+		"64:ff9b:1:a9fe:a9:fe08:808:808": "embeds a link-local", "2002:a00:1::1": "embeds a private",
+		"::a00:1": "embeds a private", "198.18.0.1": "special-use", "2001::1": "Teredo",
 	}
 	for address, why := range addresses {
 		s, _, table := fenced(t, connections.Connection{})
@@ -127,7 +130,7 @@ func TestAC27TheProxyOfTheEnvironmentReceivesNothing(t *testing.T) {
 	if _, _, err := fetch(t, network, "https://"+vendor+"/"); err != nil || proxied.Load() != 0 {
 		t.Errorf("the call must reach the pinned address and never the proxy, got %v and %d", err, proxied.Load())
 	}
-	if dialed := s.Dialed(); len(dialed) != 1 || dialed[0] != "203.0.113.10:443" {
+	if dialed := s.Dialed(); len(dialed) != 1 || dialed[0] != publicDial {
 		t.Errorf("the call must dial the pinned address, got %v", dialed)
 	}
 }

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,7 +10,10 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
+	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
+	"github.com/baori-ai/baori/runtime/internal/engine/cards"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/engine/waitdue"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -311,54 +315,51 @@ func (r *runner) finishSettled(op store.Operation, outcome string, settlement Se
 	r.setStatus(store.RunRunning)
 }
 
-// cardsShown is where the cards of one note belong: the run, the approval step and its trace. settled says the note
-// shows an approval that was no longer pending when it was sent.
-type cardsShown struct {
-	runID      string
-	step       *events.StepRef
-	trace      *events.Trace
-	approvalID string
-	settled    bool
-}
-
-// recordCards writes notify.sent for each card a channel reports, under the run's lock. A report that comes after the
-// run ended is left to the card's own record, so RUN_FINISHED stays the last event of the stream. So is every report of
-// an approval answered, declined or expired: the run resumes at once and holds its lock, so whether such a report beat
-// it to the lock would only say how fast the machine was (D-01M7S2AV1P0B6H9JFAKF7EAKTB).
-func (e *Engine) recordCards(shown cardsShown, sent []CardSent) {
-	if len(sent) == 0 || shown.settled {
-		return
-	}
-	defer e.runs.Lock(shown.runID)()
-	if run, _, err := e.options.Store.LoadRun(shown.runID); err == nil && finalStatus(run.Status) {
-		return
-	}
-	for _, card := range sent {
-		value := map[string]any{
-			keyStep: shown.step, "channel": card.Connection, "to": card.To, keyApproval: shown.approvalID,
-			"card": card.Card,
-		}
-		if card.Thread != "" {
-			value["thread"] = card.Thread
-		}
-		if card.Reason != "" {
-			value[keyReason] = card.Reason
-		}
-		stamped := events.Custom(events.NameNotifySent, value)
-		stamped.RunID = shown.runID
-		stamped.Timestamp = events.Stamp{Time: e.options.Clock.Now()}
-		stamped.Trace = shown.trace
-		if _, err := e.options.Store.AppendEvent(shown.runID, stamped); err != nil {
-			e.options.Logger.Error("a card could not be recorded", slog.String("runId", shown.runID),
-				slog.Any("error", err))
-			return
-		}
-		e.options.Hub.Notify(shown.runID)
-	}
-}
-
 // stepOutput is the output schema of the step at a path of the run.
 func (r *runner) stepOutput(path string) json.RawMessage {
 	saved, _ := r.result(path)
 	return grant.OutputSchema(r.e.options.Tools, r.atPath(path, saved).step)
+}
+
+// tellCards tells the approval channels of a note, with the approval as the store holds it now. They show it away
+// from the run's lock, and cards.Recorder writes notify.sent for each card they report while the approval is pending.
+func (r *runner) tellCards(a at, kind string, given store.Approval) {
+	if r.e.options.Channels == nil {
+		return
+	}
+	approval := given
+	if current, err := r.e.options.Store.Approval(given.ID); err == nil {
+		approval = current
+	}
+	note := ChannelNote{
+		Kind: kind, Approval: approval, Agent: r.top.Agent, Title: approvalText(a), Risk: r.top.Risk, Via: a.step.Via,
+	}
+	shown := cards.Shown{
+		RunID: r.run.ID, Step: ref(a), Trace: r.stepTrace(a), ApprovalID: approval.ID,
+		Settled: approval.Status != store.ApprovalPending,
+	}
+	r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.cardRecorder().Record(shown, sent) })
+}
+
+// cardRecorder is the engine as a channel's reports of the cards it showed reach it.
+func (e *Engine) cardRecorder() cards.Recorder {
+	o := e.options
+	return cards.Recorder{Store: o.Store, Lock: e.runs.Lock, Now: o.Clock.Now, Logger: o.Logger, Hub: o.Hub}
+}
+
+// deadlines is the engine as waitFor deadlines and late events reach it.
+func (e *Engine) deadlines() waitdue.Deadlines[acting] {
+	return waitdue.Deadlines[acting]{
+		Store: e.options.Store, Scheduler: cmp.Or(e.options.WaitDeadlines, e.options.Wakes), Clock: e.options.Clock,
+		Logger: e.options.Logger, Spawn: e.spawn, Failed: e.failedLater, Lock: e.runs.Lock, After: e.runs.After,
+		Resume: e.resume, Deliver: e.deliverLocked, Open: e.open,
+	}
+}
+
+// Arms is what arms, claims and starts the run's branches.
+func (a acting) Arms() branchrun.Arms {
+	o := a.r.e.options
+	return branchrun.Arms{
+		Store: o.Store, Wakes: o.Wakes, Invoker: o.BranchWakes, Clock: o.Clock, IDs: o.IDs, Logger: o.Logger,
+	}
 }

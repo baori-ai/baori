@@ -362,3 +362,9 @@ func (r *runner) countStep(a at) *ledger.Refusal {
 	r.steps++
 	return nil
 }
+
+// ArmWaitDeadlines times again, in this process, the deadline of every parked waitFor step, for a guard whose own
+// loops keep the time, as waitdue.Deadlines.ArmAll says.
+func (e *Engine) ArmWaitDeadlines() error {
+	return e.deadlines().ArmAll()
+}

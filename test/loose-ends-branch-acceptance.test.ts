@@ -37,7 +37,6 @@ const KEPT_OPEN = [
   'TD-01M79Y6NJK5M523DE6V056XK9V',
   'TD-01M7ASCP1PVF9A6MBQ06X9100P',
   'TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA',
-  'TD-01M7RJKX75YT0FHAH0CJG0KV90',
 ]
 
 void test('AC-61: the full check runs build, every workspace, the root suites under a time limit and Go under -race at the floor, before each push and in CI', () => {

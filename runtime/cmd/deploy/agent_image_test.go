@@ -185,10 +185,10 @@ func TestAC2AnAgentImageFromThePinIsPushedAndItsDigestPrinted(t *testing.T) {
 	b, _ := agentBench(t)
 	tokens := serveECR(t, b)
 	api := serveDocker(t, b, map[string][]string{
-		runtimeRef(): {base1, base2}, localAgent: {base1, base2, "sha256:app"},
+		runtimeRef(): {base1, base2}, localAgent: {base1, base2, appLayer},
 	})
 	result, code, out := b.run(t, append(awsArgs(), "--push", localAgent))
-	tag := agentimage.TagOf([]string{base1, base2, "sha256:app"})
+	tag := agentimage.TagOf([]string{base1, base2, appLayer})
 	want := []string{"tag " + customerRepo + ":" + tag, "push " + customerRepo}
 	if code != 0 || result.Pushed != customerRepo+"@"+drivertest.Digest(pushedDigestN) ||
 		!slices.Equal(api.seen(), want) || *tokens != 1 {
@@ -208,7 +208,7 @@ func TestAC2APushMissingARightIsRefusedNamingItWithThePolicy(t *testing.T) {
 	b, fake := agentBench(t)
 	fake.missing = []string{"ecr:PutImage"}
 	api := serveDocker(t, b, map[string][]string{})
-	result, code, _ := b.run(t, append(awsArgs(), "--account", "123456789012", "--push", localAgent))
+	result, code, _ := b.run(t, append(awsArgs(), flagAccount, "123456789012", "--push", localAgent))
 	if code != exitRefused || result.Code != CodeAccess || !strings.Contains(result.Message, "ecr:PutImage") ||
 		!strings.Contains(result.Recover, "ecr:PutImage") || !strings.Contains(result.Recover, "Statement") ||
 		len(api.seen()) != 0 {
@@ -227,18 +227,31 @@ func TestAC2APushMissingARightIsRefusedNamingItWithThePolicy(t *testing.T) {
 // and gives the deploy arguments.
 func signedAgent(t *testing.T, b *bench, signer, keyOf *drivertest.Signer, runtime string) []string {
 	t.Helper()
+	return signedAgentIn(t, b, signedAt{repo: customerRepo, signer: signer, keyOf: keyOf, runtime: runtime}, awsArgs())
+}
+
+// signedAt is an agent image to sign: its repository, the signer, the key deploy is given and the runtime it binds.
+type signedAt struct {
+	repo          string
+	signer, keyOf *drivertest.Signer
+	runtime       string
+}
+
+// signedAgentIn writes the files of agent image pushedDigestN in the repository and adds them to args.
+func signedAgentIn(t *testing.T, b *bench, at signedAt, args []string) []string {
+	t.Helper()
 	var payload ImagePayload
-	payload.Critical.Identity.Reference = customerRepo
+	payload.Critical.Identity.Reference = at.repo
 	payload.Critical.Image.Digest = drivertest.Digest(pushedDigestN)
 	payload.Critical.Type = imagesig.SimpleSigningType
-	payload.Optional = map[string]string{RuntimeDigestKey: runtime}
+	payload.Optional = map[string]string{RuntimeDigestKey: at.runtime}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return append(awsArgs(), "--image", customerRepo+"@"+drivertest.Digest(pushedDigestN),
-		"--image-payload", b.file(t, "agent.json", body), "--image-signature", b.file(t, "agent.sig", signer.Sign(t, body)),
-		"--image-key", b.file(t, "customer.pub", keyOf.PublicPEM(t)))
+	return append(args, "--image", at.repo+"@"+drivertest.Digest(pushedDigestN),
+		"--image-payload", b.file(t, "agent.json", body), "--image-signature", b.file(t, "agent.sig",
+			at.signer.Sign(t, body)), "--image-key", b.file(t, "customer.pub", at.keyOf.PublicPEM(t)))
 }
 
 // AC-3: a payload binding another runtime, or a signature the --image-key does not verify, is refused before attach.

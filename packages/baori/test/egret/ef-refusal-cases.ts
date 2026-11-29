@@ -15,15 +15,26 @@ import {
   imageHoldsFields,
   imageHoldsLink,
 } from '../../src/errors/deploy/deploy-errors.js'
+import { imageHoldsSecret } from '../../src/errors/deploy/image-secret.js'
+import {
+  waitForBadWithin,
+  waitForWithinLong,
+  waitForWithinShort,
+} from '../../src/errors/wait/wait-for.js'
 import { releaseCiProduction, releaseCiPrompt } from '../../src/release/release-errors.js'
 import { serverRefusal, serverRefusalCodes } from '../../src/seams/server-refusals.js'
+
+const waits = { cls: 'Refund', title: 'Wait for the reply', key: 'reply', line: 3, flow: 'Refund' }
 
 const raises = (build: () => Error) => async (): Promise<void> => {
   await Promise.resolve()
   throw build()
 }
 
-/** The catalog cases of the server refusals, the runtime pin, the CI release (FR-5), deliveries and the agent image. */
+/**
+ * The catalog cases of the server refusals, the runtime pin, the CI release (FR-5), deliveries, the agent image and
+ * the waitFor within checks.
+ */
 export const efRefusalCases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[] = [
   ...serverRefusalCodes.map(
     (code) => [code, `a server refusal ${code}`, raises(() => serverRefusal(code))] as const,
@@ -85,5 +96,25 @@ export const efRefusalCases: readonly (readonly [CatalogCode, string, () => Prom
     'deploy-image-link',
     'a symbolic link under .baori',
     raises(() => imageHoldsLink('.baori/plans/x.json')),
+  ],
+  [
+    'deploy-image-secret',
+    'a file in the image build context with a secret-shaped value',
+    raises(() => imageHoldsSecret({ file: 'notes.txt', line: 3, detector: 'private key' })),
+  ],
+  [
+    'wait-for-bad-within',
+    'a waitFor within that is no duration',
+    raises(() => waitForBadWithin(waits, 'soon')),
+  ],
+  [
+    'wait-for-within-short',
+    'a waitFor within under the park threshold',
+    raises(() => waitForWithinShort(waits, '5s', 30)),
+  ],
+  [
+    'wait-for-within-long',
+    'a waitFor within over 365 days',
+    raises(() => waitForWithinLong(waits, '400d')),
   ],
 ]

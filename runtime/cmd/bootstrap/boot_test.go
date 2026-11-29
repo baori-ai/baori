@@ -31,6 +31,11 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	case "fail":
 		os.Exit(3)
+	case "args":
+		_, _ = os.Stdout.WriteString("guard args: " + strings.Join(os.Args[1:], " ") + "\n")
+		os.Exit(0)
+	case "term":
+		awaitTerm()
 	}
 	os.Exit(m.Run())
 }
@@ -151,7 +156,7 @@ func TestAGuardAndWorkerThatNeverAnswerAreReportedDown(t *testing.T) {
 func TestTheGuardServesOnTheLoopbackUnderLambdaAndEverywhereAsAServer(t *testing.T) {
 	none := env(nil)
 	if guardAddr(none, true) != loopbackGuard || guardAddr(none, false) != serverGuard ||
-		guardAddr(env(map[string]string{keyGuardAddr: "127.0.0.1:9"}), false) != "127.0.0.1:9" {
+		guardAddr(env(map[string]string{keyGuardAddr: elsewhereAddr}), false) != elsewhereAddr {
 		t.Fatal("the guard address is not the documented one")
 	}
 	if probeAddr(serverGuard) != "127.0.0.1:4317" || probeAddr(":4317") != "127.0.0.1:4317" ||
@@ -166,7 +171,7 @@ func TestOnlyANonLoopbackGuardIsAllowedRemoteCallersAndTheModeIsPassedOn(t *test
 	if slices.Contains(loopback, "--allow-remote") || slices.Contains(loopback, "--mode") {
 		t.Fatalf("the Lambda guard got %v", loopback)
 	}
-	server := guardArgs(env(map[string]string{"BAORI_GUARD_MODE": "live"}), img, serverGuard)
+	server := guardArgs(env(map[string]string{keyGuardMode: "live"}), img, serverGuard)
 	if !slices.Contains(server, "--allow-remote") || !slices.Contains(server, "live") ||
 		!slices.Contains(server, "/var/task/plans") {
 		t.Fatalf("the server guard got %v", server)
@@ -180,10 +185,10 @@ const modeLive = "live"
 // Covers AC-26
 func TestAC26TheWakeCommandCarriesServesFlagsThePayloadAndTheTimeLeft(t *testing.T) {
 	img := imageFiles()
-	serve := guardArgs(env(map[string]string{"BAORI_GUARD_MODE": modeLive}), img, serverGuard)
+	serve := guardArgs(env(map[string]string{keyGuardMode: modeLive}), img, serverGuard)
 	got := wakeArgs(serve, []byte(`{"kind":"sweep","name":"daily","at":"2026-11-24T03:00:00Z"}`), 90*time.Second)
 	want := []string{
-		"wake", "--store", "memory", "--worker", img.workerBase, "--plans", img.plans, "--entries", img.entries,
+		passWake, "--store", "memory", "--worker", img.workerBase, "--plans", img.plans, "--entries", img.entries,
 		"--mode", modeLive, "--wake", `{"kind":"sweep","name":"daily","at":"2026-11-24T03:00:00Z"}`, "--time-left", "1m30s",
 	}
 	if !slices.Equal(got, want) {
