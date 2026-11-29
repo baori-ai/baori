@@ -148,3 +148,11 @@ export function invalidManifest(file: string, problems: string, cause?: unknown)
     { cause },
   )
 }
+
+/** A changeKinds problem: the key or kind it names and the fix, under the approval's class. */
+export function badChangeKinds(declared: Declared, problem: string, fix: string): BuildError {
+  return new BuildError(
+    'invalid-manifest',
+    `${declared.cls} has changeKinds that ${problem}. ${fix}`,
+  )
+}
