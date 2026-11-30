@@ -7,6 +7,9 @@ export type CreateCode =
   | 'create_project_exists'
   | 'create_agents_exists'
   | 'create_conflict'
+  | 'create_example_unknown'
+  | 'create_folder_not_empty'
+  | 'create_flags_both'
 
 /** A create refusal: what happened, the stable code and the next step. Nothing was written. */
 export class CreateRefusal extends Error implements SeamError {
@@ -54,4 +57,25 @@ export const conflicts = (paths: readonly string[]): CreateRefusal =>
     'create_conflict',
     `These files already exist and baori create never overwrites a file: ${paths.join(', ')}. Nothing was written.`,
     'Move them aside, then run baori create again.',
+  )
+
+export const exampleUnknown = (name: string, shipped: readonly string[]): CreateRefusal =>
+  new CreateRefusal(
+    'create_example_unknown',
+    `There is no example named ${name}.`,
+    `The examples are: ${shipped.join(', ')}.`,
+  )
+
+export const folderNotEmpty = (folder: string): CreateRefusal =>
+  new CreateRefusal(
+    'create_folder_not_empty',
+    `${folder} is not empty.`,
+    'Pick a new folder; nothing was changed.',
+  )
+
+export const flagsBoth = (): CreateRefusal =>
+  new CreateRefusal(
+    'create_flags_both',
+    'baori create takes --example <name> or --draft <file>,',
+    'not both',
   )
