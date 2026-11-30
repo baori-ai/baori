@@ -18,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/guardsync"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/atsource"
@@ -61,30 +62,58 @@ func syncsOf(s serving, plans *server.Plans, p engineParts, sources *liveSources
 	if s.kept != nil && s.kept.kind != storeMemory {
 		service.Leases = &syncs.Leases{Store: s.kept.Store, Holder: "guard_" + freshSecret()[:16]}
 	}
-	if sources != nil {
-		sources.driver = p.knowledge.Driver
-		service.Sources = sources.readers
-		p.knowledge.AtSource = atsource.Searcher{Table: sources.table, Caller: sources.executor}
-	}
+	sources.attach(plans, service, p.knowledge)
 	return service
 }
 
-// liveSources reads a set's folders from the project and, on a live guard, its connection sources through their
-// package's source ability, called by the guard alone.
+// liveSources reads a set's folders from the project and its connection sources through their package's source
+// ability: on a live guard called by the guard alone, on fakes through the worker's fake tools
+// (guardsync.WorkerSource), so both modes sort documents with the same sync code.
 type liveSources struct {
 	table    *connections.Table
 	executor *connector.Executor
+	fakes    *guardsync.WorkerSource
 	driver   any
 	held     knowledge.HeldMarkers
 }
 
+// sourcesOf gives a live guard the executor that reaches each connection source, and a fakes guard the worker
+// source, which builds nothing that reaches the far side (RL-bf60).
 func sourcesOf(s serving, table *connections.Table, tools *connections.Tools) *liveSources {
-	if s.options.mode != engine.ModeLive || table == nil {
+	if table == nil {
 		return nil
+	}
+	if s.options.mode != engine.ModeLive {
+		return &liveSources{table: table, fakes: &guardsync.WorkerSource{Dial: guardsync.DialWorker}}
 	}
 	return &liveSources{table: table, executor: &connector.Executor{
 		Source: connector.Source{Table: table, Env: s.env, Logger: s.logger}, Tools: tools,
 	}}
+}
+
+// attach makes the sources the sync service's: the store's markers, and on a live guard the store's search at the
+// source. A fakes guard's worker source is given the plans that name each set's knowledge step and the sync service
+// that is told the guard's workers.
+func (l *liveSources) attach(plans *server.Plans, service *syncs.Service, known *knowledgestep.Store) {
+	if l == nil {
+		return
+	}
+	l.driver = known.Driver
+	service.Sources = l.readers
+	if l.fakes != nil {
+		l.fakes.Plans, l.fakes.Service = plans, service
+		return
+	}
+	known.AtSource = atsource.Searcher{Table: l.table, Caller: l.executor}
+}
+
+// callerOf is what one set's connection sources call their tools through: the live executor, or on fakes the worker
+// source bound to the set.
+func (l *liveSources) callerOf(set *plan.Step) knowledge.SourceCaller {
+	if l.fakes != nil {
+		return guardsync.SetCaller{Source: l.fakes, Set: set.Set}
+	}
+	return l.executor
 }
 
 func (l *liveSources) readers(set *plan.Step) []knowledge.Reader {
@@ -92,14 +121,14 @@ func (l *liveSources) readers(set *plan.Step) []knowledge.Reader {
 	if !ok {
 		markers = &l.held
 	}
-	readers := []knowledge.Reader{}
+	readers, caller := []knowledge.Reader{}, l.callerOf(set)
 	for _, source := range set.Sources {
 		switch connection := l.table.Connections[source.Connection]; {
 		case source.Kind == plan.SourceFolder:
 			readers = append(readers, knowledge.Folder{FS: os.DirFS("."), Source: source})
 		case connection.Source != nil:
 			readers = append(readers, blocks.Wrap(knowledge.Connection{
-				Source: source, Ability: *connection.Source, Caller: l.executor, Markers: markers,
+				Source: source, Ability: *connection.Source, Caller: caller, Markers: markers,
 			}))
 		}
 	}
@@ -134,19 +163,8 @@ func embedderOf(embedder models.Embedder, model models.Embedding) knowledge.Embe
 
 // setIn finds a knowledge set a loaded plan searches.
 func setIn(plans *server.Plans, name string) (*plan.Step, bool) {
-	var found *plan.Step
-	for _, agent := range plans.Agents() {
-		loaded, err := plans.Lookup(agent.Agent)
-		if err != nil {
-			continue
-		}
-		plan.Walk(loaded, func(_ string, step *plan.Step) {
-			if step.Kind == plan.KindKnowledge && step.Set == name && found == nil {
-				found = step
-			}
-		})
-	}
-	return found, found != nil
+	found := guardsync.KnowledgeStepOf(plans, name)
+	return found.Step, found.Step != nil
 }
 
 // withRuns records each sync as a run of agent knowledge:<set> in the guard's store (section 8.5), keeps its documents
@@ -154,7 +172,7 @@ func setIn(plans *server.Plans, name string) (*plan.Step, bool) {
 // whose guard process died goes on from its last checkpoint when the guard starts again.
 func withRuns(service *syncs.Service, runs store.Store, book checkpoints.Book, e *engine.Engine) *syncs.Service {
 	if service != nil {
-		service.Runs, service.Book = runs, book
+		service.Runs, service.Book, service.Workers = runs, book, e.Workers
 		e.HandOff(service.Owns)
 	}
 	return service

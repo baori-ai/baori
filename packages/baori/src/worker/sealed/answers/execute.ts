@@ -1,5 +1,6 @@
 import { connectorAnswer, type AnswerSource } from '../../../connectors/fakes/answer.js'
 import { BuildError } from '../../../errors/BuildError.js'
+import { Knowledge } from '../../../knowledge/Knowledge.js'
 import { CodeStep } from '../../../steps/CodeStep.js'
 import { connectorToolName } from '../../../steps/connector-tool.js'
 import { Notification } from '../../../steps/Notification.js'
@@ -11,6 +12,7 @@ import { deniedFailure, isDenied, messageOf, NoAnswer, Stated } from '../failure
 import type { PathIndex, StepSlot } from '../path-index.js'
 import { checked } from '../validate.js'
 import { contextOf, readPure, stepOf } from './request.js'
+import { sourceCallOf } from './source-tool.js'
 
 interface Body {
   readonly name: string
@@ -107,11 +109,18 @@ function preview(slot: StepSlot, notification: Notification, request: Fields): F
   return typeof reading.value === 'string' ? { preview: reading.value } : {}
 }
 
-/** Runs a tool's or a code step's body, or works out a notification's message. */
+/**
+ * Runs a tool's or a code step's body, or works out a notification's message. On a knowledge step it runs the source
+ * tool a fakes sync of the set asks for, as a tool step runs on fakes.
+ */
 export async function answerExecute(index: PathIndex, request: Fields): Promise<Fields> {
   const slot = stepOf(index, request)
   const { instance } = slot
   if (instance instanceof Tool) return executeTool(instance, request)
+  if (instance instanceof Knowledge) {
+    const call = sourceCallOf(instance, request)
+    return executeTool(call.tool, call.request)
+  }
   if (instance instanceof CodeStep) return executeCode(instance, request)
   if (instance instanceof Notification) return preview(slot, instance, request)
   throw new Stated(`${slot.path} is not a step the worker runs.`, false)
