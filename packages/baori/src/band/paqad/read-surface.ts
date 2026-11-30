@@ -25,7 +25,8 @@ async function liveHud(
 
 /**
  * What Paqad says about the change running on this branch, read only from the root .paqad/. The live session
- * is the one whose heartbeat is fresh and whose hud names this branch (FR-4). Never writes, never throws.
+ * is the one whose heartbeat is fresh and whose hud names this branch (FR-4). A damaged ledger file marks only its
+ * own part unknown, so the hud's paused and elapsed parts still show. Never writes, never throws.
  */
 export async function readPaqadSurface(
   root: string,
@@ -43,7 +44,6 @@ export async function readPaqadSurface(
           hud.estimate === null ? readEstimate(root, dir, hud.changeId) : NONE,
           readLastStage(root, dir),
         ])
-  if (estimate.status === 'unknown' || lastStage.status === 'unknown') return UNKNOWN
   return {
     status: 'ok',
     value: {
@@ -52,6 +52,8 @@ export async function readPaqadSurface(
       estimate: hud.estimate ?? (estimate.status === 'ok' ? estimate.value : null),
       paused: hud.paused,
       lastStage: lastStage.status === 'ok' ? lastStage.value : null,
+      estimateUnknown: estimate.status === 'unknown',
+      stageUnknown: lastStage.status === 'unknown',
     },
   }
 }
