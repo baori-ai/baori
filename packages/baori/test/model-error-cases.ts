@@ -15,7 +15,8 @@ import {
   shopSpecs,
 } from './model-support.js'
 import { within } from './config-support.js'
-import { compilePinned } from './__fixtures__/knowledge-support.js'
+import { checkMeaning } from '../src/store/knowledge-meaning.js'
+import { compilePinned, pinnedPlan } from './__fixtures__/knowledge-support.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
 
@@ -58,6 +59,13 @@ export const modelCases: readonly Case[] = [
     'embedding-undeclared',
     'AC-17: a knowledge set pinned to an embedding model no driver declares',
     later(() => compilePinned({ embedding: 'openai:text-embedding-ada-002' })),
+  ],
+  [
+    'embedding-meaning-undeclared',
+    'AC-40: a knowledge set pinned to an embedding model while no storage driver declares meaning',
+    later(() => {
+      checkMeaning([{ plan: pinnedPlan({ embedding: 'openai:text-embedding-3-small' }) }], [])
+    }),
   ],
   [
     'shaping-unknown-list',

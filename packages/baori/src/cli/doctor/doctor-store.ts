@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { connectionsFile, storeFile } from '../build/config-files.js'
+import { meaningOffReason } from '../../store/knowledge-meaning.js'
 import { buildGuard } from '../guard-process.js'
 
 /** The embedded store file, relative to the project root. */
@@ -55,7 +56,7 @@ export function driverRows(line: StoreLine): string[] {
     const { driver, meaning, meaningOff } = line.knowledge
     const search = meaning
       ? 'searches by words and by meaning'
-      : `searches by words; by meaning is off: ${meaningOff ?? 'the driver does not declare it'}`
+      : `searches by words; by meaning is off: ${meaningOff ?? meaningOffReason}`
     rows.push('Knowledge:', `${meaning ? '●' : '○'} ${driver}: ${search}`)
   }
   return rows
