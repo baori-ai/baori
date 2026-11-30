@@ -58,6 +58,7 @@
     "examples/lead-follow-up/agents",
     "examples/meeting-follow-up/agents",
     "examples/support-triage/agents",
+    "examples/ask-the-handbook/agents",
     "examples/pilot-brain/agents"
   ],
   "scripts": {

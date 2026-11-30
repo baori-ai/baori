@@ -205,6 +205,7 @@ modules:
         confidence: medium
         source_paths:
           - runtime/internal/knowledge/syncs
+          - runtime/internal/guardsync
           - packages/baori/src/cli/knowledge
       - name: Where knowledge and memory are kept
         slug: drivers
@@ -282,6 +283,15 @@ modules:
     confidence: medium
     source_paths:
       - examples/support-triage/agents
+    evidence: {}
+    features: []
+  - name: Ask the Handbook (the example)
+    slug: ask-the-handbook
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - examples/ask-the-handbook/agents
     evidence: {}
     features: []
   - name: The Brain

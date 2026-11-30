@@ -1,0 +1,23 @@
+{
+  "name": "ask-the-handbook",
+  "version": "0.1.0",
+  "description": "Ask the Handbook: a staff question is answered from the team's own documents in a SharePoint library, naming the document, or handed to a named person. Plays on fakes, no key needed.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=25"
+  },
+  "scripts": {
+    "dev": "baori dev",
+    "build": "baori build",
+    "test": "tsx --test tests/*/*.test.ts"
+  },
+  "dependencies": {
+    "@baori/connector-sharepoint": "*",
+    "@baori/connector-slack": "*",
+    "@baori/model-anthropic": "*",
+    "baori": "*",
+    "zod": "^4.6.0"
+  }
+}

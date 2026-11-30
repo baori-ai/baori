@@ -217,6 +217,22 @@
         "@baori/model-anthropic"
       ]
     },
+    "examples/ask-the-handbook/agents": {
+      "entry": [
+        "app/*/agents/*/*.ts",
+        "app/fakes/*.ts",
+        "baori.config.ts",
+        "config/**/*.ts",
+        "entries/*.ts",
+        "tests/*/*.test.ts"
+      ],
+      "project": ["**/*.ts"],
+      "ignoreDependencies": [
+        "@baori/connector-sharepoint",
+        "@baori/connector-slack",
+        "@baori/model-anthropic"
+      ]
+    },
     "examples/support-triage/agents": {
       "entry": [
         "app/*/agents/*/*.ts",
