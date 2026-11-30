@@ -108,12 +108,22 @@ void test('AC-93 (PI-23): a stand-in whose fingerprint or version does not match
   await assert.rejects(build.buildPlugin({ ...options, pinFile: pinFile('', '') }), /pin is empty/u)
 })
 
-// @obligation AC-93
-void test('AC-93 (PI-23): the shipped pin is empty, so the real build refuses the stand-in even with a matching tree', async () => {
-  await assert.rejects(
-    build.buildPlugin({ paqadDir: standIn, outDir: out(), packagesDir: fakePackages() }),
-    /pin is empty/u,
+// @obligation AC-3
+void test('the shipped pin is 1.134.0 with a sha256 fingerprint', () => {
+  const pin = JSON.parse(readFileSync(join(repo, 'plugins/baori/paqad-pin.json'), 'utf8')) as {
+    version: string
+    fingerprint: string
+  }
+  assert.equal(pin.version, '1.134.0')
+  assert.match(pin.fingerprint, /^sha256:[0-9a-f]{64}$/u)
+  const note = readFileSync(join(repo, 'plugins/baori/paqad-pin.md'), 'utf8')
+  assert.ok(
+    note.includes('sha512-HTMoRdPpCwQ1Z2dwtlWs3Lz1VkVHquC9GurvkecFnMFDb+EckUI0IJZKZCvzaUye'),
   )
+})
+
+// @obligation AC-3
+void test('the real build refuses the stand-in even with a matching tree', async () => {
   await assert.rejects(
     build.buildPlugin({
       paqadDir: standIn,
@@ -122,6 +132,16 @@ void test('AC-93 (PI-23): the shipped pin is empty, so the real build refuses th
       pinFile: goodPin(),
     }),
     /stand-in for tests/u,
+  )
+})
+
+// @obligation AC-4
+void test('a pinned Paqad with no release record is refused, not skipped', async () => {
+  const bare = mkdtempSync(join(scratch, 'npm-tarball-'))
+  writeFileSync(join(bare, 'package.json'), '{"name":"paqad-ai","version":"1.134.0"}')
+  await assert.rejects(
+    build.buildPlugin({ paqadDir: bare, outDir: out(), packagesDir: fakePackages() }),
+    /release\.json is missing/u,
   )
 })
 

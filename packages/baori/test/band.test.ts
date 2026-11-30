@@ -9,6 +9,7 @@ import { BAND_BUTTONS, buttonsFor } from '../src/band/buttons.js'
 import { readBand, renderBand, type BandInput } from '../src/band/band.js'
 import { keepAwakeLines, KEPT_AWAKE_TEXT, readKeepAwakeLimit } from '../src/band/keep-awake.js'
 import type { KeepAwakeRecord } from '../src/seams/ai-first.js'
+import { NOW, bundlePath, put, session, stageRow } from './__fixtures__/paqad/tree.js'
 
 const now = new Date('2026-11-27T12:00:00Z')
 const hour = 3_600_000
@@ -224,8 +225,12 @@ void test('AC-53 every button tool is a standard name and the text names Paqad o
         lane: 'full',
       }) + '\n',
   })
-  for (const line of lines.filter((l) => /paqad/iu.test(l)))
-    assert.match(line, /\(checks by Paqad\)$|^Paqad status not available$/u)
+  await session(root, 'ses-sample')
+  await put(root, bundlePath('stage-evidence.jsonl'), await stageRow('review', 'completed'))
+  const paqadView = renderBand(await readBand({ ...input(root), now: NOW, branch: 'main' }))
+  assert.ok(paqadView.some((line) => line.endsWith('(checks by Paqad)')))
+  for (const line of [...lines, ...paqadView].filter((l) => /paqad/iu.test(l)))
+    assert.match(line, /\(checks by Paqad\)$|^Paqad status (not available|unknown)$/u)
   await done()
 })
 
@@ -302,5 +307,33 @@ void test('AC-52 a Paqad record of the wrong shape gives the one not available l
     '.baori/paqad/stages.jsonl': `${JSON.stringify({ stage: 7 })}\n`,
   })
   assert.equal(lines.filter((line) => line === 'Paqad status not available').length, 1)
+  await done()
+})
+
+// @obligation AC-17
+void test('the old .baori/paqad path is not read', async () => {
+  const { root, done } = await project()
+  const old = JSON.stringify({
+    change: 'C1',
+    stage: 'review',
+    outcome: 'passed',
+    recorded_at: '2026-11-27T11:00:00Z',
+    lane: 'full',
+  })
+  await writeFile(join(root, '.baori/paqad/stages.jsonl'), `${old}\n`)
+  const before = await draw(root, { '.baori/state.json': state() })
+  assert.equal(
+    before.some((line) => line.includes('Build:')),
+    false,
+  )
+  assert.ok(before.includes('Paqad status not available'))
+  await session(root, 'ses-sample')
+  await put(root, bundlePath('stage-evidence.jsonl'), await stageRow('development', 'completed'))
+  const view = renderBand(await readBand({ ...input(root), now: NOW, branch: 'main', zone: 'UTC' }))
+  assert.ok(view.includes('Build: development, completed (checks by Paqad)'))
+  assert.equal(
+    view.some((line) => line.includes('review')),
+    false,
+  )
   await done()
 })
