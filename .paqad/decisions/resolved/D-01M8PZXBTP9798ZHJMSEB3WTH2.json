@@ -1,0 +1,60 @@
+{
+  "id": "D-01M8PZXBTP9798ZHJMSEB3WTH2",
+  "category": "intake.requirement",
+  "title": "Who may get answers from the Handbook library",
+  "context": "Seat question. Chief ruling. Owners pick a library everyone who can ask may read, and the docs say so; per-person access is recorded as later work.",
+  "options": [
+    {
+      "option_key": "shared-library-documented",
+      "label": "Owners pick a library all askers may read; docs say so; per-person later",
+      "one_line_preview": "Owners pick a library all askers may read; docs say so; per-person later",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "all-staff",
+      "label": "Anyone who can ask gets every document",
+      "one_line_preview": "Anyone who can ask gets every document",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "per-person-now",
+      "label": "Answer only from documents the asker can open, built now",
+      "one_line_preview": "Answer only from documents the asker can open, built now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "shared-library-documented",
+  "created_at": "2026-11-30T19:46:35.478Z",
+  "status": "resolved",
+  "change": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "New question for this change; no earlier answer covers it"
+  },
+  "chosen": "shared-library-documented",
+  "rationale": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation",
+  "resolved_at": "2026-11-30T19:47:35.432Z",
+  "decision_id": "D-01M8PZXBTP9798ZHJMSEB3WTH2",
+  "fingerprint": "sha256:d99b39f25bc48afc6593d771809c43dcb29ed36c97de7b18adeb1ced4e35bb27",
+  "question": "Who may get answers from the Handbook library",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "ttl_until": "2026-12-14T19:46:35.478Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "shared-library-documented",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-30T19:47:35.432Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation"
+  }
+}

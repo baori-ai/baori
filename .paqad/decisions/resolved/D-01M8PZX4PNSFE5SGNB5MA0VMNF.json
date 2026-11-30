@@ -1,0 +1,67 @@
+{
+  "id": "D-01M8PZX4PNSFE5SGNB5MA0VMNF",
+  "category": "architecture-path",
+  "title": "Q1 Where the band reads Paqad's estimate and resume time",
+  "context": "Plan Q1. Chief ruling on the owner's delegation. Read the live session picture first and the filed estimate when it is missing, from the root .paqad/ folder (AF-D130), with a small private reader in the baori package; no copy of Paqad's formats in the public contract (ai-first.md:424 rejection kept). A new decisions entry supersedes the .baori/paqad/ read path by reference.",
+  "options": [
+    {
+      "option_key": "live-first",
+      "label": "Live session picture first, filed estimate when missing, root .paqad/, private tolerant reader",
+      "one_line_preview": "Live session picture first, filed estimate when missing, root .paqad/, private tolerant reader",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "live-only",
+      "label": "Live session picture only",
+      "one_line_preview": "Live session picture only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "filed-only",
+      "label": "Filed estimate only, no resume time",
+      "one_line_preview": "Filed estimate only, no resume time",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "contract-copy",
+      "label": "Copy Paqad's formats into the public contract",
+      "one_line_preview": "Copy Paqad's formats into the public contract",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "live-first",
+  "created_at": "2026-11-30T19:46:28.182Z",
+  "status": "resolved",
+  "change": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "New question for this change; no earlier answer covers it"
+  },
+  "chosen": "live-first",
+  "rationale": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation",
+  "resolved_at": "2026-11-30T19:47:20.862Z",
+  "decision_id": "D-01M8PZX4PNSFE5SGNB5MA0VMNF",
+  "fingerprint": "sha256:53fdd49e1f6dc0e61f9aaebed2dde0d073aee049a4474adec4a457fafff9c8e4",
+  "question": "Q1 Where the band reads Paqad's estimate and resume time",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "ttl_until": "2027-02-28T19:46:28.182Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "live-first",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-30T19:47:20.862Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation"
+  }
+}

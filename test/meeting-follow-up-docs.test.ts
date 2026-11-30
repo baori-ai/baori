@@ -51,19 +51,26 @@ void test('AC-8: progress.md has the F1 to F3 section with the change, F1 to F3 
   for (const scenario of ['F1 Approve', 'F2 Refuse', 'F3 Change'])
     assert.ok(section.includes(`**${scenario}:** Built on fakes`), scenario)
   for (const title of titles(PLAY)) assert.ok(section.includes(title), title)
-  assert.match(now, /^\| L3 +\| Four example agents to copy/mu)
+  assert.match(now, /^\| L3 +\| Five example agents to copy/mu)
 })
 
 // @obligation AC-8
-void test('AC-8: launch scope row L3 names four examples, the meeting follow-up among them', () => {
+void test('AC-8: launch scope row L3 names five examples, the meeting follow-up among them', () => {
   const row = read('docs/launch-scope.md')
     .split('\n')
     .find((line) => line.startsWith('| L3 '))
   assert.ok(row !== undefined, 'the launch scope has no L3 row')
-  assert.match(row, /\| Four example agents to copy/u)
-  for (const name of ['acme-shop', 'support-triage', 'lead-follow-up', 'meeting-follow-up'])
+  assert.match(row, /\| Five example agents to copy/u)
+  for (const name of [
+    'acme-shop',
+    'support-triage',
+    'lead-follow-up',
+    'meeting-follow-up',
+    'ask-the-handbook',
+  ])
     assert.ok(row.includes(`\`examples/${name}\``), name)
   assert.match(row, /L3 names four examples/u)
+  assert.match(row, /L3 names five examples/u)
 })
 
 // @obligation AC-8
@@ -94,7 +101,7 @@ void test('AC-24: progress.md has the F4 to F10 section with the change, the dat
   const now = read('docs/progress.md')
   assert.match(
     now,
-    new RegExp(`^\\*\\*Last updated:\\*\\* 29 November 2026 \\(change ${CHANGE_B}`, 'mu'),
+    new RegExp(`^\\*\\*Last updated:\\*\\* .*29 November 2026 \\(change ${CHANGE_B}`, 'mu'),
   )
   const heading = `### 2026-11-29, Meeting Follow-up: F4 to F10 on fakes (change ${CHANGE_B})`
   const at = now.indexOf(heading)

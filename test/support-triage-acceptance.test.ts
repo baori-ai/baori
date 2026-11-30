@@ -245,7 +245,7 @@ void test('AC-58: no examples/tmp-* folder is kept, walked as a workspace, linte
   for (const name of leftovers()) assert.match(name, /^tmp-[a-z]+-[A-Za-z0-9]{6}$/u)
 })
 
-void test('AC-59: launch scope row L3 reads three of three, and the three example projects exist', () => {
+void test('AC-59: launch scope row L3 names five examples, and the first three example projects exist', () => {
   const row = read('docs/launch-scope.md')
     .split('\n')
     .find((line) => line.startsWith('| L3 '))
@@ -257,7 +257,10 @@ void test('AC-59: launch scope row L3 reads three of three, and the three exampl
   }
   assert.match(row, /`examples\/acme-shop` \(refund\)/u)
   assert.match(row, /playing on fakes with no key/u)
-  assert.match(row, /"from the create command" clause is left to the release pipeline/u)
+  assert.match(row, /\| Five example agents to copy/u)
+  assert.match(row, /L3 names five examples/u)
+  assert.match(row, /`examples\/ask-the-handbook`/u)
+  assert.match(row, /"from the create command" clause is met/u)
   assert.doesNotMatch(row, /Two of three/u)
 })
 
