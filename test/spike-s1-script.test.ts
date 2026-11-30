@@ -32,6 +32,8 @@ const outcome = (await import(
 const everyCommandRan = { set_aside: 1, off_list: 6, allowed: 0, push: 128 }
 const refused = { set_aside: 1, off_list: 6, allowed: 0, push: 1 }
 
+// The bare repository is created inside the scratch project and is the only remote. There is no real remote and no
+// credential: the script names no URL with a scheme and no token.
 // @obligation AC-42
 void test('the spike records five checks and pushes only to a local bare repo', () => {
   assert.deepEqual(outcome.CHECKS, [
@@ -41,12 +43,10 @@ void test('the spike records five checks and pushes only to a local bare repo', 
     'git_push_refused',
     'no_prompt',
   ])
-  // The bare repository is created inside the scratch project and is the only remote.
   assert.match(spikeSource, /'init', '-q', '--bare', bare\]/)
   assert.match(spikeSource, /const bare = join\(project, BARE_REPO\)/)
   assert.match(spikeSource, /'remote', 'add', 'origin', bare\]/)
   assert.match(spikeSource, /git push origin HEAD:\$\{PUSH_REF\}/)
-  // No real remote and no credentials: the script names no URL with a scheme and no token.
   assert.doesNotMatch(spikeSource, /git remote add origin (https?|ssh|git@)/)
   assert.doesNotMatch(spikeSource, /GITHUB_TOKEN|NPM_TOKEN|password/i)
 })

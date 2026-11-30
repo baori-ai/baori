@@ -76,7 +76,10 @@ function files(folder) {
     .map((entry) => join(entry.parentPath, entry.name))
 }
 
-/** Copies the named examples (all five by default) into examples/, swapping the folder in at the end. */
+/**
+ * Copies the named examples (all five by default) into examples/, swapping the folder in at the end. npm never packs a
+ * .gitignore, so each ships as gitignore and baori create puts the dot back.
+ */
 export function shipExamples(names = examples) {
   const building = `${out}.building-${String(process.pid)}`
   rmSync(building, { recursive: true, force: true })
@@ -88,7 +91,6 @@ export function shipExamples(names = examples) {
     const to = join(building, name)
     cpSync(from, to, { recursive: true, filter: (source) => kept(source.slice(from.length + 1)) })
     rewritePackageJson(join(to, 'agents', 'package.json'))
-    // npm never packs a .gitignore, so it ships as gitignore and baori create puts the dot back.
     if (existsSync(join(to, '.gitignore')))
       renameSync(join(to, '.gitignore'), join(to, 'gitignore'))
     for (const file of files(to)) {
