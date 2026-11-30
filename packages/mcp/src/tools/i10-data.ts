@@ -6,9 +6,10 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
+import type { Shape } from '@baori/contract/mcp-standard'
+
 import { DocsRefusal } from '../docs/bundle.js'
 import { docsSearch, realDocsSource } from '../docs/search.js'
-import type { Shape } from '../standard/shape.js'
 import {
   cursorField,
   defineTool,

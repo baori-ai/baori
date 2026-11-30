@@ -32,6 +32,10 @@
       "types": "./dist/pinning/conformance.d.ts",
       "import": "./dist/pinning/conformance.js"
     },
+    "./mcp-standard": {
+      "types": "./dist/mcp-standard/index.d.ts",
+      "import": "./dist/mcp-standard/index.js"
+    },
     "./schema/*": "./schema/*",
     "./reader/*": "./reader/*",
     "./examples/*": "./examples/*",
@@ -49,6 +53,7 @@
     "reader",
     "schema-versions.json",
     "conformance",
+    "mcp-standard",
     "examples",
     "trust",
     "README.md"

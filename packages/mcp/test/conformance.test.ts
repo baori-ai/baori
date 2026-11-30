@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { conformanceProblems, RULES, type Snapshot } from '../src/index.js'
-import type { ListedTool } from '../src/standard/conformance.js'
+import type { ListedTool } from '@baori/contract/mcp-standard'
+
+import { conformanceProblems, RULES, type Problem, type Snapshot } from '../src/index.js'
 import { project, toolDeps, removeProjects } from './tools/tool-support.js'
 import { recordSnapshot } from './conformance/record.js'
 
@@ -94,6 +95,42 @@ void test('AC-83 (PI-22): the check fails on an unpaged list and on another revi
   assert.ok(rulesOf({ ...snapshot, otherRevision: {} }).includes('pinned-revision'))
 })
 
+const revisionProblems = (otherRevision?: Snapshot['otherRevision']): Problem[] => {
+  const { otherRevision: recordedAnswer, ...rest } = snapshot
+  assert.ok(recordedAnswer !== undefined)
+  const changed = otherRevision === undefined ? rest : { ...rest, otherRevision }
+  return conformanceProblems(changed).filter((one) => one.rule === 'pinned-revision')
+}
+
+// @obligation AC-43 MS-51
+void test('AC-43 (MS-51): a server that refuses another revision is a pinned-revision problem', () => {
+  const refused = { requested: '2024-11-05', code: 'protocol_revision_unsupported' }
+  assert.equal(revisionProblems(refused).length, 1)
+  assert.equal(revisionProblems({ ...refused, answered: '2025-06-18' }).length, 1)
+})
+
+// @obligation AC-43 MS-51
+void test('AC-43 (MS-51): a server that echoes the requested revision is a pinned-revision problem', () => {
+  assert.equal(revisionProblems({ requested: '2024-11-05', answered: '2024-11-05' }).length, 1)
+  assert.equal(revisionProblems({ requested: '2025-06-18', answered: '2025-06-18' }).length, 1)
+  assert.equal(revisionProblems().length, 1)
+})
+
+// @obligation AC-43 MS-51
+void test('AC-43 (MS-51): a server that answers another revision with its own passes', () => {
+  assert.deepEqual(revisionProblems({ requested: '2024-11-05', answered: '2025-06-18' }), [])
+})
+
+// @obligation AC-44 MS-52
+void test('AC-44 (MS-52): the recorded snapshot and the stand-in handshake record the own-revision answer and conform', () => {
+  assert.deepEqual(snapshot.otherRevision, { requested: '2024-11-05', answered: '2025-06-18' })
+  const handshake = JSON.parse(
+    readFileSync(join(repo, 'test/__fixtures__/paqad-stand-in/handshake.json'), 'utf8'),
+  ) as Snapshot
+  assert.deepEqual(handshake.otherRevision, { requested: '2024-11-05', answered: '2025-06-18' })
+  assert.deepEqual(conformanceProblems(handshake), [])
+})
+
 // @obligation AC-87
 void test('AC-87 (PI-22): every write tool returns a proposal with a next step and never a signature', () => {
   const writes = snapshot.results.filter(
@@ -146,4 +183,14 @@ void test('AC-6 (PI-02): rules.json has one entry for each of the eight rule ids
   assert.match(doc, /^\| Old name +\| New name +\| Kind +\|$/mu)
   for (const code of Object.keys(RULES.errors))
     assert.match(doc, new RegExp(`^\\| \`${code}\` +\\|`, 'mu'), code)
+})
+
+// @obligation AC-29
+void test('AC-29: after the move the re-exported standard is the contract standard itself and the 16 tools conform', async () => {
+  const contract = await import('@baori/contract/mcp-standard')
+  assert.equal(RULES, contract.RULES)
+  assert.equal(conformanceProblems, contract.conformanceProblems)
+  assert.equal(snapshot.tools.length, 16)
+  assert.deepEqual(contract.conformanceProblems(snapshot), [])
+  assert.deepEqual(conformanceProblems(snapshot), [])
 })

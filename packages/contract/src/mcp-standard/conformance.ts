@@ -28,8 +28,15 @@ export interface Recorded {
 export interface Snapshot {
   /** The protocolVersion initialize answered with. */
   readonly revision: string
-  /** The error data initialize gave for another revision. */
-  readonly otherRevision?: { readonly code?: unknown; readonly next_step?: unknown }
+  /**
+   * What initialize gave when another revision was asked for: the revision asked for, the protocolVersion it
+   * answered with, and the error code when it refused.
+   */
+  readonly otherRevision?: {
+    readonly requested?: unknown
+    readonly answered?: unknown
+    readonly code?: unknown
+  }
   /** Every tool, all tools/list pages followed. */
   readonly tools: readonly ListedTool[]
   /** True when a short tools/list page gave a cursor and that cursor gave the rest. */
@@ -69,11 +76,14 @@ function actionProblems(tool: ListedTool): Problem[] {
   if (word === undefined)
     return [{ rule: 'one-action', tool: tool.name, message: 'name does not end in an action word' }]
   const hints = tool.annotations ?? {}
-  if (hints.readOnlyHint !== word.readOnlyHint || hints.idempotentHint !== word.idempotentHint)
-    return [
-      { rule: 'one-action', tool: tool.name, message: 'hints do not agree with the action word' },
-    ]
-  return []
+  const fixed: Readonly<Record<string, unknown>> = { ...word }
+  return hintKeys
+    .filter((key) => typeof fixed[key] === 'boolean' && hints[key] !== fixed[key])
+    .map((key) => ({
+      rule: 'one-action',
+      tool: tool.name,
+      message: `${key} does not agree with the action word`,
+    }))
 }
 
 function describedProblems(tool: ListedTool): Problem[] {

@@ -15,8 +15,8 @@ const renames: readonly (readonly [string, string])[] = [
   ['run_log', 'run_log_list'],
 ]
 
-// @obligation AC-90
-void test('AC-90 (PI-22): each rename entry has the old name, the new name, a business-words title and its output schema', () => {
+// @obligation AC-90 AC-45
+void test('AC-90 (PI-22) AC-45: each rename entry has the old name, the new name, a business-words title and its output schema', () => {
   assert.deepEqual(
     NAMES.renames.map((row) => [row.old, row.new]),
     renames,

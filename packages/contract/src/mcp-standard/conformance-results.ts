@@ -34,9 +34,12 @@ function proposalProblems(recorded: Recorded): Problem[] {
     problems.push({
       rule: 'propose-only',
       tool: recorded.tool,
-      message: 'a proposal holds a signature',
+      message: 'a write result holds a signature or an envelope',
     })
-  if (typeof content.next_step !== 'string')
+  const needsNextStep = ((check.next_step_actions ?? []) as readonly string[]).includes(
+    actionOf(recorded.tool),
+  )
+  if (needsNextStep && typeof content.next_step !== 'string')
     problems.push({
       rule: 'propose-only',
       tool: recorded.tool,
@@ -63,21 +66,23 @@ export function resultProblems(recorded: Recorded, tool: ListedTool | undefined)
   ]
 }
 
-/** The problems of the server's own answers: the pinned revision and tools/list paging. */
+/**
+ * The problems of the server's own answers: the pinned revision and tools/list paging. Asked for another revision,
+ * the server answers with its own and no error (MCP's lifecycle rule); refusing it or echoing it back is a problem.
+ */
 export function serverProblems(snapshot: Snapshot): Problem[] {
   const problems: Problem[] = []
-  const revision = checkOf('pinned-revision')
-  if (snapshot.revision !== revision.revision)
+  const check = checkOf('pinned-revision')
+  const pinned = check.revision
+  if (snapshot.revision !== pinned)
     problems.push({ rule: 'pinned-revision', message: `initialize answered ${snapshot.revision}` })
   const other = snapshot.otherRevision ?? {}
-  if (
-    other.code !== revision.other_revision_error ||
-    typeof other.next_step !== 'string' ||
-    other.next_step === ''
-  )
+  const asked = typeof other.requested === 'string' && other.requested !== pinned
+  const answersOwn = check.other_revision_answer === 'own'
+  if (answersOwn && (!asked || other.code !== undefined || other.answered !== pinned))
     problems.push({
       rule: 'pinned-revision',
-      message: 'another revision was not refused with a next step',
+      message: `asked for another revision, initialize must answer with its own (${String(pinned)}) and no error`,
     })
   if (
     !snapshot.toolsPaged ||

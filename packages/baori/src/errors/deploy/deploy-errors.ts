@@ -1,4 +1,5 @@
 import { BuildError } from '../BuildError.js'
+import type { CatalogCode } from '../codes.js'
 
 /**
  * The catalog entries of baori deploy. The image checks (tag only, unsigned, wrong key, unreadable signature, payload
@@ -34,11 +35,85 @@ export interface FailedStep {
   readonly recover: string
 }
 
+/** Why the server set-up (baori deploy and the baori/deploy library) stopped. */
+export type SetUpFailure = 'no-runner' | 'missing-answers' | 'unknown-option' | 'step-failed'
+
+/** What a set-up failure carries besides its sentence: the kind, the failed step and code, and any missing answers. */
+interface SetUpDetails {
+  readonly failure: SetUpFailure
+  readonly step?: string | undefined
+  readonly failedCode?: string | undefined
+  readonly missing?: readonly string[]
+}
+
+/**
+ * A set-up that stopped, typed so a library caller can show it and call again: the kind of failure, the step that
+ * failed with the code it named, and every missing answer. It never holds a credential or an enrolment code.
+ */
+export class DeploySetUpError extends BuildError {
+  readonly failure: SetUpFailure
+  readonly step: string | undefined
+  readonly failedCode: string | undefined
+  readonly missing: readonly string[]
+
+  constructor(code: CatalogCode, message: string, details: SetUpDetails) {
+    super(code, message)
+    this.failure = details.failure
+    this.step = details.step
+    this.failedCode = details.failedCode
+    this.missing = details.missing ?? []
+  }
+}
+
 /** A deploy step that failed: which step, its named code, what it said and how to recover. */
-export function deployStepFailed({ step, code, said, recover }: FailedStep): BuildError {
-  return new BuildError(
+export function deployStepFailed({ step, code, said, recover }: FailedStep): DeploySetUpError {
+  return new DeploySetUpError(
     'deploy-step-failed',
     `baori deploy stopped at the step "${step}" (${code}): ${said}. ${recover}`,
+    { failure: 'step-failed', step, failedCode: code },
+  )
+}
+
+/** The set-up was called with no Go deploy runner: nothing was checked, sent or installed. */
+export function deployNoRunner(): DeploySetUpError {
+  return new DeploySetUpError(
+    'deploy-prerequisite',
+    "The server set-up needs a Go deploy runner, and none was given. Pass a function that runs Baori's deploy program (runtime/cmd/deploy) with the arguments it is given as the second argument of setUpServer. Nothing was checked, sent or installed.",
+    { failure: 'no-runner' },
+  )
+}
+
+/** One answer the set-up needs and was not given: its option name and what it is. */
+export interface MissingAnswer {
+  readonly option: string
+  readonly what: string
+}
+
+/** Every answer the set-up needs and was not given, said at once, before any network step. It never asks. */
+export function deployMissingAnswers(missing: readonly MissingAnswer[]): DeploySetUpError {
+  const said = missing.map((one) => `${one.option} (${one.what})`).join(', ')
+  return new DeploySetUpError(
+    'deploy-flag-for-target',
+    `The server set-up needs answers it was not given: ${said}. Give each in the options and call it again. Nothing was checked, sent or installed.`,
+    { failure: 'missing-answers', missing: missing.map((one) => one.option) },
+  )
+}
+
+/** An option the set-up does not read, refused rather than dropped, so no option can stand in for the release key. */
+export function deployUnknownOption(names: readonly string[]): DeploySetUpError {
+  return new DeploySetUpError(
+    'deploy-flag-for-target',
+    `The server set-up does not read the option ${names.join(', ')}, so it is refused rather than dropped. Remove it and call again: the runtime and the release key always come from this Baori version.`,
+    { failure: 'unknown-option' },
+  )
+}
+
+/** The runtime pin this Baori version ships does not pass the release key check, or a runner offered another runtime. */
+export function deployPinRefused(said: string): DeploySetUpError {
+  return new DeploySetUpError(
+    'deploy-pin-mismatch',
+    `The server set-up stopped at the step "check the runtime pin": ${said}. Deploy only the runtime this Baori version pins: update Baori, then call the set-up again. Nothing was installed.`,
+    { failure: 'step-failed', step: 'check the runtime pin', failedCode: 'deploy-pin-mismatch' },
   )
 }
 

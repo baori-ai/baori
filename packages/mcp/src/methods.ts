@@ -1,7 +1,12 @@
-/** The methods the server answers: initialize on the one pinned revision, ping, tools/list paged and tools/call. */
+/**
+ * The methods the server answers: initialize on the one pinned revision, ping, tools/list paged and tools/call.
+ * initialize follows MCP's lifecycle rule: whatever revision the client asks for, or none, the server answers with its
+ * own PROTOCOL_VERSION and the client decides whether to go on. It never switches to the requested revision.
+ */
+import { RULES } from '@baori/contract/mcp-standard'
+
 import { PROTOCOL_VERSION } from './index.js'
 import { errorCodes, RpcError, type Method } from './jsonrpc.js'
-import { RULES } from './standard/standard.js'
 import { callTool, listingOf, tools, type ToolDeps } from './tools.js'
 import { pageOf } from './tools/paging.js'
 
@@ -16,20 +21,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const invalid = (message: string, code: string): RpcError =>
   new RpcError(errorCodes.invalidParams, message, { code, next_step: RULES.errors[code] ?? '' })
 
-function initialized(params: unknown): unknown {
-  if (!isObject(params) || typeof params.protocolVersion !== 'string')
-    throw invalid('initialize needs a protocolVersion.', 'input_invalid')
-  if (params.protocolVersion !== PROTOCOL_VERSION)
-    throw new RpcError(
-      errorCodes.invalidParams,
-      `This server speaks MCP revision ${PROTOCOL_VERSION} only.`,
-      {
-        code: 'protocol_revision_unsupported',
-        next_step: RULES.errors.protocol_revision_unsupported ?? '',
-        supported: [PROTOCOL_VERSION],
-        requested: params.protocolVersion,
-      },
-    )
+function initialized(): unknown {
   return {
     protocolVersion: PROTOCOL_VERSION,
     capabilities: { tools: {} },

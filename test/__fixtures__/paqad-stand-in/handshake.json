@@ -1,10 +1,8 @@
 {
   "revision": "2025-06-18",
   "otherRevision": {
-    "code": "protocol_revision_unsupported",
-    "next_step": "Connect with revision 2025-06-18.",
-    "supported": ["2025-06-18"],
-    "requested": "2024-11-05"
+    "requested": "2024-11-05",
+    "answered": "2025-06-18"
   },
   "tools": [
     {
