@@ -60,6 +60,10 @@ function closure(roots: readonly string[]): string[] {
   return [...seen].map((name) => folders.get(name) ?? '')
 }
 
+/**
+ * The tarball npm packs for one workspace. A prepack script prints before the JSON, and npm gives an array, or an
+ * object by name with --workspace.
+ */
 function packOf(folder: string): string {
   const out = execFileSync(
     'npm',
@@ -70,7 +74,6 @@ function packOf(folder: string): string {
       env: { ...process.env, NODE_OPTIONS: '' },
     },
   )
-  // A prepack script prints before the JSON, and npm gives an array, or an object by name with --workspace.
   const json = out.slice(out.search(/^[[{]/mu))
   const parsed = JSON.parse(json) as { filename: string }[] | Record<string, { filename: string }>
   const [packed] = Array.isArray(parsed) ? parsed : Object.values(parsed)
@@ -121,8 +124,8 @@ function allFiles(folder: string): string[] {
     .map((entry) => join(entry.parentPath, entry.name).slice(unpacked.length + 1))
 }
 
+// @obligation AC-33
 void test('the packed package ships the five examples and nothing else', () => {
-  // @obligation AC-33
   const files = allFiles(join(unpacked, 'package', 'examples'))
   const shipped = new Set(files.map((file) => file.split('/')[2]))
   assert.deepEqual([...shipped].sort(), five)
@@ -150,7 +153,11 @@ const bare = (): NodeJS.ProcessEnv =>
 
 const cli = (): string => join(project, 'node_modules', 'baori', 'bin', 'baori.js')
 
-/** A clean project with the tarballs installed, no workspace links, and the guard's source where dev finds it. */
+/**
+ * A clean project with the tarballs installed, no workspace links, and the guard's source where dev finds it. Dev
+ * builds the guard from that copy; a cold Go build cache would put minutes of compiling inside the clock, so the build
+ * is warmed here, with the install, as test/living-view-acceptance.test.ts does.
+ */
 function install(): void {
   mkdirSync(project)
   writeFileSync(
@@ -170,8 +177,6 @@ function install(): void {
     recursive: true,
     filter: (path) => !/(?:\/bin|coverage\.out|\.log)$/u.test(path),
   })
-  // Dev builds the guard from this copy. A cold Go build cache would put minutes of compiling inside the clock, so
-  // the build is warmed here, with the install, as test/living-view-acceptance.test.ts does.
   execFileSync('go', ['build', '-o', '/dev/null', './cmd/guard'], { cwd: join(project, 'runtime') })
 }
 
@@ -187,7 +192,9 @@ const bannerEnd = '/api/approvals/<approvalId>'
 
 /**
  * Dev of an app on fakes in its own process group. It serves once the banner ends; it fails as soon as dev ends
- * first, or when a minute passes, with what dev printed.
+ * first, or when a minute passes on the real clock, with what dev printed. The minute is the real deadline AC-34
+ * measures, so it is an AbortSignal.timeout, never a faked clock. Stopping a dev that already ended does nothing, since it has
+ * no process group left.
  */
 function startDev(app: string): Dev {
   const child = spawn(process.execPath, [cli(), 'dev'], {
@@ -201,19 +208,21 @@ function startDev(app: string): Dev {
     const failed = (why: string): void => {
       reject(new Error(`dev ${why}:\n${text}`))
     }
-    const timer = setTimeout(() => {
+    const deadline = AbortSignal.timeout(limitMs)
+    const late = (): void => {
       failed('did not serve within a minute')
-    }, limitMs)
+    }
+    deadline.addEventListener('abort', late, { once: true })
     const heard = (chunk: Buffer): void => {
       text += chunk.toString()
       if (!text.includes(bannerEnd)) return
-      clearTimeout(timer)
+      deadline.removeEventListener('abort', late)
       resolve()
     }
     child.stdout.on('data', heard)
     child.stderr.on('data', heard)
     child.on('exit', () => {
-      clearTimeout(timer)
+      deadline.removeEventListener('abort', late)
       failed('ended before it served')
     })
   })
@@ -221,7 +230,6 @@ function startDev(app: string): Dev {
     text: () => text,
     serving,
     stop: () => {
-      // A dev that already ended has no process group left to stop.
       if (child.exitCode === null && child.signalCode === null)
         process.kill(-(child.pid ?? 0), 'SIGKILL')
     },
@@ -280,8 +288,8 @@ async function play(app: string): Promise<void> {
   }
 }
 
+// @obligation AC-34
 void test('each example goes from create to a playing run under a minute with no key', async () => {
-  // @obligation AC-34
   install()
   for (const name of five) {
     const started = performance.now()

@@ -54,7 +54,7 @@ export function correctFlagsOf(args: readonly string[]): CorrectFlags {
 
 /**
  * baori subject:correct: replaces the text of one field of one memory record about a subject, keeping no copy of the
- * old text. Only a key holding personal-data, or the dev key in fakes mode, reaches it.
+ * old text in the record or its kept versions (run history is reached by subject:erase, not here). Only a key holding personal-data, or the dev key in fakes mode, reaches it.
  */
 export async function subjectCorrectCommand(flags: CorrectFlags, io: Io): Promise<number> {
   const answer = await fetch(new URL('/api/subjects/correct', flags.url), {

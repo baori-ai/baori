@@ -2,7 +2,7 @@
 
 **Question:** in a real Claude Code session on the owner's Mac, do the committed settings `baori create` writes keep the sandbox on, refuse a write to `.baori/set-aside` and refuse a request to a host outside the allow list?
 
-**Status:** script ready, **not yet run**. The build machine of this change had no Claude Code binary, so the result table below is empty. Acceptance criterion AC-43 of this change is proved by hand: the owner runs the spike once and the lead adds the row. I6 stays Partial unless all five checks pass.
+**Status:** run once on 30 November 2026, **not proven**: the desktop Claude Code binary was signed out, so every check is `not proven` (the row in Results below). It is rerun once after the binary is signed in, or the CLI is installed and signed in. Acceptance criterion AC-43 of this change is proved by hand by that one recorded run. I6 stays Partial unless all five checks pass.
 
 ## What Baori writes
 

@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
-
-import { devHeaders, eventsUntil, startDev, type Dev } from '../cli-harness.js'
-import { exampleCopy, type ExampleCopy } from '../connectors/example-copies.js'
-import { finished, type StreamEvent } from '../worker-harness.js'
 import { join } from 'node:path'
 
-import { repo } from '../cli-harness.js'
+import { devHeaders, eventsUntil, repo, startDev, type Dev } from '../cli-harness.js'
+import { exampleCopy, type ExampleCopy } from '../connectors/example-copies.js'
+import { finished, type StreamEvent } from '../worker-harness.js'
 
 /** The Ask the Handbook example, played as its own project. */
 const handbook = join(repo, 'examples/ask-the-handbook/agents')

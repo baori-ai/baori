@@ -1,0 +1,53 @@
+{
+  "id": "D-01M8Q4MGVXFW8N02DQK6E2BF5W",
+  "category": "architecture-path",
+  "title": "Band live-session check: heartbeat age only, no pid check",
+  "context": "Review finding: FR-4 says the band's live-session check also checks the pid when host and boot match. The band slice dropped the pid check because Paqad's host_id and boot_id formats are Paqad's own and cannot be computed without importing Paqad, which ai-first.md section 1 forbids. Liveness is heartbeat age under 120 s only. Chief ruling: accept heartbeat-only and amend FR-4 by an appended decisions entry. Why: it never imports Paqad. A pid check without a sure host match could mark a live session dead through pid reuse or a shared folder. The worst case is a dead session's estimate showing for up to 120 s, which is low harm because the band only reads. One rule is easy to maintain. A Paqad-published liveness field can replace it later.",
+  "options": [
+    {
+      "option_key": "heartbeat-only",
+      "label": "Heartbeat age under 120 s only; FR-4 amended; no Paqad import",
+      "one_line_preview": "Heartbeat age under 120 s only; FR-4 amended; no Paqad import",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "require-pid",
+      "label": "Require the pid check when host and boot match",
+      "one_line_preview": "Require the pid check when host and boot match",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "heartbeat-only",
+  "created_at": "2026-11-30T21:09:08.605Z",
+  "status": "resolved",
+  "change": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 191,
+    "none_reason": "No earlier answer covers band liveness; D-01M8PZXB4S picked the live session, not how liveness is judged"
+  },
+  "chosen": "heartbeat-only",
+  "rationale": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation",
+  "resolved_at": "2026-11-30T21:09:42.696Z",
+  "decision_id": "D-01M8Q4MGVXFW8N02DQK6E2BF5W",
+  "fingerprint": "sha256:d1163e073b62bb324e4f42ec2c9e9159a1b1ccf8ffe0972ad76f1f24ccedf502",
+  "question": "Band live-session check: heartbeat age only, no pid check",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "ttl_until": "2027-02-28T21:09:08.605Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "heartbeat-only",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-30T21:09:42.696Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation"
+  }
+}

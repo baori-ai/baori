@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M8Q4Y8NANSQDSEPB084ND3BX](TD-01M8Q4Y8NANSQDSEPB084ND3BX.md) (bug, low): Two debt-records acceptance tests (AC-33, AC-64) fail on main: the engine now names the invocation seam and the overview counts moved
 - [TD-01M8M1X5ZA5GCV9B4FB7N3348Y](TD-01M8M1X5ZA5GCV9B4FB7N3348Y.md) (bug, medium): The compose proof of calls between agents hangs on main: the caller key is read as not P-256
 - [TD-01M8KYYKNMRAZQBC5J16597C2X](TD-01M8KYYKNMRAZQBC5J16597C2X.md) (bug, low): run.parked is emitted before the parked status is saved, so an immediate parked listing can miss the run
 - [TD-01M8KYM9CZNSBP5R9NCWZ9PBK5](TD-01M8KYM9CZNSBP5R9NCWZ9PBK5.md) (gap, low): On fakes a withdraw of every sign-in still deletes the rows, so those people run as never signed in
@@ -130,13 +131,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 127 open, 155 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 128 open, 155 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
 | medium   | 16   |
-| low      | 111  |
+| low      | 112  |
 
 ## Re-rated as features
 

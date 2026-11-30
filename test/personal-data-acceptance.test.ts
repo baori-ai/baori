@@ -22,7 +22,7 @@ void test(
 
 // @obligation AC-36
 void test(
-  'AC-36: correct replaces a memory record, keeps no old value in any store or version and gives the same result twice',
+  'AC-36: correct replaces a memory record, keeps no old value in the record or its kept versions and gives the same result twice',
   goProof(
     'internal/subjects/TestCorrectReplacesAMemoryRecordAndKeepsNoOldValue',
     'internal/subjects/TestCorrectOfALearnedEntryKeepsNoOlderVersionText',
