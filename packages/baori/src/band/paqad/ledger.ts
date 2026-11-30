@@ -49,14 +49,16 @@ export async function readEstimate(
   return doc.change === changeId ? { status: 'ok', value: range } : NONE
 }
 
-/** The newest stage row of the bundle: its stage and status, as inert text. Unparsable lines are skipped. */
+/**
+ * The newest stage row of the bundle: its stage and status, as inert text. Unparsable lines are skipped, and a last
+ * line with no newline yet is still being written, so it is not read (READER-RULES 8).
+ */
 export async function readLastStage(
   root: string,
   dir: string,
 ): Promise<PaqadRead<NonNullable<PaqadLive['lastStage']>>> {
   const file = await readPaqadFile(root, ...LEDGER, dir, 'stage-evidence.jsonl')
   if (file.status !== 'ok') return file
-  // A last line with no newline yet is still being written (READER-RULES 8).
   const lines = file.text.split('\n').slice(0, -1)
   for (const line of lines.reverse()) {
     const row = parseJson(line)

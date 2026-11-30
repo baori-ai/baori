@@ -145,3 +145,8 @@ void test('a paused session shows Paused in place of Working with its resume tim
   assert.equal(view.includes('Working'), false)
   await done()
 })
+
+void test('an unknown estimate and an unknown Build part with no start read as one unknown line', () => {
+  const read = live({ startedAt: null, estimate: null, estimateUnknown: true, stageUnknown: true })
+  assert.deepEqual(paqadLines(read, at(12), 'UTC'), ['Paqad status unknown'])
+})

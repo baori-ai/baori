@@ -5,7 +5,7 @@ import { test } from 'node:test'
 
 import { type BandInput, readBand, renderBand } from '../src/band/band.js'
 import { paqadLines } from '../src/band/paqad/estimate-line.js'
-import { readPaqadSurface } from '../src/band/paqad/read-surface.js'
+import { type PaqadLive, type PaqadRead, readPaqadSurface } from '../src/band/paqad/read-surface.js'
 import {
   NOW,
   bundlePath,
@@ -26,6 +26,8 @@ const band = (root: string): BandInput => ({
   zone: 'UTC',
 })
 const noEstimate = { estimate: undefined, usage_stop: undefined }
+const estimateUnknown = (result: PaqadRead<PaqadLive>): boolean =>
+  result.status === 'ok' && result.value.estimateUnknown === true
 
 // @obligation AC-5
 void test('pass samples read ok with the extra field ignored', async () => {
@@ -70,9 +72,16 @@ void test('unknown major and unparsable files read as status unknown', async () 
     const { root, done } = await paqadProject()
     await arrange(root)
     const result = await read(root)
-    assert.equal(result.status, 'unknown', name)
-    assert.deepEqual(paqadLines(result, NOW, 'UTC'), ['Paqad status unknown'])
-    assert.ok(renderBand(await readBand(band(root))).includes('Paqad status unknown'), name)
+    const ofHud = name.startsWith('hud')
+    assert.ok(ofHud ? result.status === 'unknown' : estimateUnknown(result), name)
+    const lines = paqadLines(result, NOW, 'UTC')
+    if (ofHud) assert.deepEqual(lines, ['Paqad status unknown'])
+    else assert.deepEqual(lines, ['Paqad status unknown', 'Paqad status not available'])
+    const shown = renderBand(await readBand(band(root)))
+    assert.ok(
+      shown.some((line) => line.includes('Paqad status unknown')),
+      name,
+    )
     await done()
   }
 })
@@ -105,6 +114,7 @@ void test('a name holding .tmp is never read', async () => {
 
 // eslint-disable-next-line no-control-regex -- the test looks for control characters
 const CONTROL = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/u
+const FORMAT = /[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/u
 
 // @obligation AC-9
 void test('the reader stays inside .paqad and prints inert text', async () => {
@@ -120,16 +130,20 @@ void test('the reader stays inside .paqad and prints inert text', async () => {
   await writeFile(join(hud, 'ses-sample.json'), 'x'.repeat(3 * 1024 * 1024))
   assert.equal((await read(root)).status, 'unknown')
   await session(root, 'ses-sample', {
-    hud: { estimate: { basis_line: '\u001b[31mred', total: null } },
+    hud: { estimate: { basis_line: '\u001b[31m\u202ered\u2069', total: null } },
   })
   await put(
     root,
     bundlePath('stage-evidence.jsonl'),
-    await stageRow('dev\u001b]8;;x\u0007elop', 'completed'),
+    await stageRow(
+      'dev\u001b]8;;x\u0007el\u202a\u202d\u2066\u200e\u200f\u200b\u200c\u200d\u2060\ufeffop',
+      'completed',
+    ),
   )
   const shown = paqadLines(await read(root), NOW, 'UTC').join('\n')
-  assert.ok(shown.includes('dev'))
+  assert.ok(shown.includes('Build: dev ]8;;x elop, completed'))
   assert.equal(CONTROL.test(shown), false)
+  assert.equal(FORMAT.test(shown), false)
   await outside.done()
   await done()
 })
@@ -174,7 +188,7 @@ void test('the ledger estimate is the fallback for the active change only', asyn
   assert.equal(elsewhere.status === 'ok' ? elsewhere.value.estimate : 'x', null)
   const noTotal = { ...(await sample('estimate.pass.json')), total: undefined }
   await put(root, bundlePath('estimate.json'), noTotal)
-  assert.equal((await read(root)).status, 'unknown')
+  assert.ok(estimateUnknown(await read(root)))
   await done()
 })
 

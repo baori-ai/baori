@@ -40,8 +40,8 @@ const refusal = async (args: string[], cwd: string): Promise<CreateRefusal> => {
   throw new Error('create did not refuse')
 }
 
+// @obligation AC-29
 void test('create --example copies the shipped example under agents', async () => {
-  // @obligation AC-29
   const dir = scratch()
   const fetched = mock.method(globalThis, 'fetch', () => {
     throw new Error('a network call')
@@ -68,8 +68,8 @@ void test('create --example copies the shipped example under agents', async () =
   }
 })
 
+// @obligation AC-30
 void test('an unknown example lists the shipped ones', async () => {
-  // @obligation AC-30
   const dir = scratch()
   try {
     const refused = await refusal(['shop', '--example', 'nope'], dir.root)
@@ -84,8 +84,8 @@ void test('an unknown example lists the shipped ones', async () => {
   }
 })
 
+// @obligation AC-31
 void test('a non-empty folder or both flags is refused and nothing changes', async () => {
-  // @obligation AC-31
   const dir = scratch()
   try {
     const full = join(dir.root, 'full')

@@ -5,6 +5,7 @@ import { test } from 'node:test'
 
 import { currentBranch } from '../src/band/git-branch.js'
 import { readBand, renderBand } from '../src/band/band.js'
+import { paqadLines } from '../src/band/paqad/estimate-line.js'
 import { readPaqadSurface } from '../src/band/paqad/read-surface.js'
 import {
   NOW,
@@ -137,7 +138,8 @@ void test('a folder in place of a file, or a hud folder that leads outside, read
   const { root, done } = await paqadProject()
   await session(root, 's', { hud: { estimate: undefined } })
   await mkdir(join(root, bundlePath('estimate.json')), { recursive: true })
-  assert.equal((await read(root)).status, 'unknown')
+  const folder = await read(root)
+  assert.equal(folder.status === 'ok' ? folder.value.estimateUnknown : 'x', true)
   const outside = await paqadProject()
   await session(outside.root, 's')
   const moved = await paqadProject()
@@ -180,7 +182,7 @@ void test('stage rows of another kind, version or document are skipped and an em
   await done()
 })
 
-void test('an estimate whose shape is wrong or that has no change id reads unknown', async () => {
+void test('an estimate whose shape is wrong or that has no change id reads its estimate part unknown', async () => {
   const doc = await sample('estimate.pass.json')
   const wrong = [
     { ...doc, doc_type: 'paqad.cost' },
@@ -194,7 +196,41 @@ void test('an estimate whose shape is wrong or that has no change id reads unkno
     const { root, done } = await paqadProject()
     await session(root, 's', { hud: { estimate: undefined } })
     await put(root, bundlePath('estimate.json'), one)
-    assert.equal((await read(root)).status, 'unknown', JSON.stringify(one).slice(0, 80))
+    const result = await read(root)
+    assert.equal(
+      result.status === 'ok' ? result.value.estimateUnknown : 'x',
+      true,
+      JSON.stringify(one).slice(0, 80),
+    )
     await done()
   }
+})
+
+void test('a damaged ledger estimate or an oversized stage file keeps the hud paused resume time and elapsed line', async () => {
+  const { root, done } = await paqadProject()
+  const resetsAt = new Date(NOW.getTime() + 3_600_000).toISOString()
+  await session(root, 's', {
+    hud: {
+      estimate: undefined,
+      usage_stop: {
+        error: 'rate_limit',
+        change: 'c',
+        stage: 'development',
+        stopped_at: NOW.toISOString(),
+        resets_at: resetsAt,
+        auto_resume: true,
+      },
+      workflow: { started_at: new Date(NOW.getTime() - 600_000).toISOString() },
+    },
+  })
+  await put(root, bundlePath('estimate.json'), '{not json')
+  await put(root, bundlePath('stage-evidence.jsonl'), 'x'.repeat(3 * 1024 * 1024))
+  const lines = paqadLines(await read(root), NOW, 'UTC')
+  assert.equal(lines.length, 3)
+  assert.match(lines[0] ?? '', /^Paused, resumes at \d\d:\d\d$/u)
+  assert.deepEqual(lines.slice(1), [
+    'Elapsed 10 min, estimate: Paqad status unknown',
+    'Paqad status unknown',
+  ])
+  await done()
 })
