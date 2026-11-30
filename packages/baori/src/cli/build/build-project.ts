@@ -15,6 +15,7 @@ import { noAgents } from '../../errors/cli.js'
 import { loadProject, type Project } from '../../project/load-project.js'
 import { modelDrivers } from '../../models/registry.js'
 import { checkStorageDrivers, storageDrivers } from '../../store/storage-drivers.js'
+import { checkMeaning } from '../../store/knowledge-meaning.js'
 import { compileModels } from '../../models/compile-models.js'
 import { writeConfigFiles, writeModelsFile, writeToolsFile } from './config-files.js'
 import { projectTools, type BuildSeams } from './connectors.js'
@@ -66,6 +67,7 @@ function modelsOf(
 ): Models | undefined {
   if (config.models === undefined) return undefined
   const { root } = project
+  checkMeaning(plans, storageDrivers(root))
   return compileModels({
     specs: config.models,
     drivers: modelDrivers(root),

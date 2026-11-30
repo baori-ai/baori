@@ -151,6 +151,14 @@ void test(
   ),
 )
 
+// @obligation AC-41
+void test(
+  'check 15 holds with shaping on',
+  goProof(
+    `${knowledgeGuard}15_with_model_shaping_on_the_output_fits_the_budget,_is_shaped,_lists_its_sources_and_keeps_the_originals`,
+  ),
+)
+
 void test(
   'AC-58: the shop refund in live mode recalls, searches and finishes on the durable store',
   goProof(`${engine}TestAc58TheShopRefundInLiveModeRecallsSearchesAndFinishesOnTheDurableStore`),

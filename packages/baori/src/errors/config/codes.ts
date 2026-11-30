@@ -44,6 +44,7 @@ export const configCodes = [
   'model-connection',
   'model-currency',
   'embedding-undeclared',
+  'embedding-meaning-undeclared',
   'shaping-unknown-list',
   'prompt-missing',
   'models-outside-file',
