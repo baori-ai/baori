@@ -3,7 +3,7 @@
  * scrub scanner), step_explain (baori explain), test_run (baori test, on fakes), view_open (baori preview) and
  * band_state_read (baori band). Each answers with what the command printed.
  */
-import type { Shape } from '../standard/shape.js'
+import type { Shape } from '@baori/contract/mcp-standard'
 import { commandOutcome } from './commands.js'
 import { defineTool, type Args, type Tool } from './define.js'
 

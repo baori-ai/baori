@@ -32,7 +32,8 @@
     {
       "id": "propose-only",
       "check": {
-        "write_actions": ["propose"],
+        "write_actions": ["propose", "submit"],
+        "next_step_actions": ["propose"],
         "forbidden_result_keys": ["signature", "signatures", "envelope", "dsseEnvelope"]
       }
     },
@@ -47,7 +48,7 @@
     },
     {
       "id": "pinned-revision",
-      "check": { "revision": "2025-06-18", "other_revision_error": "protocol_revision_unsupported" }
+      "check": { "revision": "2025-06-18", "other_revision_answer": "own" }
     }
   ],
   "actions": {
@@ -117,6 +118,13 @@
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true
+    },
+    "submit": {
+      "kind": "write, sends a record, signs nothing",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
     }
   },
   "errors": {
@@ -125,7 +133,6 @@
     "cursor_invalid": "Call the list again without a cursor.",
     "not_found": "List the things with the matching *_list tool and pick one that exists.",
     "project_missing": "Open the folder that holds baori.config.ts, or run baori create.",
-    "protocol_revision_unsupported": "Connect with revision 2025-06-18.",
     "docs_key_unset": "Install a released baori; a development build has no docs key.",
     "docs_bundle_refused": "Reinstall a released baori to get a docs bundle that verifies.",
     "signing_needed": "Ask the person to run the command in the message, or to confirm on the page.",

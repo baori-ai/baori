@@ -91,7 +91,9 @@ void test('AC-86 (PI-22): no old tool name appears outside tool-names.json and t
     encoding: 'utf8',
   })
     .split('\n')
-    .filter((file) => file !== '' && !file.endsWith('packages/mcp/src/standard/tool-names.json'))
+    .filter(
+      (file) => file !== '' && !file.endsWith('packages/contract/mcp-standard/tool-names.json'),
+    )
   const surface = (file: string): boolean =>
     /^(packages\/mcp\/(src|bin)\/|packages\/mcp\/README\.md$|plugins\/)/u.test(file)
   const stale: string[] = []

@@ -21,7 +21,7 @@ const source = [...codeFiles('../src'), ...codeFiles('../bin')].map(
   (file) => [file, readFileSync(file, 'utf8')] as const,
 )
 
-// @obligation UE-36
+// @obligation UE-36 AC-30 MS-33
 void test('UE-36: the MCP never runs a shell and keeps its own code apart from the guard MCP', () => {
   assert.ok(source.length >= 10)
   for (const [file, text] of source) {
@@ -34,8 +34,8 @@ void test('UE-36: the MCP never runs a shell and keeps its own code apart from t
 const codeOnly = (text: string): string =>
   text.replaceAll(/\/\*[\s\S]*?\*\//gu, '').replaceAll(/^\s*\/\/.*$/gmu, '')
 
-// @obligation UE-36
-void test('UE-36: no code, tool listing or handshake text in the MCP says paqad', async () => {
+// @obligation UE-36 AC-30 MS-33 AC-45
+void test('UE-36 AC-45: no code, tool listing or handshake text in the MCP says paqad', async () => {
   for (const [file, text] of source) assert.doesNotMatch(codeOnly(text), /paqad/iu, file)
   const frames = await session(
     toolDeps(project(false)),
@@ -46,16 +46,29 @@ void test('UE-36: no code, tool listing or handshake text in the MCP says paqad'
   assert.doesNotMatch(JSON.stringify(frames), /paqad/iu)
 })
 
-// @obligation UE-36
-void test('UE-36: the package has no third-party dependency and ships its standard files', () => {
+// @obligation AC-46 MS-53
+void test('AC-46 (MS-53): the retired revision error code appears in no source, standard data file or the standard doc', () => {
+  const retired = ['protocol', 'revision', 'unsupported'].join('_')
+  const standard = join(here, '../../contract/mcp-standard')
+  const data = readdirSync(standard)
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => join(standard, name))
+  const doc = join(here, '../../../docs/design/mcp-tool-standard.md')
+  const files = [...codeFiles('../src'), ...data, doc]
+  assert.ok(data.length >= 3)
+  for (const file of files) assert.ok(!readFileSync(file, 'utf8').includes(retired), file)
+})
+
+// @obligation UE-36 AC-30 MS-33
+void test('UE-36: the package has no third-party dependency but the contract and keeps no copy of the standard', () => {
   const pack = JSON.parse(readFileSync(join(here, '../package.json'), 'utf8')) as {
     dependencies: Record<string, string>
     bin: Record<string, string>
     files: string[]
   }
-  assert.deepEqual(Object.keys(pack.dependencies), ['baori'])
+  assert.deepEqual(Object.keys(pack.dependencies), ['@baori/contract', 'baori'])
   assert.equal(pack.bin['baori-mcp'], './bin/baori-mcp.js')
-  assert.ok(pack.files.includes('src/standard/*.json'))
+  assert.ok(!pack.files.some((file) => file.includes('standard')))
   assert.ok(pack.files.includes('src/docs/docs-key.pub'))
 })
 

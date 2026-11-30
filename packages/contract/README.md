@@ -17,6 +17,8 @@ DSSE envelopes (ECDSA P-256, RSA-2048 under a declared scheme, offline keyless S
 `jws-refused`; `reader/` holds the open reader schemas. The connector-protocol schemas
 live in `schema/protocol/` and the conformance kit in `conformance/`.
 
+`@baori/contract/mcp-standard` is the MCP tool standard (`rules.json`, `tool-names.json`, `output-schemas.json` and the checks that read them). The standard now comes from the contract package, so a product that pins the contract tarball gets it with the signer and the schemas. `@baori/mcp` imports it. The server set-up for a caller outside this repository is `baori/deploy`, in the `baori` package.
+
 A producer checks what it writes with the strict writer schema; a consumer reads with the reader schema, so a document
 from a newer minor version (an added field, an added open value) still reads. The connector and Egret read every
 connector-protocol document (desired state, sync reply, observed state and the rest) with `reader/protocol/<name>.json`,

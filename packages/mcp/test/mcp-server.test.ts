@@ -6,7 +6,7 @@ import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { TOOL_NAMES } from '../src/index.js'
-import { insideProjectModules, realParts, start } from '../src/server.js'
+import { insideProjectModules, methodsOf, realParts, start } from '../src/server.js'
 import {
   call,
   project,
@@ -34,19 +34,78 @@ function partsOf(
 }
 after(removeProjects)
 
-// @obligation AC-89
-void test('AC-89 (PI-22): initialize with another revision fails with protocol_revision_unsupported and a next step', async () => {
+const own = {
+  protocolVersion: '2025-06-18',
+  capabilities: { tools: {} },
+  serverInfo: { name: 'baori-mcp', version: '0.1.0' },
+  instructions:
+    'Reads this Baori project, proposes releases and roll backs for a person to sign, and runs the local Baori commands. No tool signs.',
+}
+
+/** What initialize answers when called straight, without the stdio framing. */
+const initializeWith = (params: unknown): unknown =>
+  methodsOf(toolDeps(root)).get('initialize')?.(params)
+
+// @obligation AC-38 MS-50
+void test('AC-38 (MS-50): initialize with an older protocolVersion answers with the server own revision and no error', () => {
+  assert.deepEqual(initializeWith({ protocolVersion: '2024-11-05' }), own)
+})
+
+// @obligation AC-39
+void test('AC-39: initialize with a newer protocolVersion answers with the server own revision and no error', () => {
+  assert.deepEqual(initializeWith({ protocolVersion: '2099-01-01' }), own)
+})
+
+// @obligation AC-40
+void test('AC-40: initialize with an empty protocolVersion answers with the server own revision', () => {
+  assert.deepEqual(initializeWith({ protocolVersion: '' }), own)
+})
+
+// @obligation AC-40
+void test('AC-40: initialize with a protocolVersion that is not a string answers with the server own revision', () => {
+  assert.deepEqual(initializeWith({ protocolVersion: 20250618 }), own)
+})
+
+// @obligation AC-40
+void test('AC-40: initialize with no protocolVersion field answers with the server own revision', () => {
+  assert.deepEqual(initializeWith({ capabilities: {} }), own)
+  assert.deepEqual(initializeWith(undefined), own)
+})
+
+// @obligation AC-40 AC-41
+void test('AC-40 AC-41 (MS-50): over stdio every initialize gets the server own revision and no error, the matching one unchanged', async () => {
   const frames = await session(toolDeps(root), [
     call(1, 'initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: {} }),
     call(2, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {} }),
     call(3, 'initialize', {}),
+    call(4, 'initialize', { protocolVersion: '' }),
+    call(5, 'initialize', { protocolVersion: 7 }),
+    call(6, 'initialize', { protocolVersion: '2099-01-01' }),
   ])
-  const refused = partsOf(frames, 0).error
-  assert.equal(refused.code, -32602)
-  assert.equal(refused.data.code, 'protocol_revision_unsupported')
-  assert.equal(refused.data.next_step, 'Connect with revision 2025-06-18.')
-  assert.equal(partsOf(frames, 1).result.protocolVersion, '2025-06-18')
-  assert.equal(partsOf(frames, 2).error.data.code, 'input_invalid')
+  assert.equal(frames.length, 6)
+  for (const [at, frame] of frames.entries()) {
+    assert.equal(frame.error, undefined, String(at))
+    assert.deepEqual(frame.result, own, String(at))
+  }
+})
+
+/** The tools/list and tools/call frames after an initialize that asked for the given revision. */
+async function afterInitialize(protocolVersion: string): Promise<readonly Frame[]> {
+  const frames = await session(toolDeps(root), [
+    call(1, 'initialize', { protocolVersion, capabilities: {}, clientInfo: {} }),
+    call(2, 'tools/list'),
+    call(3, 'tools/call', { name: 'project_status', arguments: {} }),
+    call(4, 'tools/call', { name: 'fix_try_list', arguments: {} }),
+  ])
+  return frames.slice(1)
+}
+
+// @obligation AC-42
+void test('AC-42: after asking for another revision, tools/list and tools/call behave exactly as for the matching one', async () => {
+  const matching = await afterInitialize('2025-06-18')
+  assert.equal(matching.length, 3)
+  assert.deepEqual(await afterInitialize('2024-11-05'), matching)
+  assert.deepEqual(await afterInitialize('2099-01-01'), matching)
 })
 
 // @obligation AC-83
