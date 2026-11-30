@@ -45,9 +45,9 @@ func correctOn(t *testing.T, service *subjects.Service, body string) *httptest.R
 	return answer
 }
 
-// everyStoreHolds says whether the old text is anywhere the guard keeps a subject: the memory records as stored and
-// as opened, the runs and their events, and the knowledge documents.
-func (k kept) everyStoreHolds(t *testing.T, text string) bool {
+// memoryHolds says whether the text is in a memory record about the subject, as stored and as opened. Correct reaches
+// memory records and their kept versions (correct_versions_test.go), not run history: subject:erase reaches that.
+func (k kept) memoryHolds(t *testing.T, text string) bool {
 	t.Helper()
 	subject := mwire.Subject{
 		Tenant: memory.DefaultTenant, SubjectKind: customer,
@@ -62,11 +62,6 @@ func (k kept) everyStoreHolds(t *testing.T, text string) bool {
 		t.Fatal(err)
 	}
 	seen := []any{stored, shown}
-	for _, id := range []string{runID, other} {
-		run, _, _ := k.runs.LoadRun(id)
-		found, _ := k.runs.Events(id, 0)
-		seen = append(seen, run, found)
-	}
 	data, err := json.Marshal(seen)
 	if err != nil {
 		t.Fatal(err)
@@ -78,8 +73,8 @@ func (k kept) everyStoreHolds(t *testing.T, text string) bool {
 func TestCorrectReplacesAMemoryRecordAndKeepsNoOldValue(t *testing.T) {
 	k := keptAbout(t)
 	k.remember(t, map[string]any{email: oldAddress, topic: billing})
-	if !k.everyStoreHolds(t, oldAddress) {
-		t.Fatal("the old text was never kept")
+	if !k.memoryHolds(t, oldAddress) {
+		t.Fatal("the old text was never kept in memory")
 	}
 	first := correctOn(t, k.service, correctBody(emailField, newAddress))
 	second := correctOn(t, k.service, correctBody(emailField, newAddress))
@@ -97,8 +92,8 @@ func TestCorrectReplacesAMemoryRecordAndKeepsNoOldValue(t *testing.T) {
 		shown.Records[0].Fields[topic] != billing {
 		t.Fatalf("read back %+v", shown.Records)
 	}
-	if k.everyStoreHolds(t, oldAddress) {
-		t.Fatal("the old text is still kept")
+	if k.memoryHolds(t, oldAddress) {
+		t.Fatal("the old text is still kept in a memory record")
 	}
 }
 
