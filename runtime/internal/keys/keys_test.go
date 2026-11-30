@@ -137,3 +137,32 @@ func TestAKeysPathThatCannotBeReadIsRefused(t *testing.T) {
 		t.Errorf("got %v, want ErrInvalid for a folder", err)
 	}
 }
+
+// @obligation AC-2
+func TestPersonalDataIsNotImpliedByOperator(t *testing.T) {
+	path := writeKeys(t, t.TempDir(), keyFile(
+		entry("ops", "secret-ops", `"operator"`, ""),
+		entry("privacy", "secret-privacy", `"personal-data"`, ""),
+	))
+	store := keys.NewStore(path)
+	ops, _, err := store.Lookup("secret-ops", moment())
+	if err != nil {
+		t.Fatal(err)
+	}
+	privacy, _, err := store.Lookup("secret-privacy", moment())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ops.Holds(keys.PersonalData) || keys.MayHandlePersonalData(ops, false, false) {
+		t.Error("a key holding only operator holds personal-data")
+	}
+	if !privacy.Holds(keys.PersonalData) || !keys.MayHandlePersonalData(privacy, false, true) {
+		t.Error("a key holding personal-data does not hold it")
+	}
+	if (keys.Key{Permissions: []string{"personal-data:run"}}).Holds(keys.PersonalData) {
+		t.Error("a word other than personal-data holds it")
+	}
+	if !keys.MayHandlePersonalData(keys.Key{}, true, false) || keys.MayHandlePersonalData(keys.Key{}, true, true) {
+		t.Error("the dev key holds personal-data outside fakes mode, or not in it")
+	}
+}
