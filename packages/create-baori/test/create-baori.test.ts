@@ -21,3 +21,13 @@ void test('AC-32: npm create baori loads the CLI entry of the installed baori pa
   assert.equal(typeof main, 'function')
   assert.equal(main.name, 'main')
 })
+
+void test('the example flag passes through unchanged', async () => {
+  const seen: (readonly string[])[] = []
+  const code = await createBaori(['shop', '--example', 'lead-follow-up'], io, (args) => {
+    seen.push(args)
+    return Promise.resolve(0)
+  })
+  assert.equal(code, 0)
+  assert.deepEqual(seen, [['create', 'shop', '--example', 'lead-follow-up']])
+})

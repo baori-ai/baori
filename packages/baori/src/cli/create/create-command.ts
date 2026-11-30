@@ -5,33 +5,36 @@ import { parseArgs } from 'node:util'
 
 import { createProject } from '../../create/create.js'
 import { readDraftFile } from '../../create/draft.js'
-import { draftMissing } from '../../create/errors.js'
+import { draftMissing, flagsBoth } from '../../create/errors.js'
+import { copyExample } from '../../create/example/examples.js'
 import { badFlag } from '../../errors/cli.js'
 import { sandboxSettingsWriter } from '../../sandbox/writer.js'
 import type { CreateSeams } from '../../seams/ai-first.js'
 import { gitCommitter } from '../../set-aside/git.js'
 import type { Io } from '../io.js'
 
-const usage = 'baori create [folder] --draft <file>'
+const usage = 'baori create [folder] --draft <file> | --example <name>'
 
-/** What baori create and npm create baori were told: the folder, and the draft description file. */
+/** What baori create and npm create baori were told: the folder, the draft description file or a shipped example. */
 export interface CreateFlags {
   readonly folder: string | undefined
   readonly draft: string | undefined
+  readonly example?: string | undefined
 }
 
 /** Reads the flags of baori create. npm create baori passes the same arguments. */
 export function createFlagsOf(args: readonly string[]): CreateFlags {
-  const options = { draft: { type: 'string' } } as const
+  const options = { draft: { type: 'string' }, example: { type: 'string' } } as const
   let parsed
   try {
     parsed = parseArgs({ args: [...args], options, allowPositionals: true })
   } catch {
-    throw badFlag('baori create takes a folder and --draft <file>', usage)
+    throw badFlag('baori create takes a folder and --draft <file> or --example <name>', usage)
   }
   const [folder, ...more] = parsed.positionals
   if (more.length > 0) throw badFlag('baori create takes one folder', usage)
-  return { folder, draft: parsed.values.draft }
+  const { draft, example } = parsed.values
+  return example === undefined ? { folder, draft } : { folder, draft, example }
 }
 
 /** The real seams: the host sandbox writer, git, the clock and a fresh temp folder. */
@@ -56,6 +59,8 @@ export async function createCommand(
   io: Io,
   seams: CreateSeams,
 ): Promise<number> {
+  if (flags.example !== undefined && flags.draft !== undefined) throw flagsBoth()
+  if (flags.example !== undefined) return createFromExample(flags.example, flags.folder, io)
   if (flags.draft === undefined) throw draftMissing('--draft (no file given)')
   const draft = readDraftFile(resolve(io.cwd, flags.draft))
   const target = resolve(io.cwd, flags.folder ?? '.')
@@ -63,6 +68,23 @@ export async function createCommand(
   io.out(`Wrote ${String(created.written.length)} files. Your app is in ${created.app}.`)
   io.out(
     `Next: cd ${reach(io.cwd, created.app)}, run npm install, then npx baori dev to open the draft view at 0 of ${String(created.steps)} steps built and tested.`,
+  )
+  return 0
+}
+
+/** baori create --example: copies a shipped example into a new folder, then says where it is and what is next. */
+async function createFromExample(
+  name: string,
+  folder: string | undefined,
+  io: Io,
+): Promise<number> {
+  const { app } = await copyExample(
+    name,
+    resolve(io.cwd, folder === undefined || folder === '' ? '.' : folder),
+  )
+  io.out(`Copied the ${name} example. Your app is in ${app}.`)
+  io.out(
+    `Next: cd ${reach(io.cwd, app)}, run npm install, then npx baori dev to play it on fakes with no key.`,
   )
   return 0
 }
