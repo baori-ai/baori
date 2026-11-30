@@ -10,7 +10,8 @@
     "packages/view/static/**",
     "**/*.test.ts",
     "**/*_test.go",
-    "packages/contract/src/types.ts"
+    "packages/contract/src/types.ts",
+    "examples/*/agents/app/*/schemas/Cited.ts"
   ],
   "reporters": ["console"],
   "gitignore": true
