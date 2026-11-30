@@ -37,9 +37,9 @@
           "minItems": 1,
           "items": {
             "type": "string",
-            "pattern": "^(operator|[a-z][a-z0-9-]*:(run|\\*))$"
+            "pattern": "^(operator|personal-data|[a-z][a-z0-9-]*:(run|\\*))$"
           },
-          "description": "<agent>:run, <group>:* or operator."
+          "description": "<agent>:run, <group>:*, operator or personal-data."
         },
         "expires": {
           "type": "string",
