@@ -98,14 +98,38 @@ void test('AC-69: the MCP server of the runtime takes and gives no key path, key
   for (const file of files) assertClean(readFileSync(file, 'utf8'), file)
 })
 
+// A bare package specifier naming paqad or egret; a specifier starting with . or / is a file of the package itself.
+function importsPaqadOrEgret(text: string): boolean {
+  return /(from|import|require\()\s*['"](?![./])[^'"]*(paqad|egret)[^'"]*['"]/iu.test(text)
+}
+
+// @obligation AC-69
+void test('AC-69: the boundary check refuses a bare paqad or egret import and allows a relative path inside Baori', () => {
+  for (const line of [
+    "import x from 'paqad-ai'",
+    "import { y } from 'paqad-ai/cli'",
+    "import z from '@eliyce/paqad'",
+    "import e from 'egret-cli'",
+    "const w = require('paqad-ai')",
+    "import 'egret-cli'",
+  ])
+    assert.ok(importsPaqadOrEgret(line), line)
+  for (const line of [
+    "import { a } from './paqad/estimate-line.js'",
+    "import { b } from '../band/paqad/x.js'",
+    "import c from '/abs/egret/file.js'",
+    "import d from 'node:fs'",
+  ])
+    assert.ok(!importsPaqadOrEgret(line), line)
+})
+
 // @obligation AC-69
 void test('AC-69: no runtime module imports Paqad or Egret', () => {
-  const forbidden = /(from|import|require\()\s*['"][^'"]*(paqad|egret)[^'"]*['"]/iu
   for (const folder of ['baori', 'contract', 'brain', 'stream-client']) {
     for (const file of sourceFiles(join(repo, 'packages', folder, 'src')).filter((one) =>
       one.endsWith('.ts'),
     ))
-      assert.ok(!forbidden.test(readFileSync(file, 'utf8')), `${file} imports Paqad or Egret`)
+      assert.ok(!importsPaqadOrEgret(readFileSync(file, 'utf8')), `${file} imports Paqad or Egret`)
   }
   const goFiles = [
     ...sourceFiles(join(repo, 'runtime', 'internal', 'mcp')),
