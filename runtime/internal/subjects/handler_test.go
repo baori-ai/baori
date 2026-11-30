@@ -7,8 +7,10 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	knowledgefake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
@@ -150,4 +152,64 @@ func otherSealer(t *testing.T) *memory.Sealer {
 		t.Fatal(err)
 	}
 	return sealer
+}
+
+// counted counts every read of the memory store, so a refusal can be shown to come before any record is read.
+type counted struct {
+	*fake.Driver
+	reads int
+}
+
+func (c *counted) Get(ctx context.Context, key mwire.Key) (mwire.Record, bool, error) {
+	c.reads++
+	return c.Driver.Get(ctx, key)
+}
+
+func (c *counted) ListSubject(ctx context.Context, subject mwire.Subject) ([]mwire.Record, error) {
+	c.reads++
+	return c.Driver.ListSubject(ctx, subject)
+}
+
+// asking is a caller as the guard names one: a key, or the dev key in fakes mode or live.
+type asking struct {
+	name      string
+	key       keys.Key
+	dev, live bool
+	allowed   bool
+}
+
+func askers() []asking {
+	return []asking{
+		{name: "personal-data", key: keys.Key{Name: "privacy", Permissions: []string{keys.PersonalData}}, allowed: true},
+		{name: "operator", key: keys.Key{Name: "ops", Permissions: []string{keys.Operator}}},
+		{name: "dev key in fakes", dev: true, allowed: true},
+		{name: "dev key live", dev: true, live: true},
+	}
+}
+
+// @obligation AC-35
+func TestSubjectsNeedPersonalDataForShowEraseAndCorrect(t *testing.T) {
+	const asked, show, erase = `{"kind":"customer","id":"c-42"}`, "show", "erase"
+	bodies := map[string]string{show: asked, erase: asked, correcting: correctBody("customer-notes.lastTopic", billing)}
+	for _, caller := range askers() {
+		for _, action := range []string{show, correcting, erase} {
+			k := keptAbout(t)
+			store := &counted{Driver: k.service.Memory.Driver.(*fake.Driver)}
+			k.service.Memory.Driver = store
+			mux := http.NewServeMux()
+			mux.Handle("POST /api/subjects/{action}", subjects.Handler(k.service, func(*http.Request) (string, bool) {
+				return "key:" + caller.key.Name, keys.MayHandlePersonalData(caller.key, caller.dev, caller.live)
+			}))
+			answer := httptest.NewRecorder()
+			mux.ServeHTTP(answer, httptest.NewRequestWithContext(context.Background(), http.MethodPost,
+				"/api/subjects/"+action, bytes.NewBufferString(bodies[action])))
+			if caller.allowed && answer.Code != http.StatusOK {
+				t.Fatalf("%s %s: %d %s", caller.name, action, answer.Code, answer.Body)
+			}
+			if !caller.allowed && (answer.Code != http.StatusForbidden || store.reads != 0 ||
+				!strings.Contains(answer.Body.String(), subjects.Refused)) {
+				t.Fatalf("%s %s: %d after %d reads, %s", caller.name, action, answer.Code, store.reads, answer.Body)
+			}
+		}
+	}
 }

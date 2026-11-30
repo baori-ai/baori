@@ -43,6 +43,7 @@ const LATER = [
   '01M89HTRXP29V1Q0SWGP814FR5',
   '01M8AC6S95V3XSHQQ23NN0TSVE',
   '01M8EPHYRGWTM4AB73PHQZGW50',
+  '01M8PZ3BGC43F2XEMK2R9G2X7E',
 ]
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
@@ -53,6 +54,7 @@ const PINS_REPLACED = new Set([
   'TestARunThatCannotBeMarkedInterruptedStopsTheStart',
   'the package runs nothing on install and is private',
   'AC-4: the Go lint config enables the rules linters and go.mod requires only the two ruled store drivers',
+  'TestMemoryRule13TheSubjectRoutesTakeOnlyAnOperatorKey',
 ])
 
 const titlesOf = (source: string): string[] => [

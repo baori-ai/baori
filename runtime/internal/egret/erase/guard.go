@@ -15,7 +15,7 @@ import (
 
 // errNoGuard lists the guard's stores as failed on a server that was given no guard to reach.
 var errNoGuard = errors.New("this server reaches no guard, so the subject's stores on the guard were not erased; " +
-	"set BAORI_GUARD_URL and BAORI_GUARD_API_KEY to a guard key holding operator")
+	"set BAORI_GUARD_URL and BAORI_GUARD_API_KEY to a guard key holding personal-data")
 
 // subjectsPath is the guard's subject erase, the one the guard's own subject:erase command uses.
 const subjectsPath = "/api/subjects/erase"
@@ -24,7 +24,7 @@ const subjectsPath = "/api/subjects/erase"
 const maxGuardAnswer = 1 << 20
 
 // Guard is the guard's subject registry reached over its API: the subject erase every store registers with
-// (runtime/internal/subjects). The key must hold operator, as subject:erase needs full access.
+// (runtime/internal/subjects). The key must hold personal-data, as subject:erase needs it; operator does not imply it.
 type Guard struct {
 	Base   string
 	Key    string
@@ -57,7 +57,7 @@ func (g Guard) EraseSubject(ctx context.Context, target Target) (Reached, error)
 	defer func() { _ = answer.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(answer.Body, maxGuardAnswer))
 	if err != nil || answer.StatusCode != http.StatusOK {
-		return Reached{}, fmt.Errorf("the guard's subject erase answered %d; check the guard key holds operator and "+
+		return Reached{}, fmt.Errorf("the guard's subject erase answered %d; check the guard key holds personal-data and "+
 			"the guard log: %w", answer.StatusCode, errors.Join(err, errors.New(sentenceOf(raw))))
 	}
 	var erased subjects.Erased

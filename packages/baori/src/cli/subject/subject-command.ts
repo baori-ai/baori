@@ -17,7 +17,7 @@ export interface SubjectFlags {
 }
 
 const usageOf = (action: SubjectAction): string =>
-  `baori subject:${action} <kind> <id> --url <the guard baori dev printed> [--key <an operator key>]`
+  `baori subject:${action} <kind> <id> --url <the guard baori dev printed> [--key <a key holding personal-data>]`
 
 /** The subject and the guard a subject command was given. */
 export function subjectFlagsOf(action: SubjectAction, args: readonly string[]): SubjectFlags {
@@ -39,7 +39,8 @@ export function subjectFlagsOf(action: SubjectAction, args: readonly string[]): 
 
 /**
  * baori subject:show and baori subject:erase: everything the guard keeps about one subject, or all of it erased,
- * run content and knowledge documents included. Only the dev key in fakes mode or an operator key reaches either.
+ * run content and knowledge documents included. Only a key holding personal-data, or the dev key in fakes mode,
+ * reaches either.
  */
 export async function subjectCommand(flags: SubjectFlags, io: Io): Promise<number> {
   const guard = new URL(`/api/subjects/${flags.action}`, flags.url)

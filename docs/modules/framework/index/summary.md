@@ -26,7 +26,7 @@ What the source page `docs/design/memory-and-knowledge.md` gives the framework, 
 
 - `Memory` and `Knowledge` (`src/memory`, `src/knowledge`), classes named as a noun for what is kept, each with a required `purpose` sentence. A memory has `subject`, `shape`, `keepDays` and `maxKb`; a knowledge set has `from` (a folder, `folder(...)` or `source(connection, location)`), `dataClass` and `maxKb`.
 - The flow lines `recall`, `remember`, `forget` and `search`, with `about`, `with`, `increment`, `append` and `for`, compiled into the plan's `memory` and `knowledge` steps (`src/compile/memory`). The build checks the grants in `agent.yaml`, keeps the accepted shape and refuses a rename or retype, and refuses an `.about()` that reads untrusted input.
-- `baori make:memory`, `baori make:knowledge`, `baori subject:show` and `baori subject:erase` (`src/cli`).
+- `baori make:memory`, `baori make:knowledge`, `baori subject:show`, `baori subject:erase` and `baori subject:correct` (`src/cli`); the subject commands need a key holding `personal-data`.
 - The fakes and assertions in `baori/testing` (`Memory.fake`, `Knowledge.fake` and their `assert...` calls).
 - The worker only maps: it computes `.about()`, `.with()` and `.for()` and never holds the memory key or the tenant.
 
