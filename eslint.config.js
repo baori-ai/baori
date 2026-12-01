@@ -13,10 +13,10 @@ export default defineConfig(
       'packages/contract/src/types.ts',
       'runtime/**',
       '**/test/__fixtures__/tmp-*',
+      'test/__fixtures__/paqad-package/**',
       'examples/tmp-*',
       'examples/*/agents/storage/**',
       // The stand-in Paqad bundle: its fingerprint is over these exact bytes, so it is never rewritten.
-      'test/__fixtures__/paqad-stand-in/**',
       '.paqad/**',
       '.claude/**',
       '.codex/**',

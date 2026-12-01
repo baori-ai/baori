@@ -1,23 +1,28 @@
 import assert from 'node:assert/strict'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
-import { createHash } from 'node:crypto'
+import {
+  build,
+  type BuildOptions,
+  fakePackages,
+  packStandIn,
+  pinFileOf,
+  pinOf,
+  repo,
+} from './plugin-build/harness.js'
 
-interface BuildOptions {
-  paqadDir: string
-  outDir: string
-  pinFile?: string
-  packagesDir?: string
-  standIn?: boolean
-}
-interface BuildApi {
-  buildPlugin(options: BuildOptions): Promise<{ version: string }>
-  treeFingerprint(dir: string): string
-  builtFiles(dir: string): string[]
-  skillProblems(options: { pluginDir: string; toolNames: string[] }): Promise<string[]>
-}
 interface SweepHook {
   sweepLine(
     root: string,
@@ -25,61 +30,51 @@ interface SweepHook {
   ): Promise<string>
 }
 
-const script = '../scripts/plugin-build.mjs'
 const hookFile = '../plugins/baori/hooks/erase-sweep.mjs'
-const build = (await import(script)) as BuildApi
-const repo = join(import.meta.dirname, '..')
-const standIn = join(repo, 'test/__fixtures__/paqad-stand-in')
+const unpackModule = '../plugins/build/unpack.mjs'
 const scratch = mkdtempSync(join(tmpdir(), 'plugin-build-'))
 after(() => {
   rmSync(scratch, { recursive: true, force: true })
 })
 
-const fingerprint = readFileSync(join(standIn, 'fingerprint.txt'), 'utf8').trim()
-const pinFile = (version: string, print: string): string => {
-  const file = join(scratch, `pin-${Math.random().toString(36).slice(2)}.json`)
-  writeFileSync(file, JSON.stringify({ version, fingerprint: print }))
-  return file
-}
-const goodPin = (): string => pinFile('0.0.0-stand-in', fingerprint)
-
-/** A small packages folder: the build copies bin, dist and package.json of baori and mcp. */
-function fakePackages(): string {
-  const dir = mkdtempSync(join(scratch, 'packages-'))
-  for (const name of ['baori', 'mcp']) {
-    mkdirSync(join(dir, name, 'bin'), { recursive: true })
-    mkdirSync(join(dir, name, 'dist'), { recursive: true })
-    writeFileSync(join(dir, name, 'bin', 'x.js'), '')
-    writeFileSync(join(dir, name, 'dist', 'index.js'), '')
-    writeFileSync(join(dir, name, 'package.json'), JSON.stringify({ name, version: '1.2.3' }))
-  }
-  return dir
-}
-
+const tarball = packStandIn(scratch)
+const pin = pinOf(tarball)
+const goodPin = (): string => pinFileOf(scratch, pin)
 const out = (): string => mkdtempSync(join(scratch, 'out-'))
 interface Doc {
   version: string
-  bundled: { paqad: { version: string; fingerprint: string }; stand_in: boolean }
+  bundled: { paqad: { version: string; fingerprint: string; integrity: string }; stand_in: boolean }
   mcpServers: Record<string, unknown>
   hooks: Record<string, { hooks: { command: string }[] }[]>
-  tools: { name: string }[]
 }
 const readOut = (dir: string, file: string): Doc =>
   JSON.parse(readFileSync(join(dir, file), 'utf8')) as Doc
 
-async function built(pinPath = goodPin()): Promise<string> {
-  const dir = out()
-  await build.buildPlugin({
-    paqadDir: standIn,
-    outDir: dir,
-    pinFile: pinPath,
-    packagesDir: fakePackages(),
-    standIn: true,
-  })
-  return dir
+const optionsOf = (extra: Partial<BuildOptions> = {}): BuildOptions => ({
+  tarball,
+  outDir: out(),
+  pinFile: goodPin(),
+  packagesDir: fakePackages(scratch),
+  standIn: true,
+  ...extra,
+})
+
+async function built(extra: Partial<BuildOptions> = {}): Promise<string> {
+  const options = optionsOf(extra)
+  await build.buildPlugin(options)
+  return options.outDir
+}
+
+/** The build is refused with the message and leaves an outDir holding a marker file, with no host folder. */
+async function refusedUntouched(extra: Partial<BuildOptions>, message: RegExp): Promise<void> {
+  const options = optionsOf(extra)
+  writeFileSync(join(options.outDir, 'kept.txt'), 'kept')
+  await assert.rejects(build.buildPlugin(options), message)
+  assert.deepEqual(readdirSync(options.outDir), ['kept.txt'])
 }
 
 // @obligation AC-92
+// @obligation AC-20
 void test('AC-92 (PI-23): the built manifest records the Paqad version and fingerprint, for both hosts', async () => {
   const dir = await built()
   const manifests: [string, string][] = [
@@ -89,103 +84,132 @@ void test('AC-92 (PI-23): the built manifest records the Paqad version and finge
   for (const [host, file] of manifests) {
     const manifest = readOut(join(dir, host), file)
     assert.equal(manifest.bundled.paqad.version, '0.0.0-stand-in')
-    assert.equal(manifest.bundled.paqad.fingerprint, fingerprint)
+    assert.equal(manifest.bundled.paqad.fingerprint, pin.fingerprint)
+    assert.equal(manifest.bundled.paqad.integrity, pin.integrity)
     assert.equal(manifest.version, '1.2.3')
   }
 })
 
 // @obligation AC-93
 void test('AC-93 (PI-23): a stand-in whose fingerprint or version does not match the pin is refused', async () => {
-  const options = { paqadDir: standIn, outDir: out(), packagesDir: fakePackages(), standIn: true }
+  const wrong = (changed: object): Partial<BuildOptions> => ({
+    pinFile: pinFileOf(scratch, { ...pin, ...changed }),
+  })
   await assert.rejects(
-    build.buildPlugin({ ...options, pinFile: pinFile('0.0.0-stand-in', 'sha256:00') }),
+    build.buildPlugin(optionsOf(wrong({ fingerprint: 'sha256:00' }))),
     /fingerprint/u,
   )
+  await assert.rejects(build.buildPlugin(optionsOf(wrong({ version: '9.9.9' }))), /pin is 9\.9\.9/u)
   await assert.rejects(
-    build.buildPlugin({ ...options, pinFile: pinFile('9.9.9', fingerprint) }),
-    /version/u,
+    build.buildPlugin(optionsOf({ pinFile: pinFileOf(scratch, { version: '', fingerprint: '' }) })),
+    /pin is empty/u,
   )
-  await assert.rejects(build.buildPlugin({ ...options, pinFile: pinFile('', '') }), /pin is empty/u)
 })
 
 // @obligation AC-3
-void test('the shipped pin is 1.134.0 with a sha256 fingerprint', () => {
-  const pin = JSON.parse(readFileSync(join(repo, 'plugins/baori/paqad-pin.json'), 'utf8')) as {
-    version: string
-    fingerprint: string
-  }
-  assert.equal(pin.version, '1.134.0')
-  assert.match(pin.fingerprint, /^sha256:[0-9a-f]{64}$/u)
-  const note = readFileSync(join(repo, 'plugins/baori/paqad-pin.md'), 'utf8')
-  assert.ok(
-    note.includes('sha512-HTMoRdPpCwQ1Z2dwtlWs3Lz1VkVHquC9GurvkecFnMFDb+EckUI0IJZKZCvzaUye'),
+void test('AC-3: a tarball whose bytes or tree differ from the pin is refused and writes neither host folder', async () => {
+  const other = packStandIn(scratch, (dir) => {
+    writeFileSync(join(dir, 'dist/cli/index.js'), '// changed\n')
+  })
+  await refusedUntouched({ tarball: other }, /sha512 .* is not the pinned integrity/u)
+  const samePrint = { ...pin, integrity: pinOf(other).integrity }
+  await refusedUntouched(
+    { tarball: other, pinFile: pinFileOf(scratch, samePrint) },
+    /fingerprint .* is not the pin/u,
   )
+})
+
+// @obligation AC-3
+void test('the shipped pin is 1.135.0 with its npm integrity and a sha256 fingerprint', () => {
+  const shipped = JSON.parse(
+    readFileSync(join(repo, 'plugins/baori/paqad-pin.json'), 'utf8'),
+  ) as typeof pin
+  assert.equal(shipped.version, '1.135.0')
+  assert.equal(
+    shipped.integrity,
+    'sha512-PUXPgjS1b9FTX6yKsG9A3FA6emVrbqpD8CuU1fHHHdNyYmY5dVV+38Xrg1nhSZTrjrbx7DSfPFjA5afUdiV56Q==',
+  )
+  assert.match(shipped.fingerprint, /^sha256:[0-9a-f]{64}$/u)
+  const note = readFileSync(join(repo, 'plugins/baori/paqad-pin.md'), 'utf8')
+  assert.ok(note.includes(shipped.integrity))
+  assert.ok(note.includes(shipped.fingerprint))
 })
 
 // @obligation AC-3
 void test('the real build refuses the stand-in even with a matching tree', async () => {
-  await assert.rejects(
-    build.buildPlugin({
-      paqadDir: standIn,
-      outDir: out(),
-      packagesDir: fakePackages(),
-      pinFile: goodPin(),
-    }),
-    /stand-in for tests/u,
-  )
+  await refusedUntouched({ standIn: false }, /stand-in for tests/u)
 })
 
 // @obligation AC-4
-void test('a pinned Paqad with no release record is refused, not skipped', async () => {
-  const bare = mkdtempSync(join(scratch, 'npm-tarball-'))
-  writeFileSync(join(bare, 'package.json'), '{"name":"paqad-ai","version":"1.134.0"}')
-  await assert.rejects(
-    build.buildPlugin({ paqadDir: bare, outDir: out(), packagesDir: fakePackages() }),
-    /release\.json is missing/u,
+void test('a pinned Paqad that is not the paqad-ai package is refused, not skipped', async () => {
+  const renamed = packStandIn(scratch, (dir) => {
+    writeFileSync(join(dir, 'package.json'), '{"name":"other","version":"0.0.0-stand-in"}')
+  })
+  await refusedUntouched(
+    {
+      tarball: renamed,
+      pinFile: pinFileOf(scratch, { ...pin, integrity: pinOf(renamed).integrity }),
+    },
+    /not paqad-ai/u,
   )
 })
 
 // @obligation AC-93
 void test('AC-93 (PI-23): a changed Paqad file changes the fingerprint and is refused', async () => {
-  const copy = join(scratch, 'changed')
-  cpSync(standIn, copy, { recursive: true })
-  writeFileSync(join(copy, 'bin/paqad-mcp.mjs'), '// changed\n')
-  await assert.rejects(
-    build.buildPlugin({
-      paqadDir: copy,
-      outDir: out(),
-      pinFile: goodPin(),
-      packagesDir: fakePackages(),
-      standIn: true,
-    }),
-    /fingerprint/u,
+  const changed = packStandIn(scratch, (dir) => {
+    writeFileSync(join(dir, 'runtime/hooks/stage-agent-start.mjs'), '// changed\n')
+  })
+  const pinned = { ...pin, integrity: pinOf(changed).integrity }
+  await refusedUntouched({ tarball: changed, pinFile: pinFileOf(scratch, pinned) }, /fingerprint/u)
+})
+
+// @obligation AC-93
+void test('AC-93 (PI-23): the stand-in package fingerprint is the computed one and survives packing', async () => {
+  const dir = mkdtempSync(join(scratch, 'unpacked-'))
+  const { unpackTarball } = (await import(unpackModule)) as {
+    unpackTarball: (tarballPath: string, destDir: string) => Promise<string>
+  }
+  assert.equal(build.treeFingerprint(await unpackTarball(tarball, dir)), pin.fingerprint)
+})
+
+// @obligation AC-93
+// @obligation AC-4
+void test('AC-93 (PI-23): a tool list or a document that breaks the standard or the shape is refused', async () => {
+  const shapesFile = join(scratch, 'shapes.json')
+  const shapes = JSON.parse(
+    readFileSync(join(repo, 'plugins/baori/paqad-shapes.json'), 'utf8'),
+  ) as {
+    package_files: { file: string; shape: string }[]
+  }
+  shapes.package_files = [{ file: 'package.json', shape: 'stage-record' }]
+  writeFileSync(shapesFile, JSON.stringify(shapes))
+  await refusedUntouched(
+    { toolList: ['paqad_status', 'project_status'], shapesFile },
+    /name-shape paqad_status[^]*package\.json/u,
   )
 })
 
-// @obligation AC-93
-void test('AC-93 (PI-23): the stand-in fixture fingerprint is the computed one', () => {
-  assert.equal(build.treeFingerprint(standIn), fingerprint)
+// @obligation AC-22
+void test('AC-22: an output that carries an optional engine is refused naming it, and nothing is written', async () => {
+  const packagesDir = fakePackages(scratch)
+  mkdirSync(join(packagesDir, 'mcp/dist/node_modules/openai'), { recursive: true })
+  writeFileSync(join(packagesDir, 'mcp/dist/node_modules/openai/index.js'), '')
+  await refusedUntouched({ packagesDir }, /claude-code: carries openai[^]*codex: carries openai/u)
 })
 
-// @obligation AC-93
-void test('AC-93 (PI-23): a handshake or a document that breaks the standard or the shape is refused', async () => {
-  const copy = join(scratch, 'broken')
-  cpSync(standIn, copy, { recursive: true })
-  const handshake = readOut(copy, 'handshake.json')
-  handshake.tools = [{ name: 'paqad_status' }]
-  writeFileSync(join(copy, 'handshake.json'), JSON.stringify(handshake))
-  writeFileSync(join(copy, 'contracts/stage-record.json'), '{"stage":"x"}')
-  const print = build.treeFingerprint(copy)
-  writeFileSync(join(copy, 'fingerprint.txt'), print)
-  await assert.rejects(
-    build.buildPlugin({
-      paqadDir: copy,
-      outDir: out(),
-      pinFile: pinFile('0.0.0-stand-in', print),
-      packagesDir: fakePackages(),
-      standIn: true,
-    }),
-    /name-shape[^]*stage-record\.json/u,
+// @obligation AC-10
+void test('AC-10: a planted paqad: name in a built copy refuses the build, naming the file', async () => {
+  const pluginDir = mkdtempSync(join(scratch, 'plugin-src-'))
+  cpSync(join(repo, 'plugins/baori'), pluginDir, { recursive: true })
+  const manifest = JSON.parse(readFileSync(join(pluginDir, 'plugin.json'), 'utf8')) as Record<
+    string,
+    unknown
+  >
+  manifest.description = 'Run paqad:review before you ship.'
+  writeFileSync(join(pluginDir, 'plugin.json'), JSON.stringify(manifest))
+  await refusedUntouched(
+    { pluginDir },
+    /claude-code\/\.claude-plugin\/plugin\.json:\d+: [^\n]*paqad:review/u,
   )
 })
 
@@ -196,7 +220,7 @@ void test('AC-94 (PI-23): the built bundle lists no stand-in fixture path and th
     const files: string[] = build.builtFiles(join(dir, host))
     assert.ok(files.length > 0)
     assert.deepEqual(
-      files.filter((file) => /paqad-stand-in|__fixtures__/u.test(file)),
+      files.filter((file) => /paqad-stand-in|paqad-package|__fixtures__|stand-in\.txt/u.test(file)),
       [],
     )
   }
@@ -204,7 +228,7 @@ void test('AC-94 (PI-23): the built bundle lists no stand-in fixture path and th
     readFileSync(join(repo, 'plugins/baori/plugin.json'), 'utf8'),
     readFileSync(join(repo, 'scripts/plugin-build.mjs'), 'utf8').replace(/^\/\/.*$/gmu, ''),
   ].join('\n')
-  assert.ok(!text.includes('paqad-stand-in'))
+  assert.ok(!/paqad-stand-in|paqad-package|__fixtures__/u.test(text))
   assert.equal(
     readOut(join(dir, 'claude-code'), '.claude-plugin/plugin.json').bundled.stand_in,
     true,
@@ -212,10 +236,12 @@ void test('AC-94 (PI-23): the built bundle lists no stand-in fixture path and th
 })
 
 // @obligation AC-95
-void test('AC-95 (PI-23): one MCP server per product with no prefix, hooks call baori hook and baori band, no agents folder', async () => {
-  const dir = join(await built(), 'claude-code')
+// @obligation AC-11
+void test('AC-95 (PI-23): one MCP server per product with no prefix, hooks call baori hook and baori band, the Codex copy has no agents folder', async () => {
+  const outDir = await built()
+  const dir = join(outDir, 'claude-code')
   const servers = readOut(dir, '.mcp.json').mcpServers
-  assert.deepEqual(Object.keys(servers), ['baori', 'checks'])
+  assert.deepEqual(Object.keys(servers), ['baori'])
   for (const name of Object.keys(servers)) assert.ok(!/^(baori|paqad|egret)[_-]/u.test(name))
   const hooks = readOut(dir, 'hooks/hooks.json').hooks
   const commands = Object.values(hooks).flatMap((one) =>
@@ -224,14 +250,12 @@ void test('AC-95 (PI-23): one MCP server per product with no prefix, hooks call 
   assert.ok(commands.some((one) => one.endsWith('baori.js hook:scrub')))
   assert.ok(commands.some((one) => one.endsWith('baori.js band')))
   assert.ok(commands.some((one) => one.endsWith('hooks/erase-sweep.mjs')))
-  assert.ok(commands.some((one) => one.endsWith('runtime/paqad/bin/paqad-ai.mjs hook:pre-tool')))
+  assert.ok(commands.some((one) => one.includes('${CLAUDE_PLUGIN_ROOT}/runtime/hooks/')))
+  assert.ok(existsSync(join(dir, 'agents')))
+  assert.ok(!existsSync(join(outDir, 'codex', 'agents')))
   assert.deepEqual(
-    build.builtFiles(dir).filter((file: string) => file.startsWith('agents/')),
-    [],
-  )
-  assert.deepEqual(
-    Object.keys(readOut(join(dir, '..', 'codex'), '.codex-plugin/plugin.json').mcpServers),
-    ['baori', 'checks'],
+    Object.keys(readOut(join(outDir, 'codex'), '.codex-plugin/plugin.json').mcpServers),
+    ['baori'],
   )
 })
 
@@ -306,7 +330,6 @@ void test('AC-97 (PI-23): a skill naming a tool not in tools/list fails, a liste
 
 // @obligation AC-98
 void test('AC-98 (PI-23): the source plugin has at most one skill and none for pin filling, keep-awake or I29', async () => {
-  const { readdirSync } = await import('node:fs')
   const folders = readdirSync(join(repo, 'plugins/baori/skills'), { withFileTypes: true }).filter(
     (one) => one.isDirectory(),
   )

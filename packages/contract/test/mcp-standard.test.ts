@@ -48,7 +48,7 @@ const loadStandard = async (root: string): Promise<Standard> =>
   (await import(pathToFileURL(join(root, 'dist/mcp-standard/index.js')).href)) as Standard
 
 const handshake = (): unknown =>
-  JSON.parse(readFileSync(join(repo, 'test/__fixtures__/paqad-stand-in/handshake.json'), 'utf8'))
+  JSON.parse(readFileSync(join(repo, 'test/__fixtures__/mcp-handshake.json'), 'utf8'))
 
 // @obligation AC-24 MS-31
 void test('AC-24 (MS-31): the contract tarball holds the three standard JSON files and dist/mcp-standard, and exports ./mcp-standard', async () => {
