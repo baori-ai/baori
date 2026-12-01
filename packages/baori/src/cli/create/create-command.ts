@@ -65,6 +65,12 @@ export async function createCommand(
   const draft = readDraftFile(resolve(io.cwd, flags.draft))
   const target = resolve(io.cwd, flags.folder ?? '.')
   const created = await createProject(target, draft, seams)
+  if (created.bundleOnly === true) {
+    io.out(
+      `Added ${created.written.join(', ')} to the Baori project in ${target} so Paqad runs under Baori's name; no other file changed.`,
+    )
+    return 0
+  }
   io.out(`Wrote ${String(created.written.length)} files. Your app is in ${created.app}.`)
   io.out(
     `Next: cd ${reach(io.cwd, created.app)}, run npm install, then npx baori dev to open the draft view at 0 of ${String(created.steps)} steps built and tested.`,

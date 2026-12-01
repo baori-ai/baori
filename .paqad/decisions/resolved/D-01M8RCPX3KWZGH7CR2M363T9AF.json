@@ -1,0 +1,60 @@
+{
+  "id": "D-01M8RCPX3KWZGH7CR2M363T9AF",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on Paqad optional engines @huggingface/transformers and openai",
+  "context": "Chief architect: Paqad's dist is self-contained and installs the two engines on demand into the plugin data folder (optional-package.ts:95-105), so the build needs no dependency install at all; this also keeps EX-security-auditor-3 (no install, no lifecycle scripts at build). Scalability: a small bundle per host. Maintenance: no lockfile handling in Baori's build. Cost: smaller downloads for customers, no install step for us. Security: no unpinned code inside the signed bundle, and the debt names the on-demand path. Usability: the features that need an engine keep Paqad's own install hint.\n\nTarget: Paqad optional engines @huggingface/transformers and openai\n- devops-engineer: Q5: record as tech debt rather than refuse; the bundle's install must use the lockfile shipped in the Paqad tarball (or npm ci with --omit=optional) so the built plugin is reproducible, and the build records the resolved engine versions in the manifest.\n- security-auditor: Q5: recording as tech debt is acceptable only if the bundle ships neither engine and the build installs neither; a range-resolved engine installed later is an unpinned supply-chain path, so the debt entry must name it and the build must refuse if either engine appears inside the bundle.\n\n[expert-conflict-fork:cdd40c439e13a151]",
+  "options": [
+    {
+      "option_key": "q5-record-as-tech-debt-rather-than-refus",
+      "label": "Q5: record as tech debt rather than refuse; the bundle's install must use the lockfile shipped in the Paqad tarball (or npm ci with --omit=optional) so the built plugin is reproducible, and the build records the resolved engine versions in the manifest. — devops-engineer",
+      "one_line_preview": "Q5: record as tech debt rather than refuse; the bundle's install must use the lockfile shipped in the Paqad tarball (or npm ci with --omit=optional) so the built plugin is reproducible, and the build records the resolved engine versions in the manifest. — devops-engineer",
+      "trade_off": "Easy maintenance: Baori's build gains an install step and a lockfile to keep in step with each Paqad pin. Security: Runs a dependency install at build time, which reopens the lifecycle-script path security-auditor-3 closes. Cost effectiveness: Slower local gates on a 16 GB machine and a larger bundle for every customer. Usability: Engines present at first use, with no on-demand install.",
+      "quality_notes": {
+        "easy_maintenance": "Baori's build gains an install step and a lockfile to keep in step with each Paqad pin.",
+        "security": "Runs a dependency install at build time, which reopens the lifecycle-script path security-auditor-3 closes.",
+        "cost_effectiveness": "Slower local gates on a 16 GB machine and a larger bundle for every customer.",
+        "usability": "Engines present at first use, with no on-demand install."
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "q5-recording-as-tech-debt-is-acceptable-",
+      "label": "Q5: recording as tech debt is acceptable only if the bundle ships neither engine and the build installs neither; a range-resolved engine installed later is an unpinned supply-chain path, so the debt entry must name it and the build must refuse if either engine appears inside the bundle. — security-auditor",
+      "one_line_preview": "Q5: recording as tech debt is acceptable only if the bundle ships neither engine and the build installs neither; a range-resolved engine installed later is an unpinned supply-chain path, so the debt entry must name it and the build must refuse if either engine appears inside the bundle. — security-auditor",
+      "trade_off": "Easy maintenance: No install step; one refusal check and one debt entry. Security: Nothing unpinned ships inside the bundle; the remaining on-demand path is named in debt. Cost effectiveness: Smallest bundle and fastest build; customers download engines only if they use them. Usability: First use of an engine feature shows Paqad's install hint once.",
+      "quality_notes": {
+        "easy_maintenance": "No install step; one refusal check and one debt entry.",
+        "security": "Nothing unpinned ships inside the bundle; the remaining on-demand path is named in debt.",
+        "cost_effectiveness": "Smallest bundle and fastest build; customers download engines only if they use them.",
+        "usability": "First use of an engine feature shows Paqad's install hint once."
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "q5-recording-as-tech-debt-is-acceptable-",
+  "created_at": "2026-12-01T08:49:29.716Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M8RC1GWFH90XTEVERF3DAQ7Y",
+  "chosen": "q5-recording-as-tech-debt-is-acceptable-",
+  "rationale": "Chief architect's recommendation, auto-accepted under the owner's delegation (scalability, maintenance, cost, security, usability).",
+  "resolved_at": "2026-12-01T08:50:02.709Z",
+  "decision_id": "D-01M8RCPX3KWZGH7CR2M363T9AF",
+  "fingerprint": "sha256:f5a7cd76529752f8af71034a76d5bf45d7d86645509f0622a71126edec177abb",
+  "question": "Experts disagree on Paqad optional engines @huggingface/transformers and openai",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M8RC1GWFH90XTEVERF3DAQ7Y",
+  "ttl_until": "2026-12-31T08:49:29.716Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "q5-recording-as-tech-debt-is-acceptable-",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-01T08:50:02.709Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief architect's recommendation, auto-accepted under the owner's delegation (scalability, maintenance, cost, security, usability)."
+  }
+}

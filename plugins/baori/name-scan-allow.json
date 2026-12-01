@@ -1,0 +1,59 @@
+{
+  "about": "Where the visible-name scan of the built plugin (plugins/build/names.mjs) lets the word paqad stay, and why. Paths are not scanned; names may stay in any scanned file.",
+  "paths": [
+    {
+      "pattern": "^(dist|runtime)/",
+      "reason": "Paqad's own code and runtime files: they read display_name from .paqad/configs/bundle.yaml and say Baori at run time."
+    },
+    {
+      "pattern": "^package\\.json$",
+      "reason": "Paqad's package.json at the plugin root: its name is the npm package paqad-ai, which Paqad's runtime reads for its version."
+    },
+    {
+      "pattern": "^LICENSE$",
+      "reason": "Paqad's licence, kept as it ships."
+    },
+    {
+      "pattern": "^hooks/[^/]+\\.mjs$",
+      "reason": "Baori's hook scripts: code that starts Paqad's session start, never shown to a person."
+    },
+    {
+      "pattern": "(^|/)(evidence|logs?)(/|\\.)",
+      "reason": "Evidence and log files keep the name of the tool that wrote them."
+    }
+  ],
+  "names": [
+    {
+      "pattern": "\\bpaqad-ai\\b",
+      "reason": "The CLI command name, which the skills and agents run."
+    },
+    {
+      "pattern": "\\.paqad(/|\\b)",
+      "reason": "The project's .paqad/ folder."
+    },
+    {
+      "pattern": "\\bPAQAD_[A-Z_]+",
+      "reason": "Paqad's environment variable names."
+    },
+    {
+      "pattern": "[Cc]hecks by Paqad",
+      "reason": "The 'checks by Paqad' detail Baori shows on purpose."
+    },
+    {
+      "pattern": "@paqad-rule-script",
+      "reason": "The header line Paqad's rule-script runner looks for in a written check."
+    },
+    {
+      "pattern": "\"paqad\": \\{",
+      "reason": "The manifest's bundled record of Paqad's version, integrity and fingerprint."
+    },
+    {
+      "pattern": "Paqad status not available",
+      "reason": "Baori's band line when Paqad gives no status, named on purpose like the checks detail."
+    },
+    {
+      "pattern": "/opt/paqad/",
+      "reason": "An example install folder in the onboarding-scripts agent's worked example."
+    }
+  ]
+}

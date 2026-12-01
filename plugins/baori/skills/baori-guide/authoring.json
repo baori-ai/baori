@@ -1,9 +1,9 @@
 {
   "skill": "baori-guide",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "lane": "full",
-  "content_hash": "sha256:118e164309fe390f5c614030e22ab231ce14f35b12ad94b24e6af686f2573ac2",
+  "content_hash": "sha256:b677bf8fa8d113cfebed04ab95c63c834e2b108eb3b1b346a6de2ffc57ac0b42",
   "released_by": "paqad-ai skill release baori-guide",
-  "folder_hash": "sha256:d7f1eb4850a4ddaddb8e05439dd2c274cff50aca2827293475ae4398b5191979",
+  "folder_hash": "sha256:69325d0a55deec521d90a1bfec8a33428b77b5b3a557ef61bb390768e472e260",
   "evidence": ".paqad/authoring/skills/baori-guide/evidence.json"
 }

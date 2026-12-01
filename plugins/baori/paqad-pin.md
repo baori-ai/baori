@@ -1,20 +1,30 @@
 # The Paqad pin
 
-`paqad-pin.json` pins the bundled Paqad to one version and one fingerprint. The plugin build (`scripts/plugin-build.mjs`) refuses any Paqad folder that is not that release.
+`paqad-pin.json` pins the bundled Paqad to one npm package: its version, the integrity of its tarball and the fingerprint of its unpacked tree. The plugin build (`scripts/plugin-build.mjs --paqad <paqad-ai-<version>.tgz> --out <folder>`) refuses any tarball that is not that package.
 
-- Version: `1.134.0` (the npm package `paqad-ai`).
-- npm integrity (`npm view paqad-ai@1.134.0 dist.integrity`): `sha512-HTMoRdPpCwQ1Z2dwtlWs3Lz1VkVHquC9GurvkecFnMFDb+EckUI0IJZKZCvzaUye/hHHh8665Zmo1LFlLdaaGQ==`
-- Fingerprint: `sha256:dcf21ceb1639168795a68efe91adaac83fc5f4235694afc9668e2bf631d8b006`, the `treeFingerprint` of `plugins/build/release.mjs` over the unpacked npm tarball (the `package` folder).
+- Version: `1.135.0` (the npm package `paqad-ai`).
+- Integrity: `sha512-PUXPgjS1b9FTX6yKsG9A3FA6emVrbqpD8CuU1fHHHdNyYmY5dVV+38Xrg1nhSZTrjrbx7DSfPFjA5afUdiV56Q==`, the sha512 of the `.tgz` bytes in base64 behind `sha512-`, the same value as `npm view paqad-ai@1.135.0 dist.integrity`.
+- Fingerprint: `sha256:141bc050ddea4b64c5fa518e5c545f35be505f08a46980d2f29cf1c513ec92b2`, the `treeFingerprint` of `plugins/build/release.mjs` over the unpacked `package` folder.
 
-## How the pin was made
+## What the build checks
 
-1. Read the registry's integrity: `npm view paqad-ai@1.134.0 dist.integrity`.
-2. In a fresh empty folder, fetch the tarball with `npm pack paqad-ai@1.134.0 --ignore-scripts --pack-destination <folder>`.
-3. Check the tarball: the sha512 of the `.tgz` bytes, in base64 behind `sha512-`, must equal the integrity of step 1. Stop if it differs.
-4. Unpack it in its own empty folder with `tar -xzf`. Never run its scripts.
+1. The sha512 of the tarball bytes, recomputed by the build, equals the committed integrity. The build never asks npm or the registry; the committed value is the only answer it trusts.
+2. Every tar entry is a plain file or folder under `package/`: no absolute path, no `..` segment, no symlink and no hard link. Only then does the system `tar` unpack it. No package script runs and nothing is installed.
+3. `package.json` names `paqad-ai` at the pinned version, the package holds no `stand-in.txt`, and the tree's fingerprint equals the pin.
+4. The package carries neither optional engine (`@huggingface/transformers`, `openai`), and neither does any built host copy. Paqad installs them on demand.
+
+## How to move the pin
+
+1. Read the registry's integrity: `npm view paqad-ai@<version> dist.integrity`.
+2. In a fresh empty folder, fetch the tarball with `npm pack paqad-ai@<version> --ignore-scripts --pack-destination <folder>`.
+3. Check the tarball: `integrityOf(<tgz>)` from `plugins/build/unpack.mjs` must equal the integrity of step 1. Stop if it differs.
+4. Unpack it with `unpackTarball(<tgz>, <empty folder>)` from `plugins/build/unpack.mjs`. Never run its scripts.
 5. Fingerprint the unpacked `package` folder: `treeFingerprint(<folder>/package)` from `plugins/build/release.mjs`.
-6. Write the version and the fingerprint into `paqad-pin.json`.
+6. Write the version, the integrity and the fingerprint into `paqad-pin.json`, and the same version into `packages/baori/src/create/paqad-version.ts`, which `baori create` writes as `managed_version` in `.paqad/configs/bundle.yaml`.
+7. Build both hosts from the tarball and run `test/plugin-build-real-paqad.test.ts` with `BAORI_PAQAD_TARBALL=<tgz>`.
 
-## What is not done yet
+The chained release (`scripts/paqad-chain/`, `.github/workflows/paqad-chain.yml`) does steps 1 to 6 for a dispatched Paqad release and never moves the pin backwards.
 
-The npm tarball holds no `release.json` and no `fingerprint.txt`. `checkRelease` is not weakened: it refuses a Paqad folder without `release.json`, so a real build stays refused until Paqad publishes its release record. A follow-up asks Paqad to publish it. The build also reads the handshake and the contracts from that record.
+## The release record is no longer needed
+
+Paqad publishes no `release.json`, `fingerprint.txt` or handshake, and it has no MCP server. The build reads what it needs (hooks, agents, skills, the Codex hooks builder) from the package itself, so the tarball's integrity and the tree fingerprint above take the place of the release record.

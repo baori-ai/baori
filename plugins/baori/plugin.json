@@ -1,11 +1,36 @@
 {
   "name": "baori",
+  "displayName": "Baori",
+  "namespace": "baori",
+  "agent_prefix": "baori-",
+  "marketplace": {
+    "key": "eliyce",
+    "repo": "Eliyce/plugins"
+  },
+  "session_start": "hooks/bundle-version.mjs",
   "description": "Baori: build, test and ship an AI agent from your coding assistant. Checks by Paqad run underneath.",
   "homepage": "https://github.com/baori-ai/baori",
-  "servers": [{ "name": "baori", "product": "baori", "entry": "runtime/mcp/bin/baori-mcp.js" }],
+  "servers": [
+    {
+      "name": "baori",
+      "product": "baori",
+      "entry": "runtime/mcp/bin/baori-mcp.js"
+    }
+  ],
   "hooks": [
-    { "event": "UserPromptSubmit", "program": "baori", "args": ["hook:scrub"] },
-    { "event": "SessionStart", "script": "hooks/erase-sweep.mjs" },
-    { "event": "SessionStart", "program": "baori", "args": ["band"] }
+    {
+      "event": "UserPromptSubmit",
+      "program": "baori",
+      "args": ["hook:scrub"]
+    },
+    {
+      "event": "SessionStart",
+      "script": "hooks/erase-sweep.mjs"
+    },
+    {
+      "event": "SessionStart",
+      "program": "baori",
+      "args": ["band"]
+    }
   ]
 }

@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M8RFT9D47N3J102FCRD95GCD](TD-01M8RFT9D47N3J102FCRD95GCD.md) (bug, low): Baori's own plugin hook commands leave the plugin root unquoted
+- [TD-01M8REH1EYMWT96X8MCR7S3CG4](TD-01M8REH1EYMWT96X8MCR7S3CG4.md) (debt, low): The bundled Paqad installs its optional engines on demand from version ranges, not exact versions
 - [TD-01M8Q4Y8NANSQDSEPB084ND3BX](TD-01M8Q4Y8NANSQDSEPB084ND3BX.md) (bug, low): Two debt-records acceptance tests (AC-33, AC-64) fail on main: the engine now names the invocation seam and the overview counts moved
 - [TD-01M8M1X5ZA5GCV9B4FB7N3348Y](TD-01M8M1X5ZA5GCV9B4FB7N3348Y.md) (bug, medium): The compose proof of calls between agents hangs on main: the caller key is read as not P-256
 - [TD-01M8KYYKNMRAZQBC5J16597C2X](TD-01M8KYYKNMRAZQBC5J16597C2X.md) (bug, low): run.parked is emitted before the parked status is saved, so an immediate parked listing can miss the run
@@ -131,13 +133,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 128 open, 155 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 129 open, 155 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
 | medium   | 16   |
-| low      | 112  |
+| low      | 113  |
 
 ## Re-rated as features
 

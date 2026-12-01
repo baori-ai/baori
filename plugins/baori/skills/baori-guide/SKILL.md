@@ -1,6 +1,6 @@
 ---
 name: baori-guide
-description: Guides a developer using Baori inside Claude Code. Says how to start an app with baori create, which local Baori MCP tool to call by its exact name, what the band line and its buttons mean, and that the assistant only proposes a release or a fix while a person signs. Use when someone starts a Baori agent app, asks which Baori tool to call, asks to ship, roll back or fix an agent on staging, asks what the band shows, or asks the assistant to sign or release for them. Not for going live on a customer server with Egret, or for changing Baori's own source code.
+description: Guides a developer using Baori inside Claude Code. Says when to start an app with baori create and when to run /baori:onboard or /baori:join instead, which local Baori MCP tool to call by its exact name, what the band line and its buttons mean, and that the assistant only proposes a release or a fix while a person signs. Use when someone starts a Baori agent app, asks whether to create, onboard or join, asks which Baori tool to call, asks to ship, roll back or fix an agent on staging, asks what the band shows, or asks the assistant to sign or release for them. Not for going live on a customer server with Egret, or for changing Baori's own source code.
 ---
 
 # Baori guide
@@ -8,16 +8,25 @@ description: Guides a developer using Baori inside Claude Code. Says how to star
 ## Workflow
 
 1. Find what the person wants: start an app, check the project, fix a failed try, ship to staging, roll back, or read the band.
-2. Start an app with `baori create [folder] --draft <file>`, or the MCP tool `app_create`. The app (the folder holding `baori.config.ts` and its own `.baori/`) always lands under `agents/`, even in an empty repository. `.paqad/` stays at the repository root.
+2. Pick the start from the table under "Create, onboard or join". Start an app with `baori create [folder] --draft <file>`, or the MCP tool `app_create`. The app (the folder holding `baori.config.ts` and its own `.baori/`) always lands under `agents/`, even in an empty repository. `.paqad/` stays at the repository root.
 3. Call the local Baori MCP tool by its exact name from the table below. Names carry no product prefix: the host shows the server name `baori`.
 4. For any write (a release, a roll back, a fix), call the propose tool and hand the proposal back. A person signs it by Touch ID, a passkey or the command they type. Never sign, and never say the release is done.
 5. Answer in short plain steps that name the command or tool and say who signs.
 
 Checklist:
 
+- [ ] create, onboard or join picked from the table
 - [ ] app location given as `agents/`
 - [ ] every tool named exactly as in the table
 - [ ] writes only proposed, signer named as the person
+
+## Create, onboard or join
+
+| The repository | Run | What it does |
+| -------------- | --- | ------------ |
+| Has no Baori agent app yet | `baori create` | Writes the app under `agents/` and, when `.paqad/` is missing, the checks set-up with it. On an existing `.paqad/` it adds only a missing `bundle.yaml`. |
+| Has code but was never set up for the checks, and you lead it | `/baori:onboard` | Sets the checks up for the whole team. Run `baori create` after it to add an agent app. |
+| Was already set up by a teammate (a committed `.paqad/`) | `/baori:join` | Sets up your machine only and changes no tracked files. Never run `/baori:onboard` here. |
 
 ## The tools
 

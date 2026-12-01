@@ -1,0 +1,8 @@
+{
+  "name": "paqad-ai",
+  "version": "0.0.0-stand-in",
+  "type": "module",
+  "bin": {
+    "paqad-ai": "dist/cli/index.js"
+  }
+}

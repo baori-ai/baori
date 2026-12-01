@@ -1,0 +1,12 @@
+{
+  "name": "paqad",
+  "displayName": "paqad",
+  "description": "Stand-in rules and evidence for tests.",
+  "version": "0.0.0-stand-in",
+  "hooks": "./runtime/claude-plugin/hooks.json",
+  "agents": [
+    "./runtime/claude-plugin/agents/paqad-planning.md",
+    "./runtime/claude-plugin/agents/paqad-checks.md"
+  ],
+  "skills": "./runtime/claude-plugin/skills"
+}

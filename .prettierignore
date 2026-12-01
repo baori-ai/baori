@@ -36,4 +36,3 @@ runtime/internal/egret/golive/testdata/
 runtime/internal/egret/road/testdata/
 
 # The stand-in Paqad bundle: its fingerprint is over these exact bytes.
-test/__fixtures__/paqad-stand-in/
