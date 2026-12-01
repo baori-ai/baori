@@ -1,0 +1,1 @@
+This folder stands in for the Paqad npm package in tests. It is never shipped.

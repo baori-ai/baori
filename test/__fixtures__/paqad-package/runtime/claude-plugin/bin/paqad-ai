@@ -1,0 +1,4 @@
+#!/bin/sh
+[ -n "$CLAUDE_PLUGIN_DATA" ] || export CLAUDE_PLUGIN_DATA="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/data/paqad-eliyce"
+d=$(cd "$(dirname "$0")" && pwd -P)
+exec node "$d/../../../dist/cli/index.js" "$@"
