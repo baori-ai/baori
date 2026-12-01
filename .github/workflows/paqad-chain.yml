@@ -1,0 +1,97 @@
+name: paqad-chain
+
+# A Paqad release dispatches paqad-release here with the version and its release notes. The plan job fetches and
+# verifies that exact version and prints the Baori release it leads to. The release job, which only a
+# repository_dispatch reaches, moves the pin and the bundled version, bumps the published packages and opens a pull
+# request. A manual run is always a dry run: its release_type input becomes the notes line a dispatch would send.
+# Inputs reach shell steps only through env.
+on:
+  repository_dispatch:
+    types: [paqad-release]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The exact Paqad version to plan, such as 1.136.0 (a manual run is always a dry run)
+        required: true
+        type: string
+      release_type:
+        description: The Release type line of that Paqad release
+        required: true
+        default: patch
+        type: choice
+        options:
+          - major
+          - minor
+          - patch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paqad-chain
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.repository == 'baori-ai/baori'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      action: ${{ steps.chain.outputs.action }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: Plan the chained release
+        id: chain
+        env:
+          PAQAD_VERSION: ${{ github.event.client_payload.version || inputs.version }}
+          PAQAD_NOTES: ${{ github.event.client_payload.notes || '' }}
+          RELEASE_TYPE: ${{ inputs.release_type || '' }}
+          DRY_RUN: 'true'
+        run: node scripts/paqad-chain/chain.mjs
+
+  release:
+    needs: plan
+    if: github.repository == 'baori-ai/baori' && github.event_name == 'repository_dispatch' && needs.plan.outputs.action == 'apply'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: Move the pin and bump the published packages
+        id: chain
+        env:
+          PAQAD_VERSION: ${{ github.event.client_payload.version }}
+          PAQAD_NOTES: ${{ github.event.client_payload.notes }}
+          DRY_RUN: 'false'
+        run: node scripts/paqad-chain/chain.mjs
+      - name: Open the release pull request
+        env:
+          PAQAD_VERSION: ${{ github.event.client_payload.version }}
+          NEXT: ${{ steps.chain.outputs.next }}
+          NOTE: ${{ steps.chain.outputs.note }}
+          FILES: ${{ steps.chain.outputs.files }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="paqad-chain/$PAQAD_VERSION"
+          read -ra files <<< "$FILES"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add -- "${files[@]}"
+          git commit -m "Bundle Paqad $PAQAD_VERSION, release $NEXT"
+          git push origin "$branch"
+          gh pr create --title "Bundle Paqad $PAQAD_VERSION, release $NEXT" --body "$NOTE" --base main --head "$branch"
