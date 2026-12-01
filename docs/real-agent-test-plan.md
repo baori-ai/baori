@@ -47,6 +47,7 @@ Answers a staff question from the team's own documents, with the source named. I
 - **Does:** searches the set, answers with a citation, or hands over.
 - **Output:** the answer and the document it came from, posted back in the Teams thread when asked there.
 - **Approval:** none. This agent is the read-only baseline.
+- **Library access:** the owner picks a library that everyone who can ask may read, because the agent answers from one shared set. Per-asker access is later work.
 
 | #   | Scenario                     | What you do                                                                    | Expected                                                                              |
 | --- | ---------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
@@ -89,6 +90,7 @@ Run the same scenarios in three places, in this order, so a failure points to th
 1. **Locally**, with fakes for every tool. The scenarios become the agents' own tests.
    - **F1, F2 and F3: built locally on fakes** (29 November 2026, change 01M8K7EYPFHJF48BTYHT9ZJTBM). The Meeting Follow-up agent is `examples/meeting-follow-up/agents`, on the Microsoft path, and `test/meeting-follow-up-play.test.ts` plays each scenario through `baori dev`, pressing the Teams fake as the approver. F4 to F10 are built in the next bullet.
    - **F4 to F10: built locally on fakes** (29 November 2026, change 01M8KW7PDSJQEJRMSQZ3QBXH77). `test/meeting-follow-up-faults.test.ts` plays F4, F5 and F10, `test/meeting-follow-up-play.test.ts` plays F6, `test/meeting-follow-up-overnight.test.ts` plays F7 with the test clock and a restart, `test/meeting-follow-up-lost-answer.test.ts` plays F8 (settled as happened only) and `test/meeting-follow-up-signin.test.ts` plays F9. Settling a parked send as did not happen (not played) records the write as failed, fails the send step with `the write did not happen, <person> said so` and no fallback, and never sends the write again.
+   - **H1 to H8: built locally on fakes** (30 November 2026, change 01M8PZ3BGC43F2XEMK2R9G2X7E). The Ask the Handbook agent is `examples/ask-the-handbook/agents`. `test/ask-the-handbook-play.test.ts` plays H1 to H5 through `baori dev`, `test/ask-the-handbook-faults.test.ts` plays H6 to H8, and a fakes sync reads the library through the worker's fake tools so a changed, removed, unsupported or withdrawn document plays as it does live (`test/fakes-source-sync.test.ts`). Owners pick one library that everyone who can ask may read; per-asker access is later work.
 2. **Locally, with the real tools.** This is where the connection journey is felt.
 3. **On AWS**, deployed with `baori deploy --target aws` to the kept sandbox. F7 and F10 matter most here.
 

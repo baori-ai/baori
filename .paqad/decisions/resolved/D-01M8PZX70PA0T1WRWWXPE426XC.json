@@ -1,0 +1,60 @@
+{
+  "id": "D-01M8PZX70PA0T1WRWWXPE426XC",
+  "category": "intake.requirement",
+  "title": "Q4 What the hand-over to a person looks like",
+  "context": "Plan Q4. Chief ruling. No approval: the staff member gets a reply saying the question was passed to the named team contact, that contact is notified (support triage SecondContact precedent), and the run ends handed over. Nothing is invented.",
+  "options": [
+    {
+      "option_key": "reply-and-notify",
+      "label": "Reply names who will answer, the contact is notified, run marked handed over",
+      "one_line_preview": "Reply names who will answer, the contact is notified, run marked handed over",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "reply-only",
+      "label": "Reply names who to ask, nobody told",
+      "one_line_preview": "Reply names who to ask, nobody told",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "record-only",
+      "label": "Recorded for later only",
+      "one_line_preview": "Recorded for later only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "reply-and-notify",
+  "created_at": "2026-11-30T19:46:30.550Z",
+  "status": "resolved",
+  "change": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "New question for this change; no earlier answer covers it"
+  },
+  "chosen": "reply-and-notify",
+  "rationale": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation",
+  "resolved_at": "2026-11-30T19:47:25.207Z",
+  "decision_id": "D-01M8PZX70PA0T1WRWWXPE426XC",
+  "fingerprint": "sha256:223a90b9068be15dc2c1f0470ec8604ea7245b7a95081774dc4f76d192d195cd",
+  "question": "Q4 What the hand-over to a person looks like",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "ttl_until": "2026-12-14T19:46:30.550Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "reply-and-notify",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-30T19:47:25.207Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation"
+  }
+}

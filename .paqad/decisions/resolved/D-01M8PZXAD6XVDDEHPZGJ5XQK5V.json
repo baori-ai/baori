@@ -1,0 +1,60 @@
+{
+  "id": "D-01M8PZXAD6XVDDEHPZGJ5XQK5V",
+  "category": "intake.requirement",
+  "title": "Band when Paqad is paused with no resume time",
+  "context": "Seat question. Chief ruling. Show Paused, resume time not known; never invent a time; a resume time already past is not shown as still waiting.",
+  "options": [
+    {
+      "option_key": "paused-unknown",
+      "label": "Paused, resume time not known",
+      "one_line_preview": "Paused, resume time not known",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "waiting-on-you",
+      "label": "Paused, waiting on you",
+      "one_line_preview": "Paused, waiting on you",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "hide",
+      "label": "Hide the Paused line",
+      "one_line_preview": "Hide the Paused line",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "paused-unknown",
+  "created_at": "2026-11-30T19:46:34.023Z",
+  "status": "resolved",
+  "change": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "New question for this change; no earlier answer covers it"
+  },
+  "chosen": "paused-unknown",
+  "rationale": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation",
+  "resolved_at": "2026-11-30T19:47:32.490Z",
+  "decision_id": "D-01M8PZXAD6XVDDEHPZGJ5XQK5V",
+  "fingerprint": "sha256:4171c2379aede7d5d65feb27030d72ef1d3da3183f90aef51172a8f4b5a38810",
+  "question": "Band when Paqad is paused with no resume time",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "ttl_until": "2026-12-14T19:46:34.023Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "paused-unknown",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-30T19:47:32.490Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation"
+  }
+}

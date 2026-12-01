@@ -286,9 +286,27 @@ func TestAClosedStoreFailsEveryCallWithASentence(t *testing.T) {
 	errs = append(errs, err)
 	_, err = versiontable.Part{Versions: versions}.Show(ctx, "acme", "customer", "d1")
 	errs = append(errs, err)
+	_, err = versiontable.Part{Versions: versions}.EraseEntry(ctx, ref("a"))
+	errs = append(errs, err)
 	for _, err := range errs {
 		if err == nil {
 			t.Error("a call on a closed store passed")
 		}
+	}
+}
+
+// TestThePartForgetsEveryVersionOfOneEntryAndNoOther forgets each kept version of the corrected entry and keeps the
+// versions of the subject's other entries.
+func TestThePartForgetsEveryVersionOfOneEntryAndNoOther(t *testing.T) {
+	ctx, versions := context.Background(), versiontable.Of(embeddedStore(t))
+	record(t, versions, versionOf(ref("a"), 1), versionOf(ref("b"), 1), versionOf(ref("b"), 2))
+	forgot, err := versiontable.Part{Versions: versions}.EraseEntry(ctx, ref("b"))
+	if err != nil || forgot != 2 {
+		t.Fatalf("the part forgot %d (%v)", forgot, err)
+	}
+	left, err := versions.List(ctx, ref("b"), 0)
+	kept, keptErr := versions.List(ctx, ref("a"), 0)
+	if err != nil || keptErr != nil || len(left) != 0 || len(kept) != 1 {
+		t.Errorf("after forgetting b, b kept %d and a kept %d (%v %v)", len(left), len(kept), err, keptErr)
 	}
 }

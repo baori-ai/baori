@@ -3,15 +3,17 @@ import { join } from 'node:path'
 
 import { readBaoriState, type BaoriState } from '@baori/contract'
 
-import type { PaqadStageRecord, SeamError } from '../seams/ai-first.js'
+import type { SeamError } from '../seams/ai-first.js'
 import { buttonsFor, type BandButton } from './buttons.js'
+import { currentBranch } from './git-branch.js'
 import { keepAwakeLines, readKeepAwakeLimit } from './keep-awake.js'
-import { readStageRecords } from './stage-records.js'
+import { paqadLines } from './paqad/estimate-line.js'
+import { readPaqadSurface } from './paqad/read-surface.js'
+import { inert } from './paqad/text.js'
 
-const PAQAD_NOT_AVAILABLE = 'Paqad status not available'
 const chapters = ['discover', 'build', 'see', 'ship', 'live'] as const
 
-/** What the band reads: Baori's state, the bundled Paqad's stage records and the keep-awake record. */
+/** What the band reads: Baori's state, what Paqad says about the change on this branch and the keep-awake record. */
 export interface BandInput {
   readonly root: string
   readonly now: Date
@@ -19,16 +21,16 @@ export interface BandInput {
   readonly bootId: string
   /** True when a process with this pid is running. */
   readonly isAlive: (pid: number) => boolean
+  /** The git branch of the project; read from .git/HEAD when not given. */
+  readonly branch?: string | null
+  /** The IANA time zone resume times are shown in; the machine's own when not given. */
+  readonly zone?: string
 }
 
 export interface BandView {
   readonly lines: readonly string[]
   readonly buttons: readonly BandButton[]
 }
-
-/** Text from a file is shown as inert text: control characters, and so escape sequences, are dropped. */
-// eslint-disable-next-line no-control-regex -- matching control characters is the point: they are what gets dropped
-const inert = (text: string): string => text.replace(/[\u0000-\u001f\u007f-\u009f]/gu, ' ')
 
 async function readState(root: string): Promise<BaoriState | null> {
   try {
@@ -53,43 +55,53 @@ function strip(chapter: string): string {
   return chapters.map((name) => (name === chapter ? `[${name}]` : name)).join(' > ')
 }
 
-/** Waiting on you always wins over working. */
-function statusLine(state: BaoriState, working: boolean): string {
+/** First match wins: Waiting on you, then Paused (Paqad's), then Working. */
+function statusLine(state: BaoriState, working: boolean, paused: string | undefined): string {
   const first = state.waiting[0]
   if (first !== undefined) return `Waiting on you: ${inert(first.text)}`
+  if (paused !== undefined) return paused
   if (working) return `Working${state.now === undefined ? '' : `: ${inert(state.now)}`}`
   return 'Idle'
-}
-
-function paqadLine(records: readonly PaqadStageRecord[] | null): string {
-  const last = records?.at(-1)
-  if (records === null || last === undefined) return PAQAD_NOT_AVAILABLE
-  return `Build: ${inert(last.stage)}, ${last.outcome} (checks by Paqad)`
 }
 
 const refused = (limit: { ok: false } & SeamError): string =>
   `Keep-awake setting refused (${limit.code}). ${limit.next_step}`
 
+/** What Paqad adds: its lines, and the Paused line that takes the place of Working when there is one. */
+async function paqadPart(
+  input: BandInput,
+): Promise<{ paused: string | undefined; lines: readonly string[]; failed: boolean }> {
+  const branch = input.branch === undefined ? await currentBranch(input.root) : input.branch
+  const zone = input.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+  const read = await readPaqadSurface(input.root, branch, input.now)
+  const lines = paqadLines(read, input.now, zone)
+  return {
+    paused: lines.find((line) => line.startsWith('Paused')),
+    lines,
+    failed: read.status === 'ok' && read.value.lastStage?.status === 'failed',
+  }
+}
+
 /** Reads everything and returns the lines and buttons. A damaged part never stops the others. */
 export async function readBand(input: BandInput): Promise<BandView> {
-  const [state, records, limit] = await Promise.all([
+  const [state, paqad, limit] = await Promise.all([
     readState(input.root),
-    readStageRecords(input.root),
+    paqadPart(input),
     readKeepAwakeLimit(input.root),
   ])
   const lines: string[] = []
   if (state === null) lines.push('Baori status not available')
   else {
     lines.push(`${inert(state.project.name)}: ${strip(state.chapter)}`)
-    lines.push(statusLine(state, isWorking(state, input)))
+    lines.push(statusLine(state, isWorking(state, input), paqad.paused))
   }
-  lines.push(paqadLine(records))
+  lines.push(...paqad.lines.filter((line) => line !== paqad.paused || state === null))
   lines.push(
     ...(limit.ok
       ? await keepAwakeLines(input.root, input.now, limit.limitHours)
       : [refused(limit)]),
   )
-  const needsFix = state?.run?.state === 'failed' || records?.at(-1)?.outcome === 'failed'
+  const needsFix = state?.run?.state === 'failed' || paqad.failed
   return { lines, buttons: buttonsFor(state?.chapter ?? 'discover', needsFix) }
 }
 

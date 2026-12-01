@@ -1,0 +1,60 @@
+{
+  "id": "D-01M8PZXDBRZT6BYAV144ESF6TB",
+  "category": "intake.requirement",
+  "title": "Band elapsed time when no estimate exists",
+  "context": "Seat question. Chief ruling. Show elapsed time only; no range is invented.",
+  "options": [
+    {
+      "option_key": "elapsed-only",
+      "label": "Elapsed time only",
+      "one_line_preview": "Elapsed time only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "no-estimate-text",
+      "label": "Elapsed time with no estimate",
+      "one_line_preview": "Elapsed time with no estimate",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "hide",
+      "label": "Hide the time line",
+      "one_line_preview": "Hide the time line",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "elapsed-only",
+  "created_at": "2026-11-30T19:46:37.048Z",
+  "status": "resolved",
+  "change": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "New question for this change; no earlier answer covers it"
+  },
+  "chosen": "elapsed-only",
+  "rationale": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation",
+  "resolved_at": "2026-11-30T19:47:38.294Z",
+  "decision_id": "D-01M8PZXDBRZT6BYAV144ESF6TB",
+  "fingerprint": "sha256:78a6d53c07652c1a2cc3f597307ec4cb5b0ffdc1cb056ab7c6831badd6d464fa",
+  "question": "Band elapsed time when no estimate exists",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "ttl_until": "2026-12-14T19:46:37.048Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "elapsed-only",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-30T19:47:38.294Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation"
+  }
+}

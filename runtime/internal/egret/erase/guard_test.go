@@ -30,8 +30,8 @@ func guardAnswering(t *testing.T, status int, body string, asked *subjects.Asked
 	return server
 }
 
-// opKey is a guard key holding operator.
-const opKey = "op-key"
+// opKey is a guard key holding personal-data.
+const opKey = "privacy-key"
 
 // subjectTarget is a subject erase of the made-up person.
 func subjectTarget() erase.Target {
@@ -39,8 +39,8 @@ func subjectTarget() erase.Target {
 }
 
 // @obligation AC-62 AC-69 PI-15
-// TestAC62TheGuardRegistryListsEveryStoreItErased asks the guard's subject erase with the operator key and lists the
-// guard's own records and every registered store under its receipt name.
+// TestAC62TheGuardRegistryListsEveryStoreItErased asks the guard's subject erase with the personal-data key and lists
+// the guard's own records and every registered store under its receipt name.
 func TestAC62TheGuardRegistryListsEveryStoreItErased(t *testing.T) {
 	var asked subjects.Asked
 	erased := `{"kind":"customer","digest":"` + registryDigest + `","records":2,"runs":1,"passages":0,"files":4,` +
@@ -70,7 +70,7 @@ func jsonOf(value any) string {
 // there are each an error that never names the subject.
 func TestAC62AGuardThatCannotEraseIsAnError(t *testing.T) {
 	var asked subjects.Asked
-	refusing := guardAnswering(t, http.StatusForbidden, `{"error":"showing or erasing a subject needs operator"}`, &asked)
+	refusing := guardAnswering(t, http.StatusForbidden, `{"error":"`+subjects.Refused+`"}`, &asked)
 	silent := guardAnswering(t, http.StatusInternalServerError, `not json`, &asked)
 	odd := guardAnswering(t, http.StatusOK, `{"kind":"customer"}`, &asked)
 	gone := httptest.NewServer(http.NotFoundHandler())
@@ -107,5 +107,19 @@ func TestAC62AGuardThatFailsIsListedAsFailedAndTheFilesFindNothing(t *testing.T)
 		bundleOf(t, unwired.test, subjectRequestOf(staging, nonceA, unwired.now)))
 	if again.receipt.Parts[0].Part != erase.SubjectsPart || again.receipt.Parts[0].Failed != 1 {
 		t.Fatalf("a server with no guard answered %s", again.body)
+	}
+}
+
+// TestAGuardErasePointsAnOperatorOnlyKeyAtPersonalData tells a server with no guard, and a guard that refuses an
+// operator-only key, to give the connector a guard key holding personal-data.
+func TestAGuardErasePointsAnOperatorOnlyKeyAtPersonalData(t *testing.T) {
+	var asked subjects.Asked
+	refusing := guardAnswering(t, http.StatusForbidden, `{"error":"`+subjects.Refused+`"}`, &asked)
+	for _, g := range []erase.Guard{{}, {Base: refusing.URL, Key: "operator-only-key"}} {
+		_, err := g.EraseSubject(context.Background(), subjectTarget())
+		if err == nil || !strings.Contains(err.Error(), "guard key holding personal-data") &&
+			!strings.Contains(err.Error(), "guard key holds personal-data") {
+			t.Errorf("the guard at %q gave %v", g.Base, err)
+		}
 	}
 }

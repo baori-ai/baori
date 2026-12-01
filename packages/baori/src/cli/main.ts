@@ -34,6 +34,7 @@ import { makeKnowledgeCommand } from './make/knowledge-command.js'
 import { makeMemoryCommand } from './make/memory-command.js'
 import { storyCommand } from './story/story-command.js'
 import { subjectCommand, subjectFlagsOf } from './subject/subject-command.js'
+import { correctFlagsOf, subjectCorrectCommand } from './subject/subject-correct.js'
 import type { CaseSeams } from './test/case-mode.js'
 import { caseAddCommand, caseAddFlagsOf } from './case/case-add-command.js'
 import { runScrubHook } from './hook/scrub-hook-entry.js'
@@ -104,6 +105,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],
   ['subject:show', (rest, io) => subjectCommand(subjectFlagsOf('show', rest), io)],
   ['subject:erase', (rest, io) => subjectCommand(subjectFlagsOf('erase', rest), io)],
+  ['subject:correct', (rest, io) => subjectCorrectCommand(correctFlagsOf(rest), io)],
   ['release', (rest, io, seams) => releaseCommand(releaseFlagsOf(rest), io, released(seams, io))],
   ['rollback', (rest, io, seams) => rollbackCommand(rest, io, seams)],
   ['deploy', (rest, io, seams) => deployCommand(deployFlagsOf(rest), io, seams)],

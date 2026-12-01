@@ -1,0 +1,60 @@
+{
+  "id": "D-01M8PZX9QB4KPZYBM02VBVNRB5",
+  "category": "workflow-or-tool",
+  "title": "Q8 Spike S1 checks and how the row is recorded",
+  "context": "Plan Q8. Chief ruling. Add a git push refusal check against a local bare repository and a no-permission-prompt check to the script, run once by hand with the desktop claude binary, record version and platform. Any check that fails or cannot run is recorded as such, never rerun until it passes; I6 stays Partial while any check, sandbox-unavailable or native Windows, is unproven.",
+  "options": [
+    {
+      "option_key": "five-checks-honest",
+      "label": "Three checks plus push and no-prompt, run once, recorded honestly, I6 Partial until all proven",
+      "one_line_preview": "Three checks plus push and no-prompt, run once, recorded honestly, I6 Partial until all proven",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "three-checks",
+      "label": "Keep the three script checks only",
+      "one_line_preview": "Keep the three script checks only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "mark-done",
+      "label": "Mark I6 done on this run",
+      "one_line_preview": "Mark I6 done on this run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "five-checks-honest",
+  "created_at": "2026-11-30T19:46:33.324Z",
+  "status": "resolved",
+  "change": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "New question for this change; no earlier answer covers it"
+  },
+  "chosen": "five-checks-honest",
+  "rationale": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation",
+  "resolved_at": "2026-11-30T19:47:31.075Z",
+  "decision_id": "D-01M8PZX9QB4KPZYBM02VBVNRB5",
+  "fingerprint": "sha256:5ac2dc94279f74991aee490951bab3c3478d76d5862c23ecd9c3a97d0f0d4716",
+  "question": "Q8 Spike S1 checks and how the row is recorded",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8PZ3BGC43F2XEMK2R9G2X7E",
+  "ttl_until": "2026-12-07T19:46:33.324Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "five-checks-honest",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-30T19:47:31.075Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief architect's recommendation, auto-accepted under the owner's standing delegation"
+  }
+}

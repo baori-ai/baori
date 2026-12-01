@@ -113,6 +113,9 @@ func (s *Store) readOnce(ctx context.Context, set *plan.Step) (map[string]any, e
 	if synced.PossiblyPersonal > 0 {
 		value["possiblyPersonal"] = synced.PossiblyPersonal
 	}
+	if notRead := notReadIn(ctx, s.Folders, set); notRead > 0 {
+		value["notRead"] = notRead
+	}
 	return value, nil
 }
 

@@ -26,6 +26,10 @@ const DevKey = "DEV_KEY"
 // Operator is the permission that passes every /api/ route and starts every agent with an http or mcp route.
 const Operator = "operator"
 
+// PersonalData is the permission that shows, erases and corrects a subject. Operator never implies it: a key holds it
+// only when its list names the exact word.
+const PersonalData = "personal-data"
+
 // A byte copy of packages/contract/schema/keys.json, because go:embed cannot reach outside this module.
 //
 //go:generate cp ../../../packages/contract/schema/keys.json keys.schema.json
@@ -57,6 +61,12 @@ func (k Key) Holds(permission string) bool {
 // or operator.
 func (k Key) MayRun(agent, group string) bool {
 	return k.Holds(Operator) || k.Holds(agent+":run") || (group != "" && k.Holds(group+":*"))
+}
+
+// MayHandlePersonalData says whether a caller may show, erase or correct a subject: a key holding personal-data, or the
+// dev key in fakes mode. The dev key never holds it live, and operator never implies it.
+func MayHandlePersonalData(key Key, dev, live bool) bool {
+	return key.Holds(PersonalData) || (dev && !live)
 }
 
 type file struct {

@@ -17,6 +17,9 @@ interface Heard {
 
 let open: Server | undefined
 
+const refused =
+  'showing, erasing or correcting a subject needs a key holding personal-data, or the dev key in fakes mode'
+
 afterEach(() => {
   open?.close()
   open = undefined
@@ -59,19 +62,29 @@ void test('memory rule 13: baori subject:show shows a subject through the guard 
 
 void test('memory rule 13: baori subject:erase erases a subject with an operator key and says the refusal of any other', async () => {
   const heard: Heard[] = []
-  const url = await guardAnswering(
-    403,
-    { error: 'showing or erasing a subject needs operator' },
-    heard,
-  )
+  open = createServer((request, response) => {
+    void bodyOf(request).then((body) => {
+      heard.push({ path: request.url, authorization: request.headers.authorization, body })
+      const holds = request.headers.authorization === 'Bearer operator-and-personal-data'
+      response.writeHead(holds ? 200 : 403, { 'content-type': 'application/json' })
+      response.end(JSON.stringify(holds ? { erased: 3 } : { error: refused }))
+    })
+  })
+  await new Promise<void>((done) => open?.listen(0, '127.0.0.1', done))
+  const url = `http://127.0.0.1:${String((open.address() as AddressInfo).port)}`
   const io = keep(process.cwd())
-  assert.equal(
-    await main(['subject:erase', 'customer', 'c-42', '--url', url, '--key', 'k1'], io),
-    1,
+  const erase = ['subject:erase', 'customer', 'c-42', '--url', url, '--key']
+  assert.equal(await main([...erase, 'operator-and-personal-data'], io), 0)
+  assert.equal(await main([...erase, 'operator-only'], io), 1)
+  assert.deepEqual(
+    heard.map((one) => [one.path, one.authorization]),
+    [
+      ['/api/subjects/erase', 'Bearer operator-and-personal-data'],
+      ['/api/subjects/erase', 'Bearer operator-only'],
+    ],
   )
-  assert.equal(firstOf(heard).path, '/api/subjects/erase')
-  assert.equal(firstOf(heard).authorization, 'Bearer k1')
-  assert.deepEqual(io.errors, ['showing or erasing a subject needs operator'])
+  assert.match(io.lines.join('\n'), /"erased": 3/)
+  assert.deepEqual(io.errors, [refused])
 })
 
 void test('memory rule 13: a subject command refuses a command with no id or no guard, with the usage', async () => {

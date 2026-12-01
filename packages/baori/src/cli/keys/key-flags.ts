@@ -4,7 +4,7 @@ import { badFlag } from '../../errors/cli.js'
 import { keyBadExpiry, keyBadName, keyBadPermission, keyReserved } from '../../errors/keys.js'
 
 const NAME = /^[a-z][a-z0-9-]*$/
-const PERMISSION = /^(operator|[a-z][a-z0-9-]*:(run|\*))$/
+const PERMISSION = /^(operator|personal-data|[a-z][a-z0-9-]*:(run|\*))$/
 const EXPIRY = /^([1-9][0-9]*)d$/
 
 export const keyUsages = {

@@ -11,7 +11,8 @@ export const keyCodes = [
   'key-file-broken',
 ] as const
 
-const make = 'Run baori key:create <name> --can <agent>:run,<group>:*,operator [--expires <days>d].'
+const make =
+  'Run baori key:create <name> --can <agent>:run,<group>:*,operator,personal-data [--expires <days>d].'
 
 export function keyBadName(name: string): BuildError {
   return new BuildError(
@@ -37,7 +38,7 @@ export function keyTaken(name: string): BuildError {
 export function keyBadPermission(given: string): BuildError {
   return new BuildError(
     'key-bad-permission',
-    `${given || 'Nothing'} is not a permission. A key holds <agent>:run, <group>:* or operator, and never a bare *. ${make}`,
+    `${given || 'Nothing'} is not a permission. A key holds <agent>:run, <group>:*, operator or personal-data, and never a bare *. ${make}`,
   )
 }
 

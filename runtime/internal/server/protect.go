@@ -20,6 +20,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/mailconfirm"
 	"github.com/baori-ai/baori/runtime/internal/proxied"
@@ -57,7 +58,8 @@ func (s *Server) protect(next http.Handler) http.Handler {
 // mounts adds the routes a guard serves only when it is given what they need.
 func (s *Server) mounts(mux routeMux) {
 	if s.options.Subjects != nil {
-		mux.Handle(guarded.PatternSubjects, s.Guard(guarded.PatternSubjects, subjects.Handler(s.options.Subjects, ownerOf)))
+		mux.Handle(guarded.PatternSubjects,
+			s.Guard(guarded.PatternSubjects, subjects.Handler(s.options.Subjects, s.personalDataOf)))
 	}
 	if s.options.Syncs != nil {
 		mux.Handle("POST /api/knowledge/sync/{step}",
@@ -310,8 +312,15 @@ func ownerOf(r *http.Request) (string, bool) {
 	return found.who(), found.full()
 }
 
+// personalDataOf names the caller of a subject route and says whether it may show, erase or correct a subject: a key
+// holding personal-data, or the dev key in fakes mode. Operator, a console operator and a signed-in person never may.
+func (s *Server) personalDataOf(r *http.Request) (string, bool) {
+	found := callerOf(r)
+	return found.who(), keys.MayHandlePersonalData(found.verdict.Key, found.verdict.Dev, s.options.Door.Live)
+}
+
 // Owner names the caller of a mounted owner's route and says whether it has full access, the same check the owner's
-// sign-in and subject routes make, with no step-up, as the delivery resend route takes it.
+// sign-in routes make, with no step-up, as the delivery resend route takes it.
 func (s *Server) Owner(r *http.Request) (string, bool) {
 	return ownerOf(r)
 }

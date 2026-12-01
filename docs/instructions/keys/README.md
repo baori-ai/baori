@@ -8,9 +8,15 @@ A key is how a caller proves it may use a way in. Baori keeps only a SHA-256 has
 baori key:create support-desk --can refund:run,support:* --expires 30d
 ```
 
-A permission is `<agent>:run`, `<group>:*` or `operator`. A route in group `support` accepts a key holding `support:*` or the agent's own `refund:run`. `operator` passes every `/api/` route in either mode and starts every agent with an http or mcp route, so the view can point at a live guard with it; it never opens a route and never starts a scheduled-only agent on demand. A bare `*`, an unknown form, a taken name, `DEV_KEY` and an expiry that is not a whole number of days refuse with a sentence and change nothing.
+A permission is `<agent>:run`, `<group>:*`, `operator` or `personal-data`. A route in group `support` accepts a key holding `support:*` or the agent's own `refund:run`. `operator` passes every `/api/` route but the subject routes in either mode and starts every agent with an http or mcp route, so the view can point at a live guard with it; it never opens a route and never starts a scheduled-only agent on demand. A bare `*`, an unknown form, a taken name, `DEV_KEY` and an expiry that is not a whole number of days refuse with a sentence and change nothing.
 
-The connector's key (`BAORI_GUARD_API_KEY`, or `BAORI_GUARD_API_KEY_FILE`) must hold `operator`. A signed subject erase reaches the connector, which calls the guard's `POST /api/subjects/erase` at `BAORI_GUARD_URL` (default `127.0.0.1:4317`). That route needs `operator`. A key that only reads observed state fails the erase, and the connector lists the guard as not erased.
+`personal-data` is the one permission for a person's own data: `baori subject:show`, `subject:erase` and `subject:correct` (`POST /api/subjects/{show,erase,correct}`) need a key holding it, and the runtime checks it before any record is read. `operator` does not imply it, so a deploy-only key never reaches erasure. The dev key holds it in fakes mode only and is refused on a live guard. Give it to the few people who answer a person's request about their data:
+
+```sh
+baori key:create privacy-desk --can personal-data
+```
+
+The connector's key (`BAORI_GUARD_API_KEY`, or `BAORI_GUARD_API_KEY_FILE`) must hold `personal-data`. A signed subject erase reaches the connector, which calls the guard's `POST /api/subjects/erase` at `BAORI_GUARD_URL` (default `127.0.0.1:4317`). That route needs `personal-data`, and a key holding only `operator` is refused. A key that only reads observed state fails the erase, and the connector lists the guard as not erased.
 
 Key creation has no network path: it writes the local file, which a running guard rereads on its next call.
 

@@ -1675,7 +1675,7 @@ export interface Key {
    */
   hash: string
   /**
-   * <agent>:run, <group>:* or operator.
+   * <agent>:run, <group>:*, operator or personal-data.
    *
    * @minItems 1
    */

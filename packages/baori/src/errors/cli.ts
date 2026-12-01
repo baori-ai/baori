@@ -5,7 +5,7 @@ const commands =
   'Run baori create, baori build, baori dev, baori doctor, baori explain, baori story, baori entries:list, ' +
   'baori connections:accept, baori connections:record, baori make:connector, baori make:memory, ' +
   'baori make:knowledge, baori knowledge:sync, baori key:create, ' +
-  'baori key:list, baori key:revoke, baori subject:show, baori subject:erase, baori erase, baori release, ' +
+  'baori key:list, baori key:revoke, baori subject:show, baori subject:erase, baori subject:correct, baori erase, baori release, ' +
   'baori rollback, baori deploy, baori band, baori preview, baori receipt, baori risk, baori trust-card, ' +
   'baori leave or baori test --scale.'
 
