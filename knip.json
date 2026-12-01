@@ -5,6 +5,7 @@
       "entry": [
         "test/*.test.ts",
         "scripts/*.mjs",
+        "scripts/paqad-chain/*.mjs",
         "plugins/build/*.mjs",
         "plugins/baori/hooks/*.mjs"
       ],
