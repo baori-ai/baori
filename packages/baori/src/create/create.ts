@@ -7,6 +7,7 @@ import type { CreateSeams } from '../seams/ai-first.js'
 import { APP_FOLDER, type CreatedFile, appFiles } from './app-files.js'
 import { agentsExists, conflicts, projectExists } from './errors.js'
 import { moveInto, type Rename } from './move.js'
+import { bundleFile } from './bundle-file.js'
 import { paqadFiles } from './checker-files.js'
 
 /** What baori create wrote: the app folder, every file relative to the folder it ran in, and the step count. */
@@ -14,6 +15,8 @@ export interface Created {
   readonly app: string
   readonly written: readonly string[]
   readonly steps: number
+  /** True when create only added the missing bundle file to a project an earlier baori create made. */
+  readonly bundleOnly?: true
 }
 
 /** Refuses a folder that already holds a Baori project or an agents/ folder. */
@@ -24,6 +27,17 @@ function refuseExisting(target: string): void {
   throw agentsExists(target)
 }
 
+/** Adds only a missing bundle file to a project an earlier baori create made, or undefined when it has nothing to add. */
+function addMissingBundle(target: string): Created | undefined {
+  const atRoot = existsSync(join(target, 'baori.config.ts'))
+  if (!atRoot && !existsSync(join(target, APP_FOLDER, 'baori.config.ts'))) return undefined
+  const bundle = bundleFile()
+  if (existsSync(join(target, bundle.path))) return undefined
+  writeAll(target, [bundle])
+  const app = atRoot ? target : join(target, APP_FOLDER)
+  return { app, written: [bundle.path], steps: 0, bundleOnly: true }
+}
+
 function writeAll(root: string, files: readonly CreatedFile[]): void {
   for (const file of files) {
     mkdirSync(dirname(join(root, file.path)), { recursive: true })
@@ -31,24 +45,31 @@ function writeAll(root: string, files: readonly CreatedFile[]): void {
   }
 }
 
+/** Paqad's files: all of them for a repository with no .paqad/, else only a missing bundle file, nothing else. */
+function checkerFiles(target: string, draft: DraftDescription): readonly CreatedFile[] {
+  if (!existsSync(join(target, '.paqad'))) return paqadFiles(draft)
+  const bundle = bundleFile()
+  return existsSync(join(target, bundle.path)) ? [] : [bundle]
+}
+
 /**
  * Writes a new project from a checked draft description (I5, AF-D165): the app under agents/, Paqad's files
  * at the root when there are none, and the host sandbox settings. Everything is written in a temp folder
  * first and moved into place, so an interrupted create leaves no half-written agents/ and never overwrites.
+ * In a project an earlier baori create made, it adds only a missing .paqad/configs/bundle.yaml and nothing else.
  */
 export async function createProject(
   target: string,
   draft: DraftDescription,
   seams: CreateSeams & { readonly rename?: Rename },
 ): Promise<Created> {
+  const added = addMissingBundle(target)
+  if (added !== undefined) return added
   refuseExisting(target)
   const temp = await seams.tempDir()
   const out = join(temp, 'project')
   try {
-    const files = [
-      ...appFiles(draft),
-      ...(existsSync(join(target, '.paqad')) ? [] : paqadFiles(draft)),
-    ]
+    const files = [...appFiles(draft), ...checkerFiles(target, draft)]
     writeAll(out, files)
     const { written } = await seams.sandbox.write(out, ['claude-code', 'codex'])
     const all = [...files.map((file) => file.path), ...written].sort()
