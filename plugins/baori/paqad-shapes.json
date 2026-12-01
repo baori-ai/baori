@@ -1,14 +1,36 @@
 {
-  "stage-record": {
-    "type": "object",
-    "required": ["change", "stage", "lane", "outcome", "recorded_at"],
-    "properties": {
-      "change": { "type": "string", "pattern": "^[0-9A-Z]{26}$" },
-      "stage": { "type": "string", "minLength": 1 },
-      "lane": { "type": "string", "minLength": 1 },
-      "outcome": { "type": "string", "enum": ["running", "passed", "failed", "paused"] },
-      "recorded_at": { "type": "string", "pattern": "Z$" },
-      "elapsed_ms": { "type": "integer", "minimum": 0 }
+  "reason": "The shapes Paqad's documents must keep, and the files inside the paqad-ai npm package that carry one. paqad-ai 1.135.0 ships no file in a pinned shape (its stage records are written in each project, not packed), so package_files is empty and the documents check has nothing to read.",
+  "package_files": [],
+  "shapes": {
+    "stage-record": {
+      "type": "object",
+      "required": ["change", "stage", "lane", "outcome", "recorded_at"],
+      "properties": {
+        "change": {
+          "type": "string",
+          "pattern": "^[0-9A-Z]{26}$"
+        },
+        "stage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lane": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["running", "passed", "failed", "paused"]
+        },
+        "recorded_at": {
+          "type": "string",
+          "pattern": "Z$"
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     }
   }
 }

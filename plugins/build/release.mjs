@@ -1,10 +1,13 @@
-// The checks of a Paqad release folder: the pin, the recorded handshake and the documents (I30, AF-D166).
-import { spawnSync } from 'node:child_process'
+// The checks of the bundled Paqad: the npm package against the pin, the engines it may not carry, the MCP tool
+// standard over Baori's tool list and the documents under the published shapes (I30, AF-D166).
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import process from 'node:process'
 import { listFiles, readJson, refuse, standard } from './common.mjs'
+import { integrityOf, refuseEngines, unpackTarball } from './unpack.mjs'
+
+export { ENGINES, engineProblems, integrityOf } from './unpack.mjs'
 
 const FINGERPRINT_FILE = 'fingerprint.txt'
 
@@ -19,56 +22,87 @@ export function treeFingerprint(dir) {
   return `sha256:${sha(lines.join(''))}`
 }
 
-function releaseOf(paqadDir, standIn) {
-  const file = join(paqadDir, 'release.json')
-  if (!existsSync(file)) refuse(`${paqadDir} is not a Paqad release: release.json is missing.`)
-  const release = readJson(file)
-  if (release.stand_in === true && !standIn)
+function packageOf({ tarball, paqadDir, pin, workDir }) {
+  if (tarball === undefined) {
+    if (paqadDir === undefined)
+      refuse('Give the pinned paqad-ai tarball (or its unpacked package folder) to build from.')
+    return paqadDir
+  }
+  if ((pin.integrity ?? '') === '')
     refuse(
-      'This Paqad is a stand-in for tests. Build with a real Paqad release at the pinned version.',
+      'The Paqad pin has no integrity. Fill integrity in plugins/baori/paqad-pin.json with the tarball sha512, then build again.',
     )
-  return release
+  const found = integrityOf(tarball)
+  if (found !== pin.integrity)
+    refuse(
+      `The Paqad tarball's sha512 ${found} is not the pinned integrity ${pin.integrity}. Fetch paqad-ai@${pin.version} again with npm pack.`,
+    )
+  return unpackTarball(tarball, workDir ?? mkdtempSync(join(tmpdir(), 'baori-paqad-')))
 }
 
-function versionOf(paqadDir, release) {
-  const asked = spawnSync(process.execPath, [join(paqadDir, release.bin), '--version'], {
-    encoding: 'utf8',
-  })
-  return (asked.stdout ?? '').trim()
+function manifestOf(packageDir, pin, standIn) {
+  if (!existsSync(packageDir) || !statSync(packageDir).isDirectory())
+    refuse(`${packageDir} is not a folder. Give the unpacked paqad-ai package folder.`)
+  if (existsSync(join(packageDir, 'stand-in.txt')) && !standIn)
+    refuse(
+      'This Paqad is a stand-in for tests. Build with the real paqad-ai package at the pinned version.',
+    )
+  const file = join(packageDir, 'package.json')
+  const manifest = existsSync(file) ? readJson(file) : {}
+  if (manifest.name !== 'paqad-ai')
+    refuse(
+      `The package is ${manifest.name ?? 'unnamed'}, not paqad-ai. Give the paqad-ai package npm publishes.`,
+    )
+  if (manifest.version !== pin.version)
+    refuse(
+      `The package is paqad-ai ${manifest.version ?? 'without a version'}, the pin is ${pin.version}. Fetch paqad-ai@${pin.version}.`,
+    )
+  return manifest
 }
 
-/** The release folder of Paqad, checked against the pin. Refuses with the next step; gives what the build needs. */
-export function checkRelease({ paqadDir, pin, standIn = false }) {
-  if (pin.version === '' || pin.fingerprint === '')
+/**
+ * The Paqad npm package checked against the pin: the tarball's sha512, then the unpacked package's name, version
+ * and tree fingerprint, no stand-in unless a test asks for one and no optional engine. Refuses with the next step.
+ */
+export async function checkPackage({ tarball, paqadDir, pin, standIn = false, workDir }) {
+  if ((pin.version ?? '') === '' || (pin.fingerprint ?? '') === '')
     refuse(
-      'The Paqad pin is empty. Fill plugins/baori/paqad-pin.json from a Paqad release, then build again.',
+      'The Paqad pin is empty. Fill plugins/baori/paqad-pin.json from the paqad-ai npm package, then build again.',
     )
-  const release = releaseOf(paqadDir, standIn)
-  const said = versionOf(paqadDir, release)
-  if (said !== pin.version || release.version !== pin.version)
+  const packageDir = await packageOf({ tarball, paqadDir, pin, workDir })
+  const manifest = manifestOf(packageDir, pin, standIn)
+  const fingerprint = treeFingerprint(packageDir)
+  if (fingerprint !== pin.fingerprint)
     refuse(
-      `Paqad says version ${said || 'nothing'}, the pin is ${pin.version}. Fetch the pinned release.`,
+      `Paqad's fingerprint ${fingerprint} is not the pin ${pin.fingerprint}. Fetch paqad-ai@${pin.version} again with npm pack.`,
     )
-  const found = treeFingerprint(paqadDir)
-  const file = join(paqadDir, FINGERPRINT_FILE)
-  const declared = existsSync(file) ? readFileSync(file, 'utf8').trim() : ''
-  if (found !== pin.fingerprint || declared !== pin.fingerprint)
-    refuse(
-      `Paqad's fingerprint ${found} is not the pin ${pin.fingerprint}. Fetch the pinned release again.`,
-    )
-  return release
+  refuseEngines(packageDir)
+  const integrity = tarball === undefined ? pin.integrity : integrityOf(tarball)
+  return { packageDir, dir: packageDir, version: manifest.version, fingerprint, integrity }
 }
 
-/** The problems of Paqad's recorded handshake under the MCP tool standard, and of its documents under the shapes. */
-export async function paqadProblems({ paqadDir, release, shapes }) {
-  const { conformanceProblems, problemOf } = await standard()
-  const handshake = readJson(join(paqadDir, release.handshake))
-  const tools = conformanceProblems(handshake).map(
-    (one) => `${one.rule}${one.tool === undefined ? '' : ` ${one.tool}`}: ${one.message}`,
-  )
-  const documents = release.contracts.flatMap((one) => {
-    const problem = problemOf(shapes[one.shape], readJson(join(paqadDir, one.file)))
+/**
+ * The problems of a tool list under the name rules of the MCP tool standard: each name is thing_action, carries no
+ * product prefix and ends in an action word. Run on Baori's own TOOL_NAMES, and on any list a test gives.
+ */
+export async function toolProblems(toolList) {
+  const { conformanceProblems, TOOL_NAMES } = await standard()
+  const names = toolList ?? TOOL_NAMES
+  const snapshot = { revision: '', tools: names.map((name) => ({ name })), toolsPaged: true }
+  return conformanceProblems({ ...snapshot, results: [], badCursor: {} })
+    .filter(
+      (one) => one.rule === 'name-shape' || one.message === 'name does not end in an action word',
+    )
+    .map((one) => `${one.rule} ${one.tool}: ${one.message}`)
+}
+
+/** The problems of the package's documents under the shapes; the list of files lives in paqad-shapes.json. */
+export async function documentProblems({ packageDir, shapes }) {
+  const { problemOf } = await standard()
+  return (shapes.package_files ?? []).flatMap((one) => {
+    const file = join(packageDir, one.file)
+    if (!existsSync(file)) return [`${one.file}: the package has no such file`]
+    const problem = problemOf(shapes.shapes[one.shape], readJson(file))
     return problem === undefined ? [] : [`${one.file}: ${problem}`]
   })
-  return { tools, documents, names: handshake.tools.map((tool) => tool.name) }
 }
