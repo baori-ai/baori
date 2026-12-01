@@ -1,0 +1,80 @@
+{
+  "id": "D-01M8RCPX459MGDGRC3EX4VDQHK",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on plugins/baori/paqad-pin.json",
+  "context": "Chief architect: Q6 yes: supersede D-01M8PZX5KBNZTWQTGM30DRT8NG by reference (never edit it) with this check, because Paqad will not ship release.json. It is the strictest claim and the other two fit inside it: download by the registry tarball URL and cache by integrity (devops-8), and paqad-pin.json as the one version source for build, create and session sync (application-architect-4). Scalability: integrity caching makes repeat builds free. Maintenance: one committed pin file drives everything. Cost: no refetch on local gates. Security: trust is anchored in a committed hash, not in what the registry says today. Usability: a mismatch fails with one sentence naming the fix.\n\nTarget: plugins/baori/paqad-pin.json\n- devops-engineer: Q6: supersede by reference with npm dist.integrity plus the pinned treeFingerprint computed over the unpacked tarball; the build downloads through the registry tarball URL, verifies integrity before unpacking, and caches by integrity so a 16 GB local gate does not refetch.\n- security-auditor: Q6: supersede Pin keep strict by reference only if the build recomputes the sha512 of the downloaded paqad-ai tarball and compares it to the integrity committed in paqad-pin.json (never to whatever the registry reports at build time), then checks the pinned treeFingerprint over the extracted tree, and refuses with a fix sentence on any mismatch.\n- application-architect: The pinned Paqad version has one source: the build, the bundle.yaml writer in packages/baori/src/create/checker-files.ts and the session sync all read managed_version from it, so the three can never drift (Q3: baori create writes the pinned version, never leaves it out).\n\n[expert-conflict-fork:000d07369a4ce315]",
+  "options": [
+    {
+      "option_key": "q6-supersede-by-reference-with-npm-dist-",
+      "label": "Q6: supersede by reference with npm dist.integrity plus the pinned treeFingerprint computed over the unpacked tarball; the build downloads through the registry tarball URL, verifies integrity before unpacking, and caches by integrity so a 16 GB local gate does not refetch. — devops-engineer",
+      "one_line_preview": "Q6: supersede by reference with npm dist.integrity plus the pinned treeFingerprint computed over the unpacked tarball; the build downloads through the registry tarball URL, verifies integrity before unpacking, and caches by integrity so a 16 GB local gate does not refetch. — devops-engineer",
+      "trade_off": "Easy maintenance: Simple fetch, verify, cache flow. Security: Strong if dist.integrity is the committed value; leaves open comparing against the live registry answer. Cost effectiveness: Cache by integrity saves refetching on every local gate. Usability: Fast repeat builds for the developer.",
+      "quality_notes": {
+        "easy_maintenance": "Simple fetch, verify, cache flow.",
+        "security": "Strong if dist.integrity is the committed value; leaves open comparing against the live registry answer.",
+        "cost_effectiveness": "Cache by integrity saves refetching on every local gate.",
+        "usability": "Fast repeat builds for the developer."
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "q6-supersede-pin-keep-strict-by-referenc",
+      "label": "Q6: supersede Pin keep strict by reference only if the build recomputes the sha512 of the downloaded paqad-ai tarball and compares it to the integrity committed in paqad-pin.json (never to whatever the registry reports at build time), then checks the pinned treeFingerprint over the extracted tree, and refuses with a fix sentence on any mismatch. — security-auditor",
+      "one_line_preview": "Q6: supersede Pin keep strict by reference only if the build recomputes the sha512 of the downloaded paqad-ai tarball and compares it to the integrity committed in paqad-pin.json (never to whatever the registry reports at build time), then checks the pinned treeFingerprint over the extracted tree, and refuses with a fix sentence on any mismatch. — security-auditor",
+      "trade_off": "Easy maintenance: One committed pin with integrity and fingerprint; bumping Paqad is one file change. Security: Trust anchored in a committed hash plus a tree fingerprint; a poisoned registry or tarball is refused. Cost effectiveness: Hashing is cheap and pairs with integrity caching. Usability: A mismatch stops the build with a sentence that says the fix.",
+      "quality_notes": {
+        "easy_maintenance": "One committed pin with integrity and fingerprint; bumping Paqad is one file change.",
+        "security": "Trust anchored in a committed hash plus a tree fingerprint; a poisoned registry or tarball is refused.",
+        "cost_effectiveness": "Hashing is cheap and pairs with integrity caching.",
+        "usability": "A mismatch stops the build with a sentence that says the fix."
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "the-pinned-paqad-version-has-one-source-",
+      "label": "The pinned Paqad version has one source: the build, the bundle.yaml writer in packages/baori/src/create/checker-files.ts and the session sync all read managed_version from it, so the three can never drift (Q3: baori create writes the pinned version, never leaves it out). — application-architect",
+      "one_line_preview": "The pinned Paqad version has one source: the build, the bundle.yaml writer in packages/baori/src/create/checker-files.ts and the session sync all read managed_version from it, so the three can never drift (Q3: baori create writes the pinned version, never leaves it out). — application-architect",
+      "trade_off": "Easy maintenance: One source of the version, no drift between build, create and sync. Security: Says nothing about verifying the downloaded bytes. Cost effectiveness: No cost of its own. Usability: A new project and the plugin always agree on the version.",
+      "quality_notes": {
+        "easy_maintenance": "One source of the version, no drift between build, create and sync.",
+        "security": "Says nothing about verifying the downloaded bytes.",
+        "cost_effectiveness": "No cost of its own.",
+        "usability": "A new project and the plugin always agree on the version."
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "q6-supersede-pin-keep-strict-by-referenc",
+  "created_at": "2026-12-01T08:49:29.733Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M8RC1GWFH90XTEVERF3DAQ7Y",
+  "earlier_check": {
+    "status": "done",
+    "candidates": [
+      "D-01M70C3DFTRPGCZV7GJCFBTCAF"
+    ],
+    "none_reason": "The owner delegated this ruling to the High Table chief; no earlier answer covers this question."
+  },
+  "chosen": "q6-supersede-pin-keep-strict-by-referenc",
+  "rationale": "Chief architect's recommendation, auto-accepted under the owner's delegation (scalability, maintenance, cost, security, usability).",
+  "resolved_at": "2026-12-01T08:50:01.771Z",
+  "decision_id": "D-01M8RCPX459MGDGRC3EX4VDQHK",
+  "fingerprint": "sha256:13c5beee33438537ff786fac03211e7b89f162f1e7d3d87b54d4a708ecbf3e8a",
+  "question": "Experts disagree on plugins/baori/paqad-pin.json",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M8RC1GWFH90XTEVERF3DAQ7Y",
+  "ttl_until": "2026-12-31T08:49:29.733Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "q6-supersede-pin-keep-strict-by-referenc",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-01T08:50:01.771Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief architect's recommendation, auto-accepted under the owner's delegation (scalability, maintenance, cost, security, usability)."
+  }
+}
