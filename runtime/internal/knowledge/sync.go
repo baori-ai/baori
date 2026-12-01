@@ -3,6 +3,8 @@ package knowledge
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -24,6 +26,10 @@ const (
 
 // ErrSyncing marks a sync of a set that another sync of it is running.
 var ErrSyncing = errors.New("a sync of this set is already running")
+
+// ErrNoSourceRead marks a sync in which every source failed before anything was read in: the run fails naming each
+// source and why, rather than ending with a partial answer.
+var ErrNoSourceRead = errors.New("no source of the set could be read")
 
 // ErrOverBudget is what an embedder gives when the month budget left cannot hold a document's embeddings: the
 // document is kept for search by words and its passages wait for a later sync.
@@ -179,6 +185,12 @@ func (p Planned) ApplyFrom(ctx context.Context, embed Embedder, progress Progres
 	for _, result := range append(before, out.Results...) {
 		results = append(results, DoneOf(result.Value))
 	}
+	return p.close(ctx, out, stopped, results)
+}
+
+// close ends an applied sync from what its items did: the error that stopped it, the sentence naming each source when
+// every source failed before anything was read in, or the removals and markers of a sync that went through.
+func (p Planned) close(ctx context.Context, out loop.Outcome, stopped error, results []Done) (Applied, error) {
 	applied := tally(results)
 	switch {
 	case out.Err != nil:
@@ -188,9 +200,41 @@ func (p Planned) ApplyFrom(ctx context.Context, embed Embedder, progress Progres
 	case !out.Finished:
 		return applied, ctx.Err()
 	}
+	if err := p.noneRead(results, applied); err != nil {
+		return applied, err
+	}
 	removed, err := p.docs.finish(ctx, results)
 	applied.Removed += removed
 	return applied, err
+}
+
+// noneRead is the error of a sync whose every source failed and that stored and removed nothing, naming each source
+// with why it failed; nil when a source was read, something was read in, or the set has no source. A sync where only
+// some sources failed stays partial.
+func (p Planned) noneRead(results []Done, applied Applied) error {
+	failed := map[int]string{}
+	for _, done := range results {
+		if done.Kind == ItemFailed {
+			failed[done.At] = done.Source
+		}
+	}
+	if len(failed) == 0 || len(failed) < len(p.docs.sources) || applied.Documents > 0 || applied.Removed > 0 {
+		return nil
+	}
+	why := map[string]string{}
+	for _, skip := range p.docs.report.Failed {
+		why[skip.Name] = skip.Reason
+	}
+	named := make([]string, 0, len(failed))
+	for at := range len(p.docs.sources) {
+		name := failed[at]
+		if reason := why[name]; reason != "" {
+			name += " (" + reason + ")"
+		}
+		named = append(named, name)
+	}
+	return fmt.Errorf("%w: %s; give the connection its access back, then sync again", ErrNoSourceRead,
+		strings.Join(named, "; "))
 }
 
 // tally adds up what the items of a sync did.

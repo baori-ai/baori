@@ -88,6 +88,14 @@ export function embeddingUndeclared(set: string, embedding: string): BuildError 
   )
 }
 
+export function embeddingMeaningUndeclared(set: string, embedding: string): BuildError {
+  return new BuildError(
+    'embedding-meaning-undeclared',
+    `${set} is pinned to the embedding model ${embedding}, but no installed storage driver declares ` +
+      'meaning search. Add a storage driver that declares meaning, or remove embedding to search by words only.',
+  )
+}
+
 export function shapingUnknownList(set: string, list: string): BuildError {
   return new BuildError(
     'shaping-unknown-list',

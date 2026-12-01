@@ -17,6 +17,8 @@ npm install --global create-baori
 create-baori --draft draft.json
 ```
 
+To start from one of the shipped examples instead, name it: `npm create baori my-app -- --example support-triage`. It copies the example into a new folder with no network call.
+
 The draft description (`draft.json`) is the file the AI writes while you describe your agent. The command checks it, writes your app under `agents/` and prints the next step.
 
 ## Docs

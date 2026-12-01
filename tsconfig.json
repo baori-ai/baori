@@ -60,6 +60,7 @@
     { "path": "examples/acme-shop/agents" },
     { "path": "examples/lead-follow-up/agents" },
     { "path": "examples/meeting-follow-up/agents" },
+    { "path": "examples/ask-the-handbook/agents" },
     { "path": "examples/support-triage/agents" },
     { "path": "examples/pilot-brain/agents" },
     { "path": "test" }

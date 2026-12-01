@@ -44,3 +44,14 @@ func (p Part) Show(ctx context.Context, tenant, subjectKind, subjectDigest strin
 func (p Part) Erase(ctx context.Context, tenant, subjectKind, subjectDigest string) (int, error) {
 	return p.Versions.EraseSubject(ctx, tenant, subjectKind, subjectDigest)
 }
+
+// EraseEntry forgets every kept version of one entry, as a correction of its text does, and says how many it forgot.
+func (p Part) EraseEntry(ctx context.Context, ref hooks.EntryRef) (int, error) {
+	result, err := p.Versions.d.DB.ExecContext(ctx, p.Versions.d.Q(`DELETE FROM entry_versions WHERE `+sameEntry),
+		refArgs(ref)...)
+	if err != nil {
+		return 0, storeErr(err)
+	}
+	gone, err := result.RowsAffected()
+	return int(gone), storeErr(err)
+}

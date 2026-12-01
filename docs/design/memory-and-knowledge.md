@@ -81,7 +81,7 @@ Read aloud: "Recall the customer notes about this ticket's customer. Classify th
 
 13. **One command shows everything about a subject, and one erases it,** run history included. The guard tags each run with the subjects it touched.
 14. **A "do not remember" marker per subject,** holding only the digest, so an erased subject is not remembered again.
-15. **A person can correct a record on the console.** The correction is recorded as written by that person.
+15. **A person can correct a record on the console.** The correction is recorded as written by that person. **Today (30 November 2026, change 01M8PZ3BGC43F2XEMK2R9G2X7E):** the correction ships as a command, `baori subject:correct`, for a memory record about a subject; the old value is removed for good from the memory record and its kept versions (run history is not reached by correct: `subject:erase` reaches it) and the audit keeps action, who and when, never the values. The console action is a follow-up.
 
 ### Around it
 

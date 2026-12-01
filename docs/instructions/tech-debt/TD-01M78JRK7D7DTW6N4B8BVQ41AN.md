@@ -3,7 +3,7 @@ id: "TD-01M78JRK7D7DTW6N4B8BVQ41AN"
 title: "Knowledge guard check 15 with model shaping on waits for run 2"
 kind: "follow-up"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/knowledge/conformance/guard_rest.go"
 found_in:
@@ -15,7 +15,7 @@ session: "2dfde981-3b19-4b31-aa01-b9798ec96432"
 created_at: "2026-11-12T19:11:43.830Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by the test 'check 15 holds with shaping on' in test/memory-knowledge-guard-acceptance.test.ts (AC-41), which runs subtest 15 of the knowledge conformance guard with model shaping on (runtime/internal/knowledge/conformance, shapedByModel): the output fits the budget, is marked shaped, lists its sources and keeps the originals in the run record, beside the shaping-off proof."
 ---
 
 ## What

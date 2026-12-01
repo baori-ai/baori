@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -49,6 +50,9 @@ type Service struct {
 	// Book keeps the checkpoints of each sync run's documents loop. Nil keeps none, so a sync stopped part way starts
 	// again from the beginning.
 	Book checkpoints.Book
+	// Workers lists the guard's workers. On fakes a connection source calls its fake tools on the current one, the
+	// worker runs start on. Nil until the guard's engine is built.
+	Workers func() ([]workerset.Status, error)
 
 	mu      sync.Mutex
 	running map[string]bool

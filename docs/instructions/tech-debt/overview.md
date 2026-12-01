@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M8Q4Y8NANSQDSEPB084ND3BX](TD-01M8Q4Y8NANSQDSEPB084ND3BX.md) (bug, low): Two debt-records acceptance tests (AC-33, AC-64) fail on main: the engine now names the invocation seam and the overview counts moved
 - [TD-01M8M1X5ZA5GCV9B4FB7N3348Y](TD-01M8M1X5ZA5GCV9B4FB7N3348Y.md) (bug, medium): The compose proof of calls between agents hangs on main: the caller key is read as not P-256
 - [TD-01M8KYYKNMRAZQBC5J16597C2X](TD-01M8KYYKNMRAZQBC5J16597C2X.md) (bug, low): run.parked is emitted before the parked status is saved, so an immediate parked listing can miss the run
 - [TD-01M8KYM9CZNSBP5R9NCWZ9PBK5](TD-01M8KYM9CZNSBP5R9NCWZ9PBK5.md) (gap, low): On fakes a withdraw of every sign-in still deletes the rows, so those people run as never signed in
@@ -58,7 +59,6 @@
 - [TD-01M7ASCP1PVF9A6MBQ06X9100P](TD-01M7ASCP1PVF9A6MBQ06X9100P.md) (follow-up, medium): The run 2 live checks AC-16 to AC-18 have not been run
 - [TD-01M7ASCNHKESVPMANSG3K6HJWX](TD-01M7ASCNHKESVPMANSG3K6HJWX.md) (bug, low): A Drive file whose download answers application/json is refused
 - [TD-01M7ASCN1F8NNZBBJSJXGPG9BM](TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md) (follow-up, low): SharePoint folder items are counted as not read on fakes only, not confirmed live
-- [TD-01M7AJ47DABEASZHW6GK1HCNFP](TD-01M7AJ47DABEASZHW6GK1HCNFP.md) (gap, low): A set pinned to an embedding model builds when no driver declares meaning
 - [TD-01M79Y6NJSQ8DF9DYAG9QNYEFW](TD-01M79Y6NJSQ8DF9DYAG9QNYEFW.md) (gap, low): Doctor on a Postgres store migrates its schema when it reads the version
 - [TD-01M79Y6NJRDMKEDGJGMCTGR7JR](TD-01M79Y6NJRDMKEDGJGMCTGR7JR.md) (gap, low): A Postgres server that asks for a clear-text password gets one, inside TLS only by default
 - [TD-01M79Y6NJQ6W819X0VXB99MPER](TD-01M79Y6NJQ6W819X0VXB99MPER.md) (gap, low): Finished runs are kept with no time limit
@@ -66,7 +66,6 @@
 - [TD-01M79Y6NJM2VK2MH6A8MRVK5Q3](TD-01M79Y6NJM2VK2MH6A8MRVK5Q3.md) (gap, low): Schedule times missed while the guard was stopped are not reported
 - [TD-01M79Y6NJK5M523DE6V056XK9V](TD-01M79Y6NJK5M523DE6V056XK9V.md) (gap, medium): Runs carry no tenant
 - [TD-01M79Y6NJJK6F41PANM8KEMRV4](TD-01M79Y6NJJK6F41PANM8KEMRV4.md) (gap, low): Keys and approver links stay their own files instead of moving into the store
-- [TD-01M78JRK7D7DTW6N4B8BVQ41AN](TD-01M78JRK7D7DTW6N4B8BVQ41AN.md) (follow-up, low): Knowledge guard check 15 with model shaping on waits for run 2
 - [TD-01M77V2H8TZ3VKBKMQQ11T1DQ6](TD-01M77V2H8TZ3VKBKMQQ11T1DQ6.md) (gap, low): RL-fed6 script exempts all of contract validate.ts; newAjv could feed runtime data unseen
 - [TD-01M77TS1A72KHP6NPM2FX9KXPA](TD-01M77TS1A72KHP6NPM2FX9KXPA.md) (follow-up, medium): RL-d85d held: axe cannot judge contrast in the diagram SVG
 - [TD-01M75N55C4ZXMNY80EYXS3C2S3](TD-01M75N55C4ZXMNY80EYXS3C2S3.md) (gap, low): MCP servers over stdio are not supported
@@ -132,13 +131,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 129 open, 153 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 128 open, 155 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
 | medium   | 16   |
-| low      | 113  |
+| low      | 112  |
 
 ## Re-rated as features
 

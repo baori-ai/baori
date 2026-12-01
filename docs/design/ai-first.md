@@ -151,6 +151,8 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 
 **Spike confirmations while building (AF-D45):** S1 (one full-lane run inside the sandbox, I6), S2 (five template runs for the estimate range, an External Paqad item), S5 (the 200-case scrub test set, I7; passed 26 November 2026), S6 (one signature per operating system, I3). A failed confirmation switches to its written fallback and is logged in the decisions file.
 
+**Spike S1 (30 November 2026, change 01M8PZ3BGC43F2XEMK2R9G2X7E):** run once by hand, all five checks not proven because the desktop binary was signed out; see `design/spike-s1-sandbox.md`.
+
 ---
 
 ## 4. The items
@@ -295,6 +297,7 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 - **Business context:** the first two minutes decide whether a person stays. A project that appears from their own words is the first "this is mine" moment. It also closes launch item L3's open clause ("from the create command").
 - **Makes Baori solid:** every project starts with the same safe defaults (ignored state, sandbox on, case files normalised), so no later item depends on the person having set something up.
 - **Today:** there is no `create` command (`packages/baori/src/cli/main.ts` lists `build`, `dev`, `explain`, `test`, `story`, `entries:list`, `connect`, `make:*`, `key:*`, `subject:*`, `ship`, `deploy`) and no `create-baori` package. The examples each ignore the whole `.baori/` folder (`examples/*/.gitignore`); the repository ignores `**/.baori/*` except `pinned/` (`.gitignore`).
+- **Today (30 November 2026, change 01M8PZ3BGC43F2XEMK2R9G2X7E):** `baori create [folder] --example <name>` copies one of the five examples into an empty folder, and `npm create baori` passes the flag through; with no name it makes a blank project. The line above describes the state before this change.
 - **Done when:** in an empty folder, `baori create` with a valid draft description writes a project that `baori build` compiles and `baori dev` plays on fakes; `npm create baori` gives byte-identical output; the files listed above exist with the values above; a second run refuses with a plain sentence; Baori itself made no model call and no network call except the package registry (`npm install`).
 - **Depends on:** I2 (case and state schemas for the ignore rules), I7 (the case id).
 - **Amended 26 November 2026 (AF-D96, AF-D97).**
@@ -343,6 +346,7 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 - **Business context:** "walk away safely" is the promise that makes hours of unattended building acceptable.
 - **Makes Baori solid:** fail closed means a missing sandbox stops the build instead of running it unfenced.
 - **Today:** nothing writes sandbox settings; Baori's own repository has `.claude/` settings only for its developers.
+- **Today (30 November 2026, change 01M8PZ3BGC43F2XEMK2R9G2X7E):** the spike S1 has five checks and was run once by hand: all five are not proven because the desktop binary was signed out, so I6 stays Partial (`design/spike-s1-sandbox.md`). The line above describes the state before this change.
 - **Done when:** a project made by `create` runs Paqad's full lane in Claude Code with no permission prompt (S1 confirmation run); a command writing outside the folder, a request to an unlisted host and a `git push` are each refused by the host; with the sandbox unavailable the build does not start; on native Windows the one question is asked.
 - **Depends on:** I5.
 
@@ -508,6 +512,7 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 - **Business context:** the band is the "show the work" effect that makes hours of building feel alive and in control; Paqad's band is the quality bar (AF-D37).
 - **Makes Baori solid:** a dead process never looks alive, and a project file can never make the band run a command.
 - **Today:** nothing; Paqad's band lives in `paqad-ai` (`runtime/claude-plugin/mod/`).
+- **Today (30 November 2026, change 01M8PZ3BGC43F2XEMK2R9G2X7E):** built. The band shows Paqad's estimate and resume time from the root `.paqad/` (the live hud first, the ledger `estimate.json` as the fallback), shows `Paused, resume time not known` when no time is known, and shows the live session for the change on the current branch. `stages.jsonl` is retired. Paqad is pinned at 1.134.0; its release record is not published yet, so a real plugin build refuses. Liveness is the heartbeat age only. A damaged file turns only its own part into `Paqad status unknown`: a damaged `estimate.json` or `stage-evidence.jsonl` hides the estimate or Build part, and the Paused resume time and the elapsed line still show. Text from Paqad's files loses control, bidi and zero-width characters before the band prints it. The line above describes the state before this change.
 - **Done when:** with three stub projects (Paqad only, Baori, Baori linked to Egret) exactly one band draws in each (S11); Baori's band shows Paqad's current stage from a recorded `paqad.hud/3` snapshot; killing the build process ends Working within one heartbeat expiry; a state file whose text holds a link or a command is drawn as inert text; the visual design is not locked (AF-D37), so the tests check content and states, not looks.
 - **Depends on:** I11, I13; External: Paqad's documented read surface. **Blocked by AF-D99:** Paqad's read surface (Paqad S1) and heartbeat (Paqad S2), both not started. **Superseded by AF-D123, 2026-11-26:** not blocked; it depends on I11, I13 and I30, and on Paqad's home-folder setting and display name (External: Paqad).
 - **Amended 26 November 2026 (AF-D79 corrected, AF-D88 corrected, AF-D90, AF-D97, AF-D99, AF-D101 items 1, 3 and 9, lens 26).**
@@ -1248,6 +1253,7 @@ I32 to I35 are new because AF-D136, AF-D138, AF-D140, AF-D148, AF-D149, AF-D151,
 - **Business context:** a DPIA and a record of processing can rely on one command and one receipt; the end customer gets one answer.
 - **Makes Baori solid:** a new store cannot be forgotten, because it registers itself; the receipt never claims more than was done.
 - **Today:** `baori erase case <id>` on the laptop (I7, `packages/baori/src/cli/erase/erase-case.ts`). `baori subject:show` and `baori subject:erase <kind> <id> --url <guard>` exist on the guard (`packages/baori/src/cli/subject/subject-command.ts`), one subject kind at a time. No erase covers Momo's stores, shadow answers or other laptops, and there is no erase receipt. **CHECK IN REPOSITORY** what the guard's subject erase removes today before building, and reuse it.
+- **Today (30 November 2026, change 01M8PZ3BGC43F2XEMK2R9G2X7E):** `baori subject:correct` replaces one text field of a memory record about a subject; show, erase and correct need a key holding `personal-data`, which operator does not imply. The line above describes the state before this change.
 - **Done when:** on a stub server holding one person in a case, a run log, a held message, a Momo lesson, a correction test and a shadow answer, `baori erase subject` removes each and the receipt lists each; a store registered by a stub module is erased with no change to the command; a second laptop removes the person's local case at its next plugin start; the receipt names the signed releases and backups that still hold the person, with dates, and contains no email, id or name of the person; an unsigned request, and a test-key request for production, are each refused.
 - **Depends on:** I7, I21, I23 (the people document); Momo's store registration (in `packages/momo` until I35 moves it).
 - **Trace:** AF-D140, AF-D149 · research [`design.md`][af-design-v5] rows D140, D149 · `stress-test-v4.md` finding 14 · `stress-test-v5.md` finding 6.

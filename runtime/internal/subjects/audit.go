@@ -7,13 +7,14 @@ import (
 )
 
 const (
-	actionShow  = "show"
-	actionErase = "erase"
+	actionShow    = "show"
+	actionErase   = "erase"
+	actionCorrect = "correct"
 )
 
-// Audited is the audit record of one show or erase the guard ran: which, who asked, when, the subject by its kind and
-// digest, and whether it was done. It never carries the subject id or a personal field, so the record itself keeps
-// nothing a later erase would have to reach.
+// Audited is the audit record of one show, erase or correct the guard ran: which, who asked, when, the subject by its
+// kind and digest, and whether it was done. It never carries the subject id or a personal field, so the record itself
+// keeps nothing a later erase would have to reach. A correction keeps neither the old text nor the new.
 type Audited struct {
 	Action        string
 	Who           string
@@ -23,7 +24,7 @@ type Audited struct {
 	Done          bool
 }
 
-// AuditMessage is the message of every audit record of a show or erase in the guard's log.
+// AuditMessage is the message of every audit record of a show, erase or correct in the guard's log.
 const AuditMessage = "audit: subject"
 
 func (s *Service) audit(ctx context.Context, record Audited, asked Asked) {

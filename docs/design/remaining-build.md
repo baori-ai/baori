@@ -477,6 +477,8 @@ interface SlicePolicy {
 
 ### 8.8 Close the open knowledge items
 
+**Today (30 November 2026, change 01M8PZ3BGC43F2XEMK2R9G2X7E):** built, except the console action of the last row. The embedding-model check refuses at build; check 15 with shaping on is proven; the correct command ships (see 8.9).
+
 | Item                          | Decision                                                                                                                     |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | TD-01M7AQ8TP1SJ5C8BKCFR88X0NY | A changed embedding model becomes a **planned re-read** with its cost shown; never a silent switch                           |
@@ -488,6 +490,7 @@ interface SlicePolicy {
 
 - **Decision:** a new permission, "personal data", for show, erase and correct. It is checked by the runtime and offered in Egret's permission catalogue.
 - **Why:** it keeps erasure away from people who only deploy.
+- **Today (30 November 2026, change 01M8PZ3BGC43F2XEMK2R9G2X7E):** built. `personal-data` is a `keys.json` permission checked by the runtime for show, erase and correct; operator does not imply it; the dev key holds it on fakes only. `baori subject:correct` ships; the console action and Egret's permission catalogue entry are follow-ups.
 
 ### 8.10 What Egret may see (Ruled 12 Nov, unchanged)
 

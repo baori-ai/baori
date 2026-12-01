@@ -59,7 +59,10 @@ void test('AC-21: each bad key:create says its sentence and leaves the key file 
     [['a', '--can', 'refund:run', '--expires', '0d'], /--expires takes a whole number of days/],
     [['a', '--can', 'refund:run', '--expires', '30'], /--expires takes/],
     [['a', '--can', 'refund:run', '--expires', '-1d'], /--expires takes/],
-    [['a', '--can', 'refund:write'], /refund:write is not a permission/],
+    [
+      ['a', '--can', 'refund:write'],
+      /refund:write is not a permission\. A key holds <agent>:run, <group>:\*, operator or personal-data/,
+    ],
     [['a', '--can', '*'], /never a bare \*/],
     [['a'], /Nothing is not a permission/],
     [['taken', '--can', 'support:*'], /A key named taken already exists and still works/],
