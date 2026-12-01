@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8RDJ5JZVT1WGK5SX2X7H7WK",
+  "category": "implementation",
+  "title": "Slice A failed its gate after its last attempt",
+  "context": "The slice gate for workstream A failed: lint: `npm exec -- eslint plugins/baori/paqad-shapes.json plugins/build/release.mjs plugins/build/unpack.mjs test/plugin-paqad-package.test.ts` exited 1: /Users/haiderlasani/Desktop/projects/baori/baori/plugins/baori/paqad-shapes.json | 0:0  warning  File ignored because no matching configuration was supplied | /Users/haiderlasani/Desktop/projects/baori/baori/test/plugin-paqad-package.test.ts | 338:1  error  File has too many lines (310). Maximum allowed is 300  max-lines | ✖ 2 problems (1 error, 1 warning)",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-01T09:04:23.135Z",
+  "status": "resolved",
+  "change": "01M8RC1GWFH90XTEVERF3DAQ7Y",
+  "workstream": "A",
+  "chosen": "redispatch",
+  "rationale": "The gate passed on the next run after the test file was trimmed; nothing to redo.",
+  "resolved_at": "2026-12-01T09:05:30.606Z"
+}

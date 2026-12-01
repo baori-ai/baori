@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8RD7437GQJVS8ZHW7KAQ26G",
+  "category": "implementation",
+  "title": "Slice W0 failed its gate after its last attempt",
+  "context": "The slice gate for workstream W0 failed: lint: `npm exec -- eslint plugins/baori/plugin.json test/__fixtures__/paqad-package/.claude-plugin/plugin.json test/__fixtures__/paqad-package/package.json test/__fixtures__/paqad-package/runtime/claude-plugin/agents/paqad-checks.md test/__fixtures__/paqad-package/runtime/claude-plugin/agents/paqad-planning.md test/__fixtures__/paqad-package/runtime/claude-plugin/bin/paqad-ai test/__fixtures__/paqad-package/runtime/claude-plugin/hooks.json test/__fixtures__/paqad-package/runtime/claude-plugin/mod/register.tsx test/__fixtures__/paqad-package/runtime/claude-plugin/skills/dashboard/SKILL.md test/__fixtures__/paqad-package/runtime/claude-plugin/skills/join/SKILL.md test/__fixtures__/paqad-package/runtime/claude-plugin/skills/onboard/SKILL.md test/__fixtures__/paqad-package/runtime/hooks/plugin-session-start.mjs test/__fixtures__/paqad-package/runtime/hooks/stage-agent-start.mjs test/__fixtures__/paqad-package/stand-in.txt test/plugin-bundle-seam.test.ts` exited 1: /Users/haiderlasani/Desktop/projects/baori/baori/test/__fixtures__/paqad-package/runtime/claude-plugin/skills/onboard/SKILL.md | 0:0  warning  File ignored because no matching configuration was supplied | /Users/haiderlasani/Desktop/projects/baori/baori/test/__fixtures__/paqad-package/stand-in.txt | 0:0  warning  File ignored because no matching configuration was supplied | ✖ 12 problems (1 error, 11 warnings)",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-01T08:58:21.159Z",
+  "status": "resolved",
+  "change": "01M8RC1GWFH90XTEVERF3DAQ7Y",
+  "workstream": "W0",
+  "chosen": "redispatch",
+  "rationale": "The slice gate passed on the next run and slice done was accepted; nothing to redo.",
+  "resolved_at": "2026-12-01T08:58:57.803Z"
+}
