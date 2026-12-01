@@ -18,6 +18,7 @@ import { draft, draftFile, scratch, seams, tree } from './create/create-support.
 const listed = [
   '.claude/settings.json',
   '.codex/config.toml',
+  '.paqad/configs/bundle.yaml',
   '.paqad/configs/models.yaml',
   '.paqad/configs/paqad.yaml',
   '.paqad/project-profile.yaml',
@@ -118,6 +119,12 @@ void test('AC-29: create beside an existing .paqad/ writes the app under agents/
   }
 })
 
+/** A bundle file, so a Baori project counts as complete and create refuses it rather than adding the file. */
+function withBundle(root: string): void {
+  mkdirSync(join(root, '.paqad', 'configs'), { recursive: true })
+  writeFileSync(join(root, '.paqad', 'configs', 'bundle.yaml'), 'plugin_id: baori@eliyce\n')
+}
+
 const refusals: readonly [string, (root: string) => void, string][] = [
   [
     'an existing agents/ folder',
@@ -130,6 +137,7 @@ const refusals: readonly [string, (root: string) => void, string][] = [
     'an existing Baori project at the root',
     (root) => {
       writeFileSync(join(root, 'baori.config.ts'), '')
+      withBundle(root)
     },
     'create_project_exists',
   ],
@@ -138,6 +146,7 @@ const refusals: readonly [string, (root: string) => void, string][] = [
     (root) => {
       mkdirSync(join(root, 'agents'))
       writeFileSync(join(root, 'agents', 'baori.config.ts'), '')
+      withBundle(root)
     },
     'create_project_exists',
   ],
