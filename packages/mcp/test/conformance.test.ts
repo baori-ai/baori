@@ -125,7 +125,7 @@ void test('AC-43 (MS-51): a server that answers another revision with its own pa
 void test('AC-44 (MS-52): the recorded snapshot and the stand-in handshake record the own-revision answer and conform', () => {
   assert.deepEqual(snapshot.otherRevision, { requested: '2024-11-05', answered: '2025-06-18' })
   const handshake = JSON.parse(
-    readFileSync(join(repo, 'test/__fixtures__/paqad-stand-in/handshake.json'), 'utf8'),
+    readFileSync(join(repo, 'test/__fixtures__/mcp-handshake.json'), 'utf8'),
   ) as Snapshot
   assert.deepEqual(handshake.otherRevision, { requested: '2024-11-05', answered: '2025-06-18' })
   assert.deepEqual(conformanceProblems(handshake), [])
