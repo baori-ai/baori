@@ -3,7 +3,6 @@ import { spawnSync } from 'node:child_process'
 import {
   cpSync,
   existsSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -13,6 +12,7 @@ import {
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
+import { fakePackages } from './plugin-build/harness.js'
 import { REAL_STAGES, realHooks } from './plugin-build/real-hooks.js'
 
 type Json = Record<string, unknown>
@@ -74,23 +74,10 @@ const hooksAt = (path: string): HooksFile => JSON.parse(readFileSync(path, 'utf8
 const source = json(join(repo, 'plugins/baori/plugin.json'))
 const pin = { version: '0.0.0-stand-in', integrity: 'sha512-stand', fingerprint: 'sha256:stand' }
 
-/** A small packages folder: the build copies bin, dist and package.json of baori and mcp. */
-function fakePackages(): string {
-  const dir = mkdtempSync(join(scratch, 'packages-'))
-  for (const name of ['baori', 'mcp']) {
-    for (const part of ['bin', 'dist']) {
-      mkdirSync(join(dir, name, part), { recursive: true })
-      writeFileSync(join(dir, name, part, 'index.js'), '')
-    }
-    writeFileSync(join(dir, name, 'package.json'), JSON.stringify({ name, version: '1.2.3' }))
-  }
-  return dir
-}
-
 /** Builds one host copy of the plugin from a Paqad package folder. */
 function build(host: string, packageDir = standIn): string {
   const out = mkdtempSync(join(scratch, `${host}-`))
-  assemble.copyRuntime({ out, packagesDir: fakePackages(), packageDir })
+  assemble.copyRuntime({ out, packagesDir: fakePackages(scratch), packageDir })
   assemble.writeHost({ host, out, source, packageDir, version: '1.2.3', pin, standIn: true })
   return out
 }
@@ -169,9 +156,9 @@ void test('AC-6 Paqad and Baori hooks register together and one SessionStart com
   const hooks = hooksAt(join(build('claude-code'), 'hooks/hooks.json'))
   const all = commands(hooks)
   assert.ok(all.some((one) => one.includes('/runtime/hooks/stage-agent-start.mjs')))
-  assert.ok(all.some((one) => one.endsWith('baori.js hook:scrub')))
-  assert.ok(all.some((one) => one.endsWith('hooks/erase-sweep.mjs')))
-  assert.ok(all.some((one) => one.endsWith('baori.js band')))
+  assert.ok(all.some((one) => one.endsWith('baori.js" hook:scrub')))
+  assert.ok(all.some((one) => one.endsWith('hooks/erase-sweep.mjs"')))
+  assert.ok(all.some((one) => one.endsWith('baori.js" band')))
   const sync = all.filter((one) => one.includes('bundle-version.mjs'))
   assert.deepEqual(sync, ['node "${CLAUDE_PLUGIN_ROOT}/hooks/bundle-version.mjs"'])
   assert.ok(
@@ -230,7 +217,7 @@ void test('AC-6 a Baori hook that repeats a Paqad hook is refused', () => {
 void test('AC-7 the Codex build runs hooks from ${PLUGIN_ROOT}/runtime/hooks, passes codex-cli to the session start and has no agents', () => {
   const out = build('codex')
   const all = commands(hooksAt(join(out, 'hooks/hooks.json')))
-  const paqad = all.filter((one) => one.startsWith('node "'))
+  const paqad = all.filter((one) => /runtime\/hooks|bundle-version/u.test(one))
   for (const one of paqad)
     assert.match(one, /^node "\$\{PLUGIN_ROOT\}\/(runtime\/hooks|hooks\/bundle-version\.mjs)/u)
   assert.ok(!all.some((one) => one.includes('CLAUDE_PLUGIN_ROOT')))
