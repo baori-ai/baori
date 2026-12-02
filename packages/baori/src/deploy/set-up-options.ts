@@ -1,4 +1,6 @@
 /** The options and results of the server set-up behind baori/deploy, and the option names it reads. */
+import type { PolicyLimits } from '@baori/signer'
+
 import type { SignImage } from '../cli/build/image/cosign.js'
 import type { BuildImage } from '../cli/build/image/docker.js'
 import type { RunTool, ToolResult } from '../cli/build/image/run-tool.js'
@@ -16,6 +18,8 @@ export interface SetUpOptions extends FirstPolicySeams {
   readonly to?: string
   /** The public key file of the person's presence key, for the first trust policy. */
   readonly presenceKey?: string
+  /** The plan limits the first trust policy carries; a policy already kept on this laptop is never changed. */
+  readonly limits?: PolicyLimits
   /** production unless named. */
   readonly environment?: string
   readonly company?: string
@@ -55,6 +59,8 @@ export type SetUpResult =
       readonly digest: string
       readonly kept: readonly string[]
       readonly said: string
+      /** Only when limits were asked: whether the policy in force carries them. */
+      readonly limitsApplied?: boolean
     }
   | {
       readonly kind: 'already-enrolled'
@@ -62,6 +68,8 @@ export type SetUpResult =
       readonly environment: string
       readonly digest: string
       readonly kept: readonly string[]
+      /** Only when limits were asked: whether the policy in force carries them. */
+      readonly limitsApplied?: boolean
     }
 
 /** Every option name the set-up reads; any other is refused. */
@@ -70,6 +78,7 @@ export const known: ReadonlySet<string> = new Set([
   'to',
   'presenceKey',
   'environment',
+  'limits',
   'company',
   'credentials',
   'account',
