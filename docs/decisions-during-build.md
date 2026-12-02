@@ -2843,3 +2843,32 @@ Found, not fixed.
 - **Paqad's runtime names.** Paqad's `runtime/` and `dist/` code still holds the word paqad in strings it brands at run time from `bundle.yaml` `display_name`; the name scan allows those folders with that reason (`plugins/baori/name-scan-allow.json`).
 - **Baori's own hook commands are not quoted.** `node ${CLAUDE_PLUGIN_ROOT}/hooks/erase-sweep.mjs` and the scrub and band commands would break on a plugin path with a space; Paqad's commands are quoted.
 - **Publishing.** The plugin repos and the `eliyce` marketplace are not pushed (CI is off).
+
+## 2026-12-02: egret-cli's asks and the PR 94 leftovers (change 01M8TRY4SAF4KDKFS74KZ3FQS9)
+
+Status: accepted.
+
+One change on `feature/-egret-asks-and-pr94-follow-ups` answers egret-cli's PR 8 requests and the leftovers of PR 94. The owner delegated every ruling to the High Table chief; each was taken as recommended. Resolved decisions: D-01M8TS57PAYYN5ZY384FST74RB and D-01M8TSQH725A737Y188BZKCDH7.
+
+- **A digest set-up page.** The install settings carry `BAORI_ENROL_PROOF_KEY_SHA256`, the sha256 of the 256-bit proof key, which is safe in a public link. The page at `/_baori/v1/setup` takes only a key with that digest, compared in constant time, held once with mode 0600 in the state folder and never echoed. Only wrong or malformed pastes are rate limited; the right key is always taken while the page is open, and refusals log at most one line a minute, as a count.
+- **TLS only.** The page is mounted on the public address behind its body limit, and only when the digest is set and `BAORI_ENROL_PROOF_KEY` is not, so no install without the digest shows a paste form.
+- **Wait with no limit.** The connector waits for the pasted key as long as it takes and logs one waiting line each hour, because an owner may paste it well after the stack starts.
+- **The key is deleted after enrolment.** Once enrolled, the held key is removed and the page is closed.
+- **A mismatch refuses the start.** A held key whose digest is not the one in the settings stops the connector with a sentence, rather than enrolling with it.
+- **`limitsApplied: false` warns.** When the server already holds another policy and the policy Baori made is dropped, `setUpServer` returns `limitsApplied: false` with one warning, so egret-cli knows the limits are not in force.
+- **A 64-hex key.** A pasted value that is not 64 lowercase hex characters after trimming is refused with `setup-key-malformed`, and counts against the rate limit for wrong pastes.
+- **The AWS page address is documented.** `docs/drivers/server.md` says where the owner opens the set-up page on an AWS server.
+- **Expired code recovery.** If the enrol code expires first, the owner gets a new code from Egret and updates the stack's enrol code setting; the restart reuses the held key.
+- **Key-only signer helpers build, never sign.** The `@baori/signer` helpers add or remove one device key and return the next policy for the caller to sign; environments and people digests stay unchanged.
+- **The plugin ships the pin files.** The plugin's Baori runtime carries `runtime-pin.json` and `release-key.pub`, so a deploy from the plugin finds its pin.
+- **The hook root is quoted.** Baori's own hook commands quote the plugin root, and the build refuses a root with `$` or a backtick.
+- **`baori create` reruns without `--draft`.** An older project gets its missing bundle added with no flag, and a draft given where the bundle already exists is refused with `already-holds-a-project`.
+- **A second chain dispatch.** The chain reuses an open pull request with the same tree, replaces a different one, and leaves a branch with no closed pull request alone, so it no longer ends red at the push.
+
+A real plugin build with the published paqad-ai 1.135.0 tarball succeeds (verified 2 December 2026).
+
+## 2026-12-02: the FR-7 mismatch sentence (change 01M8TRY4SAF4KDKFS74KZ3FQS9)
+
+Status: accepted.
+
+FR-7 asked the mismatch sentence to point the owner at a set-up email. The sentence the connector prints instead names the key Egret showed, since the owner copies the key from Egret's page and no set-up email exists in this change.

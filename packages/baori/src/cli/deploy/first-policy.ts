@@ -9,6 +9,7 @@ import {
   keyIdOf,
   presenceSigner,
   thisLaptop,
+  type PolicyLimits,
   type PresenceKey,
   type ProjectRef,
 } from '@baori/signer'
@@ -40,6 +41,8 @@ export interface FirstPolicy {
   readonly sequence: number
   readonly bundle: Buffer
   readonly made: boolean
+  /** The plan limits this policy carries; absent when it has none. */
+  readonly limits?: PolicyLimits
 }
 
 /** The policy names only non-production environments (production is not one), so production deploys start with test. */
@@ -68,7 +71,41 @@ async function presenceKeyOf(path: string): Promise<PresenceKey> {
 async function held(root: string): Promise<FirstPolicy | undefined> {
   if (!existsSync(join(root, policyFile)) || !existsSync(join(root, bundleFile))) return undefined
   const read = await readPolicy(root)
-  return { digest: read.digest, sequence: read.sequence, bundle: read.bundle, made: false }
+  const limits = (
+    JSON.parse(await readFile(join(root, policyFile), 'utf8')) as {
+      limits?: { max_environments: number; max_runs_per_day?: number }
+    }
+  ).limits
+  return {
+    digest: read.digest,
+    sequence: read.sequence,
+    bundle: read.bundle,
+    made: false,
+    ...(limits === undefined
+      ? {}
+      : {
+          limits: {
+            maxEnvironments: limits.max_environments,
+            ...(limits.max_runs_per_day === undefined
+              ? {}
+              : { maxRunsPerDay: limits.max_runs_per_day }),
+          },
+        }),
+  }
+}
+
+/** Keeps the policy and its signed bundle in the trust folder, readable by this user only. */
+async function keepFiles(root: string, payload: Buffer, bundle: Buffer): Promise<void> {
+  await mkdir(join(root, folder), { recursive: true, mode: 0o700 })
+  await writeFile(join(root, policyFile), payload)
+  await writeFile(join(root, bundleFile), bundle)
+}
+
+/** The payload signed once by the presence signer, as the bundle the runtime takes. */
+async function signedBundle(payload: Buffer, signer: Signer): Promise<Buffer> {
+  return Buffer.from(
+    dsseBundleOf(await signEnvelopeWith(policyType, payload, [signer]), signer.keyid),
+  )
 }
 
 /** Builds the first policy with a random person id and the presence key, signs it once, keeps both files. */
@@ -93,6 +130,7 @@ async function made(flags: DeployFlags, io: Io, seams: FirstPolicySeams): Promis
         },
       ],
       keys: [{ keyId: key.keyid, publicKey: key.publicKey, scopes: ['test', 'strict'] }],
+      ...(flags.limits === undefined ? {} : { limits: flags.limits }),
       issuedAt,
       expiresAt: new Date(issuedAt.getTime() + yearMs),
     },
@@ -100,13 +138,15 @@ async function made(flags: DeployFlags, io: Io, seams: FirstPolicySeams): Promis
     clock,
   )
   const payload = Buffer.from(JSON.stringify(policy))
-  const bundle = Buffer.from(
-    dsseBundleOf(await signEnvelopeWith(policyType, payload, [signer]), signer.keyid),
-  )
-  await mkdir(join(io.cwd, folder), { recursive: true, mode: 0o700 })
-  await writeFile(join(io.cwd, policyFile), payload)
-  await writeFile(join(io.cwd, bundleFile), bundle)
-  return { digest: digestOf(payload), sequence: policy.sequence, bundle, made: true }
+  const bundle = await signedBundle(payload, signer)
+  await keepFiles(io.cwd, payload, bundle)
+  return {
+    digest: digestOf(payload),
+    sequence: policy.sequence,
+    bundle,
+    made: true,
+    ...(flags.limits === undefined ? {} : { limits: flags.limits }),
+  }
 }
 
 /** The first policy for this run: the one already kept on this laptop, or a new one. */

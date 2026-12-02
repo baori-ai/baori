@@ -4,6 +4,8 @@
  * runtime pin checked on every path. It takes a plain options object, never prompts, never ends the process and
  * returns a typed result; every failure is a DeploySetUpError or the sentence of the step that refused.
  */
+import type { PolicyLimits } from '@baori/signer'
+
 import { readEnvironment } from '../config.js'
 import type { DeploySeams } from '../cli/deploy/deploy-command.js'
 import { firstPolicyOf } from '../cli/deploy/first-policy.js'
@@ -32,6 +34,35 @@ async function estimated({ flags, io, seams, secrets }: Run): Promise<SetUpResul
   }
 }
 
+const same = (a: PolicyLimits | undefined, b: PolicyLimits): boolean =>
+  a?.maxEnvironments === b.maxEnvironments && a.maxRunsPerDay === b.maxRunsPerDay
+
+function describe(limits: PolicyLimits | undefined): string {
+  if (limits === undefined) return 'no limits'
+  const runs =
+    limits.maxRunsPerDay === undefined ? '' : ` and ${String(limits.maxRunsPerDay)} runs a day`
+  return `${String(limits.maxEnvironments)} environments${runs}`
+}
+
+/** Whether the policy in force carries the limits asked for; when it does not, one warning names both. */
+function limitsApplied(
+  { flags, io }: Run,
+  policy: Awaited<ReturnType<typeof firstPolicyOf>>,
+  enrolledNow: boolean,
+): { limitsApplied?: boolean } {
+  const asked = flags.limits
+  if (asked === undefined) return {}
+  const otherHeld = policy.made && !enrolledNow
+  const applied = !otherHeld && same(policy.limits, asked)
+  if (!applied) {
+    const has = otherHeld ? 'limits we cannot see' : describe(policy.limits)
+    io.err(
+      `The trust policy already in force was kept as it is. It has ${has}, not the ${describe(asked)} you asked for. Remove the limits, or sign a new trust policy, to change them.`,
+    )
+  }
+  return { limitsApplied: applied }
+}
+
 /** The install on any target: the image preflight, the runner's runtime checked against the pin, then the install. */
 async function installed(run: Run, checkPin: () => Promise<void>): Promise<SetUpResult> {
   const { flags, io, seams, secrets } = run
@@ -56,6 +87,7 @@ async function installed(run: Run, checkPin: () => Promise<void>): Promise<SetUp
   report(result, flags, io)
   const said = await enrol(run, policy)
   const done = {
+    ...limitsApplied(run, policy, said !== undefined),
     target: String(flags.target),
     environment: flags.environment,
     digest: scrub(result.digest, secrets),

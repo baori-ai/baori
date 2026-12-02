@@ -20,13 +20,16 @@ const ipv6Block = 64
 const maxCallers = 4096
 
 // Limiter is one route's upload limiter: at most PerMinute uploads started by one caller, its remote address, in any
-// minute, and at most InFlight uploads running on the server at once. It reads time from its clock alone.
+// minute, and at most InFlight uploads running on the server at once. When PerPage is above zero it also allows at most
+// PerPage starts from all callers together in any minute. It reads time from its clock alone.
 type Limiter struct {
 	PerMinute int
+	PerPage   int
 	InFlight  int
 	Clock     seams.Clock
 	mu        sync.Mutex
 	starts    map[string][]time.Time
+	page      []time.Time
 	running   int
 }
 
@@ -45,11 +48,13 @@ func (l *Limiter) Take(caller string) (func(), bool) {
 		l.starts = l.recent(now)
 	}
 	starts := within(l.starts[caller], now)
-	if len(starts) >= l.PerMinute || l.running >= l.InFlight {
+	l.page = within(l.page, now)
+	if len(starts) >= l.PerMinute || l.running >= l.InFlight || (l.PerPage > 0 && len(l.page) >= l.PerPage) {
 		l.starts[caller] = starts
 		return nil, false
 	}
 	l.starts[caller] = append(starts, now)
+	l.page = append(l.page, now)
 	l.running++
 	var once sync.Once
 	return func() { once.Do(l.done) }, true
@@ -86,7 +91,7 @@ func within(starts []time.Time, now time.Time) []time.Time {
 // upload when it returns.
 func Limit(route Route, limiter *Limiter, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		done, ok := limiter.Take(callerOf(r))
+		done, ok := limiter.Take(CallerOf(r))
 		if !ok {
 			WriteRefusal(w, route.Refuse(CodeTooManyUploads))
 			return
@@ -96,9 +101,9 @@ func Limit(route Route, limiter *Limiter, next http.Handler) http.Handler {
 	})
 }
 
-// callerOf is the caller's remote address without its port. An IPv6 caller counts by its /64, the block one site is
+// CallerOf is the caller's remote address without its port. An IPv6 caller counts by its /64, the block one site is
 // given, so a caller cannot dodge the limit by moving to another address of its own block.
-func callerOf(r *http.Request) string {
+func CallerOf(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		host = r.RemoteAddr

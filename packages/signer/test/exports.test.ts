@@ -38,6 +38,10 @@ const frozen = new Set([
   'BuiltPeopleDocument',
   'removePlanLimits',
   'RemoveLimitsOptions',
+  'addPolicyKey',
+  'removePolicyKey',
+  'AddKeyOptions',
+  'RemoveKeyOptions',
 ])
 
 /** The names exported by live (not commented) lines of the index. */

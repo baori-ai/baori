@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { debts, overviewOf, type Debt } from './tech-debt/overview.js'
+
 const repo = join(import.meta.dirname, '..')
 const read = (path: string): string => readFileSync(join(repo, path), 'utf8')
 const td = (id: string): string => read(`docs/instructions/tech-debt/${id}.md`)
@@ -101,9 +103,11 @@ void test('AC-32: both entries stay open and the KEPT_OPEN list holds both ids',
 })
 
 // @obligation AC-33
+// @obligation AC-50
+// @obligation EA-50
 void test('AC-33: the engine group, run and split code carries no branch split or group time split', () => {
   const group = read('runtime/internal/engine/group.go')
-  assert.doesNotMatch(group, /InvocationSeam|invocation seam/u)
+  assert.doesNotMatch(group, /\bInvocationSeam\b/u)
   assert.ok(existsSync(join(repo, 'runtime/internal/engine/split')))
   assert.match(read('docs/instructions/tech-debt/' + GROUPS + '.md'), /untouched/u)
 })
@@ -156,6 +160,19 @@ void test('AC-36: the entrywait code holds no callback delivery', () => {
   assert.doesNotMatch(code, /hmac|outbox|X-Baori-Signature|callback/iu)
 })
 
+/** The overview counts line and severity rows, checked against counts derived from the debt files. */
+function countsRefusal(overview: string, all: readonly Debt[]): string | null {
+  const open = all.filter((debt) => debt.status === 'open')
+  const severity = (name: string): number => open.filter((debt) => debt.severity === name).length
+  const expected = [
+    `Re-triaged .* ${String(open.length)} open, ${String(all.length - open.length)} closed\\.`,
+    `\\| medium +\\| ${String(severity('medium'))} +\\|`,
+    `\\| low +\\| ${String(severity('low'))} +\\|`,
+  ]
+  const missing = expected.find((pattern) => !new RegExp(pattern, 'u').test(overview))
+  return missing === undefined ? null : `the overview does not match the TD files: ${missing}`
+}
+
 const BUILD = '01M8HT3D7RWRDKE506V8H6E9JV'
 const CLOSED_BY_BUILD = [
   'TD-01M8HBKAVC3SMFRZT6HW8VFJCA',
@@ -170,6 +187,8 @@ const CLOSED_BY_BUILD = [
 ]
 
 // @obligation AC-64
+// @obligation AC-50
+// @obligation EA-50
 // @obligation SV-9B
 void test('AC-64: the nine entries this change closed are closed with a reason naming it and are out of the overview list', () => {
   const overview = read('docs/instructions/tech-debt/overview.md')
@@ -181,9 +200,7 @@ void test('AC-64: the nine entries this change closed are closed with a reason n
     assert.ok(!listed.includes(id), `${id} is still listed`)
     assert.ok(!read('test/loose-ends-branch-acceptance.test.ts').includes(`'${id}'`), id)
   }
-  assert.match(overview, /Re-triaged .* 125 open, 153 closed\./u)
-  assert.match(overview, /\| medium +\| 15 +\|/u)
-  assert.match(overview, /\| low +\| 110 +\|/u)
+  assert.equal(countsRefusal(overview, debts()), null)
 })
 
 interface Limit {
@@ -309,4 +326,23 @@ void test('AC-64: the DigitalOcean request timeout limit is pinned by the open i
     .map((file) => read(`runtime/internal/drivers/digitalocean/${file}`))
     .join('\n')
   assert.doesNotMatch(driver, /timeout_seconds|request_timeout|websocket/iu)
+})
+
+// @obligation AC-51
+// @obligation EA-51
+void test('AC-51: the debt-records failing-tests entry is closed with a reason naming this change', () => {
+  const text = td('TD-01M8Q4Y8NANSQDSEPB084ND3BX')
+  assert.equal(statusOf(text), 'closed')
+  assert.match(text, /^closed_reason: ".*01M8TRY4SAF4KDKFS74KZ3FQS9/mu)
+})
+
+// @obligation AC-52
+// @obligation EA-52
+void test('AC-52: a fixture overview one entry behind the TD files is refused by the derived counts check', () => {
+  const all = debts()
+  assert.equal(countsRefusal(overviewOf(all), all), null)
+  const behind = overviewOf(
+    all.filter((debt, at) => at !== all.findIndex((d) => d.status === 'open')),
+  )
+  assert.match(countsRefusal(behind, all) ?? '', /does not match the TD files/u)
 })

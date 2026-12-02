@@ -78,6 +78,10 @@ export function fakePackages(scratch: string): string {
       writeFileSync(join(dir, name, part, 'x.js'), '')
     }
     writeFileSync(join(dir, name, 'package.json'), JSON.stringify({ name, version: '1.2.3' }))
+    if (name === 'baori') {
+      writeFileSync(join(dir, name, 'runtime-pin.json'), '{"pin":"stand-in"}\n')
+      writeFileSync(join(dir, name, 'release-key.pub'), 'stand-in key\n')
+    }
   }
   return dir
 }

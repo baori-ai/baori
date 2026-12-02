@@ -1,8 +1,7 @@
 /** The ready-made "remove plan limits" change (FR-17): the next trust policy, the same but without limits. */
-import { checkTrustPolicy, type TrustPolicy } from '@baori/contract'
-import { digestOf } from '@baori/contract/signing'
+import type { TrustPolicy } from '@baori/contract'
 
-import { mismatch, utc } from './text.js'
+import { nextPolicy } from './key-change.js'
 
 /** What the change needs besides the current policy. */
 export interface RemoveLimitsOptions {
@@ -20,15 +19,9 @@ export function removePlanLimits(current: TrustPolicy, options: RemoveLimitsOpti
     throw new Error(
       'This trust policy has no plan limits, so there is nothing to remove. Leave the policy as it is.',
     )
-  const bytes = options.previousBytes ?? new TextEncoder().encode(JSON.stringify(current))
-  const next: TrustPolicy = {
-    ...current,
-    sequence: current.sequence + 1,
-    previous: digestOf(bytes),
-    created_at: utc(options.issuedAt),
-  }
-  delete next.limits
-  const checked = checkTrustPolicy(next)
-  if (!checked.ok) throw mismatch('the trust policy', checked.problems)
-  return next
+  return nextPolicy(current, options, (next) => {
+    const without = { ...next }
+    delete without.limits
+    return without
+  })
 }

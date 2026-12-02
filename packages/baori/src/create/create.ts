@@ -17,6 +17,8 @@ export interface Created {
   readonly steps: number
   /** True when create only added the missing bundle file to a project an earlier baori create made. */
   readonly bundleOnly?: true
+  /** True when the project already had the bundle file, so create changed nothing. */
+  readonly unchanged?: true
 }
 
 /** Refuses a folder that already holds a Baori project or an agents/ folder. */
@@ -27,14 +29,15 @@ function refuseExisting(target: string): void {
   throw agentsExists(target)
 }
 
-/** Adds only a missing bundle file to a project an earlier baori create made, or undefined when it has nothing to add. */
-function addMissingBundle(target: string): Created | undefined {
+/** Adds only a missing bundle file to a project an earlier baori create made; says so when it already has one; undefined when the folder is not a Baori project. */
+export function addBundleToEarlierProject(target: string): Created | undefined {
   const atRoot = existsSync(join(target, 'baori.config.ts'))
   if (!atRoot && !existsSync(join(target, APP_FOLDER, 'baori.config.ts'))) return undefined
   const bundle = bundleFile()
-  if (existsSync(join(target, bundle.path))) return undefined
-  writeAll(target, [bundle])
   const app = atRoot ? target : join(target, APP_FOLDER)
+  if (existsSync(join(target, bundle.path)))
+    return { app, written: [], steps: 0, bundleOnly: true, unchanged: true }
+  writeAll(target, [bundle])
   return { app, written: [bundle.path], steps: 0, bundleOnly: true }
 }
 
@@ -63,8 +66,8 @@ export async function createProject(
   draft: DraftDescription,
   seams: CreateSeams & { readonly rename?: Rename },
 ): Promise<Created> {
-  const added = addMissingBundle(target)
-  if (added !== undefined) return added
+  const added = addBundleToEarlierProject(target)
+  if (added !== undefined && added.unchanged !== true) return added
   refuseExisting(target)
   const temp = await seams.tempDir()
   const out = join(temp, 'project')

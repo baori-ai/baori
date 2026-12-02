@@ -1,7 +1,7 @@
 // Unpacks and inspects the Paqad npm tarball for the plugin build: its integrity, its entries and the engines it
 // may not carry. Every entry is listed and checked first, in Node, from the tar headers themselves; only a tarball
 // of plain files and folders under package/ is handed to the system tar. Unpacking runs nothing in the package and
-// installs nothing; the one package module the build runs later is the Codex hooks builder (hooks.mjs), in a child
+// installs nothing; the one package module the build runs later is the Codex hooks builder (codex-builder.mjs), in a child
 // process with a minimal environment.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
