@@ -5,7 +5,7 @@ import { digestOf } from '@baori/contract/signing'
 import { mismatch, utc } from './text.js'
 
 /** One key of a trust policy. */
-export type PolicyKey = TrustPolicy['keys'][number]
+type PolicyKey = TrustPolicy['keys'][number]
 
 /** What both changes need besides the current policy. */
 interface ChangeOptions {

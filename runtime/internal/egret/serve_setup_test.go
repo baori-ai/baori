@@ -16,7 +16,9 @@ import (
 )
 
 // pageKey is a set-up page key: 64 lowercase hex characters, used as text.
-const pageKey = "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0"
+const pageBlock = "0f1e2d3c4b5a6978"
+
+const pageKey = pageBlock + pageBlock + pageBlock + pageBlock
 
 // waitedEnrolment is a machine enrolment whose proof key comes from the set-up page's wait: the wait says it started,
 // then gives the key only when the test sends it.

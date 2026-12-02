@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import type { CatalogCode } from '../../src/index.js'
 import { deployCommand } from '../../src/cli/deploy/deploy-command.js'
 import type { DeployFlags } from '../../src/cli/deploy/deploy-flags.js'
+import { setUpServer } from '../../src/deploy.js'
 import { keep } from '../cli-support.js'
 
 const io = keep(tmpdir())
@@ -53,5 +54,13 @@ export const deployCases: readonly (readonly [CatalogCode, string, () => Promise
     'baori deploy --target aws with no --account',
     (): Promise<unknown> =>
       deployCommand(flags({ target: 'aws', estimate: true, region: 'r' }), io),
+  ],
+  [
+    'deploy-bad-limits',
+    'a server set-up whose plan limits lack maxEnvironments',
+    (): Promise<unknown> =>
+      setUpServer({ target: 'server', estimate: true, limits: { maxRunsPerDay: 5 } as never }, () =>
+        Promise.resolve({ stdout: '', stderr: '', code: 0 }),
+      ),
   ],
 ]
