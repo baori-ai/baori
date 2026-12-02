@@ -4,12 +4,18 @@ import (
 	"bytes"
 	"context"
 	"crypto/ecdsa"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
@@ -282,4 +288,26 @@ func retryAfter(header string) int {
 		return 0
 	}
 	return seconds
+}
+
+// egretClient is the HTTPS client Egret is reached with: the system roots, or the one CA a deployment pins, given as
+// PEM or as base64 of the PEM.
+func egretClient(ca string) (*http.Client, error) {
+	if ca == "" {
+		return nil, nil
+	}
+	pemBytes := []byte(ca)
+	if !strings.HasPrefix(ca, "-----") {
+		decoded, err := base64.StdEncoding.DecodeString(ca)
+		if err != nil {
+			return nil, fmt.Errorf("the Egret CA is neither PEM nor base64: %w", err)
+		}
+		pemBytes = decoded
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(pemBytes) {
+		return nil, fmt.Errorf("the Egret CA holds no certificate")
+	}
+	transport := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}
+	return &http.Client{Transport: transport, Timeout: 30 * time.Second}, nil
 }

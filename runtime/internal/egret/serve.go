@@ -6,8 +6,6 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
-	"crypto/tls"
-	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
@@ -44,14 +42,17 @@ type serveConfig struct {
 
 // Parts are what the connector command wires into the loop, since they live in sub-packages that build on this one:
 // the production enrol request, the install of the first trust policy the install command carries, the observed state
-// read from the guard, the apply pipeline every reply goes through, and the recorder a refused reply is counted in. A
-// part left nil does nothing.
+// read from the guard, the apply pipeline every reply goes through, the recorder a refused reply is counted in, the
+// wait for the enrolment proof key the set-up page holds, and what runs once the enrolled state is saved. A part left
+// nil does nothing.
 type Parts struct {
 	Enrol       func(ctx context.Context, client *http.Client, request EnrolRequest) error
 	FirstPolicy func(ctx context.Context) error
 	Observe     func(ctx context.Context, base ObservedState, lastSeen time.Time) ObservedState
 	Apply       func(ctx context.Context, reply Reply)
 	Refused     func(err error)
+	ProofKey    func(ctx context.Context) ([]byte, error)
+	Enrolled    func()
 }
 
 // Settings is what the connector command reads to build its parts: the environment lookup, the store the state lives
@@ -92,11 +93,27 @@ func run(ctx context.Context, env func(string) string, clock seams.Clock, wire W
 			return err
 		}
 	}
+	cfg.proofKey, err = proofKeyOf(ctx, cfg)
+	if err != nil && stopped(ctx) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
 	conn, err := buildConnector(ctx, cfg, clock)
 	if err != nil {
 		return err
 	}
 	return loop(ctx, conn, cfg, clock)
+}
+
+// proofKeyOf gives the enrolment proof key: the settings key when there is one, else the key the set-up page holds once
+// the wait for it ends. A stop signal during the wait ends the start cleanly in run, like any normal stop.
+func proofKeyOf(ctx context.Context, cfg serveConfig) ([]byte, error) {
+	if wait := cfg.parts.ProofKey; wait != nil && len(cfg.proofKey) == 0 {
+		return wait(ctx)
+	}
+	return cfg.proofKey, nil
 }
 
 func buildConnector(ctx context.Context, cfg serveConfig, clock seams.Clock) (*Connector, error) {
@@ -125,6 +142,9 @@ func buildConnector(ctx context.Context, cfg serveConfig, clock seams.Clock) (*C
 	}
 	if err := store.Save(state); err != nil {
 		return nil, err
+	}
+	if cfg.parts.Enrolled != nil && state.Enrolled {
+		cfg.parts.Enrolled()
 	}
 	return connectorOf(cfg, enrol, store, state, clock)
 }
@@ -266,56 +286,30 @@ func reasonOf(err error) string {
 func readConfig(env func(string) string) (serveConfig, error) {
 	cfg := serveConfig{
 		address:          env("BAORI_EGRET_ADDR"),
-		code:             secretValue(env, "BAORI_ENROL_CODE"),
-		expectServerFP:   secretValue(env, "BAORI_EXPECT_SERVER_FINGERPRINT"),
-		expectDocumentFP: secretValue(env, "BAORI_EXPECT_DOCUMENT_FINGERPRINT"),
+		code:             Secret(env, "BAORI_ENROL_CODE"),
+		expectServerFP:   Secret(env, "BAORI_EXPECT_SERVER_FINGERPRINT"),
+		expectDocumentFP: Secret(env, "BAORI_EXPECT_DOCUMENT_FINGERPRINT"),
 		statePath:        env("BAORI_CONNECTOR_STATE"),
 		environment:      env("BAORI_ENVIRONMENT"),
 		release:          env("BAORI_RELEASE"),
-		proofKey:         []byte(secretValue(env, "BAORI_ENROL_PROOF_KEY")),
+		proofKey:         []byte(Secret(env, "BAORI_ENROL_PROOF_KEY")),
 	}
 	if cfg.address == "" || cfg.code == "" || cfg.statePath == "" {
 		return serveConfig{}, fmt.Errorf("the connector needs BAORI_EGRET_ADDR, BAORI_ENROL_CODE and BAORI_CONNECTOR_STATE")
 	}
-	key, err := publicKey(secretValue(env, "BAORI_EGRET_DOCUMENT_KEY"))
+	key, err := publicKey(Secret(env, "BAORI_EGRET_DOCUMENT_KEY"))
 	if err != nil {
 		return serveConfig{}, err
 	}
 	cfg.documentKey = key
-	if cfg.http, err = egretClient(secretValue(env, "BAORI_EGRET_CA")); err != nil {
+	if cfg.http, err = egretClient(Secret(env, "BAORI_EGRET_CA")); err != nil {
 		return serveConfig{}, err
 	}
 	return cfg, nil
 }
 
-// egretClient is the HTTPS client Egret is reached with: the system roots, or the one CA a deployment pins, given as
-// PEM or as base64 of the PEM.
-func egretClient(ca string) (*http.Client, error) {
-	if ca == "" {
-		return nil, nil
-	}
-	pemBytes := []byte(ca)
-	if !strings.HasPrefix(ca, "-----") {
-		decoded, err := base64.StdEncoding.DecodeString(ca)
-		if err != nil {
-			return nil, fmt.Errorf("the Egret CA is neither PEM nor base64: %w", err)
-		}
-		pemBytes = decoded
-	}
-	pool := x509.NewCertPool()
-	if !pool.AppendCertsFromPEM(pemBytes) {
-		return nil, fmt.Errorf("the Egret CA holds no certificate")
-	}
-	transport := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}
-	return &http.Client{Transport: transport, Timeout: 30 * time.Second}, nil
-}
-
 // Secret reads a value from the managed secret store: the file the name's _FILE form points at, or the name itself.
 func Secret(env func(string) string, name string) string {
-	return secretValue(env, name)
-}
-
-func secretValue(env func(string) string, name string) string {
 	if path := env(name + "_FILE"); path != "" {
 		data, err := fileAt{path}.read()
 		if err != nil {
