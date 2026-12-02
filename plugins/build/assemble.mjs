@@ -2,6 +2,7 @@
 // manifest, MCP server, hooks, agents and skills on top (I11, I30, AF-D123, AF-D167).
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { copyBaoriPackages } from './packages.mjs'
 import { bundleHooks, packageAgents } from './hooks.mjs'
 import { readJson, refuse, SOURCE } from './common.mjs'
 import {
@@ -19,7 +20,6 @@ const PAQAD_PARTS = ['package.json', 'dist', 'runtime', 'LICENSE']
 const PAQAD_AGENTS = 'runtime/claude-plugin/agents'
 const PAQAD_SKILLS = 'runtime/claude-plugin/skills'
 const PAQAD_BIN = 'runtime/claude-plugin/bin'
-
 /** One MCP server per product, no prefix on tool names: only Baori's, since Paqad ships no MCP server. */
 export function serversOf(source, host = 'claude-code') {
   return Object.fromEntries(
@@ -41,17 +41,7 @@ export function copyRuntime({ out, packagesDir, packageDir, paqadDir }) {
   for (const part of PAQAD_PARTS)
     if (existsSync(join(from, part)))
       cpSync(join(from, part), join(out, part), { recursive: true, filter: shipped })
-  for (const name of ['baori', 'mcp']) {
-    const dir = join(packagesDir, name)
-    if (!existsSync(join(dir, 'dist')))
-      refuse(`${dir} has no dist folder. Run npm run build first.`)
-    if (existsSync(join(out, 'runtime', name)))
-      refuse(
-        `Paqad's package already has runtime/${name}, where Baori's ${name} package goes. Update plugins/build/assemble.mjs for it.`,
-      )
-    for (const part of ['bin', 'dist', 'package.json'])
-      cpSync(join(dir, part), join(out, 'runtime', name, part), { recursive: true })
-  }
+  copyBaoriPackages(packagesDir, out)
 }
 
 const write = (file, value) => {
