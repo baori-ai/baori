@@ -20,3 +20,9 @@ export {
   type BuiltPeopleDocument,
 } from './policy/build.js'
 export { removePlanLimits, type RemoveLimitsOptions } from './policy/remove-limits.js'
+export {
+  addPolicyKey,
+  removePolicyKey,
+  type AddKeyOptions,
+  type RemoveKeyOptions,
+} from './policy/key-change.js'

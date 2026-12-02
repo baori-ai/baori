@@ -9,6 +9,9 @@ import { testKeySigner } from '@baori/signer'
 const signer = await testKeySigner({ root: process.cwd(), id: 'P-01M89HTRXP29V1Q0SWGP814FR5' })
 ```
 
+`addPolicyKey` and `removePolicyKey` add or remove one device key and return the next trust policy for the caller to
+sign; they never sign, and the environments and people digests stay unchanged.
+
 See [the Egret module page](../../docs/modules/egret/index/summary.md) for how the signed release travels.
 
 ## Install
