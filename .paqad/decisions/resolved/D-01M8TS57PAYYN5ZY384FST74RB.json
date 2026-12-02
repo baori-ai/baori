@@ -1,0 +1,66 @@
+{
+  "id": "D-01M8TS57PAYYN5ZY384FST74RB",
+  "category": "architecture-path",
+  "title": "How the server set-up page proves a pasted enrolment secret is the owner's before enrolment",
+  "context": "Item 1b: the AWS quick-create link cannot carry BAORI_ENROL_PROOF_KEY, so the connector must take it on a page after start, on its public address, before any trust policy or passkey exists. Anyone who reaches the address first could paste a secret of their own. Lenses: security (a stranger must not seat a secret or learn one), usability (no console access on AWS), cost (no new service), maintenance (one setting egret-cli must carry), scalability (per server, nothing shared).",
+  "options": [
+    {
+      "option_key": "digest",
+      "label": "The install settings carry BAORI_ENROL_PROOF_KEY_SHA256 (sha256 of the 256-bit secret, safe in a public link); the page takes only a secret whose digest matches, constant-time, rate limited, write-once 0600 in the state folder, served only until enrolled, never echoed",
+      "one_line_preview": "The install settings carry BAORI_ENROL_PROOF_KEY_SHA256 (sha256 of the 256-bit secret, safe in a public link); the page takes only a secret whose digest matches, constant-time, rate limited, write-once 0600 in the state folder, served only until enrolled, never echoed",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "console-code",
+      "label": "The connector prints a one-time set-up code to its log; the page needs that code plus the secret (needs console or log access on AWS)",
+      "one_line_preview": "The connector prints a one-time set-up code to its log; the page needs that code plus the secret (needs console or log access on AWS)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "loopback",
+      "label": "The page listens on 127.0.0.1 only; the person reaches it through SSH or SSM port forwarding",
+      "one_line_preview": "The page listens on 127.0.0.1 only; the person reaches it through SSH or SSM port forwarding",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "digest",
+  "created_at": "2026-12-02T07:05:31.082Z",
+  "status": "resolved",
+  "change": "01M8TRY4SAF4KDKFS74KZ3FQS9",
+  "workstream": "W-setup-secret",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 189
+  },
+  "suggestion": {
+    "earlier_id": "D-01M8DZZ6H5G5G0469WNG940483",
+    "option_key": "digest",
+    "reason": "Same shape of question: a value that arrives after start must be bound to the install. The earlier ruling pinned the first trust policy by a public digest setting and accepted the later upload only when its digest matched, once, because one setting works on every target, reuses an existing check and leaks no secret. A sha256 of a 256-bit proof key is equally safe to carry in a public quick-create link, and the page then accepts only the owner's secret.",
+    "at": "2026-12-02T07:05:41.641Z"
+  },
+  "chosen": "digest",
+  "rationale": "Owner ruling: the chief decides on the owner's behalf and recommendations are auto-accepted. Digest: security (a 128-bit secret's SHA-256 is safe in a public link, write-once, attempt-limited, page closes after enrolment), cost (no tunnel or console access needed), usability (paste in a browser), maintenance (one setting, same reasoning as D-01M8DZZ6H5G5G0469WNG940483).",
+  "resolved_at": "2026-12-02T07:10:13.010Z",
+  "decision_id": "D-01M8TS57PAYYN5ZY384FST74RB",
+  "fingerprint": "sha256:3624a4521c7bc7aa50f6ab247d05dedc530d010acd1b3d91d69a9e4639a8cf17",
+  "question": "How the server set-up page proves a pasted enrolment secret is the owner's before enrolment",
+  "recommendation_reason": "Same shape of question: a value that arrives after start must be bound to the install. The earlier ruling pinned the first trust policy by a public digest setting and accepted the later upload only when its digest matched, once, because one setting works on every target, reuses an existing check and leaks no secret. A sha256 of a 256-bit proof key is equally safe to carry in a public quick-create link, and the page then accepts only the owner's secret.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8TRY4SAF4KDKFS74KZ3FQS9",
+  "ttl_until": "2027-03-02T07:05:31.082Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "digest",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-02T07:10:13.010Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner ruling: the chief decides on the owner's behalf and recommendations are auto-accepted. Digest: security (a 128-bit secret's SHA-256 is safe in a public link, write-once, attempt-limited, page closes after enrolment), cost (no tunnel or console access needed), usability (paste in a browser), maintenance (one setting, same reasoning as D-01M8DZZ6H5G5G0469WNG940483)."
+  }
+}

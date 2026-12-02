@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
-import { createProject } from '../../create/create.js'
+import { addBundleToEarlierProject, createProject } from '../../create/create.js'
 import { readDraftFile } from '../../create/draft.js'
 import { draftMissing, flagsBoth } from '../../create/errors.js'
 import { copyExample } from '../../create/example/examples.js'
@@ -61,7 +61,7 @@ export async function createCommand(
 ): Promise<number> {
   if (flags.example !== undefined && flags.draft !== undefined) throw flagsBoth()
   if (flags.example !== undefined) return createFromExample(flags.example, flags.folder, io)
-  if (flags.draft === undefined) throw draftMissing('--draft (no file given)')
+  if (flags.draft === undefined) return rerunWithoutDraft(resolve(io.cwd, flags.folder ?? '.'), io)
   const draft = readDraftFile(resolve(io.cwd, flags.draft))
   const target = resolve(io.cwd, flags.folder ?? '.')
   const created = await createProject(target, draft, seams)
@@ -74,6 +74,18 @@ export async function createCommand(
   io.out(`Wrote ${String(created.written.length)} files. Your app is in ${created.app}.`)
   io.out(
     `Next: cd ${reach(io.cwd, created.app)}, run npm install, then npx baori dev to open the draft view at 0 of ${String(created.steps)} steps built and tested.`,
+  )
+  return 0
+}
+
+/** baori create with no --draft: only an earlier Baori project can be topped up; anything else needs a draft. */
+function rerunWithoutDraft(target: string, io: Io): number {
+  const added = addBundleToEarlierProject(target)
+  if (added === undefined) throw draftMissing('--draft (no file given)')
+  io.out(
+    added.unchanged === true
+      ? `The Baori project in ${target} already has .paqad/configs/bundle.yaml; nothing changed.`
+      : `Added ${added.written.join(', ')} to the Baori project in ${target} so Paqad runs under Baori's name; no other file changed.`,
   )
   return 0
 }

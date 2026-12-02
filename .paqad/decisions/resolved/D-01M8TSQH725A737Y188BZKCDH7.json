@@ -1,0 +1,60 @@
+{
+  "id": "D-01M8TSQH725A737Y188BZKCDH7",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new /_baori/v1/setup page (runtime/internal/egret/setup/setup.go)",
+  "context": "Chief architect: A must-level security finding makes this a pick. Where the page exists is the primary guard; the QA negatives (empty body, wrong digest, nothing echoed, rate limit) are already required by accepted EX-security-auditor-4 and EX-user-flow-writer-6, so they stay as tests. One change from the QA claim: a value that is not 64 lowercase hex characters after trimming gets its own setup-key-malformed refusal (see the key-form ruling), still counted by the limiter.\n\nTarget: new /_baori/v1/setup page (runtime/internal/egret/setup/setup.go)\n- security-auditor: The page is mounted only on the TLS public mux (chain.go publicMux, behind its body limit) and answers 404 or setup-closed when BAORI_ENROL_PROOF_KEY_SHA256 is unset or BAORI_ENROL_PROOF_KEY is given, so no install without the digest ever exposes a paste form.\n- qa-engineer: Negative cases each need their own criterion: an empty body, a wrong-length key and a key with the wrong digest give setup-secret-mismatch, the response body and the log contain no part of the pasted key, and attempts past the limiter give setup-rate-limited.\n\n[expert-conflict-fork:abe11cfb40910718]",
+  "options": [
+    {
+      "option_key": "the-page-is-mounted-only-on-the-tls-publ",
+      "label": "The page is mounted only on the TLS public mux (chain.go publicMux, behind its body limit) and answers 404 or setup-closed when BAORI_ENROL_PROOF_KEY_SHA256 is unset or BAORI_ENROL_PROOF_KEY is given, so no install without the digest ever exposes a paste form. — security-auditor",
+      "one_line_preview": "The page is mounted only on the TLS public mux (chain.go publicMux, behind its body limit) and answers 404 or setup-closed when BAORI_ENROL_PROOF_KEY_SHA256 is unset or BAORI_ENROL_PROOF_KEY is given, so no install without the digest ever exposes a paste form. — security-auditor",
+      "trade_off": "Easy maintenance: one mount point reusing the existing public mux and its body limit Security: no install without the digest ever exposes a paste form; TLS only Cost effectiveness: no new listener or service for us or customers Usability: opt-in installs see the page, every other install is unchanged",
+      "quality_notes": {
+        "easy_maintenance": "one mount point reusing the existing public mux and its body limit",
+        "security": "no install without the digest ever exposes a paste form; TLS only",
+        "cost_effectiveness": "no new listener or service for us or customers",
+        "usability": "opt-in installs see the page, every other install is unchanged"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "negative-cases-each-need-their-own-crite",
+      "label": "Negative cases each need their own criterion: an empty body, a wrong-length key and a key with the wrong digest give setup-secret-mismatch, the response body and the log contain no part of the pasted key, and attempts past the limiter give setup-rate-limited. — qa-engineer",
+      "one_line_preview": "Negative cases each need their own criterion: an empty body, a wrong-length key and a key with the wrong digest give setup-secret-mismatch, the response body and the log contain no part of the pasted key, and attempts past the limiter give setup-rate-limited. — qa-engineer",
+      "trade_off": "Easy maintenance: more criteria to keep, but plain table tests Security: proves no echo and the limiter, but says nothing about where the page is exposed Cost effectiveness: test cost only Usability: a wrong-length paste reads as the wrong key, a confusing message",
+      "quality_notes": {
+        "easy_maintenance": "more criteria to keep, but plain table tests",
+        "security": "proves no echo and the limiter, but says nothing about where the page is exposed",
+        "cost_effectiveness": "test cost only",
+        "usability": "a wrong-length paste reads as the wrong key, a confusing message"
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "the-page-is-mounted-only-on-the-tls-publ",
+  "created_at": "2026-12-02T07:15:30.659Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M8TRY4SAF4KDKFS74KZ3FQS9",
+  "chosen": "the-page-is-mounted-only-on-the-tls-publ",
+  "rationale": "Owner ruling: chief's recommendation auto-accepted. Security: page exists only on the TLS public address and only with the digest set; QA negative tests kept via other accepted findings.",
+  "resolved_at": "2026-12-02T07:15:53.834Z",
+  "decision_id": "D-01M8TSQH725A737Y188BZKCDH7",
+  "fingerprint": "sha256:51322ec9600623d26c29949751f3a6cecf28271a8c9bf532bf8e9b9579d3ddff",
+  "question": "Experts disagree on new /_baori/v1/setup page (runtime/internal/egret/setup/setup.go)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M8TRY4SAF4KDKFS74KZ3FQS9",
+  "ttl_until": "2027-01-01T07:15:30.659Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "the-page-is-mounted-only-on-the-tls-publ",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-02T07:15:53.834Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner ruling: chief's recommendation auto-accepted. Security: page exists only on the TLS public address and only with the digest set; QA negative tests kept via other accepted findings."
+  }
+}

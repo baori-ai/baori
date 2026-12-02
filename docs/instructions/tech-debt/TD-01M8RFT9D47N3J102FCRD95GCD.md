@@ -3,7 +3,7 @@ id: "TD-01M8RFT9D47N3J102FCRD95GCD"
 title: "Baori's own plugin hook commands leave the plugin root unquoted"
 kind: "bug"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "plugins/build/hooks.mjs"
 found_in:
@@ -15,10 +15,8 @@ session: "6ba925a7-6f7d-496d-ac26-50f5af69fed0"
 created_at: "2026-12-01T09:43:46.254Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "plugins/build/hooks.mjs quotes the plugin root in Baori's own hook commands (command and commandWindows) and refuses an unsafe root, proved by tests in change 01M8TRY4SAF4KDKFS74KZ3FQS9."
 ---
-
-## What
 
 ## What
 

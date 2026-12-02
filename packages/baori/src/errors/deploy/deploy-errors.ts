@@ -15,6 +15,7 @@ export const deployCodes = [
   'deploy-image-fields',
   'deploy-image-link',
   'deploy-image-secret',
+  'deploy-bad-limits',
 ] as const
 
 const deployUsage =
@@ -36,7 +37,8 @@ export interface FailedStep {
 }
 
 /** Why the server set-up (baori deploy and the baori/deploy library) stopped. */
-export type SetUpFailure = 'no-runner' | 'missing-answers' | 'unknown-option' | 'step-failed'
+export type SetUpFailure =
+  'no-runner' | 'missing-answers' | 'unknown-option' | 'bad-limits' | 'step-failed'
 
 /** What a set-up failure carries besides its sentence: the kind, the failed step and code, and any missing answers. */
 interface SetUpDetails {
@@ -105,6 +107,15 @@ export function deployUnknownOption(names: readonly string[]): DeploySetUpError 
     'deploy-flag-for-target',
     `The server set-up does not read the option ${names.join(', ')}, so it is refused rather than dropped. Remove it and call again: the runtime and the release key always come from this Baori version.`,
     { failure: 'unknown-option' },
+  )
+}
+
+/** The plan limits asked for are not whole numbers above zero, or maxEnvironments is missing: refused before anything is written. */
+export function deployBadLimits(what: string): DeploySetUpError {
+  return new DeploySetUpError(
+    'deploy-bad-limits',
+    `The plan limits cannot be used: ${what}. Give maxEnvironments as a whole number above zero and, if you want one, maxRunsPerDay as a whole number above zero, then call again. Nothing was checked, written, sent or installed.`,
+    { failure: 'bad-limits' },
   )
 }
 

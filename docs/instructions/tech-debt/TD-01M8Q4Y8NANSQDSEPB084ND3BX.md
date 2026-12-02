@@ -3,7 +3,7 @@ id: "TD-01M8Q4Y8NANSQDSEPB084ND3BX"
 title: "Two debt-records acceptance tests (AC-33, AC-64) fail on main: the engine now names the invocation seam and the overview counts moved"
 kind: "bug"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "test/debt-records-acceptance.test.ts"
 found_in:
@@ -15,7 +15,7 @@ session: "9b54a0e2-c031-4388-afbf-59748a643ece"
 created_at: "2026-11-30T21:14:27.815Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by change 01M8TRY4SAF4KDKFS74KZ3FQS9 (W-debt-records): AC-33 now refuses only the removed InvocationSeam type name, and AC-64 derives its counts from the debt files; proven by test/debt-records-acceptance.test.ts."
 ---
 
 ## What

@@ -39,22 +39,40 @@ function bundleHook(hook, root, found) {
 const programPath = (program) =>
   program === 'baori' ? 'runtime/baori/bin/baori.js' : `runtime/${program}`
 
-/** Baori's own hooks from plugins/baori/plugin.json, in the hooks.json entry shape. */
-function ownHooks(source, root, host) {
+/** Baori's own hooks from plugins/baori/plugin.json, in the hooks.json entry shape. The plugin root is quoted. */
+function ownHooks(source, { root, host, windowsRoot = WINDOWS_ROOT }) {
   return source.hooks.map((hook) => {
     const path = hook.script ?? programPath(hook.program)
-    const command =
-      `node ${root}/${path}${hook.script === undefined ? ` ${hook.args.join(' ')}` : ''}`.trim()
+    const args = hook.script === undefined ? ` ${hook.args.join(' ')}` : ''
+    const command = `node "${root}/${path}"${args}`
     const windows =
-      host === 'codex' ? { commandWindows: command.replaceAll(root, WINDOWS_ROOT) } : {}
+      host === 'codex' ? { commandWindows: `node "${windowsRoot}/${path}"${args}` } : {}
     return { event: hook.event, hook: { type: 'command', command, ...windows } }
   })
 }
 
 const scriptOf = (command) => /\/([\w.-]+\.m?js)"?(?: |$)/u.exec(command)?.[1]
 
-function mergeHooks({ paqadHooks, source, host, stages, agents }) {
-  const root = ROOTS[host]
+const UNSAFE = [
+  ['"', 'a double quote'],
+  ['$', 'a dollar sign'],
+  ['`', 'a backtick'],
+  ['%', 'a percent sign'],
+]
+
+/** Refuses a plugin root the hook commands cannot hold safely. The host's own placeholder is the only root with a $ or %. */
+function checkRoot(root, placeholder) {
+  if (root === placeholder) return
+  for (const [bad, name] of UNSAFE)
+    if (root.includes(bad))
+      refuse(
+        `The plugin root ${root} contains ${name}, which the hook commands cannot quote safely. Use a plugin root without it.`,
+      )
+}
+
+function mergeHooks({ paqadHooks, source, host, stages, agents, root = ROOTS[host], windowsRoot }) {
+  checkRoot(root, ROOTS[host])
+  checkRoot(windowsRoot ?? WINDOWS_ROOT, WINDOWS_ROOT)
   const found = []
   const hooks = {}
   for (const [event, entries] of Object.entries(paqadHooks.hooks ?? {})) {
@@ -63,7 +81,7 @@ function mergeHooks({ paqadHooks, source, host, stages, agents }) {
       ...(entry.matcher === undefined
         ? {}
         : { matcher: rebuildMatcher(entry.matcher, { stages, agents }) }),
-      hooks: entry.hooks.map((hook) => bundleHook(hook, root, found)),
+      hooks: entry.hooks.map((hook) => bundleHook(hook, ROOTS[host], found)),
     }))
   }
   if (found.length !== 1)
@@ -76,7 +94,7 @@ function mergeHooks({ paqadHooks, source, host, stages, agents }) {
       .flatMap((one) => one.hooks)
       .map((hook) => scriptOf(hook.command)),
   )
-  for (const { event, hook } of ownHooks(source, root, host)) {
+  for (const { event, hook } of ownHooks(source, { root, host, windowsRoot })) {
     const script = scriptOf(hook.command)
     if (script !== 'baori.js' && paqadScripts.has(script))
       refuse(
@@ -88,15 +106,22 @@ function mergeHooks({ paqadHooks, source, host, stages, agents }) {
 }
 
 /** The Claude Code hooks.json: Paqad's hooks for Baori, no band module, Baori's hooks added. */
-export function claudeHooks({ paqadHooks, source, stages = STAGE_AGENTS, agents }) {
-  return mergeHooks({ paqadHooks, source, host: 'claude-code', stages, agents })
+export function claudeHooks({ paqadHooks, source, stages = STAGE_AGENTS, agents, root }) {
+  return mergeHooks({ paqadHooks, source, host: 'claude-code', stages, agents, root })
 }
 
 /**
  * The Codex hooks.json, from Paqad's own Codex hooks (serializeOpenAIPluginHooksJson). Given the Claude Code hooks
  * instead (a stand-in), it moves them to ${PLUGIN_ROOT} and gives the session start its codex-cli argument.
  */
-export function codexHooks({ paqadHooks, source, stages = STAGE_AGENTS, agents }) {
+export function codexHooks({
+  paqadHooks,
+  source,
+  stages = STAGE_AGENTS,
+  agents,
+  root,
+  windowsRoot,
+}) {
   const text = JSON.stringify(paqadHooks)
   const codex = text.includes(ROOTS['claude-code'])
     ? JSON.parse(
@@ -105,7 +130,7 @@ export function codexHooks({ paqadHooks, source, stages = STAGE_AGENTS, agents }
           .replaceAll(`${SESSION_START}\\"`, `${SESSION_START}\\" ${CODEX_HOST}`),
       )
     : paqadHooks
-  return mergeHooks({ paqadHooks: codex, source, host: 'codex', stages, agents })
+  return mergeHooks({ paqadHooks: codex, source, host: 'codex', stages, agents, root, windowsRoot })
 }
 
 /** Paqad's agent names in the package, from its manifest when it has one, else from the agents folder. */

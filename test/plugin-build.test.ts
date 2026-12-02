@@ -247,9 +247,9 @@ void test('AC-95 (PI-23): one MCP server per product with no prefix, hooks call 
   const commands = Object.values(hooks).flatMap((one) =>
     one.flatMap((entry) => entry.hooks.map((hook) => hook.command)),
   )
-  assert.ok(commands.some((one) => one.endsWith('baori.js hook:scrub')))
-  assert.ok(commands.some((one) => one.endsWith('baori.js band')))
-  assert.ok(commands.some((one) => one.endsWith('hooks/erase-sweep.mjs')))
+  assert.ok(commands.some((one) => one.endsWith('baori.js" hook:scrub')))
+  assert.ok(commands.some((one) => one.endsWith('baori.js" band')))
+  assert.ok(commands.some((one) => one.endsWith('hooks/erase-sweep.mjs"')))
   assert.ok(commands.some((one) => one.includes('${CLAUDE_PLUGIN_ROOT}/runtime/hooks/')))
   assert.ok(existsSync(join(dir, 'agents')))
   assert.ok(!existsSync(join(outDir, 'codex', 'agents')))

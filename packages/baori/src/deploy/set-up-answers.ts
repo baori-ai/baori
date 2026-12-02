@@ -2,10 +2,13 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
+import type { PolicyLimits } from '@baori/signer'
+
 import type { DeployFlags } from '../cli/deploy/deploy-flags.js'
 import { checkTargetFlags } from '../cli/deploy/image/cloud-image.js'
 import { imageTargetOf } from '../cli/deploy/image-targets.js'
 import {
+  deployBadLimits,
   deployMissingAnswers,
   deployNoRunner,
   deployUnknownOption,
@@ -45,6 +48,18 @@ function missingOf(flags: DeployFlags, root: string): MissingAnswer[] {
   return missing
 }
 
+const wholeAbove0 = (value: unknown): boolean => Number.isInteger(value) && (value as number) > 0
+
+/** Refuses plan limits that are not whole numbers above zero, or that lack maxEnvironments. */
+function checkLimits(limits: unknown): void {
+  if (limits === undefined) return
+  const given = (limits ?? {}) as Partial<Record<keyof PolicyLimits, unknown>>
+  if (!wholeAbove0(given.maxEnvironments))
+    throw deployBadLimits('maxEnvironments must be a whole number above zero')
+  if (given.maxRunsPerDay !== undefined && !wholeAbove0(given.maxRunsPerDay))
+    throw deployBadLimits('maxRunsPerDay must be a whole number above zero')
+}
+
 function flagsOf(options: SetUpOptions): DeployFlags {
   const answers = [
     'target',
@@ -62,6 +77,7 @@ function flagsOf(options: SetUpOptions): DeployFlags {
   )
   return {
     ...(Object.fromEntries(named) as Partial<DeployFlags>),
+    ...(options.limits === undefined ? {} : { limits: options.limits }),
     environment: options.environment ?? 'production',
     estimate: options.estimate === true,
   }
@@ -75,6 +91,7 @@ export function checked(
   if (typeof runner !== 'function') throw deployNoRunner()
   const unknown = Object.keys(options).filter((name) => !known.has(name))
   if (unknown.length > 0) throw deployUnknownOption(unknown)
+  checkLimits(options.limits)
   const flags = flagsOf(options)
   const missing = missingOf(flags, options.root ?? process.cwd())
   if (missing.length > 0) throw deployMissingAnswers(missing)

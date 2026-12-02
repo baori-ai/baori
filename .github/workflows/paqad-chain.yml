@@ -85,13 +85,4 @@ jobs:
           NOTE: ${{ steps.chain.outputs.note }}
           FILES: ${{ steps.chain.outputs.files }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          branch="paqad-chain/$PAQAD_VERSION"
-          read -ra files <<< "$FILES"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
-          git add -- "${files[@]}"
-          git commit -m "Bundle Paqad $PAQAD_VERSION, release $NEXT"
-          git push origin "$branch"
-          gh pr create --title "Bundle Paqad $PAQAD_VERSION, release $NEXT" --body "$NOTE" --base main --head "$branch"
+        run: node scripts/paqad-chain/pull-request.mjs

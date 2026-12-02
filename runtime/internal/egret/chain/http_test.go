@@ -126,7 +126,7 @@ func TestLimitAnswersTooManyUploads(t *testing.T) {
 		t.Fatalf("got %d %+v after %d runs, want 429 too-many-uploads after %d", answer.Code, body, runs,
 			UploadsPerMinute)
 	}
-	if got := callerOf(&http.Request{RemoteAddr: "no-port"}); got != "no-port" {
+	if got := CallerOf(&http.Request{RemoteAddr: "no-port"}); got != "no-port" {
 		t.Fatalf("got caller %q, want the address as it came", got)
 	}
 }
@@ -135,14 +135,14 @@ func TestLimitAnswersTooManyUploads(t *testing.T) {
 // TestIPv6CallersCountByTheirBlock proves the upload limiter counts an IPv6 caller by its /64, so moving to another
 // address of the same block does not start a new count, while IPv4 callers and other blocks count apart.
 func TestIPv6CallersCountByTheirBlock(t *testing.T) {
-	same := callerOf(&http.Request{RemoteAddr: "[2001:db8:1:2::1]:4000"})
-	if other := callerOf(&http.Request{RemoteAddr: "[2001:db8:1:2:ffff::9%eth0]:4001"}); other != same {
+	same := CallerOf(&http.Request{RemoteAddr: "[2001:db8:1:2::1]:4000"})
+	if other := CallerOf(&http.Request{RemoteAddr: "[2001:db8:1:2:ffff::9%eth0]:4001"}); other != same {
 		t.Fatalf("got %q and %q for one /64, want one caller", same, other)
 	}
-	if next := callerOf(&http.Request{RemoteAddr: "[2001:db8:1:3::1]:4000"}); next == same {
+	if next := CallerOf(&http.Request{RemoteAddr: "[2001:db8:1:3::1]:4000"}); next == same {
 		t.Fatalf("got one caller %q for two /64 blocks", next)
 	}
-	if got := callerOf(&http.Request{RemoteAddr: "[::ffff:192.0.2.1]:4000"}); got != "::ffff:192.0.2.1" {
+	if got := CallerOf(&http.Request{RemoteAddr: "[::ffff:192.0.2.1]:4000"}); got != "::ffff:192.0.2.1" {
 		t.Fatalf("got caller %q for a mapped IPv4 address, want the address", got)
 	}
 }
@@ -215,5 +215,25 @@ func TestRouteRefusalsAnswerTheirStatusAndSentence(t *testing.T) {
 		if ok != want {
 			t.Fatalf("got %v for the path digest %s, want %v", ok, digest, want)
 		}
+	}
+}
+
+// TestLimiterPageCapCountsAllCallers proves a limiter with a page cap refuses once all callers together reached it, and
+// counts again after the minute.
+func TestLimiterPageCapCountsAllCallers(t *testing.T) {
+	start := time.Unix(1_000_000, 0)
+	at := &clock{now: start}
+	limiter := &Limiter{PerMinute: 5, PerPage: 2, InFlight: 10, Clock: at}
+	for _, caller := range []string{callerA, "192.0.2.2"} {
+		if _, ok := limiter.Take(caller); !ok {
+			t.Fatalf("got %s refused under the page cap", caller)
+		}
+	}
+	if _, ok := limiter.Take("192.0.2.3"); ok {
+		t.Fatal("got a third caller taken past the page cap")
+	}
+	at.now = start.Add(time.Minute)
+	if _, ok := limiter.Take("192.0.2.3"); !ok {
+		t.Fatal("got a caller refused after the minute")
 	}
 }

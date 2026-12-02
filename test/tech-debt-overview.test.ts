@@ -27,6 +27,17 @@ void test('AC-43: overview.md matches the TD files in counts, severities and sta
     assert.ok(!overview().includes(id), id)
 })
 
+// @obligation AC-80
+// @obligation EA-80
+void test('AC-80: the two debts the Egret asks change closes are closed and gone from the overview', () => {
+  const all = debts()
+  for (const id of ['TD-01M8Q4Y8NANSQDSEPB084ND3BX', 'TD-01M8RFT9D47N3J102FCRD95GCD']) {
+    assert.equal(all.find((debt) => debt.id === id)?.status, 'closed', id)
+    assert.ok(!overview().includes(`[${id}]`), id)
+  }
+  assert.equal(overview(), overviewOf(all))
+})
+
 void test('AC-43: every TD file holds a kind, severity and status paqad reads, so none drops out of the overview', () => {
   for (const debt of debts()) {
     assert.ok(KINDS.includes(debt.kind), `${debt.id} kind ${debt.kind}`)

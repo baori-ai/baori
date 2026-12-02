@@ -168,3 +168,68 @@ void test('AC-27: running baori create again in a project it made adds only a mi
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+const quiet = (root: string, lines: string[]) => ({
+  cwd: root,
+  out: (line: string) => lines.push(line),
+  err: () => undefined,
+})
+
+// @obligation AC-60
+// @obligation EA-60
+void test('AC-60: baori create with no --draft adds only the bundle file to an older project', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'baori-bundle-c-'))
+  try {
+    const target = join(root, 'p')
+    await createProject(target, draft, seams())
+    rmSync(join(target, BUNDLE))
+    const before = snapshot(target)
+    const lines: string[] = []
+    const code = await createCommand({ folder: 'p', draft: undefined }, quiet(root, lines), seams())
+    assert.equal(code, 0)
+    assert.deepEqual(
+      snapshot(target),
+      [...before, [BUNDLE, bundleFile().text] as [string, string]].sort(byPath),
+    )
+    assert.match(lines[0] ?? '', /^Added \.paqad\/configs\/bundle\.yaml /u)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// @obligation AC-61
+// @obligation EA-61
+void test('AC-61: baori create with no --draft twice on a project with the bundle changes nothing', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'baori-bundle-c-'))
+  try {
+    const target = join(root, 'p')
+    await createProject(target, draft, seams())
+    const before = snapshot(target)
+    const lines: string[] = []
+    for (let run = 0; run < 2; run++)
+      assert.equal(
+        await createCommand({ folder: 'p', draft: undefined }, quiet(root, lines), seams()),
+        0,
+      )
+    assert.equal(lines.length, 2)
+    for (const line of lines)
+      assert.ok(line.includes('already has .paqad/configs/bundle.yaml; nothing changed'))
+    assert.deepEqual(snapshot(target), before)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// @obligation AC-62
+// @obligation EA-62
+void test('AC-62: baori create with no --draft in a folder that is not a Baori project is refused', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'baori-bundle-c-'))
+  try {
+    await assert.rejects(
+      createCommand({ folder: undefined, draft: undefined }, quiet(root, []), seams()),
+      /no draft description/iu,
+    )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
