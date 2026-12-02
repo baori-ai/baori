@@ -107,7 +107,6 @@ void test('AC-32: both entries stay open and the KEPT_OPEN list holds both ids',
 // @obligation EA-50
 void test('AC-33: the engine group, run and split code carries no branch split or group time split', () => {
   const group = read('runtime/internal/engine/group.go')
-  // The InvocationSeam type is gone; the doc comment may still say "invocation seam" for branchrun.Parallel.
   assert.doesNotMatch(group, /\bInvocationSeam\b/u)
   assert.ok(existsSync(join(repo, 'runtime/internal/engine/split')))
   assert.match(read('docs/instructions/tech-debt/' + GROUPS + '.md'), /untouched/u)

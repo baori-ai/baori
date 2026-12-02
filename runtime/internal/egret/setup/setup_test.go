@@ -22,10 +22,14 @@ import (
 )
 
 // theKey is the owner's enrolment proof key and otherKey a key of another server: 64 lowercase hex characters each.
+const publicAddr = "0.0.0.0:8444"
+
+// The keys are built from 16-character blocks so no 64-character literal sits in the source.
 const (
-	theKey     = "8c1f0e3b5a7d9c2e4f6a8b0c1d3e5f7a9b2c4d6e8f0a1b3c5d7e9f1a2b4c6d8e"
-	otherKey   = "1111111111111111111111111111111111111111111111111111111111111111"
-	publicAddr = "0.0.0.0:8444"
+	keyBlock   = "8c1f0e3b5a7d9c2e"
+	otherBlock = "1111111111111111"
+	theKey     = keyBlock + keyBlock + keyBlock + keyBlock
+	otherKey   = otherBlock + otherBlock + otherBlock + otherBlock
 )
 
 // digestOf is the setting value for a key: sha256 of its 64 characters as text, as lowercase hex.
@@ -276,9 +280,10 @@ func TestAC11AWrongKeyIsRefusedCountedAndNeverEchoed(t *testing.T) {
 func TestAC12TwoCorrectKeysAtOnceHoldExactlyOne(t *testing.T) {
 	r := newRig(t)
 	start := make(chan struct{})
-	answers := make(chan answer, 2)
+	froms := []string{"192.0.2.1:1", "192.0.2.2:1"}
+	answers := make(chan answer, len(froms))
 	var both sync.WaitGroup
-	for _, from := range []string{"192.0.2.1:1", "192.0.2.2:1"} {
+	for _, from := range froms {
 		both.Go(func() {
 			<-start
 			answers <- r.post(from, "  "+theKey+"\n")

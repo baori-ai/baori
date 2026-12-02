@@ -13,15 +13,15 @@ import (
 	"fmt"
 	"html/template"
 	"io"
-	"net"
+	"math"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/pages"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 )
@@ -73,9 +73,6 @@ const (
 	PerCaller   = 5
 	PerPage     = 30
 	limitWindow = time.Minute
-	// maxCallers bounds how many callers the limiter remembers before it drops those with no try in the window.
-	maxCallers = 4096
-	ipv6Block  = 64
 	// WaitEvery is how often the connector logs that it still waits for the key.
 	WaitEvery = time.Hour
 )
@@ -113,7 +110,7 @@ type Page struct {
 	link   string
 	clock  seams.Clock
 	log    io.Writer
-	limits *limiter
+	limits *chain.Limiter
 	mu     sync.Mutex
 	state  state
 	// refused counts the refused tries since the last count was logged at loggedAt.
@@ -145,7 +142,7 @@ func FromEnv(o Options) (*Page, error) {
 	if err != nil {
 		return nil, err
 	}
-	page := &Page{held: held, link: linkOf(o.Env(OriginSetting)), clock: o.Clock, log: o.Log, limits: &limiter{}}
+	page := &Page{held: held, link: linkOf(o.Env(OriginSetting)), clock: o.Clock, log: o.Log, limits: wrongTries(o.Clock)}
 	return page, page.start(egret.Secret(o.Env, KeySetting), o.Store)
 }
 
@@ -282,7 +279,7 @@ func (p *Page) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.show(w, http.StatusOK, p.current(), nil)
 		return
 	}
-	caller, now := callerOf(r), p.clock.Now()
+	caller, now := chain.CallerOf(r), p.clock.Now()
 	if at := p.current(); at != stateOpen {
 		p.refusedTry(caller, now)
 		p.show(w, http.StatusConflict, at, nil)
@@ -310,7 +307,7 @@ func (p *Page) try(r *http.Request, caller string, now time.Time) (int, *pages.R
 	}
 	p.refusedTry(caller, now)
 	switch {
-	case !p.limits.take(caller, now):
+	case !p.takeTry(caller):
 		return http.StatusTooManyRequests, &pages.Refusal{Code: CodeRateLimited, Sentence: RateLimitedSentence}
 	case !ok:
 		return http.StatusBadRequest, &pages.Refusal{Code: CodeMalformed, Sentence: MalformedSentence}
@@ -410,56 +407,17 @@ func viewOf(at state, status int) view {
 	}
 }
 
-// limiter counts wrong set-up tries per caller and for the whole page over the last minute, by the page's clock alone.
-type limiter struct {
-	mu     sync.Mutex
-	starts map[string][]time.Time
-	page   []time.Time
+// wrongTries is the route limiter for wrong set-up tries: PerCaller per caller and PerPage on the whole page in a
+// minute, with no cap on tries running at once.
+func wrongTries(clock seams.Clock) *chain.Limiter {
+	return &chain.Limiter{PerMinute: PerCaller, PerPage: PerPage, InFlight: math.MaxInt, Clock: clock}
 }
 
-// take counts one try, or refuses it when the caller or the whole page reached its limit in the last minute. A refused
-// try is not counted.
-func (l *limiter) take(caller string, now time.Time) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.starts == nil || len(l.starts) >= maxCallers {
-		kept := map[string][]time.Time{}
-		for who, starts := range l.starts {
-			if recent := within(starts, now); len(recent) > 0 {
-				kept[who] = recent
-			}
-		}
-		l.starts = kept
+// takeTry counts one wrong try, or refuses it when the caller or the whole page reached its limit in the last minute.
+func (p *Page) takeTry(caller string) bool {
+	done, ok := p.limits.Take(caller)
+	if ok {
+		done()
 	}
-	l.starts[caller], l.page = within(l.starts[caller], now), within(l.page, now)
-	if len(l.starts[caller]) >= PerCaller || len(l.page) >= PerPage {
-		return false
-	}
-	l.starts[caller] = append(l.starts[caller], now)
-	l.page = append(l.page, now)
-	return true
-}
-
-func within(starts []time.Time, now time.Time) []time.Time {
-	var recent []time.Time
-	for _, at := range starts {
-		if now.Sub(at) < limitWindow {
-			recent = append(recent, at)
-		}
-	}
-	return recent
-}
-
-// callerOf is the caller's remote address without its port; an IPv6 caller counts by its /64, as the upload routes
-// count it.
-func callerOf(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	addr, err := netip.ParseAddr(host)
-	if err != nil || addr.Unmap().Is4() {
-		return host
-	}
-	return netip.PrefixFrom(addr.WithZone(""), ipv6Block).Masked().String()
+	return ok
 }
