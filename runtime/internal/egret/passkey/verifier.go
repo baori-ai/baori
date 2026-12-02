@@ -45,7 +45,7 @@ var ErrNotInPolicy = errors.New("passkey: the person of this passkey is not in t
 type Persons func(ctx context.Context) ([]string, error)
 
 // Options are what the verifier is bound to: the connector's state folder, its public origin
-// (BAORI_CONNECTOR_PUBLIC_ORIGIN), the people of the current policy, the clock and the logger of the audit lines.
+// (BAORI_CONNECTOR_ORIGIN), the people of the current policy, the clock and the logger of the audit lines.
 type Options struct {
 	Dir     string
 	Origin  string
@@ -100,7 +100,7 @@ func rpIDOf(text string) (string, error) {
 			return origin.Hostname(), nil
 		}
 	}
-	return "", fmt.Errorf("BAORI_CONNECTOR_PUBLIC_ORIGIN is %q; set it to this server's https origin, such as "+
+	return "", fmt.Errorf("BAORI_CONNECTOR_ORIGIN is %q; set it to this server's https origin, such as "+
 		"https://runtime.example.com, with no path", text)
 }
 
