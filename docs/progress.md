@@ -455,3 +455,16 @@ One change on `feature/-bundled-paqad-under-baori-name` builds I11 and I30 for r
 - **External rows:** "Paqad can be bundled" and "Paqad pinned inside the bundle" are Built by Paqad 1.135.0. The release trigger stays External: Paqad's release must send the `paqad-release` dispatch with the version and the release notes.
 - **Trackers (AC-30):** `test/bundle-trackers.test.ts` checks the pin, the I11, I30 and External rows and the decisions entry.
 - **Still open:** Paqad's optional engines come from version ranges, installed on demand (TD-01M8REH1EYMWT96X8MCR7S3CG4); publishing to the plugin repos and the `eliyce` marketplace; Paqad's release sending the dispatch.
+
+### 2026-12-02, egret-cli's asks (PR 8) and the PR 94 leftovers (change 01M8TRY4SAF4KDKFS74KZ3FQS9)
+
+One change on `feature/-egret-asks-and-pr94-follow-ups` answers egret-cli's PR 8 requests to Baori and closes the PR 94 leftovers. The rulings are in `decisions-during-build.md`.
+
+- **Limits on `setUpServer`:** Done. The first trust policy can carry the plan's limits (`maxEnvironments`, optional `maxRunsPerDay`), so egret-cli can drop its narrowing second policy. A bad limit is refused with `deploy-bad-limits`.
+- **The key-only helper:** Done. `@baori/signer` has helpers that add or remove one device key and build the next policy, never sign it.
+- **The pasted secret:** Done. The server's set-up page, `/_baori/v1/setup`, takes the enrolment secret the owner pastes, so the AWS quick-create link never has to carry it. The connector enrols only after the page holds the key.
+- **The settings contract:** Done. `docs/drivers/server.md` names the `BAORI_*` settings the install command must carry, including `BAORI_CONNECTOR_ORIGIN`, `BAORI_CONNECTOR_PUBLIC_ADDR` and `BAORI_ENROL_PROOF_KEY_SHA256`.
+- **`runtime-pin.json` and `release-key.pub`:** Done. The plugin's Baori runtime now ships both, so `readShippedPin` finds them.
+- **The PR 94 leftovers:** Closed. The plugin root in Baori's own hook commands is quoted (TD-01M8RFT9D47N3J102FCRD95GCD); the debt records tests derive their counts (TD-01M8Q4Y8NANSQDSEPB084ND3BX); `baori create` on an older project no longer needs `--draft`; a second chain dispatch while the first chain's pull request is open is handled; the stale comment in `plugins/build/unpack.mjs` is fixed.
+- **A real plugin build with the published paqad-ai 1.135.0 tarball succeeds** (verified 2 December 2026); the refusal for a missing `release.json` and fingerprint was removed earlier.
+- **Still open for a person:** the owner does one real AWS install to see the set-up page on a public address.
