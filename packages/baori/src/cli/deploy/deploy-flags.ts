@@ -1,3 +1,5 @@
+import type { PolicyLimits } from '@baori/signer'
+
 import { strictly, text } from '../release/release-flags.js'
 
 /** The flags of baori deploy. There is no default key and no default target. */
@@ -15,6 +17,8 @@ export interface DeployFlags {
   readonly presenceKey?: string
   /** The cosign private key file that signs the agent image, for --target aws only. */
   readonly signKey?: string
+  /** The plan limits the first trust policy carries, set only by the library. */
+  readonly limits?: PolicyLimits
   readonly estimate: boolean
 }
 
