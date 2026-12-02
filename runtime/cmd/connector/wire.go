@@ -22,6 +22,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/observe"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyapi"
 	roadseams "github.com/baori-ai/baori/runtime/internal/egret/seams"
+	"github.com/baori-ai/baori/runtime/internal/egret/setup"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
@@ -38,7 +39,8 @@ const (
 // wiring builds the connector's parts over the settings: the apply pipeline over the pinned document key, the cosign
 // image key, the allowed registries and the Docker engine; the Egret chain on the state volume (the policy history, the
 // release gate, the sources, the builder and the public upload routes); the observed state read from the guard with
-// the refusal recorder; the production enrol request; and the loopback health endpoint.
+// the refusal recorder; the production enrol request; the set-up page that holds the enrolment proof key; and the
+// loopback health endpoint.
 type wiring struct {
 	clock   seams.Clock
 	log     io.Writer
@@ -68,26 +70,34 @@ func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	if err != nil {
 		return egret.Parts{}, err
 	}
-	observer := w.observer(s, refusals, parts, roads.people, roads.sourcesOf(s.Env, parts, pipeline))
-	if err := w.serveHealth(or(s.Env("BAORI_CONNECTOR_HEALTH_ADDR"), defaultHealthAddr), observer); err != nil {
+	page, err := setup.FromEnv(setup.Options{Env: s.Env, Dir: dir, Store: s.Store, Clock: w.clock, Log: w.log})
+	if err != nil {
 		return egret.Parts{}, err
 	}
-	if err := w.servePublic(s.Env(publicAddr), public{
-		chain: parts, road: roads, pipe: pipeline, settings: s, pinned: pinned,
-	}); err != nil {
+	observer := w.observer(s, refusals, parts, roads.people, roads.sourcesOf(s.Env, parts, pipeline))
+	on := public{chain: parts, road: roads, pipe: pipeline, settings: s, pinned: pinned, setup: page}
+	if err := w.serveBoth(s.Env, observer, on); err != nil {
 		return egret.Parts{}, err
 	}
 	roads.feed.write()
 	w.sweep(parts)
 	w.settle(parts)
 	return egret.Parts{
-		Enrol: enroller(s.Address, s.Environment), Observe: observer.Observe, Apply: pipeline.Run,
+		Enrol: page.Enrol(enroller(s.Address, s.Environment)), Observe: observer.Observe, Apply: pipeline.Run,
 		Refused: func(err error) {
 			refusals.RefusedReply(err)
 			roads.c9.Reply(err)
 		},
-		FirstPolicy: firstPolicyOf(s.Env, parts, roads.feed),
+		FirstPolicy: firstPolicyOf(s.Env, parts, roads.feed), ProofKey: page.ProofKey(), Enrolled: page.Enrolled(),
 	}, nil
+}
+
+// serveBoth serves the loopback health endpoint and the public address.
+func (w wiring) serveBoth(env func(string) string, observer *observe.Observer, on public) error {
+	if err := w.serveHealth(or(env("BAORI_CONNECTOR_HEALTH_ADDR"), defaultHealthAddr), observer); err != nil {
+		return err
+	}
+	return w.servePublic(env(publicAddr), on)
 }
 
 // firstPolicyOf installs the first trust policy the install command carries, checked by machine, before enrolment,

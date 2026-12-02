@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/policy"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyapi"
 	"github.com/baori-ai/baori/runtime/internal/egret/road"
+	"github.com/baori-ai/baori/runtime/internal/egret/setup"
 	"github.com/baori-ai/baori/runtime/internal/egret/sources"
 )
 
@@ -96,14 +97,15 @@ func (w wiring) releaseGate(p chainParts, r *roadParts, roots road.Roots, enviro
 	}}
 }
 
-// public is what the public address serves: the chain, the runtime road, the apply pipeline, the settings and the
-// pinned Egret keys the viewing link is verified under.
+// public is what the public address serves: the chain, the runtime road, the apply pipeline, the settings, the
+// pinned Egret keys the viewing link is verified under and the set-up page (nil with no set-up digest).
 type public struct {
 	chain    chainParts
 	road     *roadParts
 	pipe     *apply.Pipeline
 	settings egret.Settings
 	pinned   egret.Pinned
+	setup    *setup.Page
 }
 
 // servePublic serves the policy and source uploads and the runtime road on the public address, behind the server's
@@ -126,7 +128,8 @@ func (w wiring) servePublic(addr string, on public) error {
 	return nil
 }
 
-// publicMux mounts every public route.
+// publicMux mounts every public route. The set-up page is mounted here alone, on the TLS public address behind its
+// body limit, and only on an install that carries the set-up digest.
 func (w wiring) publicMux(on public) *http.ServeMux {
 	p := on.chain
 	mux := http.NewServeMux()
@@ -137,6 +140,13 @@ func (w wiring) publicMux(on public) *http.ServeMux {
 	mux.Handle(chain.SourcePattern, chain.NamingPolicy(p.policies,
 		chain.Limit(upload, chain.NewLimiter(w.clock), chain.BodyLimit(upload, handler))))
 	w.mountRoad(mux, p, on.road, on.pipe, on.settings, on.pinned)
+	if on.setup != nil {
+		limited := chain.BodyLimit(chain.Route{MaxBody: setup.MaxBody, Codes: map[int][]string{
+			http.StatusRequestEntityTooLarge: {chain.CodeBodyTooLarge},
+		}}, on.setup)
+		mux.Handle("GET "+setup.Path, limited)
+		mux.Handle("POST "+setup.Path, limited)
+	}
 	return mux
 }
 
