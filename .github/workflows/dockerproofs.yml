@@ -30,6 +30,7 @@ jobs:
       - name: Every Docker proof, with the images built and the services up and down in the script
         env:
           BAORI_DOCKERPROOFS_PACKAGES: '2'
+          BAORI_DOCKERPROOFS_WATCH: '20'
         run: npm run test:dockerproofs
       - name: What the Docker proofs left on the runner
         if: always()

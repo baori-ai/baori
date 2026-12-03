@@ -29,7 +29,7 @@ const workflow = (name: string): string =>
 void test('AC-11: CI runs the Docker proofs two packages at a time, so the containers keep their memory', () => {
   assert.match(
     workflow('dockerproofs.yml'),
-    /BAORI_DOCKERPROOFS_PACKAGES: '2'\n\s+run: npm run test:dockerproofs/u,
+    /BAORI_DOCKERPROOFS_PACKAGES: '2'\n\s+BAORI_DOCKERPROOFS_WATCH: '\d+'\n\s+run: npm run test:dockerproofs/u,
   )
 })
 

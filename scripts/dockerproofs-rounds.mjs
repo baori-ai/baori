@@ -4,11 +4,29 @@
 import { spawnSync } from 'node:child_process'
 import process from 'node:process'
 
+import { startWatch } from './dockerproofs-watch.mjs'
+
 /**
  * BAORI_DOCKERPROOFS_RUN (a go test -run pattern) or BAORI_DOCKERPROOFS_PATH (one package) runs one proof alone,
  * verbose; otherwise the proofs run in two rounds.
  */
-export function proofRun({ goTest, flags, jobs, options, env = process.env, list = spawnSync }) {
+export async function proofRun({
+  goTest,
+  flags,
+  jobs,
+  options,
+  env = process.env,
+  list = spawnSync,
+}) {
+  const stopWatch = startWatch(env)
+  try {
+    return await chosenRun({ goTest, flags, jobs, options, env, list })
+  } finally {
+    stopWatch()
+  }
+}
+
+function chosenRun({ goTest, flags, jobs, options, env, list }) {
   const run = env.BAORI_DOCKERPROOFS_RUN
   const path = env.BAORI_DOCKERPROOFS_PATH || './...'
   if (run || path !== './...')
