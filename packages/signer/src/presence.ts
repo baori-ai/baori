@@ -6,7 +6,7 @@
 import { constants, createPublicKey, verify } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
 
-import { checkSignerReply, checkSignerRequest } from '@baori/contract'
+import { checkConfigVersion, checkSignerReply, checkSignerRequest } from '@baori/contract'
 import type { SignerHelperReply } from '@baori/contract'
 
 import { signerCancelled, signerHelperKeyMismatch, signerHelperReply } from './errors.js'
@@ -58,24 +58,47 @@ function expectedOf(presence: PresenceKey): Expected {
   return { keyid: presence.keyid, scheme, key }
 }
 
-const payloadTypeOf = (pae: Uint8Array): string => {
-  const text = Buffer.from(pae).toString('latin1')
+const configVersionType = 'application/vnd.baori.config-version.v1+json'
+
+/** The payload type and payload bytes a PAE carries, or an empty type when the bytes are not a DSSE v1 PAE. */
+const paeParts = (pae: Uint8Array): { type: string; body: Buffer } => {
+  const bytes = Buffer.from(pae)
+  const text = bytes.toString('latin1')
   const head = /^DSSEv1 ([1-9][0-9]{0,3}) /.exec(text)
-  if (head === null) return ''
-  return text.slice(head[0].length, head[0].length + Number(head[1]))
+  if (head === null) return { type: '', body: Buffer.alloc(0) }
+  const type = text.slice(head[0].length, head[0].length + Number(head[1]))
+  const rest = text.slice(head[0].length + type.length)
+  const size = /^ (0|[1-9][0-9]{0,9}) /.exec(rest)
+  if (size === null) return { type, body: Buffer.alloc(0) }
+  const start = head[0].length + type.length + size[0].length
+  const body = bytes.subarray(start)
+  return { type, body: body.length === Number(size[1]) ? body : Buffer.alloc(0) }
 }
 
+const parsed = (body: Buffer): unknown => {
+  try {
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body))
+  } catch {
+    return undefined
+  }
+}
+
+/** A config version is signed only when its exact payload bytes pass checkConfigVersion. */
+const signable = ({ type, body }: { type: string; body: Buffer }): boolean =>
+  type !== configVersionType || checkConfigVersion(parsed(body)).ok
+
 function requestLine(keyid: string, pae: Uint8Array): string {
+  const parts = paeParts(pae)
   const request = {
     protocol: 1,
     op: 'sign',
     key_id: keyid,
-    payload_type: payloadTypeOf(pae),
+    payload_type: parts.type,
     pae_base64: Buffer.from(pae).toString('base64'),
   }
-  if (!checkSignerRequest(request).ok)
+  if (!checkSignerRequest(request).ok || !signable(parts))
     throw new Error(
-      'Only a Baori release, trust policy, approval statement or erase request of at most 1.4 MB can be signed through the presence helper. Sign one of those, then sign again.',
+      'Only a Baori release, trust policy, config version that passes its check, approval statement or erase request of at most 1.4 MB can be signed through the presence helper. Sign one of those, then sign again.',
     )
   return JSON.stringify(request)
 }
