@@ -2872,3 +2872,35 @@ A real plugin build with the published paqad-ai 1.135.0 tarball succeeds (verifi
 Status: accepted.
 
 FR-7 asked the mismatch sentence to point the owner at a set-up email. The sentence the connector prints instead names the key Egret showed, since the owner copies the key from Egret's page and no set-up email exists in this change.
+
+## 2026-12-03: settings declarations and the signed config document (change 01M8XBJFBS8NPNA5KTGJJFGTRJ)
+
+Status: accepted.
+
+The owner delegated every ruling of this change to the High Table chief. The chief's rulings come first, then the builder's choices.
+
+The chief's rulings:
+
+- **Q1, the scope split:** this change builds Egret 6.1 asks 1 and 2 in `@baori/contract` (the declarations and the signed config document). The config version road (the connector route, the chain check, apply to new runs, the Go copy of the table) is a follow-up.
+- **Q2, today's settings only:** the table holds only the settings Baori declares today, and each row states its class for both directions, so a change and its reverse are each classed. Rows only Egret needs come later; the setting key stays an open list so they can be added.
+- **Q3, a signed release only:** a code version's settings come only from a signed, verified release. No loose file or unsigned input can declare a setting. This also means no release writer change in this change.
+- **Q4, roles or channels only:** an approver or an alert route names a role or a channel, never a person or an address. A person or an address is refused anywhere.
+- **Q5, currency stays:** money values keep their currency; a change of currency is not a change of amount.
+- **Q6, one schema:** one `code-settings` schema holds the declarations. There is no third declarations schema.
+- **Who signs a widening version:** the owner role. The road enforces it; the document and the verify step do not.
+- **Rollback is a new version:** a settings rollback is a new config version, classed and fitted like any change.
+- **A saved change stays a draft:** Egret keeps a saved change as a draft until the road exists.
+- **Egret 6.1 is unblocked** for the settings page and the fit check only. Delivery waits for the road.
+- **A left-out setting returns to its starting value:** a setting missing from the newer version is read as back at the code's starting value.
+- **An approver role swap is unknown:** replacing one approver role with another that is neither wider nor narrower is class unknown, and needs the owner.
+- **The coverage work stays:** the work that lifts `packages/baori` branch coverage over its floor (W-COV) is part of this change.
+
+The builder's choices:
+
+- **Five more rows are `waiting`.** `approval.remind_after`, `approval.escalate_after`, `approval.escalate_to`, `budget.park.most` and `budget.park.wait` are marked `waiting`, like `step.model`, `schedule.when`, `schedule.label` and `alert.route`, because today's release carries no model per step, schedule, alert route, remind, escalate or park values. There is no release writer change, as Q3 says. `fitOf` refuses a `waiting` row as not declared yet, and the change rules stay in the table, so `classifyChange` still classes them.
+- **`signConfigVersion` returns the DSSE envelope,** not a Sigstore bundle, so the main entry stays free of Sigstore. `verifyConfigVersion` accepts both.
+- **The previous digest is the SHA-256 of the previous version's signed payload bytes.** `previousDigestOf` gives it.
+- **The reader accepts an unknown setting key; the writer refuses it.** An older reader keeps working when a newer code version adds a setting.
+- **Verify alone does not stop replay.** `verifyConfigVersion` proves who signed and what; refusing an old or repeated sequence is the road's work.
+- **The tooling drift is fixed in this change (D-01M8XDASCX0EFGY87RK8CVPQDR).** Main's start-from-green gate was red, so 17 drifted root tooling tests are repaired here. Two sub-rulings: the `paqad-chain` release job's exact grants (`contents: write` and `pull-requests: write`) are allowed and any other job or grant is refused; the guard table is checked in one direction, so every table entry's Go test carries its tag and tags from later changes are not required in the table.
+- **The changed-file tests are bounded to their own change's range.** The tests that list changed files end at their own branch's merge commit, not at the moving `HEAD` or the working tree.

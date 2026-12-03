@@ -54,6 +54,7 @@ The published set is the contract other products depend on:
 - `common`, `release`, `trust-policy`, `people-document`, `source-upload`
 - the store agent `licence` (I34, AF-D169), signed by each store agent's own Eliyce licence key
 - `approval-statement`, `policy-upload`
+- the settings of an agent: `code-settings` (the settings table and a code version's settings) and `config-version`
 - the runtime road: `desired-upload`, `trusted-root-upload`, `people-upload`, `rollback-request`, `view-link`,
   `pull-request`, `run-log-read` and its answer `run-log`
 
@@ -67,6 +68,35 @@ the laptop files of the Egret chain (`case-test`, `attack-library`, `signer-help
 The 24-month promise starts at launch: from then on a published schema is supported for at least 24 months after a
 later major version replaces it. Its `$id` names the major version: `https://baori.ai/schema/<name>/v<major>.json`, so
 `common/v1.json` and `common/v2.json` live side by side while both are supported.
+
+## Settings and config versions
+
+A release is a code version plus a config version, and either can change on its own. A Setting here is a config
+version setting: a value Egret sets per agent and environment without a code deploy. The learning settings of
+`learning-settings.json` are not in this table.
+
+- `schema/code-settings.json` holds the settings table in `$defs.settingTable` (generated as `settingTableData`): each
+  setting defined once, with its key, type, unit, inclusive enforced bounds, owning layer, target and change rule. A
+  declaration without a change rule or bounds is refused by the schema. The document itself is a code version's
+  settings: the agent, the release digest, each declared setting with its starting value and the candidate hosts.
+- `schema/config-version.json` is the config version: agent, environment, the release digest it was made for, an id,
+  a sequence from 1 and `previous`, the SHA-256 of the previous version's signed payload bytes (the exact bytes inside
+  its envelope, not the envelope and not a re-serialised object), absent at sequence 1. Values are in full, keyed by
+  setting key and target; they name roles and channels, never people, addresses or secrets, and never carry a change
+  class, a fits flag or a confirmation. It is signed with payload type `application/vnd.baori.config-version.v1+json`.
+- `common.json` holds the shared shapes both use: `settingKey`, `settingType`, `settingValue`, `role` and `host`.
+
+The functions over them are pure: `settingTable`, `declarationOf`, `valueProblem`, `classifyChange`,
+`classifyConfigChange`, `checkCodeSettings`, `readCodeSettings`, `checkConfigVersion`, `readConfigVersion`,
+`codeSettingsOf`, `fitOf`, `signConfigVersion` and `verifyConfigVersion`. Verifying a config version checks its
+signature, payload type and schema; it is not acceptance and does not stop a replay or an out-of-order version. The
+desired and observed state field `config_version` still carries the `release_id` and is not a config version id until
+the config version road switches it to the config version digest.
+
+The classify and fit pairs a Go port can read are published data under the `./conformance/*` export:
+`conformance/settings-classify/cases.json` and `conformance/settings-fit/cases.json`. The config version fail
+fixtures include a negative sequence, a malformed `previous`, and a document carrying a change class, a fits flag or a
+confirmation.
 
 ## The runtime routes
 
