@@ -1,6 +1,6 @@
 {
   "name": "@baori/brain",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Brain's first part, See: a Baori module whose agents intake, watch and brief keep the picture of the business, read only.",
   "license": "MIT",
   "repository": {

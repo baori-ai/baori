@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-s3",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The S3 connector for Baori: get, head, list and put objects in one bucket on Amazon S3 or an S3-compatible endpoint, signed with AWS Signature Version 4, its permissions and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

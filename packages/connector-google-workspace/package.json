@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-google-workspace",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Google Workspace connector for Baori: Gmail search, read and send, and Calendar list and create, on each end user's own sign-in, with its scopes, its hosts and its fake, as data. gmail.readonly is a Google restricted scope. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@baori/mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Baori MCP server: project, run log, docs and fix tools for an AI assistant, through the same code the CLI runs. Writes only propose a command.",
   "license": "MIT",
   "repository": {

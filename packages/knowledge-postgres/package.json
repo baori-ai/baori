@@ -1,6 +1,6 @@
 {
   "name": "@baori/knowledge-postgres",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Postgres knowledge driver's metadata for Baori: its kind, wire version, durability and abilities. Every read and write is made by the guard in the store's own database.",
   "license": "MIT",
   "repository": {

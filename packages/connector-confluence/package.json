@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-confluence",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Confluence connector for Baori: Atlassian's own MCP server wrapped with four pinned Confluence tools, its sign-in, its scopes and its authored answers, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

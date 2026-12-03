@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-email",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The email connector for Baori: send-mail over SMTP and search-mail and read-mail over IMAP, both over TLS, its settings and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-whatsapp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The WhatsApp connector for Baori: its text, template and read receipt tools over Meta's WhatsApp Cloud API, its system user token, its messaging permission, its signed message webhooks and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

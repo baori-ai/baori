@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-gohighlevel",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The GoHighLevel connector for Baori: its contact, note, tag and opportunity tools, its key, its scopes, its signed events and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {
