@@ -1,0 +1,39 @@
+// The Docker proofs in two rounds: every package but the connector at the set width, then the connector alone, one
+// package at a time, since beside the others its race build and containers ran a 16 GB machine out of memory
+// (TD-01M8XZ01TXYGHKHQ04ZW59DYAS).
+import { spawnSync } from 'node:child_process'
+import process from 'node:process'
+
+/**
+ * BAORI_DOCKERPROOFS_RUN (a go test -run pattern) or BAORI_DOCKERPROOFS_PATH (one package) runs one proof alone,
+ * verbose; otherwise the proofs run in two rounds.
+ */
+export function proofRun({ goTest, flags, jobs, options, env = process.env, list = spawnSync }) {
+  const run = env.BAORI_DOCKERPROOFS_RUN
+  const path = env.BAORI_DOCKERPROOFS_PATH || './...'
+  if (run || path !== './...')
+    return goTest([...flags, ...(run ? ['-v', '-run', run] : []), path], options)
+  return inTwoRounds({ goTest, flags, jobs, options, list })
+}
+
+export const ALONE = 'github.com/baori-ai/baori/runtime/cmd/connector'
+
+/** The module's packages under the dockerproofs tag, without the one that runs alone. */
+export const packagesBut = (options, list = spawnSync) => {
+  const listed = list('go', ['list', '-tags', 'dockerproofs', './...'], {
+    ...options,
+    encoding: 'utf8',
+  })
+  if (listed.status !== 0) throw new Error(`go list failed: ${listed.stderr}`)
+  return listed.stdout.split('\n').filter((one) => one !== '' && one !== ALONE)
+}
+
+/** Runs the two rounds with goTest and returns one result: the first failing status and every failure line. */
+export async function inTwoRounds({ goTest, flags, jobs, options, list = spawnSync }) {
+  const rest = await goTest([...flags, ...packagesBut(options, list)], options)
+  const alone = await goTest([...flags.map((one) => (one === jobs ? '-p=1' : one)), ALONE], options)
+  return {
+    status: rest.status !== 0 ? rest.status : alone.status,
+    failed: [...rest.failed, ...alone.failed],
+  }
+}
