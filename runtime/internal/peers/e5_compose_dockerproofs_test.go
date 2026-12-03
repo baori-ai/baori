@@ -6,21 +6,21 @@ import (
 	"bytes"
 	"context"
 	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
 	"io"
-	"net"
+	"math/big"
 	"net/http"
-	"net/http/httptest"
-	"net/http/httputil"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -32,6 +32,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyfeed"
+	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 )
 
@@ -40,9 +41,8 @@ const (
 	composeFile    = "docker/compose.peers.yaml"
 	composeEntry   = "refund"
 	shopAddress    = "http://127.0.0.1:4331"
-	deskAddress    = "http://127.0.0.1:4332"
-	deskFront      = "0.0.0.0:4333"
-	deskOrigin     = "https://example.com:4333"
+	deskHost       = "example.com"
+	deskOrigin     = "https://" + deskHost + ":4333"
 	composeAgent   = "peers-compose-agent-key-not-a-secret"
 	starterKey     = "peers-compose-starter-key-not-a-secret"
 )
@@ -186,25 +186,49 @@ func compose(t *testing.T, env []string, args ...string) {
 	}
 }
 
-// deskHTTPS terminates HTTPS before desk's published port, as a deployment's front door does, on every interface so
-// shop's container reaches it as example.com, the name its certificate holds. It gives the certificate as PEM.
-func deskHTTPS(t *testing.T) string {
+// deskHTTPS writes what desk's HTTPS front door reads: a throwaway certificate and key for example.com. The
+// peers-desk-front container serves them on the compose network under that name, as a deployment's front door does,
+// so shop reaches desk at a private compose address its fence lets an agent connection reach. It gives the folder and
+// the certificate as PEM, which shop trusts.
+func deskHTTPS(t *testing.T) (string, string) {
 	t.Helper()
-	target, err := url.Parse(deskAddress)
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var listen net.ListenConfig
-	listener, err := listen.Listen(context.Background(), "tcp", deskFront)
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: deskHost}, DNSNames: []string{deskHost},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
+		KeyUsage:    x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
+		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}, BasicConstraintsValid: true, IsCA: true,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	front := httptest.NewUnstartedServer(httputil.NewSingleHostReverseProxy(target))
-	_ = front.Listener.Close()
-	front.Listener = listener
-	front.StartTLS()
-	t.Cleanup(front.Close)
-	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: front.Certificate().Raw}))
+	private, err := x509.MarshalECPrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	certificate := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
+	dir, err := os.MkdirTemp("", "baori-peers-front")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	if err := os.Chmod(dir, 0o755); err != nil { //nolint:gosec // a throwaway test directory the front container reads
+		t.Fatal(err)
+	}
+	files := map[string]string{
+		"cert.pem": certificate,
+		"key.pem":  string(pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: private})),
+	}
+	for name, value := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(value), 0o644); err != nil { //nolint:gosec // test key
+			t.Fatal(err)
+		}
+	}
+	return dir, certificate
 }
 
 // shopStep is how the one tool step of a shop run ended: its status, its output and its error.
@@ -215,20 +239,39 @@ type shopStep struct {
 }
 
 // ask starts one of shop's agents through shop's own front door and gives its run's id and its tool step. The step is
-// what calls desk: shop's guard signs the call, so neither the test nor shop's worker holds a key.
+// what calls desk: shop's guard signs the call, so neither the test nor shop's worker holds a key. An entry whose run
+// has not finished within its wait answers 202 with a follow link, so ask follows the run's status until it ends.
 func ask(t *testing.T, agent, key string) (string, shopStep) {
 	t.Helper()
 	request := shopRequest(t, http.MethodPost, "/"+agent, []byte(`{}`))
 	request.Header.Set(door.IdempotencyKey, key)
 	request.Header.Set("Prefer", "wait=25")
 	var answer struct {
-		RunID string `json:"runId"`
+		RunID  string `json:"runId"`
+		Follow struct {
+			Status string `json:"status"`
+		} `json:"follow"`
 	}
-	shopJSON(t, request, &answer)
+	shopJSON(t, request, &answer, http.StatusAccepted)
+	follow := answer.Follow.Status
+	if follow == "" {
+		follow = entrywait.Follow(answer.RunID).Status
+	}
 	var detail struct {
+		Run struct {
+			Status string `json:"status"`
+		} `json:"run"`
 		Steps []shopStep `json:"steps"`
 	}
-	shopJSON(t, shopRequest(t, http.MethodGet, "/api/runs/"+answer.RunID, nil), &detail)
+	for deadline := time.Now().Add(2 * time.Minute); ; time.Sleep(500 * time.Millisecond) {
+		shopJSON(t, shopRequest(t, http.MethodGet, follow, nil), &detail)
+		if entrywait.Finished(detail.Run.Status) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the %s run %s had not ended after two minutes: %s", agent, answer.RunID, detail.Run.Status)
+		}
+	}
 	if len(detail.Steps) != 1 {
 		t.Fatalf("the %s run has steps %+v", agent, detail.Steps)
 	}
@@ -246,7 +289,8 @@ func shopRequest(t *testing.T, method, path string, body []byte) *http.Request {
 	return request
 }
 
-func shopJSON(t *testing.T, request *http.Request, into any) {
+// shopJSON sends one request to shop and reads its JSON answer, which must be 200 or one of the also statuses.
+func shopJSON(t *testing.T, request *http.Request, into any, also ...int) {
 	t.Helper()
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
@@ -254,7 +298,8 @@ func shopJSON(t *testing.T, request *http.Request, into any) {
 	}
 	defer func() { _ = response.Body.Close() }()
 	body, _ := io.ReadAll(response.Body)
-	if response.StatusCode != http.StatusOK || json.Unmarshal(body, into) != nil {
+	if (response.StatusCode != http.StatusOK && !slices.Contains(also, response.StatusCode)) ||
+		json.Unmarshal(body, into) != nil {
 		t.Fatalf("shop answered %s with %d %s", request.URL.Path, response.StatusCode, body)
 	}
 }
@@ -272,7 +317,8 @@ func TestComposeCallsBetweenAgentsWithEgretStopped(t *testing.T) {
 		t.Fatal("the calls between agents compose proof needs Docker")
 	}
 	shopKey, deskKey := newKey(t), newKey(t)
-	shopFiles := map[string]string{"roots.pem": deskHTTPS(t)}
+	frontDir, deskRoot := deskHTTPS(t)
+	shopFiles := map[string]string{"roots.pem": deskRoot}
 	for name, value := range shopProject() {
 		shopFiles[name] = value
 	}
@@ -284,11 +330,11 @@ func TestComposeCallsBetweenAgentsWithEgretStopped(t *testing.T) {
 	env := []string{
 		"BAORI_TEST_PEERS_AGENT_KEY=" + composeAgent, "BAORI_TEST_PEERS_SHOP_DIR=" + shopDir,
 		"BAORI_TEST_PEERS_DESK_DIR=" + deskDir, "BAORI_TEST_UID=" + strconv.Itoa(os.Getuid()),
-		"BAORI_TEST_GID=" + strconv.Itoa(os.Getgid()),
+		"BAORI_TEST_GID=" + strconv.Itoa(os.Getgid()), "BAORI_TEST_PEERS_FRONT_DIR=" + frontDir,
 	}
 	t.Cleanup(func() { compose(t, env, "down", "-v", "--remove-orphans") })
 	compose(t, env, "down", "-v", "--remove-orphans")
-	compose(t, env, "up", "-d", "--wait", "peers-shop", "peers-desk")
+	compose(t, env, "up", "-d", "--wait", "peers-shop", "peers-desk", "peers-desk-front")
 	listed := func(key string) {
 		t.Helper()
 		shopRun, step := ask(t, "ask-refund", key)
