@@ -1,16 +1,10 @@
+// @obligation AC-49
 import assert from 'node:assert/strict'
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
+import { fakePackages } from './plugin-build/harness.js'
 
 type Json = Record<string, unknown>
 interface Manifest {
@@ -67,22 +61,9 @@ const text = (path: string): string => readFileSync(path, 'utf8')
 const source = json(join(repo, 'plugins/baori/plugin.json'))
 const pin = { version: '0.0.0-stand-in', integrity: 'sha512-stand', fingerprint: 'sha256:stand' }
 
-/** A small packages folder: the build copies bin, dist and package.json of baori and mcp. */
-function fakePackages(): string {
-  const dir = mkdtempSync(join(scratch, 'packages-'))
-  for (const name of ['baori', 'mcp']) {
-    for (const part of ['bin', 'dist']) {
-      mkdirSync(join(dir, name, part), { recursive: true })
-      writeFileSync(join(dir, name, part, 'index.js'), '')
-    }
-    writeFileSync(join(dir, name, 'package.json'), JSON.stringify({ name, version: '1.2.3' }))
-  }
-  return dir
-}
-
 const runtimeOnly = (): string => {
   const out = mkdtempSync(join(scratch, 'out-'))
-  assemble.copyRuntime({ out, packagesDir: fakePackages(), packageDir: standIn })
+  assemble.copyRuntime({ out, packagesDir: fakePackages(scratch), packageDir: standIn })
   return out
 }
 

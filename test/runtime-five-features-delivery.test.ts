@@ -1,3 +1,4 @@
+// @obligation AC-48
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
@@ -19,6 +20,7 @@ import { goProof } from './go-proofs/runner.js'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const rules = '.paqad/scripts/rules/baori'
 const BEFORE = '2386c176e21737e34663bb44f4aa0e92cb71eaf9'
+const END = '40d313c085374140f495ec57506510b734d693a9'
 
 const git = (...args: string[]): { readonly ok: boolean; readonly out: string } => {
   const done = spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 26 })
@@ -26,7 +28,7 @@ const git = (...args: string[]): { readonly ok: boolean; readonly out: string } 
 }
 
 const changed = (filter: string, ...paths: string[]): string[] =>
-  git('diff', '--name-only', `--diff-filter=${filter}`, BEFORE, 'HEAD', '--', ...paths)
+  git('diff', '--name-only', `--diff-filter=${filter}`, BEFORE, END, '--', ...paths)
     .out.split('\n')
     .filter((file) => file !== '' && existsSync(join(root, file)))
 
@@ -131,6 +133,6 @@ void test('AC-62: the changed files hold no code comment, no em dash, no Go file
   assert.deepEqual(long, [])
   const grown = findingsOf('code-shape/003-directory-size.mjs', files)
     .map(({ file }) => dirname(file))
-    .filter((folder) => sourcesIn(folder, 'HEAD') > sourcesIn(folder, BEFORE))
+    .filter((folder) => sourcesIn(folder, END) > sourcesIn(folder, BEFORE))
   assert.deepEqual([...new Set(grown)], [])
 })

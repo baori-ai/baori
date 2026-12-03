@@ -1,4 +1,6 @@
+// @obligation AC-49
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import {
   cpSync,
   existsSync,
@@ -11,7 +13,8 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
-import { createHash } from 'node:crypto'
+
+import { fakePackages } from './plugin-build/harness.js'
 
 type Json = Record<string, unknown>
 interface AssembleApi {
@@ -55,22 +58,10 @@ const toolNames = async (): Promise<string[]> => {
   return ((await import(mcpIndex)) as { TOOL_NAMES: string[] }).TOOL_NAMES
 }
 
-function fakePackages(): string {
-  const dir = mkdtempSync(join(scratch, 'packages-'))
-  for (const name of ['baori', 'mcp']) {
-    for (const part of ['bin', 'dist']) {
-      mkdirSync(join(dir, name, part), { recursive: true })
-      writeFileSync(join(dir, name, part, 'index.js'), '')
-    }
-    writeFileSync(join(dir, name, 'package.json'), JSON.stringify({ name, version: '1.2.3' }))
-  }
-  return dir
-}
-
 /** Both hosts built into one folder, as the build lays them out. */
 function buildBoth(): string {
   const outDir = mkdtempSync(join(scratch, 'out-'))
-  const packagesDir = fakePackages()
+  const packagesDir = fakePackages(scratch)
   for (const host of ['claude-code', 'codex']) {
     const out = join(outDir, host)
     assemble.copyRuntime({ out, packagesDir, packageDir: standIn })

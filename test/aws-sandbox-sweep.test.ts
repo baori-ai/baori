@@ -1,3 +1,4 @@
+// @obligation AC-43
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -208,8 +209,12 @@ void test('AC-15: the sweeper policy holds no IAM, RDS, ECR or Lambda write and 
 
 void test("AC-16: the tag keys and prefixes the sweeper matches are the Go driver's own", () => {
   const driver = readFileSync(join(root, 'runtime/internal/drivers/aws/driver/driver.go'), 'utf8')
-  assert.equal(/TagEnvironment = "([^"]+)"/u.exec(driver)?.[1], names.ENVIRONMENT_TAG)
-  assert.match(driver, new RegExp(`return "${names.PREFIX ?? ''}" \\+ slug`, 'u'))
+  const common = readFileSync(
+    join(root, 'runtime/internal/drivers/drivercommon/drivercommon.go'),
+    'utf8',
+  )
+  assert.equal(/TagEnvironment = "([^"]+)"/u.exec(common)?.[1], names.ENVIRONMENT_TAG)
+  assert.equal(/envPrefix\s*= "([^"]+)"/u.exec(common)?.[1], names.PREFIX ?? '')
   assert.match(
     driver,
     new RegExp(`secrets\\(\\) string  \\{ return "${names.SECRET_PREFIX ?? ''}" \\+ n\\.env`, 'u'),

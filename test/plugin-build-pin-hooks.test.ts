@@ -1,9 +1,10 @@
+// @obligation AC-50
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { after, test } from 'node:test'
+import { after, before, test } from 'node:test'
 import { build, fakePackages, packStandIn, pinFileOf, pinOf, repo } from './plugin-build/harness.js'
 
 interface Hook {
@@ -24,8 +25,12 @@ const scratch = mkdtempSync(join(tmpdir(), 'plugin-pin-hooks-'))
 after(() => {
   rmSync(scratch, { recursive: true, force: true })
 })
-const tarball = packStandIn(scratch)
-const pinFile = pinFileOf(scratch, pinOf(tarball))
+let tarball = ''
+let pinFile = ''
+before(() => {
+  tarball = packStandIn(scratch)
+  pinFile = pinFileOf(scratch, pinOf(tarball))
+})
 
 async function built(packagesDir = fakePackages(scratch)): Promise<string> {
   const outDir = mkdtempSync(join(scratch, 'out-'))
