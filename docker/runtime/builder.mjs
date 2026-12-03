@@ -55,7 +55,7 @@ const step = (command, args, options = {}) => {
 const build = async () => {
   checkDisk()
   await unpack()
-  step('npm', ['ci', '--no-audit', '--no-fund'])
+  step('npm', ['ci', '--no-audit', '--no-fund', '--no-update-notifier'])
   step(join(SOURCE, 'node_modules', '.bin', 'baori'), ['build'])
 }
 
