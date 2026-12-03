@@ -1,6 +1,6 @@
 {
   "name": "@baori/contract",
-  "version": "1.0.0",
+  "version": "0.1.1",
   "description": "The Baori contract: JSON Schemas for the plan, agent.yaml and the event stream, with generated types and validators. Everything in Baori meets here.",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-perspective",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Perspective connector for Baori: its one contact read tool, its key, its scope, its unsigned lead notices and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

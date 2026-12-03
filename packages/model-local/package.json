@@ -1,6 +1,6 @@
 {
   "name": "@baori/model-local",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The local model driver's metadata for Baori: a model served on this machine through the OpenAI-compatible chat completions, at no price. The call itself is made by the guard.",
   "license": "MIT",
   "repository": {

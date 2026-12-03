@@ -1,6 +1,6 @@
 {
   "name": "@baori/model-anthropic",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Anthropic model driver's metadata for Baori: the connection it needs, its pinned model ids and their default prices. The call itself is made by the guard.",
   "license": "MIT",
   "repository": {

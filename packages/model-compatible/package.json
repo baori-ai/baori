@@ -1,6 +1,6 @@
 {
   "name": "@baori/model-compatible",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The generic model driver's metadata for Baori: any hosted service that speaks the OpenAI chat completions format, reached at a base address through its connection, Mistral the first one tested. The call itself is made by the guard.",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-twilio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Twilio connector for Baori: its SMS send and message read tools over the REST API, its API key, its read and write reach, its signed messaging webhooks and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-zendesk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Zendesk connector for Baori: its ticket tools, its sign-in, its scopes and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

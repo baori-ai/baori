@@ -1,6 +1,6 @@
 {
   "name": "@baori/tokens",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Baori design tokens: every visual value of a Baori UI, with a light and a dark theme.",
   "license": "MIT",
   "repository": {
