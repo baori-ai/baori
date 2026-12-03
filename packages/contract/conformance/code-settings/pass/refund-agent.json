@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.code-settings",
+  "agent": "refund",
+  "code_version": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+  "candidates": {
+    "hosts": ["api.shopify.com"]
+  },
+  "settings": [
+    {
+      "key": "host.on",
+      "target": "api.shopify.com",
+      "type": "switch",
+      "value": true
+    },
+    {
+      "key": "budget.run.money",
+      "type": "money",
+      "value": {
+        "amount_minor": 500,
+        "currency": "EUR"
+      }
+    },
+    {
+      "key": "budget.month.money",
+      "type": "money",
+      "value": {
+        "amount_minor": 5000,
+        "currency": "EUR"
+      }
+    },
+    {
+      "key": "approval.count",
+      "target": "issue_refund",
+      "type": "integer",
+      "value": 1
+    },
+    {
+      "key": "approval.roles",
+      "target": "issue_refund",
+      "type": "roles",
+      "value": ["approver"]
+    },
+    {
+      "key": "approval.channel",
+      "target": "issue_refund",
+      "type": "channel",
+      "value": "email"
+    },
+    {
+      "key": "pause",
+      "type": "switch",
+      "value": false
+    },
+    {
+      "key": "runs.max_per_day",
+      "type": "integer",
+      "value": 10000000
+    }
+  ]
+}
