@@ -1,3 +1,4 @@
+// @obligation AC-45
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -79,8 +80,15 @@ void test('AC-45: contents: write is granted on the contract-pack job only', () 
   assert.deepEqual(Object.keys(jobs), ['contract-pack', 'contract-oci'])
   assert.deepEqual(jobs['contract-pack']?.permissions, { contents: 'write' })
   assert.deepEqual(jobs['contract-oci']?.permissions, { contents: 'read', packages: 'write' })
+  const chain = '.github/workflows/paqad-chain.yml'
+  const chainJobs = (parse(readFileSync(join(root, chain), 'utf8')) as Workflow).jobs
+  assert.deepEqual(chainJobs.release?.permissions, { contents: 'write', 'pull-requests': 'write' })
+  for (const [name, job] of Object.entries(chainJobs)) {
+    if (name === 'release') continue
+    assert.ok(!Object.values(job.permissions ?? {}).includes('write'), name)
+  }
   for (const file of tracked().filter((path) => path.startsWith('.github/workflows/'))) {
-    if (file === FILE) continue
+    if (file === FILE || file === chain) continue
     assert.doesNotMatch(readFileSync(join(root, file), 'utf8'), /contents:\s*write/, file)
   }
 })

@@ -50,6 +50,8 @@ const sources: readonly string[] = [
   'licence.json',
   'erase-receipt.json',
   'draft.json',
+  'code-settings.json',
+  'config-version.json',
   'protocol/confirmation.json',
   'protocol/desired-state.json',
   'protocol/egret-statement.json',

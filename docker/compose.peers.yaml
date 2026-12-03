@@ -2,16 +2,18 @@
 # the connector writes (HT-6), and no Egret running at all. The feed's person-signed trust policy names who may call
 # whom and the key each caller signs with (calls[].caller_key), so no key is pinned in a setting. Shop runs live: its
 # agent's tool step on the agent connection desk is sent by shop's own guard, signed with shop's key and checked
-# against the calls, to desk's front door over HTTPS. The test terminates HTTPS in front of desk on port 4333, as a
-# deployment's front door does, with a certificate for example.com that shop trusts through BAORI_PEERS_ROOTS. The
-# runtimes run as the test's own user, so the 0600 feed is theirs. The test lives under the dockerproofs tag:
+# against the calls, to desk's front door over HTTPS. peers-desk-front terminates HTTPS in front of desk on port 4333,
+# as a deployment's front door does, with a certificate for example.com that shop trusts through BAORI_PEERS_ROOTS. It
+# answers as example.com on the compose network, a private address an agent connection's fence lets shop reach; the
+# Docker host gateway is not, since Docker gives it a 0.0.0.0/8 address the fence refuses. The runtimes run as the
+# test's own user, so the 0600 feed is theirs. The test lives under the dockerproofs tag:
 #
 #   docker build -f docker/runtime/Dockerfile -t baori-runtime .
 #   cd runtime && go test -tags dockerproofs -run TestComposeCallsBetweenAgentsWithEgretStopped ./internal/peers/
 #
 # The test writes each runtime's folder (keys.json, the policy feed and the runtime's signing key; for shop also its
 # connections, tools, plans, entries and the certificate it trusts) and names it in BAORI_TEST_PEERS_SHOP_DIR and
-# BAORI_TEST_PEERS_DESK_DIR.
+# BAORI_TEST_PEERS_DESK_DIR, and the front's throwaway certificate and key in BAORI_TEST_PEERS_FRONT_DIR.
 
 x-peers-runtime: &peers-runtime
   image: ${BAORI_TEST_RUNTIME_IMAGE:-baori-runtime}
@@ -37,8 +39,6 @@ services:
       BAORI_POLICY_FEED: '/var/lib/peers/policy-feed.json'
       BAORI_PEERS_SIGNER_FILE: '/var/lib/peers/signer'
       BAORI_PEERS_AGENT_KEY: '${BAORI_TEST_PEERS_AGENT_KEY:-}'
-    extra_hosts:
-      - 'example.com:host-gateway'
     volumes:
       - ${BAORI_TEST_PEERS_SHOP_DIR:-./runtime/connector-fixtures/keys}/plans:/var/task/plans:ro
       - ${BAORI_TEST_PEERS_SHOP_DIR:-./runtime/connector-fixtures/keys}/entries.json:/var/task/entries.json:ro
@@ -62,3 +62,34 @@ services:
       - ${BAORI_TEST_PEERS_DESK_DIR:-./runtime/connector-fixtures/keys}:/var/lib/peers:ro
     ports:
       - '4332:4317'
+
+  # The same nginx image the AWS proofs route with. It looks desk up on every call, so desk's restart is followed.
+  peers-desk-front:
+    image: nginx:1.27-alpine
+    networks:
+      default:
+        aliases:
+          - example.com
+    volumes:
+      - ${BAORI_TEST_PEERS_FRONT_DIR:-./runtime/connector-fixtures/keys}:/etc/nginx/front:ro
+    configs:
+      - source: peers-desk-front
+        target: /etc/nginx/conf.d/default.conf
+
+configs:
+  peers-desk-front:
+    content: |
+      resolver 127.0.0.11 valid=1s ipv6=off;
+      server {
+        listen 4333 ssl;
+        server_name example.com;
+        ssl_certificate /etc/nginx/front/cert.pem;
+        ssl_certificate_key /etc/nginx/front/key.pem;
+        location / {
+          set $$desk http://peers-desk:4317;
+          proxy_pass $$desk;
+          proxy_http_version 1.1;
+          proxy_set_header Host $$http_host;
+          proxy_read_timeout 60s;
+        }
+      }

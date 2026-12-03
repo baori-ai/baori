@@ -19,6 +19,8 @@ const readerSources = [
   'case.json',
   'receipt.json',
   'source-upload.json',
+  'code-settings.json',
+  'config-version.json',
   'protocol/desired-state.json',
   'protocol/sync-reply.json',
   'protocol/observed-state.json',

@@ -1,0 +1,259 @@
+[
+  {
+    "key": "host.on",
+    "name": "Host",
+    "type": "switch",
+    "unit": "on-off",
+    "bounds": {
+      "min": 0,
+      "max": 1
+    },
+    "layer": "environment",
+    "target": "host",
+    "change": "on-is-wider",
+    "starts_from": "code",
+    "status": "ready"
+  },
+  {
+    "key": "budget.run.money",
+    "name": "Budget per run",
+    "type": "money",
+    "unit": "minor-units",
+    "bounds": {
+      "min": 0,
+      "max": 100000000000
+    },
+    "layer": "environment",
+    "target": "agent",
+    "change": "higher-is-wider",
+    "starts_from": "code",
+    "status": "ready"
+  },
+  {
+    "key": "budget.month.money",
+    "name": "Budget per month",
+    "type": "money",
+    "unit": "minor-units",
+    "bounds": {
+      "min": 0,
+      "max": 100000000000
+    },
+    "layer": "environment",
+    "target": "agent",
+    "change": "higher-is-wider",
+    "starts_from": "code",
+    "status": "ready"
+  },
+  {
+    "key": "budget.park.most",
+    "name": "Highest raise while parked",
+    "type": "money",
+    "unit": "minor-units",
+    "bounds": {
+      "min": 0,
+      "max": 100000000000
+    },
+    "layer": "environment",
+    "target": "agent",
+    "change": "higher-is-wider",
+    "starts_from": "code",
+    "status": "waiting"
+  },
+  {
+    "key": "budget.park.wait",
+    "name": "Parked run waits",
+    "type": "duration",
+    "unit": "seconds",
+    "bounds": {
+      "min": 60,
+      "max": 2592000
+    },
+    "layer": "environment",
+    "target": "agent",
+    "change": "unknown",
+    "starts_from": "code",
+    "status": "waiting"
+  },
+  {
+    "key": "approval.count",
+    "name": "Approvers needed",
+    "type": "integer",
+    "unit": "approvers",
+    "bounds": {
+      "min": 0,
+      "max": 10
+    },
+    "layer": "environment",
+    "target": "step",
+    "change": "higher-is-narrower",
+    "starts_from": "code",
+    "status": "ready"
+  },
+  {
+    "key": "approval.roles",
+    "name": "Approver roles",
+    "type": "roles",
+    "unit": "roles",
+    "bounds": {
+      "min": 1,
+      "max": 10
+    },
+    "layer": "environment",
+    "target": "step",
+    "change": "more-is-wider",
+    "starts_from": "code",
+    "status": "ready"
+  },
+  {
+    "key": "approval.remind_after",
+    "name": "First reminder after",
+    "type": "duration",
+    "unit": "seconds",
+    "bounds": {
+      "min": 60,
+      "max": 2592000
+    },
+    "layer": "environment",
+    "target": "step",
+    "change": "higher-is-wider",
+    "starts_from": "code",
+    "status": "waiting"
+  },
+  {
+    "key": "approval.escalate_after",
+    "name": "Escalate after",
+    "type": "duration",
+    "unit": "seconds",
+    "bounds": {
+      "min": 60,
+      "max": 2592000
+    },
+    "layer": "environment",
+    "target": "step",
+    "change": "higher-is-wider",
+    "starts_from": "code",
+    "status": "waiting"
+  },
+  {
+    "key": "approval.escalate_to",
+    "name": "Escalate to",
+    "type": "roles",
+    "unit": "roles",
+    "bounds": {
+      "min": 0,
+      "max": 10
+    },
+    "layer": "environment",
+    "target": "step",
+    "change": "more-is-wider",
+    "starts_from": "code",
+    "status": "waiting"
+  },
+  {
+    "key": "approval.channel",
+    "name": "Approval channel",
+    "type": "channel",
+    "unit": "characters",
+    "bounds": {
+      "min": 1,
+      "max": 32
+    },
+    "layer": "environment",
+    "target": "step",
+    "change": "unknown",
+    "starts_from": "code",
+    "status": "ready"
+  },
+  {
+    "key": "pause",
+    "name": "Pause",
+    "type": "switch",
+    "unit": "on-off",
+    "bounds": {
+      "min": 0,
+      "max": 1
+    },
+    "layer": "environment",
+    "target": "agent",
+    "change": "on-is-narrower",
+    "starts_from": "framework",
+    "framework_start": false,
+    "status": "ready"
+  },
+  {
+    "key": "runs.max_per_day",
+    "name": "Most runs per day",
+    "type": "integer",
+    "unit": "runs-per-day",
+    "bounds": {
+      "min": 1,
+      "max": 10000000
+    },
+    "layer": "environment",
+    "target": "agent",
+    "change": "higher-is-wider",
+    "starts_from": "framework",
+    "framework_start": 10000000,
+    "status": "ready"
+  },
+  {
+    "key": "step.model",
+    "name": "Model",
+    "type": "model",
+    "unit": "characters",
+    "bounds": {
+      "min": 1,
+      "max": 128
+    },
+    "layer": "environment",
+    "target": "step",
+    "change": "unknown",
+    "starts_from": "code",
+    "status": "waiting"
+  },
+  {
+    "key": "schedule.when",
+    "name": "Schedule",
+    "type": "schedule",
+    "unit": "characters",
+    "bounds": {
+      "min": 9,
+      "max": 100
+    },
+    "layer": "environment",
+    "target": "agent",
+    "change": "unknown",
+    "starts_from": "code",
+    "status": "waiting"
+  },
+  {
+    "key": "schedule.label",
+    "name": "Schedule label",
+    "type": "label",
+    "unit": "characters",
+    "bounds": {
+      "min": 1,
+      "max": 80
+    },
+    "layer": "environment",
+    "target": "agent",
+    "change": "label",
+    "starts_from": "code",
+    "status": "waiting"
+  },
+  {
+    "key": "alert.route",
+    "name": "Alert route",
+    "type": "route",
+    "unit": "characters",
+    "bounds": {
+      "min": 6,
+      "max": 70
+    },
+    "layer": "environment",
+    "target": "agent",
+    "change": "unknown",
+    "starts_from": "code",
+    "status": "waiting"
+  }
+]

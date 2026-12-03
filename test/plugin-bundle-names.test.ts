@@ -1,3 +1,4 @@
+// @obligation AC-49
 import assert from 'node:assert/strict'
 import {
   appendFileSync,
@@ -12,6 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
+import { fakePackages } from './plugin-build/harness.js'
 
 type Json = Record<string, unknown>
 interface BuildInput {
@@ -55,21 +57,9 @@ const json = (path: string): Json => JSON.parse(readFileSync(path, 'utf8')) as J
 const source = json(join(repo, 'plugins/baori/plugin.json'))
 const pin = { version: '0.0.0-stand-in', integrity: 'sha512-stand', fingerprint: 'sha256:stand' }
 
-function fakePackages(): string {
-  const dir = mkdtempSync(join(scratch, 'packages-'))
-  for (const name of ['baori', 'mcp']) {
-    for (const part of ['bin', 'dist']) {
-      mkdirSync(join(dir, name, part), { recursive: true })
-      writeFileSync(join(dir, name, part, 'index.js'), '')
-    }
-    writeFileSync(join(dir, name, 'package.json'), JSON.stringify({ name, version: '1.2.3' }))
-  }
-  return dir
-}
-
 function build(host: string, packageDir = standIn): string {
   const out = mkdtempSync(join(scratch, `${host}-`))
-  assemble.copyRuntime({ out, packagesDir: fakePackages(), packageDir })
+  assemble.copyRuntime({ out, packagesDir: fakePackages(scratch), packageDir })
   assemble.writeHost({ host, out, source, packageDir, version: '1.2.3', pin, standIn: true })
   return out
 }

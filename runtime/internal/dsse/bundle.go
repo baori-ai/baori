@@ -7,7 +7,7 @@ import (
 
 // The payload types of the Egret chain and the runtime road (common.json 1.0.0): the production approval statement,
 // the erase request, the Egret statement, the people document, the rollback request, the viewing link, the pull
-// request, the run log read and the store agent licence (AF-D169).
+// request, the run log read, the store agent licence (AF-D169) and the config version of one agent in one environment.
 const (
 	PayloadTypeApprovalStatement PayloadType = "application/vnd.baori.approval-statement.v1+json"
 	PayloadTypeEraseRequest      PayloadType = "application/vnd.baori.erase-request.v1+json"
@@ -18,6 +18,7 @@ const (
 	PayloadTypePullRequest       PayloadType = "application/vnd.baori.pull-request.v1+json"
 	PayloadTypeRunLogRead        PayloadType = "application/vnd.baori.run-log-read.v1+json"
 	PayloadTypeLicence           PayloadType = "application/vnd.baori.licence.v1+json"
+	PayloadTypeConfigVersion     PayloadType = "application/vnd.baori.config-version.v1+json"
 )
 
 // BundleMediaType is the media type of a Sigstore bundle v0.3, the only one EnvelopeOfBundle reads.

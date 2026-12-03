@@ -1,0 +1,433 @@
+{
+  "description": "Settings classify conformance pairs: every classifyChange in TypeScript or Go gives each pair its class. A pair names a declaration of the settingTable in schema/code-settings.json, the setting target when the declaration has one, and the old and new values written with the declared type. Read by packages/contract/test/settings-classify-pairs.test.ts.",
+  "cases": [
+    {
+      "key": "budget.month.money",
+      "old": {
+        "amount_minor": 8000,
+        "currency": "EUR"
+      },
+      "new": {
+        "amount_minor": 5000,
+        "currency": "EUR"
+      },
+      "class": "narrowing"
+    },
+    {
+      "key": "pause",
+      "old": false,
+      "new": true,
+      "class": "narrowing"
+    },
+    {
+      "key": "host.on",
+      "target": "api.example.com",
+      "old": true,
+      "new": false,
+      "class": "narrowing"
+    },
+    {
+      "key": "approval.count",
+      "target": "refund",
+      "old": 1,
+      "new": 2,
+      "class": "narrowing"
+    },
+    {
+      "key": "budget.run.money",
+      "old": {
+        "amount_minor": 500,
+        "currency": "EUR"
+      },
+      "new": {
+        "amount_minor": 800,
+        "currency": "EUR"
+      },
+      "class": "widening"
+    },
+    {
+      "key": "approval.count",
+      "target": "refund",
+      "old": 2,
+      "new": 1,
+      "class": "widening"
+    },
+    {
+      "key": "approval.count",
+      "target": "refund",
+      "old": 1,
+      "new": 0,
+      "class": "widening"
+    },
+    {
+      "key": "host.on",
+      "target": "api.example.com",
+      "old": false,
+      "new": true,
+      "class": "widening"
+    },
+    {
+      "key": "pause",
+      "old": true,
+      "new": false,
+      "class": "widening"
+    },
+    {
+      "key": "schedule.label",
+      "old": "Morning run",
+      "new": "Early run",
+      "class": "equivalent"
+    },
+    {
+      "key": "budget.run.money",
+      "old": {
+        "amount_minor": 500,
+        "currency": "EUR"
+      },
+      "new": {
+        "amount_minor": 500,
+        "currency": "EUR"
+      },
+      "class": "equivalent"
+    },
+    {
+      "key": "step.model",
+      "target": "refund",
+      "old": "small",
+      "new": "small",
+      "class": "equivalent"
+    },
+    {
+      "key": "step.model",
+      "target": "refund",
+      "old": "small",
+      "new": "large",
+      "class": "unknown"
+    },
+    {
+      "key": "alert.route",
+      "old": "role:finance",
+      "new": "channel:email",
+      "class": "unknown"
+    },
+    {
+      "key": "schedule.when",
+      "old": "0 9 * * *",
+      "new": "0 8 * * *",
+      "class": "unknown"
+    },
+    {
+      "key": "approval.remind_after",
+      "target": "refund",
+      "old": "2h",
+      "new": "1h",
+      "class": "narrowing"
+    },
+    {
+      "key": "approval.remind_after",
+      "target": "refund",
+      "old": "1h",
+      "new": "1d",
+      "class": "widening"
+    },
+    {
+      "key": "approval.escalate_after",
+      "target": "refund",
+      "old": "1d",
+      "new": "12h",
+      "class": "narrowing"
+    },
+    {
+      "key": "approval.escalate_after",
+      "target": "refund",
+      "old": "12h",
+      "new": "2d",
+      "class": "widening"
+    },
+    {
+      "key": "budget.park.wait",
+      "old": "1h",
+      "new": "2h",
+      "class": "unknown"
+    },
+    {
+      "key": "budget.park.wait",
+      "old": "2h",
+      "new": "1h",
+      "class": "unknown"
+    },
+    {
+      "key": "runs.max_per_day",
+      "old": 100,
+      "new": 50,
+      "class": "narrowing"
+    },
+    {
+      "key": "runs.max_per_day",
+      "old": 50,
+      "new": 100,
+      "class": "widening"
+    },
+    {
+      "key": "budget.park.most",
+      "old": {
+        "amount_minor": 2000,
+        "currency": "EUR"
+      },
+      "new": {
+        "amount_minor": 1000,
+        "currency": "EUR"
+      },
+      "class": "narrowing"
+    },
+    {
+      "key": "budget.park.most",
+      "old": {
+        "amount_minor": 1000,
+        "currency": "EUR"
+      },
+      "new": {
+        "amount_minor": 2000,
+        "currency": "EUR"
+      },
+      "class": "widening"
+    },
+    {
+      "key": "approval.roles",
+      "target": "refund",
+      "old": ["finance"],
+      "new": ["support"],
+      "class": "unknown"
+    },
+    {
+      "key": "approval.roles",
+      "target": "refund",
+      "old": ["finance"],
+      "new": ["finance", "support"],
+      "class": "widening"
+    },
+    {
+      "key": "approval.roles",
+      "target": "refund",
+      "old": ["finance", "support"],
+      "new": ["support"],
+      "class": "narrowing"
+    },
+    {
+      "key": "approval.roles",
+      "target": "refund",
+      "old": ["finance", "ops"],
+      "new": ["ops", "finance"],
+      "class": "equivalent"
+    },
+    {
+      "key": "approval.remind_after",
+      "target": "refund",
+      "old": "1h",
+      "new": "60m",
+      "class": "equivalent"
+    },
+    {
+      "key": "budget.park.wait",
+      "old": "1d",
+      "new": "24h",
+      "class": "equivalent"
+    },
+    {
+      "key": "budget.run.money",
+      "old": {
+        "amount_minor": 100,
+        "currency": "EUR"
+      },
+      "new": {
+        "amount_minor": 900,
+        "currency": "EUR"
+      },
+      "class": "widening"
+    },
+    {
+      "key": "budget.run.money",
+      "old": {
+        "amount_minor": 900,
+        "currency": "EUR"
+      },
+      "new": {
+        "amount_minor": 100,
+        "currency": "EUR"
+      },
+      "class": "narrowing"
+    },
+    {
+      "key": "budget.month.money",
+      "old": {
+        "amount_minor": 1000,
+        "currency": "EUR"
+      },
+      "new": {
+        "amount_minor": 9000,
+        "currency": "EUR"
+      },
+      "class": "widening"
+    },
+    {
+      "key": "budget.month.money",
+      "old": {
+        "amount_minor": 9000,
+        "currency": "EUR"
+      },
+      "new": {
+        "amount_minor": 1000,
+        "currency": "EUR"
+      },
+      "class": "narrowing"
+    },
+    {
+      "key": "budget.park.most",
+      "old": {
+        "amount_minor": 100,
+        "currency": "EUR"
+      },
+      "new": {
+        "amount_minor": 900,
+        "currency": "EUR"
+      },
+      "class": "widening"
+    },
+    {
+      "key": "budget.park.most",
+      "old": {
+        "amount_minor": 900,
+        "currency": "EUR"
+      },
+      "new": {
+        "amount_minor": 100,
+        "currency": "EUR"
+      },
+      "class": "narrowing"
+    },
+    {
+      "key": "budget.park.wait",
+      "old": "1h",
+      "new": "1d",
+      "class": "unknown"
+    },
+    {
+      "key": "budget.park.wait",
+      "old": "1d",
+      "new": "1h",
+      "class": "unknown"
+    },
+    {
+      "key": "approval.roles",
+      "target": "refund",
+      "old": ["a"],
+      "new": ["a", "b"],
+      "class": "widening"
+    },
+    {
+      "key": "approval.roles",
+      "target": "refund",
+      "old": ["a", "b"],
+      "new": ["a"],
+      "class": "narrowing"
+    },
+    {
+      "key": "approval.remind_after",
+      "target": "refund",
+      "old": "1d",
+      "new": "1h",
+      "class": "narrowing"
+    },
+    {
+      "key": "approval.escalate_after",
+      "target": "refund",
+      "old": "1h",
+      "new": "1d",
+      "class": "widening"
+    },
+    {
+      "key": "approval.escalate_after",
+      "target": "refund",
+      "old": "1d",
+      "new": "1h",
+      "class": "narrowing"
+    },
+    {
+      "key": "approval.escalate_to",
+      "target": "refund",
+      "old": ["a"],
+      "new": ["a", "b"],
+      "class": "widening"
+    },
+    {
+      "key": "approval.escalate_to",
+      "target": "refund",
+      "old": ["a", "b"],
+      "new": ["a"],
+      "class": "narrowing"
+    },
+    {
+      "key": "approval.channel",
+      "target": "refund",
+      "old": "email",
+      "new": "slack",
+      "class": "unknown"
+    },
+    {
+      "key": "approval.channel",
+      "target": "refund",
+      "old": "slack",
+      "new": "email",
+      "class": "unknown"
+    },
+    {
+      "key": "runs.max_per_day",
+      "old": 10,
+      "new": 100,
+      "class": "widening"
+    },
+    {
+      "key": "runs.max_per_day",
+      "old": 100,
+      "new": 10,
+      "class": "narrowing"
+    },
+    {
+      "key": "step.model",
+      "target": "refund",
+      "old": "large",
+      "new": "small",
+      "class": "unknown"
+    },
+    {
+      "key": "schedule.when",
+      "old": "0 9 * * *",
+      "new": "0 8 * * 1",
+      "class": "unknown"
+    },
+    {
+      "key": "schedule.when",
+      "old": "0 8 * * 1",
+      "new": "0 9 * * *",
+      "class": "unknown"
+    },
+    {
+      "key": "schedule.label",
+      "old": "Morning",
+      "new": "Daily",
+      "class": "equivalent"
+    },
+    {
+      "key": "schedule.label",
+      "old": "Daily",
+      "new": "Morning",
+      "class": "equivalent"
+    },
+    {
+      "key": "alert.route",
+      "old": "channel:email",
+      "new": "role:finance",
+      "class": "unknown"
+    }
+  ]
+}
