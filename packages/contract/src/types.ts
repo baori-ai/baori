@@ -5019,7 +5019,7 @@ export interface Agent {
   data_classes: ('public' | 'internal' | 'personal' | 'secret')[]
   budget: {
     per_run: MoneyMinor
-    per_month?: MoneyMinor1
+    per_month?: MoneyMinor
   }
   approvals: {
     /**
@@ -5054,13 +5054,6 @@ export interface Sentence {
  * An amount as integer minor units of an ISO 4217 currency, never a decimal.
  */
 export interface MoneyMinor {
-  amount_minor: number
-  currency: string
-}
-/**
- * An amount as integer minor units of an ISO 4217 currency, never a decimal.
- */
-export interface MoneyMinor1 {
   amount_minor: number
   currency: string
 }
@@ -5675,6 +5668,7 @@ export interface SignerHelperRequest {
     | 'application/vnd.baori.pull-request.v1+json'
     | 'application/vnd.baori.run-log-read.v1+json'
     | 'application/vnd.baori.licence.v1+json'
+    | 'application/vnd.baori.config-version.v1+json'
   /**
    * The standard base64 of the exact PAE bytes to sign.
    */
@@ -6310,6 +6304,188 @@ export interface DraftConnection {
 }
 
 /**
+ * The key of one setting of an agent, as the settings table of code-settings.json declares it once with its type, unit, bounds, owning layer and change rule. The list equals the keys of that table.
+ */
+export type SettingKey =
+  | 'host.on'
+  | 'budget.run.money'
+  | 'budget.month.money'
+  | 'budget.park.most'
+  | 'budget.park.wait'
+  | 'approval.count'
+  | 'approval.roles'
+  | 'approval.remind_after'
+  | 'approval.escalate_after'
+  | 'approval.escalate_to'
+  | 'approval.channel'
+  | 'pause'
+  | 'runs.max_per_day'
+  | 'step.model'
+  | 'schedule.when'
+  | 'schedule.label'
+  | 'alert.route'
+/**
+ * The shape of a setting value. switch: true is on. integer: a whole number. money: integer minor units of the code version's currency. duration: a length such as 90s, 10m, 1h, 2d or 1w, compared as a normalised length. roles: role names, never people. channel: a notification driver name, never an address. route: role:<role> or channel:<driver>, never an address. model: a model or tier name. schedule: five cron fields. label: a short name shown to people.
+ */
+export type SettingType =
+  | 'switch'
+  | 'integer'
+  | 'money'
+  | 'duration'
+  | 'roles'
+  | 'channel'
+  | 'route'
+  | 'model'
+  | 'schedule'
+  | 'label'
+/**
+ * The settings table: every setting Baori declares today, each once. Rows Egret alone needs are added later; settingKey is an open enum so an older reader reads them.
+ *
+ * This interface was referenced by `CodeSettings`'s JSON-Schema
+ * via the `definition` "settingTable".
+ */
+export type SettingTable = SettingDeclaration[]
+
+/**
+ * The settings of one agent in one code version: which settings it declares, each with its starting value, and the hosts it declares as candidates. Its $defs hold the settings table, each setting defined once as data (key, type, unit, inclusive enforced bounds, owning layer and change rule), which TypeScript, Egret and a later Go copy read alike. A setting without a change rule and bounds cannot be declared. Configuration only sets declared settings within their bounds and switches declared candidate hosts on or off; it never adds a tool, a host or a data class.
+ */
+export interface CodeSettings {
+  schema_version: string
+  doc_type: 'baori.code-settings'
+  /**
+   * The agent these settings belong to, as the release projection names it.
+   */
+  agent: string
+  /**
+   * The signed release this code version is: the SHA-256 of the release's signed payload bytes, never its release_id label.
+   */
+  code_version: string
+  /**
+   * What the code declares that configuration may switch on or off.
+   */
+  candidates: {
+    /**
+     * The candidate hosts, from the release projection. A config version may only switch one of these on, by an exact lower case match.
+     */
+    hosts: string[]
+  }
+  /**
+   * Every setting this code version declares, each with its starting value. A config version that leaves a key out takes this starting value; a key not listed here is not declared by this code version.
+   */
+  settings: SettingValue[]
+}
+/**
+ * One setting value, in full: its key, the step or host it is for, its type and the value in the shape its type names. A code version settings document lists the starting values in this shape and a config version lists the values set in Egret. Whether the type and the value fit the key's declaration (its type and inclusive bounds) is checked by code against the settings table.
+ */
+export interface SettingValue {
+  key: SettingKey
+  /**
+   * The step or the host the value is for, as the declaration's target names; absent for a setting of the whole agent.
+   */
+  target?: string
+  type: SettingType
+  /**
+   * The value in the shape its type names.
+   */
+  value: boolean | number | MoneyMinor | string | string[]
+}
+/**
+ * An amount as integer minor units of an ISO 4217 currency, never a decimal.
+ */
+export interface SettingDeclaration {
+  key: SettingKey
+  /**
+   * The name people see, as in 'Budget per month: 50 to 80 (wider)'.
+   */
+  name: string
+  type: SettingType
+  /**
+   * What the bounds count. on-off: a switch, 0 off and 1 on. minor-units: the amount_minor of money in the code version's currency. approvers and runs-per-day: a whole number. seconds: a duration after normalising. roles: how many roles are listed. characters: the length of the text.
+   */
+  unit: 'on-off' | 'minor-units' | 'approvers' | 'runs-per-day' | 'seconds' | 'roles' | 'characters'
+  /**
+   * The inclusive bounds every value is checked against, in the unit. A value at min or max is accepted; one step past either is refused.
+   */
+  bounds: {
+    min: number
+    max: number
+  }
+  /**
+   * Who owns the value. code: agent.yaml and TypeScript, changed by a code version. environment: Egret, per environment, changed by a config version. permission-snapshot: who holds which role. runtime-secret: secret values, set from the browser on the runtime and never in a document.
+   */
+  layer: 'code' | 'environment' | 'permission-snapshot' | 'runtime-secret'
+  /**
+   * What one value is set for: the whole agent (no target), one approval or AI step (the target is the step), or one candidate host (the target is the host).
+   */
+  target: 'agent' | 'step' | 'host'
+  /**
+   * How a change of the value is classed, computed by code and never judged by a person or an AI. Equal values are equivalent under every rule. higher-is-wider: a higher number, amount or longer duration is widening, a lower one narrowing. higher-is-narrower: the other way round. on-is-wider: switching on is widening, off narrowing. on-is-narrower: switching on is narrowing, off widening. more-is-wider: a set that only gains roles is widening, one that only loses roles narrowing, any other change unknown. label: any change is equivalent. unknown: any change is unknown, which is treated as widening.
+   */
+  change:
+    | 'higher-is-wider'
+    | 'higher-is-narrower'
+    | 'on-is-wider'
+    | 'on-is-narrower'
+    | 'more-is-wider'
+    | 'label'
+    | 'unknown'
+  /**
+   * Where the starting value comes from: the code version, or the framework when the code states none (framework_start).
+   */
+  starts_from: 'code' | 'framework'
+  /**
+   * The framework's starting value, present exactly when starts_from is framework.
+   */
+  framework_start?: boolean | number
+  /**
+   * ready: a code version can declare the setting today. waiting: the release cannot carry its starting value yet, so no code version declares it and a value for it does not fit until the release-carried settings follow-up.
+   */
+  status: 'ready' | 'waiting'
+}
+
+/**
+ * The key of one setting of an agent, as the settings table of code-settings.json declares it once with its type, unit, bounds, owning layer and change rule. The list equals the keys of that table.
+ */
+export interface ConfigVersion {
+  schema_version: string
+  doc_type: 'baori.config-version'
+  /**
+   * The id of this config version. Opaque; readers never parse it.
+   */
+  config_id: string
+  /**
+   * The agent these values are for.
+   */
+  agent: string
+  /**
+   * The environment these values are for, as environments.json names it.
+   */
+  environment: string
+  /**
+   * The code version these values were made for: the SHA-256 of the signed release payload bytes, never its release_id label. A config version made for another code version still fits when its values fit.
+   */
+  made_for: string
+  /**
+   * Rises by one per agent and environment, starting at 1.
+   */
+  sequence: number
+  /**
+   * The SHA-256 of the previous config version's signed payload bytes: the exact bytes inside its envelope, not the envelope and not a re-serialised object. Absent at sequence 1 and required after it.
+   */
+  previous?: string
+  /**
+   * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+   */
+  created_at: string
+  /**
+   * Every value set for this agent in this environment, in full. A key appears at most once per target, and only keys of the settings table are written.
+   */
+  values: SettingValue[]
+}
+/**
+ * One setting value, in full: its key, the step or host it is for, its type and the value in the shape its type names. A code version settings document lists the starting values in this shape and a config version lists the values set in Egret. Whether the type and the value fit the key's declaration (its type and inclusive bounds) is checked by code against the settings table.
+ */
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
@@ -6417,6 +6593,216 @@ export const controlTableData: ControlTable = {
   ],
 }
 
+/** The settings table, row for row, from the settingTable const in code-settings.json. */
+export const settingTableData: SettingTable = [
+  {
+    key: 'host.on',
+    name: 'Host',
+    type: 'switch',
+    unit: 'on-off',
+    bounds: { min: 0, max: 1 },
+    layer: 'environment',
+    target: 'host',
+    change: 'on-is-wider',
+    starts_from: 'code',
+    status: 'ready',
+  },
+  {
+    key: 'budget.run.money',
+    name: 'Budget per run',
+    type: 'money',
+    unit: 'minor-units',
+    bounds: { min: 0, max: 100000000000 },
+    layer: 'environment',
+    target: 'agent',
+    change: 'higher-is-wider',
+    starts_from: 'code',
+    status: 'ready',
+  },
+  {
+    key: 'budget.month.money',
+    name: 'Budget per month',
+    type: 'money',
+    unit: 'minor-units',
+    bounds: { min: 0, max: 100000000000 },
+    layer: 'environment',
+    target: 'agent',
+    change: 'higher-is-wider',
+    starts_from: 'code',
+    status: 'ready',
+  },
+  {
+    key: 'budget.park.most',
+    name: 'Highest raise while parked',
+    type: 'money',
+    unit: 'minor-units',
+    bounds: { min: 0, max: 100000000000 },
+    layer: 'environment',
+    target: 'agent',
+    change: 'higher-is-wider',
+    starts_from: 'code',
+    status: 'waiting',
+  },
+  {
+    key: 'budget.park.wait',
+    name: 'Parked run waits',
+    type: 'duration',
+    unit: 'seconds',
+    bounds: { min: 60, max: 2592000 },
+    layer: 'environment',
+    target: 'agent',
+    change: 'unknown',
+    starts_from: 'code',
+    status: 'waiting',
+  },
+  {
+    key: 'approval.count',
+    name: 'Approvers needed',
+    type: 'integer',
+    unit: 'approvers',
+    bounds: { min: 0, max: 10 },
+    layer: 'environment',
+    target: 'step',
+    change: 'higher-is-narrower',
+    starts_from: 'code',
+    status: 'ready',
+  },
+  {
+    key: 'approval.roles',
+    name: 'Approver roles',
+    type: 'roles',
+    unit: 'roles',
+    bounds: { min: 1, max: 10 },
+    layer: 'environment',
+    target: 'step',
+    change: 'more-is-wider',
+    starts_from: 'code',
+    status: 'ready',
+  },
+  {
+    key: 'approval.remind_after',
+    name: 'First reminder after',
+    type: 'duration',
+    unit: 'seconds',
+    bounds: { min: 60, max: 2592000 },
+    layer: 'environment',
+    target: 'step',
+    change: 'higher-is-wider',
+    starts_from: 'code',
+    status: 'waiting',
+  },
+  {
+    key: 'approval.escalate_after',
+    name: 'Escalate after',
+    type: 'duration',
+    unit: 'seconds',
+    bounds: { min: 60, max: 2592000 },
+    layer: 'environment',
+    target: 'step',
+    change: 'higher-is-wider',
+    starts_from: 'code',
+    status: 'waiting',
+  },
+  {
+    key: 'approval.escalate_to',
+    name: 'Escalate to',
+    type: 'roles',
+    unit: 'roles',
+    bounds: { min: 0, max: 10 },
+    layer: 'environment',
+    target: 'step',
+    change: 'more-is-wider',
+    starts_from: 'code',
+    status: 'waiting',
+  },
+  {
+    key: 'approval.channel',
+    name: 'Approval channel',
+    type: 'channel',
+    unit: 'characters',
+    bounds: { min: 1, max: 32 },
+    layer: 'environment',
+    target: 'step',
+    change: 'unknown',
+    starts_from: 'code',
+    status: 'ready',
+  },
+  {
+    key: 'pause',
+    name: 'Pause',
+    type: 'switch',
+    unit: 'on-off',
+    bounds: { min: 0, max: 1 },
+    layer: 'environment',
+    target: 'agent',
+    change: 'on-is-narrower',
+    starts_from: 'framework',
+    framework_start: false,
+    status: 'ready',
+  },
+  {
+    key: 'runs.max_per_day',
+    name: 'Most runs per day',
+    type: 'integer',
+    unit: 'runs-per-day',
+    bounds: { min: 1, max: 10000000 },
+    layer: 'environment',
+    target: 'agent',
+    change: 'higher-is-wider',
+    starts_from: 'framework',
+    framework_start: 10000000,
+    status: 'ready',
+  },
+  {
+    key: 'step.model',
+    name: 'Model',
+    type: 'model',
+    unit: 'characters',
+    bounds: { min: 1, max: 128 },
+    layer: 'environment',
+    target: 'step',
+    change: 'unknown',
+    starts_from: 'code',
+    status: 'waiting',
+  },
+  {
+    key: 'schedule.when',
+    name: 'Schedule',
+    type: 'schedule',
+    unit: 'characters',
+    bounds: { min: 9, max: 100 },
+    layer: 'environment',
+    target: 'agent',
+    change: 'unknown',
+    starts_from: 'code',
+    status: 'waiting',
+  },
+  {
+    key: 'schedule.label',
+    name: 'Schedule label',
+    type: 'label',
+    unit: 'characters',
+    bounds: { min: 1, max: 80 },
+    layer: 'environment',
+    target: 'agent',
+    change: 'label',
+    starts_from: 'code',
+    status: 'waiting',
+  },
+  {
+    key: 'alert.route',
+    name: 'Alert route',
+    type: 'route',
+    unit: 'characters',
+    bounds: { min: 6, max: 70 },
+    layer: 'environment',
+    target: 'agent',
+    change: 'unknown',
+    starts_from: 'code',
+    status: 'waiting',
+  },
+]
+
 /** $defs.payloadType of schema/common.json, in its order. */
 export const payloadTypes = [
   'application/vnd.baori.release.v1+json',
@@ -6439,6 +6825,7 @@ export const payloadTypes = [
   'application/vnd.baori.pull-request.v1+json',
   'application/vnd.baori.run-log-read.v1+json',
   'application/vnd.baori.licence.v1+json',
+  'application/vnd.baori.config-version.v1+json',
 ] as const
 
 /** $defs.signatureRefusal of schema/common.json, in its order. */

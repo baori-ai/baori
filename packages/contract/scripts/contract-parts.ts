@@ -37,6 +37,8 @@ export const addedContracts: Readonly<Record<string, string>> = {
   'licence.json': 'Licence',
   'erase-receipt.json': 'EraseReceipt',
   'draft.json': 'DraftDescription',
+  'code-settings.json': 'CodeSettings',
+  'config-version.json': 'ConfigVersion',
 }
 
 /** The route contracts: OpenAPI documents whose type is the UploadRequest the connector checks before the body. */
@@ -50,19 +52,45 @@ export const routeContractFiles: ReadonlySet<string> = new Set([
 
 /** The schemas that refer to common.json by its address. */
 export const newContractFiles =
-  /^(release|trust-policy|state|case|receipt|approval-statement|case-test|attack-library|signer-helper|project|people-map|erase-request|people-document|rollback-request|view-link|pull-request|run-log-read|run-log|environments|licence|erase-receipt|draft)\.json$/
+  /^(release|trust-policy|state|case|receipt|approval-statement|case-test|attack-library|signer-helper|project|people-map|erase-request|people-document|rollback-request|view-link|pull-request|run-log-read|run-log|environments|licence|erase-receipt|draft|code-settings|config-version)\.json$/
 
 const read = (dir: string, file: string): unknown =>
   JSON.parse(readFileSync(join(dir, file), 'utf8'))
+
+/** The common.json definitions written into a contract's types under their own name, so no plan type is reused. */
+const commonTitles: Readonly<Record<string, { title: string }>> = {
+  money: { title: 'MoneyMinor' },
+  settingKey: { title: 'SettingKey' },
+  settingType: { title: 'SettingType' },
+  settingValue: { title: 'SettingValue' },
+}
+
+const commonDefinitions = new Map<string, unknown>()
+
+/**
+ * A common.json definition as a contract's types see it: under its own title, its own references pointed at the file,
+ * and without the if and then rules that bind a value to its type, which a type cannot say.
+ */
+function commonDefinition(dir: string, def: string): unknown {
+  const known = commonDefinitions.get(def)
+  if (known !== undefined) return known
+  const defs = (read(dir, 'common.json') as { $defs: Record<string, object> }).$defs
+  const text = JSON.stringify(defs[def]).split('"#/$defs/').join('"common.json#/$defs/')
+  const node = JSON.parse(text) as Record<string, unknown>
+  delete node.allOf
+  const made = withoutItemLimits(dir, { ...node, ...commonTitles[def] })
+  commonDefinitions.set(def, made)
+  return made
+}
 
 /** Item limits stay in the schema; a tuple type for every length up to maxItems would only bloat the types. */
 function withoutItemLimits(dir: string, node: unknown): unknown {
   if (Array.isArray(node)) return node.map((item) => withoutItemLimits(dir, item))
   if (node === null || typeof node !== 'object') return node
-  if ((node as { $ref?: unknown }).$ref === 'common.json#/$defs/money') {
-    const money = (read(dir, 'common.json') as { $defs: { money: object } }).$defs.money
-    return { ...money, title: 'MoneyMinor' }
-  }
+  const ref = (node as { $ref?: unknown }).$ref
+  const prefix = 'common.json#/$defs/'
+  const def = typeof ref === 'string' && ref.startsWith(prefix) ? ref.slice(prefix.length) : ''
+  if (Object.hasOwn(commonTitles, def)) return commonDefinition(dir, def)
   const entries = Object.entries(node).filter(([key]) => key !== 'minItems' && key !== 'maxItems')
   return Object.fromEntries(entries.map(([key, value]) => [key, withoutItemLimits(dir, value)]))
 }
@@ -122,5 +150,15 @@ export function controlTableConst(dir: string): string {
   return [
     '/** The B7 table, word for word, from the controlTable const in controls.json. */',
     `export const controlTableData: ControlTable = ${JSON.stringify(table)}\n`,
+  ].join('\n')
+}
+
+/** The settings table of code-settings.json as one constant, each setting defined once. */
+export function settingTableConst(dir: string): string {
+  const table = (read(dir, 'code-settings.json') as { $defs: { settingTable: { const: unknown } } })
+    .$defs.settingTable.const
+  return [
+    '/** The settings table, row for row, from the settingTable const in code-settings.json. */',
+    `export const settingTableData: SettingTable = ${JSON.stringify(table)}\n`,
   ].join('\n')
 }

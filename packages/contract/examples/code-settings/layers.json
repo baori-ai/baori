@@ -1,0 +1,47 @@
+[
+  {
+    "key": "step.model",
+    "name": "Model in agent code",
+    "type": "model",
+    "unit": "characters",
+    "bounds": {
+      "min": 1,
+      "max": 128
+    },
+    "layer": "code",
+    "target": "step",
+    "change": "unknown",
+    "starts_from": "code",
+    "status": "waiting"
+  },
+  {
+    "key": "approval.roles",
+    "name": "Who holds an approver role",
+    "type": "roles",
+    "unit": "roles",
+    "bounds": {
+      "min": 1,
+      "max": 10
+    },
+    "layer": "permission-snapshot",
+    "target": "step",
+    "change": "more-is-wider",
+    "starts_from": "code",
+    "status": "ready"
+  },
+  {
+    "key": "alert.route",
+    "name": "Alert webhook address",
+    "type": "route",
+    "unit": "characters",
+    "bounds": {
+      "min": 6,
+      "max": 70
+    },
+    "layer": "runtime-secret",
+    "target": "agent",
+    "change": "unknown",
+    "starts_from": "code",
+    "status": "waiting"
+  }
+]
