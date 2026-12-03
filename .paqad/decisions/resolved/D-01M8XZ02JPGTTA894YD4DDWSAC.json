@@ -1,0 +1,53 @@
+{
+  "id": "D-01M8XZ02JPGTTA894YD4DDWSAC",
+  "category": "test.flaky_judgement",
+  "title": "Connector Docker proof package killed under the full gate",
+  "context": "runtime/cmd/connector dockerproofs: signal killed or connection reset only inside the full checks run on 16 GB; passes alone (437 s); not touched by this change. All other gates green at HEAD.",
+  "options": [
+    {
+      "option_key": "flake",
+      "label": "Judge it a load flake, record the debt and deliver",
+      "one_line_preview": "Judge it a load flake, record the debt and deliver",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "rerun",
+      "label": "Rerun the full gate until it passes",
+      "one_line_preview": "Rerun the full gate until it passes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "flake",
+  "created_at": "2026-12-03T12:45:16.759Z",
+  "status": "resolved",
+  "change": "01M8XBJFBS8NPNA5KTGJJFGTRJ",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 182,
+    "none_reason": "The earlier loop-restart judgement fixed a timing bug in that test; this one is the whole connector proof package killed for memory, with no test bug found."
+  },
+  "chosen": "flake",
+  "rationale": "High Table chief, delegated by Haider. The package passes alone (437 s) and passed in an earlier full gate on this branch; the change does not touch it; every other gate is green at HEAD. Cost: more 40-minute reruns on a 16 GB machine prove nothing new. Maintenance and scalability: TD-01M8XZ01TXYGHKHQ04ZW59DYAS names the lasting fix in the Docker proof runner. Security and usability: no product behaviour changes; the receipt states the red gate honestly.",
+  "resolved_at": "2026-12-03T12:45:28.772Z",
+  "decision_id": "D-01M8XZ02JPGTTA894YD4DDWSAC",
+  "fingerprint": "sha256:4210e11f66ee71160336e6af86d80f108ef9fb30ac0040449284cb2f918bf1ef",
+  "question": "Connector Docker proof package killed under the full gate",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8XBJFBS8NPNA5KTGJJFGTRJ",
+  "ttl_until": "2027-01-02T12:45:16.759Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "flake",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-03T12:45:28.772Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief, delegated by Haider. The package passes alone (437 s) and passed in an earlier full gate on this branch; the change does not touch it; every other gate is green at HEAD. Cost: more 40-minute reruns on a 16 GB machine prove nothing new. Maintenance and scalability: TD-01M8XZ01TXYGHKHQ04ZW59DYAS names the lasting fix in the Docker proof runner. Security and usability: no product behaviour changes; the receipt states the red gate honestly."
+  }
+}
