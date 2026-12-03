@@ -26,6 +26,8 @@ jobs:
       - name: Install cosign for the image signing proof
         uses: sigstore/cosign-installer@v3
       - name: Every Docker proof, with the images built and the services up and down in the script
+        env:
+          BAORI_DOCKERPROOFS_PACKAGES: '2'
         run: npm run test:dockerproofs
       - name: Install WebKit for the browser cases
         run: npx playwright install --with-deps webkit chromium
