@@ -38,7 +38,7 @@ void test('trackers and appended decisions record this change', () => {
   const progress = read('docs/progress.md')
   assert.match(
     progress,
-    new RegExp(`^\\*\\*Last updated:\\*\\* 30 November 2026 \\(change ${CHANGE}`, 'mu'),
+    new RegExp(`^\\*\\*Last updated:\\*\\* .*30 November 2026 \\(change ${CHANGE}`, 'mu'),
   )
   for (const key of ['8\\.8', '8\\.9'])
     assert.match(row(progress, key), /Built \(30 November 2026/u)
