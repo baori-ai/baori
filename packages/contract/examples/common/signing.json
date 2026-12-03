@@ -248,5 +248,96 @@
   {
     "def": "payloadType",
     "value": "application/vnd.baori.licence.v1+json"
+  },
+  {
+    "def": "payloadType",
+    "value": "application/vnd.baori.config-version.v1+json"
+  },
+  {
+    "def": "settingValue",
+    "value": {
+      "key": "step.model",
+      "target": "decide",
+      "type": "model",
+      "value": "anthropic:claude-haiku-4-5"
+    }
+  },
+  {
+    "def": "settingValue",
+    "value": {
+      "key": "schedule.when",
+      "type": "schedule",
+      "value": "0 9 * * 1"
+    }
+  },
+  {
+    "def": "settingValue",
+    "value": {
+      "key": "schedule.label",
+      "type": "label",
+      "value": "Monday morning refunds"
+    }
+  },
+  {
+    "def": "settingValue",
+    "value": {
+      "key": "alert.route",
+      "type": "route",
+      "value": "role:on-call"
+    }
+  },
+  {
+    "def": "settingValue",
+    "value": {
+      "key": "approval.remind_after",
+      "target": "issue_refund",
+      "type": "duration",
+      "value": "4h"
+    }
+  },
+  {
+    "def": "settingValue",
+    "value": {
+      "key": "approval.escalate_after",
+      "target": "issue_refund",
+      "type": "duration",
+      "value": "1d"
+    }
+  },
+  {
+    "def": "settingValue",
+    "value": {
+      "key": "approval.escalate_to",
+      "target": "issue_refund",
+      "type": "roles",
+      "value": ["finance-lead"]
+    }
+  },
+  {
+    "def": "settingValue",
+    "value": {
+      "key": "budget.park.most",
+      "type": "money",
+      "value": {
+        "amount_minor": 1000,
+        "currency": "EUR"
+      }
+    }
+  },
+  {
+    "def": "settingValue",
+    "value": {
+      "key": "budget.park.wait",
+      "type": "duration",
+      "value": "2d"
+    }
+  },
+  {
+    "def": "role",
+    "value": "finance-lead"
+  },
+  {
+    "def": "host",
+    "value": "api.shopify.com"
   }
 ]

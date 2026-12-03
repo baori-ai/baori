@@ -1,0 +1,60 @@
+{
+  "id": "D-01M8XDASCX0EFGY87RK8CVPQDR",
+  "category": "spec.change",
+  "title": "Fix main's red tooling tests in this change",
+  "context": "The start-from-green gate found 17 root tooling tests red on main (11 code or test drifts, 1 local leftover already cleaned), beside the baori coverage floor W-COV already fixes. docs/prompts/build-next.md says a red gate is fixed first. The owner asked for one pull request. Two sub-rulings: AC-45 allows the paqad-chain release job's exact contents: write and pull-requests: write (deliberate, needed to push and open the release PR); the guard-acceptance table check keeps one direction (every table entry still has its Go @obligation tag) instead of listing 281 tags from later changes, which each have their own acceptance file.",
+  "options": [
+    {
+      "option_key": "include",
+      "label": "Add a W-GREEN workstream and its ACs to this change (one PR, separate commits)",
+      "one_line_preview": "Add a W-GREEN workstream and its ACs to this change (one PR, separate commits)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "debt",
+      "label": "Record a tech debt entry and leave main red",
+      "one_line_preview": "Record a tech debt entry and leave main red",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "session",
+      "label": "Fix it in a separate session and PR first",
+      "one_line_preview": "Fix it in a separate session and PR first",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "include",
+  "created_at": "2026-12-03T07:36:33.437Z",
+  "status": "resolved",
+  "change": "01M8XBJFBS8NPNA5KTGJJFGTRJ",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 180,
+    "none_reason": "No earlier answer covers fixing red tooling tests on main inside a feature change; the listed spec.change titles are about other features."
+  },
+  "chosen": "include",
+  "rationale": "Chief-delegated ruling (owner said the High Table chief decides and not to stop). Scalability: a green main keeps every later change's gate meaningful. Maintenance: the 11 fixes are small test-drift fixes the triage mapped exactly, each in its own commit, and shared tsconfig.json in its own commit (RL-a874). Cost: one PR and one checks run instead of two. Security: AC-45 keeps an exact-permissions assertion on the release job, so a wider grant still fails. Usability: the owner gets one PR as asked. Guard table keeps the table-has-its-tag direction; later changes' Go proofs have their own acceptance files.",
+  "resolved_at": "2026-12-03T07:36:40.290Z",
+  "decision_id": "D-01M8XDASCX0EFGY87RK8CVPQDR",
+  "fingerprint": "sha256:8b0c9f6fe50a01d7d422ff1f2b13990c1511c9115545e29b02f46f267bd55cfb",
+  "question": "Fix main's red tooling tests in this change",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8XBJFBS8NPNA5KTGJJFGTRJ",
+  "ttl_until": "2027-01-02T07:36:33.437Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "include",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-03T07:36:40.290Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief-delegated ruling (owner said the High Table chief decides and not to stop). Scalability: a green main keeps every later change's gate meaningful. Maintenance: the 11 fixes are small test-drift fixes the triage mapped exactly, each in its own commit, and shared tsconfig.json in its own commit (RL-a874). Cost: one PR and one checks run instead of two. Security: AC-45 keeps an exact-permissions assertion on the release job, so a wider grant still fails. Usability: the owner gets one PR as asked. Guard table keeps the table-has-its-tag direction; later changes' Go proofs have their own acceptance files."
+  }
+}

@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M8XZ01TXYGHKHQ04ZW59DYAS](TD-01M8XZ01TXYGHKHQ04ZW59DYAS.md) (debt, medium): Connector Docker proofs are killed under the full gate on 16 GB
 - [TD-01M8REH1EYMWT96X8MCR7S3CG4](TD-01M8REH1EYMWT96X8MCR7S3CG4.md) (debt, low): The bundled Paqad installs its optional engines on demand from version ranges, not exact versions
 - [TD-01M8M1X5ZA5GCV9B4FB7N3348Y](TD-01M8M1X5ZA5GCV9B4FB7N3348Y.md) (bug, medium): The compose proof of calls between agents hangs on main: the caller key is read as not P-256
 - [TD-01M8KYYKNMRAZQBC5J16597C2X](TD-01M8KYYKNMRAZQBC5J16597C2X.md) (bug, low): run.parked is emitted before the parked status is saved, so an immediate parked listing can miss the run
@@ -131,12 +132,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 128 open, 158 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 129 open, 158 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 16   |
+| medium   | 17   |
 | low      | 112  |
 
 ## Re-rated as features

@@ -1,3 +1,4 @@
+// @obligation AC-1 AC-12
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -5,6 +6,9 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import { checkPlan, checkManifest, checkEvent, explain, walkPlan, type Plan } from '../src/index.js'
+import { fitOf } from '../src/settings/fit.js'
+import type { CodeSettings, ConfigVersion } from '../src/types.js'
+import { newAjv } from '../src/validate.js'
 
 interface RefundManifest {
   tools: Record<string, unknown>
@@ -111,4 +115,34 @@ void test('AC-9: the refund plan carries the agent.yaml promise at the top only,
   walkPlan(plan, (step) => {
     if (step.kind === 'agent') assert.equal(step.plan.manifest, undefined, step.id)
   })
+})
+
+const contractJson = (path: string): Record<string, unknown> =>
+  JSON.parse(readFileSync(join(here, '..', path), 'utf8')) as Record<string, unknown>
+
+void test('AC-1: the code settings and config version examples are valid writer and reader documents', () => {
+  const examples = {
+    'code-settings': 'refund-agent.json',
+    'config-version': 'first-version.json',
+  }
+  for (const [contract, file] of Object.entries(examples)) {
+    const document = contractJson(`examples/${contract}/${file}`)
+    for (const dir of ['schema', 'reader']) {
+      const ajv = newAjv()
+      ajv.addSchema(contractJson(`${dir}/common.json`))
+      const check = ajv.compile(contractJson(`${dir}/${contract}.json`))
+      assert.equal(check(document), true, `${dir}/${contract}: ${JSON.stringify(check.errors)}`)
+    }
+  }
+})
+
+void test('AC-12: the example config version fits the example code settings it was made for', () => {
+  const code = contractJson('examples/code-settings/refund-agent.json') as unknown as CodeSettings
+  const config = contractJson(
+    'examples/config-version/first-version.json',
+  ) as unknown as ConfigVersion
+  assert.equal(config.made_for, code.code_version)
+  const fit = fitOf(code, config)
+  assert.ok(fit.ok, JSON.stringify(fit))
+  assert.equal(fit.values.length, code.settings.length)
 })

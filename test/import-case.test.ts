@@ -1,5 +1,6 @@
+// @obligation AC-47 AC-52
 import assert from 'node:assert/strict'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -12,7 +13,7 @@ const typescriptFiles = (root: string): string[] =>
   readdirSync(root, { withFileTypes: true, recursive: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
     .map((entry) => join(entry.parentPath, entry.name))
-    .filter((file) => !file.includes('/node_modules/'))
+    .filter((file) => !/\/(node_modules|storage|\.baori)\//.test(file))
 
 const existsExactly = (root: string, target: string): boolean => {
   let folder = root
@@ -43,6 +44,27 @@ void test('AC-25: an import in the wrong letter case is caught on any disk', () 
     writeFileSync(join(root, 'Order.ts'), 'export const order = 1\n')
     writeFileSync(join(root, 'uses.ts'), "import { order } from './order.js'\n")
     assert.deepEqual(wrongImports(root), ['uses.ts imports ./order.js'])
+  } finally {
+    rmSync(root, { recursive: true })
+  }
+})
+
+void test('AC-47: a copy planted under storage/ or .baori/ is not read as the example source', () => {
+  const root = mkdtempSync(join(tmpdir(), 'import-case-'))
+  try {
+    writeFileSync(join(root, 'Order.ts'), 'export const order = 1\n')
+    writeFileSync(join(root, 'uses.ts'), "import { order } from './Order.js'\n")
+    for (const scratch of ['storage', '.baori']) {
+      mkdirSync(join(root, scratch))
+      writeFileSync(join(root, scratch, 'uses.ts'), "import { order } from './order.js'\n")
+    }
+    assert.deepEqual(
+      typescriptFiles(root)
+        .map((file) => relative(root, file))
+        .sort(),
+      ['Order.ts', 'uses.ts'],
+    )
+    assert.deepEqual(wrongImports(root), [])
   } finally {
     rmSync(root, { recursive: true })
   }

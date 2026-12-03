@@ -14,6 +14,7 @@ import {
   localRefs,
   newContractFiles,
   routeContractFiles,
+  settingTableConst,
   signingLists,
   uploadSchemas,
 } from './contract-parts.js'
@@ -46,6 +47,9 @@ function open(node: unknown): void {
   for (const v of Object.values(n)) open(v)
 }
 
+/** The schemas whose $defs hold types no document refers to, such as the settings table. */
+const withEveryDefinition: ReadonlySet<string> = new Set(['code-settings.json'])
+
 async function one(file: string, name: string): Promise<string> {
   const schema = (
     routeContractFiles.has(file)
@@ -68,6 +72,7 @@ async function one(file: string, name: string): Promise<string> {
     additionalProperties: false,
     format: false,
     declareExternallyReferenced: true,
+    unreachableDefinitions: withEveryDefinition.has(file),
   })
 }
 
@@ -151,6 +156,8 @@ const text =
   customEvents(schemaDir) +
   '\n' +
   controlTableConst(schemaDir) +
+  '\n' +
+  settingTableConst(schemaDir) +
   '\n' +
   signingLists(schemaDir)
 writeFileSync(out, await format(text, { ...(await resolveConfig(out)), filepath: out }))

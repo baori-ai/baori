@@ -1,3 +1,4 @@
+// @obligation AC-44
 import assert from 'node:assert/strict'
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -145,5 +146,10 @@ void test('AC-7: the owner withdraws a sign-in through the running guard that ho
   const gone = owner('withdraw', people.ann, ['--connection', 'calendar', '--actor', 'bob'])
   assert.deepEqual(gone, { actor: 'bob', revoke: 'none', withdrawn: true })
   const listed = owner('list', people.ann, ['--connection', 'calendar'])
-  assert.deepEqual(listed, { people: [{ actor: 'ann', state: 'signed-in' }] })
+  assert.deepEqual(listed, {
+    people: [
+      { actor: 'ann', state: 'signed-in' },
+      { actor: 'bob', state: 'needs-sign-in' },
+    ],
+  })
 })

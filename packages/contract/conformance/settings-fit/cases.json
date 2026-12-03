@@ -1,0 +1,186 @@
+{
+  "description": "Settings fit conformance pairs: every fit check in TypeScript or Go gives each pair its answer, fits or the comma separated refusal codes. The code version is the refund agent of the release conformance fixture named by code_version, read after its signature verifies; each pair's values replace the values of the config version example named by config_version. Read by packages/contract/test/settings-fit.test.ts.",
+  "code_version": "conformance/release/pass/first-release.json",
+  "agent": "refund",
+  "config_version": "examples/config-version/first-version.json",
+  "cases": [
+    {
+      "name": "starting values only",
+      "values": [],
+      "expected": "fits"
+    },
+    {
+      "name": "budget raised",
+      "values": [
+        {
+          "key": "budget.run.money",
+          "type": "money",
+          "value": {
+            "amount_minor": 50,
+            "currency": "EUR"
+          }
+        }
+      ],
+      "expected": "fits"
+    },
+    {
+      "name": "budget at the upper bound",
+      "values": [
+        {
+          "key": "budget.run.money",
+          "type": "money",
+          "value": {
+            "amount_minor": 100000000000,
+            "currency": "EUR"
+          }
+        }
+      ],
+      "expected": "fits"
+    },
+    {
+      "name": "budget past the upper bound",
+      "values": [
+        {
+          "key": "budget.run.money",
+          "type": "money",
+          "value": {
+            "amount_minor": 100000000001,
+            "currency": "EUR"
+          }
+        }
+      ],
+      "expected": "out-of-bounds"
+    },
+    {
+      "name": "runs per day at the lower bound",
+      "values": [
+        {
+          "key": "runs.max_per_day",
+          "type": "integer",
+          "value": 1
+        }
+      ],
+      "expected": "fits"
+    },
+    {
+      "name": "runs per day below the lower bound",
+      "values": [
+        {
+          "key": "runs.max_per_day",
+          "type": "integer",
+          "value": 0
+        }
+      ],
+      "expected": "out-of-bounds"
+    },
+    {
+      "name": "approval channel switched",
+      "values": [
+        {
+          "key": "approval.channel",
+          "target": "issue_refund",
+          "type": "channel",
+          "value": "slack"
+        }
+      ],
+      "expected": "fits"
+    },
+    {
+      "name": "approval channel for the agent",
+      "values": [
+        {
+          "key": "approval.channel",
+          "type": "channel",
+          "value": "slack"
+        }
+      ],
+      "expected": "wrong-target"
+    },
+    {
+      "name": "pause for a step",
+      "values": [
+        {
+          "key": "pause",
+          "target": "issue_refund",
+          "type": "switch",
+          "value": true
+        }
+      ],
+      "expected": "wrong-target"
+    },
+    {
+      "name": "host off",
+      "values": [
+        {
+          "key": "host.on",
+          "target": "api.shopify.com",
+          "type": "switch",
+          "value": false
+        }
+      ],
+      "expected": "fits"
+    },
+    {
+      "name": "undeclared host on",
+      "values": [
+        {
+          "key": "host.on",
+          "target": "api.stripe.com",
+          "type": "switch",
+          "value": true
+        }
+      ],
+      "expected": "host-not-candidate"
+    },
+    {
+      "name": "money in pounds",
+      "values": [
+        {
+          "key": "budget.run.money",
+          "type": "money",
+          "value": {
+            "amount_minor": 5,
+            "currency": "GBP"
+          }
+        }
+      ],
+      "expected": "currency-differs"
+    },
+    {
+      "name": "schedule set",
+      "values": [
+        {
+          "key": "schedule.when",
+          "type": "schedule",
+          "value": "0 9 * * 1"
+        }
+      ],
+      "expected": "not-declared-yet"
+    },
+    {
+      "name": "parked wait set",
+      "values": [
+        {
+          "key": "budget.park.wait",
+          "type": "duration",
+          "value": "2d"
+        }
+      ],
+      "expected": "not-declared-yet"
+    },
+    {
+      "name": "monthly budget the release does not carry",
+      "values": [
+        {
+          "key": "budget.month.money",
+          "type": "money",
+          "value": {
+            "amount_minor": 9,
+            "currency": "EUR"
+          }
+        }
+      ],
+      "expected": "not-declared-by-code"
+    }
+  ]
+}
