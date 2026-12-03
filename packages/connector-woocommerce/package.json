@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-woocommerce",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The WooCommerce connector for Baori: its order, customer and product tools over the store's REST API v3, its key, its permissions, its signed events and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

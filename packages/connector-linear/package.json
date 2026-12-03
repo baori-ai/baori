@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-linear",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Linear connector for Baori: Linear's own MCP server wrapped with six pinned tools, its sign-in, its scopes, its webhook and its authored answers, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

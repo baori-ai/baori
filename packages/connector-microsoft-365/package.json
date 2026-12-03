@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-microsoft-365",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Microsoft 365 connector for Baori: Outlook mail search, read and send, and Outlook calendar list and create, over Microsoft Graph v1.0 on each end user's own Microsoft sign-in, with its scopes, its hosts and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

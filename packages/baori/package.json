@@ -1,6 +1,6 @@
 {
   "name": "baori",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Baori: steps, agents and agent.yaml. The framework for production AI agents.",
   "license": "MIT",
   "repository": {

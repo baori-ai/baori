@@ -1,6 +1,6 @@
 {
   "name": "create-baori",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "npm create baori: makes a new Baori project through the same code as baori create.",
   "license": "MIT",
   "repository": {

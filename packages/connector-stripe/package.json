@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-stripe",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Stripe connector for Baori: its tools, its hosts, its scopes and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

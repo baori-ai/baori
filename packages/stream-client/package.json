@@ -1,6 +1,6 @@
 {
   "name": "@baori/stream-client",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Follow a Baori run live: the built-in SSE, the Pusher protocol (Reverb, Pusher, Soketi) and API Gateway WebSocket, each resuming from the last seq.",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-postgres",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Postgres connector for Baori: the statements a postgres connection declares in config/*.ts become its tools, run by the guard over pgx inside a READ ONLY transaction for a read, and a fake that answers each statement, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

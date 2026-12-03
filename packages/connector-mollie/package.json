@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-mollie",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Mollie connector for Baori: its payment, refund and customer tools, its key, its scopes, its unsigned payment notices and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

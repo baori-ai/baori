@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-telegram",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Telegram connector for Baori: its send and chat read tools over the Telegram Bot API, its bot token in the address, its shared secret webhook and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {

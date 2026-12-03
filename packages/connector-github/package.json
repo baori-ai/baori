@@ -1,6 +1,6 @@
 {
   "name": "@baori/connector-github",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The GitHub connector for Baori: its issue, pull request, comment and search tools, its sign-in, its scope, its webhook signing and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "repository": {
