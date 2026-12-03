@@ -45,6 +45,9 @@ type Freshness struct {
 	Sequence  int64   `json:"sequence"`
 }
 
+// Host A bare host name in lower case, such as api.shopify.com: no scheme, port, path or wildcard.
+type Host string
+
 // InertText Free text is data. A reader shows it as inert text with control, bidi and zero-width characters and...
 type InertText string
 
@@ -84,10 +87,27 @@ type ReceiptId string
 // ReleaseId A release id: R- and an uppercase ULID.
 type ReleaseId string
 
+// Role The name of a role, such as finance-lead. Who holds the role lives in the permission snapshot; a...
+type Role string
+
 // Sentence One sentence of the person's rules and who wrote it. The text is shown as inert text.
 type Sentence struct {
 	By   string `json:"by"`
 	Text string `json:"text"`
+}
+
+// SettingKey The key of one setting of an agent, as the settings table of code-settings.json declares it once...
+type SettingKey string
+
+// SettingType The shape of a setting value. switch: true is on. integer: a whole number. money: integer minor...
+type SettingType string
+
+// SettingValue One setting value, in full: its key, the step or host it is for, its type and the value in the...
+type SettingValue struct {
+	Key    SettingKey      `json:"key"`
+	Target *string         `json:"target,omitempty"`
+	Type   SettingType     `json:"type"`
+	Value  json.RawMessage `json:"value"`
 }
 
 // ShortText Short free text, shown as inert text.

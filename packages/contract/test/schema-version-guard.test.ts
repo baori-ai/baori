@@ -58,7 +58,9 @@ const rowFor = (text: string, version: string): VersionRecords => ({
 const publishedSet = [
   'agent.json',
   'approval-statement.json',
+  'code-settings.json',
   'common.json',
+  'config-version.json',
   'connector.json',
   'desired-upload.json',
   'entries.json',
@@ -96,7 +98,7 @@ const launchTag = (): boolean => (gitText('tag', '--list', LAUNCH_TAG) ?? '').tr
 // @obligation AC-42
 void test('UE-01 AC-42: every schema is 1.0.0, and schema-versions.json records its version and sha256', () => {
   assert.equal(PRE_LAUNCH, true)
-  assert.equal(versionedSchemas.length, 62)
+  assert.equal(versionedSchemas.length, 64)
   for (const name of versionedSchemas) {
     const text = files[name] ?? ''
     const version = (JSON.parse(text) as Record<string, unknown>)[VERSION_KEY]

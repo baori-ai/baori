@@ -105,7 +105,8 @@
         "application/vnd.baori.c9.view-link.v1+json",
         "application/vnd.baori.pull-request.v1+json",
         "application/vnd.baori.run-log-read.v1+json",
-        "application/vnd.baori.licence.v1+json"
+        "application/vnd.baori.licence.v1+json",
+        "application/vnd.baori.config-version.v1+json"
       ],
       "x-open": true
     },
@@ -413,6 +414,296 @@
           "type": "boolean"
         }
       }
+    },
+    "settingKey": {
+      "type": "string",
+      "description": "The key of one setting of an agent, as the settings table of code-settings.json declares it once with its type, unit, bounds, owning layer and change rule. The list equals the keys of that table.",
+      "enum": [
+        "host.on",
+        "budget.run.money",
+        "budget.month.money",
+        "budget.park.most",
+        "budget.park.wait",
+        "approval.count",
+        "approval.roles",
+        "approval.remind_after",
+        "approval.escalate_after",
+        "approval.escalate_to",
+        "approval.channel",
+        "pause",
+        "runs.max_per_day",
+        "step.model",
+        "schedule.when",
+        "schedule.label",
+        "alert.route"
+      ],
+      "x-open": true
+    },
+    "settingType": {
+      "type": "string",
+      "description": "The shape of a setting value. switch: true is on. integer: a whole number. money: integer minor units of the code version's currency. duration: a length such as 90s, 10m, 1h, 2d or 1w, compared as a normalised length. roles: role names, never people. channel: a notification driver name, never an address. route: role:<role> or channel:<driver>, never an address. model: a model or tier name. schedule: five cron fields. label: a short name shown to people.",
+      "enum": [
+        "switch",
+        "integer",
+        "money",
+        "duration",
+        "roles",
+        "channel",
+        "route",
+        "model",
+        "schedule",
+        "label"
+      ],
+      "x-open": true
+    },
+    "role": {
+      "type": "string",
+      "description": "The name of a role, such as finance-lead. Who holds the role lives in the permission snapshot; a role never names a person, an address or a phone number.",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$",
+      "examples": ["finance-lead"]
+    },
+    "host": {
+      "type": "string",
+      "description": "A bare host name in lower case, such as api.shopify.com: no scheme, port, path or wildcard.",
+      "maxLength": 253,
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?([.][a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$",
+      "examples": ["api.shopify.com"]
+    },
+    "settingValue": {
+      "type": "object",
+      "description": "One setting value, in full: its key, the step or host it is for, its type and the value in the shape its type names. A code version settings document lists the starting values in this shape and a config version lists the values set in Egret. Whether the type and the value fit the key's declaration (its type and inclusive bounds) is checked by code against the settings table.",
+      "required": ["key", "type", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/settingKey"
+        },
+        "target": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^[A-Za-z0-9*][A-Za-z0-9*_.-]{0,252}$",
+          "description": "The step or the host the value is for, as the declaration's target names; absent for a setting of the whole agent."
+        },
+        "type": {
+          "$ref": "#/$defs/settingType"
+        },
+        "value": {
+          "description": "The value in the shape its type names.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "$ref": "#/$defs/money"
+            },
+            {
+              "type": "string",
+              "maxLength": 160
+            },
+            {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "maxLength": 63
+              }
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "switch"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "money"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/money"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "duration"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^[0-9]{1,9}(s|m|h|d|w)$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "roles"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "array",
+                "maxItems": 20,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/role"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "channel"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "route"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^(role|channel):[a-z][a-z0-9_-]{0,62}$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "model"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._:/-]{0,127}$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "schedule"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^[0-9*/,-]{1,40}( [0-9*/,-]{1,40}){4}$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "label"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[^@\\n\\r\\t]{1,80}$"
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }
