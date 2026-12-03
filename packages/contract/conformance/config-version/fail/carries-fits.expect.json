@@ -1,0 +1,6 @@
+{
+  "writer": false,
+  "reader": true,
+  "rule": "schema",
+  "code": "config-computed-field"
+}

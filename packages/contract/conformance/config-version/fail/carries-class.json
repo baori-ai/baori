@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.0.0",
+  "doc_type": "baori.config-version",
+  "config_id": "01M8XC0000000000000000000A",
+  "agent": "refund",
+  "environment": "production",
+  "made_for": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+  "sequence": 1,
+  "created_at": "2026-12-03T09:00:00Z",
+  "values": [
+    {
+      "key": "host.on",
+      "target": "api.shopify.com",
+      "type": "switch",
+      "value": true
+    },
+    {
+      "key": "budget.run.money",
+      "type": "money",
+      "value": {
+        "amount_minor": 500,
+        "currency": "EUR"
+      }
+    },
+    {
+      "key": "budget.month.money",
+      "type": "money",
+      "value": {
+        "amount_minor": 8000,
+        "currency": "EUR"
+      }
+    },
+    {
+      "key": "budget.park.most",
+      "type": "money",
+      "value": {
+        "amount_minor": 1000,
+        "currency": "EUR"
+      }
+    },
+    {
+      "key": "budget.park.wait",
+      "type": "duration",
+      "value": "2d"
+    },
+    {
+      "key": "approval.count",
+      "target": "issue_refund",
+      "type": "integer",
+      "value": 2
+    },
+    {
+      "key": "approval.roles",
+      "target": "issue_refund",
+      "type": "roles",
+      "value": ["approver", "finance-lead"]
+    },
+    {
+      "key": "approval.remind_after",
+      "target": "issue_refund",
+      "type": "duration",
+      "value": "4h"
+    },
+    {
+      "key": "approval.escalate_after",
+      "target": "issue_refund",
+      "type": "duration",
+      "value": "1d"
+    },
+    {
+      "key": "approval.escalate_to",
+      "target": "issue_refund",
+      "type": "roles",
+      "value": ["finance-lead"]
+    },
+    {
+      "key": "approval.channel",
+      "target": "issue_refund",
+      "type": "channel",
+      "value": "email"
+    },
+    {
+      "key": "pause",
+      "type": "switch",
+      "value": false
+    },
+    {
+      "key": "runs.max_per_day",
+      "type": "integer",
+      "value": 500
+    }
+  ],
+  "class": "narrowing"
+}

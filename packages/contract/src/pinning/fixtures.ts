@@ -46,6 +46,8 @@ export const contractNames = [
   'licence',
   'erase-receipt',
   'draft',
+  'code-settings',
+  'config-version',
 ] as const
 
 /** The contracts that are OpenAPI documents: a fixture is the UploadRequest the runtime checks before the body. */
