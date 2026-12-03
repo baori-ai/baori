@@ -263,13 +263,18 @@ func ask(t *testing.T, agent, key string) (string, shopStep) {
 		} `json:"run"`
 		Steps []shopStep `json:"steps"`
 	}
-	for deadline := time.Now().Add(2 * time.Minute); ; time.Sleep(500 * time.Millisecond) {
+	deadline := time.After(2 * time.Minute)
+	tick := time.NewTicker(500 * time.Millisecond)
+	defer tick.Stop()
+	for {
 		shopJSON(t, shopRequest(t, http.MethodGet, follow, nil), &detail)
 		if entrywait.Finished(detail.Run.Status) {
 			break
 		}
-		if time.Now().After(deadline) {
+		select {
+		case <-deadline:
 			t.Fatalf("the %s run %s had not ended after two minutes: %s", agent, answer.RunID, detail.Run.Status)
+		case <-tick.C:
 		}
 	}
 	if len(detail.Steps) != 1 {
