@@ -1,5 +1,6 @@
 // @obligation AC-9
 // @obligation AC-11
+// @obligation AC-13
 // The Docker proofs build the baori CLI with the packages it imports, so a fresh CI checkout can build it.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -34,4 +35,12 @@ void test('AC-11: CI runs the Docker proofs two packages at a time, so the conta
 
 void test('AC-11: the Go tests check out the whole history, since the rollback proof reads an old commit', () => {
   assert.match(workflow('go-race.yml'), /actions\/checkout@[^\n]+\n\s+with:\n\s+fetch-depth: 0/u)
+})
+
+void test('AC-13: CI installs cosign 3, whose sign takes --use-signing-config, and frees disk before the proofs', () => {
+  const job = workflow('dockerproofs.yml')
+  assert.match(job, /sigstore\/cosign-installer@[^\n]+\n\s+with:\n\s+cosign-release: v3\.\d+\.\d+/u)
+  const free = job.indexOf('sudo rm -rf /usr/share/dotnet')
+  assert.ok(free !== -1 && free < job.indexOf('run: npm run test:dockerproofs'))
+  assert.match(job, /if: always\(\)\n\s+run: df -h \/ && free -m && docker system df/u)
 })
