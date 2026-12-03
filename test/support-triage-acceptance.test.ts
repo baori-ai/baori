@@ -10,7 +10,7 @@ import { repo } from './cli-harness.js'
  * The last commit before the move, which Acme Shop is compared with: main itself holds none of the
  * earlier groups of this branch, which changed an Acme Shop test before the move.
  */
-const base = '3b293f06'
+const base = '753a4825'
 
 const read = (path: string): string => readFileSync(join(repo, path), 'utf8')
 const git = (...args: string[]): string =>
