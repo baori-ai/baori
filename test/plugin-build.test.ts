@@ -12,7 +12,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { after, test } from 'node:test'
+import { after, before, test } from 'node:test'
 import {
   build,
   type BuildOptions,
@@ -37,8 +37,11 @@ after(() => {
   rmSync(scratch, { recursive: true, force: true })
 })
 
-const tarball = packStandIn(scratch)
-const pin = pinOf(tarball)
+let tarball: string, pin: ReturnType<typeof pinOf>
+before(() => {
+  tarball = packStandIn(scratch)
+  pin = pinOf(tarball)
+})
 const goodPin = (): string => pinFileOf(scratch, pin)
 const out = (): string => mkdtempSync(join(scratch, 'out-'))
 interface Doc {

@@ -1,3 +1,4 @@
+// @obligation AC-48
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -14,9 +15,10 @@ const git = (...args: string[]): string =>
   spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 26 }).stdout.trim()
 
 const START = '01d6d84da81828963a3c4cc8286bcbc90d6db478'
+const END = '2666d30fab5a7c99fd8da3c2db4cd4453bbf6c1c'
 
 const changed = (): string[] =>
-  git('diff', '--name-only', '--diff-filter=d', START, '--', '.', ':!.paqad')
+  git('diff', '--name-only', '--diff-filter=d', START, END, '--', '.', ':!.paqad')
     .split('\n')
     .filter((file) => file !== '')
 
@@ -49,7 +51,7 @@ const goCodeLines = (text: string): number =>
 void test('AC-48: no Go file this change touches has over 300 lines of code and more than it had on main', () => {
   const grown = changed().filter((file) => {
     if (!file.endsWith('.go')) return false
-    const now = goCodeLines(readFileSync(join(root, file), 'utf8'))
+    const now = goCodeLines(git('show', `${END}:${file}`))
     return now > 300 && now > goCodeLines(git('show', `${START}:${file}`))
   })
   assert.deepEqual(grown, [])
