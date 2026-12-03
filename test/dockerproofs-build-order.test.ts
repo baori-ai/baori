@@ -37,10 +37,12 @@ void test('AC-11: the Go tests check out the whole history, since the rollback p
   assert.match(workflow('go-race.yml'), /actions\/checkout@[^\n]+\n\s+with:\n\s+fetch-depth: 0/u)
 })
 
-void test('AC-13: CI installs cosign 3, whose sign takes --use-signing-config, and frees disk before the proofs', () => {
+void test('AC-13: CI installs cosign 3, whose sign takes --use-signing-config, and prints disk and memory use after the proofs', () => {
   const job = workflow('dockerproofs.yml')
-  assert.match(job, /sigstore\/cosign-installer@[^\n]+\n\s+with:\n\s+cosign-release: v3\.\d+\.\d+/u)
-  const free = job.indexOf('sudo rm -rf /usr/share/dotnet')
-  assert.ok(free !== -1 && free < job.indexOf('run: npm run test:dockerproofs'))
+  assert.match(
+    job,
+    /sigstore\/cosign-installer@[0-9a-f]{40} # v4\.\d+\.\d+\n\s+with:\n\s+cosign-release: v3\.\d+\.\d+/u,
+    'installer v3 cannot install cosign 3; it needs installer v4, pinned to a commit',
+  )
   assert.match(job, /if: always\(\)\n\s+run: df -h \/ && free -m && docker system df/u)
 })
