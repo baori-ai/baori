@@ -1,6 +1,6 @@
 // @obligation AC-51
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -14,4 +14,27 @@ void test('AC-51: the example references of tsconfig.json follow the order of th
   const references = (JSON.parse(read('tsconfig.json')) as { references: { path: string }[] })
     .references
   assert.deepEqual(examples(references.map((reference) => reference.path)), examples(workspaces))
+})
+
+void test('no test file pins the start of the progress.md Last updated line to a date', () => {
+  const root = fileURLToPath(new URL('../', import.meta.url))
+  const testDirs = [
+    'test',
+    ...readdirSync(`${root}packages`).map((name) => `packages/${name}/test`),
+  ]
+  // A regex literal escapes the bold marks once, a RegExp string twice; both count.
+  const pinned = /\^(?:\\{1,2}\*){2}Last updated:(?:\\{1,2}\*){2} \d/u
+  const offenders = testDirs.flatMap((dir) => {
+    let files: string[]
+    try {
+      files = readdirSync(`${root}${dir}`, { recursive: true, encoding: 'utf8' })
+    } catch {
+      return []
+    }
+    return files
+      .filter((file) => file.endsWith('.ts') && !file.includes('node_modules'))
+      .map((file) => `${dir}/${file}`)
+      .filter((file) => pinned.test(read(file)))
+  })
+  assert.deepEqual(offenders, [])
 })
