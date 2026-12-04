@@ -152,3 +152,47 @@ void test('AC-7 FR-3: the first open item is selected on arrival, its plain ques
     await done()
   }
 })
+
+const stepUpAsked = {
+  status: 401,
+  body: {
+    code: 'step_up_required',
+    challenge: {
+      id: 'b'.repeat(48),
+      url: '/console/sign-in/start',
+      expiresAt: '2099-01-01T00:00:00Z',
+    },
+  },
+}
+
+void test('AC-13: cancelling step-up on a high-risk yes keeps the item selected, sends nothing and frees the buttons', async () => {
+  const { page, guard, done } = await openShell(browser, {
+    hash: '#needs',
+    guard: {
+      mode: 'live',
+      runs: [heldRow],
+      approvals: [{ ...pendingRow, approvers: ['lead'] }],
+      events: [started(), asked(2)],
+      onAnswer: () => stepUpAsked,
+    },
+  })
+  try {
+    const item = page.getByRole('list', { name: 'Waiting for you' }).getByRole('button')
+    await page.getByRole('button', { name: 'Approve', exact: true, disabled: false }).click()
+    const prompt = page.getByRole('dialog', { name: 'Confirm it is you' })
+    await prompt.getByRole('button', { name: 'Cancel' }).click()
+    await prompt.waitFor({ state: 'detached' })
+    assert.equal(await item.getAttribute('aria-pressed'), 'true')
+    assert.equal(await page.locator('[data-needs-outcome="yes"]').count(), 0)
+    assert.equal(
+      answerPosts(guard),
+      1,
+      'only the challenged try reached the guard; no answer was taken',
+    )
+    await page.getByRole('button', { name: 'Approve', exact: true, disabled: false }).waitFor()
+    await page.getByRole('button', { name: 'Decline', exact: true, disabled: false }).waitFor()
+    await sidebarOf(page).getByRole('link', { name: 'Needs you 1 waiting' }).waitFor()
+  } finally {
+    await done()
+  }
+})
