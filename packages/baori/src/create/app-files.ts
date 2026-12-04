@@ -95,7 +95,7 @@ function agentFile(draft: DraftDescription): string {
     '',
     `export default class ${pascalCase(draft.name)} extends Agent {`,
     `  readonly title = ${quoted(draft.job)}`,
-    '  readonly input = z.object({})',
+    '  readonly input = z.strictObject({})',
     '  readonly output = z.object({})',
     '',
     '  flow(): AgentFlow {',
