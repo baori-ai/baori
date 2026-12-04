@@ -14,7 +14,8 @@ import { proofRun } from './dockerproofs-rounds.mjs'
 // their own compose projects, from the images built here. The release compose proof drives the real baori CLI
 // (policy:send) against the compose connector, so the CLI is built before the services come up. At most four test
 // packages run at once beside the containers, since more starve them on a 16 GB machine; BAORI_DOCKERPROOFS_PACKAGES
-// sets another number; the connector package runs alone after them (dockerproofs-rounds.mjs).
+// sets another number; the connector package runs alone after them (dockerproofs-rounds.mjs). BAORI_DOCKERPROOFS_TIMEOUT
+// sets go test's -timeout (45m by default), so a hung proof prints its stacks before a CI job limit kills the run.
 // BAORI_DOCKERPROOFS_RUN (a go test -run pattern) and BAORI_DOCKERPROOFS_PATH (a package path
 // under runtime, ./... by default) run one proof alone, verbose, with the same containers and settings.
 
@@ -30,7 +31,8 @@ const JOBS = `-p=${process.env.BAORI_DOCKERPROOFS_PACKAGES || '4'}`
 const FILES = ['docker/compose.yaml', 'docker/compose.aws.yaml', 'docker/compose.streams.yaml']
 const AWS_SERVICES = ['aws-emulator', 'aws-router']
 const SERVICES = ['postgres', 'local-data-api', ...AWS_SERVICES, 'image-registry', 'soketi']
-const GO = ['test', '-race', '-tags', 'dockerproofs', '-count=1', JOBS, '-timeout', '45m', './...']
+const LIMIT = process.env.BAORI_DOCKERPROOFS_TIMEOUT || '45m'
+const GO = ['test', '-race', '-tags', 'dockerproofs', '-count=1', JOBS, '-timeout', LIMIT, './...']
 const PROOF_ENV = {
   BAORI_TEST_RUNTIME_IMAGE: IMAGE,
   BAORI_TEST_LAMBDA_IMAGE: IMAGE,

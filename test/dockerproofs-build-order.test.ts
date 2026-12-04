@@ -1,6 +1,7 @@
 // @obligation AC-9
 // @obligation AC-11
 // @obligation AC-13
+// @obligation AC-15
 // The Docker proofs build the baori CLI with the packages it imports, so a fresh CI checkout can build it.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -45,4 +46,22 @@ void test('AC-13: CI installs cosign 3, whose sign takes --use-signing-config, a
     'installer v3 cannot install cosign 3; it needs installer v4, pinned to a commit',
   )
   assert.match(job, /if: always\(\)\n\s+run: df -h \/ && free -m && docker system df/u)
+})
+
+void test('AC-15: CI runs each round of the Docker proofs on a runner of its own, with go test timing out before the step', () => {
+  const job = workflow('dockerproofs.yml')
+  assert.match(job, /fail-fast: false\n\s+matrix:\n\s+round: \[rest, connector\]/u)
+  assert.match(
+    job,
+    /timeout-minutes: 50\n\s+env:\n\s+BAORI_DOCKERPROOFS_ROUND: \$\{\{ matrix\.round \}\}\n\s+BAORI_DOCKERPROOFS_TIMEOUT: '40m'/u,
+  )
+  assert.equal(
+    job.match(/if: matrix\.round == 'rest'/gu)?.length,
+    3,
+    'the WebKit view cases run once, in the rest round',
+  )
+  assert.match(
+    script,
+    /LIMIT = process\.env\.BAORI_DOCKERPROOFS_TIMEOUT \|\| '45m'\n.*'-timeout', LIMIT, '\.\/\.\.\.'\]/u,
+  )
 })

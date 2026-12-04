@@ -1,4 +1,5 @@
 // @obligation AC-12
+// @obligation AC-15
 // The Docker proofs run every package but the connector first, then the connector alone, and report both rounds.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -105,5 +106,25 @@ void test('AC-12: a failed package list stops the run with go list output', asyn
   await assert.rejects(
     proofRun({ goTest, flags, jobs: '-p=2', options: {}, env: {}, list: broken }),
     /go list failed: no Go files/,
+  )
+})
+
+void test('AC-15: one round by name runs alone, the connector round verbose, and an unknown round is refused', async () => {
+  const rest = recorder([])
+  const env = { BAORI_DOCKERPROOFS_ROUND: 'rest' }
+  await proofRun({ goTest: rest.goTest, flags, jobs: '-p=2', options: {}, env, list: listed })
+  assert.equal(rest.calls.length, 1)
+  const [first = []] = rest.calls
+  assert.ok(!first.includes(ALONE) && first.includes('-p=2'))
+  const last = recorder([])
+  env.BAORI_DOCKERPROOFS_ROUND = 'connector'
+  await proofRun({ goTest: last.goTest, flags, jobs: '-p=2', options: {}, env, list: listed })
+  assert.deepEqual(last.calls, [
+    [...flags.map((one) => (one === '-p=2' ? '-p=1' : one)), '-v', ALONE],
+  ])
+  env.BAORI_DOCKERPROOFS_ROUND = 'both'
+  await assert.rejects(
+    proofRun({ goTest: last.goTest, flags, jobs: '-p=2', options: {}, env, list: listed }),
+    /BAORI_DOCKERPROOFS_ROUND is rest or connector, not both/u,
   )
 })
