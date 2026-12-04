@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -6,6 +7,7 @@ import { setImmediate } from 'node:timers/promises'
 
 import { pae, signEnvelopeWith, verifyEnvelope } from '@baori/contract/signing'
 
+import { startsAsProgram } from '../src/helper-run.js'
 import type { ProjectRef, Signer } from '../src/types.js'
 import { helperReplyBytes, helperWaitMs, presenceSigner, type PresenceKey } from '../src/index.js'
 import {
@@ -122,6 +124,24 @@ void test('a helper file that is not a program is refused with signer-helper-mis
   const laptop = laptopAt(at.base, { BAORI_PRESENCE_HELPER: helper })
   const signer = await presenceSigner(at.key, { project: at.project, laptop })
   await assert.rejects(signer.sign(releasePae()), refusedWith('signer-helper-missing'))
+})
+
+// @obligation AC-41
+void test('AC-41: a plain text helper is refused before it starts, so Linux never hands it to /bin/sh', async () => {
+  const at = await bench()
+  const marker = join(at.base, 'ran-by-sh')
+  const helper = join(at.base, 'shell-text')
+  await writeFile(helper, `touch ${marker}\n`, { mode: 0o755 })
+  assert.equal(startsAsProgram(helper), false)
+  const laptop = laptopAt(at.base, { BAORI_PRESENCE_HELPER: helper })
+  const signer = await presenceSigner(at.key, { project: at.project, laptop })
+  await assert.rejects(signer.sign(releasePae()), refusedWith('signer-helper-missing'))
+  assert.equal(existsSync(marker), false)
+  for (const head of ['#!/bin/sh\n', '\x7fELF', 'MZ', '\xcf\xfa\xed\xfe', '\xca\xfe\xba\xbe']) {
+    await writeFile(helper, Buffer.from(head, 'latin1'))
+    assert.equal(startsAsProgram(helper), true, JSON.stringify(head))
+  }
+  assert.equal(startsAsProgram(join(at.base, 'absent')), true)
 })
 
 const cases: readonly { name: string; body: string; code: string }[] = [
