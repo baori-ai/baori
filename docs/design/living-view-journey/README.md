@@ -69,7 +69,7 @@ The Filling Dot: a small round glass dot, about 14 px on screen however far the 
 - **One caption** under the stage, with its chapter.
 - **The approval** rises in the middle of the stage. A replay continues with the recorded answer when the hold runs out, or with the viewer's answer; a live run holds until the real answer arrives.
 - **The receipt** at the end: what changed, who decided, the reply, who was told, the cost against the budget, the real time and how much of it was waiting for a person.
-- **Credits:** the team, the owner, what they designed in, "Built with Baori", "Watch again".
+- **Credits:** only who built it ("Built by the support team", else the agent), and "Watch again".
 - **The player bar:** a full-width timeline with chapters, beat ticks and the decision flagged in attention; scrub by dragging or with the keyboard; previous, play or pause, next; "Skip to the decision"; half, normal and double speed; Real time.
 - **Keys:** Space play or pause, left and right arrows the previous or next beat, D the decision, F presenter mode, Home the start, Esc leaves presenter mode.
 - **Remembered** per browser: pace, speed, real time, and every switch.
