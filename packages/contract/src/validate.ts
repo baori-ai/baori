@@ -45,7 +45,11 @@ export function validator<T>(schema: Record<string, unknown>): ValidateFunction<
   return ajv.compile<T>(schema)
 }
 
-function toProblem({ instancePath, message = 'invalid' }: ErrorObject): Problem {
+/** One problem of an Ajv error; an unknown key is named, so the person knows which key to remove. */
+function toProblem({ instancePath, message = 'invalid', params }: ErrorObject): Problem {
+  const unknown = (params as { additionalProperty?: unknown } | undefined)?.additionalProperty
+  if (typeof unknown === 'string')
+    return { path: instancePath || '/', message: `must NOT have additional property ${unknown}` }
   return { path: instancePath || '/', message }
 }
 

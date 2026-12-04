@@ -103,6 +103,17 @@ void test('checkManifest refuses a manifest without its required fields', () => 
   }
 })
 
+// @obligation AC-501
+void test('AC-501: an unknown key is refused by its name, and the other problems keep their Ajv sentence', () => {
+  const result = checkManifest({ name: 'refund', colour: 'blue' })
+  const messages = result.ok
+    ? []
+    : result.problems.map((problem) => `${problem.path} ${problem.message}`)
+  assert.ok(messages.includes('/ must NOT have additional property colour'), messages.join('\n'))
+  assert.ok(messages.every((message) => !message.includes('additional properties')))
+  assert.ok(messages.some((message) => message.includes('must have required property')))
+})
+
 void test('checkEvent refuses an event with an unknown CUSTOM name', () => {
   const result = checkEvent({ type: 'CUSTOM', timestamp: 1, runId: 'r1', name: 'nope', value: {} })
   assert.equal(result.ok, false)
