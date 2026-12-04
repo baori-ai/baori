@@ -42,7 +42,11 @@ const modePill = (state: ViewState): ReactNode => {
 export const liveModels = (state: ViewState): boolean => state.models === 'live'
 
 /** The title bar's Play; in a replay it says it starts a new sample, since the replay itself spends nothing. */
-const PlayButton = ({ state, playing, onPlay }: HeaderProps): ReactElement => (
+const PlayButton = ({
+  state,
+  playing,
+  onPlay,
+}: Pick<HeaderProps, 'state' | 'playing' | 'onPlay'>): ReactElement => (
   <button type="button" className="play" disabled={!playing} onClick={onPlay}>
     {state.replay ? 'Play a new sample' : 'Play'}
   </button>
@@ -78,7 +82,7 @@ export const Header = (props: HeaderProps): ReactElement => {
         Technical
       </button>
       {calm ? null : <Meters state={state} clock={clock} plan={plan} />}
-      {showPlay ? <PlayButton {...props} /> : null}
+      {showPlay ? <PlayButton state={state} playing={props.playing} onPlay={props.onPlay} /> : null}
     </header>
   )
 }
