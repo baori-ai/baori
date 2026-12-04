@@ -4,7 +4,7 @@
 // area says which changes need it (scripts/checks/scope.mjs): ts, go, docker or listing; all runs on every change.
 // needs names what a laptop must have; a check whose need is missing is skipped there with the reason, never on CI.
 // Checks that share a serial key run one after another on a laptop: the Docker proofs share host ports and one compose
-// project, and the framework and view suites start real dev servers and guards whose waits starve when they share
+// project, and they, the framework and the view suites start real servers whose time limits starve when they share
 // the CPU. CI runs each in a job of its own.
 
 /** @typedef {{ name: string, run: string, area: string, needs?: string, serial?: string, env?: Record<string, string> }} Check */
@@ -54,7 +54,7 @@ export const STAGES = [
         run: 'npm run test:dockerproofs',
         area: 'docker',
         needs: 'docker',
-        serial: 'docker',
+        serial: 'dev-server',
         env: { BAORI_DOCKERPROOFS_ROUND: 'rest' },
       },
       {
@@ -62,7 +62,7 @@ export const STAGES = [
         run: 'npm run test:dockerproofs',
         area: 'docker',
         needs: 'docker',
-        serial: 'docker',
+        serial: 'dev-server',
         env: { BAORI_DOCKERPROOFS_ROUND: 'connector' },
       },
       {
@@ -70,7 +70,7 @@ export const STAGES = [
         run: 'cd runtime && go test -race -tags dockerproofs -count=1 -timeout 30m ./internal/egret/builder/...',
         area: 'docker',
         needs: 'runsc',
-        serial: 'docker',
+        serial: 'dev-server',
         env: {
           BAORI_TEST_BUILDER_RUNTIME: 'runsc',
           BAORI_TEST_BUILDER_IMAGE: 'baori-builder',

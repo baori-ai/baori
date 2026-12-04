@@ -62,7 +62,7 @@ void test('AC-25: each check is in one stage only, in the order static, fast, he
   )
   const docker = STAGES.flatMap((stage) => stage.checks).filter((check) => check.needs === 'docker')
   assert.ok(
-    docker.length >= 2 && docker.every((check) => check.serial === 'docker'),
+    docker.length >= 2 && docker.every((check) => check.serial === 'dev-server'),
     'the Docker proofs share host ports, so a laptop runs them one after another',
   )
 })
