@@ -196,7 +196,7 @@ func (s *Server) webhookEvents(w http.ResponseWriter, r *http.Request, routes []
 		}
 		return runID, err
 	})
-	s.logUnstarted(routes[0], append(plan.Skipped, started.Skipped...), started.Unkept)
+	s.logUnstarted(routes, append(plan.Skipped, started.Skipped...), started.Unkept)
 	if started.Retry {
 		writeSentence(w, http.StatusServiceUnavailable, door.Resend)
 		return
@@ -207,17 +207,28 @@ func (s *Server) webhookEvents(w http.ResponseWriter, r *http.Request, routes []
 	writeJSON(w, started.Status(), map[string][]string{"runIds": started.RunIDs})
 }
 
-// logUnstarted logs each event that started no run by its source, type, id and reason, and each run whose repeat
-// record was not kept, never a field of the event.
-func (s *Server) logUnstarted(route entries.Route, skipped []door.Skipped, unkept []string) {
+// logUnstarted logs each event that started no run by its source, its reason and its type: the name a route on the
+// path declares, or "not subscribed", never the type or id the request carried. Each run whose repeat record was not
+// kept is logged by its run id.
+func (s *Server) logUnstarted(routes []entries.Route, skipped []door.Skipped, unkept []string) {
 	for _, one := range skipped {
-		s.options.Logger.Info("a webhook event started no run", slog.String("source", route.Source),
-			slog.String("type", one.Type), slog.String("id", one.ID), slog.String("reason", one.Why),
-			slog.Time("at", s.now()))
+		s.options.Logger.Info("a webhook event started no run", slog.String("source", routes[0].Source),
+			slog.String("type", loggedType(one, routes)), slog.String("reason", one.Why), slog.Time("at", s.now()))
 	}
 	for _, runID := range unkept {
 		s.options.Logger.Warn("a run started but its repeat record was not kept", slog.String("runId", runID))
 	}
+}
+
+// loggedType is the declared name of a skipped event's type on the first route of the path that declares it, or
+// "not subscribed" when none does.
+func loggedType(one door.Skipped, routes []entries.Route) string {
+	for _, route := range routes {
+		if declared := one.LoggedType(route); declared != door.NotSubscribed {
+			return declared
+		}
+	}
+	return door.NotSubscribed
 }
 
 // refuseDelivery answers a refused delivery and logs its fixed reason and source only: never a header, signature or

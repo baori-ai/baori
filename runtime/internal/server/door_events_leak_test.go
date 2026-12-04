@@ -50,7 +50,7 @@ func TestAC61NoSigningSecretReachesAnAnswerALogOrARunEventOnTheEventPaths(t *tes
 	if strings.Contains(seen, crmValue) {
 		t.Error("the signing secret reached an answer, a log line or a run event")
 	}
-	if !strings.Contains(seen, "CRM_CLIENT_SECRET") || !strings.Contains(seen, "type=deal.creation") {
+	if !strings.Contains(seen, "CRM_CLIENT_SECRET") || !strings.Contains(seen, `type="not subscribed"`) {
 		t.Error("the scan read no refusal or no skipped event, so it proves nothing")
 	}
 }
@@ -86,5 +86,32 @@ func TestARunWhoseRepeatRecordIsNotKeptIsAnsweredAndLoggedByItsIDOnly(t *testing
 	big := e.post(crmPath, "["+strings.Repeat(" ", 1<<20)+"]", nil)
 	if big.status != http.StatusBadRequest || e.runCount() != 3 {
 		t.Errorf("a body over 1 MiB got %d with %d runs", big.status, e.runCount())
+	}
+}
+
+// @obligation AC-3
+// TestAC3AnUnsubscribedEventLogsNeitherItsTypeNorItsID proves the CodeQL clear-text logging finding on logUnstarted
+// stays closed: an event of a type no route declares, with recognisable type and id values, is logged as not
+// subscribed, and neither value reaches the started-no-run line.
+func TestAC3AnUnsubscribedEventLogsNeitherItsTypeNorItsID(t *testing.T) {
+	e := newEventSite(t)
+	body := strings.Replace(contactEvents("type-value-7d1e", 1), `"eventId":1`, `"eventId":"id-value-4b2f"`, 1)
+	if got := e.deliver(body); got.status != http.StatusAccepted || e.runCount() != 1 {
+		t.Fatalf("got %d %s with %d runs, want the plain route's run alone", got.status, got.body, e.runCount())
+	}
+	lines := strings.Split(e.log.String(), "\n")
+	unstarted := 0
+	for _, line := range lines {
+		if !strings.Contains(line, "a webhook event started no run") {
+			continue
+		}
+		unstarted++
+		if strings.Contains(line, "type-value-7d1e") || strings.Contains(line, "id-value-4b2f") ||
+			!strings.Contains(line, `type="not subscribed"`) {
+			t.Errorf("the line names a request value or no fixed type: %s", line)
+		}
+	}
+	if unstarted == 0 {
+		t.Fatalf("no started-no-run line to read: %s", e.log.String())
 	}
 }
