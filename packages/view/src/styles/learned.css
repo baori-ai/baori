@@ -1,0 +1,94 @@
+/* What Momo learned: the waiting banner, then the lessons in use and switched off, each with its switch. */
+
+.learned-page h2 {
+  font-size: var(--text-lg);
+  margin: 0;
+}
+
+.waiting-banner {
+  align-items: center;
+  color: var(--color-text);
+  display: flex;
+  gap: var(--space-4);
+  text-decoration: none;
+}
+
+.waiting-banner > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+}
+
+.lesson-rows {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lesson-row {
+  align-items: start;
+  border-block-end: var(--border-thin) solid var(--color-line);
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  grid-template-columns: auto minmax(0, 1fr);
+  padding-block: var(--space-3);
+}
+
+.lesson-row > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+
+.lesson-switch {
+  display: grid;
+  gap: var(--space-1);
+  max-inline-size: calc(var(--space-8) * 5);
+}
+
+.lesson-main {
+  display: grid;
+  gap: var(--space-1);
+  text-align: start;
+}
+
+.lesson-name {
+  font-weight: var(--weight-ui-strong);
+}
+
+.toggle {
+  background: var(--color-control);
+  block-size: var(--space-5);
+  border-radius: var(--radius-full);
+  inline-size: calc(var(--space-5) * 2);
+  position: relative;
+}
+
+.toggle::after {
+  background: var(--color-surface);
+  block-size: calc(var(--space-5) - var(--space-1));
+  border-radius: var(--radius-full);
+  content: '';
+  inline-size: calc(var(--space-5) - var(--space-1));
+  inset-block-start: calc(var(--space-1) / 2);
+  inset-inline-start: calc(var(--space-1) / 2);
+  position: absolute;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.toggle[aria-checked='true'] {
+  background: var(--color-accent);
+}
+
+.toggle[aria-checked='true']::after {
+  transform: translateX(var(--space-5));
+}
+
+.toggle:disabled {
+  opacity: 0.5;
+}
+
+.lesson-details {
+  display: grid;
+  gap: var(--space-3);
+}

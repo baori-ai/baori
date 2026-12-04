@@ -7,6 +7,11 @@ import { controlTable } from '@baori/contract'
 import { packageRoot } from './bundle-support.js'
 import type { FakeOptions } from './fake-guard.js'
 
+/** The learned entries the guard gives, each also read back as its own versions. */
+export interface LearnedOptions {
+  readonly learned?: readonly { readonly id: string }[]
+}
+
 export interface Scripted {
   readonly status: number
   readonly body: object
@@ -46,6 +51,14 @@ const emptyBoard = {
   queued: 0,
 }
 
+const learnedOf = (options: FakeOptions): readonly { readonly id: string }[] =>
+  options.learned ?? []
+
+/** One learned entry's versions: the entries given whose id the path names. */
+const versionsOf = (options: FakeOptions, pathname: string): object => ({
+  versions: learnedOf(options).filter(({ id }) => pathname.includes(id)),
+})
+
 /** The guard's answer to a read: the lists it holds, a search when one is scripted, or the run. */
 export const answerOf = (
   options: FakeOptions,
@@ -55,6 +68,7 @@ export const answerOf = (
   { pathname, searchParams }: URL,
 ): object => {
   const { plan } = options
+  if (pathname.endsWith('/versions')) return versionsOf(options, pathname)
   if (pathname === '/api/runs' && searchParams.size > 0 && options.search !== undefined)
     return options.search(searchParams)
   const answers: Readonly<Record<string, object>> = {
@@ -73,7 +87,7 @@ export const answerOf = (
     '/api/approvals': { approvals: lists.approvals },
     '/api/parked': { parked: lists.parked },
     '/api/runs/codes': { codes: options.codes ?? [] },
-    '/api/learning/learned': { entries: [], cursor: '' },
+    '/api/learning/learned': { entries: learnedOf(options), cursor: '' },
     '/api/brain/board': emptyBoard,
     '/api/controls': { state: { action: 'none', revision: 0 }, table: controlTable },
     ...(options.stepTests === undefined

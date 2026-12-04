@@ -2,11 +2,11 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 
 import type { Event, Plan } from '@baori/contract'
 
-import { answerOf, send, sendFile, type Scripted } from './fake-guard-files.js'
+import { answerOf, send, sendFile, type LearnedOptions, type Scripted } from './fake-guard-files.js'
 
 export type { Scripted } from './fake-guard-files.js'
 
-export interface FakeOptions {
+export interface FakeOptions extends LearnedOptions {
   readonly plan: Plan
   readonly samples?: readonly unknown[]
   readonly mode?: string

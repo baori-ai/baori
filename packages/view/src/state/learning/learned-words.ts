@@ -23,6 +23,14 @@ export const LEARNED_WORDS = {
   noEvidence: 'none',
   nobody: 'not approved yet',
   unchanged: 'Nothing changed.',
+  inUse: 'In use',
+  switchedOff: 'Switched off',
+  goBack: 'Go back',
+  offBack: 'Switched off. Open it and press Go back to use it again.',
+  offNone: 'Switched off. It cannot be turned back on here.',
+  details: 'Show where it came from',
+  waiting: 'A new lesson waits for your approval',
+  review: 'Review it in Needs you',
 } as const
 
 const ORIGIN_WORDS: Readonly<Record<string, string>> = {
