@@ -22,7 +22,7 @@ import {
 
 const scratch = (): string => mkdtempSync(join(tmpdir(), 'baori-bundle-'))
 
-void test('AC-11 AC-30: the built JS and CSS stay under 300KB gzipped with the two Jakarta fonts counted apart', () => {
+void test('AC-11 AC-30 AC-83: the built JS and CSS stay under 300KB gzipped with the two Jakarta fonts counted apart', () => {
   const assets = requireFreshBundle()
   const size = gzippedSize(assets)
   assert.ok(size > 0)

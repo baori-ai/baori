@@ -104,7 +104,7 @@ void test('AC-19 AC-22: the search box filters only the loaded rows, and no matc
   }
 })
 
-void test('AC-20 AC-21 AC-23: a drawer reads the events once, Replay selects the run in the title bar, Back returns', async () => {
+void test('AC-20 AC-21 AC-23 AC-27: a drawer reads the events once, Replay selects the run in the title bar, Back returns', async () => {
   const { page, guard, done } = await history()
   try {
     await rowOf(page, 'run_done').click()
