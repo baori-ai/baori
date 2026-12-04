@@ -40,9 +40,22 @@ const ajv = newAjv()
 export const planSchema: Record<string, unknown> = loadSchema('plan.json')
 ajv.addSchema(planSchema)
 
-/** Compiles one schema of the contract. */
+/**
+ * One schema of the contract, compiled the first time it checks a value. A schema with an $id is
+ * registered at once so another schema can refer to it, but compiling waits: a process that loads the
+ * contract and checks little, such as each sealed worker child, does not pay to compile every schema.
+ */
 export function validator<T>(schema: Record<string, unknown>): ValidateFunction<T> {
-  return ajv.compile<T>(schema)
+  const id = schema.$id
+  if (typeof id === 'string' && !(id in ajv.schemas)) ajv.addSchema(schema)
+  let compiled: ValidateFunction<T> | undefined
+  const lazy = ((value: unknown) => {
+    compiled ??= ajv.compile<T>(schema)
+    const ok = compiled(value)
+    lazy.errors = compiled.errors ?? null
+    return ok
+  }) as ValidateFunction<T>
+  return lazy
 }
 
 /** One problem of an Ajv error; an unknown key is named, so the person knows which key to remove. */
