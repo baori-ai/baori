@@ -65,6 +65,11 @@ void test('AC-25: each check is in one stage only, in the order static, fast, he
     docker.length >= 2 && docker.every((check) => check.serial === 'dev-server'),
     'the Docker proofs share host ports, so a laptop runs them one after another',
   )
+  const statics = STAGES[0]?.checks ?? []
+  const build = statics.findIndex((check) => check.name === 'build')
+  const lint = statics.findIndex((check) => check.name === 'lint')
+  assert.ok(build !== -1 && build < lint, 'build comes before lint')
+  assert.equal(statics[lint]?.serial, statics[build]?.serial, 'lint waits for the built types')
 })
 
 void test('AC-26: shared files run every area, a docs change runs only the checks for all, Go reaches Docker', () => {

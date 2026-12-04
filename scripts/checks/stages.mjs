@@ -5,7 +5,9 @@
 // needs names what a laptop must have; a check whose need is missing is skipped there with the reason, never on CI.
 // Checks that share a serial key run one after another on a laptop: the Docker proofs share host ports and one compose
 // project, and they, the framework and the view suites start real servers whose time limits starve when they share
-// the CPU. CI runs each in a job of its own.
+// the CPU. CI runs each in a job of its own. Build, typecheck and lint share a key on every machine:
+// typecheck writes the same outputs build does, and lint's type-aware rules read the built types, which a fresh
+// checkout has only once build has run.
 
 /** @typedef {{ name: string, run: string, area: string, needs?: string, serial?: string, env?: Record<string, string> }} Check */
 
@@ -15,12 +17,12 @@ export const STAGES = [
     name: 'static',
     checks: [
       { name: 'format', run: 'npm run format:check', area: 'all' },
-      { name: 'lint', run: 'npm run lint', area: 'ts' },
-      { name: 'typecheck', run: 'npm run typecheck', area: 'ts' },
+      { name: 'build', run: 'npm run build', area: 'all', serial: 'build' },
+      { name: 'typecheck', run: 'npm run typecheck', area: 'ts', serial: 'build' },
+      { name: 'lint', run: 'npm run lint', area: 'ts', serial: 'build' },
       { name: 'lint-go', run: 'npm run lint:go', area: 'go', needs: 'golangci-lint' },
       { name: 'rules', run: 'npm run rules', area: 'all' },
       { name: 'private-key-scan', run: 'node scripts/deploy-pin.mjs scan', area: 'all' },
-      { name: 'build', run: 'npm run build', area: 'all' },
     ],
   },
   {
