@@ -9,7 +9,7 @@
  * With no argument it writes every reader into reader/. With --in <writer.json> --out <reader.json> it
  * makes one reader, which is how a test tries the rules on a schema of its own.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { format, resolveConfig } from 'prettier'
@@ -119,6 +119,13 @@ async function formatted(writer: unknown, target: string): Promise<string> {
   return format(text, { ...(await resolveConfig(target)), filepath: target })
 }
 
+/** Writes a file whole, through a rename, so a reader running at the same time never sees it half written. */
+function writeWhole(path: string, text: string): void {
+  const next = `${path}.${String(process.pid)}.next`
+  writeFileSync(next, text)
+  renameSync(next, path)
+}
+
 function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, 'utf8'))
 }
@@ -127,14 +134,14 @@ async function main(args: string[]): Promise<void> {
   const at = (flag: string): string | undefined => args[args.indexOf(flag) + 1]
   const [from, to] = [at('--in'), at('--out')]
   if (from !== undefined && to !== undefined) {
-    writeFileSync(resolve(to), await formatted(readJson(resolve(from)), resolve(to)))
+    writeWhole(resolve(to), await formatted(readJson(resolve(from)), resolve(to)))
     return
   }
   mkdirSync(readerDir, { recursive: true })
   for (const file of sources) {
     const target = join(readerDir, file)
     mkdirSync(dirname(target), { recursive: true })
-    writeFileSync(target, await formatted(readJson(join(schemaDir, file)), target))
+    writeWhole(target, await formatted(readJson(join(schemaDir, file)), target))
   }
   console.log(`wrote ${String(sources.length)} reader schemas to ${readerDir}`)
 }

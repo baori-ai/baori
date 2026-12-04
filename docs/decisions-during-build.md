@@ -3627,3 +3627,18 @@ With the memory fixed, the proofs ran to the end on CI and two image signing pro
 - **Cost:** Neutral.
 - **Security:** A pinned, current cosign signs and verifies in the proofs, the same one developers use.
 - **Usability:** The signing proofs pass on CI as they do on a laptop.
+
+## 2026-12-04: the contract generators replace each output whole (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+On CI the contract's freshness test read `reader/state.json` as empty. Two contract suites run in parallel: one reruns the reader and type generators to prove the committed outputs fresh, the other reads the same files at the same moment. The generators wrote each file in place, truncating it first, so a reader beside them could catch it empty or half written.
+
+- **Issue:** the freshness proofs fail now and then on CI from a write race, not from stale outputs.
+- **Chosen:** both generators write each output to a file beside it and rename it into place, so a reader sees the old file or the new one, never a part. A new test runs each generator and fails if the output's inode is unchanged, which is what an in-place write leaves.
+- **Supersedes or amends:** Neither.
+- **Scalability:** The contract suites keep running in parallel; no lock or serial run is needed.
+- **Maintenance:** The guard names the generator that writes in place, so the race cannot come back unnoticed.
+- **Cost:** Neutral; fewer reruns of a flaky CI job.
+- **Security:** Neutral.
+- **Usability:** A developer running the generators while tests run no longer sees a false stale-output failure.
