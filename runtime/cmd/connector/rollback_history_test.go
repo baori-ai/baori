@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -69,5 +70,19 @@ func TestJobsOfSplitsEachJob(t *testing.T) {
 	}
 	if len(jobsOf("name: none\n")) != 0 {
 		t.Fatal("a workflow with no jobs gave some")
+	}
+}
+
+// @obligation AC-62
+// TestAC62TheChainCommitIsInThisBranchsHistory proves the commit TestOldConnectorIgnoresStateFolders reads is an
+// ancestor of the checked-out head, so every full clone holds it: a commit kept only on a local or deleted branch
+// passed on one laptop and failed the go-tests job on every runner.
+func TestAC62TheChainCommitIsInThisBranchsHistory(t *testing.T) {
+	theChainCommitIsHere(t, filepath.Join("..", "..", ".."))
+	ancestor := exec.CommandContext(t.Context(), "git", "merge-base", "--is-ancestor", beforeTheChain, "HEAD")
+	ancestor.Dir = filepath.Join("..", "..", "..")
+	if err := ancestor.Run(); err != nil {
+		t.Fatalf("commit %s is not in the history of HEAD (%v); pick the commit on main before the chain",
+			beforeTheChain, err)
 	}
 }

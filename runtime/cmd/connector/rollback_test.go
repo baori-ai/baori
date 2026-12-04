@@ -10,8 +10,9 @@ import (
 	"testing"
 )
 
-// beforeTheChain is the last commit before the Egret chain: the connector a rollback goes back to.
-const beforeTheChain = "99cbc527"
+// beforeTheChain is the last commit on main before the Egret chain: the connector a rollback goes back to. It is main's
+// rebased copy of 99cbc527, which no branch on the remote holds, with the same connector tree.
+const beforeTheChain = "9305f6e4"
 
 // stateFolders matches any naming of the folders this change writes on the state volume.
 var stateFolders = regexp.MustCompile(`"(policies|sources|builds|releases)"|(policies|sources|builds|releases)/`)
