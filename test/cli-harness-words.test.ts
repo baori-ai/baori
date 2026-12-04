@@ -36,10 +36,23 @@ void test('the printed curl commands split into the words sh gives them, quotes 
   })
   assert.match(String(answer.at(-1)), /"by":"o'neil"/u)
   assert.deepEqual(shellWords(shellQuote("a b'c")), ["a b'c"])
+  assert.deepEqual(shellWords("curl 'http://h/api?x=1' '*'"), ['curl', 'http://h/api?x=1', '*'])
 })
 
 void test('a printed command that only works through a shell is refused, never run', () => {
-  for (const command of ['curl $URL', 'curl a; rm -rf x', 'curl "a"', 'curl `id`', 'curl a | sh'])
+  for (const command of [
+    'curl $URL',
+    'curl a; rm -rf x',
+    'curl "a"',
+    'curl `id`',
+    'curl a | sh',
+    'curl http://h/api?x=1',
+    'curl http://h/*',
+    'curl http://h/[ab]',
+    'curl http://h/{a,b}',
+    'curl ~/file',
+    'curl a #note',
+  ])
     assert.throws(() => shellWords(command), /more than bare and single-quoted words/u)
 })
 
