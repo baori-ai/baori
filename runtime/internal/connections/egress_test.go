@@ -1,8 +1,11 @@
 package connections_test
 
 import (
+	"context"
 	"errors"
+	"net"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,6 +13,8 @@ import (
 )
 
 const (
+	myDriver    = "mysql"
+	apiConn     = "api"
 	hostA       = "api.a.example"
 	fakesDriver = "fakes"
 )
@@ -96,5 +101,84 @@ func TestAc9TheRefusalNamesTheConnectionAndItsHosts(t *testing.T) {
 	want := "connection a may reach only api.a.example, not api.b.example"
 	if err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("want %q, got %v", want, err)
+	}
+}
+
+// localDatabases is a postgres and a mysql connection whose declared host is written as this machine's address, and an
+// http connection beside them.
+func localDatabases() *connections.Table {
+	return &connections.Table{Format: connections.Format, Connections: map[string]connections.Connection{
+		"pg": {
+			Driver: dbDriver, Hosts: []string{mailLoopback}, Postgres: &connections.Postgres{Host: mailLoopback, Port: 5432},
+		},
+		"my":    {Driver: myDriver, Hosts: []string{mailLoopback}, MySQL: &connections.MySQL{Host: mailLoopback, Port: 3306}},
+		apiConn: {Driver: connections.DriverHTTP, Hosts: []string{mailLoopback, hostA}},
+	}}
+}
+
+// @obligation AC-1206
+func TestAC1206ADatabaseDeclaredOnThisMachinesAddressPassesTheFenceAtItsHostAndPort(t *testing.T) {
+	table := localDatabases()
+	for connection, port := range map[string]string{"pg": "5432", "my": "3306"} {
+		if err := table.Reach(connection, mailLoopback); err != nil {
+			t.Fatalf("%s: the declared database address was refused: %v", connection, err)
+		}
+		dialer := &pipeDial{}
+		made, err := table.DialDatabase(context.Background(), connections.Fence{Dial: dialer.dial}, connection,
+			net.JoinHostPort(mailLoopback, port))
+		if err != nil {
+			t.Fatalf("%s: the declared host and port were not dialled: %v", connection, err)
+		}
+		_ = made.Close()
+		if !slices.Equal(dialer.dialed, []string{mailLoopback + ":" + port}) {
+			t.Fatalf("%s: dialled %v", connection, dialer.dialed)
+		}
+	}
+}
+
+// @obligation AC-1207
+func TestAC1207AnHTTPReachNeverGetsTheDatabaseException(t *testing.T) {
+	table := localDatabases()
+	for _, connection := range []string{"pg", "my"} {
+		if err := table.ReachHTTP(connection, mailLoopback); !errors.Is(err, connections.ErrHostRefused) {
+			t.Errorf("%s: got %v, want the declared database address refused for an http reach", connection, err)
+		}
+	}
+}
+
+// @obligation AC-1207
+func TestAC1207EveryOtherPrivateDestinationIsStillRefused(t *testing.T) {
+	table := localDatabases()
+	refusedHosts := []struct{ connection, host string }{
+		{apiConn, mailLoopback},
+		{apiConn, "10.0.0.5"},
+		{"pg", "10.0.0.5"},
+		{"pg", "127.0.0.2"},
+		{"my", "::1"},
+		{"nobody", mailLoopback},
+	}
+	for _, tc := range refusedHosts {
+		if err := table.Reach(tc.connection, tc.host); !errors.Is(err, connections.ErrHostRefused) {
+			t.Fatalf("%s reaching %s: want refused, got %v", tc.connection, tc.host, err)
+		}
+	}
+	for connection, address := range map[string]string{"pg": "127.0.0.1:5433", "my": "127.0.0.1:22"} {
+		dialer := &pipeDial{}
+		_, err := table.DialDatabase(context.Background(), connections.Fence{Dial: dialer.dial}, connection, address)
+		if !errors.Is(err, connections.ErrFenced) || len(dialer.dialed) != 0 {
+			t.Fatalf("%s on %s: want fenced with nothing dialled, got %v %v", connection, address, err, dialer.dialed)
+		}
+	}
+	for _, connection := range []string{"pg", apiConn} {
+		network := &stubNetwork{}
+		client := &http.Client{Transport: table.Transport(connection, network)}
+		response, err := client.Do(get(t, "https://127.0.0.1:5432/"))
+		if response != nil {
+			_ = response.Body.Close()
+		}
+		if !errors.Is(err, connections.ErrHostRefused) || len(network.sent) != 0 {
+			t.Fatalf("%s over http to the database address: want refused before sending, got %v %v", connection, err,
+				network.sent)
+		}
 	}
 }

@@ -329,10 +329,13 @@ func (s *Server) Owner(r *http.Request) (string, bool) {
 // a person, and posted as forms from the page itself.
 const signInPrefix = "/sign-in/"
 
+// formMedia is the media type of a form body.
+const formMedia = "application/x-www-form-urlencoded"
+
 func requireJSON(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost && !isJSON(r.Header.Get("Content-Type")) && !isAnswer(r) && !isSignInForm(r) &&
-			!strings.HasPrefix(r.URL.Path, tickets.Path) && !mailconfirm.IsForm(r) {
+		if r.Method == http.MethodPost && !isJSON(r.Header.Get("Content-Type")) && !isAnswer(r) && !isWebhookForm(r) &&
+			!isSignInForm(r) && !strings.HasPrefix(r.URL.Path, tickets.Path) && !mailconfirm.IsForm(r) {
 			writeSentence(w, http.StatusUnsupportedMediaType, "a POST must have the content type application/json")
 			return
 		}
@@ -344,14 +347,24 @@ func requireJSON(next http.Handler) http.Handler {
 func isAnswer(r *http.Request) bool {
 	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
-	return err == nil && media == "application/x-www-form-urlencoded" && len(parts) == 3 && parts[0] == "webhooks" &&
+	return err == nil && media == formMedia && len(parts) == 3 && parts[0] == "webhooks" &&
 		parts[2] == "answers"
+}
+
+// isWebhookForm says a POST is a form-encoded delivery to one webhook, as Twilio and Mollie's classic webhook send it:
+// exactly /webhooks/<name>. The webhook door still checks the signature before it reads the body, and cross-origin
+// protection still runs in front of this check.
+func isWebhookForm(r *http.Request) bool {
+	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	name, found := strings.CutPrefix(r.URL.Path, "/webhooks/")
+	return err == nil && media == formMedia && found && name != "" &&
+		!strings.Contains(name, "/")
 }
 
 // isSignInForm says a POST is a sign-in page's own form.
 func isSignInForm(r *http.Request) bool {
 	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	return err == nil && media == "application/x-www-form-urlencoded" && strings.HasPrefix(r.URL.Path, signInPrefix)
+	return err == nil && media == formMedia && strings.HasPrefix(r.URL.Path, signInPrefix)
 }
 
 func isJSON(contentType string) bool {

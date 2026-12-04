@@ -85,7 +85,9 @@ func (s *Server) front(w http.ResponseWriter, r *http.Request) {
 		s.answerStarted(w, r, door.Answer{}, start)
 		return
 	}
-	s.answerOnce(w, r, door.CallRepeat(verdict, route, door.Repeatable{Key: key, Body: body, Now: s.now()}), start)
+	s.answerOnce(w, r, door.CallRepeat(verdict, route, door.Repeatable{
+		Key: key, Body: body, Deliver: deliver, Now: s.now(),
+	}), start)
 }
 
 // answerOnce starts a repeatable call through the door's repeats and answers it, or the refusal RepeatRefused gives.

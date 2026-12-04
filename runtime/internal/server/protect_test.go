@@ -157,3 +157,30 @@ func TestAllowRemoteLetsAnyHostInButKeepsTheOtherChecks(t *testing.T) {
 	api.ServeHTTP(w, request())
 	expect(t, "status without", w.Code, http.StatusUnsupportedMediaType)
 }
+
+// @obligation AC-1002
+func TestAC1002AFormPostIsLetPastTheJSONCheckOnlyOnOneWebhookPath(t *testing.T) {
+	s := newSite(t)
+	for path, want := range map[string]int{
+		"/webhooks/nobody":         http.StatusNotFound,
+		"/webhooks/nobody/answers": http.StatusNotFound,
+		"/webhooks/nobody/other":   http.StatusUnsupportedMediaType,
+		"/webhooks/":               http.StatusUnsupportedMediaType,
+		runsPath:                   http.StatusUnsupportedMediaType,
+		reloadPath:                 http.StatusUnsupportedMediaType,
+	} {
+		got := post(context.Background(), t, s, path, withType(formType))
+		expect(t, "a form POST to "+path, got, want)
+	}
+	for _, refused := range refusedRequests() {
+		if refused.want != http.StatusForbidden {
+			continue
+		}
+		form := func(r *http.Request) {
+			r.Header.Set("Content-Type", formType)
+			refused.shape(r)
+		}
+		expect(t, refused.name+" with a form to a webhook", post(context.Background(), t, s, "/webhooks/nobody", form),
+			http.StatusForbidden)
+	}
+}

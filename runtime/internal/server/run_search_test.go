@@ -89,3 +89,31 @@ func TestFR36SearchAndCodesServeOnlyTheRunsACallerMaySee(t *testing.T) {
 }
 
 const euroCode = "EUR"
+
+func TestAC1901BothRunListShapesCarryStateAndNeverStatus(t *testing.T) {
+	s := newSite(t)
+	s.endedRun("run_bad", "output_invalid", time.UnixMilli(1793714400000))
+	keysOf := func(answer string) []string {
+		var page struct {
+			Runs []map[string]json.RawMessage `json:"runs"`
+		}
+		if err := json.Unmarshal([]byte(answer), &page); err != nil || len(page.Runs) != 1 {
+			t.Fatalf("answer %s (%v)", answer, err)
+		}
+		row := page.Runs[0]
+		if _, ok := row["status"]; ok {
+			t.Fatalf("a row must not carry status: %s", answer)
+		}
+		if string(row["state"]) == "" || string(row["state"]) == `""` {
+			t.Fatalf("a row must carry its state: %s", answer)
+		}
+		return []string{string(row["id"]), string(row["agent"]), string(row["state"]), string(row["errorCode"])}
+	}
+	plain := keysOf(s.expectStatus(http.MethodGet, "/api/runs", "", http.StatusOK))
+	found := keysOf(s.expectStatus(http.MethodGet, "/api/runs?status=completed", "", http.StatusOK))
+	for i := range plain {
+		if plain[i] != found[i] {
+			t.Fatalf("the two shapes differ: %v and %v", plain, found)
+		}
+	}
+}

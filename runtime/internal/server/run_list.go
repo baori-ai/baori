@@ -135,7 +135,7 @@ func setSpend(row *RunRow, cost *events.Cost) {
 }
 
 var (
-	agentShape = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+	agentShape = regexp.MustCompile(`^(knowledge:)?[a-z][a-z0-9-]*$`)
 	codeShape  = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*$`)
 )
 
@@ -170,8 +170,9 @@ func refuseSearch(w http.ResponseWriter, err error) {
 	writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 }
 
-var errBadSearch = errors.New("a search filter is not one the run list knows: agent and code are lowercase names, " +
-	"status is a run status, from and to are RFC 3339 times")
+var errBadSearch = errors.New("a search filter is not one the run list knows: agent is a lowercase name, " +
+	"or knowledge: and a set name for a knowledge sync, code is a lowercase name, status is a run status, " +
+	"from and to are RFC 3339 times")
 
 // visible is the agents a caller may see runs of, nil for a caller who sees all.
 func (s *Server) visible(r *http.Request) ([]string, bool) {
