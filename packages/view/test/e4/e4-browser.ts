@@ -5,9 +5,9 @@ import { join } from 'node:path'
 
 import type { Browser, Page } from 'playwright'
 
-import { restate, STEP_UP_WORDS, warnAt, type BoundAction } from '../src/state/stepup/stepup.js'
-import { openGuarded } from './e4/e4-support.js'
-import { axeViolations } from './walk-support.js'
+import { restate, STEP_UP_WORDS, warnAt, type BoundAction } from '../../src/state/stepup/stepup.js'
+import { openGuarded } from './e4-support.js'
+import { axeViolations } from '../walk-support.js'
 
 /**
  * The step-up proofs as one body per case, so the default suite runs them on Chromium and the Firefox script
