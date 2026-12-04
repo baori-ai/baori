@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 type Env = Readonly<Record<string, string | undefined>>
@@ -23,7 +23,10 @@ void test('AC-6: the Mistral smoke skips with no opt-in, says what to set and is
     mistralSmokeOff({ MISTRAL_API_KEY: 'x' }),
     'the Mistral smoke is off: set BAORI_LIVE_SMOKE=1',
   )
-  for (const file of ['package.json', '.github/workflows/store-postgres.yml']) {
+  const workflows = readdirSync(new URL('../.github/workflows/', import.meta.url)).map(
+    (name) => `.github/workflows/${name}`,
+  )
+  for (const file of ['package.json', 'lefthook.yml', 'scripts/checks/stages.mjs', ...workflows]) {
     const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
     assert.equal(text.includes('BAORI_LIVE_SMOKE'), false, `${file} opts the smoke in`)
   }

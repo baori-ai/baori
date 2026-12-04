@@ -6,6 +6,14 @@ import { test } from 'node:test'
 import { parse } from 'yaml'
 
 import {
+  checkNamed,
+  ciJob,
+  ciJobsRunning,
+  prePushRuns,
+  runsBeforePushAndInCi,
+  STAGES,
+} from './ci/checks.js'
+import {
   mappedPaths,
   PHASE_H_BAORI_FOLDERS,
   PHASE_H_GO_PACKAGES,
@@ -16,20 +24,6 @@ import { assertSigningCovered } from './tooling/signing-coverage.js'
 
 const root = join(import.meta.dirname, '..')
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
-
-const GATES = [
-  'format:check',
-  'lint',
-  'lint:go',
-  'typecheck',
-  'rules',
-  'knip',
-  'duplicates',
-  'test:tap',
-  'build',
-  'test:dockerproofs',
-  'test:go',
-]
 
 interface Profile {
   readonly commands: Readonly<Record<string, string>>
@@ -44,24 +38,7 @@ interface Checks {
 const profile = parse(read('.paqad/project-profile.yaml')) as Profile
 const checks = parse(read('.paqad/configs/feature-development/checks.yaml')) as Checks
 
-const ranByChecks = (): string[] => {
-  const named = (checks.commands?.from_project_profile ?? []).map(
-    (name) => profile.commands[name] ?? '',
-  )
-  return [...named, ...Object.values(checks.commands?.extra ?? {})]
-}
-
-void test('every gate script in package.json is one the checks stage runs', () => {
-  const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts
-  const ran = ranByChecks()
-  for (const gate of GATES) {
-    assert.ok((scripts[gate] ?? '').length > 0, `package.json has no ${gate} script`)
-    assert.ok(
-      ran.some((command) => command.trim() === `npm run ${gate}`),
-      `the checks stage does not run npm run ${gate}; add it to the project profile or checks.yaml`,
-    )
-  }
-})
+const ranByChecks = (): string[] => STAGES.flatMap((stage) => stage.checks.map((one) => one.run))
 
 void test('every project profile command the checks stage names is mapped to a command', () => {
   for (const name of checks.commands?.from_project_profile ?? []) {
@@ -200,14 +177,19 @@ void test('AC-105: the Docker proofs run in their own CI job mapped in the check
   const script = read('scripts/dockerproofs.mjs')
   assert.match(script, /\['test', '-race', '-tags', 'dockerproofs', '-count=1', /)
   assert.match(script, /\} finally \{\n\s+compose\('down', '-v', '--remove-orphans'\)/)
-  const job = workflows()['dockerproofs.yml'] ?? ''
-  assert.match(job, /^ {2}dockerproofs:$/m, 'there is no dockerproofs CI job')
-  assert.match(job, /run: npm run test:dockerproofs/)
-  assert.match(job, /uses: sigstore\/cosign-installer@/)
-  assert.doesNotMatch(job, /docker compose|BAORI_TEST_/, 'the job starts what the script starts')
-  assert.ok(
-    ranByChecks().includes('npm run test:dockerproofs'),
-    'the checks stage does not run the proofs',
+  runsBeforePushAndInCi('npm run test:dockerproofs')
+  for (const round of ['rest', 'connector']) {
+    const check = checkNamed(`dockerproofs-${round}`)
+    assert.equal(check.run, 'npm run test:dockerproofs')
+    assert.deepEqual(check.env, { BAORI_DOCKERPROOFS_ROUND: round })
+    assert.deepEqual(ciJobsRunning(check.name), ['dockerproofs'], `${round} has no CI job`)
+  }
+  const job = ciJob('dockerproofs')
+  assert.ok(job.steps.some((step) => step.uses?.startsWith('sigstore/cosign-installer@') === true))
+  assert.doesNotMatch(
+    JSON.stringify(job),
+    /docker compose|BAORI_TEST_/,
+    'the job starts what the script starts',
   )
   const { 'aws-sandbox-nightly.yml': manual = '', ...automatic } = workflows()
   assert.match(
@@ -215,7 +197,12 @@ void test('AC-105: the Docker proofs run in their own CI job mapped in the check
     /^on:\n {2}workflow_dispatch:\n(?: {2}#.*\n)*\n/mu,
     'the sandbox workflow is not manual-only',
   )
-  const everywhere = [...Object.values(automatic), ...Object.values(pkg.scripts), ...ranByChecks()]
+  const everywhere = [
+    ...Object.values(automatic),
+    ...Object.values(pkg.scripts),
+    ...ranByChecks(),
+    ...prePushRuns(),
+  ]
   for (const text of everywhere) {
     assert.doesNotMatch(
       text,
@@ -278,7 +265,7 @@ const goFiles = (folder: string): string[] =>
     .filter((name) => name.endsWith('.go'))
     .map((name) => join(folder, name))
 
-const OPTIONAL = new Set(['BAORI_TEST_SKIP_BUILD'])
+const OPTIONAL = new Set(['BAORI_TEST_SKIP_BUILD', 'BAORI_DOCKER_EXTRA_CA'])
 const POOL = new Set(['BAORI_STORE_MAX_OPEN_CONNS'])
 
 /** Each variable a dockerproofs file reads through os.Getenv, by its name or by a constant of its package. */

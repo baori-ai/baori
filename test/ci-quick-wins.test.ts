@@ -1,6 +1,7 @@
 // @obligation AC-21
 // @obligation AC-22
 // @obligation AC-23
+// @obligation AC-26
 // CI runs once per commit, stops stale runs, holds read-only permissions and pins every action to a commit.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -11,14 +12,7 @@ const root = join(import.meta.dirname, '..')
 const folder = join(root, '.github/workflows')
 const read = (file: string): string => readFileSync(join(folder, file), 'utf8')
 const all = readdirSync(folder).filter((one) => one.endsWith('.yml'))
-const CHECKS = [
-  'builder-sandbox.yml',
-  'connector-mysql.yml',
-  'dockerproofs.yml',
-  'go-race.yml',
-  'store-postgres.yml',
-  'workspace-tests.yml',
-]
+const CHECKS = ['checks.yml']
 
 void test('AC-21: each check runs on pull requests and on pushes to main only, and a newer PR push cancels the older run', () => {
   for (const file of CHECKS) {
@@ -52,4 +46,14 @@ void test('AC-23: the nightly AWS workflow names its payload files in a step, si
   const text = read('aws-sandbox-nightly.yml')
   assert.doesNotMatch(text, /\$\{\{ runner\./u)
   assert.match(text, /echo "BAORI_AWS_SANDBOX_PAYLOAD=\$RUNNER_TEMP\/payload\.json"/u)
+})
+
+void test('AC-26: the one Go race run gets MySQL as well as Postgres, so the MySQL statement tests still run', () => {
+  const job =
+    read('checks.yml')
+      .split(/^ {2}go-race:$/mu)[1]
+      ?.split(/^ {2}\w[\w-]*:$/mu)[0] ?? ''
+  assert.match(job, /mysql:\n\s+image: mysql:8\.4/u)
+  assert.match(job, /MYSQL_TEST_DSN: root:baori@tcp\(127\.0\.0\.1:3306\)\/baori/u)
+  assert.match(job, /BAORI_STORE_POSTGRES_URL: postgres:\/\/baori:baori@127\.0\.0\.1:5432\/baori/u)
 })

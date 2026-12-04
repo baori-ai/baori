@@ -2,9 +2,9 @@
 // The Docker proofs can print the machine's and each container's memory while they run, so a runner shut down mid-run
 // leaves its last reading in the log.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { test } from 'node:test'
+
+import { ciJob } from './ci/checks.js'
 
 const watchPath = '../scripts/dockerproofs-watch.mjs'
 const { reading, startWatch } = (await import(watchPath)) as {
@@ -39,9 +39,8 @@ void test('AC-14: the watch stays off unless the setting names whole seconds', (
 })
 
 void test('AC-14: CI turns the watch on every 20 seconds for the Docker proofs', () => {
-  const job = readFileSync(
-    join(import.meta.dirname, '..', '.github/workflows/dockerproofs.yml'),
-    'utf8',
+  const step = ciJob('dockerproofs').steps.find(
+    (one) => one.run?.startsWith('node scripts/checks.mjs --only dockerproofs-') === true,
   )
-  assert.match(job, /BAORI_DOCKERPROOFS_WATCH: '20'\n\s+run: npm run test:dockerproofs/u)
+  assert.equal(step?.env?.BAORI_DOCKERPROOFS_WATCH, '20')
 })

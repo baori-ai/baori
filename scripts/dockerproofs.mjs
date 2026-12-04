@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { extraCaFlags } from './docker-extra-ca.mjs'
 import { proofRun } from './dockerproofs-rounds.mjs'
 
 // Runs every Go test tagged dockerproofs with the containers it needs: builds the runtime image (also the Lambda
@@ -22,7 +23,8 @@ import { proofRun } from './dockerproofs-rounds.mjs'
 const root = join(import.meta.dirname, '..')
 const PROJECT = 'baori-dockerproofs'
 const IMAGE = 'baori-runtime'
-const BUILDER_IMAGES = [
+const IMAGES = [
+  ['docker/runtime/Dockerfile', IMAGE],
   ['docker/runtime/builder.Dockerfile', 'baori-builder'],
   ['docker/runtime/connector.Dockerfile', 'baori-connector'],
 ]
@@ -133,10 +135,8 @@ const waitFor = async (name, url) => {
 }
 
 const proofs = async () => {
-  if (run('docker', ['build', '-q', '-f', 'docker/runtime/Dockerfile', '-t', IMAGE, '.']) !== 0)
-    throw new Error(`building the ${IMAGE} image failed`)
-  for (const [file, tag] of BUILDER_IMAGES)
-    if (run('docker', ['build', '-q', '-f', file, '-t', tag, '.']) !== 0)
+  for (const [file, tag, ca = extraCaFlags()] of IMAGES)
+    if (run('docker', ['build', '-q', ...ca, '-f', file, '-t', tag, '.']) !== 0)
       throw new Error(`building the ${tag} image failed`)
   if (run('npm', ['run', 'build']) !== 0)
     throw new Error('building the contract and the baori CLI failed')

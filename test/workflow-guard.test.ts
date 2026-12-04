@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const NPM_RELEASE = '.github/workflows/npm-release.yml'
 const CONTRACT_PACK = '.github/workflows/contract-pack.yml'
 const SIGNING_S6 = '.github/workflows/signing-s6.yml'
-const CI = '.github/workflows/workspace-tests.yml'
+const CI = '.github/workflows/checks.yml'
 const MAIN_REPOSITORY = "github.repository == 'baori-ai/baori'"
 
 interface Step {
@@ -173,8 +173,12 @@ void test('AC-64: packaging is dry-run on every build', async () => {
     { branches: ['main'] },
     'the CI build runs on every pull request and every push to main, not only tags',
   )
-  const steps = Object.values(ci.jobs).flatMap((job) => job.steps)
-  const commands = steps.flatMap((step) => (step.run === undefined ? [] : [step.run]))
+  const commands = runs(jobOf(ci, 'fast'))
+  assert.equal(
+    jobOf(ci, 'fast').if,
+    "needs.scope.outputs.reuse != 'true'",
+    'the dry run is skipped for a change other than a main push reusing a passed tree',
+  )
   const dry = commands.indexOf('node scripts/npm-release.mjs --dry-run')
   assert.ok(dry > commands.indexOf('npm run build'), 'the dry run does not follow the build')
   const io = readFileSync(join(root, 'scripts/npm-release/io.mjs'), 'utf8')

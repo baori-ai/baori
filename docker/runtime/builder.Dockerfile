@@ -5,12 +5,20 @@
 # uses the baori CLI built here from this repository into /opt/runner, never the one a project's npm ci installed.
 # Both stages are pinned by digest. Build from the repo root:
 #   docker build -f docker/runtime/builder.Dockerfile -t baori-builder .
+# Behind a TLS-inspecting proxy, add its CA to the build stage only (never the image): set BAORI_DOCKER_EXTRA_CA to the
+# PEM file for npm run test:dockerproofs, or pass --build-context extra-ca=<folder> --build-arg EXTRA_CA_FILE=<file.pem>.
+
+# extra-ca is empty unless a build context of that name is given; EXTRA_CA_FILE names the one PEM file in it to trust.
+FROM scratch AS extra-ca
 
 FROM node:25-bookworm-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS runner
+ARG EXTRA_CA_FILE=""
 WORKDIR /opt/runner
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages ./packages
-RUN npm ci --ignore-scripts --no-audit --no-fund && npm run build && npm prune --omit=dev --ignore-scripts
+RUN --mount=type=bind,from=extra-ca,target=/extra-ca \
+    if [ -n "$EXTRA_CA_FILE" ]; then export NODE_EXTRA_CA_CERTS="/extra-ca/$EXTRA_CA_FILE"; fi && \
+    npm ci --ignore-scripts --no-audit --no-fund && npm run build && npm prune --omit=dev --ignore-scripts
 
 FROM node:25-bookworm-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370
 # /build is owned by the build user, so a new scratch volume mounted there starts owned by it too.

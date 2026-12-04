@@ -15,6 +15,8 @@ import { basename, dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { ciJob, ciJobsRunning, runsBeforePushAndInCi } from './ci/checks.js'
+
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (file: string): string => readFileSync(join(root, file), 'utf8')
 const manifest = (file: string): { scripts?: Record<string, string>; workspaces?: string[] } =>
@@ -44,6 +46,7 @@ const LATER = [
   '01M8AC6S95V3XSHQQ23NN0TSVE',
   '01M8EPHYRGWTM4AB73PHQZGW50',
   '01M8PZ3BGC43F2XEMK2R9G2X7E',
+  '01M8YS2CEJR2GXFT0XSVYNNZ5Q',
 ]
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
@@ -73,6 +76,15 @@ const titlesNow = (file: string): string[] => {
     .flatMap((name) => titlesOf(read(`${folder}/${name}`)))
 }
 
+/** Asserts the command is a check run before each push and by its own job of checks.yml, which sets up Node 25. */
+const runsInItsJobOnNode25 = (command: string, job: string): void => {
+  assert.deepEqual(ciJobsRunning(runsBeforePushAndInCi(command).name), [job])
+  const node = ciJob(job).steps.find(
+    (step) => step.uses?.startsWith('actions/setup-node@') === true,
+  )
+  assert.equal(node?.with?.['node-version'], 25, job)
+}
+
 void test('AC-52: CI runs on Node 25, Go under -race at the 95% floor, and every workspace suite holds 95% coverage', () => {
   const flows = readdirSync(join(root, '.github/workflows')).map((name) =>
     read(`.github/workflows/${name}`),
@@ -80,8 +92,8 @@ void test('AC-52: CI runs on Node 25, Go under -race at the 95% floor, and every
   const pinned = flows.filter((flow) => flow.includes('actions/setup-node'))
   assert.ok(pinned.length >= 2, 'no workflow sets up Node')
   for (const flow of pinned) assert.match(flow, /node-version: 25\n/)
-  assert.ok(flows.some((flow) => /setup-node[\s\S]*run: npm run test:go\n/.test(flow)))
-  assert.ok(flows.some((flow) => /setup-node[\s\S]*run: npm run listing:check\n/.test(flow)))
+  runsInItsJobOnNode25('npm run test:go', 'go-race')
+  runsInItsJobOnNode25('npm run listing:check', 'listing')
   const goTest = manifest('package.json').scripts?.['test:go'] ?? ''
   assert.match(goTest, /go test -race .*\.\/\.\.\. && .*go-coverage-floor\.mjs/)
   assert.match(read('scripts/go-coverage-floor.mjs'), /^const GO_COVERAGE_FLOOR = 95$/m)
