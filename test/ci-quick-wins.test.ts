@@ -59,18 +59,15 @@ void test('AC-26: the one Go race run gets MySQL as well as Postgres, so the MyS
   assert.match(job, /BAORI_STORE_POSTGRES_URL: postgres:\/\/baori:baori@127\.0\.0\.1:5432\/baori/u)
 })
 
-void test('AC-25: the static and fast jobs install the pinned Paqad before their checks run', () => {
+void test('AC-25: the static and tooling jobs install the pinned Paqad before their checks run', () => {
   const pin = 'paqad-ai@$(node -p "require(\'./plugins/baori/paqad-pin.json\').version")'
-  for (const stage of ['static', 'fast']) {
+  for (const stage of ['static', 'tooling']) {
     const job =
       read('checks.yml')
         .split(new RegExp(`^ {2}${stage}:$`, 'mu'))[1]
         ?.split(/^ {2}\w[\w-]*:$/mu)[0] ?? ''
     const install = job.indexOf(pin)
-    assert.ok(
-      install > 0 && install < job.indexOf(`node scripts/checks.mjs --stage ${stage}`),
-      stage,
-    )
+    assert.ok(install > 0 && install < job.indexOf('node scripts/checks.mjs '), stage)
     assert.match(job, /npm install -g --ignore-scripts/u)
   }
 })

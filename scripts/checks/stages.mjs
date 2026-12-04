@@ -29,7 +29,6 @@ export const STAGES = [
     name: 'fast',
     checks: [
       { name: 'workspaces', run: 'node scripts/test-workspaces.mjs rest', area: 'ts' },
-      { name: 'tooling', run: 'npm run test:tooling', area: 'all' },
       { name: 'knip', run: 'npm run knip', area: 'ts' },
       { name: 'duplicates', run: 'npm run duplicates', area: 'all' },
     ],
@@ -37,6 +36,7 @@ export const STAGES = [
   {
     name: 'heavy',
     checks: [
+      { name: 'tooling', run: 'npm run test:tooling', area: 'all' },
       {
         name: 'framework',
         run: 'node scripts/test-workspaces.mjs framework',

@@ -41,7 +41,11 @@ void test('AC-61: the workspace job installs without scripts, builds, then runs 
       name,
     )
   }
-  assert.deepEqual(ciJobsRunning('tooling'), ['fast'], 'the tooling tests run in one job')
+  assert.deepEqual(
+    ciJobsRunning('tooling'),
+    ['tooling'],
+    'the tooling tests run in one job of their own',
+  )
 })
 
 void test('AC-61: a workspace suite that never settles fails by name, and each workspace job stops within its time limit', () => {
