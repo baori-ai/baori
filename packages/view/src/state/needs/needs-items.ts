@@ -120,10 +120,6 @@ export const nextItem = (
   return items[at + 1] ?? items.find((need) => need.key !== key)
 }
 
-/** Whether the inbox's selected item still names the run the shared model shows, so an answer lands on it. */
-export const boundTo = (need: NeedItem | undefined, runId: string | undefined): boolean =>
-  need !== undefined && need.runId === runId
-
 /** What a yes does, for the answer's side: one plain sentence per kind. */
 export const YES_WORDS: Readonly<Record<NeedKind, string>> = {
   approval: 'Yes lets the agent go on with this step; no stops it here.',

@@ -13,12 +13,19 @@ export interface NeedsPageProps {
   readonly items: readonly NeedItem[]
 }
 
+/** What the person said to the selected approval: the run state's word, else the decision sent from this page. */
+const saidTo = (
+  selected: NeedItem | undefined,
+  model: AppModel,
+  said: string | undefined,
+): string | undefined =>
+  (selected === undefined ? undefined : model.state.run.approvals[selected.path]?.status) ?? said
+
 /** Needs you: every question agents wait on, and the selected one's answer, or Bao napping when none waits. */
 export const NeedsPage = ({ model, items }: NeedsPageProps): ReactElement => {
   const needs = useNeeds(items, model.state, model.actions)
   const { selected, done } = needs
-  const status =
-    selected === undefined ? undefined : model.state.run.approvals[selected.path]?.status
+  const status = saidTo(selected, model, needs.said)
   const onNext = nextItem(items, selected?.key) === undefined ? undefined : needs.next
   return (
     <main className="page needs" data-page="needs">

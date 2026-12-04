@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactElement } from 'react'
 import { realClock } from '../../data/clock.js'
 import type { NeedsModel } from '../../hooks/needs/use-needs.js'
 import type { AppModel } from '../../hooks/use-app.js'
+import { withNeed } from '../../state/needs/need-loaded.js'
 import { eyebrowOf, YES_WORDS, type NeedItem } from '../../state/needs/needs-items.js'
 import { ApprovalPart } from '../panel/ApprovalPart.js'
 import { BudgetPart } from '../panel/BudgetPart.js'
@@ -21,7 +22,8 @@ const pathOf = (need: NeedItem, model: AppModel): string =>
 
 /**
  * The selected question's answer side: what it asks, what a yes does, and the run's own card with its buttons. The
- * card is the Living view's, on the shared model, so step-up and reconfirm are the one implementation.
+ * card is the Living view's, on the shared model, so step-up and reconfirm are the one implementation. An approval the
+ * run state has not reached yet is read from the polled list, so the card never waits on the story.
  */
 export const NeedsAnswer = ({ need, needs, model }: NeedsAnswerProps): ReactElement => {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -29,7 +31,7 @@ export const NeedsAnswer = ({ need, needs, model }: NeedsAnswerProps): ReactElem
     heading.current?.focus()
   }, [need.key])
   const panel: SidePanelProps = {
-    state: model.state,
+    state: withNeed(model.state, need),
     path: pathOf(need, model),
     plan: model.plan,
     actions: needs.actions,

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { boundTo } from '../src/state/needs/need-loaded.js'
 import {
-  boundTo,
   eyebrowOf,
   needsItems,
   nextItem,
@@ -12,6 +12,7 @@ import {
 } from '../src/state/needs/needs-items.js'
 import { refundPlan } from './events-support.js'
 import type { ParkedRow, PendingRow, RunRow } from '../src/state/run-rows.js'
+import { emptyRun } from '../src/state/run-state.js'
 
 const run = (id: string, more: Partial<RunRow> = {}): RunRow => ({
   id,
@@ -83,10 +84,18 @@ void test('AC-15: Next question picks the item after, else the first other one, 
   assert.equal(nextItem([at(four, 0)], four[0]?.key), undefined)
 })
 
-void test('AC-10: an answer is bound to the run the shared model shows', () => {
-  assert.equal(boundTo(four[0], 'r4'), true)
-  assert.equal(boundTo(four[0], 'r1'), false)
-  assert.equal(boundTo(undefined, 'r1'), false)
+void test('AC-10 AC-73: an answer is bound to the run the shared model shows, once its card has its data', () => {
+  const listed = [approval('r4', { path: 'learn', approvers: ['approve-lessons'] })]
+  const shown = (runId: string, approvals: readonly PendingRow[] = listed) => ({
+    runId,
+    run: emptyRun,
+    approvals,
+    parked: [],
+  })
+  assert.equal(boundTo(four[0], shown('r4')), true)
+  assert.equal(boundTo(four[0], shown('r4', [])), false, 'no data yet: the loading line shows')
+  assert.equal(boundTo(four[0], shown('r1')), false)
+  assert.equal(boundTo(undefined, shown('r1')), false)
   assert.match(YES_WORDS.approval, /^Yes lets/)
 })
 
