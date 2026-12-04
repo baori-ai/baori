@@ -10,9 +10,12 @@ export const shortRunId = (id: string): string => `#${id.replace(/^run_/, '').sl
 /** When a run started, as Run history shows it: the date and the minute. */
 const whenWords = (created: string): string => created.replace('T', ' ').slice(0, 16)
 
+/** These states say more than a waiting approval: a held run waits on the stop, not on a person. */
+const BEATS_PENDING = new Set(['held', 'stopped', 'queued'])
+
 /** What the run came to in Run history's plain words: it needs you, it is parked, or its status. */
 const whatWords = (row: RailRow): string => {
-  if (row.rank === 'pending') return statusWords('waiting').word
+  if (row.rank === 'pending' && !BEATS_PENDING.has(row.state)) return statusWords('waiting').word
   if (row.rank === 'parked') return statusWords('parked').word
   return statusWords(row.state).word
 }
