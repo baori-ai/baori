@@ -1,5 +1,8 @@
 import type { ReactElement } from 'react'
 
+import type { BaoHold } from '../../hooks/story/bao-paint.js'
+import { BaoEyeSets } from './BaoEyeSets.js'
+
 /** Bao's poses: awake, asleep, glad, sitting to watch, and the AI step's spinning eyes. */
 type BaoPose = 'idle' | 'nap' | 'happy' | 'sit' | 'spin'
 
@@ -7,6 +10,8 @@ export interface BaoFigureProps {
   readonly pose: BaoPose
   /** Where Bao stands and how it leans, as an SVG transform; the figure itself never moves on its own. */
   readonly transform?: string | undefined
+  /** On the stage: keeps each moving part, and draws every set of eyes so a frame only shows one. */
+  readonly hold?: BaoHold | undefined
 }
 
 const OPEN = [-9.6, 4.4] as const
@@ -35,12 +40,12 @@ const eyesOf = (pose: BaoPose): ReactElement => {
 
 /**
  * Bao: the logo's core with two eyes, and nothing else, so the figure means the same in every place it stands. It is
- * drawn here only; the empty states show it still and the stage moves it by its transform.
+ * drawn here only; the empty states show it still and the stage moves its parts frame by frame.
  */
-export const BaoFigure = ({ pose, transform }: BaoFigureProps): ReactElement => (
+export const BaoFigure = ({ pose, transform, hold }: BaoFigureProps): ReactElement => (
   <g className="bao" data-bao={pose} transform={transform}>
-    <ellipse className="bao-shadow" cx="0" cy="0.5" rx="16" ry="3.6" />
-    <g className={pose === 'spin' ? 'bao-core is-spinning' : 'bao-core'}>
+    <ellipse className="bao-shadow" cx="0" cy="0.5" rx="16" ry="3.6" ref={hold?.('shadow')} />
+    <g className={pose === 'spin' ? 'bao-core is-spinning' : 'bao-core'} ref={hold?.('core')}>
       <rect
         className="bao-body"
         x="-18"
@@ -49,7 +54,7 @@ export const BaoFigure = ({ pose, transform }: BaoFigureProps): ReactElement => 
         height={pose === 'sit' ? 28 : 31}
         rx="9.5"
       />
-      {eyesOf(pose)}
+      {hold === undefined ? eyesOf(pose) : <BaoEyeSets hold={hold} />}
     </g>
   </g>
 )

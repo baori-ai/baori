@@ -80,7 +80,7 @@ const nodeOf = (id: string) => {
   return found
 }
 
-void test('AC-8: once a step has been reached, one dot rests on the line just before it', async () => {
+void test('AC-8: once a step has been reached, Bao (once the dot) rests on the line just before it', async () => {
   const { page, done } = await openReplay()
   try {
     await replayTo(page, TYPE)
@@ -97,18 +97,19 @@ void test('AC-8: once a step has been reached, one dot rests on the line just be
   }
 })
 
-void test('AC-9: at the parallel group the dot rests as two twins, one before each branch', async () => {
+void test('AC-9: AC-64: Bao never splits: at both at once one Bao stands between the branches and watches both', async () => {
   const { page, done } = await openReplay()
   try {
     await replayTo(page, LOOKUPS)
     const dots = await dotsOf(page)
-    assert.deepEqual(
-      dots.map(({ opacity }) => opacity),
-      ['1', '1'],
-    )
-    const [upper, lower] = dots
-    assert.ok((upper?.y ?? 0) < nodeOf('lookups.order').y + nodeOf('lookups.order').height)
-    assert.ok((lower?.y ?? 0) > nodeOf('lookups.customer').y)
+    assert.equal(dots.length, 1)
+    const [bao] = dots
+    assert.ok(bao !== undefined)
+    assert.equal(bao.opacity, '1')
+    const order = nodeOf('lookups.order')
+    const customer = nodeOf('lookups.customer')
+    assert.ok(bao.y > order.y + order.height / 2, `y ${String(bao.y)}`)
+    assert.ok(bao.y < customer.y + customer.height / 2, `y ${String(bao.y)}`)
   } finally {
     await done()
   }

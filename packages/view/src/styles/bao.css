@@ -1,0 +1,77 @@
+.bao-walker {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bao-eyes.is-hidden,
+.bao-brackets,
+.bao-z {
+  opacity: 0;
+}
+
+.bao-bracket {
+  fill: var(--color-logo);
+}
+
+.bao-z {
+  fill: var(--color-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.bao-ring {
+  fill: none;
+  opacity: 0;
+  stroke: var(--color-attention);
+  stroke-width: var(--border-thin);
+}
+
+.dot-untrusted {
+  fill: none;
+  opacity: 0;
+  stroke: var(--color-untrusted);
+  stroke-dasharray: 3 2.4;
+  stroke-width: var(--border-thin);
+}
+
+.dot-badge,
+.dot-stop {
+  opacity: 0;
+}
+
+.dot-badge circle {
+  fill: var(--color-attention);
+  stroke: var(--color-surface-raised);
+  stroke-width: var(--border-thin);
+}
+
+.dot-bang {
+  fill: none;
+  stroke: var(--color-surface-raised);
+  stroke-linecap: round;
+  stroke-width: var(--border-thick);
+}
+
+.dot-stop {
+  fill: var(--color-surface-raised);
+}
+
+[data-untrusted] .dot-untrusted,
+[data-mark] .dot-badge {
+  opacity: 1;
+}
+
+[data-mark='stopped'] .bao-body,
+[data-mark='stopped'] .bao-bracket,
+[data-mark='stopped'] .dot-badge circle {
+  fill: var(--color-muted);
+}
+
+[data-mark='stopped'] .dot-bang {
+  opacity: 0;
+}
+
+[data-mark='stopped'] .dot-stop {
+  opacity: 1;
+}

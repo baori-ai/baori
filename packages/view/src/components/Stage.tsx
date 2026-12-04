@@ -11,9 +11,9 @@ import type { Reel } from '../hooks/use-story.js'
 import type { Part } from '../state/parts/plan-parts.js'
 import type { RunState } from '../state/run-state.js'
 import { activePath } from '../state/selectors.js'
+import { BaoWalker } from './bao/BaoWalker.js'
 import { CameraView } from './diagram/CameraView.js'
 import { Diagram } from './diagram/Diagram.js'
-import { FillingDot } from './diagram/journey/FillingDot.js'
 import { ON_STAGE } from './story/StageApproval.js'
 import { StageHint } from './diagram/StageHint.js'
 
@@ -26,6 +26,8 @@ export interface StageProps {
   readonly spot?: Spot | undefined
   readonly next?: string | undefined
   readonly reel?: Reel | undefined
+  /** Whether the story plays, so Bao's frame loop runs only then. */
+  readonly playing?: boolean | undefined
   /** The plan's parts, so the story draws one row per part and numbers its steps. */
   readonly parts?: readonly Part[] | undefined
   readonly onOpen: (path: string) => void
@@ -112,11 +114,12 @@ const stageClass = ({ journey, camera }: Picture): string =>
 
 const dotOf = (props: StageProps, { graph, journey, camera }: Picture): ReactNode =>
   journey === undefined || props.reel === undefined ? null : (
-    <FillingDot
+    <BaoWalker
       graph={graph}
       reel={props.reel}
       camera={camera.frame.scale}
       tone={WAITING.has(props.spot?.kind ?? '') ? 'attention' : 'water'}
+      playing={props.playing ?? false}
     />
   )
 

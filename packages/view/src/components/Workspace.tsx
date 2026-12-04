@@ -99,6 +99,7 @@ const stageOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode
         spot={model.technical.on ? undefined : spot}
         next={nextOf(model)}
         reel={model.reel}
+        playing={model.story.playing}
         parts={parts}
       />
       {state.panel === undefined ? (
