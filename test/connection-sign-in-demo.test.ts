@@ -157,7 +157,9 @@ void test('AC-7: the owner withdraws a sign-in through the running guard that ho
 // @obligation AC-1606
 void test('AC-1606: the sign-in guide names the fixture path that exists and says a route is needed under baori dev', () => {
   const guide = readFileSync(join(repo, 'docs/instructions/connectors/sign-in.md'), 'utf8')
-  assert.ok(guide.includes('examples/acme-shop/agents/tests/support/fixtures/calendar'))
+  assert.ok(
+    guide.includes('`agents/tests/support/fixtures/calendar` folder of `examples/acme-shop`'),
+  )
   assert.ok(existsSync(fixture))
   assert.match(guide, /a route is needed under `baori dev`/u)
 })
