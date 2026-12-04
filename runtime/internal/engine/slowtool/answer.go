@@ -208,8 +208,17 @@ func (a Answering) Redeliver(runID string) error {
 // page at a time, paging on until none is left, so no run is skipped. An answer that cannot be given is told to
 // Failed with its run, and the pass goes on.
 func (a Answering) Resume() error {
+	if err := a.ResumeRunning(a.Now()); err != nil {
+		return err
+	}
+	return errors.Join(a.redeliverHeld(), earlyevent.Forget(a.Store))
+}
+
+// ResumeRunning resumes each running run whose lease lapsed by now and that no guard process drives, a bounded page at
+// a time until none is left.
+func (a Answering) ResumeRunning(now time.Time) error {
 	for after := int64(0); ; {
-		lapsed, last, err := a.Store.LapsedRuns(store.RunRunning, a.Now(), after, Batch)
+		lapsed, last, err := a.Store.LapsedRuns(store.RunRunning, now, after, Batch)
 		if err != nil {
 			return fmt.Errorf("listing the running runs whose lease lapsed: %w", err)
 		}
@@ -219,11 +228,10 @@ func (a Answering) Resume() error {
 			}
 		}
 		if len(lapsed) < Batch {
-			break
+			return nil
 		}
 		after = last
 	}
-	return errors.Join(a.redeliverHeld(), earlyevent.Forget(a.Store))
 }
 
 func (a Answering) redeliverHeld() error {

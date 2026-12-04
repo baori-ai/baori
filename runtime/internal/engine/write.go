@@ -209,7 +209,7 @@ func (w *writer) record(attempt int) string {
 	options := w.r.e.options
 	err = options.Store.CreateOperation(store.Operation{
 		ID: w.operation, RunID: w.r.run.ID, Path: w.a.path, Attempt: attempt, Tool: w.a.step.Tool,
-		Digest: w.digest, Status: w.recordedAs(), Key: key, Created: options.Clock.Now(),
+		Digest: w.digest, Status: stepplan.OpStatus(w.unknown || w.prior != nil), Key: key, Created: options.Clock.Now(),
 	})
 	var settled *store.SettledOperation
 	if errors.As(err, &settled) && loop.Inside(w.a.path) {
@@ -230,15 +230,6 @@ func (w *writer) record(attempt int) string {
 		return sentence
 	}
 	return ""
-}
-
-// recordedAs is the status an attempt records its operation with. One that may already have reached the provider stays
-// unknown until it is sent again, so a crash before that send never leaves it pending, as if it had never left.
-func (w *writer) recordedAs() string {
-	if w.unknown || w.prior != nil {
-		return store.OpUnknown
-	}
-	return store.OpPending
 }
 
 func (w *writer) uniqueKey() (key []string, sentence string, err error) {

@@ -15,28 +15,24 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/outbox"
+	"github.com/baori-ai/baori/runtime/internal/engine/runend"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
-	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
 // The codes a RUN_ERROR carries.
 const (
 	codeWorker  = "worker_unreachable"
 	codeStore   = "store_failed"
-	codeStopped = "guard_stopped"
+	codeStopped = runend.Stopped
 	codeOutput  = "output_invalid"
-	// codeToolFailed is a step that failed with no failure handling left, a gate that could not be read or a write the
-	// guard refused, so every failed run carries a code a person can search by.
-	codeToolFailed = "tool_failed"
-	// codeBudget is a run stopped by its budget or its agent's month budget.
-	codeBudget = "budget_reached"
-	// codeOutputFailed is a worker that answered, but not with the agent's output.
-	codeOutputFailed = "output_failed"
+	// codeToolFailed, codeBudget and codeOutputFailed are a step with no failure handling left, a run its budget
+	// stopped, and a worker that answered, but not with the agent's output, so every failed run carries a code.
+	codeToolFailed, codeBudget, codeOutputFailed = runend.ToolFailed, runend.Budget, "output_failed"
 )
 
 type flowKind int
@@ -180,9 +176,7 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 
 func (r *runner) finish(ctx context.Context, sc *scope.Scope, final flow) {
 	r.closeStretch()
-	if r.e.shutDown(ctx) {
-		r.e.options.Logger.Info("the guard stopped, so the run stays running and resumes at the next start",
-			slog.String("runId", r.run.ID))
+	if runlock.Stopped(ctx, &r.e.stopping, r.e.options.Logger, r.run.ID) {
 		return
 	}
 	if final.kind == flowPause {
@@ -209,11 +203,8 @@ func (r *runner) finish(ctx context.Context, sc *scope.Scope, final flow) {
 // guard_stopped, a run whose step its budget refused ends budget_reached, and a store that could not be written ends
 // store_failed whatever the run got to.
 func (r *runner) codedEnding(ctx context.Context, final flow) flow {
-	general := final.kind == flowFail && (final.code == "" || final.code == codeToolFailed)
-	if err := ctx.Err(); err != nil && general {
-		final.code = codeStopped
-	} else if general && r.budgetStopped() != "" {
-		final.code = codeBudget
+	if final.kind == flowFail {
+		final.code = runend.Code(final.code, ctx.Err() != nil, r.budgetStopped)
 	}
 	if err := r.failed(); err != nil {
 		final = flow{kind: flowFail, code: codeStore, message: err.Error()}
@@ -240,16 +231,8 @@ type outputOf struct {
 }
 
 func (r *runner) output(ctx context.Context, of outputOf) (any, error) {
-	if len(of.plan.Output) == 0 && len(of.plan.OutputReads) == 0 {
-		return nil, nil
-	}
-	resp, err := r.worker().Output(ctx, wire.OutputRequest{
-		Agent: r.top.Agent, Path: of.path, Context: r.contextFor(of.scope),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("asking for the output of %s: %w", of.plan.Agent, err)
-	}
-	return resp.Output, nil
+	values := func() map[string]any { return r.contextFor(of.scope) }
+	return runend.Output(ctx, r.worker(), r.top.Agent, of.plan, of.path, values)
 }
 
 func (r *runner) endWithError(final flow) {

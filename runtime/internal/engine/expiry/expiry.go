@@ -41,6 +41,9 @@ type Settler struct {
 	Resume func(runID string)
 	// Spawn runs a retry the engine owns, which ends with the engine.
 	Spawn func(func(context.Context))
+	// Lapsed resumes the running runs whose lease lapsed by the time given, on the turns Pace gives (P3-04).
+	Lapsed func(time.Time) error
+	Pace   *runlock.Pace
 }
 
 // Watch sweeps once a second through the clock until the context ends, logging a sweep that failed.
@@ -63,7 +66,11 @@ func (s Settler) Due(now time.Time, rest func() []error) error {
 	for _, due := range control.Dues(s.Store, pending, now) {
 		found = append(found, s.nudge(due.ID, due.NudgeAt), s.expire(due.ID, now))
 	}
-	return errors.Join(append(found, rest()...)...)
+	found = append(found, rest()...)
+	if s.Pace.Due(now) {
+		found = append(found, s.Lapsed(now))
+	}
+	return errors.Join(found...)
 }
 
 // RefuseLate stops the run a late answer found still open, so the outcome does not wait for the sweep, and hands back

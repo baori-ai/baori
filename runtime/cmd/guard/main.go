@@ -13,13 +13,12 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strconv"
-	"strings"
 	"syscall"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/cmd/guard/mcpcmd"
+	"github.com/baori-ai/baori/runtime/cmd/guard/parentwatch"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire/homes"
 	"github.com/baori-ai/baori/runtime/internal/approvers"
@@ -86,11 +85,11 @@ func runUntilStopped(name string, args []string) error {
 	defer stop()
 	switch name {
 	case serveCommandName:
-		parent, rest, err := takeParentPID(args)
+		parent, rest, err := parentwatch.Take(args)
 		if err != nil {
 			return err
 		}
-		watched, release := watchParent(ctx, parent, os.Stdin, os.Getppid, parentWatchEvery)
+		watched, release := parentwatch.Watch(ctx, parent, os.Stdin, os.Getppid, parentwatch.Every)
 		defer release()
 		return runServe(watched, rest)
 	case wakeCommandName:
@@ -98,65 +97,6 @@ func runUntilStopped(name string, args []string) error {
 	default:
 		return mcpcmd.Run(ctx, args, os.Stdin, os.Stdout, os.Stderr, secretsEnv())
 	}
-}
-
-// parentWatchEvery is how often a guard started with --parent-pid looks at who its parent is.
-const parentWatchEvery = time.Second
-
-// takeParentPID reads out --parent-pid <pid>, which only baori dev passes: the pid of the process that started the
-// guard. It gives zero when the flag is absent, so a production guard watches nothing.
-func takeParentPID(args []string) (int, []string, error) {
-	var rest []string
-	parent := 0
-	for i := 0; i < len(args); i++ {
-		name, value, joined := strings.Cut(strings.TrimLeft(args[i], "-"), "=")
-		if !strings.HasPrefix(args[i], "-") || name != "parent-pid" {
-			rest = append(rest, args[i])
-			continue
-		}
-		if !joined && i+1 < len(args) {
-			i++
-			value = args[i]
-		}
-		pid, err := strconv.Atoi(value)
-		if err != nil || pid <= 0 {
-			return 0, nil, fmt.Errorf("guard serve: --parent-pid takes the process number of the program that started the "+
-				"guard, found %q", value)
-		}
-		parent = pid
-	}
-	return parent, rest, nil
-}
-
-// watchParent gives a context that ends when the given one does, when in reaches its end, or when the guard's parent
-// is no longer the process it was started by. Zero is no watch: ctx is given back and a closed standard input
-// changes nothing.
-func watchParent(ctx context.Context, parent int, in io.Reader, ppid func() int, every time.Duration,
-) (context.Context, context.CancelFunc) {
-	if parent == 0 {
-		return ctx, func() {}
-	}
-	watched, cancel := context.WithCancel(ctx)
-	go func() {
-		_, _ = io.Copy(io.Discard, in)
-		cancel()
-	}()
-	go func() {
-		tick := time.NewTicker(every)
-		defer tick.Stop()
-		for {
-			select {
-			case <-watched.Done():
-				return
-			case <-tick.C:
-				if ppid() != parent {
-					cancel()
-					return
-				}
-			}
-		}
-	}()
-	return watched, cancel
 }
 
 // storeLine is the one JSON line `guard store` prints for doctor, so TypeScript never reads the store itself.

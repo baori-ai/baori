@@ -3,7 +3,6 @@
 package engine
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -29,14 +28,13 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
-	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
 // The modes a guard runs in.
-const ModeFakes, ModeLive = "fakes", "live"
+const ModeFakes, ModeLive = options.ModeFakes, options.ModeLive
 
 // ErrRefused marks a plan this guard will not run.
 var ErrRefused = errors.New("the plan is refused")
@@ -121,7 +119,7 @@ type Engine struct {
 	// stopping is set once Close began: a run cut off by it writes nothing more and resumes at the next start.
 	stopping atomic.Bool
 	// resumedAt is when the expiry sweep last looked for running runs whose lease lapsed, in Unix nanoseconds.
-	resumedAt atomic.Int64
+	resumedAt *runlock.Pace
 }
 
 // Others drives a run found running that another part of the guard owns, such as a knowledge sync's, and says whether
@@ -129,9 +127,7 @@ type Engine struct {
 type Others func(ctx context.Context, run store.Run) bool
 
 // HandOff gives the engine the part of the guard that resumes the runs it owns. Call it before ResumeLapsed.
-func (e *Engine) HandOff(others Others) {
-	e.others.Store(&others)
-}
+func (e *Engine) HandOff(others Others) { e.others.Store(&others) }
 
 // open loads a run as branchrun and waitdue reach it.
 func (e *Engine) open(runID string) (acting, error) {
@@ -153,28 +149,17 @@ func (e *Engine) handedOff(ctx context.Context, runID string) bool {
 func New(options Options) *Engine {
 	ctx, cancel := context.WithCancel(context.Background())
 	e := &Engine{
-		options: withDefaults(options), cancel: cancel, owner: drivers.New(),
+		options: options.WithDefaults(), cancel: cancel, owner: drivers.New(),
 		kinds: withHandOver(kindTable()), control: control.New(options.Controls),
 	}
 	e.started = e.options.Clock.Now()
-	e.resumedAt.Store(e.started.UnixNano())
+	e.resumedAt = runlock.NewPace(e.started, &e.stopping)
 	e.spawn = func(work func(context.Context)) {
 		e.owner.Go(func() { work(ctx) })
 	}
 	e.runs = runlock.New(e.owner.Go).Within(ctx).Leased(options.Leases)
-	e.options.Store = stopGuarded{Store: e.runs.Guard(e.options.Store), stopping: &e.stopping}
+	e.options.Store = runlock.Stopping(e.runs.Guard(e.options.Store), &e.stopping)
 	return e
-}
-
-func withDefaults(filled Options) Options {
-	if filled.Workers == nil {
-		filled.Workers = NewWorkers("", filled.Worker)
-	}
-	filled.Mode = cmp.Or(filled.Mode, ModeFakes)
-	filled.Clock = cmp.Or[Clock](filled.Clock, scheduler.SystemClock{})
-	filled.IDs = cmp.Or[IDs](filled.IDs, stepplan.RandomIDs{})
-	filled.Logger = cmp.Or(filled.Logger, slog.Default())
-	return filled
 }
 
 // Wait blocks until no run is being driven: each one has finished or is paused in the store.
@@ -189,65 +174,6 @@ func (e *Engine) Close() {
 	if e.options.Channels != nil {
 		e.options.Channels.Close()
 	}
-}
-
-// shutDown tells whether a drive ended because the engine itself is stopping, rather than for the run's own reason.
-func (e *Engine) shutDown(ctx context.Context) bool {
-	return e.stopping.Load() && ctx.Err() != nil
-}
-
-// stopGuarded refuses every step, status and event write, every new operation and every operation settling, once the
-// engine is stopping, so a clean stop leaves each run as a crash at that moment would: running, to be resumed from its
-// record. An operation stays sent while its step result is refused, so the restart reconciles it and never sends the
-// write again under a new id (INV-5).
-type stopGuarded struct {
-	store.Store
-	stopping *atomic.Bool
-}
-
-// errStopping marks a write refused because the engine is stopping.
-var errStopping = errors.New("the guard is stopping, so the run is left to resume at the next start")
-
-func (g stopGuarded) refused() error {
-	if g.stopping.Load() {
-		return errStopping
-	}
-	return nil
-}
-
-func (g stopGuarded) SaveStep(runID, path string, res store.StepResult) error {
-	if err := g.refused(); err != nil {
-		return err
-	}
-	return g.Store.SaveStep(runID, path, res)
-}
-
-func (g stopGuarded) UpdateRun(run store.Run) error {
-	if err := g.refused(); err != nil {
-		return err
-	}
-	return g.Store.UpdateRun(run)
-}
-
-func (g stopGuarded) AppendEvent(runID string, e store.Event) (int, error) {
-	if err := g.refused(); err != nil {
-		return 0, err
-	}
-	return g.Store.AppendEvent(runID, e)
-}
-
-func (g stopGuarded) UpdateOperation(id string, outcome store.Outcome) error {
-	if err := g.refused(); err != nil {
-		return err
-	}
-	return g.Store.UpdateOperation(id, outcome)
-}
-
-func (g stopGuarded) CreateOperation(op store.Operation) error {
-	if err := g.refused(); err != nil {
-		return err
-	}
-	return g.Store.CreateOperation(op)
 }
 
 // Workers lists every worker with its live runs. Running, waiting and parked runs all hold their worker.

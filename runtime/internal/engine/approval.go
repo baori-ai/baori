@@ -6,14 +6,11 @@ import (
 	"log/slog"
 	"maps"
 	"strings"
-	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/approved"
 	"github.com/baori-ai/baori/runtime/internal/engine/expiry"
 	"github.com/baori-ai/baori/runtime/internal/engine/listening"
-	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
-	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 
@@ -264,7 +261,7 @@ func (e *Engine) armApproval(approval store.Approval) {
 func (e *Engine) settler() expiry.Settler {
 	return expiry.Settler{
 		Store: e.options.Store, Board: &e.board, Runs: e.runs, Clock: e.options.Clock, Logger: e.options.Logger,
-		Write: e.writeHanded, Resume: e.resume, Spawn: e.spawn,
+		Write: e.writeHanded, Resume: e.resume, Spawn: e.spawn, Lapsed: e.answering().ResumeRunning, Pace: e.resumedAt,
 	}
 }
 
@@ -282,38 +279,8 @@ func (e *Engine) WatchExpiry(ctx context.Context) {
 func (e *Engine) ExpireDue() error {
 	now := e.options.Clock.Now()
 	return e.settler().Due(now, func() []error {
-		return []error{
-			e.stopUnanswered(now), e.options.Memory.Sweep(context.Background(), now), e.Effects().Sweep(),
-			e.resumeLapsedDue(now),
-		}
+		return []error{e.stopUnanswered(now), e.options.Memory.Sweep(context.Background(), now), e.Effects().Sweep()}
 	})
-}
-
-// resumeLapsedDue resumes the running runs nobody drives and whose lease lapsed, when a third of the lease term has
-// passed since it last looked, and does nothing otherwise. Kept ticket answers stay for ResumeLapsed to give.
-func (e *Engine) resumeLapsedDue(now time.Time) error {
-	last := e.resumedAt.Load()
-	if e.stopping.Load() || now.Sub(time.Unix(0, last)) < runlock.Term/3 {
-		return nil
-	}
-	if !e.resumedAt.CompareAndSwap(last, now.UnixNano()) {
-		return nil
-	}
-	for after := int64(0); ; {
-		lapsed, next, err := e.options.Store.LapsedRuns(store.RunRunning, now, after, slowtool.Batch)
-		if err != nil {
-			return fmt.Errorf("listing the running runs whose lease lapsed: %w", err)
-		}
-		for _, runID := range lapsed {
-			if e.runs.Free(runID) {
-				e.resume(runID)
-			}
-		}
-		if len(lapsed) < slowtool.Batch {
-			return nil
-		}
-		after = next
-	}
 }
 
 func (e *Engine) writeHanded(h listening.Handed) error {
