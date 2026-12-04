@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { CodeStep } from 'baori'
 
-import { composeBrief, type Measures, type StuckThing, type Unhandled } from '../brief.ts'
+import { composeBrief, type Measures, type StuckThing, type Unhandled } from '../brief.js'
 
 const Counted = z.object({ id: z.string(), kind: z.string(), days: z.number() })
 

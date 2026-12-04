@@ -18,7 +18,7 @@ void test('AC-16: the five packages test with node --test at the 95% floors and 
       scripts: Record<string, string>
     }
     const command = pkg.scripts.test ?? ''
-    assert.match(command, /^node --test /u, name)
+    assert.match(command, /^node (--import \S+ )?--test /u, name)
     for (const floor of ['lines', 'branches', 'functions'])
       assert.ok(command.includes(`--test-coverage-${floor}=95`), `${name} ${floor}`)
     const config = JSON.parse(read(`packages/${name}/tsconfig.json`)) as {

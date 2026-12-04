@@ -2,8 +2,8 @@ import { z } from 'zod'
 
 import { Agent, tool, type AgentFlow } from 'baori'
 
-import type { Measures, StuckThing, Unhandled } from '../../brief.ts'
-import { Brief as BriefOut, WriteBrief } from '../../steps/WriteBrief.ts'
+import type { Measures, StuckThing, Unhandled } from '../../brief.js'
+import { Brief as BriefOut, WriteBrief } from '../../steps/WriteBrief.js'
 
 interface Reads {
   readonly pictureMeasures: unknown
