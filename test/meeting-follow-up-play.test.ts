@@ -181,7 +181,8 @@ void test('AC-13: an approved email goes once even when the invite is refused, n
 void test('AC-15: a run with no person on its key fails at the first Outlook call, naming the missing person, with no card raised', async () => {
   const url = await play.start(devHeaders.authorization?.replace(/^Bearer /u, '') ?? '')
   const whole = await play.whole(url)
-  assert.equal(whole.at(-1)?.outcome, 'failed')
+  assert.equal(whole.at(-1)?.type, 'RUN_ERROR')
+  assert.equal(whole.at(-1)?.code, 'tool_failed')
   const failed = whole.find((event) => event.type === 'STEP_FINISHED' && event.status === 'failed')
   assert.ok(failed, 'a step failed')
   assert.equal(failed.stepName, 'events')

@@ -54,8 +54,8 @@ const writeSends = (events: readonly StreamEvent[]): unknown[] =>
 
 function expectDeniedFailure(events: readonly StreamEvent[]): void {
   const last = events.at(-1)
-  assert.equal(last?.type, 'RUN_FINISHED')
-  assert.equal(last.outcome, 'failed')
+  assert.equal(last?.type, 'RUN_ERROR')
+  assert.equal(last.code, 'tool_failed')
   const failed = events.find((event) => event.type === 'STEP_FINISHED' && event.status === 'failed')
   assert.match(String(failed?.error), /ERR_ACCESS_DENIED/)
 }

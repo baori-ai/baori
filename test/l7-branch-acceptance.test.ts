@@ -44,6 +44,7 @@ const LATER = [
   '01M8AC6S95V3XSHQQ23NN0TSVE',
   '01M8EPHYRGWTM4AB73PHQZGW50',
   '01M8PZ3BGC43F2XEMK2R9G2X7E',
+  '01M8ZXX2HN9Y017R16WYKCZJ11',
 ]
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
@@ -55,6 +56,14 @@ const PINS_REPLACED = new Set([
   'the package runs nothing on install and is private',
   'AC-4: the Go lint config enables the rules linters and go.mod requires only the two ruled store drivers',
   'TestMemoryRule13TheSubjectRoutesTakeOnlyAnOperatorKey',
+  'RL-0671: doctor asks a running guard for sign-ins with no address or operator key and shows nothing when it refuses',
+  'the story hold passes axe in both themes, its faded steps inert',
+  'TestAGateSparedTheGroupsCancelStillStopsOnTheRunsOwnCancel',
+  'TestAGateThatNeverAnswersStopsOnTheRunsOwnCancelAfterASiblingFailed',
+  'TestARunCancelledWithEveryChildCutOffStillFails',
+  'TestTheGuardStoppingEndsAnAfterWaitAndARetryWait',
+  'TestAWaitEndsWhenTheGuardStops',
+  'AC-6, AC-7: the test clock at 06:00 starts one nightly report with the schedule as actor',
 ])
 
 const titlesOf = (source: string): string[] => [

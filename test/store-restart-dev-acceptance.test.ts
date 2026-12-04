@@ -67,7 +67,7 @@ void test('AC-7, AC-13: on the default embedded store a paused approval outlives
 
   const answer = printedCommand(second, '/api/approvals/<approvalId>')
     .replace('<approvalId>', pending.id)
-    .replace('<your name>', 'sara')
+    .replace('"by":"maya"', '"by":"sara"')
     .replace('<revision>', String(pending.revision))
   assert.equal((JSON.parse(throughShell(answer)) as { status: string }).status, 'approved')
   const events = await eventsUntil(`${second.value(/Run API: (\S+)/)}/${runId}/events`, finished)

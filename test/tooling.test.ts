@@ -151,6 +151,7 @@ void test('the build covers the workspaces that have source, the view last', () 
       'npm run build --workspace packages/tokens',
       'npm run build --workspace packages/stream-client',
       'npm run build --workspace packages/baori',
+      'npm run build --workspace packages/create-baori',
       'npm run build --workspace packages/mcp',
       'npm run build --workspace packages/view',
     ].join(' && '),

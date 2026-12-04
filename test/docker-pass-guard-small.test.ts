@@ -37,9 +37,10 @@ goProofs({
   // @obligation AC-1903
   'AC-1903: a guard started with --parent-pid stops when stdin closes or the parent is gone, and without the flag keeps running':
     [
-      'cmd/guard/TestAC1903TheParentPidFlagIsTakenOutAndOnlyWhenGiven',
-      'cmd/guard/TestAC1903AGuardWithAParentPidStopsWhenStandardInputClosesOrItsParentChanges',
-      'cmd/guard/TestAC1903WithoutTheFlagAGuardKeepsRunningWithStandardInputClosed',
+      'cmd/guard/parentwatch/TestAC1903TheParentPidFlagIsTakenOutAndOnlyWhenGiven',
+      'cmd/guard/parentwatch/TestAC1903AGuardWithAParentPidStopsWhenStandardInputClosesOrItsParentChanges',
+      'cmd/guard/parentwatch/TestAC1903WithoutTheFlagAGuardKeepsRunningWithStandardInputClosed',
+      'cmd/guard/TestAC1903TheServeUsageNamesTheParentPidFlag',
     ],
   // @obligation AC-1904
   'AC-1904: the Go checker takes the draft-07 Jira and Linear schemas, with definitions and tuple items':

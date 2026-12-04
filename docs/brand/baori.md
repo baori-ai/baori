@@ -16,13 +16,19 @@ Every visual value in any Baori UI comes from the tokens. `packages/view/src/tok
 
 The palette is these five. Not every other color is derived from them: the tables below say which ones hold their own hexes. Two data classes hold their own hexes outside the palette: `public` is a warm grey near sandstone's hue, not a mix of palette colors, and `secret` is a purple with no palette hue, by the owner's ruling on 6 November 2026. `internal` and `personal` use water and marigold.
 
-In the dark theme words and controls use the exact colors, which measure 8.38, 8.94 and 4.75 to 1 on well. In the light theme the exact colors stay for large areas, because they do not reach 4.5 to 1 on a light canvas, and words and controls use darker shades. Since 7 November 2026 attention in the light theme is amber #B45309 in place of marigold-deep, which stays in the palette:
+In the dark theme accent and attention words use the exact colors, which measure 8.38 and 8.94 to 1 on well. Since 4 December 2026 dark danger is the lighter `--color-sindoor-bright` #EC5A4E, 5.44 to 1 on well, because the exact sindoor measured 4.51 to 1 on a card (P4-17). In the light theme the exact colors stay for large areas, because they do not reach 4.5 to 1 on a light canvas, and words and controls use darker shades. Since 7 November 2026 attention in the light theme is amber #B45309 in place of marigold-deep, which stays in the palette:
 
 | Token                   | Hex     | On sandstone | On the light canvas #F7F9F9 | Accepted by the owner |
 | ----------------------- | ------- | ------------ | --------------------------- | --------------------- |
 | `--color-water-deep`    | #127370 | 4.56 to 1    | 5.35 to 1                   | 6 November 2026       |
 | `--color-marigold-deep` | #85602B | 4.57 to 1    | 5.36 to 1                   | 6 November 2026       |
 | `--color-sindoor-deep`  | #B73E35 | 4.51 to 1    | 5.29 to 1                   | 6 November 2026       |
+
+The dark theme has one lighter shade, for danger words:
+
+| Token                    | Hex     | On well   | On the dark surface #0E1A1F | Ruled           |
+| ------------------------ | ------- | --------- | --------------------------- | --------------- |
+| `--color-sindoor-bright` | #EC5A4E | 5.44 to 1 | 5.18 to 1                   | 4 December 2026 |
 
 Semantic tokens follow the computer's setting through `color-scheme` and `light-dark()`: background, surface, text, muted, accent, attention, danger and focus. Each is written once. The focus color reaches 3 to 1 or more on its canvas in each theme; water alone does not on sandstone, at 1.79 to 1.
 
@@ -50,12 +56,12 @@ Text contrast, measured on 7 November 2026 with the WCAG formula (`test/brand-to
 | light | surface        | 18.63 | 6.43  | 5.66   | 5.02      | 5.59   |
 | light | stage          | 16.84 | 5.81  | 5.11   | 4.54      | 5.06   |
 | light | surface-raised | 18.63 | 6.43  | 5.66   | 5.02      | 5.59   |
-| dark  | background     | 15.01 | 8.56  | 8.38   | 8.94      | 4.75   |
-| dark  | surface        | 14.27 | 8.14  | 7.97   | 8.50      | 4.51   |
-| dark  | stage          | 15.51 | 8.84  | 8.66   | 9.24      | 4.90   |
-| dark  | surface-raised | 13.00 | 7.42  | 7.26   | 7.74      | 4.11   |
+| dark  | background     | 15.01 | 8.56  | 8.38   | 8.94      | 5.44   |
+| dark  | surface        | 14.27 | 8.14  | 7.97   | 8.50      | 5.18   |
+| dark  | stage          | 15.51 | 8.84  | 8.66   | 9.24      | 5.63   |
+| dark  | surface-raised | 13.00 | 7.42  | 7.26   | 7.74      | 4.72   |
 
-Danger on a raised face in the dark theme is 4.11 to 1, under 4.5: no danger word sits on a raised face as small text.
+Danger on a raised face in the dark theme is 4.72 to 1 since 4 December 2026, so a danger word may sit there as small text.
 
 Status colors are settled on the [design system page](../instructions/design-system/README.md): failed and parked use the attention color, and an unknown outcome is never red.
 

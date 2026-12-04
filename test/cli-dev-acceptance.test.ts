@@ -67,6 +67,7 @@ void test('AC-2: npm run dev boots through the bin link and prints the block in 
     '  order-status (support)',
     '  refund (support)',
     'Dev key: DEV_KEY is in use.',
+    'Edits to baori.config.ts, config/ or entries/ apply after baori build.',
     'Run API: ',
     'Start a run on fakes:',
     "  curl -sS -X POST '",
@@ -79,8 +80,8 @@ void test('AC-2: npm run dev boots through the bin link and prints the block in 
   order.forEach((start, at) => {
     assert.equal(lines[first + at]?.startsWith(start), true, `${start} at ${String(at)}`)
   })
-  assert.ok(String(lines[first + 8]).includes('"agent":"refund"'))
-  assert.ok(String(lines[first + 8]).includes('"orderId":"A-1001"'))
+  assert.ok(String(lines[first + 9]).includes('"agent":"refund"'))
+  assert.ok(String(lines[first + 9]).includes('"orderId":"A-1001"'))
 })
 
 void test('AC-3: no guard or worker line falls inside the block', () => {
@@ -110,9 +111,11 @@ void test('AC-5: the printed curl pauses at largeRefund, and a filled-in answer 
   }
   const pending = listed.approvals.find((approval) => approval.runId === runId)
   assert.ok(pending)
-  const answer = printedCommand(dev, '/api/approvals/<approvalId>')
+  const printed = printedCommand(dev, '/api/approvals/<approvalId>')
+  assert.ok(printed.includes('"by":"maya"'), 'the answer names the first approver')
+  const answer = printed
     .replace('<approvalId>', pending.id)
-    .replace('<your name>', 'sara')
+    .replace('"by":"maya"', '"by":"sara"')
     .replace('<revision>', String(pending.revision))
   const answered = JSON.parse(throughShell(answer)) as { status: string }
   assert.equal(answered.status, 'approved')
