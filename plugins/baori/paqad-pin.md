@@ -2,9 +2,9 @@
 
 `paqad-pin.json` pins the bundled Paqad to one npm package: its version, the integrity of its tarball and the fingerprint of its unpacked tree. The plugin build (`scripts/plugin-build.mjs --paqad <paqad-ai-<version>.tgz> --out <folder>`) refuses any tarball that is not that package.
 
-- Version: `1.135.0` (the npm package `paqad-ai`).
-- Integrity: `sha512-PUXPgjS1b9FTX6yKsG9A3FA6emVrbqpD8CuU1fHHHdNyYmY5dVV+38Xrg1nhSZTrjrbx7DSfPFjA5afUdiV56Q==`, the sha512 of the `.tgz` bytes in base64 behind `sha512-`, the same value as `npm view paqad-ai@1.135.0 dist.integrity`.
-- Fingerprint: `sha256:141bc050ddea4b64c5fa518e5c545f35be505f08a46980d2f29cf1c513ec92b2`, the `treeFingerprint` of `plugins/build/release.mjs` over the unpacked `package` folder.
+- Version: `1.136.1` (the npm package `paqad-ai`).
+- Integrity: `sha512-fYoZor31w+QQ6IwC7OvnZZHpmcc3CBBqmQzLcfLQ+ezIu5ZPLG6vO3VczdmqrCno0q2zXuRSvmqYSgDzDo+xAg==`, the sha512 of the `.tgz` bytes in base64 behind `sha512-`, the same value as `npm view paqad-ai@1.136.1 dist.integrity`.
+- Fingerprint: `sha256:db0d30b5c09f93c6ab2c2846c8d61893266375351d35b2f4292730d54e2e707f`, the `treeFingerprint` of `plugins/build/release.mjs` over the unpacked `package` folder.
 
 ## What the build checks
 
