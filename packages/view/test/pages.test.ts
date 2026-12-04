@@ -34,6 +34,7 @@ void test('AC-11 FR-13: each destination has its own hash, Living view first', (
       ['runs', 'Run history', '#runs'],
       ['policies', 'Policies', '#policies'],
       ['learned', 'What Momo learned', '#learned'],
+      ['source', 'Source', '#source'],
       ['controls', 'Controls', '#controls'],
       ['settings', 'Settings', '#settings'],
     ],

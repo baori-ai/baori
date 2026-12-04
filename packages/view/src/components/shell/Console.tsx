@@ -14,6 +14,7 @@ import { RunHistoryPage } from '../runs/RunHistoryPage.js'
 import { useRunSearch } from '../runs/use-run-search.js'
 import { useRunHistory } from '../../hooks/runs/use-run-history.js'
 import { SettingsPage } from '../settings/SettingsPage.js'
+import { SourcePage } from '../source/SourcePage.js'
 import { needsItems, openCount } from '../../state/needs/needs-items.js'
 import { Sidebar } from './Sidebar.js'
 
@@ -53,6 +54,7 @@ export const Console = (): ReactElement => {
         {page === 'learned' ? (
           <LearnedPage waiting={needs.filter(({ kind }) => kind === 'lesson').length} />
         ) : null}
+        {page === 'source' ? <SourcePage state={model.state} /> : null}
         {page === 'controls' ? <ControlsPage controls={controls} keyModel={model.key} /> : null}
         {page === 'settings' ? <SettingsPage look={look} /> : null}
       </div>

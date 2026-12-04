@@ -28,6 +28,7 @@ import './styles/runs.css'
 import './styles/controls.css'
 import './styles/learned.css'
 import './styles/policies.css'
+import './styles/source.css'
 
 const story = tellFromPage(document)
 if (story !== undefined) {
