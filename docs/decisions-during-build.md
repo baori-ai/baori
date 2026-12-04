@@ -3612,3 +3612,18 @@ The memory log named the process: the `cmd/connector` test binary held 14.5 GB w
 - **Cost:** Fewer runner minutes lost to a run the runner kills.
 - **Security:** Neutral: test code only.
 - **Usability:** The Docker proofs can finish on a hosted runner.
+
+## 2026-12-04: the CI Docker proofs install cosign 3 (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+With the memory fixed, the proofs ran to the end on CI and two image signing proofs failed: cosign said "unknown flag: --use-signing-config". The job's `sigstore/cosign-installer@v3` installs cosign 2.5.2 by default, and that flag came in cosign 3; the machines that pass run cosign 3.1.4.
+
+- **Issue:** the image signing proofs fail on CI only, from an older cosign.
+- **Chosen:** the job uses `sigstore/cosign-installer@v4.1.4` with `cosign-release: 'v3.1.4'`, as the installer's README shows for pinning a version. A guard test reads the pin, and the stack page says the proofs need cosign 3 or later.
+- **Supersedes or amends:** Neither.
+- **Scalability:** Neutral.
+- **Maintenance:** The cosign version is named in one place and moves only on purpose; the guard fails if the pin drops back to cosign 2.
+- **Cost:** Neutral.
+- **Security:** A pinned, current cosign signs and verifies in the proofs, the same one developers use.
+- **Usability:** The signing proofs pass on CI as they do on a laptop.

@@ -81,6 +81,15 @@ void test('the CI Docker proofs add swap before they build the images and log th
   )
 })
 
+void test('the CI Docker proofs install cosign 3, since the signing proof passes it flags cosign 2 does not know', () => {
+  const job = read('.github/workflows/dockerproofs.yml')
+  assert.match(
+    job,
+    /uses: sigstore\/cosign-installer@v4\.\d+\.\d+\n\s+with:\n\s+cosign-release: 'v3\.\d+\.\d+'\n/u,
+  )
+  assert.match(read('runtime/cmd/guard/image_registry_sign_test.go'), /--use-signing-config=false/u)
+})
+
 void test('every Dockerfile that builds the packages runs the root build, never one workspace alone', () => {
   const dockerfiles = readdirSync(join(root, 'docker'), { recursive: true, encoding: 'utf8' })
     .filter((path) => /(^|\/)([^/]+\.)?Dockerfile$/u.test(path))
