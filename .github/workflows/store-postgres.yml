@@ -2,7 +2,15 @@ name: store-postgres
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   postgres-conformance:
@@ -24,8 +32,8 @@ jobs:
     env:
       BAORI_STORE_POSTGRES_URL: postgres://baori:baori@127.0.0.1:5432/baori?sslmode=disable
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: runtime/go.mod
           cache-dependency-path: runtime/go.sum

@@ -168,7 +168,11 @@ interface DryRun {
 void test('AC-64: packaging is dry-run on every build', async () => {
   const ci = workflow(CI)
   assert.deepEqual(Object.keys(ci.on).sort(), ['pull_request', 'push'])
-  assert.equal(ci.on.push, null, 'the CI build must run on every push, not only tags')
+  assert.deepEqual(
+    ci.on.push,
+    { branches: ['main'] },
+    'the CI build runs on every pull request and every push to main, not only tags',
+  )
   const steps = Object.values(ci.jobs).flatMap((job) => job.steps)
   const commands = steps.flatMap((step) => (step.run === undefined ? [] : [step.run]))
   const dry = commands.indexOf('node scripts/npm-release.mjs --dry-run')

@@ -29,9 +29,6 @@ jobs:
       BAORI_AWS_BASE_IMAGE: ${{ vars.BAORI_AWS_SANDBOX_IMAGE }}
       BAORI_AWS_SANDBOX_CLUSTER_ARN: ${{ vars.BAORI_AWS_SANDBOX_CLUSTER_ARN }}
       BAORI_AWS_SANDBOX_SECRET_ARN: ${{ vars.BAORI_AWS_SANDBOX_SECRET_ARN }}
-      BAORI_AWS_SANDBOX_PAYLOAD: ${{ runner.temp }}/payload.json
-      BAORI_AWS_SANDBOX_SIGNATURE: ${{ runner.temp }}/payload.sig
-      BAORI_AWS_SANDBOX_KEY: ${{ runner.temp }}/cosign.pub
     steps:
       - name: Guard on the deployer role variable
         id: guard
@@ -44,6 +41,14 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Name the signed payload files in the runner's temp folder
+        if: steps.guard.outputs.ready == 'true'
+        run: |
+          {
+            echo "BAORI_AWS_SANDBOX_PAYLOAD=$RUNNER_TEMP/payload.json"
+            echo "BAORI_AWS_SANDBOX_SIGNATURE=$RUNNER_TEMP/payload.sig"
+            echo "BAORI_AWS_SANDBOX_KEY=$RUNNER_TEMP/cosign.pub"
+          } >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.guard.outputs.ready == 'true'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0

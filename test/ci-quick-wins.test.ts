@@ -1,0 +1,55 @@
+// @obligation AC-21
+// @obligation AC-22
+// @obligation AC-23
+// CI runs once per commit, stops stale runs, holds read-only permissions and pins every action to a commit.
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+
+const root = join(import.meta.dirname, '..')
+const folder = join(root, '.github/workflows')
+const read = (file: string): string => readFileSync(join(folder, file), 'utf8')
+const all = readdirSync(folder).filter((one) => one.endsWith('.yml'))
+const CHECKS = [
+  'builder-sandbox.yml',
+  'connector-mysql.yml',
+  'dockerproofs.yml',
+  'go-race.yml',
+  'store-postgres.yml',
+  'workspace-tests.yml',
+]
+
+void test('AC-21: each check runs on pull requests and on pushes to main only, and a newer PR push cancels the older run', () => {
+  for (const file of CHECKS) {
+    const text = read(file)
+    assert.match(text, /^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n/mu, file)
+    assert.match(
+      text,
+      /^concurrency:\n {2}group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/mu,
+      file,
+    )
+  }
+})
+
+void test('AC-21: every workflow sets permissions and pins every action to a full commit', () => {
+  for (const file of all) {
+    const text = read(file)
+    assert.match(text, /^permissions:$/mu, file)
+    for (const [, action] of text.matchAll(/uses: (\S+)/gu))
+      assert.match(action ?? '', /@[0-9a-f]{40}$/u, `${file} ${action ?? ''}`)
+  }
+})
+
+void test('AC-22: Dependabot updates npm, Go modules and actions weekly and leaves the rule fixtures alone', () => {
+  const config = readFileSync(join(root, '.github/dependabot.yml'), 'utf8')
+  for (const ecosystem of ['npm', 'gomod', 'github-actions'])
+    assert.match(config, new RegExp(`package-ecosystem: ${ecosystem}\\n`, 'u'))
+  assert.match(config, /exclude-paths:\n\s+- \.paqad\/scripts\/rules\/\*\*\/__fixtures__\/\*\*/u)
+})
+
+void test('AC-23: the nightly AWS workflow names its payload files in a step, since job env cannot read runner', () => {
+  const text = read('aws-sandbox-nightly.yml')
+  assert.doesNotMatch(text, /\$\{\{ runner\./u)
+  assert.match(text, /echo "BAORI_AWS_SANDBOX_PAYLOAD=\$RUNNER_TEMP\/payload\.json"/u)
+})
