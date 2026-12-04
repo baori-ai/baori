@@ -21,7 +21,7 @@ export type StepIconName =
  * turn, the magnifier scans, the sparkle pulses, the diamond turns to a tick, the icon hops, the gauge settles, the
  * ring runs, the dial runs down, the coin flips, the notebook opens and closes, the bell rings, the flag waves.
  */
-export type StepReaction =
+type StepReaction =
   | 'bounce'
   | 'pages'
   | 'scan'
