@@ -9,13 +9,17 @@ export interface ControlsProps {
   readonly model: ControlsModel
 }
 
-/** The Living view's control banner: one line saying what is in force, and a link to Controls to change it. */
-export const Controls = ({ model }: ControlsProps): ReactElement => {
+/**
+ * The Living view's control banner: one line saying what is in force, and a link to Controls to change it. With no
+ * control in force it is left out, as the sidebar footer already says all agents are running.
+ */
+export const Controls = ({ model }: ControlsProps): ReactElement | null => {
+  if (model.read?.state.action === 'none') return null
   const banner = bannerOf(model.read)
   return (
     <div className="controls" data-controls={model.read?.state.action ?? 'unknown'}>
       <Notice tone={banner.tone} text={banner.lines[0] ?? ''} />
-      <a href="#controls" data-controls-link="yes">
+      <a href="#controls" className="action" data-controls-link="yes">
         Open Controls
       </a>
     </div>
