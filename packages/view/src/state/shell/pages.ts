@@ -14,6 +14,7 @@ export const PAGES = [
   },
   { id: 'needs', title: 'Needs you', icon: 'inbox', hash: '#needs', group: 'work' },
   { id: 'runs', title: 'Run history', icon: 'history', hash: '#runs', group: 'work' },
+  { id: 'controls', title: 'Controls', icon: 'sliders', hash: '#controls', group: 'system' },
   { id: 'settings', title: 'Settings', icon: 'settings', hash: '#settings', group: 'system' },
 ] as const
 

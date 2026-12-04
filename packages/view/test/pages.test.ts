@@ -32,6 +32,7 @@ void test('AC-11 FR-13: each destination has its own hash, Living view first', (
       ['living-view', 'Living view', '#living-view'],
       ['needs', 'Needs you', '#needs'],
       ['runs', 'Run history', '#runs'],
+      ['controls', 'Controls', '#controls'],
       ['settings', 'Settings', '#settings'],
     ],
   )
@@ -84,7 +85,8 @@ void test('AC-12 FR-11 FR-12: the sidebar holds the lockup, the mode line, each 
   assert.match(markup, /role="radiogroup" aria-labelledby="sidebar-theme"/)
   assert.match(markup, /role="radio" aria-checked="true" tabindex="0" data-value="system">System</)
   assert.match(markup, /Local runtime · fakes/)
-  assert.doesNotMatch(markup, /Policies|>Controls|personality/)
+  assert.doesNotMatch(markup, /Policies|personality/)
+  assert.match(markup, /href="#controls" data-destination="controls"><svg[^]*?<\/svg>Controls<\/a>/)
 })
 
 void test('AC-24 FR-18: arrow keys move the choice round the group, Home and End go to its ends', () => {

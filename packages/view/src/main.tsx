@@ -25,6 +25,7 @@ import './styles/settings.css'
 import './styles/pages.css'
 import './styles/needs.css'
 import './styles/runs.css'
+import './styles/controls.css'
 
 const story = tellFromPage(document)
 if (story !== undefined) {

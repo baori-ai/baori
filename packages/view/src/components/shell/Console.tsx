@@ -6,6 +6,7 @@ import { usePageMoves } from '../../hooks/shell/use-page-moves.js'
 import { useControls } from '../../hooks/controls/use-controls.js'
 import { api, controlsApi, useApp } from '../../hooks/use-app.js'
 import { App } from '../App.js'
+import { ControlsPage } from '../controls/page/ControlsPage.js'
 import { NeedsPage } from '../needs/NeedsPage.js'
 import { RunHistoryPage } from '../runs/RunHistoryPage.js'
 import { useRunSearch } from '../runs/use-run-search.js'
@@ -46,6 +47,7 @@ export const Console = (): ReactElement => {
         {page === 'runs' ? (
           <RunHistoryPage model={model} search={search} history={history} waiting={waiting} />
         ) : null}
+        {page === 'controls' ? <ControlsPage controls={controls} keyModel={model.key} /> : null}
         {page === 'settings' ? <SettingsPage look={look} /> : null}
       </div>
     </div>

@@ -1,8 +1,15 @@
-import type { Board, GroupCount, KindCount } from '../../data/brain/board-api.js'
+import { GuardRefusal } from '../../data/api.js'
+import {
+  NOT_A_BOARD,
+  type Board,
+  type GroupCount,
+  type KindCount,
+} from '../../data/brain/board-api.js'
 
-/** What the board is doing: asking, showing the picture, or telling why it could not. */
+/** What the board is doing: asking, showing the picture, telling why it could not, or absent when not served. */
 export type BoardPhase =
   | { readonly phase: 'loading' }
+  | { readonly phase: 'absent' }
   | { readonly phase: 'error'; readonly sentence: string }
   | { readonly phase: 'ready'; readonly board: Board }
 
@@ -10,6 +17,7 @@ export type BoardAction =
   | { readonly type: 'asked' }
   | { readonly type: 'loaded'; readonly board: Board }
   | { readonly type: 'failed'; readonly sentence: string }
+  | { readonly type: 'absent' }
 
 export const firstBoard: BoardPhase = { phase: 'loading' }
 
@@ -22,6 +30,8 @@ export function reduceBoard(state: BoardPhase, action: BoardAction): BoardPhase 
       return { phase: 'ready', board: action.board }
     case 'failed':
       return { phase: 'error', sentence: action.sentence }
+    case 'absent':
+      return { phase: 'absent' }
   }
 }
 
@@ -96,6 +106,11 @@ export const queuedWords = (n: number): string =>
   n === 0
     ? 'Nothing is waiting for intake.'
     : `${happeningWords(n)} queued, waiting for intake to file.`
+
+/** Whether a failed read means this guard serves no Brain board at all: no route, or an answer that is not one. */
+export const servesNoBoard = (error: unknown): boolean =>
+  (error instanceof GuardRefusal && error.status === 404) ||
+  (error instanceof Error && error.message === NOT_A_BOARD)
 
 /** The sentence a failed read shows. */
 export const failureSentence = (error: unknown): string =>

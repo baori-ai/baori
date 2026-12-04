@@ -1,0 +1,135 @@
+/* The Controls page: the state card, the three control cards, then what is stuck beside the access key. */
+
+.controls-page h2,
+.controls-page h3 {
+  font-size: var(--text-lg);
+  margin: 0;
+}
+
+.control-state {
+  align-items: center;
+  display: flex;
+  gap: var(--space-4);
+}
+
+.control-state > div {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+}
+
+.control-state p {
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.control-icon {
+  block-size: var(--space-6);
+  color: var(--color-accent);
+  flex: none;
+  inline-size: var(--space-6);
+}
+
+.control-state[data-control-state='pause'] .control-icon,
+.control-state[data-control-state='unknown'] .control-icon {
+  color: var(--color-attention);
+}
+
+.control-state[data-control-state='stop'] .control-icon,
+.control-state[data-control-state='emergencyStop'] .control-icon,
+.control-card.is-danger .control-icon {
+  color: var(--color-danger);
+}
+
+.control-cards,
+.controls-two {
+  align-items: start;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.control-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.controls-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.control-card {
+  align-content: start;
+}
+
+.control-cells {
+  display: grid;
+  font-size: var(--text-sm);
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.control-cells div {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+.control-cells dt {
+  color: var(--color-muted);
+}
+
+.control-cells dd {
+  margin: 0;
+}
+
+.control-card .action,
+.control-state .action {
+  justify-self: start;
+}
+
+.stuck-rows {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stuck-rows li {
+  align-items: center;
+  border-block-end: var(--border-thin) solid var(--color-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+
+.access-key {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.access-key label {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.access-key input {
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-control);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font: inherit;
+  min-block-size: calc(var(--space-6) + var(--space-2));
+  padding: 0 var(--space-2);
+}
+
+.access-key button {
+  justify-self: start;
+}
+
+@media (max-width: 80rem) {
+  .control-cards,
+  .controls-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

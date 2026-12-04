@@ -8,6 +8,9 @@ import { GuardRefusal } from '../src/data/api.js'
 import {
   asksConfirm,
   cardRows,
+  CONTROL_CARDS,
+  offered,
+  stateCard,
   guardStateWords,
   bannerOf,
   cleanReason,
@@ -152,4 +155,42 @@ void test('AC-29 FR-7: a control card shows the B7 cells for new runs, running w
   ])
   assert.equal(cardRows('pause').length, 3)
   assert.deepEqual(cardRows('none'), [])
+})
+
+void test('AC-28 FR-7: the state card says everything is normal, or names the control with who, when, reason and undo', () => {
+  assert.deepEqual(stateCard(read({ action: 'none', revision: 0 })), {
+    state: 'none',
+    title: 'Everything is running normally',
+    lines: ['No control is in force. Agents start runs and finish them by themselves.'],
+    undo: undefined,
+  })
+  const stop = stateCard(
+    read({ action: 'stop', revision: 2, who: 'ops', at: '2026-11-18T12:00:00Z', reason: 'leak' }),
+  )
+  assert.equal(stop.title, 'Agents are stopped')
+  assert.equal(stop.lines[0], 'Stop is in force, applied by ops at 2026-11-18T12:00:00Z.')
+  assert.equal(stop.lines[1], 'Reason: leak')
+  assert.equal(stop.undo, 'undoStop')
+  assert.equal(stateCard(read({ action: 'pause', revision: 1 })).undo, 'unpause')
+  assert.equal(stateCard(read({ action: 'emergencyStop', revision: 1 })).undo, 'undoEmergencyStop')
+  assert.deepEqual(stateCard(undefined), {
+    state: 'unknown',
+    title: 'Not known',
+    lines: [UNKNOWN],
+    undo: undefined,
+  })
+})
+
+void test('AC-29 FR-7: the three cards stand Pause, Stop, Emergency stop, offered only as the state in force allows', () => {
+  assert.deepEqual(
+    CONTROL_CARDS.map(({ move }) => move),
+    ['pause', 'stop', 'emergencyStop'],
+  )
+  assert.ok(CONTROL_CARDS.every(({ what }) => what.endsWith('.')))
+  const none = read({ action: 'none', revision: 0 })
+  assert.ok(CONTROL_CARDS.every(({ move }) => offered(none, move)))
+  const stopped = read({ action: 'stop', revision: 1 })
+  assert.equal(offered(stopped, 'pause'), false)
+  assert.equal(offered(stopped, 'emergencyStop'), true)
+  assert.equal(offered(undefined, 'pause'), false)
 })
