@@ -10,7 +10,7 @@ permissions:
 jobs:
   dockerproofs:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,6 +27,8 @@ jobs:
       - name: Install cosign for the image signing proof
         uses: sigstore/cosign-installer@v3
       - name: Every Docker proof, with the images built and the services up and down in the script
+        env:
+          BAORI_DOCKERPROOFS_PACKAGES: '1'
         run: npm run test:dockerproofs
       - name: Install WebKit for the browser cases
         run: npx playwright install --with-deps webkit chromium firefox

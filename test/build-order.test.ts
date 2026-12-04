@@ -59,6 +59,12 @@ void test('the Docker proofs build the packages with the root build, so @baori/c
   assert.doesNotMatch(script, /'build', '(-w|--workspace)'/u)
 })
 
+void test('the CI Docker proofs run one package at a time with two hours to finish, since four at once beside the containers ran the runner out of memory', () => {
+  const job = read('.github/workflows/dockerproofs.yml')
+  assert.match(job, /BAORI_DOCKERPROOFS_PACKAGES: '1'\n\s+run: npm run test:dockerproofs\n/u)
+  assert.match(job, /timeout-minutes: 120\n/u)
+})
+
 void test('every Dockerfile that builds the packages runs the root build, never one workspace alone', () => {
   const dockerfiles = readdirSync(join(root, 'docker'), { recursive: true, encoding: 'utf8' })
     .filter((path) => /(^|\/)([^/]+\.)?Dockerfile$/u.test(path))
