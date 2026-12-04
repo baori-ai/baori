@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
@@ -23,6 +24,13 @@ import (
 const (
 	signingKey     = "key"
 	signingKeyless = "keyless"
+)
+
+// The GitHub run claims a keyless pin matches when the policy names them: the ref the workflow ran on and its events.
+const (
+	providerGitHub = "github"
+	claimRef       = "ref"
+	claimEvent     = "event_name"
 )
 
 // Keyless verifies a keyless Sigstore bundle for one pinned CI identity; keyless.Verifier is the production one.
@@ -164,10 +172,15 @@ func ciKey(identity contract.TrustPolicyCIIdentitiesItem) (dsse.Key, bool) {
 // identityOf is the keyless pin of a CI identity, matched on the stable ids its git host gives out once: for GitHub
 // the repository and owner ids as Fulcio claims 1.15 and 1.17 and the workflow as the subject; for GitLab the project
 // and namespace ids and the CI config as the subject. Another provider has no keyless pin and signs with a key.
+//
+// A GitHub identity that names the run's ref and events pins them too: ref exactly against the Source Repository Ref
+// (1.14) and event_name, one value or a list, as a one-of against the Build Trigger (1.20). A certificate without
+// either extension is then identity-mismatch, so a pull request run cannot release. A ref with a * or an event list
+// that is empty or not strings gives no pin, as Fulcio's claims compare exactly.
 func identityOf(identity contract.TrustPolicyCIIdentitiesItem) (keyless.Identity, bool) {
 	pins := map[string][3]string{
-		"github": {"repository_id", "repository_owner_id", "job_workflow_ref"},
-		"gitlab": {"project_id", "namespace_id", "ci_config_ref_uri"},
+		providerGitHub: {"repository_id", "repository_owner_id", "job_workflow_ref"},
+		"gitlab":       {"project_id", "namespace_id", "ci_config_ref_uri"},
 	}
 	names, ok := pins[identity.Provider]
 	if !ok || identity.Signing != signingKeyless {
@@ -182,12 +195,51 @@ func identityOf(identity contract.TrustPolicyCIIdentitiesItem) (keyless.Identity
 		values = append(values, value)
 	}
 	subject := "https://" + values[2]
-	if identity.Provider == "github" {
+	if identity.Provider == providerGitHub {
 		subject = "https://github.com/" + values[2]
 	}
-	return keyless.Identity{Issuer: identity.Issuer, SubjectURI: subject, Claims: map[string]string{
+	pin := keyless.Identity{Issuer: identity.Issuer, SubjectURI: subject, Claims: map[string]string{
 		keyless.SourceRepositoryIdentifier: values[0], keyless.SourceRepositoryOwnerIdentifier: values[1],
-	}}, true
+	}}
+	if identity.Provider == providerGitHub && !runPinned(identity.Claims, &pin) {
+		return keyless.Identity{}, false
+	}
+	return pin, true
+}
+
+// runPinned adds a GitHub identity's ref and event_name claims to its pin, when it names them, and is false for a
+// value Fulcio's claims cannot match exactly: a ref that is empty or has a *, or events that are not one or more
+// plain strings.
+func runPinned(claims map[string]json.RawMessage, pin *keyless.Identity) bool {
+	if raw, ok := claims[claimRef]; ok {
+		var ref string
+		if json.Unmarshal(raw, &ref) != nil || ref == "" || strings.Contains(ref, "*") {
+			return false
+		}
+		pin.Claims[keyless.OIDSourceRepositoryRef] = ref
+	}
+	raw, ok := claims[claimEvent]
+	if !ok {
+		return true
+	}
+	events, ok := eventsOf(raw)
+	if ok {
+		pin.AnyOf = map[string][]string{keyless.OIDBuildTrigger: events}
+	}
+	return ok
+}
+
+// eventsOf reads an event_name claim, one value or a list, and is false unless it names one or more exact events.
+func eventsOf(raw json.RawMessage) ([]string, bool) {
+	var events []string
+	var one string
+	if json.Unmarshal(raw, &one) == nil {
+		events = []string{one}
+	} else if json.Unmarshal(raw, &events) != nil {
+		return nil, false
+	}
+	inexact := func(event string) bool { return event == "" || strings.Contains(event, "*") }
+	return events, len(events) > 0 && !slices.ContainsFunc(events, inexact)
 }
 
 // personOf is the pseudonymous person a key id of the policies belongs to, or "" for a CI identity or an unknown key.

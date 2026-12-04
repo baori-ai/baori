@@ -1,17 +1,21 @@
 package apply
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/fixit"
 	road "github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
@@ -133,7 +137,7 @@ func TestUE12ARefusedRunNeverReachesTheExecutor(t *testing.T) {
 
 // @obligation UE-22
 // FR-23: a failed try of a non-production environment is counted; a lasting executor refusal fails with its code,
-// counted under action; production tries are never counted.
+// counted under action, and one off the policy's list is not a failed try (A-18); production tries are never counted.
 func TestUE12AFailedTryIsCountedOutsideProduction(t *testing.T) {
 	f := newFixture(t)
 	tries := &road.FakeTryCounter{}
@@ -147,9 +151,9 @@ func TestUE12AFailedTryIsCountedOutsideProduction(t *testing.T) {
 	if got := f.run(f.upload(2, egret.RootRef{Serial: 1})); got.Code != egret.CodeActionOffList {
 		t.Fatalf("got %+v, want action-off-list", got)
 	}
-	if n, _ := tries.Count(context.Background(), env); n != 2 || !slices.Equal(f.record.refusals,
+	if n, _ := tries.Count(context.Background(), env); n != 1 || !slices.Equal(f.record.refusals,
 		[]string{ClassAction + ":" + egret.CodeActionOffList}) {
-		t.Fatalf("got %d tries and %v, want 2 and one action refusal", n, f.record.refusals)
+		t.Fatalf("got %d tries and %v, want 1 and one action refusal", n, f.record.refusals)
 	}
 	f.pipeline.Environment = "production"
 	up := f.upload(3, egret.RootRef{Serial: 1})
@@ -204,5 +208,83 @@ func keptOnDisk(t *testing.T, p *Pipeline, digest string) {
 	_ = os.WriteFile(filepath.Join(p.Dir, keptFolder, fileOf(digest)), []byte("x"), 0o600)
 	if _, held := p.Desired().Rerun(context.Background(), env, digest); held {
 		t.Fatal("a broken kept file was rerun")
+	}
+}
+
+// @obligation AC-703
+// TestAC703APolicyRefusalIsNotAFailedTryAndWaitsOnAPerson proves a try the trust policy refused, an action off its
+// list at run time or a release outside it at the gate, leaves the persisted failed-try count as it is and marks the
+// environment waiting on a person; a passing failure still counts, production is never marked, and going live ends
+// the wait.
+func TestAC703APolicyRefusalIsNotAFailedTryAndWaitsOnAPerson(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t)
+	tries, err := fixit.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.pipeline.Tries = tries
+	state := func(label string, wantCount int, wantWaiting bool) {
+		t.Helper()
+		count, _ := tries.Count(ctx, env)
+		waiting, _ := tries.WaitingOnPerson(ctx, env)
+		if count != wantCount || waiting != wantWaiting {
+			t.Fatalf("AC-703 %s: got %d tries waiting %v, want %d waiting %v", label, count, waiting, wantCount,
+				wantWaiting)
+		}
+	}
+	f.exec.code = "container-not-started"
+	f.run(f.upload(1, egret.RootRef{Serial: 1}))
+	state("a passing failure", 1, false)
+	f.exec.code = egret.CodeActionOffList
+	if got := f.run(f.upload(2, egret.RootRef{Serial: 1})); got.Code != egret.CodeActionOffList {
+		t.Fatalf("AC-703: got %+v, want action-off-list", got)
+	}
+	state("an action off the list", 1, true)
+	f.exec.code = ""
+	f.pipeline.ReleaseGate = &releaseGate{err: chain.Refuse("release-outside-policy")}
+	if got := f.run(f.upload(3, egret.RootRef{Serial: 1})); got.Code != "release-outside-policy" {
+		t.Fatalf("AC-703: got %+v, want release-outside-policy", got)
+	}
+	state("a release outside the policy", 1, true)
+	f.pipeline.ReleaseGate = nil
+	if got := f.run(f.upload(4, egret.RootRef{Serial: 1})); got.Stage != road.StageLive {
+		t.Fatalf("AC-703: got %+v, want live", got)
+	}
+	state("a live run", 0, false)
+	productionNeverWaits(t, f, tries)
+}
+
+// productionNeverWaits runs a production try off the policy's list and fails when production is marked waiting.
+func productionNeverWaits(t *testing.T, f *fixture, tries *fixit.Counter) {
+	t.Helper()
+	f.pipeline.Environment = production
+	up := f.upload(5, egret.RootRef{Serial: 1})
+	up.Desired.Environment = production
+	f.exec.code = egret.CodeActionOffList
+	f.run(up)
+	if waiting, _ := tries.WaitingOnPerson(context.Background(), production); waiting {
+		t.Fatal("AC-703: production was marked waiting, want production never marked")
+	}
+}
+
+// failingWaiter is a try counter whose wait mark cannot be written.
+type failingWaiter struct{ road.TryCounter }
+
+func (failingWaiter) WaitOnPerson(context.Context, string) error { return errors.New("disk full") }
+
+// @obligation AC-703
+// TestAC703AWaitThatCannotBeWrittenIsLogged proves a refusal's wait mark that fails to write is not dropped silently.
+func TestAC703AWaitThatCannotBeWrittenIsLogged(t *testing.T) {
+	var out bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&out, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	f := newFixture(t)
+	f.pipeline.Tries = failingWaiter{}
+	f.exec.code = egret.CodeActionOffList
+	f.run(f.upload(1, egret.RootRef{Serial: 1}))
+	if !strings.Contains(out.String(), "disk full") {
+		t.Fatalf("AC-703: the failed wait mark was not logged: %q", out.String())
 	}
 }
