@@ -12,19 +12,31 @@ const { reading, startWatch } = (await import(watchPath)) as {
   startWatch: (env: Record<string, string>, write: (line: string) => void) => () => void
 }
 
-void test('AC-14: a reading is the memory row of free and one line per container', () => {
+void test('AC-14: a reading is the memory row of free, one line per container and the five largest processes', () => {
   const calls: string[] = []
+  const answers: Record<string, string[]> = {
+    free: ['               total        used', 'Mem:           15983        2048', 'Swap:  0 0'],
+    docker: ['baori-dockerproofs-postgres-1 120MiB / 15.6GiB'],
+    ps: ['12000000 connector.test', ' 900000 dockerd', '1 a', '1 b', '1 c', '1 d'],
+  }
   const got = reading((command, args) => {
     calls.push([command, ...args].join(' '))
-    return command === 'free'
-      ? ['               total        used', 'Mem:           15983        2048', 'Swap:  0 0']
-      : ['baori-dockerproofs-postgres-1 120MiB / 15.6GiB']
+    return answers[command] ?? []
   })
   assert.deepEqual(got, [
     'Mem:           15983        2048',
     'baori-dockerproofs-postgres-1 120MiB / 15.6GiB',
+    'rss 12000000 connector.test',
+    'rss 900000 dockerd',
+    'rss 1 a',
+    'rss 1 b',
+    'rss 1 c',
   ])
-  assert.deepEqual(calls, ['free -m', 'docker stats --no-stream --format {{.Name}} {{.MemUsage}}'])
+  assert.deepEqual(calls, [
+    'free -m',
+    'docker stats --no-stream --format {{.Name}} {{.MemUsage}}',
+    'ps -eo rss=,comm= --sort=-rss',
+  ])
 })
 
 void test('AC-14: the watch stays off unless the setting names whole seconds', () => {
