@@ -1,6 +1,8 @@
 import { DeploySetUpError, setUpServer } from '../../deploy.js'
 import { badFlag } from '../../errors/cli.js'
 import { deployNoTarget } from '../../errors/deploy/deploy-errors.js'
+import { gitAt, type Git } from '../../release/source/git.js'
+import { refuseTrackedCases } from '../../release/source/source-archive.js'
 import type { BuildImage } from '../build/image/docker.js'
 import type { SignImage } from '../build/image/cosign.js'
 import type { RunTool } from '../build/image/run-tool.js'
@@ -24,6 +26,8 @@ export interface DeploySeams extends FirstPolicySeams {
   readonly signImage?: SignImage
   /** Finds out whether docker and cosign run; the real one spawns them. */
   readonly tool?: RunTool
+  /** The git of the project folder; the real one runs the local git binary. */
+  readonly git?: Git
   /** Drops the temporary payload and signature on an interrupt. */
   readonly interrupt?: OnInterrupt
 }
@@ -55,6 +59,18 @@ function answersOf(flags: DeployFlags): Record<string, unknown> {
   return Object.fromEntries(Object.entries(flags).filter(([, value]) => value !== undefined))
 }
 
+/** The refusals that come before any set-up: no target, a bad target flag, no address, a saved case tracked by git. */
+function refuseBeforeSetUp(flags: DeployFlags, io: Io, seams: DeploySeams): void {
+  if (flags.target === undefined) throw deployNoTarget()
+  checkTargetFlags(flags)
+  if (!flags.estimate && flags.to === undefined)
+    throw badFlag(
+      'baori deploy needs --to, the address of your runtime',
+      'baori deploy --to https://<your runtime address>',
+    )
+  refuseTrackedCases(seams.git ?? gitAt(io.cwd))
+}
+
 /**
  * baori deploy: the terminal adapter of baori/deploy. It reads the flags, refuses a missing target, target flag or
  * address in the same order and words as before, injects today's go run runner, and prints through the terminal.
@@ -67,13 +83,7 @@ export async function deployCommand(
   io: Io,
   seams: DeploySeams = {},
 ): Promise<number> {
-  if (flags.target === undefined) throw deployNoTarget()
-  checkTargetFlags(flags)
-  if (!flags.estimate && flags.to === undefined)
-    throw badFlag(
-      'baori deploy needs --to, the address of your runtime',
-      'baori deploy --to https://<your runtime address>',
-    )
+  refuseBeforeSetUp(flags, io, seams)
   try {
     await setUpServer(
       {

@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { walkPlan, type Plan } from '@baori/contract'
 
 import { plansFolder } from '../cli/build/plans-folder.js'
+import { camelCase, pascalCase } from '../names.js'
 import type { TestReport } from './report.js'
 import { keepJson } from './saved-report.js'
 
@@ -67,7 +68,7 @@ export async function stepRowsOf(root: string, report: TestReport): Promise<Step
 export const saveStepTests = (root: string, rows: readonly StepTestRow[]): Promise<void> =>
   keepJson(root, stepTestsPath, { results: rows })
 
-/** The file baori create writes first: every drafted step not built, so the view reads 0 of N. */
+/** The file baori create writes first: every drafted step not built, so the view reads 0 of N. Rows carry the plan's step keys (the camelCase of the class name). */
 export const draftedStepTests = (ids: readonly string[]): { results: StepTestRow[] } => ({
-  results: ids.map((step) => ({ step, passed: 0, failed: 0 })),
+  results: ids.map((id) => ({ step: camelCase(pascalCase(id)), passed: 0, failed: 0 })),
 })

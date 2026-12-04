@@ -51,6 +51,19 @@ export function connectorGrantUnknown(grant: StrayGrant): BuildError {
   )
 }
 
+/** A grant line naming a tool the connection's source block names, which only a knowledge sync calls. */
+export function connectorGrantSourceOnly(
+  agent: string,
+  manifest: string,
+  name: string,
+): BuildError {
+  return new BuildError(
+    'connector-grant-source-only',
+    `${manifest} grants ${agent} the tool ${name}, which its connection reads only as a knowledge set's source, ` +
+      'so an agent cannot call it. Ask the knowledge set in the flow, or remove the line under tools:.',
+  )
+}
+
 /** A customer agent's agent.yaml that grants a tool of the built-in baori connection. */
 export function connectorBuiltinCustomer(
   agent: string,

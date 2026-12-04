@@ -1,5 +1,6 @@
+// @obligation AC-902
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -61,4 +62,13 @@ void test('the table words a public route and a group scope', () => {
   })
   assert.match(lines[1] ?? '', /none, this machine only/)
   assert.match(lines[2] ?? '', /support +api-key support:\*/)
+})
+
+void test('AC-902: a config that cannot load stops entries:list with exit 1 and a sentence', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'baori-badconfig-'))
+  mkdirSync(join(root, 'app', 'agents'), { recursive: true })
+  writeFileSync(join(root, 'baori.config.ts'), "throw new Error('this config will not load')\n")
+  const io = keep(root)
+  assert.equal(await main(['entries:list'], io), 1)
+  assert.ok(io.errors.length > 0 && io.errors.join('').trim() !== '')
 })

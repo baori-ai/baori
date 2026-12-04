@@ -113,3 +113,16 @@ void test('AC-43: doctor asks a built guard each registered webhook state with t
     drop()
   }
 })
+
+void test('AC-204: a webhook registered by API with no state prints one connect line, no paste-by-hand line', async () => {
+  const { root, drop } = project()
+  try {
+    const said = (await doctor(root, ['--fakes'])).join('\n')
+    assert.match(said, /baori connect billing --console <address> on live mode to register it/u)
+    assert.doesNotMatch(said, /declares no registration/u)
+    assert.doesNotMatch(said, /Paste in the vendor's webhook settings for billing/u)
+    assert.match(said, /woocommerce: webhook .* by hand|registered by hand/u)
+  } finally {
+    drop()
+  }
+})

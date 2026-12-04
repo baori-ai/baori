@@ -92,7 +92,7 @@ void test('the block prints in the order of FR-26, whole', () => {
     `Watch its events: ${guardUrl}/api/runs/<runId>/events`,
     'The <runId> comes from the answer',
     `Approvals: ${guardUrl}/api/approvals`,
-    '-d \'{"decision":"approved","by":"<your name>","revision":<revision>}\'',
+    '-d \'{"decision":"approved","by":"<an approver named in config/approvers.ts>","revision":<revision>}\'',
   ]
   const at = order.map((part) => block.indexOf(part))
   assert.ok(!at.includes(-1), block)

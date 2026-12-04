@@ -5,6 +5,7 @@
 import { parseArgs } from 'node:util'
 
 import type { Io } from '../io.js'
+import { terminalConfirm } from '../connections/confirm.js'
 import type { CliSeams } from '../main.js'
 import { released } from '../release/release-seams.js'
 import { eraseCommand, eraseFlagsOf, type EraseSeams } from './erase-command.js'
@@ -14,7 +15,7 @@ import { eraseSubjectCommand, subjectEraseFlagsOf } from './erase-subject.js'
 function eraseSeamsOf(seams: CliSeams, io: Io): EraseSeams {
   const { release } = released(seams, io)
   return {
-    confirm: seams.terminal?.(),
+    confirm: (seams.terminal ?? terminalConfirm)(),
     remote: { signer: release.signer, clock: release.clock, fetch: seams.fetch ?? fetch },
   }
 }

@@ -168,3 +168,64 @@ void test('AC-60: a case with no fingerprint and no connected server is erased h
     project.scratch.drop()
   }
 })
+
+// @obligation AC-1602
+void test('AC-1602: with a road wired but no server record the question does not name the connected server', async () => {
+  const project = await connectedProject(false)
+  const server = stubServer()
+  const asked: string[] = []
+  try {
+    const seams = {
+      ...project.seams(server),
+      confirm: (question: string) => {
+        asked.push(question)
+        return Promise.resolve(false)
+      },
+    }
+    assert.equal(await eraseCommand(eraseFlagsOf(['case', caseId]), project.io, seams), 1)
+    assert.equal(asked[0]?.includes('connected server'), false)
+  } finally {
+    project.scratch.drop()
+  }
+})
+
+// @obligation AC-1602
+void test('AC-1602: with a server record the question says here and on the connected server', async () => {
+  const project = await connectedProject()
+  const server = stubServer()
+  const asked: string[] = []
+  try {
+    const seams = {
+      ...project.seams(server),
+      confirm: (question: string) => {
+        asked.push(question)
+        return Promise.resolve(false)
+      },
+    }
+    assert.equal(await eraseCommand(eraseFlagsOf(['case', caseId]), project.io, seams), 1)
+    assert.match(asked[0] ?? '', /here and on the connected server/u)
+  } finally {
+    project.scratch.drop()
+  }
+})
+
+// @obligation AC-1603
+void test('AC-1603: erase-entry confirms through the terminal seam as sync does, and asks again on a no', async () => {
+  const project = await connectedProject(false)
+  const asked: string[] = []
+  try {
+    const base = commandSeams(project.scratch)
+    const seams = {
+      buildGuard: base.buildGuard,
+      release: base.release,
+      terminal: () => (question: string) => {
+        asked.push(question)
+        return Promise.resolve(false)
+      },
+    }
+    assert.equal(await eraseEntry(['case', caseId], project.io, seams), 1)
+    assert.equal(asked.length, 1)
+  } finally {
+    project.scratch.drop()
+  }
+})

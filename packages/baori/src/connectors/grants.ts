@@ -1,6 +1,10 @@
 import type { AgentManifest, Connections, ConnectorTools } from '@baori/contract'
 
-import { connectorBuiltinCustomer, connectorGrantUnknown } from '../errors/connectors/grants.js'
+import {
+  connectorBuiltinCustomer,
+  connectorGrantSourceOnly,
+  connectorGrantUnknown,
+} from '../errors/connectors/grants.js'
 
 /** An agent's grants: its name, its agent.yaml and where that file is. */
 export interface Granting {
@@ -24,11 +28,32 @@ export function checkConnectorGrants(
       tool !== undefined &&
       connections.connections[connection] !== undefined &&
       tools.tools[name] === undefined
-    if (!stray) continue
+    if (!stray) {
+      checkSourceOnly(granting, connections, name)
+      continue
+    }
     const known = Object.keys(tools.tools).filter((one) => one.startsWith(`${connection}/`))
     const { agent, file: manifest } = granting
     throw connectorGrantUnknown({ agent, manifest, name, connection, known })
   }
+}
+
+/** The tools a connection's source block names: a knowledge sync calls them, never an agent grant. */
+function sourceTools(source: Connections['connections'][string]['source']): readonly string[] {
+  if (source === undefined) return []
+  return [
+    source.changes.tool,
+    source.read.tool,
+    ...(source.read.export ? [source.read.export.tool] : []),
+    ...(source.search ? [source.search.tool] : []),
+  ]
+}
+
+/** Stops when agent.yaml grants a tool the connection's source block names: the guard never calls it live for an agent. */
+function checkSourceOnly(granting: Granting, connections: Connections, name: string): void {
+  const [connection = '', tool = ''] = name.split('/')
+  if (!sourceTools(connections.connections[connection]?.source).includes(tool)) return
+  throw connectorGrantSourceOnly(granting.agent, granting.file, name)
 }
 
 /** The name and driver of the built-in connection the guard serves in-process. */

@@ -163,3 +163,20 @@ void describe('the North Star flags and facts', () => {
     assert.deepEqual(northstarFlagsOf(['--untick']).untick, [''])
   })
 })
+
+// @obligation AC-1604
+void describe('AC-1604 the trust card wraps long text', () => {
+  void test('AC-1604: a long risk sentence and a long name wrap into tspans inside the card and the height grows', () => {
+    const short = makeTrustCard(facts, previewNames(facts))
+    const longFacts: ReleaseFacts = {
+      ...facts,
+      builder: 'A Very Long Builder Name '.repeat(6).trim(),
+      reach: ['mail', 'stripe', 'twilio', 'whatsapp', 'calendar', 'a-very-long-system-name-here'],
+    }
+    const long = makeTrustCard(longFacts, previewNames(longFacts))
+    const heightOf = (svg: string): number => Number(/height="(\d+)"/u.exec(svg)?.[1])
+    assert.ok(heightOf(long) > heightOf(short))
+    assert.ok((long.match(/<tspan/gu) ?? []).length > (short.match(/<tspan/gu) ?? []).length)
+    assert.match(long, /Baori by Eliyce/u)
+  })
+})

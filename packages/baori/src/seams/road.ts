@@ -41,6 +41,13 @@ export interface ApprovedRelease {
   readonly pullRequestDigest?: string
 }
 
+/** What the fix-it route answers: the failed tries in a row and whether a fix waits on a person (A-18). */
+export interface FixItState {
+  readonly failedTries: number
+  /** True when the trust policy refused a try: only a person can go on, and the try was not counted. */
+  readonly waitingOnPerson: boolean
+}
+
 export interface RoadClient {
   putSource(sourceDigest: string, archive: Uint8Array): Promise<RoadAnswer>
   putDesired(environment: string, send: DesiredSend): Promise<RoadAnswer>
@@ -53,7 +60,11 @@ export interface RoadClient {
   /** Reads the run log, from POST /_baori/v1/environments/{environment}/run-log; the bundle is a signed read. */
   readRunLog(environment: string, bundle: Uint8Array): Promise<RunLogReply>
   approvedReleases(environment: string): Promise<readonly ApprovedRelease[]>
-  fixItCount(environment: string): Promise<number>
+  /**
+   * Reads GET /_baori/v1/environments/{environment}/fix-it. Any answer but a 200 with both fields is a refusal, never a
+   * count of 0 (A-17): the fix-it loop stops when it cannot read the count.
+   */
+  fixIt(environment: string): Promise<FixItState>
 }
 
 export type RoadClientFor = (server: ServerRecord, fetch: typeof globalThis.fetch) => RoadClient

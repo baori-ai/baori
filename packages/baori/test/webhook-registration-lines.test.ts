@@ -49,10 +49,10 @@ void test('AC-41: an end date that does not read ends the rotation, and a projec
       { key: 'STRIPE_WEBHOOK_SECRET', until: 'soon', state: 'ended' },
     ])
     const rows = webhookRows(line)
-    assert.ok(rows.includes("  Paste in the vendor's webhook settings for billing:"))
+    assert.ok(!rows.includes("  Paste in the vendor's webhook settings for billing:"))
     assert.ok(
       rows.some((row) =>
-        row.includes("registered through the vendor's API by baori connect billing"),
+        row.includes('run baori connect billing --console <address> on live mode to register it'),
       ),
     )
   } finally {

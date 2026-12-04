@@ -66,7 +66,11 @@ void test('AC-41: a package whose paths name an account needs a plain account se
   assert.deepEqual(accountSettings(plain), [])
   assert.deepEqual(accountSettings(unfixed), ['account'])
   requireAccount(block, 'twilio', { account })
+  requireAccount(plain, 'twilio', {})
   requireAccount(unfixed, 'twilio', {})
+  assert.throws(() => {
+    requireAccount(unfixed, 'twilio', { account: '<account sid>' })
+  }, /needs account/u)
   for (const bad of [{}, { account: 'AC1/../x' }, { account: 42 }]) {
     assert.throws(() => {
       requireAccount(block, 'twilio', bad)

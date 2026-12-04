@@ -12,7 +12,7 @@ import { roadError } from './errors/road/road.js'
 import { runRollback } from './rollback/index.js'
 import { roadClientFor as clientFor } from './road/client.js'
 import { readServerRecord as recordOf } from './road/record.js'
-import type { RoadAnswer, RoadClientFor, ServerRecord } from './seams/road.js'
+import type { FixItState, RoadAnswer, RoadClientFor, ServerRecord } from './seams/road.js'
 import type { RunLogReply } from './seams/logs.js'
 import type { SignerScope } from './seams/signer.js'
 
@@ -47,7 +47,10 @@ export interface RollbackResult {
 }
 export interface StatusResult {
   readonly server: ServerRecord | undefined
+  /** The failed tries in a row on staging; absent when the server did not answer it (the count is unknown). */
   readonly fixItCount?: number
+  /** Whether a fix on staging waits on a person; absent with the count. */
+  readonly waitingOnPerson?: boolean
 }
 
 const inRoot = (io: Io, projectRoot: string): Io => ({ ...io, cwd: projectRoot })
@@ -91,16 +94,21 @@ export async function rollback(
 }
 
 export const roadClientFor: RoadClientFor = clientFor
+export type { FixItState }
 
 export const readServerRecord: (projectRoot: string) => Promise<ServerRecord | undefined> = recordOf
 
-/** The connected server and, when it answers, how many tries have failed in a row on staging. */
+/**
+ * The connected server and, when it answers the fix-it route with a 200, how many tries have failed in a row on staging
+ * and whether a fix waits on a person. Any other answer leaves both out: the count is unknown, never 0 (A-17).
+ */
 export async function status(projectRoot: string, seams: CliSeams): Promise<StatusResult> {
   const server = await recordOf(projectRoot)
   if (server === undefined) return { server }
   try {
     const client = (seams.road ?? clientFor)(server, seams.fetch ?? fetch)
-    return { server, fixItCount: await client.fixItCount(fixItEnvironment) }
+    const state = await client.fixIt(fixItEnvironment)
+    return { server, fixItCount: state.failedTries, waitingOnPerson: state.waitingOnPerson }
   } catch {
     return { server }
   }
@@ -167,3 +175,7 @@ export type { Io } from './cli/io.js'
 export type { CliSeams } from './cli/main.js'
 export type { CreateSeams } from './seams/ai-first.js'
 export { estimateTryCost, type TryCostEstimate, type TryCostInput } from './usage/try-cost.js'
+export { receiptCommand } from './cli/receipt/receipt-command.js'
+export { setAsideReader } from './set-aside/reader.js'
+export { receiptFlagsOf, receiptSeamsOf } from './cli/receipt/receipt-seams.js'
+export type { SessionFacts } from './receipt/build.js'

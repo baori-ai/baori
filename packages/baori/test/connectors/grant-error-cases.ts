@@ -1,9 +1,40 @@
+import type { AgentManifest } from '@baori/contract'
+
 import type { CatalogCode } from '../../src/index.js'
 import { buildProject } from '../../src/cli/build/build-project.js'
+import { checkConnectorGrants } from '../../src/connectors/grants.js'
 import { create, listed, search, trackerProject } from './support.js'
 import { createStep, searchStep, writeTicket, type Ticket } from './ticket.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
+
+/** An agent granted notion/read-blocks, a tool the notion connection's source block names. */
+export const grantingSourceTool =
+  (tool = 'notion/read-blocks') =>
+  async (): Promise<unknown> => {
+    const source = {
+      changes: {
+        tool: 'query-database',
+        marker: 'm',
+        next: 'n',
+        items: 'i',
+        id: 'id',
+        deleted: 'd',
+      },
+      read: { tool: 'read-blocks', id: 'block_id' },
+      search: { tool: 'search-pages', query: 'q', items: 'i', id: 'id' },
+    }
+    const connections = { connections: { notion: { driver: 'notion', source } } }
+    const tools = { tools: { [tool]: {} } }
+    await Promise.resolve()
+    const manifest = { tools: { [tool]: 'read' } } as unknown as AgentManifest
+    checkConnectorGrants(
+      { agent: 'helper', file: 'app/helper/agent.yaml', manifest },
+      connections as unknown as Parameters<typeof checkConnectorGrants>[1],
+      tools as unknown as Parameters<typeof checkConnectorGrants>[2],
+    )
+    return undefined
+  }
 
 const building = (ticket: Ticket) => async (): Promise<unknown> => {
   const project = trackerProject()
@@ -36,5 +67,10 @@ export const connectorGrantCases: readonly Case[] = [
     'connector-grant-unknown',
     'a grant line that names a tool the connection does not have',
     building({ tools: ['tracker/ghost: read'], connections: [], steps: '' }),
+  ],
+  [
+    'connector-grant-source-only',
+    "a grant line that names a tool only a knowledge set's source sync calls",
+    grantingSourceTool(),
   ],
 ]

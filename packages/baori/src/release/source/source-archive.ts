@@ -9,6 +9,7 @@ import { zstdCompressSync } from 'node:zlib'
 
 import { digestOf } from '@baori/contract/signing'
 
+import { BuildError } from '../../errors/BuildError.js'
 import { releaseNoLockfile } from '../release-errors.js'
 import type { Git } from './git.js'
 import { tarOf, type TarEntry } from './tar.js'
@@ -55,8 +56,23 @@ const entryOf = (root: string, path: string): TarEntry | undefined => {
 
 const byBytes = (a: string, b: string): number => Buffer.compare(Buffer.from(a), Buffer.from(b))
 
+/** The refusal of a release while git tracks a real case: the path and the fix, in plain words. */
+function casesTracked(path: string): BuildError {
+  return new BuildError(
+    'release-input-broken',
+    `${path} is tracked by git, and the real cases under .baori/cases/ never leave your machine. Run git rm --cached ${path}, commit, then run the command again.`,
+  )
+}
+
+/** Refuses a project whose git tracks a path under .baori/cases/. A release and a deploy both stop here (AC-1806). */
+export function refuseTrackedCases(git: Git): void {
+  const tracked = git.files().find((path) => path.startsWith('.baori/cases/'))
+  if (tracked !== undefined) throw casesTracked(tracked)
+}
+
 /** Archives the tracked files of the project and digests its lockfile. Refuses a project with no lockfile. */
 export function sourceArchiveOf(root: string, git: Git): SourceArchive {
+  refuseTrackedCases(git)
   const paths = git
     .files()
     .filter((path) => !isKeptOut(path))
