@@ -1,6 +1,6 @@
 # The living view as a journey
 
-Status: the accepted design for Play, from 7 November 2026. All nine slices are built: the beat model with the story clock, the camera with the spotlight, the Filling Dot, the approval in the middle of the stage, the ending, the promise with the title card and the credits, the player with presenter mode, danger and failure, and the story file with its poster, video and trailer, in `packages/view` and `baori story`. Still owed: the explain-back test with a non-technical person and the board test on a projector in presenter mode. The decisions are in [the decisions log](../../decisions-during-build.md) under 7 November 2026, "The living view as a journey". The [design system page](../../instructions/design-system/README.md) points here for Play.
+Status: the accepted design for Play, from 7 November 2026. All nine slices are built: the beat model with the story clock, the camera with the spotlight, the Filling Dot, the approval in the middle of the stage, the ending, the promise with the title card and the credits, the player with presenter mode, danger and failure, and the story file with its poster, video and trailer, in `packages/view` and `baori story`. Since the console redesign Bao, the logo's core with two eyes, walks the ticket in place of the Filling Dot, on a stage drawn in rows: the Filling Dot below is the design as first built, kept as a record, and Bao is described in [the design system](../../instructions/design-system/README.md#the-console-redesign-the-stage-in-rows-and-bao). Still owed: the explain-back test with a non-technical person and the board test on a projector in presenter mode. The decisions are in [the decisions log](../../decisions-during-build.md) under 7 November 2026, "The living view as a journey". The [design system page](../../instructions/design-system/README.md) points here for Play.
 
 ## The goal
 
@@ -53,7 +53,7 @@ There is no tool column: tools appear on their step when called. Baori's technic
 
 ### The dot
 
-The Filling Dot: a small round glass dot, about 14 px on screen however far the camera zooms (scaled by the camera's zoom to the power of minus 0.65, never under 12 px). A crisp 1.6 px rim, a pale glass body, a water level inside, one white glint, one tight contact shadow, no glow.
+Replaced by Bao in the console redesign; this was the first build. The Filling Dot: a small round glass dot, about 14 px on screen however far the camera zooms (scaled by the camera's zoom to the power of minus 0.65, never under 12 px). A crisp 1.6 px rim, a pale glass body, a water level inside, one white glint, one tight contact shadow, no glow.
 
 - It travels along the real line, slow in and slow out, stretching a little along its heading. The water inside leans back as it moves and wobbles still when it lands, with a thin ripple, and it breathes slowly while it rests.
 - It fills one step per fact the ticket gathers, arrives full, and pours itself into the well.

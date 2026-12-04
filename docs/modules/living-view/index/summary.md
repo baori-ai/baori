@@ -2,7 +2,7 @@
 
 **State:** built for the first slice: drawing, playing on fakes, the approval, settling, explain mode and the run list. `packages/view` also holds the tokens in `src/tokens.css`, the bundled fonts in `public/fonts/` and the preview page `public/brand.html`, with the record in `docs/brand/baori.md`. A replay advances beat by beat at story pace with one caption line, and Space pauses it. No editing from the screen, no marketplace or agent card export, and no live mode yet. What a person can do is on [the business page](../features/view/business.md), how it works on [the technical page](../features/view/technical.md), and the guard routes it uses on [the API page](../features/view/api.md).
 
-**Next:** Play as a journey, the design the owner accepted on 7 November 2026 from a proof of concept: [docs/design/living-view-journey/](../../../design/living-view-journey/README.md). It is built in the order that page gives. Slice 1, the beat model and the story clock, is built; the camera and the spotlight come next.
+**Console:** the living view sits in the console shell with eight pages: Living view, Needs you, Run history, Policies, What Momo learned, Source, Controls and Settings, each a hash in `state/shell/pages.ts`. The story is drawn in rows by part with a step rail, and Bao, the logo's core with two eyes, walks it in place of the Filling Dot, with fixed gestures and a personality seeded from the run id. The pages are described in [the business page](../features/view/business.md) and [the technical page](../features/view/technical.md); Play as a journey, from [docs/design/living-view-journey/](../../../design/living-view-journey/README.md), is built.
 
 ## What it is for
 

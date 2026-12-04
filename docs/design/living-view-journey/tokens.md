@@ -20,7 +20,7 @@ The decision hold (9 s at normal pace) and the pace table (slow, normal, fast) a
 
 ## The Filling Dot
 
-The proof of concept's `src/ui/FillingDrop.tsx` reads these at runtime, because the dot is driven by the story clock.
+The proof of concept's `src/ui/FillingDrop.tsx` reads these at runtime, because the dot is driven by the story clock. Bao replaced the dot in the console redesign; the view still reads these for the routes he walks and his place on them, with his own gesture times in the `--duration-bao-*` tokens and his size in `--bao-scale` in `packages/view/src/tokens.css`.
 
 | Token                                        | Value          | What it is for                                                                        |
 | -------------------------------------------- | -------------- | ------------------------------------------------------------------------------------- |
