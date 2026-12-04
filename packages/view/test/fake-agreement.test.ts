@@ -56,10 +56,13 @@ const agree = async (path: string): Promise<void> => {
   assert.deepEqual(said, [])
 }
 
-/** Says the real guard never held the run, with each run's row, so a CI failure names where the run went instead. */
+/** Says the real guard never held the run, with each run's row and steps, so a CI failure names where the run went instead. */
 const neverHeld = async (): Promise<string> => {
-  const { runs } = await read<{ runs: unknown[] }>(real, '/api/runs')
-  return `the real guard never held the run; its runs: ${JSON.stringify(runs).slice(0, 4000)}`
+  const { runs } = await read<{ runs: { id: string }[] }>(real, '/api/runs')
+  const steps = await Promise.all(
+    runs.map(async ({ id }) => (await read<{ steps: unknown }>(real, `/api/runs/${id}`)).steps),
+  )
+  return `the real guard never held the run; its runs: ${JSON.stringify(runs).slice(0, 2000)}; their steps: ${JSON.stringify(steps).slice(0, 4000)}`
 }
 
 before(async () => {
