@@ -65,12 +65,16 @@ void test('the CI Docker proofs run one package at a time with two hours to fini
   assert.match(job, /timeout-minutes: 120\n/u)
 })
 
-void test('the CI Docker proofs add swap before they build the images and log the memory while they run', () => {
+void test('the CI Docker proofs add swap before they build the images and log the memory, its biggest processes and each container while they run', () => {
   const job = read('.github/workflows/dockerproofs.yml')
   const swap = job.indexOf('sudo swapon /mnt/proofs.swap')
   const proofs = job.indexOf('npm run test:dockerproofs')
   assert.ok(swap !== -1 && swap < proofs, 'no swap is added before the proofs')
   assert.match(job, /\(while sleep 30; do free -m [^\n]*\) &\n\s+npm run test:dockerproofs\n/u)
+  assert.match(
+    job,
+    /while sleep 30; do free -m [^\n]*ps -eo rss,comm --sort=-rss[^\n]*docker stats --no-stream/u,
+  )
   assert.match(
     job,
     /- name: The memory left after the proofs\n\s+if: always\(\)\n\s+run: free -m\n/u,

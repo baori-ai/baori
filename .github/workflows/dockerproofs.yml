@@ -37,7 +37,7 @@ jobs:
         env:
           BAORI_DOCKERPROOFS_PACKAGES: '1'
         run: |
-          (while sleep 30; do free -m | awk 'NR>1 {print "memory MB:", $1, $3, "used of", $2}'; done) &
+          (while sleep 30; do free -m | awk 'NR>1 {print "memory MB:", $1, $3, "used of", $2}'; ps -eo rss,comm --sort=-rss | awk 'NR>1 && NR<6 {print "memory top MB:", int($1/1024), $2}'; docker stats --no-stream --format 'memory container: {{.Name}} {{.MemUsage}}'; done) &
           npm run test:dockerproofs
       - name: The memory left after the proofs
         if: always()
