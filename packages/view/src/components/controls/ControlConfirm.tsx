@@ -36,9 +36,9 @@ export const ControlConfirm = ({
         if (event.key === 'Escape') onCancel()
       }}
     >
-      <h3 className="reconfirm-title" id={titleId}>
+      <h2 className="reconfirm-title" id={titleId}>
         Apply {moveName(move)}?
-      </h3>
+      </h2>
       <RowList move={move} />
       <ReasonField reason={reason} onReason={setReason} />
       <ConfirmButtons

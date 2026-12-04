@@ -73,7 +73,7 @@ void test('AC-8: a replay has the player: its chapters, a tick per beat, the dec
       `Title · beat 1 of ${String(story.beats.length)}`,
     )
     await page.getByRole('button', { name: 'Technical', exact: true }).click()
-    assert.equal(await page.getByRole('region', { name: 'Story player' }).count(), 0)
+    assert.equal(await page.getByRole('region', { name: 'Story player' }).count(), 1)
   } finally {
     await done()
   }

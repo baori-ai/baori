@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { RunRow as RunRowView } from '../src/components/RunRow.js'
 import { railRows, type RunRow } from '../src/state/run-rows.js'
+import { render } from './draw-support.js'
 
 const row = (id: string, fields: Partial<RunRow> = {}): RunRow => ({
   id,
@@ -60,4 +62,30 @@ void test('AC-38: a row keeps the actor and the reason the guard gives', () => {
     [rail?.actor, rail?.reason],
     [{ kind: 'system', name: 'schedule:nightly-report' }, 'missed'],
   )
+})
+
+// @obligation AC-1502
+void test('AC-1502: a held run under Emergency stop reads held with its reason, not approval waiting', () => {
+  const held = row('run_held', {
+    state: 'held',
+    pendingApprovals: 1,
+    reason: 'Emergency stop is on',
+  })
+  const [rail] = railRows([held], [], [])
+  assert.equal(rail?.rank, 'pending')
+  const html = render(RunRowView, {
+    row: rail,
+    selected: false,
+    onSelect: () => undefined,
+  })
+  assert.match(html, /<span class="rail-state">held<\/span>/u)
+  assert.match(html, /data-run-reason="yes">Emergency stop is on</u)
+  assert.doesNotMatch(html, /approval waiting/u)
+  const [waiting] = railRows([row('run_w', { state: 'waiting', pendingApprovals: 1 })], [], [])
+  const again = render(RunRowView, {
+    row: waiting ?? assert.fail('no row'),
+    selected: false,
+    onSelect: () => undefined,
+  })
+  assert.match(again, /approval waiting/u)
 })

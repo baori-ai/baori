@@ -15,7 +15,7 @@ export const NO_FILTERS: RunFilters = { agent: '', status: '', code: '', from: '
 export interface FoundRun {
   readonly id: string
   readonly agent: string
-  readonly status: string
+  readonly state: string
   readonly errorCode?: string
   readonly created: string
   readonly cost: RunCost

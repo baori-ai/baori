@@ -2,17 +2,20 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
-import { chromium, type Browser, type LaunchOptions, type Page } from 'playwright'
+import { chromium, firefox, type Browser, type LaunchOptions, type Page } from 'playwright'
 
 const resolver = createRequire(import.meta.url)
-const INSTALL = 'Chromium is not installed for the walk: run npx playwright install chromium'
 
-export const openBrowser = async (options: LaunchOptions = {}): Promise<Browser> => {
-  try {
-    return await chromium.launch(options)
-  } catch {
-    throw new Error(INSTALL)
-  }
+export type BrowserName = 'chromium' | 'firefox'
+
+const LABEL = { chromium: 'Chromium', firefox: 'Firefox' }
+
+/** Opens one browser by name (Chromium by default); launch options may stand in for the name. */
+export const openBrowser = (which: BrowserName | LaunchOptions = 'chromium'): Promise<Browser> => {
+  const [name, options] = typeof which === 'string' ? [which, {}] : (['chromium', which] as const)
+  return { chromium, firefox }[name].launch(options).catch(() => {
+    throw Error(`${LABEL[name]} is not installed for the walk: run npx playwright install ${name}`)
+  })
 }
 
 const axeSource = readFileSync(resolver.resolve('axe-core/axe.min.js'), 'utf8')

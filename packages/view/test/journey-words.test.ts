@@ -51,6 +51,33 @@ void test('AC-4: every other kind has its plain word, and an unknown kind keeps 
   assert.equal(plainKind(step({ kind: 'teleport' })), UNKNOWN_KIND)
 })
 
+// @obligation AC-1305
+void test('AC-1305: every plan step kind has a plain word, none reads UNKNOWN_KIND', () => {
+  const kinds = [
+    'tool',
+    'ai',
+    'code',
+    'gate',
+    'approval',
+    'notify',
+    'wait',
+    'waitFor',
+    'agent',
+    'memory',
+    'knowledge',
+    'parallel',
+    'sequence',
+    'each',
+    'reduce',
+    'research',
+  ]
+  for (const kind of kinds) assert.notEqual(plainKind(step({ kind })), UNKNOWN_KIND, kind)
+  assert.equal(plainKind(step({ kind: 'memory' })), 'Remembers')
+  assert.equal(plainKind(step({ kind: 'knowledge' })), 'Looks it up')
+  assert.equal(plainKind(step({ kind: 'reduce' })), 'Combines')
+  assert.equal(plainKind(step({ kind: 'research' })), 'Researches')
+})
+
 void test('AC-4: each status has its plain word, the next step says Next, and idle says nothing', () => {
   assert.deepEqual(
     (

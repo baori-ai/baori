@@ -22,7 +22,10 @@ export const Notices = ({ state }: NoticesProps): ReactElement => {
     <>
       {state.allowRemote ? <Notice tone="danger" text={REMOTE} /> : null}
       {state.replay ? (
-        <Notice tone="info" text="Replay of a stored run: no run starts and no tokens are spent." />
+        <Notice
+          tone="info"
+          text="Replay of a stored run: it plays from what was saved and spends no tokens. Play a new sample starts a fresh run."
+        />
       ) : null}
       {state.guardGone ? <Notice tone="attention" text={GUARD_GONE} /> : null}
       {state.streamGone ? <Notice tone="attention" text={STREAM_GONE} /> : null}

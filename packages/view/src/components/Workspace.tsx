@@ -54,9 +54,9 @@ const overlaysOf = (model: AppModel): ReactNode => {
   )
 }
 
-/** A replay told in the plain view has the player; a live story and the technical view do not. */
-const playerOf = ({ story, technical, presenter, save }: AppModel): ReactNode =>
-  technical.on || story.reel === undefined || story.player === undefined ? null : (
+/** A stored run has the player in both views; a live story has none. */
+const playerOf = ({ story, presenter, save }: AppModel): ReactNode =>
+  story.reel === undefined || story.player === undefined ? null : (
     <PlayerBar
       reel={story.reel}
       player={story.player}

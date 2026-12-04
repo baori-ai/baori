@@ -99,7 +99,7 @@ void test('FR-48: Play from a replay leaves it and starts one run', async () => 
   try {
     await page.locator('[data-rail="runs"] button').click()
     await page.locator('text=Replay of a stored run').waitFor()
-    await page.getByRole('button', { name: 'Play', exact: true }).click()
+    await page.getByRole('button', { name: 'Play a new sample', exact: true }).click()
     await page.waitForFunction(() => !document.body.textContent.includes('Replay of a stored run'))
     assert.equal(startedRuns(guard), 1)
   } finally {

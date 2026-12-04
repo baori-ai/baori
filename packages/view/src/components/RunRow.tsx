@@ -1,3 +1,5 @@
+/** @jsxRuntime automatic */
+/** @jsxImportSource react */
 import type { ReactElement } from 'react'
 
 import type { RailRow } from '../state/run-rows.js'
@@ -17,8 +19,13 @@ const stateClass = (state: string): string =>
 
 const WORDS: Readonly<Record<string, string>> = { queued: 'queued for later' }
 
+/** These states say more than a waiting approval: a held run waits on the stop, not on a person. */
+const BEATS_PENDING = new Set(['held', 'stopped', 'queued'])
+
 const stateWord = (row: RailRow): string =>
-  row.rank === 'pending' ? 'approval waiting' : (WORDS[row.state] ?? row.state)
+  row.rank === 'pending' && !BEATS_PENDING.has(row.state)
+    ? 'approval waiting'
+    : (WORDS[row.state] ?? row.state)
 
 const SAYS_WHY = new Set(['stopped', 'skipped', 'held'])
 

@@ -51,7 +51,7 @@ export const Header = (props: HeaderProps): ReactElement => {
       <Meters state={state} clock={clock} plan={plan} />
       {showPlay ? (
         <button type="button" className="play" disabled={!playing} onClick={onPlay}>
-          Play
+          {state.replay ? 'Play a new sample' : 'Play'}
         </button>
       ) : null}
     </header>

@@ -53,12 +53,13 @@ export function Pane({ src, fullPage, origin, theme, reducedMotion }: PaneProps)
 
   if (unreachable && !ready) {
     return (
-      <section className="pane pane-unreachable" aria-label={PANE_TITLE}>
+      <main className="pane pane-unreachable" aria-labelledby="pane-title">
+        <h1 id="pane-title">{PANE_TITLE}</h1>
         <p>{UNREACHABLE_WORDS}</p>
         <a ref={fallback} href={fullPage}>
           Open the full sign-in page
         </a>
-      </section>
+      </main>
     )
   }
   return <iframe className="pane" title={PANE_TITLE} src={paneSource(src, theme, reducedMotion)} />

@@ -43,10 +43,24 @@ void test('a live story on the real page holds at the approval on the stage, not
   assert.match((await page.locator('[data-caption]').textContent()) ?? '', /must say yes/)
 })
 
-void test('the story hold passes axe in both themes, its faded steps inert', async () => {
+/** settled waits for the spot transition a theme switch starts to end, so axe reads the final colours (AC-1403). */
+const settled = async (): Promise<void> => {
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((one) => !(one instanceof CSSTransition) || one.playState === 'finished'),
+  )
+}
+
+// @obligation AC-1403
+void test('AC-1403: the story hold passes axe in both themes after the spot transition ends, its faded steps inert', async () => {
   assert.ok((await page.locator('[data-node][inert]').count()) > 0)
   for (const colorScheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme })
+    await settled()
     assert.deepEqual(await axeViolations(page), [], colorScheme)
   }
 })

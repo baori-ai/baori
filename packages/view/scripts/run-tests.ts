@@ -25,8 +25,24 @@ export function forReporter(args: readonly string[], nodeOptions: string): TestR
   }
 }
 
+const FIREFOX_FILE = /-firefox\.test\.tsx?$/u
+
+/**
+ * The Firefox files run only under `npm run test:firefox` (`--firefox`), which CI runs on a host
+ * where Firefox starts; the default run leaves them out, so nothing in them ever skips.
+ */
+export function forBrowser(args: readonly string[]): readonly string[] {
+  const firefox = args.includes('--firefox')
+  return args
+    .filter((arg) => arg !== '--firefox')
+    .filter((arg) => firefox === FIREFOX_FILE.test(arg) || arg.startsWith('-'))
+}
+
 if (process.argv[1]?.endsWith('run-tests.ts') === true) {
-  const { args, nodeOptions } = forReporter(process.argv.slice(2), process.env.NODE_OPTIONS ?? '')
+  const { args, nodeOptions } = forReporter(
+    forBrowser(process.argv.slice(2)),
+    process.env.NODE_OPTIONS ?? '',
+  )
   const { status } = spawnSync('tsx', args, {
     stdio: 'inherit',
     env: { ...process.env, NODE_OPTIONS: nodeOptions },
