@@ -113,7 +113,7 @@ void test('AC-2001: no earlier entry changed, the file only grew at its end', ()
     'additions start with a 2026-12-04 entry',
   )
   for (const heading of added.match(/^## .*$/gm) ?? [])
-    assert.ok(heading.startsWith(DATED), heading)
+    assert.ok(/^## \d{4}-\d{2}-\d{2}: /.test(heading) && heading >= DATED, heading)
 })
 
 // @obligation AC-2002

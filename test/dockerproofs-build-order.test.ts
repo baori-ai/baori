@@ -84,7 +84,9 @@ void test('AC-15: CI runs each round of the Docker proofs on a runner of its own
     'the WebKit view cases run once, in the view job',
   )
   assert.deepEqual(ciJobsRunning('view'), ['view'])
-  assert.ok(jobRuns(ciJob('view')).includes('npx playwright install --with-deps chromium webkit'))
+  assert.ok(
+    jobRuns(ciJob('view')).includes('npx playwright install --with-deps chromium webkit firefox'),
+  )
   assert.match(
     script,
     /LIMIT = process\.env\.BAORI_DOCKERPROOFS_TIMEOUT \|\| '45m'\n.*'-timeout', LIMIT, '\.\/\.\.\.'\]/u,
