@@ -7,6 +7,7 @@ import { repo, startDev, stopLeftovers, type Dev } from '../../../test/cli-harne
 import { DEV_KEY } from '../src/data/key.js'
 import { startFakeGuard, type FakeGuard } from './fake-guard.js'
 import { asked, heldRow, pendingRow, plan, started } from './page-support.js'
+import { UNDER_LOAD_MS } from './bundle-support.js'
 
 const keyed = { authorization: `Bearer ${DEV_KEY}` }
 const json = { 'content-type': 'application/json', ...keyed }
@@ -82,7 +83,7 @@ before(async () => {
     body: JSON.stringify({ agent: 'refund', input: sample }),
   })
   assert.equal(answer.status, 202)
-  const stop = performance.now() + 30_000
+  const stop = performance.now() + UNDER_LOAD_MS
   while ((await read<{ approvals: unknown[] }>(real, '/api/approvals')).approvals.length === 0) {
     if (performance.now() >= stop) assert.fail(await neverHeld())
   }

@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test'
 import type { Browser, Page } from 'playwright'
 
 import { startDev, stopLeftovers, type Dev } from '../../../test/cli-harness.js'
-import { requireFreshBundle } from './bundle-support.js'
+import { requireFreshBundle, UNDER_LOAD_MS } from './bundle-support.js'
 import { playSampled } from './story-page-support.js'
 import { axeViolations, openBrowser } from './walk-support.js'
 
@@ -18,6 +18,7 @@ before(async () => {
   dev = startDev({ detached: true })
   await dev.serving()
   page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
+  page.setDefaultTimeout(UNDER_LOAD_MS)
   await page.goto(dev.value(/View: (\S+)/))
   await page.getByRole('group', { name: 'The living diagram of this agent' }).waitFor()
 })
@@ -74,7 +75,7 @@ void test('approving on the stage card finishes the run, and the story ends on i
   await page.waitForFunction(
     () => (document.querySelector('[data-caption]')?.textContent ?? '').startsWith('Refunded'),
     undefined,
-    { timeout: 30_000 },
+    { timeout: UNDER_LOAD_MS },
   )
   assert.equal(await page.locator('[data-stage-card] [data-card="approval"]').count(), 0)
   assert.equal(await page.locator('[data-card="receipt"]').count(), 1)
