@@ -49,7 +49,7 @@ export const RunHistoryPage = ({
         search={search}
         history={history}
       />
-      <StatusChips search={search} />
+      <StatusChips search={search} rows={model.state.runs.map(rowOfRun)} />
       <RunNotes
         search={search}
         history={history}

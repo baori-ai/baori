@@ -17,15 +17,20 @@ export const StepSquares = ({ squares }: StepSquaresProps): ReactElement => {
       </p>
     )
   return (
-    <ol className="step-squares" aria-label="Steps">
-      {squares.map((square) => (
-        <li
-          key={square.path}
-          data-square={square.state}
-          aria-label={`Step ${String(square.number)}, ${square.title}: ${square.state}`}
-          title={`${String(square.number)}. ${square.title}: ${square.state}`}
-        />
-      ))}
-    </ol>
+    <>
+      <ol className="step-squares" aria-label="Steps">
+        {squares.map((square) => (
+          <li
+            key={square.path}
+            data-square={square.state}
+            aria-label={`Step ${String(square.number)}, ${square.title}: ${square.state}`}
+            title={`${String(square.number)}. ${square.title}`}
+          />
+        ))}
+      </ol>
+      <p className="step-legend">
+        Filled: done · dashed: not needed · amber: waiting · red: failed
+      </p>
+    </>
   )
 }

@@ -13,6 +13,15 @@
   gap: var(--space-1);
 }
 
+.run-picker label > span {
+  block-size: var(--border-thin);
+  clip-path: inset(50%);
+  inline-size: var(--border-thin);
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
 .run-filters span,
 .run-picker span {
   color: var(--color-muted);
@@ -77,12 +86,78 @@
 .run-table button {
   border: var(--border-thin) solid var(--color-line);
   border-radius: var(--radius-md);
+  align-items: center;
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: calc(var(--space-8) * 1.75) minmax(0, 1fr) auto auto auto;
   inline-size: 100%;
+  min-block-size: var(--space-7);
   padding: var(--space-2) var(--space-3);
   text-align: start;
+}
+
+.run-chip {
+  align-items: center;
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-ui-strong);
+  gap: var(--space-1);
+  justify-self: start;
+  padding: var(--border-thick) var(--space-2);
+  white-space: nowrap;
+}
+
+.run-chip[data-tone='completed'] {
+  color: var(--color-success);
+}
+
+.run-chip[data-tone='waiting'],
+.run-chip[data-tone='parked'] {
+  color: var(--color-attention);
+}
+
+.run-chip[data-tone='failed'],
+.run-chip[data-tone='stopped'] {
+  color: var(--color-danger);
+}
+
+.run-chip[data-tone='running'] {
+  color: var(--color-accent);
+}
+
+.run-what {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.run-what b,
+.run-what small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.run-what b {
+  font-weight: var(--weight-ui-medium);
+}
+
+.run-what small {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.run-agent,
+.run-took {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.step-legend {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  margin: var(--space-2) 0 0;
 }
 
 .run-table button[aria-expanded='true'] {

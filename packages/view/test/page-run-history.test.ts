@@ -72,7 +72,7 @@ void test('AC-18: agent, status chip and time reach the guard run search as enco
     await page.getByRole('search', { name: 'Find runs' }).getByLabel('Agent').selectOption('refund')
     await page
       .getByRole('group', { name: 'Status' })
-      .getByRole('button', { name: 'failed' })
+      .getByRole('button', { name: /^Failed \d+$/ })
       .click()
     await page.getByLabel('Time').selectOption('week')
     await page.getByText('No loaded run matches').waitFor()

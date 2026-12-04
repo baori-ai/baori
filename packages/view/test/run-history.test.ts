@@ -6,11 +6,14 @@ import type { Step } from '@baori/contract'
 import { reduceAll } from '../src/state/reduce-run.js'
 import { emptyRun } from '../src/state/run-state.js'
 import {
+  chipLabel,
   fromOf,
   matchesText,
   rowOfFound,
   rowOfRun,
   runHistory,
+  statusWords,
+  tookWords,
   watchWord,
   whyStopped,
   type HistoryRow,
@@ -120,4 +123,20 @@ void test('AC-20: one square per numbered step, from the plan and one events rea
     stepSquares([group], emptyRun).map(({ path }) => path),
     ['g.x'],
   )
+})
+
+void test('AC-18: the status chips and rows speak plain words with counts, never raw state keys', () => {
+  const rows = [
+    { id: 'a', agent: 'refund', status: 'failed', created: '2026-12-01T00:00:00Z' },
+    { id: 'b', agent: 'refund', status: 'completed', created: '2026-12-02T00:00:00Z' },
+    { id: 'c', agent: 'refund', status: 'completed', created: '2026-12-03T00:00:00Z' },
+  ]
+  assert.equal(chipLabel('', rows), 'All 3')
+  assert.equal(chipLabel('completed', rows), 'Finished 2')
+  assert.equal(chipLabel('waiting', rows), 'Needs you 0')
+  assert.deepEqual(statusWords('failed'), { word: 'Failed', icon: 'alert' })
+  assert.equal(statusWords('odd').word, 'odd')
+  assert.equal(tookWords(63_000), '1 min')
+  assert.equal(tookWords(4_200), '4 s')
+  assert.equal(tookWords(undefined), '')
 })

@@ -17,15 +17,48 @@ export interface HistoryList {
   readonly rest: readonly HistoryRow[]
 }
 
-/** The status chips, in the order they stand, each one guard search status. */
+/** A run status in plain words, and the icon its chip carries. */
+export interface StatusWords {
+  readonly word: string
+  readonly icon: 'play' | 'user-check' | 'clock' | 'check' | 'octagon' | 'alert' | 'info'
+}
+
+const STATUS_WORDS: Readonly<Record<string, StatusWords>> = {
+  running: { word: 'Running', icon: 'play' },
+  waiting: { word: 'Needs you', icon: 'user-check' },
+  parked: { word: 'Parked', icon: 'clock' },
+  completed: { word: 'Finished', icon: 'check' },
+  failed: { word: 'Failed', icon: 'alert' },
+  stopped: { word: 'Stopped', icon: 'octagon' },
+}
+
+/** A run status in plain words with its icon; a status this view does not know says itself. */
+export const statusWords = (status: string): StatusWords =>
+  STATUS_WORDS[status] ?? { word: status, icon: 'info' }
+
+/** The status chips, in the order they stand: All, then each guard search status by its plain word. */
 export const STATUS_CHIPS = [
-  'running',
+  '',
   'waiting',
-  'parked',
+  'running',
   'completed',
-  'stopped',
   'failed',
+  'stopped',
+  'parked',
 ] as const
+
+/** A chip's label with its count of loaded runs: "All 12", "Needs you 2". */
+export const chipLabel = (status: string, rows: readonly HistoryRow[]): string => {
+  const count = status === '' ? rows.length : rows.filter((row) => row.status === status).length
+  return `${status === '' ? 'All' : statusWords(status).word} ${String(count)}`
+}
+
+/** How long a run took, in plain words, when the list says. */
+export const tookWords = (ms: number | undefined): string => {
+  if (ms === undefined) return ''
+  if (ms < 60_000) return `${String(Math.max(1, Math.round(ms / 1000)))} s`
+  return `${String(Math.round(ms / 60_000))} min`
+}
 
 /** The time choices, each mapped onto the guard search's from filter. */
 export const TIME_CHOICES = [
