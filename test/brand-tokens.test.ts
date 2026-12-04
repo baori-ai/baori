@@ -296,7 +296,7 @@ void test('AC-10: the Filling Dot tokens sit in tokens.css and the brand doc', (
   const dot = {
     '--drop-core': '14px',
     '--drop-counter-scale': '0.65',
-    '--drop-min-onscreen': '17',
+    '--drop-min-onscreen': '30',
     '--drop-rest': '21',
     '--duration-breath': '1800ms',
     '--duration-pour': '420ms',

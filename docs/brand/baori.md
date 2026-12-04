@@ -156,7 +156,7 @@ The dot that carries the ticket through a story reads these at runtime, because 
 | ----------------------- | ----- | ------------------------------------------------------------ |
 | `--drop-core`           | 14px  | The dot at camera scale 1                                    |
 | `--drop-counter-scale`  | 0.65  | It scales by camera to the minus 0.65, so it stays small     |
-| `--drop-min-onscreen`   | 17    | Its box never shows under 17 px                              |
+| `--drop-min-onscreen`   | 30    | Bao's box never shows under 30 px, so he stays readable      |
 | `--drop-grow-step`      | 0.04  | It grows a little with every stamp the ticket gathers        |
 | `--drop-grow-max`       | 1.3   | Up to 1.3 times                                              |
 | `--drop-stretch-max`    | 0.3   | Stretch along its heading at full speed                      |
@@ -174,6 +174,18 @@ While a person decides the ring breathes once every `--duration-wait-breathe` an
 | ------------------------- | ------ |
 | `--duration-wait-breathe` | 2400ms |
 | `--duration-wait-close`   | 240ms  |
+
+Bao walks the plan in place of the dot since the redesign, with fixed gestures. `packages/tokens/src/tokens.css` holds how long each takes, and reduced motion keeps him still:
+
+| Token                    | Value  |
+| ------------------------ | ------ |
+| `--duration-bao-trot`    | 300ms  |
+| `--duration-bao-settle`  | 320ms  |
+| `--duration-bao-stretch` | 700ms  |
+| `--duration-bao-hop`     | 600ms  |
+| `--duration-bao-wag`     | 900ms  |
+| `--duration-bao-eyes`    | 540ms  |
+| `--duration-bao-z`       | 1300ms |
 
 ## Presenter mode
 

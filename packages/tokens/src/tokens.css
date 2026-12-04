@@ -101,6 +101,16 @@
   --duration-fill: 2400ms;
   --duration-idle: 2000ms;
 
+  /* Bao's gestures on the stage: how long each takes, and his size as a share of his own figure. */
+  --duration-bao-trot: 300ms;
+  --duration-bao-settle: 320ms;
+  --duration-bao-stretch: 700ms;
+  --duration-bao-hop: 600ms;
+  --duration-bao-wag: 900ms;
+  --duration-bao-eyes: 540ms;
+  --duration-bao-z: 1300ms;
+  --bao-scale: 0.55;
+
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0, 0, 0.2, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);

@@ -17,15 +17,3 @@
   font-weight: 600;
   src: url('../public/fonts/jakarta-semibold.ttf') format('truetype');
 }
-
-/* Bao's gestures on the stage: how long each takes. Sizes are shares of Bao's own figure. */
-:root {
-  --duration-bao-trot: 300ms;
-  --duration-bao-settle: 320ms;
-  --duration-bao-stretch: 700ms;
-  --duration-bao-hop: 600ms;
-  --duration-bao-wag: 900ms;
-  --duration-bao-eyes: 540ms;
-  --duration-bao-z: 1300ms;
-  --bao-scale: 0.55;
-}
