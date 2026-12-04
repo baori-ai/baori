@@ -186,7 +186,9 @@ void test('AC-308: dev starts the guard with an open stdin pipe and --parent-pid
   assert.equal(pipe, 'pipe')
   assert.ok(String(args).endsWith(`--parent-pid ${String(process.pid)}`))
   await guard.stop()
-  const main = fileURLToPath(new URL('../../../runtime/cmd/guard/main.go', import.meta.url))
+  const main = fileURLToPath(
+    new URL('../../../runtime/cmd/guard/parentwatch/parentwatch.go', import.meta.url),
+  )
   assert.match(readFileSync(main, 'utf8'), /--parent-pid/u)
 })
 
