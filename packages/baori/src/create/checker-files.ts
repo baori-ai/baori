@@ -81,7 +81,7 @@ const hookMark =
   '# Baori pre-commit check (written by baori create): a saved case never goes into git.'
 
 /** The hook that refuses a commit holding a saved case, naming each path and the fix (A-10). */
-export const preCommitText: string = [
+const preCommitText: string = [
   '#!/bin/sh',
   hookMark,
   "bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\\.baori/cases/')",

@@ -3,9 +3,9 @@ import { walkPlan, type Plan } from '@baori/contract'
 import type { CompileWarning } from '../unused.js'
 
 /** The most top-level entries a flow holds before the build suggests a sub-agent. */
-export const maxEntries = 15
+const maxEntries = 15
 /** The most children a parallel group holds before the build suggests a sub-agent. */
-export const maxParallel = 5
+const maxParallel = 5
 
 const suggestion = 'Move part of it into a sub-agent so each flow stays short and clear.'
 

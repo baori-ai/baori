@@ -13,19 +13,16 @@ import { releaseCommand } from './handover.js'
 import { done, failed, type Args, type ToolDeps } from './tools/define.js'
 import { pageOf } from './tools/paging.js'
 
-export const fixItLimit = 3
+const fixItLimit = 3
 /** The environment of the fix-it loop; baori/api status reads its count on the same environment. */
-export const fixItEnvironment = 'staging'
-export const stopSentence = 'Three tries failed. Check it yourself.'
-export const unknownSentence = 'Baori cannot read the try count; ask the person.'
-export const waitingSentence =
+const fixItEnvironment = 'staging'
+const stopSentence = 'Three tries failed. Check it yourself.'
+const unknownSentence = 'Baori cannot read the try count; ask the person.'
+const waitingSentence =
   'Waiting on you: the trust policy refused the last try, so a person must act before another try.'
 
 /** How the fix-it loop stands on an environment, or undefined when the server's count cannot be read. */
-export async function fixItOf(
-  deps: ToolDeps,
-  environment: string,
-): Promise<FixItState | undefined> {
+async function fixItOf(deps: ToolDeps, environment: string): Promise<FixItState | undefined> {
   const server = await deps.api.readServerRecord(deps.projectRoot)
   if (server === undefined) return undefined
   try {
@@ -36,11 +33,11 @@ export async function fixItOf(
 }
 
 /** Whether the loop must stop: the count is unknown, a person must act, or three tries failed. */
-export const isStopped = (state: FixItState | undefined): boolean =>
+const isStopped = (state: FixItState | undefined): boolean =>
   state === undefined || state.waitingOnPerson || state.failedTries >= fixItLimit
 
 /** The one answer shape of fix_propose: a proposal, or a stop that says why and asks the person. */
-export function fixAnswer(state: FixItState | undefined): Readonly<Record<string, unknown>> {
+function fixAnswer(state: FixItState | undefined): Readonly<Record<string, unknown>> {
   const base = { tool: 'fix_propose', environment: fixItEnvironment, limit: fixItLimit }
   const known = state === undefined ? {} : { failed_tries: state.failedTries }
   const waiting = state?.waitingOnPerson === true

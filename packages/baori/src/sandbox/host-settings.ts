@@ -9,7 +9,7 @@
 export const SET_ASIDE_PATTERN = '**/.baori/set-aside'
 
 /** Saved cases, real and scrubbed alike: the AI never reads, edits or writes them; the case_* tools are its only way in (A-09). */
-export const CASES_PATTERN = '**/.baori/cases/**'
+const CASES_PATTERN = '**/.baori/cases/**'
 
 /** The permission rules that keep the AI out of saved cases. */
 export const CASES_DENY: readonly string[] = ['Read', 'Edit', 'Write'].map(

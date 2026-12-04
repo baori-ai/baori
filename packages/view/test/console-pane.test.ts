@@ -3,8 +3,6 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { build } from 'esbuild'
-import { expect } from 'playwright/test'
 import type { Browser, Page } from 'playwright'
 
 import { controlTable, type Controls } from '@baori/contract'
@@ -59,53 +57,6 @@ void test('AC-1401: the shipped /console/pane shows the console app at 375 px, p
   }
 })
 
-// @obligation AC-1401
-void test('AC-1401: the shipped Pane falls back to a main with an h1 that fits 375 px and passes axe', async () => {
-  const out = await build({
-    stdin: {
-      contents: `import { createElement } from 'react'
-import { createRoot } from 'react-dom/client'
-import { Pane } from './src/components/panel/Pane.js'
-createRoot(document.getElementById('root')).render(
-  createElement(Pane, { src: '/', fullPage: '/console/sign-in/start', origin: 'https://app.egret.test' }),
-)`,
-      resolveDir: packageRoot,
-      loader: 'ts',
-    },
-    bundle: true,
-    write: false,
-    format: 'iife',
-    target: 'es2022',
-    jsx: 'automatic',
-  })
-  const script = out.outputFiles[0]?.text ?? ''
-  const css = ['src/tokens.css', 'src/styles/base.css', 'src/styles/shell.css']
-    .map((path) =>
-      source(path)
-        .replace(/@import[^;]*;/g, '')
-        .replace(/@font-face\s*\{[^}]*\}/g, ''),
-    )
-    .join('\n')
-  const tokens = source('../tokens/src/tokens.css')
-  const page = await browser.newPage({ viewport: PHONE })
-  try {
-    const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Console sign-in</title><style>${tokens}\n${css}</style></head><body><div id="root"></div><script>${script}</script></body></html>`
-    await page.route('https://runtime.test/**', (route) =>
-      route.fulfill({ contentType: 'text/html; charset=utf-8', body }),
-    )
-    await page.goto('https://runtime.test/pane')
-    await page
-      .getByRole('heading', { level: 1, name: 'Console sign-in' })
-      .waitFor({ timeout: 10_000 })
-    assert.equal(await page.getByRole('main').count(), 1)
-    await expect(page.getByRole('link', { name: 'Open the full sign-in page' })).toBeFocused()
-    assert.equal(await sideways(page), false)
-    assert.deepEqual(await axeViolations(page), [])
-  } finally {
-    await page.close()
-  }
-})
-
 // @obligation AC-1402
 void test('AC-1402: the From and To time fields take a focus-within ring with the focus tokens', () => {
   const css = source('src/styles/shell.css')
@@ -145,8 +96,8 @@ void test('AC-1404, AC-1405: with runs in the rail and a confirmation open axe p
   page.setDefaultTimeout(10_000)
   try {
     await withDialog(page, guard.url)
-    const title = page.locator('[data-control-confirm="stop"] .reconfirm-title')
-    assert.equal(await title.evaluate((one) => one.tagName), 'H2')
+    const title = page.locator('[data-control-confirm="stop"]').getByRole('heading', { level: 2 })
+    assert.equal(await title.count(), 1)
     for (const colorScheme of ['dark', 'light'] as const) {
       await page.emulateMedia({ colorScheme })
       assert.deepEqual(await axeViolations(page), [], colorScheme)

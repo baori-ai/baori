@@ -72,7 +72,7 @@ export function mergeCasesDeny(
  * baori sandbox:check, the session-start check (A-04, A-09): in a Baori project it merges the saved-case deny into
  * the settings, then runs the same sandbox gate baori create runs. Outside a Baori project it does nothing.
  */
-export async function sandboxCheckCommand(io: Io): Promise<number> {
+async function sandboxCheckCommand(io: Io): Promise<number> {
   const root = gitTopOf(io.cwd) ?? io.cwd
   if (!isBaoriFolder(io.cwd) && !isBaoriFolder(root)) return 0
   const merged = mergeCasesDeny(root, io)

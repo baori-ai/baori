@@ -88,7 +88,7 @@ export function fakePackages(scratch: string): string {
 }
 
 /** Starts the copied MCP server in an empty folder, sends each request on its own line and reads that many answers. */
-export function askServer(
+function askServer(
   scratch: string,
   entry: string,
   requests: object[],
