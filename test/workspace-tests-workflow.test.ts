@@ -80,3 +80,13 @@ void test('AC-61: the framework, the view and the rest run as three parallel par
   assert.equal(unknown.status, 2)
   assert.match(unknown.stderr, /Name a part to test: framework, view or rest, not "nope"\./)
 })
+
+void test('the workspace job restores the Go cache and builds the guard before the suites, so a dev suite never waits out a cold Go build', () => {
+  const steps = Object.values(workflow().jobs).flatMap(({ steps: each }) => each)
+  const go = steps.find((step) => step.uses?.startsWith('actions/setup-go@') === true)
+  assert.equal(go?.with?.['cache-dependency-path'], 'runtime/go.sum')
+  const runs = steps.flatMap((step) => (step.run === undefined ? [] : [step.run]))
+  const warm = runs.indexOf('go build -o /dev/null ./cmd/guard')
+  assert.ok(warm >= 0, 'the guard is not built before the suites')
+  assert.ok(warm < runs.indexOf('node scripts/test-workspaces.mjs ${{ matrix.part }}'))
+})

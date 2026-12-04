@@ -25,6 +25,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
       - name: Install Chromium for the view walk
@@ -35,6 +36,9 @@ jobs:
       - name: Pack every public package in a dry run of the npm release
         if: matrix.part == 'rest'
         run: node scripts/npm-release.mjs --dry-run
+      - name: Build the guard once, so the dev suites start it from a warm Go cache
+        working-directory: runtime
+        run: go build -o /dev/null ./cmd/guard
       - name: Run this part's workspace suites
         run: node scripts/test-workspaces.mjs ${{ matrix.part }}
       - name: The Firefox step-up cases of the view
