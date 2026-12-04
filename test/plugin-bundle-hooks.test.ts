@@ -275,9 +275,11 @@ void test("AC-7 the Codex hooks come from Paqad's own serializeOpenAIPluginHooks
     },
   }
   const dir = packageCopy((path) => {
+    writeFileSync(join(path, 'dist/plugin/codex-hooks.json'), JSON.stringify(codex))
     writeFileSync(
       join(path, 'dist/plugin/manifest-build.js'),
-      `export const serializeOpenAIPluginHooksJson = () => ${JSON.stringify(JSON.stringify(codex))}\n`,
+      "import { readFileSync } from 'node:fs'\n" +
+        "export const serializeOpenAIPluginHooksJson = () => readFileSync(new URL('./codex-hooks.json', import.meta.url), 'utf8')\n",
     )
   })
   const hooks = hooksAt(join(build('codex', dir), 'hooks/hooks.json'))

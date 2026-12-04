@@ -76,9 +76,10 @@ const fake = (root: string, options: { published?: string[]; lock?: boolean } = 
     isPublished: (name, version) => registry.has(`${name}@${version}`),
     publish: (dir) => {
       calls.push(dir)
-      const manifest = JSON.parse(
-        execFileSync('cat', [join(root, dir, 'package.json')], { encoding: 'utf8' }),
-      ) as { name: string; version: string }
+      const manifest = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')) as {
+        name: string
+        version: string
+      }
       registry.add(`${manifest.name}@${manifest.version}`)
     },
   }
