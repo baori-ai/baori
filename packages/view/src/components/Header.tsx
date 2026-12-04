@@ -7,6 +7,7 @@ import type { ViewState } from '../state/view-state.js'
 import { DraftHeader } from './draft/DraftHeader.js'
 import { FakesBadge } from './FakesBadge.js'
 import { Meters } from './Meters.js'
+import { PlayButton } from './PlayButton.js'
 import type { Technical } from '../hooks/story/use-technical.js'
 
 export interface HeaderProps {
@@ -40,17 +41,6 @@ const modePill = (state: ViewState): ReactNode => {
 
 /** Whether the guard calls real models: the badge then gives the live statement. */
 export const liveModels = (state: ViewState): boolean => state.models === 'live'
-
-/** The title bar's Play; in a replay it says it starts a new sample, since the replay itself spends nothing. */
-const PlayButton = ({
-  state,
-  playing,
-  onPlay,
-}: Pick<HeaderProps, 'state' | 'playing' | 'onPlay'>): ReactElement => (
-  <button type="button" className="play" disabled={!playing} onClick={onPlay}>
-    {state.replay ? 'Play a new sample' : 'Play'}
-  </button>
-)
 
 export const Header = (props: HeaderProps): ReactElement => {
   const { state, plan, clock, showPlay, onExplain, technical, picker } = props
