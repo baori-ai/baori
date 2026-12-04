@@ -84,55 +84,33 @@ void test('AC-26: no rail file is left orphaned and Run history keeps the one ru
   )
 })
 
-/** The tests of today's story pieces: title card, credits, receipt, approval on stage, budget, untrusted, failure and
- * stop, presenter mode, story file save and the Technical switch. */
-const STORY_PIECE_TESTS = [
-  'page-story',
-  'page-frames',
-  'page-credits',
-  'page-ending',
-  'story-receipt',
-  'page-approval-stage',
-  'page-budget',
-  'page-danger',
-  'page-presenter',
-  'page-story-file',
-  'walk',
-]
+/**
+ * The tests of today's story pieces (title card, credits, receipt, approval on stage, budget, untrusted, failure and
+ * stop, presenter mode, story file save and the Technical switch), each with the assertions it held where this change
+ * left main (d61c6849), so a test changed here may change its locators but never drop an assertion.
+ */
+const STORY_PIECE_ASSERTIONS: Readonly<Record<string, number>> = {
+  'page-story': 27,
+  'page-frames': 28,
+  'page-credits': 30,
+  'page-ending': 13,
+  'story-receipt': 22,
+  'page-approval-stage': 9,
+  'page-budget': 7,
+  'page-danger': 12,
+  'page-presenter': 16,
+  'page-story-file': 16,
+  walk: 43,
+}
 
 const ASSERTION = /\bassert\.|\bexpect\(/g
 
-const assertionsIn = (text: string): number => [...text.matchAll(ASSERTION)].length
-
-/** Where this branch left main, or undefined when the clone holds no main to compare with. */
-const branchBase = (): string | undefined => {
-  for (const main of ['main', 'origin/main']) {
-    try {
-      return execFileSync('git', ['merge-base', 'HEAD', main], {
-        cwd: ROOT,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }).trim()
-    } catch {
-      continue
-    }
-  }
-  return undefined
-}
-
-void test('AC-61: the story piece tests keep every assertion they had before this change', (t) => {
-  const base = branchBase()
-  if (base === undefined) {
-    t.skip('this clone holds no main to compare with')
-    return
-  }
-  for (const name of STORY_PIECE_TESTS) {
-    const path = `packages/view/test/${name}.test.ts`
-    const before = execFileSync('git', ['show', `${base}:${path}`], { cwd: ROOT, encoding: 'utf8' })
-    const now = readFileSync(join(ROOT, path), 'utf8')
+void test('AC-61: the story piece tests keep every assertion they had before this change', () => {
+  for (const [name, before] of Object.entries(STORY_PIECE_ASSERTIONS)) {
+    const now = [...readFileSync(join(VIEW, 'test', `${name}.test.ts`), 'utf8').matchAll(ASSERTION)]
     assert.ok(
-      assertionsIn(now) >= assertionsIn(before),
-      `${name} dropped assertions: ${String(assertionsIn(before))} before, ${String(assertionsIn(now))} now`,
+      now.length >= before,
+      `${name} dropped assertions: ${String(before)} before, ${String(now.length)} now`,
     )
   }
 })
