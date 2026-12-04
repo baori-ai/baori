@@ -1,13 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 
-import {
-  DEFAULT_SETTINGS,
-  readSettings,
-  SETTINGS_KEY,
-  writeSettings,
-  type PlayerSettings,
-} from '../../state/story/player/settings.js'
+import type { PlayerSettings } from '../../state/story/player/settings.js'
 import type { Speed } from '../../state/story/story-clock.js'
+import { prefs } from '../shell/prefs-here.js'
+import { useStored } from '../shell/use-stored.js'
 import type { Player } from './telling-types.js'
 
 export interface Settings {
@@ -22,31 +18,11 @@ export interface PlayerModel extends Omit<Player, 'speed' | 'real'> {
   readonly real: (on: boolean) => void
 }
 
-const remembered = (): PlayerSettings => {
-  try {
-    return readSettings(localStorage.getItem(SETTINGS_KEY))
-  } catch {
-    return DEFAULT_SETTINGS
-  }
-}
-
-const remember = (settings: PlayerSettings): void => {
-  try {
-    localStorage.setItem(SETTINGS_KEY, writeSettings(settings))
-  } catch {
-    return
-  }
-}
-
-/** Speed and Real time, remembered in this browser; a private window simply forgets them. */
+/** Speed and Real time, remembered in this browser and shared with Settings; a private window simply forgets them. */
 export function usePlayerSettings(): Settings {
-  const [held, setHeld] = useState(remembered)
+  const held = useStored(prefs.player)
   const change = useCallback((patch: Partial<PlayerSettings>) => {
-    setHeld((was) => {
-      const next = { ...was, ...patch }
-      remember(next)
-      return next
-    })
+    prefs.player.set({ ...prefs.player.get(), ...patch })
   }, [])
   return { held, change }
 }

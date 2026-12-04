@@ -20,6 +20,7 @@ import {
   shootFrames,
   tabTo,
 } from './walk-support.js'
+import { emulateMotion } from './console-support.js'
 import { assertHoldStubs, assertOffCentreClicks, stubsOnStage } from './walk-stubs-support.js'
 
 const focusOn = (target: Page, id: string): Promise<unknown> =>
@@ -109,7 +110,7 @@ void test('AC-55: the view moving focus to the card heading draws no focus box',
 const WIDTHS = [1920, 1280] as const
 
 void test('AC-51: with the panel open the hold is centred at a readable size', async () => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await emulateMotion(page, 'reduce')
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 1080 })
     await page.waitForFunction(() => document.querySelector('.panel') !== null)
@@ -118,27 +119,27 @@ void test('AC-51: with the panel open the hold is centred at a readable size', a
     assert.ok(seen.scale >= 1, `${String(width)}: below readable`)
   }
   await page.setViewportSize({ width: 1920, height: 1080 })
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await emulateMotion(page, 'no-preference')
 })
 
 void test('AC-55: at the hold the card names the write with its lock and tool, and no tool line leaves the stage', async () => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await emulateMotion(page, 'reduce')
   for (const width of WIDTHS) await assertHoldStubs(page, width)
   await page.setViewportSize({ width: 1920, height: 1080 })
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await emulateMotion(page, 'no-preference')
 })
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   void test(`FR-32: with the panel open a plain click on a step off centre opens it, motion ${reducedMotion}`, async () => {
-    await page.emulateMedia({ reducedMotion })
+    await emulateMotion(page, reducedMotion)
     for (const width of WIDTHS) await assertOffCentreClicks(page, width)
     await page.setViewportSize({ width: 1920, height: 1080 })
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await emulateMotion(page, 'no-preference')
   })
 }
 
 void test('FR-56: at 1024 wide with the card open the page does not scroll and the hold stays usable', async () => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await emulateMotion(page, 'reduce')
   await page.setViewportSize({ width: 1024, height: 768 })
   const seen = await measured(page, 'largeRefund')
   assert.equal(seen.pageScrolls, false)
@@ -147,11 +148,11 @@ void test('FR-56: at 1024 wide with the card open the page does not scroll and t
   const approve = await page.getByRole('button', { name: 'Approve', exact: true }).boundingBox()
   assert.ok(approve !== null && approve.x + approve.width <= 1024)
   await page.setViewportSize({ width: 1920, height: 1080 })
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await emulateMotion(page, 'no-preference')
 })
 
 void test('AC-52: keyboard and pointer reach what sits off the stage', async () => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await emulateMotion(page, 'reduce')
   const output = await measured(page, 'output')
   assert.equal(output.aimInside, false)
   await page.locator('[data-step="output"]').focus()
@@ -166,11 +167,11 @@ void test('AC-52: keyboard and pointer reach what sits off the stage', async () 
   assert.ok(pulled.aimMiddleX < arrowed.aimMiddleX, 'the drag moved nothing')
   assert.equal(await page.locator('[data-card="approval"]').count(), 1)
   await page.locator('[data-step="largeRefund"]').focus()
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await emulateMotion(page, 'no-preference')
 })
 
 void test('AC-50: with the panel closed the whole drawing fits inside its padding', async () => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await emulateMotion(page, 'reduce')
   await page.keyboard.press('Escape')
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 1080 })
@@ -186,7 +187,7 @@ void test('AC-50: with the panel closed the whole drawing fits inside its paddin
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.locator('[data-step="largeRefund"]').click({ force: true })
   await page.locator('[data-card="approval"]').waitFor()
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await emulateMotion(page, 'no-preference')
 })
 
 void test('AC-47: the hold is shot in both themes, at both widths, panel open and closed', async () => {
@@ -195,13 +196,13 @@ void test('AC-47: the hold is shot in both themes, at both widths, panel open an
 })
 
 void test('AC-9: under reduced motion no animation runs and the hold stays legible', async () => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await emulateMotion(page, 'reduce')
   const running = await page.evaluate(
     () => document.getAnimations().filter((animation) => animation.playState === 'running').length,
   )
   assert.equal(running, 0)
   assert.match((await page.locator('[data-step="largeRefund"]').textContent()) ?? '', /waiting/)
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await emulateMotion(page, 'no-preference')
 })
 
 void test('FR-53: the real guard refusing an amount reads as the rule, with no prefix or id', async () => {

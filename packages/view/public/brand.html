@@ -79,37 +79,30 @@
         border-radius: var(--radius-md);
         border: var(--border-thin) solid var(--color-muted);
       }
-      .on-well {
-        background: var(--color-well);
-        color: var(--color-sandstone);
+      .on-canvas {
+        background: var(--color-background);
       }
-      .on-sandstone {
-        background: var(--color-sandstone);
-        color: var(--color-well);
+      .on-surface-2 {
+        background: var(--color-surface-2);
       }
-      .on-water {
-        background: var(--color-water);
-        color: var(--color-well);
+      .on-selected {
+        background: var(--color-selected);
       }
-      .on-marigold {
-        background: var(--color-marigold);
-        color: var(--color-well);
+      .on-accent {
+        background: var(--color-accent);
+        color: var(--color-on-accent);
       }
-      .on-sindoor {
-        background: var(--color-sindoor);
-        color: var(--color-well);
+      .on-attention {
+        background: var(--color-attention-tint);
+        color: var(--color-attention);
       }
-      .on-water-deep {
-        background: var(--color-water-deep);
-        color: var(--color-sandstone);
+      .on-danger {
+        background: var(--color-danger-tint);
+        color: var(--color-danger);
       }
-      .on-marigold-deep {
-        background: var(--color-marigold-deep);
-        color: var(--color-sandstone);
-      }
-      .on-sindoor-deep {
-        background: var(--color-sindoor-deep);
-        color: var(--color-sandstone);
+      .on-success {
+        background: var(--color-success-tint);
+        color: var(--color-success);
       }
       .panel {
         background: var(--color-background);
@@ -176,20 +169,27 @@
         border: var(--border-thick) solid currentcolor;
       }
       .d-public {
-        color: var(--color-data-public);
+        background: var(--color-data-public);
       }
       .d-internal {
-        color: var(--color-data-internal);
+        background: var(--color-data-internal);
       }
       .d-personal {
-        color: var(--color-data-personal);
+        background: var(--color-data-personal);
       }
       .d-secret {
-        color: var(--color-data-secret);
+        background: var(--color-data-secret);
       }
       .m-untrusted {
         color: var(--color-untrusted);
         border-style: var(--mark-untrusted-border);
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+      }
+      .mark-icon {
+        inline-size: var(--space-3);
+        block-size: var(--space-3);
       }
       .m-danger {
         color: var(--color-danger);
@@ -317,7 +317,7 @@
         display: block;
         inline-size: var(--space-7);
         block-size: var(--space-7);
-        background: var(--color-water);
+        background: var(--color-accent);
         border-radius: var(--radius-md);
         opacity: 0.5;
         transition-property: transform, opacity;
@@ -356,51 +356,36 @@
         plain sight, so a person can follow the way down and trust what comes back up.
       </p>
 
-      <h2 id="palette">The five colors</h2>
+      <h2 id="palette">Developer kit 1.0 roles</h2>
+      <p>Each swatch follows the computer's setting; the two panels below force each theme.</p>
       <ul class="grid">
-        <li class="swatch on-well">
-          <strong>well</strong>
-          <code>#0B1418</code>
-          <span>dark canvas</span>
+        <li class="swatch on-canvas">
+          <strong>canvas</strong>
+          <code>--color-background</code>
         </li>
-        <li class="swatch on-sandstone">
-          <strong>sandstone</strong>
-          <code>#EDE6D9</code>
-          <span>light canvas</span>
+        <li class="swatch on-surface-2">
+          <strong>surface-secondary</strong>
+          <code>--color-surface-2</code>
         </li>
-        <li class="swatch on-water">
-          <strong>water</strong>
-          <code>#19C2B8</code>
-          <span>accent and motion</span>
+        <li class="swatch on-selected">
+          <strong>selected</strong>
+          <code>--color-selected</code>
         </li>
-        <li class="swatch on-marigold">
-          <strong>marigold</strong>
-          <code>#F2A33C</code>
-          <span>attention and approvals</span>
+        <li class="swatch on-accent">
+          <strong>primary</strong>
+          <code>--color-accent</code>
         </li>
-        <li class="swatch on-sindoor">
-          <strong>sindoor</strong>
-          <code>#E5493D</code>
-          <span>danger and untrusted</span>
+        <li class="swatch on-success">
+          <strong>success</strong>
+          <code>--color-success</code>
         </li>
-      </ul>
-
-      <h2 id="shades">Darker shades for words and controls on sandstone</h2>
-      <ul class="grid">
-        <li class="swatch on-water-deep">
-          <strong>water-deep</strong>
-          <code>#127370</code>
-          <span>4.56 to 1 on sandstone</span>
+        <li class="swatch on-attention">
+          <strong>warning</strong>
+          <code>--color-attention</code>
         </li>
-        <li class="swatch on-marigold-deep">
-          <strong>marigold-deep</strong>
-          <code>#85602B</code>
-          <span>4.57 to 1 on sandstone</span>
-        </li>
-        <li class="swatch on-sindoor-deep">
-          <strong>sindoor-deep</strong>
-          <code>#B73E35</code>
-          <span>4.51 to 1 on sandstone</span>
+        <li class="swatch on-danger">
+          <strong>error</strong>
+          <code>--color-danger</code>
         </li>
       </ul>
 
@@ -420,15 +405,15 @@
             </div>
             <div>
               <dt class="t-accent">Accent</dt>
-              <dd class="t-accent">Water: links and live motion.</dd>
+              <dd class="t-accent">Accent: buttons, links and focus.</dd>
             </div>
             <div>
               <dt class="t-attention">Attention</dt>
-              <dd class="t-attention">Marigold: an approval is waiting.</dd>
+              <dd class="t-attention">Warning: an approval is waiting.</dd>
             </div>
             <div>
               <dt class="t-danger">Danger</dt>
-              <dd class="t-danger">Sindoor: this failed.</dd>
+              <dd class="t-danger">Error: this failed.</dd>
             </div>
           </dl>
           <div class="surface">
@@ -448,7 +433,24 @@
           </ul>
           <h4>Untrusted and danger</h4>
           <ul class="chips">
-            <li class="chip m-untrusted">untrusted</li>
+            <li class="chip m-untrusted">
+              <svg
+                class="mark-icon"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01"
+                />
+              </svg>
+              Untrusted
+            </li>
             <li class="chip m-danger">danger</li>
           </ul>
         </section>
@@ -465,15 +467,15 @@
             </div>
             <div>
               <dt class="t-accent">Accent</dt>
-              <dd class="t-accent">Water: links and live motion.</dd>
+              <dd class="t-accent">Accent: buttons, links and focus.</dd>
             </div>
             <div>
               <dt class="t-attention">Attention</dt>
-              <dd class="t-attention">Marigold: an approval is waiting.</dd>
+              <dd class="t-attention">Warning: an approval is waiting.</dd>
             </div>
             <div>
               <dt class="t-danger">Danger</dt>
-              <dd class="t-danger">Sindoor: this failed.</dd>
+              <dd class="t-danger">Error: this failed.</dd>
             </div>
           </dl>
           <div class="surface">
@@ -493,24 +495,43 @@
           </ul>
           <h4>Untrusted and danger</h4>
           <ul class="chips">
-            <li class="chip m-untrusted">untrusted</li>
+            <li class="chip m-untrusted">
+              <svg
+                class="mark-icon"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01"
+                />
+              </svg>
+              Untrusted
+            </li>
             <li class="chip m-danger">danger</li>
           </ul>
         </section>
       </div>
 
       <h2 id="type">Type scale</h2>
-      <p>The families are Space Grotesk for display, Inter for UI and JetBrains Mono for data.</p>
-      <h3>Space Grotesk</h3>
+      <p>
+        Plus Jakarta Sans is the one typeface for display and UI; data uses the system monospace.
+      </p>
+      <h3>Plus Jakarta Sans for display</h3>
       <p class="scale display size-4xl"><span class="tok">--text-4xl</span> Steps down the well</p>
       <p class="scale display size-3xl"><span class="tok">--text-3xl</span> Steps down the well</p>
       <p class="scale display size-2xl"><span class="tok">--text-2xl</span> Steps down the well</p>
       <p class="scale display size-xl"><span class="tok">--text-xl</span> Steps down the well</p>
-      <p class="scale display size-lg"><span class="tok">weight 500</span> Steps down the well</p>
+      <p class="scale display size-lg"><span class="tok">weight 600</span> Steps down the well</p>
       <p class="scale display-bold size-lg">
-        <span class="tok">weight 700</span> Steps down the well
+        <span class="tok">weight 600</span> Steps down the well
       </p>
-      <h3>Inter</h3>
+      <h3>Plus Jakarta Sans for UI</h3>
       <p class="scale ui size-lg">
         <span class="tok">--text-lg</span> A person approves the refund.
       </p>
@@ -527,18 +548,18 @@
         <span class="tok">weight 400</span> A person approves the refund.
       </p>
       <p class="scale ui-medium size-base">
-        <span class="tok">weight 500</span> A person approves the refund.
+        <span class="tok">weight 600</span> A person approves the refund.
       </p>
       <p class="scale ui-strong size-base">
         <span class="tok">weight 600</span> A person approves the refund.
       </p>
-      <h3>JetBrains Mono</h3>
+      <h3>System monospace for data</h3>
       <p class="scale data size-base"><span class="tok">--text-base</span> order.total &gt; 1000</p>
       <p class="scale data size-sm"><span class="tok">--text-sm</span> order.total &gt; 1000</p>
       <p class="scale data size-xs"><span class="tok">--text-xs</span> order.total &gt; 1000</p>
       <p class="scale data size-base"><span class="tok">weight 400</span> order.total &gt; 1000</p>
       <p class="scale data-medium size-base">
-        <span class="tok">weight 500</span> order.total &gt; 1000
+        <span class="tok">weight 600</span> order.total &gt; 1000
       </p>
 
       <h2 id="space">Spacing and radii</h2>

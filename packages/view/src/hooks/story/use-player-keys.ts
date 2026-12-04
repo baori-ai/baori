@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from 'react'
 
 import { decisionAt } from '../../state/story/player/segments.js'
+import { viewAway } from '../shell/view-away.js'
 import type { Reel } from './telling-types.js'
 import type { PlayerModel } from './use-player-settings.js'
 
@@ -69,7 +70,7 @@ const actOf = (event: KeyboardEvent): Act | undefined =>
 export function usePlayerKeys(keys: PlayerKeys | undefined): void {
   const answer = useEffectEvent((event: KeyboardEvent): void => {
     const act = actOf(event)
-    if (keys === undefined || act === undefined || !free(event)) return
+    if (keys === undefined || act === undefined || !free(event) || viewAway()) return
     if (event.repeat && event.key.length === 1) return
     if (act(keys)) event.preventDefault()
   })

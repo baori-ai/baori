@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 
 import type { Reel } from '../../hooks/use-story.js'
+import { Icon } from '../player/Icon.js'
 
 export interface StoryTicketProps {
   readonly reel: Reel
@@ -23,6 +24,7 @@ export const StoryTicket = ({ reel }: StoryTicketProps): ReactElement => {
               className={`story-stamp tone-${tone}`}
               data-ticket-stamp={text}
             >
+              {tone === 'untrusted' ? <Icon name="alert" className="untrusted-icon" /> : null}
               {text}
             </li>
           ))}

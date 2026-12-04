@@ -1,0 +1,31 @@
+import type { ReactElement } from 'react'
+
+import { useLook } from '../../hooks/shell/use-look.js'
+import { usePage } from '../../hooks/shell/use-page.js'
+import { usePageMoves } from '../../hooks/shell/use-page-moves.js'
+import { useApp } from '../../hooks/use-app.js'
+import { App } from '../App.js'
+import { SettingsPage } from '../settings/SettingsPage.js'
+import { Sidebar } from './Sidebar.js'
+
+/**
+ * The standalone console: the sidebar and the page the address names. The Living view stays mounted while another
+ * page shows, so its run, stream and player keep their state; Back returns to the same picture.
+ */
+export const Console = (): ReactElement => {
+  const model = useApp()
+  const look = useLook()
+  const page = usePage()
+  usePageMoves(page, model.story, model.state.replay)
+  return (
+    <div className="console" data-console="yes">
+      <Sidebar page={page} state={model.state} look={look} />
+      <div className="console-pages">
+        <div className="console-page" data-page="living-view" hidden={page !== 'living-view'}>
+          <App model={model} />
+        </div>
+        {page === 'settings' ? <SettingsPage look={look} /> : null}
+      </div>
+    </div>
+  )
+}

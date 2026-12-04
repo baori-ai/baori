@@ -23,6 +23,7 @@ import {
   playStory,
   settled,
 } from './story-page-support.js'
+import { emulateMotion } from './console-support.js'
 import { axeViolations, openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -189,7 +190,7 @@ void test('AC-37: the cards rise on transform and opacity tokens, and only fade 
   try {
     await titled(page)
     assert.deepEqual(await animationOf(page), ['card-rise', '0.48s', 'cubic-bezier(0, 0, 0.2, 1)'])
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await emulateMotion(page, 'reduce')
     assert.equal((await animationOf(page))[0], 'stage-fade')
     const camera = await page
       .locator('[data-scale]')

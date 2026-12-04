@@ -79,7 +79,7 @@ void test('FR-32: an untrusted step and a held step are marked, and a graph node
   const graph = planGraph(planOfKinds())
   const markup = render(Diagram, { ...props, graph, run: emptyRun })
   assert.ok(markup.includes('is-untrusted'))
-  assert.ok(markup.includes('>untrusted<'))
+  assert.match(markup, /data-untrusted-mark="node"><svg[^]*?<\/svg>Untrusted</)
   const held = render(Diagram, {
     ...props,
     graph: planGraph(refundPlan()),

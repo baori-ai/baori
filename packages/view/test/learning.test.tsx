@@ -191,6 +191,13 @@ void test('AC: the learned list states and rows', () => {
   assert.equal(fold([{ type: 'more' }], partial).status, 'partial')
 })
 
+void test('AC-25: a list that loaded only in part leads with Partly loaded, never Not loaded', () => {
+  const partial = list(fold([{ type: 'failed' }], ready))
+  has(partial, `<b>${LEARNED_WORDS.partialLead}</b>`, LEARNED_WORDS.partial)
+  assert.ok(!partial.includes('Not loaded'))
+  has(list(fold([{ type: 'failed' }])), '<b>Not loaded.</b>', LEARNED_WORDS.error)
+})
+
 const challenge = { id: 'a'.repeat(48), url: '/console/step-up', expiresAt: '2026-11-22T09:05:00Z' }
 const late = { error: 'The confirmation took too long, so nothing was changed.' }
 const reply = (body: object, status = 200): Promise<Response> =>

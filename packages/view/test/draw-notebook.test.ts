@@ -91,7 +91,7 @@ void test('AC-76: a live remember line says when the record was last written, wi
   )
   assert.match(
     markup,
-    /class="notebook-field chip chip-personal">lastTopic<span class="notebook-class">personal<\/span><span class="notebook-untrusted">untrusted<\/span>/u,
+    /class="notebook-field chip chip-personal">lastTopic<span class="notebook-class">personal<\/span><span class="untrusted-mark" data-untrusted-mark="notebook"><svg[^]*?<\/svg>Untrusted<\/span>/u,
   )
   assert.ok(markup.includes('class="notebook-field chip chip-plain">contacts</li>'))
 })

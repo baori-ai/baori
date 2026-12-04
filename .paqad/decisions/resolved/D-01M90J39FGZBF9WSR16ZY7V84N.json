@@ -1,0 +1,52 @@
+{
+  "id": "D-01M90J39FGZBF9WSR16ZY7V84N",
+  "category": "ux-pattern",
+  "title": "Data class colours under the kit palette",
+  "context": "Kit 1.0 has only success, warning, error. Today public/internal/personal/secret each have a colour and secret is a purple the kit reserves for Egret.",
+  "options": [
+    {
+      "option_key": "teal-tints",
+      "label": "Teal tints plus the class word, no purple",
+      "one_line_preview": "Teal tints plus the class word, no purple",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep",
+      "label": "Keep the four colours as they are",
+      "one_line_preview": "Keep the four colours as they are",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "teal-tints",
+  "created_at": "2026-12-04T12:57:33.936Z",
+  "status": "resolved",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 168,
+    "none_reason": "No earlier answer covers the view redesign; matching titles are about conformance kit keys and tokens"
+  },
+  "chosen": "teal-tints",
+  "rationale": "Owner: teal tints plus the class word, no purple",
+  "resolved_at": "2026-12-04T12:59:06.656Z",
+  "decision_id": "D-01M90J39FGZBF9WSR16ZY7V84N",
+  "fingerprint": "sha256:1e3531c4e349ecad7c43ddb062cba411b42aa2cd145cec55e47ec024f07145e9",
+  "question": "Data class colours under the kit palette",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "no-active-change",
+  "ttl_until": "2027-01-03T12:57:33.936Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "teal-tints",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-04T12:59:06.656Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: teal tints plus the class word, no purple"
+  }
+}

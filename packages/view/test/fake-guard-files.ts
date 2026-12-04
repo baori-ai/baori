@@ -17,12 +17,16 @@ const TYPES: Readonly<Record<string, string>> = {
   '.css': 'text/css',
   '.html': 'text/html',
   '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
 }
 
-export const sendFile = (path: string, response: ServerResponse): void => {
+export const sendFile = (path: string, response: ServerResponse, policy?: string): void => {
   const file = path === '/' ? 'index.html' : path.slice(1)
   const type = TYPES[file.slice(file.lastIndexOf('.'))] ?? 'text/plain'
-  response.writeHead(200, { 'content-type': type })
+  response.writeHead(200, {
+    'content-type': type,
+    ...(policy === undefined ? {} : { 'content-security-policy': policy }),
+  })
   response.end(readFileSync(join(packageRoot, 'static', file)))
 }
 

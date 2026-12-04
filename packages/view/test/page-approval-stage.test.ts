@@ -9,6 +9,7 @@ import { requireFreshBundle } from './bundle-support.js'
 import { eventsOf, refundEvents } from './events-support.js'
 import { clocked, heldRow, plan } from './page-support.js'
 import { captionIs, playStory } from './story-page-support.js'
+import { emulateMotion } from './console-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -90,7 +91,7 @@ void test('AC-4: when nobody answers the stamp says so', async () => {
 void test('AC-8: under reduced motion the card and the stamp fade in without moving', async () => {
   const { page, done } = await openReplay()
   try {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await emulateMotion(page, 'reduce')
     await replayTo(page, refundEvents(), { kind: 'answer', reduced: true })
     for (const selector of ['[data-stage-card]', '[data-stamp]']) {
       const motion = await page.locator(selector).evaluate((element) => {

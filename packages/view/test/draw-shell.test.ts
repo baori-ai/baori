@@ -51,7 +51,9 @@ void test('AC-37: a guard reporting allowRemote shows the sindoor line, and with
 
 void test('FR-52: the agent name and step counter draw, and a play button only when asked', () => {
   const markup = header(emptyView)
-  assert.ok(markup.includes('<h1 class="title">Refund</h1>'))
+  assert.ok(
+    markup.includes('<h1 class="title" tabindex="-1" data-page-title="living-view">Refund</h1>'),
+  )
   assert.ok(markup.includes('0 of 19 steps'))
   const bare = render(Header, {
     state: emptyView,
@@ -63,7 +65,7 @@ void test('FR-52: the agent name and step counter draw, and a play button only w
     technical: { on: true, toggle: noop },
   })
   assert.ok(!bare.includes('class="play"'))
-  assert.ok(bare.includes('Baori'))
+  assert.ok(bare.includes('>Baori</h1>'))
   assert.ok(bare.includes('0 of 0 steps'))
 })
 

@@ -212,8 +212,6 @@
   opacity: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .app.is-presenting .player {
-    transition: none;
-  }
+:root[data-motion='reduced'] .app.is-presenting .player {
+  transition: none;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, type Dispatch } from 'react'
 
 import type { ViewAction } from '../state/reduce-view.js'
+import { viewAway } from './shell/view-away.js'
 
 const CONTROLS = 'button, input, textarea, select, a, summary, [contenteditable]'
 
@@ -64,6 +65,7 @@ export function useKeys(
   useEffect(() => {
     let taken = false
     const onKey = (event: KeyboardEvent): void => {
+      if (viewAway()) return
       if (event.code === 'Space') taken = space(event)
       if (event.key === 'Escape') escape()
     }

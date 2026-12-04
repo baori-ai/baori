@@ -9,6 +9,7 @@ import { requireFreshBundle } from './bundle-support.js'
 import { made, refundEvents, stepRef } from './events-support.js'
 import { clocked, heldRow, plan, started } from './page-support.js'
 import { captionIs, playStory } from './story-page-support.js'
+import { emulateMotion } from './console-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -30,7 +31,7 @@ const GATE = 3
 const openReplay = async (size: { width: number; height: number }): ReturnType<typeof clocked> => {
   const opened = await clocked(browser, { runs: [finishedRow], events: refundEvents() })
   await opened.page.setViewportSize(size)
-  await opened.page.emulateMedia({ reducedMotion: 'reduce' })
+  await emulateMotion(opened.page, 'reduce')
   return opened
 }
 
@@ -137,7 +138,7 @@ void test('AC-9: the camera glides on the camera tokens, and cuts under reduced 
     assert.deepEqual((await transitionOf(page, '[data-scale]'))[1], '0s')
     assert.deepEqual((await transitionOf(page, '[data-node="type"]'))[1], '0s')
     assert.deepEqual((await transitionOf(page, '[data-step="type"]'))[1], '0s')
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await emulateMotion(page, 'no-preference')
     assert.deepEqual(await transitionOf(page, '[data-scale]'), [
       'transform',
       '0.9s',

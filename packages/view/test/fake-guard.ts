@@ -24,7 +24,13 @@ export interface FakeOptions {
   readonly onSettle?: (body: object) => Scripted
   /** The keys a live guard takes; any other key is refused with 401 and the sentence below. */
   readonly keys?: readonly string[]
+  /** The page policy the guard sends with every page and asset, as the real guard does. */
+  readonly policy?: string
+  /** Reads that fail with 500, as a module the guard cannot answer. */
+  readonly failing?: readonly string[]
 }
+
+const PANE_PAGE = '/console/pane'
 
 export const KEY_REFUSAL = 'This call needs a valid key. Ask the project owner for one.'
 
@@ -87,6 +93,21 @@ const stream = (held: Held, url: URL, response: ServerResponse): void => {
   response.once('close', () => held.open.delete(response))
 }
 
+/** The page, the pane page and the built assets, with the page policy when one is set. */
+const servedPage = (held: Held, pathname: string, response: ServerResponse): boolean => {
+  const page = pathname === PANE_PAGE ? '/' : pathname
+  if (page !== '/' && !page.startsWith('/assets/')) return false
+  sendFile(page, response, held.options.policy)
+  return true
+}
+
+/** A read the test made fail, as a module the guard cannot answer. */
+const failed = (held: Held, pathname: string, response: ServerResponse): boolean => {
+  if (held.options.failing?.includes(pathname) !== true) return false
+  send(response, { status: 500, body: { error: 'This part of the guard is not answering.' } })
+  return true
+}
+
 const route = (held: Held, request: IncomingMessage, response: ServerResponse): void => {
   const url = new URL(request.url ?? '/', 'http://x')
   const { keys } = held.options
@@ -94,10 +115,9 @@ const route = (held: Held, request: IncomingMessage, response: ServerResponse): 
   if (asksKey && keys !== undefined && !keys.includes(request.headers.authorization ?? '')) {
     send(response, { status: 401, body: { error: KEY_REFUSAL } })
   } else if (request.method === 'POST') void receive(held, request, response)
-  else if (url.pathname === '/' || url.pathname.startsWith('/assets/'))
-    sendFile(url.pathname, response)
-  else if (url.pathname.endsWith('/events')) stream(held, url, response)
-  else send(response, { status: 200, body: answerOf(held.options, held.lists, url) })
+  else if (!servedPage(held, url.pathname, response) && !failed(held, url.pathname, response))
+    if (url.pathname.endsWith('/events')) stream(held, url, response)
+    else send(response, { status: 200, body: answerOf(held.options, held.lists, url) })
 }
 
 const controlsOf = (held: Held): Omit<FakeGuard, 'url' | 'close'> => ({

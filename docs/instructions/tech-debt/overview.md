@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M90MQ7Z3V9K2T5W8XYJAKRF0](TD-01M90MQ7Z3V9K2T5W8XYJAKRF0.md) (debt, low): The view ships Plus Jakarta Sans as TrueType, not woff2
 - [TD-01M90E7EV5KGEG5XYGTQYHDEXN](TD-01M90E7EV5KGEG5XYGTQYHDEXN.md) (gap, low): The dev banner's example answer can name an approver the gate refuses
 - [TD-01M902CRCXS6EZ6F58R7Y24ZEN](TD-01M902CRCXS6EZ6F58R7Y24ZEN.md) (gap, low): A trust policy that allows a GitHub ref ending in * cannot release keylessly
 - [TD-01M902CQEQ1CFKNRN97XJ0TVA2](TD-01M902CQEQ1CFKNRN97XJ0TVA2.md) (gap, medium): A write that finished right before its step was saved can be repeated after a crash

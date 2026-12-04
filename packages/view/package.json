@@ -24,7 +24,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && vite build src --outDir ../static --emptyOutDir && tsx scripts/story-template.ts && node -e \"require('node:fs').copyFileSync('../tokens/src/tokens.css', 'static/tokens.css')\"",
+    "build": "tsc -p tsconfig.json && vite build src --outDir ../static --emptyOutDir && tsx scripts/early-script.ts && tsx scripts/story-template.ts && node -e \"require('node:fs').copyFileSync('../tokens/src/tokens.css', 'static/tokens.css')\"",
     "test": "tsx scripts/run-tests.ts --test --test-timeout=300000 --test-force-exit --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' --test-coverage-exclude='src/components/**' --test-coverage-exclude='src/hooks/**' --test-coverage-exclude='src/main.tsx' --test-coverage-exclude='test/**' --test-coverage-exclude='dist/**' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage.lcov test/*.test.ts test/*.test.tsx && tsx scripts/coverage-floor.ts coverage.lcov",
     "test:firefox": "tsx scripts/run-tests.ts --firefox --test --test-timeout=300000 --test-force-exit test/*-firefox.test.ts",
     "story:media": "tsx scripts/story-media.ts"

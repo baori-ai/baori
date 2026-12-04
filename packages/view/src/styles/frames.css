@@ -73,12 +73,10 @@
   transform: scale(1.04);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .stage-card.stage-frame {
-    animation-name: stage-fade;
-  }
+:root[data-motion='reduced'] .stage-card.stage-frame {
+  animation-name: stage-fade;
+}
 
-  .frame-button {
-    transition: none;
-  }
+:root[data-motion='reduced'] .frame-button {
+  transition: none;
 }

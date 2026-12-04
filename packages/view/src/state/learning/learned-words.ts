@@ -7,6 +7,7 @@ export const LEARNED_WORDS = {
   empty: 'Nothing learned yet. Lessons appear here once a person approves them.',
   error: 'What Momo learned could not be loaded. Nothing was changed.',
   partial: 'Only part of the list loaded. The rest could not be read.',
+  partialLead: 'Partly loaded.',
   retry: 'Try again',
   more: 'Load more',
   versions: 'Earlier versions',

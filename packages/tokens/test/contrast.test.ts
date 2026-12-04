@@ -33,21 +33,66 @@ const ratio = (front: string, back: string): number => {
   return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05)
 }
 
-const WORDS = ['text', 'muted', 'accent', 'attention', 'danger']
+const WORDS = ['text', 'muted', 'accent', 'attention', 'danger', 'success']
 const DATA = ['data-public', 'data-internal', 'data-personal', 'data-secret']
-const GROUNDS = ['background', 'surface']
+const GROUNDS = ['background', 'surface', 'surface-2', 'selected']
+const TINTS: readonly (readonly [string, string])[] = [
+  ['attention', 'attention-tint'],
+  ['success', 'success-tint'],
+  ['danger', 'danger-tint'],
+  ['on-accent', 'accent'],
+  ...DATA.map((tint): [string, string] => ['text', tint]),
+]
+const MARKS = ['control', 'focus', 'untrusted', 'accent']
+const SCHEMES = ['light', 'dark'] as const
 
 // @obligation AC-50
-void test('AC-50: every text colour reaches 4.5 to 1 on every ground in both themes', () => {
-  const pairs = (['light', 'dark'] as const).flatMap((scheme) =>
-    GROUNDS.flatMap((ground) => [...WORDS, ...DATA].map((word) => ({ scheme, ground, word }))),
+void test('AC-50 AC-1: every text colour reaches 4.5 to 1 on every ground in both themes', () => {
+  const pairs = SCHEMES.flatMap((scheme) =>
+    GROUNDS.flatMap((ground) => WORDS.map((word) => ({ scheme, ground, word }))),
   )
   const low = pairs.flatMap(({ scheme, ground, word }) => {
     const found = ratio(valueIn(`--color-${word}`, scheme), valueIn(`--color-${ground}`, scheme))
     return found < 4.5 ? [`${scheme}: ${word} on ${ground} is ${found.toFixed(2)}`] : []
   })
-  assert.equal(pairs.length, 36)
+  assert.equal(pairs.length, 48)
   assert.deepEqual(low, [])
+})
+
+void test('AC-1: each class word, status word and button word reaches 4.5 to 1 on its tint in both themes', () => {
+  const low = SCHEMES.flatMap((scheme) =>
+    TINTS.flatMap(([word, ground]) => {
+      const found = ratio(valueIn(`--color-${word}`, scheme), valueIn(`--color-${ground}`, scheme))
+      return found < 4.5 ? [`${scheme}: ${word} on ${ground} is ${found.toFixed(2)}`] : []
+    }),
+  )
+  assert.deepEqual(low, [])
+})
+
+void test('AC-1: controls, the focus ring and the untrusted border reach 3 to 1 on canvas and surface in both themes', () => {
+  const low = SCHEMES.flatMap((scheme) =>
+    ['background', 'surface'].flatMap((ground) =>
+      MARKS.flatMap((mark) => {
+        const found = ratio(
+          valueIn(`--color-${mark}`, scheme),
+          valueIn(`--color-${ground}`, scheme),
+        )
+        return found < 3 ? [`${scheme}: ${mark} on ${ground} is ${found.toFixed(2)}`] : []
+      }),
+    ),
+  )
+  assert.deepEqual(low, [])
+})
+
+void test('AC-1: the four data class tints differ from each other and from danger in both themes', () => {
+  for (const scheme of SCHEMES) {
+    const tints = DATA.map((name) => valueIn(`--color-${name}`, scheme))
+    assert.equal(
+      new Set([...tints, valueIn('--color-danger', scheme)]).size,
+      DATA.length + 1,
+      scheme,
+    )
+  }
 })
 
 // @obligation AC-50
@@ -63,6 +108,6 @@ void test('AC-50: the two theme files pin light and dark, and tokens.css follows
 
 // @obligation AC-50
 void test('AC-50: a pair below 4.5 to 1 is caught by the ratio', () => {
-  assert.ok(ratio('#A8B2AF', '#F7F9F9') < 4.5)
-  assert.ok(ratio('#0B1418', '#FFFFFF') > 15)
+  assert.ok(ratio('#A2B6BF', '#FCFDFD') < 4.5)
+  assert.ok(ratio('#15272D', '#FFFFFF') > 15)
 })
