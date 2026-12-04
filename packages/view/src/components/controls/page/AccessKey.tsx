@@ -32,7 +32,7 @@ export const AccessKey = ({ keyModel }: AccessKeyProps): ReactElement => {
         {keyModel.asking ? (
           <p role="alert">{keyModel.sentence ?? 'This guard needs a key.'}</p>
         ) : null}
-        <UseKeyButton />
+        <UseKeyButton className="action" />
       </form>
     </section>
   )

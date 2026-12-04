@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 
 import { expect } from 'playwright/test'
-import type { Browser } from 'playwright'
+import type { Browser, Locator } from 'playwright'
 
 import { controlTable } from '@baori/contract'
 
@@ -145,6 +145,28 @@ void test('AC-29: each card lists what happens to new runs, running work and wai
     await card.getByRole('button', { name: 'Unpause' }).click()
     await expect(footer(page)).toHaveText('All agents running')
     assert.deepEqual(held.posts, ['pause', 'unpause'])
+  } finally {
+    await done()
+  }
+})
+
+const paintOf = (target: Locator): Promise<readonly string[]> =>
+  target.evaluate((element) => {
+    const { backgroundColor, borderTopStyle, borderTopWidth } = getComputedStyle(element)
+    return [backgroundColor, borderTopStyle, borderTopWidth]
+  })
+
+void test('AC-29 AC-33: Emergency stop is the one filled danger button and Use this key is a bordered button', async () => {
+  const held: Held = { answer: none(), posts: [] }
+  const { page, done } = await openWith(held)
+  try {
+    const [danger] = await paintOf(page.locator('[data-control="emergencyStop"]'))
+    const [calm] = await paintOf(page.locator('[data-control="stop"]'))
+    assert.notEqual(danger, 'rgba(0, 0, 0, 0)')
+    assert.notEqual(danger, calm)
+    const [, style, width] = await paintOf(page.getByRole('button', { name: 'Use this key' }))
+    assert.equal(style, 'solid')
+    assert.notEqual(width, '0px')
   } finally {
     await done()
   }

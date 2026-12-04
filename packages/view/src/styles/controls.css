@@ -133,3 +133,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.control-card .action.control-danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-surface);
+  font-weight: var(--weight-ui-strong);
+}
