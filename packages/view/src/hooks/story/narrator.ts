@@ -98,7 +98,13 @@ export class Narrator {
     this.count = story.beats.length
     this.story = story
     const now = (): number => this.timeNow()
-    this.telling.onReel(reelOf(story, now, { reduced: this.told.reduced, real: this.real }))
+    this.telling.onReel(
+      reelOf(story, now, {
+        reduced: this.told.reduced,
+        real: this.real,
+        runId: this.telling.runId,
+      }),
+    )
   }
 
   private move(change: Move, story?: Story): void {

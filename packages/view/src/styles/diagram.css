@@ -45,6 +45,10 @@
   transition: transform var(--duration-slow) var(--ease-standard);
 }
 
+.close-up {
+  transform-origin: 0 0;
+}
+
 .stage.is-dragging .camera {
   transition: none;
 }

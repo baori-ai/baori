@@ -54,7 +54,13 @@ for (const theme of ['light', 'dark'] as const) {
         return getComputedStyle(node).outlineStyle
       })
       assert.equal(outline, 'solid')
-      assert.equal(await page.getByText(/personality/i).count(), 0)
+      assert.equal(
+        await page
+          .getByRole('region', { name: 'Motion' })
+          .getByRole('switch', { name: 'Bao’s personality' })
+          .getAttribute('aria-checked'),
+        'true',
+      )
     } finally {
       await done()
     }

@@ -282,4 +282,3 @@
 .guard-state[data-guard-state='emergencyStop'] {
   border-color: var(--color-danger);
 }
-

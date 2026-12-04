@@ -10,18 +10,21 @@ import { useStored } from './use-stored.js'
 export interface SettingPicks {
   readonly player: PlayerSettings
   readonly technical: boolean
+  readonly personality: boolean
   /** True once the browser would not keep a choice: every choice still applies for the visit. */
   readonly lost: boolean
   readonly theme: (theme: ThemeChoice) => void
   readonly motion: (motion: MotionChoice) => void
   readonly playback: (patch: Partial<PlayerSettings>) => void
   readonly words: (technical: boolean) => void
+  readonly bao: (personality: boolean) => void
 }
 
 /** Every choice on Settings, on the shared preferences the player bar and the header also show. */
 export function useSettingPicks(look: LookModel): SettingPicks {
   const player = useStored(prefs.player)
   const technical = useStored(prefs.technical)
+  const personality = useStored(prefs.personality)
   const [lost, setLost] = useState(() => !allKept(prefs))
   const kept = (ok: boolean): void => {
     if (!ok) setLost(true)
@@ -29,6 +32,7 @@ export function useSettingPicks(look: LookModel): SettingPicks {
   return {
     player,
     technical,
+    personality,
     lost,
     theme: (theme) => {
       kept(look.pickTheme(theme))
@@ -41,6 +45,9 @@ export function useSettingPicks(look: LookModel): SettingPicks {
     },
     words: (on) => {
       kept(prefs.technical.set(on))
+    },
+    bao: (on) => {
+      kept(prefs.personality.set(on))
     },
   }
 }

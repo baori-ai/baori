@@ -28,7 +28,7 @@ export const shownAt = (story: Story, t: number, clock: StoryClock): Shown => {
 export const reelOf = (
   story: Story,
   now: () => number,
-  motion: { readonly reduced: boolean; readonly real: boolean },
+  motion: { readonly reduced: boolean; readonly real: boolean; readonly runId: string },
 ): Reel => {
   const { beats, completed, receipt, ticket, frame } = story
   const reel = { beats, now, completed, receipt, ticket, frame, ...motion }

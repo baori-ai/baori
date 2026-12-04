@@ -1,9 +1,9 @@
 import type { ReactElement } from 'react'
 
 import type { PlayerSettings } from '../../state/story/player/settings.js'
-import { RealTimeSwitch } from './RealTimeSwitch.js'
 import { SettingRow } from './SettingRow.js'
 import { SettingsSection } from './SettingsSection.js'
+import { SettingSwitch } from './SettingSwitch.js'
 import { SpeedChoice } from './SpeedChoice.js'
 
 export interface PlaybackSectionProps {
@@ -37,8 +37,9 @@ export const PlaybackSection = ({ player, onChange }: PlaybackSectionProps): Rea
       label="Real time"
       hint="Play waits as long as each step really took."
     >
-      <RealTimeSwitch
+      <SettingSwitch
         on={player.real}
+        name="real-time"
         labelId="settings-real"
         hintId="settings-real-hint"
         onChange={(real) => {

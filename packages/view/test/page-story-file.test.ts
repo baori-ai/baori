@@ -184,3 +184,38 @@ void test('AC-1304: Save the story with the guard down says what to do, never Fa
     await done()
   }
 })
+
+/** Plays a story on its page until Bao is on the stage, and reads the personality he carries. */
+const drawnIn = async (page: Page): Promise<string | null> => {
+  await playButton(page).click()
+  await page.locator('[data-bao-layer]').waitFor({ state: 'attached' })
+  return page.locator('[data-bao-layer]').getAttribute('data-personality')
+}
+
+void test('AC-69: a saved story opened on another computer replays the same seed, follows its reduced motion and has personality on', async () => {
+  const path = await savedStory()
+  const { page: replay, done } = await opened(browser, {
+    mode: 'fakes',
+    runs: [finishedRow],
+    events: refundEvents(),
+  })
+  let drawn: string | null
+  try {
+    await onTitle(replay, 'run_done', TITLE)
+    drawn = await drawnIn(replay)
+  } finally {
+    await done()
+  }
+  assert.match(drawn ?? '', / \/ .*\b(double-hop|play-bow|wiggle|proud-sit|spin)\b/, 'on')
+  const elsewhere = await browser.newContext({ reducedMotion: 'reduce' })
+  const page = await elsewhere.newPage()
+  try {
+    await page.goto(pathToFileURL(path).href)
+    await captionIs(page, TITLE)
+    assert.equal(await page.evaluate(() => localStorage.getItem('baori.view.personality')), null)
+    assert.equal(await drawnIn(page), drawn, 'the same seed draws the same')
+    assert.equal(await page.locator('html').getAttribute('data-motion'), 'reduced')
+  } finally {
+    await elsewhere.close()
+  }
+})

@@ -39,7 +39,12 @@ export const SettingsPage = ({ look }: SettingsPageProps): ReactElement => {
         >
           <ThemeCards labelledBy="settings-appearance" value={look.theme} onPick={picks.theme} />
         </SettingsSection>
-        <MotionSection motion={look.motion} onPick={picks.motion} />
+        <MotionSection
+          motion={look.motion}
+          onPick={picks.motion}
+          personality={picks.personality}
+          onPersonality={picks.bao}
+        />
         <PlaybackSection player={picks.player} onChange={picks.playback} />
         <WordsSection technical={picks.technical} onPick={picks.words} />
       </div>

@@ -1,7 +1,7 @@
 import { clamp01, ease } from '../dot/curves.js'
 import type { BaoLook, Gesture, GestureMoment } from './gestures.js'
 
-const STILL: BaoLook = {
+export const STILL: BaoLook = {
   eyes: 'open',
   lift: 0,
   spin: 0,

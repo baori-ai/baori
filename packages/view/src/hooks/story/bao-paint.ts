@@ -23,7 +23,10 @@ type BaoPart =
 /** Hands a ref callback that keeps one painted part of Bao. */
 export type BaoHold = (name: BaoPart) => (element: SVGElement | null) => void
 
-export type BaoParts = Partial<Record<BaoPart, SVGElement | undefined>>
+export type BaoParts = Partial<Record<BaoPart, SVGElement | undefined>> & {
+  /** The camera's close-up around the whole drawing, found from Bao's layer. */
+  closeUp?: HTMLElement | undefined
+}
 
 export interface StageTokens extends DotTokens {
   readonly rest: number
@@ -91,6 +94,24 @@ const put = (part: SVGElement | undefined, transform: string, opacity?: number):
 
 const n = (value: number): string => String(Math.round(value * 1000) / 1000)
 
+/** How far the camera moves in for a big quirk: a gentle quarter more, around Bao. */
+const CLOSE_IN = 0.25
+
+const paintCloseUp = (part: HTMLElement | undefined, place: BaoPlace | undefined): void => {
+  const share = place?.closeUp ?? 0
+  if (part === undefined) return
+  if (place === undefined || share === 0) {
+    part.style.setProperty('transform', 'none')
+    return
+  }
+  const at = `${n(place.x)}px, ${n(place.y)}px`
+  const away = `${n(-place.x)}px, ${n(-place.y)}px`
+  part.style.setProperty(
+    'transform',
+    `translate(${at}) scale(${n(1 + CLOSE_IN * share)}) translate(${away})`,
+  )
+}
+
 const paintEyes = (parts: BaoParts, place: BaoPlace): void => {
   for (const eyes of EYES) {
     put(
@@ -129,6 +150,7 @@ export const paintBao = (parts: BaoParts, place: BaoPlace | undefined, size: num
   const root = parts.root
   if (root === undefined) return
   root.style.opacity = place === undefined ? '0' : '1'
+  paintCloseUp(parts.closeUp, place)
   if (place === undefined) return
   put(root, `translate(${n(place.x)}px, ${n(place.y)}px) scale(${n(place.scale * size)})`)
   paintCore(parts, place)

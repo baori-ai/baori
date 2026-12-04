@@ -197,6 +197,7 @@ const baoOf = (index: number, after: number, reduced = false) => {
     completed: true,
     tokens: DOT,
     bao: BAO,
+    personality: { travels: [], cheers: [] },
   })
 }
 const indexOf = (kind: string): number => story.beats.findIndex((beat) => beat.kind === kind)

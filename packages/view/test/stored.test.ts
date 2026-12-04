@@ -5,7 +5,9 @@ import { MOTION_KEY, THEME_KEY } from '../src/state/look/look.js'
 import {
   allKept,
   PREFERENCE_KEYS,
+  PERSONALITY_KEY,
   prefsIn,
+  readPersonality,
   readTechnical,
   TECHNICAL_KEY,
   writeTechnical,
@@ -42,12 +44,13 @@ const pageOf = () => {
   } as unknown as Pick<Window, 'addEventListener'> & { readonly heard: Heard[] }
 }
 
-void test('FR-9 INV-1: the view keeps only the four baori.view preference keys', () => {
+void test('FR-9 INV-1 AC-68: the view keeps only the baori.view preference keys, Bao’s personality among them', () => {
   assert.deepEqual(PREFERENCE_KEYS, [
     'baori.view.theme',
     'baori.view.motion',
     'baori.view.player',
     'baori.view.technical',
+    'baori.view.personality',
   ])
   const storage = storageOf()
   const prefs = prefsIn({ storage: () => storage })
@@ -55,6 +58,8 @@ void test('FR-9 INV-1: the view keeps only the four baori.view preference keys',
   prefs.motion.set('reduced')
   prefs.player.set({ speed: 2, real: true })
   prefs.technical.set(true)
+  prefs.personality.set(false)
+  assert.equal(storage.entries.get(PERSONALITY_KEY), 'off')
   assert.deepEqual([...storage.entries.keys()].sort(), [...PREFERENCE_KEYS].sort())
 })
 
@@ -136,4 +141,16 @@ void test('FR-21: the Technical words are on and off, and anything else reads as
   assert.equal(readTechnical(null), false)
   assert.equal(writeTechnical(true), 'on')
   assert.equal(writeTechnical(false), 'off')
+})
+
+void test('AC-68: Bao’s personality is on by default, and only exactly off turns it off', () => {
+  assert.equal(readPersonality('off'), false)
+  assert.equal(readPersonality('on'), true)
+  assert.equal(readPersonality(null), true)
+  for (const odd of ['OFF', 'Off', ' off', 'false', '0', ''])
+    assert.equal(readPersonality(odd), true, odd)
+  const storage = storageOf(new Map([[PERSONALITY_KEY, 'off']]))
+  assert.equal(prefsIn({ storage: () => storage }).personality.get(), false)
+  const odd = storageOf(new Map([[PERSONALITY_KEY, 'nope']]))
+  assert.equal(prefsIn({ storage: () => odd }).personality.get(), true)
 })

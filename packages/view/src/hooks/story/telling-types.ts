@@ -44,6 +44,8 @@ export interface Reel {
   readonly ticket: string
   readonly frame: Frame
   readonly took?: number
+  /** The run the story tells: it seeds Bao's personality, so a replay and a saved story file draw the same. */
+  readonly runId: string
 }
 
 export interface Telling {
