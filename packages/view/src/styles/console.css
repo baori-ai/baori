@@ -13,6 +13,8 @@
   min-block-size: 0;
   overflow: auto;
   padding: var(--space-5) var(--space-4);
+  position: relative;
+  z-index: 1;
 }
 
 .lockup {
