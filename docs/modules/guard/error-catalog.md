@@ -80,16 +80,21 @@ A run whose output the agent's output schema refuses ends failed with the code `
 
 A run that ends with an error carries one of these codes. `GET /api/runs/codes` serves each code seen on the caller's runs with its run count and the description below, and the run list's error-code picker shows both. A code not in this table is listed with `No catalog description for this code.` The test `TestAC29EveryRunErrorCodeIsDescribedAsTheCatalogSays` in `runtime/internal/store/codes_test.go` checks this table against the guard.
 
-| Code                 | Description                                                                                     |
-| -------------------- | ----------------------------------------------------------------------------------------------- |
-| `output_invalid`     | The agent's output did not match its output schema, so it was held back and not stored.         |
-| `worker_unreachable` | The guard could not reach the worker that runs the agent's code.                                |
-| `store_failed`       | The guard could not write the run to its store.                                                 |
-| `guard_stopped`      | The guard stopped while the run was still working.                                              |
-| `interrupted`        | The guard stopped while the run was running, and the run was not resumed.                       |
-| `ticket_expired`     | A slow tool's ticket deadline passed with no answer, and its line has no failure handling left. |
+| Code                 | Description                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `output_invalid`     | The agent's output did not match its output schema, so it was held back and not stored.                       |
+| `worker_unreachable` | The guard could not reach the worker that runs the agent's code.                                              |
+| `store_failed`       | The guard could not write the run to its store.                                                               |
+| `guard_stopped`      | The run was cut off while it was still working, and it could not be resumed.                                  |
+| `interrupted`        | The guard stopped while the run was running, and the run was not resumed.                                     |
+| `ticket_expired`     | A slow tool's ticket deadline passed with no answer, and its line has no failure handling left.               |
+| `tool_failed`        | A step failed, a gate could not be checked or a write was refused, and its line has no failure handling left. |
+| `budget_reached`     | The run reached its budget or its agent's month budget, so it ended before its next step.                     |
+| `output_failed`      | The worker answered, but not with the agent's output, so the run ended with no result.                        |
 
 Since change 01M7Q85NN9S2J65NVHKXS7M45C no run is given `interrupted`: a run found running at start is resumed from its record once its lease lapsed. Older runs keep the code.
+
+A clean stop of the guard fails no run: a run it cuts off is left `running` with its lease freed and no `RUN_FINISHED` or `RUN_ERROR`, and the next start resumes it as the same run. `guard_stopped` is only for a run cut off on its own, not by a stop of the guard, that cannot resume. A run that fails at a step with no fallback, `otherwise` or optional left, at a gate that could not be checked, or at a write the guard refused ends with `tool_failed` (or `ticket_expired` or `worker_unreachable` when that is why the step failed), so every such failed run can be found by its code. A run its budget or its agent's month budget stopped ends `budget_reached`, and a run whose worker answered without the agent's output ends `output_failed` (`worker_unreachable` when the worker could not be reached).
 
 ## Ticket answers
 

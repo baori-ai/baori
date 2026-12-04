@@ -1,0 +1,54 @@
+{
+  "id": "D-01M900RCW22TFBSSMKWM201P80",
+  "category": "workflow-or-tool",
+  "title": "Firefox cases and JSX pragma for W-view-runs",
+  "context": "Firefox cannot launch on this macOS 27 host; gate runs tests from repo root with classic JSX.",
+  "options": [
+    {
+      "option_key": "ci-fail-local-skip",
+      "label": "Fail on CI, skip locally with explicit reason; add pragma to RunSearch/SearchNote",
+      "one_line_preview": "Fail on CI, skip locally with explicit reason; add pragma to RunSearch/SearchNote",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Something else",
+      "one_line_preview": "Something else",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "ci-fail-local-skip",
+  "created_at": "2026-12-04T07:54:31.172Z",
+  "status": "resolved",
+  "change": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "workstream": "W-view-runs",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 180,
+    "none_reason": "No earlier title covers Firefox on this host"
+  },
+  "chosen": "ci-fail-local-skip",
+  "rationale": "Lead ruling: CI fails on launch error, local skips with explicit reason; pragma allowed in RunSearch/SearchNote",
+  "resolved_at": "2026-12-04T07:54:40.418Z",
+  "decision_id": "D-01M900RCW22TFBSSMKWM201P80",
+  "fingerprint": "sha256:97b1cbf60c38d3d4dc90378c75d42fb59268a2b30449207d135e29c13e17a509",
+  "question": "Firefox cases and JSX pragma for W-view-runs",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "ttl_until": "2026-12-11T07:54:31.172Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "ci-fail-local-skip",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-04T07:54:40.418Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Lead ruling: CI fails on launch error, local skips with explicit reason; pragma allowed in RunSearch/SearchNote"
+  }
+}

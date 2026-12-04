@@ -1,4 +1,14 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M902CRCXS6EZ6F58R7Y24ZEN](TD-01M902CRCXS6EZ6F58R7Y24ZEN.md) (gap, low): A trust policy that allows a GitHub ref ending in * cannot release keylessly
+- [TD-01M902CQEQ1CFKNRN97XJ0TVA2](TD-01M902CQEQ1CFKNRN97XJ0TVA2.md) (gap, medium): A write that finished right before its step was saved can be repeated after a crash
+- [TD-01M902CPJFQXVWBA6MFB8C7YZZ](TD-01M902CPJFQXVWBA6MFB8C7YZZ.md) (gap, low): The per-run cancel path is unreachable in the engine
+- [TD-01M902CN12DD2DYKHD0AYCEJY5](TD-01M902CN12DD2DYKHD0AYCEJY5.md) (debt, low): Firefox 159 will not start on the maintainer's Mac (macOS 27), so npm run test:firefox fails locally
+- [TD-01M902CKET1CYYSCGX0TS13MW9](TD-01M902CKET1CYYSCGX0TS13MW9.md) (gap, low): baori dev does not rebuild when baori.config.ts or the config folder changes
+- [TD-01M902CJDTJEPEQWMS1ET48GYJ](TD-01M902CJDTJEPEQWMS1ET48GYJ.md) (gap, low): There is no local TLS front for the connector, so a browser needs a real origin
+- [TD-01M902CHJJJC3BS47MEWW49VRE](TD-01M902CHJJJC3BS47MEWW49VRE.md) (gap, low): Baori has no multi-tenancy: one guard serves one company
+- [TD-01M902CGKFCJ0XMA6NC1S6YDK0](TD-01M902CGKFCJ0XMA6NC1S6YDK0.md) (gap, low): Codex and Gemini have no scrub hook, so a real case stays refused there
+- [TD-01M902CFJF0X9E1HSN5N244ZFG](TD-01M902CFJF0X9E1HSN5N244ZFG.md) (gap, low): Mollie signed next-generation webhooks (X-Mollie-Signature) are not checked
+- [TD-01M902CEFP7EYPKBZF3PRA2FQE](TD-01M902CEFP7EYPKBZF3PRA2FQE.md) (gap, medium): The worker does not reconcile a call whose answer was lost: a rerun may call the connector twice
 - [TD-01M8XZ01TXYGHKHQ04ZW59DYAS](TD-01M8XZ01TXYGHKHQ04ZW59DYAS.md) (debt, medium): Connector Docker proofs are killed under the full gate on 16 GB
 - [TD-01M8REH1EYMWT96X8MCR7S3CG4](TD-01M8REH1EYMWT96X8MCR7S3CG4.md) (debt, low): The bundled Paqad installs its optional engines on demand from version ranges, not exact versions
 - [TD-01M8M1X5ZA5GCV9B4FB7N3348Y](TD-01M8M1X5ZA5GCV9B4FB7N3348Y.md) (bug, medium): The compose proof of calls between agents hangs on main: the caller key is read as not P-256
@@ -132,13 +142,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 129 open, 158 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 139 open, 158 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 17   |
-| low      | 112  |
+| medium   | 19   |
+| low      | 120  |
 
 ## Re-rated as features
 

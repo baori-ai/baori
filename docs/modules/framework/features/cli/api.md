@@ -22,7 +22,7 @@ Runs the build, starts the worker and the guard, prints the block and streams bo
 | `--port <number>` | Fixes the guard's port on `127.0.0.1`. A port number only, no host. `0`, the default, takes a free one. The worker always takes a free port.                                                                                                                                                              |
 | `--live`          | Calls real models, tools staying on fakes. Stops before starting anything when a granted model connection is grey, naming it and its env key; prints each live model per name in fallback order and each run budget. Only the guard gets the key. See [models](../../../../instructions/models/README.md) |
 
-The block holds, in this order: the view link as its first line, set apart by a blank line; the table of ways in, as `baori entries:list` prints it; the agents and their modules; a line saying the dev key is in use; the run API address, a command starting a run, which carries the dev key as a bearer, the event address with `<runId>`, the approvals address, a command answering an approval, and one line about the living view.
+The block holds, in this order: the view link as its first line, set apart by a blank line; the table of ways in, as `baori entries:list` prints it; the agents and their modules; a line saying the dev key is in use (under `--live` with live tools, an Operator key line instead, naming the key the guard needs); a line saying edits to the project apply after `baori build`; the run API address, a command starting a run, which carries the dev key as a bearer, the event address with `<runId>`, the approvals address, a command answering an approval (its `by` is the first approver of `config/approvers.ts`, or a placeholder naming that file when there is none), and one line about the living view.
 
 | Exit | When                                                                                                                            |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -55,7 +55,7 @@ Saves one finished run on fakes as a story file: the living view's player, the r
 
 ## `baori entries:list`
 
-Builds the ways in from `entries/` and prints one row per route: kind, address, agent, module, auth and rate limit. `--json` prints the same rows as JSON for tools. `baori dev` prints this table at startup, under the view link. The rules of `entries/` are on [the entries page](../../../../instructions/entries/README.md).
+Builds the ways in from `entries/` and prints one row per route: kind, address, agent, module, auth and rate limit. `--json` prints the same rows as JSON for tools. It loads `baori.config.ts` first, so an address that needs config is judged with it. `baori dev` prints this table at startup, under the view link. The rules of `entries/` are on [the entries page](../../../../instructions/entries/README.md).
 
 ## `baori key:create`, `baori key:list`, `baori key:revoke`
 

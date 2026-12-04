@@ -1,0 +1,54 @@
+{
+  "id": "D-01M900KXCVN15NMY80XX5TGQ7B",
+  "category": "spec.contradiction",
+  "title": "MCP tool name session_receipt breaks the tool standard's action-word rule",
+  "context": "Spec AC-605/AC-606 and the lead name the new P2-10 tool session_receipt. The MCP tool standard (rules.json one-action: the action is the last word; defineTool/hintsOf throw otherwise) has no action word 'receipt'. The tool writes the receipt files once and never overwrites them, which is the 'save' action (write, project files only, idempotent).",
+  "options": [
+    {
+      "option_key": "save",
+      "label": "name it session_receipt_save (keeps the session_receipt stem, follows the standard)",
+      "one_line_preview": "name it session_receipt_save (keeps the session_receipt stem, follows the standard)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "word",
+      "label": "add a new action word 'receipt' to rules.json",
+      "one_line_preview": "add a new action word 'receipt' to rules.json",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "save",
+  "created_at": "2026-12-04T07:52:04.251Z",
+  "status": "resolved",
+  "change": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "workstream": "W-mcp-fixit",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 179,
+    "none_reason": "No earlier packet names this tool or action word."
+  },
+  "chosen": "save",
+  "rationale": "The standard's one-action rule is shared by every tool; a name ending in save keeps the session_receipt stem, needs no rules change, and save matches a write-once receipt (a second call changes nothing).",
+  "resolved_at": "2026-12-04T07:52:11.604Z",
+  "decision_id": "D-01M900KXCVN15NMY80XX5TGQ7B",
+  "fingerprint": "sha256:93cf741698e8114b06da2d609a44895dd05968583cf51ed0beb40d7573508e69",
+  "question": "MCP tool name session_receipt breaks the tool standard's action-word rule",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "ttl_until": "2026-12-11T07:52:04.251Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "save",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-04T07:52:11.604Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The standard's one-action rule is shared by every tool; a name ending in save keeps the session_receipt stem, needs no rules change, and save matches a write-once receipt (a second call changes nothing)."
+  }
+}

@@ -22,3 +22,10 @@ Dev runs on this machine only, on fakes only. Nothing offers live mode or a remo
 - `baori entries:list` prints every way in, and `baori dev` prints the same table under the view link, or says nothing is reachable. `baori key:create`, `key:list` and `key:revoke` make, show and remove keys; a key is printed once and only its hash is kept. `baori build --target <name>` refuses an open route for anywhere but this machine.
 
 Technical detail is in [technical.md](technical.md), and each command and flag in [api.md](api.md).
+
+## After Ctrl+C
+
+- Ctrl+C stops dev and the guard. It deletes nothing.
+- A paused approval is still waiting when dev starts again.
+- An answered run keeps its result.
+- Runs live in `storage/baori.db` and outlive a restart: a run that was still running is picked up from its record.

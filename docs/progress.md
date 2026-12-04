@@ -495,3 +495,9 @@ Also still open from this change:
 - **The release carrying settings:** today's release carries no model per step, schedule, alert route, remind, escalate or park values, so these nine rows stay `waiting` until a release carries them: `step.model`, `schedule.when`, `schedule.label`, `alert.route`, `approval.remind_after`, `approval.escalate_after`, `approval.escalate_to`, `budget.park.most` and `budget.park.wait`.
 - **Go `Names()`:** the classify and fit pairs are data in `packages/contract/conformance/settings-classify/cases.json` and `packages/contract/conformance/settings-fit/cases.json`, which `settings-classify-pairs.test.ts` and `settings-fit.test.ts` read. They are not contract fixtures, so Go `Names()` does not walk them; the Go copy of the settings table must read the same two files, so a Go port can be proved equal.
 - **Trackers (AC-37):** `test/settings-contract-trackers.test.ts` checks this section and the decisions entry.
+
+### 2026-12-04, every issue from the 4 December Docker test pass (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+- AC-2003 Docker rerun on `node:25-bookworm` with Go 1.27, one container at a time: B-01-H passed (create, build, dev, a run on fakes that completed, clean stop, and the P2-04 kill check with the guard gone in 109 ms) and B-35-S passed (all eight steps, plus the P3-06 clean stop that resumes the same run to `completed` with one refund).
+- The scenario text in the research repo is out of date in two places: `create` now writes 22 files (the Paqad bundle config and `entries/agents.ts` are new), and step-test ids are camel-case (`readRequest`, `findOrder`, `approve`).
+- Every ruled item has its 2026-12-04 entry in [`decisions-during-build.md`](decisions-during-build.md); the non-goals are in [tech debt](instructions/tech-debt/overview.md).
