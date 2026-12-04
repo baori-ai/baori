@@ -19,7 +19,7 @@ export const imageBuild = (file, tag, ca) => [
 ]
 
 // caArgs reads --ca-file and returns the build context and build argument that pass it to the Dockerfiles.
-export const caArgs = (args) => {
+const caArgs = (args) => {
   const at = args.indexOf('--ca-file')
   if (at < 0) return []
   const file = resolve(args[at + 1] ?? '')

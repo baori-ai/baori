@@ -8,7 +8,8 @@ import { gzipSync } from 'node:zlib'
 
 const MTIME = 499162500
 const BLOCK = 512
-const LEFT_OUT = /(^|\/)(node_modules|\.DS_Store)(\/|$)|\.tsbuildinfo$/
+// A generator writes <file>.<pid>.next and renames it over the output, so a pack beside it leaves the half file out.
+const LEFT_OUT = /(^|\/)(node_modules|\.DS_Store)(\/|$)|\.tsbuildinfo$|\.\d+\.next$/
 const ALWAYS = /^(package\.json|readme(\.md)?|license(\.md)?)$/i
 
 const walk = (root, path) => {
