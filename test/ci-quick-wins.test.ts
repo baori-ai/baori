@@ -2,6 +2,7 @@
 // @obligation AC-22
 // @obligation AC-23
 // @obligation AC-26
+// @obligation AC-25
 // CI runs once per commit, stops stale runs, holds read-only permissions and pins every action to a commit.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -56,4 +57,20 @@ void test('AC-26: the one Go race run gets MySQL as well as Postgres, so the MyS
   assert.match(job, /mysql:\n\s+image: mysql:8\.4/u)
   assert.match(job, /MYSQL_TEST_DSN: root:baori@tcp\(127\.0\.0\.1:3306\)\/baori/u)
   assert.match(job, /BAORI_STORE_POSTGRES_URL: postgres:\/\/baori:baori@127\.0\.0\.1:5432\/baori/u)
+})
+
+void test('AC-25: the static and fast jobs install the pinned Paqad before their checks run', () => {
+  const pin = 'paqad-ai@$(node -p "require(\'./plugins/baori/paqad-pin.json\').version")'
+  for (const stage of ['static', 'fast']) {
+    const job =
+      read('checks.yml')
+        .split(new RegExp(`^ {2}${stage}:$`, 'mu'))[1]
+        ?.split(/^ {2}\w[\w-]*:$/mu)[0] ?? ''
+    const install = job.indexOf(pin)
+    assert.ok(
+      install > 0 && install < job.indexOf(`node scripts/checks.mjs --stage ${stage}`),
+      stage,
+    )
+    assert.match(job, /npm install -g --ignore-scripts/u)
+  }
 })

@@ -78,6 +78,8 @@ jobs:
           install-only: true
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
+      - name: Install the pinned Paqad, whose rule scripts npm run rules runs
+        run: npm install -g --ignore-scripts --no-audit --no-fund "paqad-ai@$(node -p "require('./plugins/baori/paqad-pin.json').version")"
       - name: Format, lint, typecheck, Go lint, rules, private key scan and build
         run: node scripts/checks.mjs --stage static --base "$BASE"
 
@@ -105,6 +107,8 @@ jobs:
         run: npm run build
       - name: Pack every public package in a dry run of the npm release
         run: node scripts/npm-release.mjs --dry-run
+      - name: Install the pinned Paqad, whose rule scripts the tooling tests run
+        run: npm install -g --ignore-scripts --no-audit --no-fund "paqad-ai@$(node -p "require('./plugins/baori/paqad-pin.json').version")"
       - name: The workspace suites, the tooling tests, knip and duplicates
         run: node scripts/checks.mjs --stage fast --base "$BASE"
 
