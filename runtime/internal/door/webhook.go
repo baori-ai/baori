@@ -55,6 +55,43 @@ func Unset(key string) string {
 		"Set %s in .env or the environment, then restart the guard.", key, key)
 }
 
+// The fixed reasons a refused delivery is logged under. A reason is never a value the delivery carried.
+const (
+	reasonStoreDown    = "the store did not answer"
+	reasonOverLimit    = "over the rate limit"
+	reasonSecretUnset  = "signing secret not set"
+	reasonUnverified   = "signature not verified"
+	reasonOtherAccount = "another account"
+	reasonNoDeliveryID = "no delivery id"
+	reasonOverCap      = "over the event cap"
+	reasonEventNoID    = "an event with no id"
+	reasonNoEvent      = "no event"
+	reasonNotFetched   = "the item could not be fetched"
+	reasonNotJSON      = "body not JSON"
+	reasonNotForm      = "body not a form"
+)
+
+// reasonRefused is the reason logged for a refusal with none of the fixed reasons.
+const reasonRefused = "refused"
+
+func reasons() []string {
+	return []string{
+		reasonStoreDown, reasonOverLimit, reasonSecretUnset, reasonUnverified, reasonOtherAccount, reasonNoDeliveryID,
+		reasonOverCap, reasonEventNoID, reasonNoEvent, reasonNotFetched, reasonNotJSON, reasonNotForm,
+	}
+}
+
+// LoggedReason is the reason a refused delivery is logged under: the fixed reason it was refused for, taken from the
+// door's own list, never a value of the request, so no header, signature or key can reach a log line through it.
+func (r Received) LoggedReason() string {
+	for _, known := range reasons() {
+		if r.Reason == known {
+			return known
+		}
+	}
+	return reasonRefused
+}
+
 func turnedAway(status int, sentence, reason string) Received {
 	return Received{Verdict: refused(status, sentence), Reason: reason}
 }
@@ -66,12 +103,12 @@ func (d *Door) overLimit(route entries.Route, now time.Time, spend bool) (Receiv
 func (d *Door) overLimitOf(key string, route entries.Route, now time.Time, spend bool) (Received, bool) {
 	ok, wait, err := d.Limiter.take(key, route, now, spend)
 	if err != nil {
-		return turnedAway(http.StatusServiceUnavailable, StoreDown, "the store did not answer"), true
+		return turnedAway(http.StatusServiceUnavailable, StoreDown, reasonStoreDown), true
 	}
 	if ok {
 		return Received{}, false
 	}
-	over := turnedAway(http.StatusTooManyRequests, "", "over the rate limit")
+	over := turnedAway(http.StatusTooManyRequests, "", reasonOverLimit)
 	over.RetryAfter = wait
 	over.Sentence = fmt.Sprintf(TooManyCalls, over.RetrySeconds())
 	return over, true
@@ -116,7 +153,7 @@ func (d *Door) signature(delivery Delivery) Received {
 		secret = signed.PublicKey
 	}
 	if secret == "" {
-		return turnedAway(http.StatusServiceUnavailable, Unset(signed.Secret), "signing secret not set")
+		return turnedAway(http.StatusServiceUnavailable, Unset(signed.Secret), reasonSecretUnset)
 	}
 	method, address := d.requestLine(delivery.Request)
 	err := signing.Verify(signing.Request{
@@ -131,7 +168,7 @@ func (d *Door) signature(delivery Delivery) Received {
 		},
 	})
 	if err != nil {
-		return turnedAway(http.StatusUnauthorized, signing.Refused, "signature not verified")
+		return turnedAway(http.StatusUnauthorized, signing.Refused, reasonUnverified)
 	}
 	return Received{}
 }
@@ -157,7 +194,7 @@ func verified(delivery Delivery) Received {
 	fields, _ := input.(map[string]any)
 	signed := delivery.Route.Signing
 	if !fromAccount(signed, fields) {
-		return turnedAway(http.StatusForbidden, OtherAccount, "another account")
+		return turnedAway(http.StatusForbidden, OtherAccount, reasonOtherAccount)
 	}
 	if signed.Scheme == signing.SchemeSlack && fields["type"] == "url_verification" {
 		challenge, _ := fields["challenge"].(string)
@@ -168,7 +205,7 @@ func verified(delivery Delivery) Received {
 	}
 	id := idFor(signed.DeliveryID, delivery.Header.Get, fields)
 	if id == "" {
-		return turnedAway(http.StatusBadRequest, NoDeliveryID, "no delivery id")
+		return turnedAway(http.StatusBadRequest, NoDeliveryID, reasonNoDeliveryID)
 	}
 	return keyedBy(signed.DeliveryID, Received{DeliveryID: id, Input: input})
 }
@@ -187,7 +224,7 @@ func keyedBy(at entries.DeliveryID, got Received) Received {
 // MaxEvents is refused whole, and a nested body that lists none is answered and starts nothing.
 func batch(signed *entries.Signing, list []any) Received {
 	if len(list) > MaxEvents {
-		return turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, "over the event cap")
+		return turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, reasonOverCap)
 	}
 	if len(list) == 0 && signed.Items != nil {
 		return Received{Dropped: DroppedNoItems}
@@ -197,17 +234,17 @@ func batch(signed *entries.Signing, list []any) Received {
 		event, _ := item.(map[string]any)
 		id := idFor(signed.DeliveryID, func(string) string { return "" }, event)
 		if id == "" {
-			return turnedAway(http.StatusBadRequest, NoEvents, "an event with no id")
+			return turnedAway(http.StatusBadRequest, NoEvents, reasonEventNoID)
 		}
 		if !fromAccount(signed, event) {
-			return turnedAway(http.StatusForbidden, OtherAccount, "another account")
+			return turnedAway(http.StatusForbidden, OtherAccount, reasonOtherAccount)
 		}
 		if !seen[id] {
 			seen[id], ids, events = true, append(ids, id), append(events, event)
 		}
 	}
 	if len(ids) == 0 {
-		return turnedAway(http.StatusBadRequest, NoEvents, "no event")
+		return turnedAway(http.StatusBadRequest, NoEvents, reasonNoEvent)
 	}
 	return Received{DeliveryID: strings.Join(ids, ","), Input: map[string]any{"events": events}}
 }

@@ -149,18 +149,18 @@ func split(delivery Delivery, spec *entries.Events) ([]Event, Received) {
 	for _, item := range items {
 		body, _ := item.(map[string]any)
 		if !fromAccount(delivery.Route.Signing, body) {
-			return nil, turnedAway(http.StatusForbidden, OtherAccount, "another account")
+			return nil, turnedAway(http.StatusForbidden, OtherAccount, reasonOtherAccount)
 		}
 		event := eventOf(delivery, spec, body)
 		if event.ID == "" {
-			return nil, turnedAway(http.StatusBadRequest, NoEvents, "an event with no id")
+			return nil, turnedAway(http.StatusBadRequest, NoEvents, reasonEventNoID)
 		}
 		if !seen[event.ID] {
 			seen[event.ID], found = true, append(found, event)
 		}
 	}
 	if len(found) == 0 {
-		return nil, turnedAway(http.StatusBadRequest, NoEvents, "no event")
+		return nil, turnedAway(http.StatusBadRequest, NoEvents, reasonNoEvent)
 	}
 	return found, Received{}
 }
@@ -177,7 +177,7 @@ func eventItems(delivery Delivery) ([]any, Received) {
 		items = []any{input}
 	}
 	if len(items) > MaxEvents {
-		return nil, turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, "over the event cap")
+		return nil, turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, reasonOverCap)
 	}
 	return items, Received{}
 }

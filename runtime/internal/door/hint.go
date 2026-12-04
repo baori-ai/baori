@@ -26,7 +26,7 @@ func hinted(delivery Delivery) Received {
 	field := delivery.Route.Signing.DeliveryID.Field
 	id := idOf(fields[field])
 	if id == "" {
-		return turnedAway(http.StatusBadRequest, NoDeliveryID, "no delivery id")
+		return turnedAway(http.StatusBadRequest, NoDeliveryID, reasonNoDeliveryID)
 	}
 	input := map[string]any{field: id}
 	held, _ := json.Marshal(input)
@@ -40,7 +40,7 @@ func hintFields(delivery Delivery) (map[string]any, Received, bool) {
 	}
 	var body any
 	if err := json.Unmarshal(delivery.Body, &body); err != nil {
-		return nil, turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON"), false
+		return nil, turnedAway(http.StatusUnprocessableEntity, NotJSON, reasonNotJSON), false
 	}
 	fields, _ := body.(map[string]any)
 	return fields, Received{}, true
@@ -55,7 +55,7 @@ func bodyOf(delivery Delivery) (any, Received) {
 	}
 	var input any
 	if err := json.Unmarshal(delivery.Body, &input); err != nil {
-		return nil, turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON")
+		return nil, turnedAway(http.StatusUnprocessableEntity, NotJSON, reasonNotJSON)
 	}
 	if items := delivery.Route.Signing.Items; items != nil {
 		return itemsOf(input, items), Received{}
@@ -72,7 +72,7 @@ func isForm(header http.Header) bool {
 func formFields(body []byte) (map[string]any, Received, bool) {
 	values, err := url.ParseQuery(string(body))
 	if err != nil {
-		return nil, turnedAway(http.StatusUnprocessableEntity, NotForm, "body not a form"), false
+		return nil, turnedAway(http.StatusUnprocessableEntity, NotForm, reasonNotForm), false
 	}
 	fields := map[string]any{}
 	for key, list := range values {

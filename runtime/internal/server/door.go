@@ -220,14 +220,15 @@ func (s *Server) logUnstarted(route entries.Route, skipped []door.Skipped, unkep
 	}
 }
 
-// refuseDelivery answers a refused delivery and logs its reason and source only: never a header, signature or secret.
+// refuseDelivery answers a refused delivery and logs its fixed reason and source only: never a header, signature or
+// secret.
 // A refused delivery writes no event.
 func (s *Server) refuseDelivery(w http.ResponseWriter, route entries.Route, got door.Received) {
 	if got.Status == http.StatusTooManyRequests {
 		w.Header().Set("Retry-After", strconv.Itoa(got.RetrySeconds()))
 	}
 	s.options.Logger.Info("a webhook delivery was refused", slog.String("source", route.Source),
-		slog.String("reason", got.Reason), slog.Int("status", got.Status), slog.Time("at", s.now()))
+		slog.String("reason", got.LoggedReason()), slog.Int("status", got.Status), slog.Time("at", s.now()))
 	writeSentence(w, got.Status, got.Sentence)
 }
 

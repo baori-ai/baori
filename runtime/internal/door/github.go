@@ -27,7 +27,7 @@ func gitHub(delivery Delivery, fields map[string]any, input any) Received {
 	signed := delivery.Route.Signing
 	id := delivery.Header.Get(signed.DeliveryID.Header)
 	if id == "" {
-		return turnedAway(http.StatusBadRequest, NoDeliveryID, "no delivery id")
+		return turnedAway(http.StatusBadRequest, NoDeliveryID, reasonNoDeliveryID)
 	}
 	if !listed(signed.Listed, fields) {
 		return Received{Dropped: DroppedUnlisted}
