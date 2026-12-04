@@ -1,8 +1,7 @@
 import type { ReactElement } from 'react'
 
 import type { AppModel } from '../../hooks/use-app.js'
-import { actorWords } from '../../state/actor.js'
-import type { RailRow } from '../../state/run-rows.js'
+import { runChoiceWords } from '../../state/shell/run-choice.js'
 import { AgentChoice } from './AgentChoice.js'
 
 export interface RunPickerProps {
@@ -10,11 +9,6 @@ export interface RunPickerProps {
   /** The view shown alone (the framed pane and the story file), with no sidebar to name Baori. */
   readonly named?: boolean | undefined
 }
-
-const runLabel = (row: RailRow): string =>
-  [row.agent, row.rank === 'rest' ? row.state : 'needs you', actorWords(row.actor), row.id]
-    .filter((part) => part !== '')
-    .join(' · ')
 
 /**
  * The title bar's compact choice of agent and run, the same in the console and the framed pane: two labelled lists
@@ -44,7 +38,7 @@ export const RunPicker = ({ model, named = false }: RunPickerProps): ReactElemen
           <option value="">Choose a run</option>
           {rows.map((row) => (
             <option key={row.id} value={row.id} data-run={row.id} data-state={row.state}>
-              {runLabel(row)}
+              {runChoiceWords(row)}
             </option>
           ))}
         </select>
