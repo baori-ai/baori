@@ -9,6 +9,7 @@ import { App } from '../App.js'
 import { ControlsPage } from '../controls/page/ControlsPage.js'
 import { LearnedPage } from '../learning/page/LearnedPage.js'
 import { NeedsPage } from '../needs/NeedsPage.js'
+import { PoliciesPage } from '../policies/PoliciesPage.js'
 import { RunHistoryPage } from '../runs/RunHistoryPage.js'
 import { useRunSearch } from '../runs/use-run-search.js'
 import { useRunHistory } from '../../hooks/runs/use-run-history.js'
@@ -48,6 +49,7 @@ export const Console = (): ReactElement => {
         {page === 'runs' ? (
           <RunHistoryPage model={model} search={search} history={history} waiting={waiting} />
         ) : null}
+        {page === 'policies' ? <PoliciesPage state={model.state} /> : null}
         {page === 'learned' ? (
           <LearnedPage waiting={needs.filter(({ kind }) => kind === 'lesson').length} />
         ) : null}

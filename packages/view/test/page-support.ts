@@ -156,3 +156,16 @@ export const pickRun = async (page: Page, run: string): Promise<void> => {
 /** Waits until the title bar's run picker lists a run in this state. */
 export const runInState = (page: Page, state: string): Promise<void> =>
   page.locator(`[data-picker="yes"] option[data-state="${state}"]`).waitFor({ state: 'attached' })
+
+export const MARKUP = '<img src=x onerror=alert(1)>'
+
+/** The refund plan with markup in an approval's title and condition label. */
+export const markupPlan = (): Plan => {
+  const plan = refundPlan()
+  const steps = plan.steps.map((step) =>
+    step.id === 'largeRefund' && step.condition !== undefined
+      ? { ...step, title: MARKUP, condition: { ...step.condition, label: MARKUP } }
+      : step,
+  ) as Plan['steps']
+  return { ...plan, steps }
+}
