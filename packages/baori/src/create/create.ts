@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 
 import type { DraftDescription } from '@baori/contract'
 
@@ -8,17 +8,21 @@ import { APP_FOLDER, type CreatedFile, appFiles } from './app-files.js'
 import { agentsExists, conflicts, projectExists } from './errors.js'
 import { moveInto, type Rename } from './move.js'
 import { bundleFile } from './bundle-file.js'
-import { paqadFiles } from './checker-files.js'
+import { type HookResult, gitTopOf, installPreCommit, paqadFiles } from './checker-files.js'
 
 /** What baori create wrote: the app folder, every file relative to the folder it ran in, and the step count. */
 export interface Created {
   readonly app: string
+  /** The folder holding the host settings and .paqad/: the git top level when there is one, else the folder create ran in. */
+  readonly root: string
   readonly written: readonly string[]
   readonly steps: number
   /** True when create only added the missing bundle file to a project an earlier baori create made. */
   readonly bundleOnly?: true
   /** True when the project already had the bundle file, so create changed nothing. */
   readonly unchanged?: true
+  /** What happened to the pre-commit hook that keeps saved cases out of git. */
+  readonly hook?: HookResult
 }
 
 /** Refuses a folder that already holds a Baori project or an agents/ folder. */
@@ -36,9 +40,9 @@ export function addBundleToEarlierProject(target: string): Created | undefined {
   const bundle = bundleFile()
   const app = atRoot ? target : join(target, APP_FOLDER)
   if (existsSync(join(target, bundle.path)))
-    return { app, written: [], steps: 0, bundleOnly: true, unchanged: true }
+    return { app, root: target, written: [], steps: 0, bundleOnly: true, unchanged: true }
   writeAll(target, [bundle])
-  return { app, written: [bundle.path], steps: 0, bundleOnly: true }
+  return { app, root: target, written: [bundle.path], steps: 0, bundleOnly: true }
 }
 
 function writeAll(root: string, files: readonly CreatedFile[]): void {
@@ -49,17 +53,69 @@ function writeAll(root: string, files: readonly CreatedFile[]): void {
 }
 
 /** Paqad's files: all of them for a repository with no .paqad/, else only a missing bundle file, nothing else. */
-function checkerFiles(target: string, draft: DraftDescription): readonly CreatedFile[] {
-  if (!existsSync(join(target, '.paqad'))) return paqadFiles(draft)
+function checkerFiles(root: string, draft: DraftDescription): readonly CreatedFile[] {
+  if (!existsSync(join(root, '.paqad'))) return paqadFiles(draft)
   const bundle = bundleFile()
-  return existsSync(join(target, bundle.path)) ? [] : [bundle]
+  return existsSync(join(root, bundle.path)) ? [] : [bundle]
+}
+
+/** Whether a file is already in place with the very bytes create would write (A-03). */
+const alreadyThere = (file: string, text: string): boolean =>
+  statSync(file, { throwIfNoEntry: false })?.isFile() === true &&
+  readFileSync(file, 'utf8') === text
+
+/** One written file: where it goes, where it waits, and its path from the folder create ran in. */
+interface Placed {
+  readonly goesTo: string
+  readonly waits: string
+  readonly shown: string
+}
+
+/** Drops what is already in place with the same bytes, stops on what is there with other bytes, and gives the paths that will be written (A-03). */
+function settle(placed: readonly Placed[], target: string): string[] {
+  const clashing: string[] = []
+  const kept: string[] = []
+  for (const file of placed) {
+    const path = relative(file.goesTo, join(target, file.shown))
+    const inPlace = join(file.goesTo, path)
+    if (!existsSync(inPlace)) kept.push(file.shown)
+    else if (alreadyThere(inPlace, readFileSync(join(file.waits, path), 'utf8')))
+      rmSync(join(file.waits, path))
+    else clashing.push(file.shown)
+  }
+  if (clashing.length > 0) throw conflicts(clashing.sort())
+  return kept
+}
+
+/** Where every written file goes and waits: the app under the target, Paqad's files and the settings under the root. */
+function placedFiles(all: {
+  appList: readonly CreatedFile[]
+  rootList: readonly CreatedFile[]
+  written: readonly string[]
+  target: string
+  root: string
+  out: string
+  rootOut: string
+}): Placed[] {
+  const { target, root } = all
+  const rootPaths = [...all.rootList.map((file) => file.path), ...all.written]
+  return [
+    ...all.appList.map((file) => ({ goesTo: target, waits: all.out, shown: file.path })),
+    ...rootPaths.map((path) => ({
+      goesTo: root,
+      waits: all.rootOut,
+      shown: relative(target, join(root, path)),
+    })),
+  ]
 }
 
 /**
  * Writes a new project from a checked draft description (I5, AF-D165): the app under agents/, Paqad's files
- * at the root when there are none, and the host sandbox settings. Everything is written in a temp folder
- * first and moved into place, so an interrupted create leaves no half-written agents/ and never overwrites.
- * In a project an earlier baori create made, it adds only a missing .paqad/configs/bundle.yaml and nothing else.
+ * and the host sandbox settings at the git top level (the folder itself outside git), and the pre-commit hook
+ * that keeps saved cases out of git. Everything is written in a temp folder first and moved into place, so an
+ * interrupted create leaves no half-written agents/ and never overwrites. A file already there with the same
+ * bytes is skipped, so a rerun after a stop finishes; one with other bytes stops it. In a project an earlier
+ * baori create made, it adds only a missing .paqad/configs/bundle.yaml and nothing else.
  */
 export async function createProject(
   target: string,
@@ -69,18 +125,29 @@ export async function createProject(
   const added = addBundleToEarlierProject(target)
   if (added !== undefined && added.unchanged !== true) return added
   refuseExisting(target)
+  const root = gitTopOf(target) ?? target
   const temp = await seams.tempDir()
   const out = join(temp, 'project')
+  const rootOut = root === target ? out : join(temp, 'root')
   try {
-    const files = [...appFiles(draft), ...checkerFiles(target, draft)]
-    writeAll(out, files)
-    const { written } = await seams.sandbox.write(out, ['claude-code', 'codex'])
-    const all = [...files.map((file) => file.path), ...written].sort()
-    const clashing = all.filter((path) => existsSync(join(target, path)))
-    if (clashing.length > 0) throw conflicts(clashing)
+    const appList = appFiles(draft)
+    const rootList = checkerFiles(root, draft)
+    writeAll(out, appList)
+    writeAll(rootOut, rootList)
+    const { written } = await seams.sandbox.write(rootOut, ['claude-code', 'codex'])
+    const placed = placedFiles({ appList, rootList, written, target, root, out, rootOut })
+    const kept = settle(placed, target)
+    mkdirSync(root, { recursive: true })
+    if (rootOut !== out) moveInto(rootOut, root, seams.rename)
     mkdirSync(target, { recursive: true })
     moveInto(out, target, seams.rename)
-    return { app: join(target, APP_FOLDER), written: all, steps: draft.steps.length }
+    return {
+      app: join(target, APP_FOLDER),
+      root,
+      written: kept.sort(),
+      steps: draft.steps.length,
+      hook: installPreCommit(target),
+    }
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }

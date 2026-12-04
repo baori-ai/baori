@@ -6,6 +6,7 @@ import { ignoreLines } from '../cli/build/gitignore.js'
 import { baoriVersion } from '../cli/make/connector-workflow.js'
 import { draftedStepTests } from '../case-test/step-tests.js'
 import { pascalCase } from '../names.js'
+import { agentsGuide, connectionsFile, entriesFile, quoted } from './app-extras.js'
 
 /** One file baori create writes, its path relative to the folder it runs in. */
 export interface CreatedFile {
@@ -16,14 +17,12 @@ export interface CreatedFile {
 /** The folder the app is always written in, even in an empty folder (AF-D165). */
 export const APP_FOLDER = 'agents'
 
-const quoted = (text: string): string => JSON.stringify(text)
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
-
-const driverOf = (pkg: string): string => pkg.replace(/^@baori\/connector-/u, '')
 
 function packageJson(draft: DraftDescription): string {
   const dependencies: [string, string][] = [
     ['baori', baoriVersion],
+    ['zod', '^4.6.0'],
     ...draft.connections.map((connection): [string, string] => [connection.driver, '*']),
   ]
   return json({
@@ -55,6 +54,7 @@ function agentYaml(draft: DraftDescription): string {
     'status: draft',
     `job: ${quoted(draft.job)}`,
     `never:${list(draft.never)}`,
+    'entry: [http]',
     'risk: high',
     `connections:${list(draft.connections.map((connection) => `${connection.name}:read`))}`,
     'budget:',
@@ -65,11 +65,14 @@ function agentYaml(draft: DraftDescription): string {
 
 function stepFile(step: DraftStep): string {
   return [
+    "import { z } from 'zod'",
+    '',
     "import { CodeStep } from 'baori'",
     '',
     `/** Draft (${step.kind} step). Build this step and its test; the draft view then draws it solid. */`,
     `export class ${pascalCase(step.id)} extends CodeStep {`,
     `  override readonly title = ${quoted(step.title)}`,
+    '  override readonly output = z.object({})',
     '',
     '  run(input: unknown): unknown {',
     '    return input',
@@ -84,12 +87,16 @@ function agentFile(draft: DraftDescription): string {
   const imports = classes.map((name) => `import { ${name} } from '../../steps/${name}.js'`)
   const chain = classes.map((name) => `.step(${name})`).join('')
   return [
+    "import { z } from 'zod'",
+    '',
     "import { Agent, type AgentFlow } from 'baori'",
     '',
     ...imports,
     '',
     `export default class ${pascalCase(draft.name)} extends Agent {`,
     `  readonly title = ${quoted(draft.job)}`,
+    '  readonly input = z.object({})',
+    '  readonly output = z.object({})',
     '',
     '  flow(): AgentFlow {',
     `    return this${chain}`,
@@ -98,29 +105,6 @@ function agentFile(draft: DraftDescription): string {
     '',
   ].join('\n')
 }
-
-function connectionsFile(draft: DraftDescription): string {
-  const entries = draft.connections.map(
-    (connection) =>
-      `  ${quoted(connection.name)}: { driver: ${quoted(driverOf(connection.driver))} },`,
-  )
-  const body = entries.length === 0 ? '{}' : `{\n${entries.join('\n')}\n}`
-  return `import { defineConnections } from 'baori'\n\nexport const connections = defineConnections(${body})\n`
-}
-
-const agentsGuide = (draft: DraftDescription): string =>
-  [
-    `# ${draft.name}`,
-    '',
-    draft.job,
-    '',
-    'This is a Baori app. Each step under app/ starts as a draft. Build a step and its test, and the draft view draws it solid.',
-    '',
-    '- `npx baori dev` opens the draft view and plays the agent on fakes.',
-    '- `npx baori build` compiles the plan; `npx baori test` runs the case tests.',
-    '- Keys never go in code: connections read them in config/connections.ts.',
-    '',
-  ].join('\n')
 
 const ignoreText = [...ignoreLines, 'storage/', 'node_modules/', '.env', ''].join('\n')
 
@@ -139,6 +123,7 @@ export function appFiles(draft: DraftDescription): readonly CreatedFile[] {
     },
     { path: `${module}/agents/${draft.name}/agent.yaml`, text: agentYaml(draft) },
     { path: `${module}/agents/${draft.name}/${pascalCase(draft.name)}.ts`, text: agentFile(draft) },
+    { path: 'entries/agents.ts', text: entriesFile(draft) },
     ...draft.steps.map((step) => ({
       path: `${module}/steps/${pascalCase(step.id)}.ts`,
       text: stepFile(step),

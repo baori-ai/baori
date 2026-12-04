@@ -1,11 +1,17 @@
 // @obligation AC-34
+// @obligation AC-907
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { ensureIgnored, keepLines } from '../src/cli/build/gitignore.js'
+import {
+  ensureIgnored,
+  ignoreLines,
+  keepLines,
+  pinnedIgnoredNotice,
+} from '../src/cli/build/gitignore.js'
 import { createProject } from '../src/create/create.js'
 import { draft, scratch, seams } from './create/create-support.js'
 
@@ -51,6 +57,19 @@ void test('AC-34: the build adds the two new keep lines to an older project once
     const text = readFileSync(file, 'utf8')
     assert.equal(text.match(/^!\.baori\/set-aside$/gm)?.length, 1)
     assert.equal(text.match(/^!\.baori\/config\/$/gm)?.length, 1)
+  } finally {
+    dir.drop()
+  }
+})
+
+void test('AC-907: the gitignore notice says these N lines, with N the lines it prints', () => {
+  const dir = scratch()
+  try {
+    writeFileSync(join(dir.root, '.gitignore'), '.baori/\n')
+    const notice = pinnedIgnoredNotice(dir.root)
+    const printed = notice.slice(1)
+    assert.equal(printed.length, ignoreLines.length)
+    assert.match(notice[0] ?? '', new RegExp(`these ${String(printed.length)} lines:`))
   } finally {
     dir.drop()
   }
