@@ -35,9 +35,13 @@ function linkPackages(project: string, snapshot: string): void {
   }
 }
 
+/** The top-level folders a snapshot leaves out: installed packages and the embedded store. */
+const notCode = new Set(['node_modules', 'storage'])
+
 /**
- * Copies the project's loadable files into the snapshot folder: every entry less the dot entries and
- * node_modules, plus the compiled connector tools. The committed answers stay the project's own,
+ * Copies the project's loadable files into the snapshot folder: every entry less the dot entries, node_modules and
+ * storage/ (the embedded store a run writes, never code, and live while the guard writes it), plus the compiled
+ * connector tools. The committed answers stay the project's own,
  * through a link. A worker forks its children from the snapshot, so a rebuild that changes the
  * project leaves a running worker on the code it started with.
  */
@@ -45,7 +49,7 @@ export function snapshotProject(root: string, snapshot: string): string {
   const project = realpathSync(root)
   mkdirSync(snapshot)
   const names = readdirSync(project).filter((name) => !name.startsWith('.'))
-  for (const name of [...names.filter((name) => name !== 'node_modules'), toolsFile]) {
+  for (const name of [...names.filter((name) => !notCode.has(name)), toolsFile]) {
     const from = join(project, name)
     if (existsSync(from)) cpSync(from, join(snapshot, name), { recursive: true })
   }
