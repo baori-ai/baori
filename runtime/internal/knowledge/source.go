@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"path"
@@ -93,6 +94,10 @@ func (f Folder) take(set *plan.Step, name string, entry fs.DirEntry, listing *Li
 		listing.NotRead = append(listing.NotRead, Skip{Name: name, Reason: "over the size limit or unreadable"})
 	default:
 		doc, err := documentOf(f.FS, set, f.Source, name)
+		if errors.Is(err, errNotUTF8) {
+			listing.NotRead = append(listing.NotRead, Skip{Name: name, Reason: err.Error()})
+			return
+		}
 		if err != nil {
 			listing.Refused = append(listing.Refused, Skip{Name: name, Reason: err.Error()})
 			return

@@ -114,6 +114,8 @@ func statusOf(state string) int {
 		return http.StatusGone
 	case StateWrong:
 		return http.StatusForbidden
+	case StateChanged:
+		return http.StatusConflict
 	default:
 		return http.StatusOK
 	}

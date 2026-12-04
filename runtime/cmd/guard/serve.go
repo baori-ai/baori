@@ -99,6 +99,9 @@ func parseCommand(name string, args []string) (serveOptions, error) {
 	flags.SetOutput(io.Discard)
 	serveFlags(flags, &options)
 	takes := "--wakes and --allow-remote"
+	if name == serveCommandName {
+		takes = "--wakes, --allow-remote and --parent-pid"
+	}
 	if name == wakeCommandName {
 		flags.StringVar(&options.wake, "wake", "", "the wake as JSON, read from standard input when empty")
 		flags.DurationVar(&options.timeLeft, "time-left", 0, "how long this invocation has left, none when zero")
