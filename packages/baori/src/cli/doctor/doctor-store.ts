@@ -45,8 +45,20 @@ export function storeRow(line: StoreLine): string[] {
   ]
 }
 
+/** What a fakes run keeps, so doctor never says a store holds what only this session does. */
+const fakesKept = 'fakes: kept for this dev session only; live mode keeps it in postgres'
+
+/** The memory and knowledge rows on fakes: the one thing true of both. */
+function fakesRows(line: StoreLine): string[] {
+  return [
+    ...(line.memory === undefined ? [] : ['Memory:', `○ ${fakesKept}`]),
+    ...(line.knowledge === undefined ? [] : ['Knowledge:', `○ ${fakesKept}`]),
+  ]
+}
+
 /** The memory and knowledge rows under the store: where each keeps what it holds, and whether search is by meaning. */
-export function driverRows(line: StoreLine): string[] {
+export function driverRows(line: StoreLine, mode: 'fakes' | 'live' = 'live'): string[] {
+  if (mode === 'fakes') return fakesRows(line)
   const rows: string[] = []
   if (line.memory !== undefined) {
     const kept = line.memory.durable ? 'kept across a restart' : 'not kept across a restart'

@@ -10,7 +10,7 @@ const heads = {
   fakes: 'Connections, for information only: this runs on fakes, so a grey row stops nothing.',
 } as const
 
-function rowOf({ name, driver, state, granted, missing, fix, note }: Health): string[] {
+function rowOf({ name, driver, state, granted, missing, fix, note, help }: Health): string[] {
   const dot = state === 'green' ? '●' : '○'
   const used = granted ? `${driver}, granted` : `${driver}, not granted`
   const said = missing.length === 0 ? (note ?? 'ready') : missing.join(', ')
@@ -18,6 +18,7 @@ function rowOf({ name, driver, state, granted, missing, fix, note }: Health): st
   return [
     `${dot} ${state}  ${name} (${used}): ${said}`,
     ...(fix === null ? [] : [`  ${label}: ${fix}`]),
+    ...(state === 'grey' && fix !== null && help !== undefined ? [`  Test key: ${help}`] : []),
   ]
 }
 
@@ -27,7 +28,9 @@ const storeLine = 'The store is not ready, so live mode is not ready.'
 /** The doctor's table: one dotted row per connection, a fix line under each grey one and a next action under a green one that has one. */
 export function doctorLines(report: DoctorReport): string[] {
   const store = [
-    ...(report.store === undefined ? [] : [...storeRow(report.store), ...driverRows(report.store)]),
+    ...(report.store === undefined
+      ? []
+      : [...storeRow(report.store), ...driverRows(report.store, report.mode)]),
     ...(report.tools === undefined ? [] : toolRows(report.tools)),
     ...(report.signIns === undefined ? [] : signInRows(report.signIns)),
     ...(report.webhooks === undefined ? [] : webhookRows(report.webhooks)),
