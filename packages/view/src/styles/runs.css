@@ -19,9 +19,7 @@
   font-weight: var(--weight-ui-strong);
 }
 
-.run-filters input,
-.run-filters select,
-.run-picker select {
+.run-filters input {
   background: var(--color-surface);
   border: var(--border-thin) solid var(--color-control);
   border-radius: var(--radius-md);

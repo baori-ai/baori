@@ -7,7 +7,7 @@ import { requireFreshBundle } from './bundle-support.js'
 import { openShell, sidebarOf, titleFocused, viewPolicy } from './console-support.js'
 import { recorded } from './events-support.js'
 import { heldRow, runOption } from './page-support.js'
-import { axeViolations, openBrowser } from './walk-support.js'
+import { axeViolations, openBrowser, outlineOfFocused } from './walk-support.js'
 
 let browser: Browser
 
@@ -254,3 +254,37 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   })
 }
+
+void test('AC-10 FR-12: a page change focuses the title with no ring, while a Tab still rings the link it reaches', async () => {
+  const { page, done } = await openShell(browser)
+  try {
+    const nav = page.getByRole('navigation', { name: 'Pages' })
+    await nav.getByRole('link', { name: 'Settings' }).focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('heading', { level: 1, name: 'Settings' }).waitFor()
+    assert.equal(await titleFocused(page), 'settings')
+    assert.equal(await outlineOfFocused(page), 'none')
+    await page.keyboard.press('Shift+Tab')
+    assert.equal(await outlineOfFocused(page), 'solid')
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-1: the destinations sit in compact rows and every select wears the kit input look', async () => {
+  const { page, done } = await openShell(browser, { hash: '#runs' })
+  try {
+    const nav = page.getByRole('navigation', { name: 'Pages' })
+    const one = await nav.getByRole('link', { name: 'Living view' }).boundingBox()
+    const two = await nav.getByRole('link', { name: /^Needs you/ }).boundingBox()
+    assert.ok(one !== null && two !== null)
+    assert.ok(two.y - one.y <= 44, `rows sit ${String(two.y - one.y)} px apart`)
+    const looks = await page.evaluate(() =>
+      [...document.querySelectorAll('select')].map((each) => getComputedStyle(each).appearance),
+    )
+    assert.ok(looks.length > 0)
+    assert.deepEqual(new Set(looks), new Set(['none']))
+  } finally {
+    await done()
+  }
+})

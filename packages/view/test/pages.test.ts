@@ -134,7 +134,7 @@ void test('AC-3 FR-2: the footer names the guard state from the shared read and 
     })
     assert.match(
       markup,
-      /<a class="guard-state" href="#controls" data-guard-state="[a-zA-Z]+"><svg/,
+      /<a class="guard-state" href="#controls" data-guard-state="[a-zA-Z]+"><span class="guard-dot" aria-hidden="true"><\/span>/,
     )
     assert.ok(markup.includes(`<span>${said}`), said)
   }
