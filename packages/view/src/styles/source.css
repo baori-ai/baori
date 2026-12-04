@@ -70,6 +70,18 @@
   border-block-end: 0;
 }
 
+.read-part .step-number {
+  align-self: start;
+  background: none;
+  block-size: var(--space-5);
+  border: var(--border-thick) solid var(--color-control);
+  color: var(--color-muted);
+  display: grid;
+  inline-size: var(--space-5);
+  min-inline-size: 0;
+  place-items: center;
+}
+
 .read-part li p {
   margin: 0 0 var(--space-2);
 }

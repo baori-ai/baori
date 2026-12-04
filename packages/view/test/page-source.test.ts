@@ -83,6 +83,11 @@ void test('AC-46 AC-50: Read as steps shows every numbered step once in its part
         [...item.querySelectorAll('p, [data-code]')].map((node) => node.tagName),
       )
       assert.deepEqual(order, ['P', 'CODE'])
+      const [across, down] = await wait.evaluate((item) => {
+        const { width, height } = (item.firstElementChild as HTMLElement).getBoundingClientRect()
+        return [width, height]
+      })
+      assert.equal(across, down, 'the step number is a small circle, not a tall pill')
       await expect(page.getByRole('main').locator('[data-step="5"]')).toContainText('Both at once')
       assert.deepEqual(await axeViolations(page), [])
     } finally {
