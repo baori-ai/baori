@@ -6,9 +6,9 @@ import { after, test } from 'node:test'
 
 import type * as realApi from 'baori/api'
 
-import { TOOL_RENAMES } from '../src/index.js'
-import { callTool, type ToolDeps } from '../src/tools.js'
-import { canary, countingFetch, project, toolDeps, removeProjects } from './tools/tool-support.js'
+import { TOOL_RENAMES } from '../src/index.ts'
+import { callTool, type ToolDeps } from '../src/tools.ts'
+import { canary, countingFetch, project, toolDeps, removeProjects } from './tools/tool-support.ts'
 
 const repo = join(import.meta.dirname, '../../..')
 const src = join(import.meta.dirname, '../src')

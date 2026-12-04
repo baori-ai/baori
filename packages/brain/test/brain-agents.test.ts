@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url'
 import type { Plan } from '@baori/contract'
 import { compileAgent } from 'baori'
 
-import { composeBrief } from '../app/brain/brief.js'
-import { CountBatch, countBatch } from '../app/brain/steps/CountBatch.js'
-import { Summarise, found } from '../app/brain/steps/Summarise.js'
-import { brainSchedules, brainTools, moduleName, offeredTo, scheduleBrain } from '../src/index.js'
+import { composeBrief } from '../app/brain/brief.ts'
+import { CountBatch, countBatch } from '../app/brain/steps/CountBatch.ts'
+import { Summarise, found } from '../app/brain/steps/Summarise.ts'
+import { brainSchedules, brainTools, moduleName, offeredTo, scheduleBrain } from '../src/index.ts'
 import {
   agents,
   connections,
@@ -19,7 +19,7 @@ import {
   manifestOf,
   toolTable,
   type AgentName,
-} from './support.js'
+} from './support.ts'
 
 const writes = (): string[] =>
   Object.entries(brainTools())

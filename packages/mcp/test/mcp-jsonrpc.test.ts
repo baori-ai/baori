@@ -8,7 +8,7 @@ import {
   maxLineBytes,
   RpcError,
   type Method,
-} from '../src/jsonrpc.js'
+} from '../src/jsonrpc.ts'
 
 const methods = new Map<string, Method>([
   ['echo', (params) => params],

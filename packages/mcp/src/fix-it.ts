@@ -3,7 +3,7 @@
  * failed tries in a row. The count lives on the server, so it holds across restarts and for every AI that asks. It
  * blocks only the tools here; a person can still run baori release by hand.
  */
-import type { ToolDeps } from './tools/define.js'
+import type { ToolDeps } from './tools/define.ts'
 
 export const fixItLimit = 3
 /** The environment of the fix-it loop; baori/api status reads its count on the same environment. */

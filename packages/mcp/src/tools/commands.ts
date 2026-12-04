@@ -5,7 +5,7 @@
  */
 import type * as BaoriApi from 'baori/api'
 
-import { done, type Outcome, type ToolDeps } from './define.js'
+import { done, type Outcome, type ToolDeps } from './define.ts'
 
 /** The commands the I10 tools run. */
 export type CommandName =

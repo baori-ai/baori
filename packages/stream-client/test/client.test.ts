@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
-import { StreamClient } from '../src/client.js'
-import { parser } from '../src/sse.js'
-import type { Driver, Sink, StreamEvent } from '../src/types.js'
+import { StreamClient } from '../src/client.ts'
+import { parser } from '../src/sse.ts'
+import type { Driver, Sink, StreamEvent } from '../src/types.ts'
 
 function capture(): { driver: Driver; sinks: Sink[]; opened: number[] } {
   const sinks: Sink[] = []

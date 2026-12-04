@@ -7,10 +7,10 @@ import { PassThrough } from 'node:stream'
 
 import * as realApi from 'baori/api'
 
-import { DOCS_PAYLOAD_TYPE, pae } from '../../src/docs/bundle.js'
-import type { DocsSource } from '../../src/docs/search.js'
-import { serve } from '../../src/server.js'
-import type { ToolDeps } from '../../src/tools.js'
+import { DOCS_PAYLOAD_TYPE, pae } from '../../src/docs/bundle.ts'
+import type { DocsSource } from '../../src/docs/search.ts'
+import { serve } from '../../src/server.ts'
+import type { ToolDeps } from '../../src/tools.ts'
 
 export const origin = 'https://runtime.example.test'
 export const canary = 'CANARY-KEY-0123456789'

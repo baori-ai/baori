@@ -6,8 +6,8 @@ import { test } from 'node:test'
 import { signConfigVersion, verifyConfigVersion } from '@baori/contract'
 import { pae } from '@baori/contract/signing'
 
-import type { Signer } from '../src/types.js'
-import { presenceSigner } from '../src/index.js'
+import type { Signer } from '../src/types.ts'
+import { presenceSigner } from '../src/index.ts'
 import {
   fakeHelper,
   fakeKey,
@@ -16,7 +16,7 @@ import {
   laptopAt,
   projectIn,
   tempFolder,
-} from './signer-support.js'
+} from './signer-support.ts'
 
 const configType = 'application/vnd.baori.config-version.v1+json'
 const first = JSON.parse(

@@ -1,15 +1,15 @@
-export { StreamClient } from './client.js'
-export type { ClientOptions } from './client.js'
-export { Ordered } from './ordered.js'
-export { referenceOf, resolve } from './refs.js'
-export type { Fetcher } from './refs.js'
-export { parser, sseDriver, sseIdleLimitMs } from './sse.js'
-export type { SseOptions } from './sse.js'
-export { channelOf, pongTimeoutMs, pusherDriver, runtimeAuth } from './pusher.js'
-export type { PusherOptions } from './pusher.js'
-export { runtimeTicket, websocketDriver, websocketIdleLimitMs, websocketMaxAgeMs } from './apigw.js'
-export type { Ticket, WebSocketOptions } from './apigw.js'
-export { finalTypes } from './types.js'
+export { StreamClient } from './client.ts'
+export type { ClientOptions } from './client.ts'
+export { Ordered } from './ordered.ts'
+export { referenceOf, resolve } from './refs.ts'
+export type { Fetcher } from './refs.ts'
+export { parser, sseDriver, sseIdleLimitMs } from './sse.ts'
+export type { SseOptions } from './sse.ts'
+export { channelOf, pongTimeoutMs, pusherDriver, runtimeAuth } from './pusher.ts'
+export type { PusherOptions } from './pusher.ts'
+export { runtimeTicket, websocketDriver, websocketIdleLimitMs, websocketMaxAgeMs } from './apigw.ts'
+export type { Ticket, WebSocketOptions } from './apigw.ts'
+export { finalTypes } from './types.ts'
 export type {
   Connection,
   Driver,
@@ -19,4 +19,4 @@ export type {
   SocketLike,
   StreamEvent,
   Timers,
-} from './types.js'
+} from './types.ts'

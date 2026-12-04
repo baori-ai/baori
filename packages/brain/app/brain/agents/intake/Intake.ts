@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { Agent, Flow, step, tool, type AgentFlow } from 'baori'
 
-import { Batch, CountBatch, type FiledResult } from '../../steps/CountBatch.js'
+import { Batch, CountBatch, type FiledResult } from '../../steps/CountBatch.ts'
 
 interface Start {
   readonly input: Record<string, never>

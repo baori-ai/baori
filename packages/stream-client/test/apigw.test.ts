@@ -6,10 +6,10 @@ import {
   websocketDriver,
   websocketIdleLimitMs,
   websocketMaxAgeMs,
-} from '../src/apigw.js'
-import { StreamClient } from '../src/client.js'
-import type { StreamEvent } from '../src/types.js'
-import { FakeSocket, FakeTimers, seqs, settle } from './support.js'
+} from '../src/apigw.ts'
+import { StreamClient } from '../src/client.ts'
+import type { StreamEvent } from '../src/types.ts'
+import { FakeSocket, FakeTimers, seqs, settle } from './support.ts'
 
 interface Subscribe {
   action: string

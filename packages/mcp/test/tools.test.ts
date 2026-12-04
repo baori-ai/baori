@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { rmSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { NAMES, PROTOCOL_VERSION, TOOL_NAMES, TOOL_RENAMES, outputShapeOf } from '../src/index.js'
-import { callTool, tools } from '../src/tools.js'
-import { project, toolDeps } from './tools/tool-support.js'
+import { NAMES, PROTOCOL_VERSION, TOOL_NAMES, TOOL_RENAMES, outputShapeOf } from '../src/index.ts'
+import { callTool, tools } from '../src/tools.ts'
+import { project, toolDeps } from './tools/tool-support.ts'
 
 const renames: readonly (readonly [string, string])[] = [
   ['status', 'project_status'],

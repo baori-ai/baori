@@ -1,8 +1,8 @@
 import type { TrustPolicy } from '@baori/contract'
 
-import { newPersonId } from './person.js'
-import { utc } from './text.js'
-import type { PolicyInput, RandomBytes } from './types.js'
+import { newPersonId } from './person.ts'
+import { utc } from './text.ts'
+import type { PolicyInput, RandomBytes } from './types.ts'
 
 type Key = TrustPolicy['keys'][number]
 

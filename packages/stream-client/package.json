@@ -28,11 +28,10 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "tsx --test --test-force-exit --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' test/*.test.ts"
+    "test": "node --test --test-force-exit --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' test/*.test.ts"
   },
   "devDependencies": {
     "@types/node": "^25.0.0",
-    "tsx": "^4.23.0",
     "typescript": "^5.9.0"
   },
   "publishConfig": {

@@ -6,8 +6,8 @@ import { setImmediate } from 'node:timers/promises'
 
 import { pae, signEnvelopeWith, verifyEnvelope } from '@baori/contract/signing'
 
-import type { ProjectRef, Signer } from '../src/types.js'
-import { helperReplyBytes, helperWaitMs, presenceSigner, type PresenceKey } from '../src/index.js'
+import type { ProjectRef, Signer } from '../src/types.ts'
+import { helperReplyBytes, helperWaitMs, presenceSigner, type PresenceKey } from '../src/index.ts'
 import {
   fakeHelper,
   fakeKey,
@@ -20,7 +20,7 @@ import {
   releaseType,
   tempFolder,
   type FakeKey,
-} from './signer-support.js'
+} from './signer-support.ts'
 
 interface Bench {
   readonly base: string
@@ -115,13 +115,16 @@ void test('a helper that is missing is refused with signer-helper-missing (AC-41
 })
 
 // @obligation AC-41
+// @obligation AC-17
 void test('a helper file that is not a program is refused with signer-helper-missing (AC-41)', async () => {
   const at = await bench()
   const helper = join(at.base, 'not-a-program')
   await writeFile(helper, 'not a program', { mode: 0o755 })
   const laptop = laptopAt(at.base, { BAORI_PRESENCE_HELPER: helper })
-  const signer = await presenceSigner(at.key, { project: at.project, laptop })
-  await assert.rejects(signer.sign(releasePae()), refusedWith('signer-helper-missing'))
+  await assert.rejects(
+    presenceSigner(at.key, { project: at.project, laptop }),
+    refusedWith('signer-helper-missing'),
+  )
 })
 
 const cases: readonly { name: string; body: string; code: string }[] = [
@@ -246,7 +249,7 @@ void test('a strict key whose id is not the digest of its public key is refused 
 // @obligation AC-41
 void test('a strict key that is not a public key is refused with signer-helper-key-mismatch (AC-41)', async () => {
   const at = await bench()
-  const { keyIdOf } = await import('../src/index.js')
+  const { keyIdOf } = await import('../src/index.ts')
   const junk = Buffer.from('not a key')
   await assert.rejects(
     signerWith(at, goodBody, { keyid: keyIdOf(junk), publicKey: junk.toString('base64') }),

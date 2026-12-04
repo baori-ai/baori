@@ -27,6 +27,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
       - name: MySQL connector statements against a real server
         working-directory: runtime
         run: go test -race -count=1 -v -run 'MySQL|AC38' ./internal/connector/statements/...

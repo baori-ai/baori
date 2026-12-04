@@ -5,9 +5,9 @@
  */
 import type { Shape } from '@baori/contract/mcp-standard'
 
-import { failedTries, fixItEnvironment, fixItLimit, stopSentence } from '../fix-it.js'
-import { releaseCommand, releaseProposal, rollbackProposal } from '../handover.js'
-import { runLogOf } from '../run-log.js'
+import { failedTries, fixItEnvironment, fixItLimit, stopSentence } from '../fix-it.ts'
+import { releaseCommand, releaseProposal, rollbackProposal } from '../handover.ts'
+import { runLogOf } from '../run-log.ts'
 import {
   cursorField,
   defineTool,
@@ -16,8 +16,8 @@ import {
   type Args,
   type Tool,
   type ToolDeps,
-} from './define.js'
-import { pageOf } from './paging.js'
+} from './define.ts'
+import { pageOf } from './paging.ts'
 
 const environmentField: Shape = {
   type: 'string',

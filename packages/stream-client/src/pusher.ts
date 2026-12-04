@@ -6,7 +6,7 @@ import {
   type Sink,
   type SocketFactory,
   type StreamEvent,
-} from './types.js'
+} from './types.ts'
 
 /** A Pusher protocol app the runtime publishes a run on: Reverb, Pusher or Soketi. */
 export interface PusherOptions {

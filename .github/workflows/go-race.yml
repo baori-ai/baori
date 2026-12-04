@@ -17,5 +17,6 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
       - name: Every runtime package under -race with cgo, at the coverage floor
         run: npm run test:go

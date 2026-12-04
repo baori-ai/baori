@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { Agent, tool, type AgentFlow } from 'baori'
 
-import { Found, Summarise, type Stuck, type Unhandled } from '../../steps/Summarise.js'
+import { Found, Summarise, type Stuck, type Unhandled } from '../../steps/Summarise.ts'
 
 interface Reads {
   readonly pictureStuck: unknown

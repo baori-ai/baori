@@ -4,10 +4,10 @@
  */
 import type { ListedTool, Recorded, Snapshot } from '@baori/contract/mcp-standard'
 
-import { PROTOCOL_VERSION } from '../../src/index.js'
-import { RpcError } from '../../src/jsonrpc.js'
-import { methodsOf } from '../../src/server.js'
-import type { ToolDeps, ToolResult } from '../../src/tools.js'
+import { PROTOCOL_VERSION } from '../../src/index.ts'
+import { RpcError } from '../../src/jsonrpc.ts'
+import { methodsOf } from '../../src/server.ts'
+import type { ToolDeps, ToolResult } from '../../src/tools.ts'
 
 /** The arguments each tool is called with when its result is recorded. */
 export const samples: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {

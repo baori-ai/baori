@@ -2,11 +2,11 @@
  * The SignerChoice of the laptop: the test key for test scope, the presence helper for strict scope. A strict
  * signature never comes from the test key, whichever way it is asked for.
  */
-import { signerStrictTestKey } from './errors.js'
-import type { ProjectRef, Signer, SignerChoice, SignerScope } from './types.js'
-import { thisLaptop, type Laptop } from './places.js'
-import { presenceSigner, type PresenceKey } from './presence.js'
-import { testKeyId, testKeySigner } from './local-key.js'
+import { signerStrictTestKey } from './errors.ts'
+import type { ProjectRef, Signer, SignerChoice, SignerScope } from './types.ts'
+import { thisLaptop, type Laptop } from './places.ts'
+import { presenceSigner, type PresenceKey } from './presence.ts'
+import { testKeyId, testKeySigner } from './local-key.ts'
 
 /** What the choice needs: the strict key of a project from its trust policy, and the laptop (tests stand in for it). */
 export interface SignerChoiceOptions {

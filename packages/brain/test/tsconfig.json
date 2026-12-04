@@ -3,9 +3,14 @@
   "compilerOptions": {
     "noEmit": true,
     "rootDir": "..",
-    "types": ["node"]
+    "types": ["node"],
+    "allowImportingTsExtensions": true
   },
   "include": ["**/*.ts", "../app/**/*.ts"],
   "exclude": ["**/tmp-*"],
-  "references": [{ "path": ".." }]
+  "references": [
+    {
+      "path": ".."
+    }
+  ]
 }

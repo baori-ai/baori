@@ -28,6 +28,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
       - name: Postgres store, memory and knowledge conformance, with pgvector
         working-directory: runtime
         run: go test -race -count=1 -v ./internal/store/postgres/...

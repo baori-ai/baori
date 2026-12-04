@@ -4,8 +4,8 @@ import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { quoted } from '../src/handover.js'
-import { call, project, removeProjects, session, toolDeps } from './tools/tool-support.js'
+import { quoted } from '../src/handover.ts'
+import { call, project, removeProjects, session, toolDeps } from './tools/tool-support.ts'
 
 after(removeProjects)
 

@@ -12,8 +12,8 @@ import {
   signerHelperMissing,
   signerHelperReply,
   signerHelperTimeout,
-} from './errors.js'
-import type { Laptop } from './places.js'
+} from './errors.ts'
+import type { Laptop } from './places.ts'
 
 /** How long the person has to confirm on their device before the helper is stopped. */
 export const helperWaitMs = 60_000
