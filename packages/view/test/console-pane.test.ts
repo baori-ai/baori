@@ -74,7 +74,7 @@ const manyRuns = Array.from({ length: 40 }, (_, at) => ({
   id: `run_many_${String(at).padStart(3, '0')}`,
 }))
 
-/** A page with many runs and the Stop confirmation open. */
+/** The Controls page, with many runs behind it, and the Stop confirmation open. */
 const withDialog = async (page: Page, guardUrl: string): Promise<void> => {
   await page.route('**/api/controls**', (route) =>
     route.fulfill({
@@ -83,7 +83,7 @@ const withDialog = async (page: Page, guardUrl: string): Promise<void> => {
       body: JSON.stringify(none()),
     }),
   )
-  await page.goto(guardUrl)
+  await page.goto(`${guardUrl.replace(/\/$/, '')}/#controls`)
   await page.locator('[data-control="stop"]').click()
   await page.locator('[data-control-confirm="stop"]').waitFor()
 }
