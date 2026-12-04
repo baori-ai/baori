@@ -91,14 +91,14 @@ void test('AC-20 AC-21: the drawer names why the run stopped and offers replay o
     { id: 'r', agent: 'a', status: 'running', created: 'c', durationMs: 4 },
   )
   const cost = { amount: 0, tokens: 0, called: false }
-  assert.deepEqual(rowOfFound({ id: 'f', agent: 'a', status: 'failed', created: 'c', cost }), {
+  assert.deepEqual(rowOfFound({ id: 'f', agent: 'a', state: 'failed', created: 'c', cost }), {
     id: 'f',
     agent: 'a',
     status: 'failed',
     created: 'c',
   })
   assert.equal(
-    rowOfFound({ id: 'f', agent: 'a', status: 'failed', created: 'c', cost, errorCode: 'E' })
+    rowOfFound({ id: 'f', agent: 'a', state: 'failed', created: 'c', cost, errorCode: 'E' })
       .errorCode,
     'E',
   )

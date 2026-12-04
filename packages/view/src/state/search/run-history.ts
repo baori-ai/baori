@@ -108,7 +108,7 @@ export const rowOfRun = (run: RunRow): HistoryRow => ({
 export const rowOfFound = (run: FoundRun): HistoryRow => ({
   id: run.id,
   agent: run.agent,
-  status: run.status,
+  status: run.state,
   created: run.created,
   ...(run.errorCode === undefined ? {} : { errorCode: run.errorCode }),
 })
