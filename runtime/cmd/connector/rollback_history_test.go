@@ -34,9 +34,9 @@ func jobsOf(workflow string) map[string]string {
 }
 
 // @obligation AC-62
-// TestAC62EveryGoSuiteJobChecksOutTheChainHistory proves every CI job that runs the Go suite checks out the full
-// history, so TestOldConnectorIgnoresStateFolders can read the connector before the chain: a shallow checkout lacks
-// that commit and failed the go-tests job with git's exit status 128.
+// TestAC62EveryGoSuiteJobChecksOutTheChainHistory proves every CI job that runs the Go suite, alone or inside the
+// Docker proofs, checks out the full history, so TestOldConnectorIgnoresStateFolders can read the connector before
+// the chain: a shallow checkout lacks that commit and failed the go-tests job with git's exit status 128.
 func TestAC62EveryGoSuiteJobChecksOutTheChainHistory(t *testing.T) {
 	files, _ := filepath.Glob(filepath.Join("..", "..", "..", ".github", "workflows", "*.yml"))
 	suites := 0
@@ -46,7 +46,7 @@ func TestAC62EveryGoSuiteJobChecksOutTheChainHistory(t *testing.T) {
 			t.Fatalf("reading %s: %v", file, err)
 		}
 		for name, job := range jobsOf(string(text)) {
-			if !strings.Contains(job, "npm run test:go") {
+			if !strings.Contains(job, "npm run test:go") && !strings.Contains(job, "npm run test:dockerproofs") {
 				continue
 			}
 			suites++
@@ -57,7 +57,7 @@ func TestAC62EveryGoSuiteJobChecksOutTheChainHistory(t *testing.T) {
 		}
 	}
 	if suites == 0 {
-		t.Fatal("no workflow job runs npm run test:go; the guard reads the wrong folder")
+		t.Fatal("no workflow job runs the Go suite; the guard reads the wrong folder")
 	}
 }
 
