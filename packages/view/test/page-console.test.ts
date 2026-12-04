@@ -109,7 +109,7 @@ void test('AC-15 AC-16: a ?run= link opens that run inside the shell, and the ra
   }
 })
 
-void test('AC-22 AC-23 INV-5: the sidebar shows only on the standalone view, never on the pane page or in its frame, where the title bar picker and the Baori name show instead', async () => {
+void test('AC-22 AC-23 INV-5: the sidebar shows only on the standalone view, never on the pane page, which frames nothing, where the title bar picker and the Baori name show instead', async () => {
   const standalone = await openShell(browser)
   try {
     await sidebarOf(standalone.page).waitFor()
@@ -121,18 +121,18 @@ void test('AC-22 AC-23 INV-5: the sidebar shows only on the standalone view, nev
   }
   const pane = await openShell(browser, { path: '/console/pane', hash: '#settings' })
   try {
-    await pane.page.locator('[data-pane]').waitFor()
+    const view = pane.page
+    await view.getByRole('group', { name: DIAGRAM }).waitFor()
+    assert.equal(await view.locator('iframe').count(), 0)
     assert.equal(await sidebarOf(pane.page).count(), 0)
-    const frame = pane.page.frameLocator('[data-pane]')
-    await frame.getByRole('group', { name: DIAGRAM }).waitFor()
-    assert.equal(await frame.locator('[data-sidebar]').count(), 0)
+    assert.equal(await view.locator('[data-sidebar]').count(), 0)
     assert.equal(
-      await frame.locator('[data-picker="yes"]').locator('[data-brand]').textContent(),
+      await view.locator('[data-picker="yes"]').locator('[data-brand]').textContent(),
       'Baori',
     )
-    await frame.locator('[data-picker="yes"]').getByLabel('Run', { exact: true }).waitFor()
-    await frame.locator('[data-picker="yes"]').getByLabel('Agent', { exact: true }).waitFor()
-    assert.equal(await frame.getByRole('heading', { name: 'Settings' }).count(), 0)
+    await view.locator('[data-picker="yes"]').getByLabel('Run', { exact: true }).waitFor()
+    await view.locator('[data-picker="yes"]').getByLabel('Agent', { exact: true }).waitFor()
+    assert.equal(await view.getByRole('heading', { name: 'Settings' }).count(), 0)
   } finally {
     await pane.done()
   }

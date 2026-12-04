@@ -74,7 +74,7 @@ const manyRuns = Array.from({ length: 40 }, (_, at) => ({
   id: `run_many_${String(at).padStart(3, '0')}`,
 }))
 
-/** A page with runs in the rail and the Stop confirmation open. */
+/** A page with many runs and the Stop confirmation open. */
 const withDialog = async (page: Page, guardUrl: string): Promise<void> => {
   await page.route('**/api/controls**', (route) =>
     route.fulfill({
@@ -90,7 +90,7 @@ const withDialog = async (page: Page, guardUrl: string): Promise<void> => {
 
 // @obligation AC-1404
 // @obligation AC-1405
-void test('AC-1404, AC-1405: with runs in the rail and a confirmation open axe passes in both themes', async () => {
+void test('AC-1404, AC-1405: with many runs and a confirmation open axe passes in both themes', async () => {
   const guard = await startFakeGuard({ plan, mode: 'fakes', runs: manyRuns })
   const page = await browser.newPage({ viewport: { width: 1440, height: 500 } })
   page.setDefaultTimeout(10_000)
@@ -132,6 +132,9 @@ void test('AC-1406: the view build leaves tokens.css, copied from @baori/tokens,
 })
 
 // @obligation AC-1405
-void test('AC-1405: the scrolling rail takes the keyboard and keeps its name', () => {
-  assert.match(source('src/components/Rail.tsx'), /aria-label="Agents and runs" tabIndex=\{0\}/)
+void test('AC-1405: the scrolling sidebar that replaced the rail keeps its name and reaches the keyboard through its links', () => {
+  const sidebar = source('src/components/shell/Sidebar.tsx')
+  assert.match(sidebar, /<aside className="console-side" aria-label="Console"/)
+  assert.match(sidebar, /<nav className="console-nav" aria-label="Pages">/)
+  assert.match(source('src/components/shell/NavGroup.tsx'), /<a\b/)
 })
