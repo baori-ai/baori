@@ -103,12 +103,24 @@ function skipped(check, tree) {
   return green ? 'green on this tree already' : undefined
 }
 
+/** The checks to run as tasks: each check alone, except those sharing a serial key, which run one after another. */
+function tasksOf(checks) {
+  const tasks = new Map()
+  for (const check of checks) {
+    const key = check.serial ?? check.name
+    tasks.set(key, [...(tasks.get(key) ?? []), check])
+  }
+  return [...tasks.values()]
+}
+
 async function runStage(stage, tree) {
-  const queue = stage.checks.filter((check) => {
-    const why = skipped(check, tree)
-    if (why !== undefined) process.stdout.write(`[checks] ${check.name}: skipped, ${why}\n`)
-    return why === undefined
-  })
+  const queue = tasksOf(
+    stage.checks.filter((check) => {
+      const why = skipped(check, tree)
+      if (why !== undefined) process.stdout.write(`[checks] ${check.name}: skipped, ${why}\n`)
+      return why === undefined
+    }),
+  )
   const running = new Set()
   let failed
   const stopAll = (name) => {
@@ -116,12 +128,13 @@ async function runStage(stage, tree) {
     for (const child of running) process.kill(-(child.pid ?? 0), 'SIGTERM')
   }
   const worker = async () => {
-    for (let check = queue.shift(); check !== undefined; check = queue.shift()) {
-      if (failed !== undefined) return
-      process.stdout.write(`[checks] ${stage.name} / ${check.name}: ${check.run}\n`)
-      if (await runOne(check, running)) stamp(tree, check.name)
-      else stopAll(check.name)
-    }
+    for (let task = queue.shift(); task !== undefined; task = queue.shift())
+      for (const check of task) {
+        if (failed !== undefined) return
+        process.stdout.write(`[checks] ${stage.name} / ${check.name}: ${check.run}\n`)
+        if (await runOne(check, running)) stamp(tree, check.name)
+        else stopAll(check.name)
+      }
   }
   await Promise.all(Array.from({ length: Number(process.env.BAORI_CHECKS_JOBS ?? 3) }, worker))
   return failed

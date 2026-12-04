@@ -21,7 +21,10 @@ const { areasOf, changedFiles } = (await import(scopePath)) as {
   ) => string[] | undefined
 }
 const { STAGES } = (await import(stagesPath)) as {
-  STAGES: readonly { name: string; checks: readonly { name: string; run: string }[] }[]
+  STAGES: readonly {
+    name: string
+    checks: readonly { name: string; run: string; needs?: string; serial?: string }[]
+  }[]
 }
 const { blocking } = (await import(gatePath)) as {
   blocking: (needs: Record<string, { result: string }>, reused?: boolean) => string[]
@@ -56,6 +59,11 @@ void test('AC-25: each check is in one stage only, in the order static, fast, he
     runs.filter((run) => run === 'npm run test:go').length,
     1,
     'the Go race suite runs once',
+  )
+  const docker = STAGES.flatMap((stage) => stage.checks).filter((check) => check.needs === 'docker')
+  assert.ok(
+    docker.length >= 2 && docker.every((check) => check.serial === 'docker'),
+    'the Docker proofs share host ports, so a laptop runs them one after another',
   )
 })
 

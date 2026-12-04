@@ -3,8 +3,10 @@
 // checks inside a stage run side by side, and the first failure stops the rest. Each check runs in one stage only.
 // area says which changes need it (scripts/checks/scope.mjs): ts, go, docker or listing; all runs on every change.
 // needs names what a laptop must have; a check whose need is missing is skipped there with the reason, never on CI.
+// Checks that share a serial key run one after another, since the Docker proofs share host ports and one compose
+// project; CI runs each in a job of its own.
 
-/** @typedef {{ name: string, run: string, area: string, needs?: string, env?: Record<string, string> }} Check */
+/** @typedef {{ name: string, run: string, area: string, needs?: string, serial?: string, env?: Record<string, string> }} Check */
 
 /** @type {readonly { name: string, checks: readonly Check[] }[]} */
 export const STAGES = [
@@ -41,6 +43,7 @@ export const STAGES = [
         run: 'npm run test:dockerproofs',
         area: 'docker',
         needs: 'docker',
+        serial: 'docker',
         env: { BAORI_DOCKERPROOFS_ROUND: 'rest' },
       },
       {
@@ -48,6 +51,7 @@ export const STAGES = [
         run: 'npm run test:dockerproofs',
         area: 'docker',
         needs: 'docker',
+        serial: 'docker',
         env: { BAORI_DOCKERPROOFS_ROUND: 'connector' },
       },
       {
@@ -55,6 +59,7 @@ export const STAGES = [
         run: 'cd runtime && go test -race -tags dockerproofs -count=1 -timeout 30m ./internal/egret/builder/...',
         area: 'docker',
         needs: 'runsc',
+        serial: 'docker',
         env: {
           BAORI_TEST_BUILDER_RUNTIME: 'runsc',
           BAORI_TEST_BUILDER_IMAGE: 'baori-builder',
