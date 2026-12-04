@@ -38,13 +38,16 @@ const watchReads = (page: Page): Reads => {
   return reads
 }
 
+/** Waits until the chosen run's event stream opens, the last read a run choice makes, in the page or its frame. */
+const streamOpened = (page: Page): Promise<unknown> =>
+  page.waitForRequest((request) => new URL(request.url()).pathname.endsWith('/run_fake/events'))
+
 void test('AC-24: the framed pane picks a run through the same guard reads and key, and offers no control action', async () => {
   const standalone = await openShell(browser, { guard })
   const full = watchReads(standalone.page)
   try {
-    await pickRun(standalone.page, 'run_fake')
+    await Promise.all([streamOpened(standalone.page), pickRun(standalone.page, 'run_fake')])
     await standalone.page.locator('[data-step="largeRefund"]').waitFor()
-    await standalone.page.waitForTimeout(1000)
   } finally {
     await standalone.done()
   }
@@ -52,12 +55,14 @@ void test('AC-24: the framed pane picks a run through the same guard reads and k
   const framed = watchReads(pane.page)
   try {
     const frame = pane.page.frameLocator('[data-pane]')
-    await frame
-      .locator('[data-picker="yes"]')
-      .getByLabel('Run', { exact: true })
-      .selectOption('run_fake')
+    await Promise.all([
+      streamOpened(pane.page),
+      frame
+        .locator('[data-picker="yes"]')
+        .getByLabel('Run', { exact: true })
+        .selectOption('run_fake'),
+    ])
     await frame.locator('[data-step="largeRefund"]').waitFor()
-    await pane.page.waitForTimeout(1000)
     assert.ok(framed.paths.size > 0, 'the pane read nothing')
     for (const read of framed.paths) assert.ok(full.paths.has(read), `the pane alone reads ${read}`)
     assert.deepEqual([...framed.keys], [...full.keys])
