@@ -63,7 +63,7 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace examples/acme-shop/agents",
-    "build": "npm run build --workspace packages/contract && npm run build --workspace packages/signer && npm run build --workspace packages/tokens && npm run build --workspace packages/stream-client && npm run build --workspace packages/baori && npm run build --workspace packages/create-baori && npm run build --workspace packages/mcp && npm run build --workspace packages/view",
+    "build": "npm run build --workspace packages/contract && npm run build --workspace packages/signer && npm run build --workspace packages/tokens && npm run build --workspace packages/stream-client && npm run build --workspace packages/baori && npm run build --workspace packages/brain && npm run build --workspace packages/create-baori && npm run build --workspace packages/mcp && npm run build --workspace packages/view",
     "test": "npm run test --workspaces --if-present && npm run test:tooling && npm run test:go",
     "test:tooling": "node scripts/test-tooling.mjs",
     "test:plugins": "tsx --test test/plugin-build.test.ts",

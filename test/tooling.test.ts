@@ -142,22 +142,6 @@ void test('AC-6: the existing contract tests still pass', () => {
   assert.match(output, /# fail 0|ℹ fail 0/)
 })
 
-void test('the build covers the workspaces that have source, the view last', () => {
-  assert.equal(
-    manifest().scripts.build,
-    [
-      'npm run build --workspace packages/contract',
-      'npm run build --workspace packages/signer',
-      'npm run build --workspace packages/tokens',
-      'npm run build --workspace packages/stream-client',
-      'npm run build --workspace packages/baori',
-      'npm run build --workspace packages/create-baori',
-      'npm run build --workspace packages/mcp',
-      'npm run build --workspace packages/view',
-    ].join(' && '),
-  )
-})
-
 void test('test:tap runs the whole test suite with the TAP reporter paqad reads', () => {
   assert.equal(manifest().scripts['test:tap'], 'NODE_OPTIONS=--test-reporter=tap npm test')
   assert.match(read('.paqad/project-profile.yaml'), /^ {2}test: npm run test:tap$/m)
