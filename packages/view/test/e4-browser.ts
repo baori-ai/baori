@@ -18,14 +18,21 @@ const shots = process.env.BAORI_STEPUP_SHOTS ?? join(tmpdir(), 'baori-stepup-sho
 const focused = (page: Page): Promise<string> =>
   page.evaluate(() => document.activeElement?.textContent ?? '')
 
-/** AC-39: focus moves into the prompt, stays there by keyboard, and goes back to the opener. */
+/**
+ * AC-39: focus moves into the prompt, stays there by keyboard, and goes back to the opener. The dialog is found by
+ * role and its name read from its label, because a Playwright role query by name followed by axe crashes the Firefox
+ * page on Linux; axe's aria-dialog-name rule still judges the name.
+ */
 export const focusStaysInPrompt = async (browser: Browser): Promise<void> => {
   const context = await browser.newContext()
   try {
     const { page } = await openGuarded(context)
     await page.getByRole('button', { name: 'Save STRIPE_KEY' }).focus()
     await page.keyboard.press('Enter')
-    await page.getByRole('dialog', { name: STEP_UP_WORDS.title }).waitFor()
+    const dialog = page.getByRole('dialog')
+    await dialog.waitFor()
+    const label = await dialog.getAttribute('aria-labelledby')
+    assert.equal(await page.locator(`[id="${String(label)}"]`).textContent(), STEP_UP_WORDS.title)
     assert.equal(await focused(page), STEP_UP_WORDS.passkey)
     await page.keyboard.press('Tab')
     assert.equal(await focused(page), STEP_UP_WORDS.fallback)

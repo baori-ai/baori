@@ -61,3 +61,17 @@ void test('AC-1504: CI installs firefox beside chromium and webkit and runs the 
     )
   }
 })
+
+/** Each step-up body that runs axe, from its export to the next one. */
+const axeBodies = (): string[] =>
+  readFileSync(join(view, 'test', 'e4-browser.ts'), 'utf8')
+    .split(/^export const /mu)
+    .filter((body) => body.includes('axeViolations('))
+
+// @obligation AC-1503
+void test('AC-1503: no step-up body that runs axe first finds a dialog by role and name, which crashes the Firefox page on Linux', () => {
+  const bodies = axeBodies()
+  assert.ok(bodies.length >= 2)
+  for (const body of bodies)
+    assert.doesNotMatch(body, /getByRole\('(alert)?dialog', \{ name/u, body.slice(0, 40))
+})
