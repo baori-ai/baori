@@ -2,15 +2,16 @@
 // signer identity. It is the only importer of sigstore-go. The checks run in this order: the shape
 // (malformed-envelope, jws-refused), the payload type, the trusted root expiry on the injected clock, the Sigstore
 // checks (changed-bytes when the envelope signature does not cover the bytes, else wrong-key), then the identity:
-// issuer, subject URI and every pinned claim other than Fulcio 1.15 and 1.17 (identity-mismatch), then a pin without
-// 1.15 and 1.17 or a differing 1.15 or 1.17 (identity-name-only). Nothing matches by prefix or pattern, and no check
-// makes a network call.
+// issuer, subject URI, every pinned claim other than Fulcio 1.15 and 1.17 and every one-of claim (identity-mismatch),
+// then a pin without 1.15 and 1.17 or a differing 1.15 or 1.17 (identity-name-only). Nothing matches by prefix or
+// pattern, and no check makes a network call.
 package keyless
 
 import (
 	"crypto/x509"
 	"encoding/asn1"
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -28,15 +29,25 @@ const (
 	SourceRepositoryOwnerIdentifier = "1.3.6.1.4.1.57264.1.17"
 )
 
+// The Fulcio OIDs of a CI release: the Source Repository Ref (the git ref, such as refs/heads/main) and the Build
+// Trigger (the event name, such as push). Both are DER UTF8String; the deprecated 1.6 and 1.2 are never read for them.
+const (
+	OIDSourceRepositoryRef = "1.3.6.1.4.1.57264.1.14"
+	OIDBuildTrigger        = "1.3.6.1.4.1.57264.1.20"
+)
+
 // fulcioPrefix is the arc of the Fulcio certificate extensions; the legacy ones, .1 to .6, hold raw text.
 const fulcioPrefix = "1.3.6.1.4.1.57264.1."
 
-// Identity is the pinned keyless signer: the OIDC issuer, the certificate subject URI and exact claim values keyed by
-// Fulcio OID, including 1.3.6.1.4.1.57264.1.15 and 1.3.6.1.4.1.57264.1.17.
+// Identity is the pinned keyless signer: the OIDC issuer, the certificate subject URI, exact claim values keyed by
+// Fulcio OID, including 1.3.6.1.4.1.57264.1.15 and 1.3.6.1.4.1.57264.1.17, and one-of claims keyed by Fulcio OID,
+// such as OIDBuildTrigger: [push, workflow_dispatch]. A one-of claim matches when the certificate carries the
+// extension and its value equals one listed value exactly; a missing extension or an empty list never matches.
 type Identity struct {
 	Issuer     string
 	SubjectURI string
 	Claims     map[string]string
+	AnyOf      map[string][]string
 }
 
 // Verifier checks keyless bundles against one trusted root and one pinned identity.
@@ -165,7 +176,8 @@ func claimsOf(cert *x509.Certificate) map[string]string {
 // matchIdentity matches the signer to the pin exactly and returns the refusal code, or "" when it matches.
 func matchIdentity(pin Identity, signer signerOf) dsse.Code {
 	if pin.Issuer == "" || signer.summary.Issuer != pin.Issuer ||
-		signer.summary.SubjectAlternativeName != pin.SubjectURI || !claimsMatch(pin, signer, false) {
+		signer.summary.SubjectAlternativeName != pin.SubjectURI || !claimsMatch(pin, signer, false) ||
+		!anyOfMatch(pin, signer) {
 		return dsse.CodeIdentityMismatch
 	}
 	if !claimsMatch(pin, signer, true) {
@@ -187,6 +199,16 @@ func claimsMatch(pin Identity, signer signerOf, ids bool) bool {
 	for oid, value := range pin.Claims {
 		isID := oid == SourceRepositoryIdentifier || oid == SourceRepositoryOwnerIdentifier
 		if got, ok := signer.claims[oid]; isID == ids && (!ok || got != value) {
+			return false
+		}
+	}
+	return true
+}
+
+// anyOfMatch reports whether every one-of claim of the pin is on the certificate with one of its listed values.
+func anyOfMatch(pin Identity, signer signerOf) bool {
+	for oid, values := range pin.AnyOf {
+		if got, ok := signer.claims[oid]; !ok || !slices.Contains(values, got) {
 			return false
 		}
 	}
