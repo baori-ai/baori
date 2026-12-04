@@ -38,15 +38,25 @@ const watchReads = (page: Page): Reads => {
   return reads
 }
 
+/** Waits until the page or its frame sends a read whose path ends with the given suffix. */
+const readSent = (page: Page, suffix: string): Promise<unknown> =>
+  page.waitForRequest((request) => new URL(request.url()).pathname.endsWith(suffix))
+
 /** Waits until the chosen run's event stream opens, the last read a run choice makes, in the page or its frame. */
-const streamOpened = (page: Page): Promise<unknown> =>
-  page.waitForRequest((request) => new URL(request.url()).pathname.endsWith('/run_fake/events'))
+const streamOpened = (page: Page): Promise<unknown> => readSent(page, '/run_fake/events')
+
+/** Waits for the next step test poll, sent once a second, which the watcher misses when it fires before the watch. */
+const stepTestsPolled = (page: Page): Promise<unknown> => readSent(page, '/api/step-tests')
 
 void test('AC-24: the framed pane picks a run through the same guard reads and key, and offers no control action', async () => {
   const standalone = await openShell(browser, { guard })
   const full = watchReads(standalone.page)
   try {
-    await Promise.all([streamOpened(standalone.page), pickRun(standalone.page, 'run_fake')])
+    await Promise.all([
+      streamOpened(standalone.page),
+      stepTestsPolled(standalone.page),
+      pickRun(standalone.page, 'run_fake'),
+    ])
     await standalone.page.locator('[data-step="largeRefund"]').waitFor()
   } finally {
     await standalone.done()
