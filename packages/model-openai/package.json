@@ -33,6 +33,7 @@
   "baori": {
     "driver": "openai",
     "kind": "model",
+    "test_key_help": "In the OpenAI platform open the API keys page and create a key in a separate test project. Keep only a small credit balance on the account so test spend stays low.",
     "key": "key",
     "env": "OPENAI_API_KEY",
     "version": "v1",

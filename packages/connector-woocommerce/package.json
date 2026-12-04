@@ -42,6 +42,7 @@
   "baori": {
     "driver": "woocommerce",
     "kind": "connector",
+    "test_key_help": "Use a test store such as a local or staging site. In WordPress open WooCommerce, Settings, Advanced, REST API, click Add Key, choose Read access, click Generate API Key, and copy the consumer key and secret.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

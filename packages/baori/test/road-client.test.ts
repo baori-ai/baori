@@ -85,7 +85,8 @@ void test('UE-19: the approved releases and the fix-it count are read from the s
           ],
         },
       }
-    if (request.url.endsWith('/fix-it')) return { status: 200, body: { failed_tries: 3 } }
+    if (request.url.endsWith('/fix-it'))
+      return { status: 200, body: { failed_tries: 3, waiting_on_person: false } }
     return { status: 409, body: { code: 'desired-old-sequence', sentence: 'That is older.' } }
   })
   const client = roadClientFor(serverOf(), fetch)
@@ -93,7 +94,7 @@ void test('UE-19: the approved releases and the fix-it count are read from the s
     { releaseDigest: otherDigest, approvedAt: '2026-11-25T10:00:00Z', serving: true },
     { releaseDigest: policyDigest, approvedAt: '2026-11-24T10:00:00Z', serving: false },
   ])
-  assert.equal(await client.fixItCount('production'), 3)
+  assert.deepEqual(await client.fixIt('production'), { failedTries: 3, waitingOnPerson: false })
   const refused = await client.putRollback('production', new Uint8Array())
   assert.deepEqual(refused, {
     status: 409,
@@ -138,7 +139,7 @@ void test('UE-19: the road client refuses an http or Eliyce address, a redirect,
     headers: { location: 'https://elsewhere.test' },
   }))
   await assert.rejects(
-    roadClientFor(serverOf(), moved.fetch).fixItCount('staging'),
+    roadClientFor(serverOf(), moved.fetch).fixIt('staging'),
     code('road-redirect'),
   )
   const other = fakeNetwork(() => ({
@@ -161,7 +162,46 @@ void test('UE-19: the road client refuses an http or Eliyce address, a redirect,
     roadClientFor(serverOf(), unwell.fetch).approvedReleases('staging'),
     code('road-refused'),
   )
-  assert.equal(await roadClientFor(serverOf(), unwell.fetch).fixItCount('staging'), 0)
+  await assert.rejects(
+    roadClientFor(serverOf(), unwell.fetch).fixIt('staging'),
+    code('road-refused'),
+  )
+})
+
+// @obligation AC-603
+void test('AC-603: the road client reads waiting_on_person beside failed_tries from the fix-it route', async () => {
+  const waiting = fakeNetwork(() => ({
+    status: 200,
+    body: { failed_tries: 2, waiting_on_person: true },
+  }))
+  assert.deepEqual(await roadClientFor(serverOf(), waiting.fetch).fixIt('staging'), {
+    failedTries: 2,
+    waitingOnPerson: true,
+  })
+  assert.equal(
+    waiting.log[0]?.url,
+    'https://runtime.example.test/_baori/v1/environments/staging/fix-it',
+  )
+})
+
+// @obligation AC-601
+void test('AC-601: a 429, a 500 or a fix-it answer missing a field is refused, never read as a count of 0', async () => {
+  const replies = [
+    { status: 429, body: { code: 'rate-limited', sentence: 'Slow down.' } },
+    { status: 500 },
+    { status: 200, body: { failed_tries: 0 } },
+    { status: 200, body: { waiting_on_person: false } },
+    { status: 200, body: { failed_tries: -1, waiting_on_person: false } },
+    { status: 200, body: { failed_tries: 1.5, waiting_on_person: false } },
+    { status: 200, body: { failed_tries: 1, waiting_on_person: 'no' } },
+    { status: 200, body: null },
+  ]
+  for (const reply of replies)
+    await assert.rejects(
+      roadClientFor(serverOf(), fakeNetwork(() => reply).fetch).fixIt('staging'),
+      code('road-refused'),
+      JSON.stringify(reply),
+    )
 })
 
 // @obligation UE-19

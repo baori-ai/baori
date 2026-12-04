@@ -14,8 +14,8 @@ curl -X POST http://127.0.0.1:4317/support/refunds \
 ```
 
 - The first call starts the run and answers `202` with `{"runId": ...}`.
-- A repeat with the same key and the same body answers `202` with the same run id and `Idempotent-Replayed: true`. No second run starts.
-- The same key with a different body is refused with `422`: `This Idempotency-Key was already used for a different request. Send a new key for a new request.`
+- A repeat with the same key, the same body and the same `Baori-Deliver-To` address (or none) answers `202` with the same run id and `Idempotent-Replayed: true`. No second run starts.
+- The same key with a different body, or with the same body and another `Baori-Deliver-To` address (or one added or left out), is refused with `422`: `This Idempotency-Key was already used for a different request. Send a new key for a new request.` The delivery address is part of the request, so a retry never sends the result somewhere the first call did not name. Proven by `TestAC1003TheSameIdempotencyKeyAndBodyToAnotherDeliveryAddressIs422` in `runtime/internal/server/deliver_to_test.go`.
 - A call with no header behaves as before: each one starts a run.
 
 Parallel calls with one key wait only until the first has its run id, then all answer it; calls with other keys never wait on them. Proven by `TestAC7AC9FiftyParallelPostsWithOneIdempotencyKeyGetOneRun` in `runtime/internal/server/webhook_test.go`.

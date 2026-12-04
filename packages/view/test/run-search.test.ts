@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { FoundRows } from '../src/components/rail/FoundRows.js'
 import { createApi } from '../src/data/api.js'
 import {
   addressWith,
   costText,
   filterWords,
   filtersOf,
+  type FoundRun,
   foundWords,
   NO_FILTERS,
   queryOf,
@@ -14,6 +16,7 @@ import {
   searching,
   withFilter,
 } from '../src/state/search/run-search.js'
+import { render } from './draw-support.js'
 
 void test('AC-32: the filters live in the page address, and the next page keeps them', () => {
   const filters = filtersOf('?code=budget-exceeded&agent=refund&from=2026-11-01T00:00:00Z&x=1')
@@ -73,4 +76,23 @@ void test('FR-42: a search that found nothing names its active filters in the ba
 void test('FR-45: the live region says how many runs a page shows and whether more follow', () => {
   assert.equal(foundWords(1, false), '1 run found')
   assert.equal(foundWords(100, true), '100 runs found, more on the next page')
+})
+
+// @obligation AC-1501
+void test('AC-1501: a found run reads its state, the field GET /api/runs returns', () => {
+  const found: FoundRun = {
+    id: 'run_a',
+    agent: 'refund',
+    state: 'completed',
+    created: '2026-11-06T00:00:00Z',
+    cost: { amount: 0, tokens: 0, called: false },
+  }
+  const html = render(FoundRows, {
+    found: [found],
+    next: '',
+    busy: false,
+    onRun: () => undefined,
+    onMore: () => undefined,
+  })
+  assert.match(html, /<span class="rail-id">completed<\/span>/u)
 })

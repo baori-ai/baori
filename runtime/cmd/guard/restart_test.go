@@ -3,21 +3,27 @@ package main
 import (
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/spend"
+	workerwire "github.com/baori-ai/baori/runtime/internal/worker/wire"
+	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
 func liveServing(key string) serving {
@@ -118,4 +124,118 @@ func TestAC20AKeyAnApproverLinkAndSpendSurviveARestart(t *testing.T) {
 	now := time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC)
 	spentOneStep(t, now)
 	filesAfterRestart(t, now)
+}
+
+// stoppingWorker is a worker whose first call of look holds until the guard calling it goes away, as a run in flight
+// when the guard is stopped; every later call answers.
+func stoppingWorker(t *testing.T) (string, <-chan struct{}) {
+	t.Helper()
+	entered := make(chan struct{})
+	var calls atomic.Int32
+	stub := workertest.New()
+	stub.On("look", workertest.Script{
+		Execute: func(ctx context.Context, _ workerwire.ExecuteRequest) (workerwire.ExecuteResponse, error) {
+			if calls.Add(1) > 1 {
+				return workerwire.ExecuteResponse{Output: map[string]any{"seen": true}}, nil
+			}
+			close(entered)
+			select {
+			case <-ctx.Done():
+			case <-time.After(10 * time.Second):
+			}
+			return workerwire.ExecuteResponse{}, ctx.Err()
+		},
+	})
+	worker := httptest.NewServer(stub.Handler())
+	t.Cleanup(worker.Close)
+	return worker.URL, entered
+}
+
+// @obligation AC-1103
+func TestAC1103ACleanStopLeavesTheRunInFlightRunningWithItsLeaseFreedAndTheNextStartResumesIt(t *testing.T) {
+	g := newWakeGuard(t, map[string]string{lookerAgent: lookPlan}, routesOf(lookRoute))
+	runID := stoppedInFlight(g)
+	g.kept(func(held store.Store) {
+		left, _, _ := held.LoadRun(runID)
+		if left.Status != store.RunRunning {
+			t.Errorf("after a clean stop the run is %s, want running", left.Status)
+		}
+		if _, found, err := held.HeldLease(store.LeaseRun, runID, g.clock.Now()); found || err != nil {
+			t.Errorf("after a clean stop the run's lease is still held (%v)", err)
+		}
+		expectNoEnd(t, held, runID)
+	})
+	s := g.serving()
+	again, e, api, err := start(context.Background(), &s)
+	if err != nil {
+		t.Fatalf("restart: %v", err)
+	}
+	defer func() { _ = again.Close() }()
+	defer e.Close()
+	if err := startSlowTools(s, e, api); err != nil {
+		t.Fatal(err)
+	}
+	e.Wait()
+	resumed, _, _ := again.LoadRun(runID)
+	if started := startedEvents(t, again, runID); resumed.Status != store.RunCompleted || started != 1 {
+		t.Fatalf("the next start left the run %s with %d run.started events, want completed and one", resumed.Status,
+			started)
+	}
+}
+
+// stoppedInFlight starts a looker run on a worker that holds its first call, and stops the guard cleanly while the call
+// is out, as serve does on SIGINT.
+func stoppedInFlight(g *wakeGuard) string {
+	g.t.Helper()
+	url, entered := stoppingWorker(g.t)
+	g.options.worker = url
+	s := g.serving()
+	opened, e, api, err := start(context.Background(), &s)
+	if err != nil {
+		g.t.Fatalf("start: %v", err)
+	}
+	defer func() { _ = opened.Close() }()
+	if err := startSlowTools(s, e, api); err != nil {
+		g.t.Fatal(err)
+	}
+	w := apiPost(api.Handler(), "/api/runs", `{"agent":"`+lookerAgent+`"}`)
+	var run struct {
+		RunID string `json:"runId"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &run); err != nil || run.RunID == "" {
+		g.t.Fatalf("starting looker gave %d %s", w.Code, w.Body.String())
+	}
+	<-entered
+	e.Close()
+	return run.RunID
+}
+
+// startedEvents counts a run's run.started events.
+func startedEvents(t *testing.T, held store.Store, runID string) int {
+	t.Helper()
+	stream, err := held.Events(runID, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	started := 0
+	for _, event := range stream {
+		if event.Type == events.TypeRunStarted {
+			started++
+		}
+	}
+	return started
+}
+
+// expectNoEnd holds that a run has neither a run.finished nor a run.error event.
+func expectNoEnd(t *testing.T, held store.Store, runID string) {
+	t.Helper()
+	stream, err := held.Events(runID, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, event := range stream {
+		if event.Type == events.TypeRunFinished || event.Type == events.TypeRunError {
+			t.Errorf("a clean stop ended the run: %+v", event)
+		}
+	}
 }

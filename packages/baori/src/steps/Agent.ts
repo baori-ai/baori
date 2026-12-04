@@ -16,6 +16,9 @@ import type { FlowCore } from '../flow/FlowCore.js'
 import { camelCase, sentenceCase } from '../names.js'
 import type { Schema } from './types.js'
 
+/** A class that can be an approval line, as Flow.approval takes it. */
+type ApprovalClass = Parameters<Flow<never, never>['approval']>[0]
+
 /** What flow() returns: the recorded flow, whatever the context has grown to. */
 export type AgentFlow = Pick<FlowCore<never>, 'record'>
 
@@ -34,6 +37,11 @@ export class Agent {
   /** Starts the flow with a step. */
   step<S extends StepClass>(cls: S): Flow<Grow<Start<this>, S>, KeyOf<S>> {
     return new Flow<Start<this>, never>().step(cls)
+  }
+
+  /** Starts the flow with an approval: a person decides first. */
+  approval<A extends ApprovalClass>(cls: A): Flow<Grow<Start<this>, A>, KeyOf<A>> {
+    return new Flow<Start<this>, never>().approval(cls)
   }
 
   /** Starts the flow with a recall. */

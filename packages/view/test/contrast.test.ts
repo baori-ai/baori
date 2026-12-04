@@ -80,3 +80,11 @@ void test('the focus color reaches 3 to 1 on every canvas of the story in both t
     }
   }
 })
+
+// @obligation AC-1403
+void test('AC-1403: the dark danger colour reaches 4.8 to 1 on the surface and the stage', () => {
+  for (const canvas of ['--color-surface', '--color-stage']) {
+    const ratio = contrast(hexOf('--color-danger', 'dark'), hexOf(canvas, 'dark'))
+    assert.ok(ratio >= 4.8, `danger on ${canvas} in dark is ${String(ratio)}`)
+  }
+})

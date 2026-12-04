@@ -8,7 +8,7 @@
       "description": "Read one message by its SID: its text, numbers, status and error.",
       "input": {
         "type": "object",
-        "required": ["AccountSid", "Sid"],
+        "required": ["Sid"],
         "additionalProperties": false,
         "properties": {
           "AccountSid": {
@@ -141,7 +141,7 @@
       "description": "List the messages of the account, the most recently sent first, at most fifty a page.",
       "input": {
         "type": "object",
-        "required": ["AccountSid"],
+        "required": [],
         "additionalProperties": false,
         "properties": {
           "AccountSid": {
@@ -334,7 +334,7 @@
       "description": "Send one SMS from a number of the account to one person. Twilio takes no idempotency key, so it is never sent twice.",
       "input": {
         "type": "object",
-        "required": ["AccountSid", "To", "From", "Body"],
+        "required": ["To", "From", "Body"],
         "additionalProperties": false,
         "properties": {
           "AccountSid": {

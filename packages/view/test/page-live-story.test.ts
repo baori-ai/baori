@@ -125,3 +125,24 @@ void test('AC-7: a live run off fakes opens the side panel on the hold and tells
     await done()
   }
 })
+
+// @obligation AC-1303
+void test('AC-1303: a live story that has ended opens its replay when its row is pressed, no reload', async () => {
+  const { page, guard, done } = await openHeld('fakes')
+  try {
+    await toTheHold(page)
+    await page
+      .locator('[data-stage-card]')
+      .getByRole('button', { name: 'Approve', exact: true })
+      .click()
+    await page.clock.runFor(1000)
+    guard.set({ runs: [{ ...heldRow, state: 'completed', pendingApprovals: 0 }], approvals: [] })
+    for (const event of answered) guard.push(event)
+    await page.clock.runFor(60_000)
+    await page.locator('[data-run="run_fake"]').click()
+    await page.clock.runFor(2000)
+    await page.getByRole('button', { name: 'Play the story', exact: true }).waitFor()
+  } finally {
+    await done()
+  }
+})

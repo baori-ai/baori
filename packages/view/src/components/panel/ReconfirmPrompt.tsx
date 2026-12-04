@@ -64,9 +64,9 @@ export const ReconfirmPrompt = ({
   if (phase === undefined) return null
   return (
     <section className="reconfirm" aria-labelledby={titleId} data-reconfirm={phase}>
-      <h3 className="reconfirm-title" id={titleId} ref={title} tabIndex={-1}>
+      <h2 className="reconfirm-title" id={titleId} ref={title} tabIndex={-1}>
         Sign in again to answer
-      </h3>
+      </h2>
       <p className="said" role={ANNOUNCED.has(phase) ? 'alert' : 'status'}>
         {RECONFIRM_WORDS[phase]}
       </p>

@@ -70,7 +70,7 @@ func (m Mailer) Send(ctx context.Context, mail ApprovalMail) error {
 	for _, to := range mail.To {
 		token, err := m.Links.Seal(mailconfirm.Link{
 			Approval: mail.Approval.ID, Run: mail.Approval.RunID, To: to.Name, Person: to.Person, Title: mail.Title,
-			High: mail.High, Expires: expires,
+			High: mail.High, Revision: mail.Approval.Revision, Expires: expires,
 		})
 		if err == nil {
 			subject, body := mailtext.ApprovalText(mailtext.Approval{

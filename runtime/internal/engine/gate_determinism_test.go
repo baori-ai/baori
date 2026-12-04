@@ -131,7 +131,8 @@ func TestAGateOnlyInAFallbackIsNotCutOffBySiblingFailure(t *testing.T) {
 	expect(t, "sends after the group", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 1)
 }
 
-func TestAGateSparedTheGroupsCancelStillStopsOnTheRunsOwnCancel(t *testing.T) {
+// A clean stop of the guard while the spared gate is still out sends nothing and leaves the run to resume (P3-06).
+func TestAGateSparedTheGroupsCancelSendsNothingWhenTheGuardStops(t *testing.T) {
 	b, _ := overHTTP(t)
 	asked := make(chan struct{})
 	release := make(chan struct{})
@@ -149,8 +150,7 @@ func TestAGateSparedTheGroupsCancelStillStopsOnTheRunsOwnCancel(t *testing.T) {
 	<-asked
 	awaitFinished(b, runID, failingPath)
 	b.engine.Close()
-	expect(t, "gate outcome", b.stepResult(runID, heldGatePath).Status, events.StatusFailed)
-	expect(t, "run status", b.status(runID), store.RunFailed)
+	expectLeftRunning(b, runID)
 	expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
 }
 

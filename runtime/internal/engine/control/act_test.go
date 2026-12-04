@@ -207,3 +207,22 @@ func TestAC13TheSweepActsOnAnUnreadRunAsTodayAndRemindsOfNoEndedRun(t *testing.T
 		t.Errorf("the dues are %+v", dues)
 	}
 }
+
+// AC-1902: a run held at its checkpoint or while it waits carries the reason, and a release clears it.
+func TestAC1902AHeldRunCarriesItsReasonAndAReleaseClearsIt(t *testing.T) {
+	var armed []wakes.Wake
+	a := acting(memory.New(), &armed)
+	checkpoint := &moving{record: store.Run{ID: heldRun, Status: store.RunRunning}}
+	if !a.Checkpoint(checkpoint, verdictOf(seams.OutcomeHold)) || checkpoint.record.Reason != stoppedBy {
+		t.Errorf("a run held at its checkpoint reads %q", checkpoint.record.Reason)
+	}
+	waiting := &moving{record: store.Run{ID: heldRun, Status: store.RunWaiting}}
+	if moved := a.Move(waiting, verdictOf(seams.OutcomeHold)); moved.Status != store.RunHeld ||
+		waiting.record.Reason != stoppedBy {
+		t.Errorf("a run held while waiting reads %q", waiting.record.Reason)
+	}
+	moved := a.Move(waiting, seams.Verdict{Outcome: seams.OutcomeAsToday})
+	if moved.Step != control.StepRelease || waiting.record.Reason != "" {
+		t.Errorf("a released run moved %+v and still reads %q", moved, waiting.record.Reason)
+	}
+}

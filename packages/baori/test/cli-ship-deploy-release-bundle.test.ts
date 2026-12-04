@@ -29,8 +29,8 @@ const withCaseAndEnv = (scratch: Scratch): void => {
   mkdirSync(join(scratch.root, '.baori/cases'), { recursive: true })
   writeFileSync(join(scratch.root, '.baori/cases/C-01M8A3V1K2J3H4G5F6D7S8A9P0.yaml'), 'case: 1\n')
   writeFileSync(join(scratch.root, '.env.production'), 'SHOP_KEY=fake-key\n')
-  git(scratch.root, 'add', '-f', '.baori/cases', '.env.production')
-  git(scratch.root, 'commit', '-q', '-m', 'made-up case and env')
+  git(scratch.root, 'add', '-f', '.env.production')
+  git(scratch.root, 'commit', '-q', '-m', 'made-up env, the case left untracked as AC-1806 asks')
 }
 
 // @obligation AC-20

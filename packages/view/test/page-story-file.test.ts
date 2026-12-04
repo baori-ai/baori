@@ -150,3 +150,26 @@ void test('AC-5: Play the story in the saved file starts no run', async () => {
     await page.close()
   }
 })
+
+// @obligation AC-1304
+void test('AC-1304: Save the story with the guard down says what to do, never Failed to fetch', async () => {
+  const { page, done } = await opened(browser, {
+    mode: 'fakes',
+    runs: [finishedRow],
+    events: refundEvents(),
+  })
+  try {
+    await onTitle(page, 'run_done', TITLE)
+    await page.route('**/assets/story.html*', (route) => route.abort())
+    await saveButton(page).click()
+    const text = async (): Promise<string> => (await page.locator('main').textContent()) ?? ''
+    await page.getByText('The story was not saved', { exact: false }).waitFor()
+    assert.match(
+      await text(),
+      /The story was not saved: the guard is not answering\. Start baori dev again, then press Save the story\./,
+    )
+    assert.doesNotMatch(await text(), /Failed to fetch/)
+  } finally {
+    await done()
+  }
+})

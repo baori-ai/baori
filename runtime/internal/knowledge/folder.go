@@ -2,11 +2,13 @@ package knowledge
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"path"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -110,6 +112,9 @@ func readFolder(fsys fs.FS, set *plan.Step, source plan.KnowledgeSource) ([]wire
 			return nil
 		}
 		doc, err := documentOf(fsys, set, source, name)
+		if errors.Is(err, errNotUTF8) {
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -124,10 +129,16 @@ func readable(name string) bool {
 	return ext == ".md" || ext == ".txt"
 }
 
+// errNotUTF8 is a file whose bytes are not text in UTF-8: it is skipped and never made into a document.
+var errNotUTF8 = errors.New("not text in UTF-8")
+
 func documentOf(fsys fs.FS, set *plan.Step, source plan.KnowledgeSource, name string) (wire.Document, error) {
 	data, err := fs.ReadFile(fsys, name)
 	if err != nil {
 		return wire.Document{}, fmt.Errorf("the knowledge document %s cannot be read: %w", name, err)
+	}
+	if !utf8.Valid(data) {
+		return wire.Document{}, errNotUTF8
 	}
 	info, err := fs.Stat(fsys, name)
 	if err != nil {

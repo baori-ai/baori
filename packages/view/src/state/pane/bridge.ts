@@ -5,9 +5,6 @@
  * dropped.
  */
 
-/** PANE_PATH is the framed console pane page the guard serves, the one page Egret's product origin may frame. */
-export const PANE_PATH = '/console/pane'
-
 /** The kinds a shell-to-pane message may be, a closed set. */
 export const PANE_MESSAGE_KINDS = [
   'ready',
@@ -22,7 +19,7 @@ export const PANE_MESSAGE_KINDS = [
 type PaneMessageKind = (typeof PANE_MESSAGE_KINDS)[number]
 
 /** The themes the pane follows; system means it follows prefers-color-scheme. */
-export type PaneTheme = 'light' | 'dark' | 'system'
+type PaneTheme = 'light' | 'dark' | 'system'
 
 /** One shell-to-pane message: a kind and at most a number, a path or a small token, never a name, a value or a key. */
 export interface PaneMessage {

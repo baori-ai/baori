@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -124,4 +126,44 @@ func TestReadingARunGivesThePlanItStartedOn(t *testing.T) {
 	}
 	expect(t, "the agent", answer.Plan.Agent, agentName)
 	expect(t, "the module", answer.Plan.Module, "support")
+}
+
+// AC-1001 (P2-06): a knowledge sync run is recorded as agent knowledge:<set>, and the run search finds it by that name.
+func TestAC1001AKnowledgeSyncRunIsFoundByItsAgentNameAndStillOnlyByWhoMaySeeIt(t *testing.T) {
+	s, _, _ := routedSite(t)
+	sync := store.Run{
+		ID: "run_sync", Agent: syncs.AgentPrefix + "policies", Status: store.RunCompleted,
+		Created: time.UnixMilli(1793714400000), Plan: []byte(`{}`),
+	}
+	if err := s.store.CreateRun(sync); err != nil {
+		t.Fatal(err)
+	}
+	s.seedRun("run_triage", time.UnixMilli(1793714401000))
+	found := s.fetch(http.MethodGet, "/api/runs?agent=knowledge:policies", s.keys.ops, "")
+	var page struct {
+		Runs []listedRun `json:"runs"`
+	}
+	if err := json.Unmarshal([]byte(found.body), &page); err != nil || found.status != http.StatusOK ||
+		len(page.Runs) != 1 || page.Runs[0].ID != "run_sync" || page.Runs[0].Agent != "knowledge:policies" {
+		t.Fatalf("the sync run search answered %d %s (%v)", found.status, found.body, err)
+	}
+	scoped := s.fetch(http.MethodGet, "/api/runs?agent=knowledge:policies", s.keys.refundOnly, "")
+	if scoped.status != http.StatusOK || strings.Contains(scoped.body, "run_sync") {
+		t.Fatalf("a key that may not see the sync run still found it: %d %s", scoped.status, scoped.body)
+	}
+	refusesEveryOtherPrefix(t, s)
+}
+
+// refusesEveryOtherPrefix checks an agent filter with an empty set, a capital, another prefix or the prefix twice is
+// refused with the sentence that names the knowledge: prefix.
+func refusesEveryOtherPrefix(t *testing.T, s *site) {
+	t.Helper()
+	for _, query := range []string{
+		"agent=knowledge:", "agent=Knowledge:policies", "agent=other:policies", "agent=knowledge:knowledge:x",
+	} {
+		refused := s.fetch(http.MethodGet, "/api/runs?"+query, s.keys.ops, "")
+		if refused.status != http.StatusBadRequest || !strings.Contains(refused.body, "or knowledge: and a set name") {
+			t.Fatalf("%s answered %d %s", query, refused.status, refused.body)
+		}
+	}
 }

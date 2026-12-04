@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import type { Entries } from '@baori/contract'
 
 import { waysBlock } from '../entries/ways-block.js'
@@ -11,12 +14,30 @@ export interface BannerFacts {
   readonly guardUrl: string
   readonly start: StartChoice
   readonly entries: Entries
+  /** True when the guard calls tools live: it refuses the dev key, so the block names an operator key. */
+  readonly liveTools?: boolean
+  /** The first approver in .baori/approvers.json: the name the answer example uses. */
+  readonly approver?: string | undefined
 }
 
-const jsonHeader = `-H ${shellQuote('content-type: application/json')} -H ${shellQuote(`authorization: Bearer ${devKey}`)}`
+const operatorKey = '<operator key>'
+const noApprover = '<an approver named in config/approvers.ts>'
 
-const postCommand = (url: string, body: string): string =>
-  `curl -sS -X POST ${shellQuote(url)} ${jsonHeader} -d ${shellQuote(body)}`
+/** The first approver the build compiled, or undefined when there is no file or no one in it. */
+export function firstApprover(root: string): string | undefined {
+  try {
+    const parsed = JSON.parse(readFileSync(join(root, '.baori/approvers.json'), 'utf8')) as {
+      people?: Record<string, unknown>
+    }
+    return Object.keys(parsed.people ?? {})[0]
+  } catch {
+    return undefined
+  }
+}
+
+const postCommand = (url: string, body: string, key: string): string =>
+  `curl -sS -X POST ${shellQuote(url)} -H ${shellQuote('content-type: application/json')} ` +
+  `-H ${shellQuote(`authorization: Bearer ${key}`)} -d ${shellQuote(body)}`
 
 function startBody({ agent, sample }: StartChoice): string {
   const name = JSON.stringify(agent)
@@ -24,10 +45,25 @@ function startBody({ agent, sample }: StartChoice): string {
   return `{"agent":${name},"input":${input}}`
 }
 
-const answerBody = '{"decision":"approved","by":"<your name>","revision":<revision>}'
+const answerBody = (approver: string): string =>
+  `{"decision":"approved","by":${JSON.stringify(approver)},"revision":<revision>}`
+
+const keyLine = (liveTools: boolean): string =>
+  liveTools
+    ? 'Operator key: this guard calls tools live and refuses the dev key. Make one with ' +
+      `baori key:create <name> --can <permission,...>, and put it in place of ${operatorKey} below.`
+    : `Dev key: ${devKey} is in use. This guard runs on fakes and accepts it, so Play and the commands below send it.`
 
 /** The block baori dev prints once both processes serve, whole and in this order. */
-export function bannerOf({ agents, guardUrl, start, entries }: BannerFacts): string {
+export function bannerOf({
+  agents,
+  guardUrl,
+  start,
+  entries,
+  liveTools = false,
+  approver,
+}: BannerFacts): string {
+  const key = liveTools ? operatorKey : devKey
   const runs = `${guardUrl}/api/runs`
   const approvals = `${guardUrl}/api/approvals`
   const marked = start.sample === undefined ? ' Put the input in place of <input>.' : ''
@@ -37,14 +73,26 @@ export function bannerOf({ agents, guardUrl, start, entries }: BannerFacts): str
     ...waysBlock(entries),
     'Agents:',
     ...agents.map(({ name, module }) => `  ${name} (${module ?? 'no module'})`),
-    `Dev key: ${devKey} is in use. This guard runs on fakes and accepts it, so Play and the commands below send it.`,
+    keyLine(liveTools),
+    'Edits to baori.config.ts, config/ or entries/ apply after baori build.',
     `Run API: ${runs}`,
-    `Start a run on fakes:${marked}`,
-    `  ${postCommand(runs, startBody(start))}`,
+    `Start a run${liveTools ? '' : ' on fakes'}:${marked}`,
+    `  ${postCommand(runs, startBody(start), key)}`,
     `Watch its events: ${runs}/<runId>/events`,
     '  The <runId> comes from the answer to the command above.',
     `Approvals: ${approvals}`,
     'Answer an approval: <approvalId> and <revision> come from the approvals address.',
-    `  ${postCommand(`${approvals}/<approvalId>`, answerBody)}`,
+    `  ${postCommand(`${approvals}/<approvalId>`, answerBody(approver ?? noApprover), key)}`,
   ].join('\n')
+}
+
+/** The block for a built project: its approver comes from the compiled file, its key line from the guard's mode. */
+export function devBanner(
+  built: { agents: BannerFacts['agents']; entries: Entries; project: { root: string } },
+  guardUrl: string,
+  mode: { start: StartChoice; liveTools: boolean },
+): string {
+  const { agents, entries, project } = built
+  const approver = firstApprover(project.root)
+  return bannerOf({ agents, guardUrl, entries, approver, ...mode })
 }

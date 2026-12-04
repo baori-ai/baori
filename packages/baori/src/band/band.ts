@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { readBaoriState, type BaoriState } from '@baori/contract'
 
 import type { SeamError } from '../seams/ai-first.js'
+import { setAsideReader } from '../set-aside/reader.js'
 import { buttonsFor, type BandButton } from './buttons.js'
 import { currentBranch } from './git-branch.js'
 import { keepAwakeLines, readKeepAwakeLimit } from './keep-awake.js'
@@ -25,6 +26,8 @@ export interface BandInput {
   readonly branch?: string | null
   /** The IANA time zone resume times are shown in; the machine's own when not given. */
   readonly zone?: string
+  /** True when baori leave set Baori aside here; read from the committed marker when not given. */
+  readonly isSetAside?: (root: string) => Promise<boolean>
 }
 
 export interface BandView {
@@ -84,6 +87,11 @@ async function paqadPart(
 
 /** Reads everything and returns the lines and buttons. A damaged part never stops the others. */
 export async function readBand(input: BandInput): Promise<BandView> {
+  const aside = input.isSetAside ?? ((root: string) => setAsideReader().isSetAside(root))
+  if (await aside(input.root)) {
+    const { lines } = await paqadPart(input)
+    return { lines, buttons: [] }
+  }
   const [state, paqad, limit] = await Promise.all([
     readState(input.root),
     paqadPart(input),
@@ -106,7 +114,7 @@ export async function readBand(input: BandInput): Promise<BandView> {
 }
 
 /** The band as text: its lines, then the buttons by label. */
-export const renderBand = (view: BandView): readonly string[] => [
-  ...view.lines,
-  `Buttons: ${view.buttons.map((button) => `[${button.label}]`).join(' ')}`,
-]
+export const renderBand = (view: BandView): readonly string[] =>
+  view.buttons.length === 0
+    ? view.lines
+    : [...view.lines, `Buttons: ${view.buttons.map((button) => `[${button.label}]`).join(' ')}`]

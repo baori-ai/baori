@@ -7,10 +7,14 @@ func runCodeWords() map[string]string {
 		"output_invalid":     "The agent's output did not match its output schema, so it was held back and not stored.",
 		"worker_unreachable": "The guard could not reach the worker that runs the agent's code.",
 		"store_failed":       "The guard could not write the run to its store.",
-		"guard_stopped":      "The guard stopped while the run was still working.",
-		ReasonInterrupted:    "The guard stopped while the run was running, and the run was not resumed.",
+		"guard_stopped":      "The run was cut off while it was still working, and it could not be resumed.",
+		"tool_failed": "A step failed, a gate could not be checked or a write was refused, and its line has no " +
+			"failure handling left.",
+		ReasonInterrupted: "The guard stopped while the run was running, and the run was not resumed.",
 		"ticket_expired": "A slow tool's ticket deadline passed with no answer, and its line has no failure " +
 			"handling left.",
+		"budget_reached": "The run reached its budget or its agent's month budget, so it ended before its next step.",
+		"output_failed":  "The worker answered, but not with the agent's output, so the run ended with no result.",
 	}
 }
 

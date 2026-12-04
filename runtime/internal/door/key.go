@@ -8,18 +8,27 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entries"
 )
 
-// Repeatable is what a call or delivery names itself with: the key it was sent with, its raw body and when it came.
+// Repeatable is what a call or delivery names itself with: the key it was sent with, its raw body, the delivery
+// address it picked with Baori-Deliver-To (empty when it picked none) and when it came.
 type Repeatable struct {
-	Key  string
-	Body []byte
-	Now  time.Time
+	Key     string
+	Body    []byte
+	Deliver string
+	Now     time.Time
 }
 
-// CallRepeat is the repeat key of an http call: the authenticated caller, the route and the Idempotency-Key.
+// CallRepeat is the repeat key of an http call: the authenticated caller, the route and the Idempotency-Key. The
+// request it stands for is its body and the delivery address it picked, so the same key with the same body and
+// another address is another request, refused as OtherRequest, never a replay that keeps the first address. A body
+// is JSON, which holds no raw NUL, so body and address cannot run together.
 func CallRepeat(verdict Verdict, route entries.Route, call Repeatable) RepeatKey {
+	digest := Digest(call.Body)
+	if call.Deliver != "" {
+		digest = Digest([]byte(string(call.Body) + "\x00" + call.Deliver))
+	}
 	return RepeatKey{
 		Scope: callerScope(verdict) + "\x00" + route.Kind + " " + route.Address, Key: call.Key,
-		Digest: Digest(call.Body), Window: windowOf(route), Now: call.Now,
+		Digest: digest, Window: windowOf(route), Now: call.Now,
 	}
 }
 

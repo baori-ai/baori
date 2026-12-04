@@ -2,7 +2,7 @@
  * Generates src/types.ts from the JSON Schemas.
  * The schemas are the source of truth; this file is code, zero tokens.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { compile, type JSONSchema } from 'json-schema-to-typescript'
@@ -160,5 +160,8 @@ const text =
   settingTableConst(schemaDir) +
   '\n' +
   signingLists(schemaDir)
-writeFileSync(out, await format(text, { ...(await resolveConfig(out)), filepath: out }))
+// Written whole through a rename, so a test reading the types at the same time never sees them half written.
+const next = `${out}.${String(process.pid)}.next`
+writeFileSync(next, await format(text, { ...(await resolveConfig(out)), filepath: out }))
+renameSync(next, out)
 console.log(`wrote ${out}`)

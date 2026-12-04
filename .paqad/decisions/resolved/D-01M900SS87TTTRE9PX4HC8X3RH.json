@@ -1,0 +1,26 @@
+{
+  "id": "D-01M900SS87TTTRE9PX4HC8X3RH",
+  "category": "implementation",
+  "title": "Slice W-packaging failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-packaging failed: tests: `node scripts/slice-tests.mjs packages/stream-client/test/sse.test.ts test/aws-sandbox-tooling-fixes.test.ts test/npm-release.test.ts test/plugin-build.test.ts` exited 1: # fail 1 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 1507.090625",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-04T07:55:16.615Z",
+  "status": "resolved",
+  "change": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "workstream": "W-packaging",
+  "chosen": "redispatch",
+  "rationale": "Gate fails only on the stale plugins/baori/paqad-pin.md (1.135.0 vs pin 1.136.1), a lead-owned file; the lead updates it and re-runs the gate.",
+  "resolved_at": "2026-12-04T07:55:43.595Z"
+}

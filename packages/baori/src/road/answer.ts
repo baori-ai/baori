@@ -62,9 +62,3 @@ export function releasesIn(body: unknown): ApprovedRelease[] {
     return [{ releaseDigest: digest, approvedAt: at, serving: one.serving === true }]
   })
 }
-
-/** The count of failed tries an answer carries, or none. */
-export function triesIn(body: unknown): number {
-  const tries = objectOf(body).failed_tries
-  return typeof tries === 'number' && Number.isSafeInteger(tries) && tries >= 0 ? tries : 0
-}

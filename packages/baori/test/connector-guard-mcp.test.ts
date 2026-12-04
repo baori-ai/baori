@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 
@@ -57,12 +58,9 @@ for (const [kind, code] of kinds) {
 
 void test('a guard that fails, prints no JSON or holds no answer is one sentence', async () => {
   const guard = fake.guard()
-  const failed = (
-    script: Readonly<Record<string, unknown>>,
-    run = listTools(guard, 'tracker'),
-  ): Promise<string> => {
+  const failed = (script: Readonly<Record<string, unknown>>): Promise<string> => {
     fake.answers(script)
-    return refuses(run, 'connector-guard-failed')
+    return refuses(listTools(guard, 'tracker'), 'connector-guard-failed')
   }
   assert.match(await failed({}), /connection tracker: guard mcp: no such answer/)
   assert.match(await failed({ 'list tracker': { exit: 1 } }), /it ended with 1/)
@@ -75,4 +73,12 @@ void test('a guard that fails, prints no JSON or holds no answer is one sentence
   await refuses(call('u'), 'connector-answer-malformed')
   const missing = listTools({ ...guard, binary: join(fake.scratch, 'absent') }, 'tracker')
   assert.match(await refuses(missing, 'connector-guard-failed'), /its binary could not start/)
+})
+
+void test('the fake guard answers are replaced whole, never written in place, so a guard starting at that moment reads one whole answer', () => {
+  const file = join(fake.scratch, 'mcp.json')
+  const before = statSync(file).ino
+  fake.answers({ 'list tracker': listed(search) })
+  assert.notEqual(statSync(file).ino, before)
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(file, 'utf8')) as object), ['list tracker'])
 })

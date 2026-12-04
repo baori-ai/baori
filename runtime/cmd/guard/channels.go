@@ -105,7 +105,7 @@ func teamsDriver(s serving, table *connections.Table, name string, now func() ti
 ) {
 	connection := table.Connections[name]
 	tenant := s.env(envKeyOf(connection, tenantSetting))
-	reach := func(host string) error { return table.Reach(name, host) }
+	reach := func(host string) error { return table.ReachHTTP(name, host) }
 	if s.options.mode != engine.ModeLive {
 		if tenant == "" {
 			tenant = fakeTenant

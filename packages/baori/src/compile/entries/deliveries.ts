@@ -28,6 +28,27 @@ const urlGrammar = /^https:\/\/[a-z0-9][a-z0-9.-]*(:[0-9]{1,5})?(\/[A-Za-z0-9._~
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/** Private IPv4 ranges as [first octet, lowest second octet, highest second octet]. */
+type Range = readonly [number, number, number]
+const privateRanges: readonly Range[] = [
+  [0, 0, 255],
+  [10, 0, 255],
+  [127, 0, 255],
+  [169, 254, 254],
+  [172, 16, 31],
+  [192, 168, 168],
+  [100, 64, 127],
+]
+
+/** Whether a host names this machine or a private network; the url parser has made odd IPv4 forms dotted. */
+function isPrivateHost(host: string): boolean {
+  if (host === 'localhost' || host.endsWith('.localhost') || host.startsWith('[')) return true
+  const dotted = /^(\d+)\.(\d+)\.\d+\.\d+$/u.exec(host)
+  if (dotted === null) return false
+  const [first, second] = [Number(dotted[1]), Number(dotted[2])]
+  return privateRanges.some(([a, from, to]) => a === first && second >= from && second <= to)
+}
+
 /** Why a url is refused, or undefined when it is fine. Credentials are told apart from the rest. */
 function urlProblem(name: string, url: unknown): void {
   if (typeof url !== 'string') throw badDeliveryUrl(name, 'is not text')
@@ -39,6 +60,12 @@ function urlProblem(name: string, url: unknown): void {
   }
   if (parsed.username !== '' || parsed.password !== '') throw deliveryCredentials(name)
   if (parsed.protocol !== 'https:') throw badDeliveryUrl(name, 'is not https')
+  if (isPrivateHost(parsed.hostname)) {
+    throw badDeliveryUrl(
+      name,
+      'names this machine or a private network, which a delivery cannot reach',
+    )
+  }
   if (!urlGrammar.test(url) || url.length > 2048) {
     throw badDeliveryUrl(name, 'has a host or path outside what a delivery url may hold')
   }

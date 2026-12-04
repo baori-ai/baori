@@ -7,7 +7,7 @@ From a running agent to its traces in Langfuse or Grafana in five minutes. The g
 - `invoke_agent <agent>`: the run, from start to end, with its outcome. A failed run carries its error code, never the error text.
 - `baori.step <path>`: each step, with its kind and status.
 - `chat <model>`: each model attempt, with `gen_ai.provider.name`, `gen_ai.request.model` and the token counts.
-- `execute_tool <tool>`: each connector tool call, with its outcome.
+- `execute_tool <tool>`: each connector tool call, with its outcome. A tool the project wrote has none, and a run on fakes (`baori dev`) has none, because no connector is called.
 - `baori.approval`: each approval, from its request to its answer or expiry.
 
 The spans follow the GenAI conventions at the schema url `https://opentelemetry.io/schemas/1.37.0`.
@@ -85,11 +85,11 @@ Read on the vendors' own pages on 17 November 2026:
 
 ## When no trace arrives
 
-5. **Read the guard's log.** `trace export dropped a trace` names the connection and the collector's status: 401 or 403 is the auth header, 404 is the url's path (the guard adds `/v1/traces` to it). `partly dropped` means the collector refused some spans. No line at all means the connection is not declared, or the build was not run after declaring it.
+5. **Read the guard's log.** `trace export dropped a trace` names the connection and why. `reason=unreachable` means no collector answered at the url: check it is running and the host and port are right. A `status` is the collector's answer: 401 or 403 is the auth header, 404 is the url's path (the guard adds `/v1/traces` to it). `partly dropped` means the collector refused some spans. No line at all means the connection is not declared, or the build was not run after declaring it.
 
 ## The rules
 
 - The url is a plain setting: its host joins the connection's hosts, and the guard sends traces only to that host and port. A collector on a private network or this machine is reached only at its exact declared host and port. Plain `http` is accepted only for `localhost`.
 - Auth headers are read through `env()` only and sent only to the collector. They never appear in a span, an event or a log line.
-- A collector that is down, slow or refusing never fails, delays or blocks a run. A send is retried up to 4 times after a 429, 502, 503 or 504, honouring `Retry-After`, then dropped with one log line. When the guard stops, waiting traces get two seconds, and the rest are dropped with one log line.
+- A collector that is down, slow or refusing never fails, delays or blocks a run. A send is retried up to 4 times after a 429, 502, 503 or 504, honouring `Retry-After`, then dropped with one log line. Transport errors, when no collector answers, are retried the same way; after that the traces that end in the next 30 seconds are dropped at once, each with its own line, so every line comes within a minute of its run. When the guard stops, waiting traces get two seconds, and the rest are dropped with one log line.
 - The guard sends traces with no OpenTelemetry SDK: a small OTLP/HTTP JSON sender on the standard library.

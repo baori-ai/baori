@@ -42,6 +42,7 @@
   "baori": {
     "driver": "shopify",
     "kind": "connector",
+    "test_key_help": "Create a dev store from the Dev stores page in the Shopify Dev Dashboard. Create an app there, set its scopes, install it on that store, then copy the Client ID and Client secret from the app Settings and exchange them for an access token that lasts 24 hours.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

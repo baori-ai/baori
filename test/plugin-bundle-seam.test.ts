@@ -79,5 +79,10 @@ void test('AC-0 the source manifest carries the bundle identity', () => {
     plugin.servers.map((s) => s.name),
     ['baori'],
   )
-  assert.equal(plugin.hooks.length, 3)
+  assert.equal(plugin.hooks.length, 4)
+  assert.deepEqual(plugin.hooks.at(-1), {
+    event: 'SessionStart',
+    program: 'baori',
+    args: ['sandbox:check'],
+  })
 })

@@ -1,0 +1,26 @@
+{
+  "id": "D-01M900SWBJMHFRNJWPC2TQ6GQH",
+  "category": "implementation",
+  "title": "Slice W-view-runs failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-view-runs failed: tests: `node scripts/slice-tests.mjs packages/view/test/e4-stepup-a11y.test.ts packages/view/test/e4-stepup-prompt.test.ts packages/view/test/page-run-search.test.ts packages/view/test/run-rows.test.ts packages/view/test/run-search-bar.test.ts packages/view/test/run-search.test.ts` exited 1: # fail 13 | # cancelled 0 | # skipped 3 | # todo 0 | # duration_ms 2165.02225",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-04T07:55:19.794Z",
+  "status": "resolved",
+  "change": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "workstream": "W-view-runs",
+  "chosen": "redispatch",
+  "rationale": "Fixed: pragma, Firefox skip, rebuilt bundle",
+  "resolved_at": "2026-12-04T07:55:43.871Z"
+}

@@ -41,6 +41,7 @@
   "baori": {
     "driver": "mollie",
     "kind": "connector",
+    "test_key_help": "In the Mollie Dashboard open Developers, then API keys. Each website profile has its own Live and Test keys, so copy the Test key that starts with test_. Test mode makes no real payments.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

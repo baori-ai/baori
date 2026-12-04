@@ -46,10 +46,13 @@ export const countingFetch =
   (count: number): typeof fetch =>
   () =>
     Promise.resolve(
-      new Response(JSON.stringify({ environment: 'staging', failed_tries: count }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      }),
+      new Response(
+        JSON.stringify({ environment: 'staging', failed_tries: count, waiting_on_person: false }),
+        {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        },
+      ),
     )
 
 /** A docs source with a per-test generated key pair and a bundle of two pages. */

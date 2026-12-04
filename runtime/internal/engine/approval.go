@@ -261,7 +261,7 @@ func (e *Engine) armApproval(approval store.Approval) {
 func (e *Engine) settler() expiry.Settler {
 	return expiry.Settler{
 		Store: e.options.Store, Board: &e.board, Runs: e.runs, Clock: e.options.Clock, Logger: e.options.Logger,
-		Write: e.writeHanded, Resume: e.resume, Spawn: e.spawn,
+		Write: e.writeHanded, Resume: e.resume, Spawn: e.spawn, Lapsed: e.answering().ResumeRunning, Pace: e.resumedAt,
 	}
 }
 
@@ -274,7 +274,8 @@ func (e *Engine) WatchExpiry(ctx context.Context) {
 
 // ExpireDue tells people of every reminder and escalation that has come due, then stops every run whose approval is
 // past its deadline, and every run parked at its budget past the park setting's wait, and removes the memory records
-// past their date.
+// past their date. At most once a third of the lease term it also resumes the running runs whose lease lapsed, so a run
+// left by a guard that died and was started again inside the lease is picked up once that lease runs out (P3-04).
 func (e *Engine) ExpireDue() error {
 	now := e.options.Clock.Now()
 	return e.settler().Due(now, func() []error {

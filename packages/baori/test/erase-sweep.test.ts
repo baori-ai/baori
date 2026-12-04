@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 
 import {
@@ -94,4 +104,46 @@ void test('the erased record keeps ids and fingerprints once, sorted, and ignore
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+const hookSource = resolve(import.meta.dirname, '../../../plugins/baori/hooks/erase-sweep.mjs')
+
+const runThroughLink = (
+  withRuntime: boolean,
+): { status: number | null; out: string; err: string } => {
+  const base = mkdtempSync(join(tmpdir(), 'erase-hook-'))
+  try {
+    mkdirSync(join(base, 'real/hooks'), { recursive: true })
+    copyFileSync(hookSource, join(base, 'real/hooks/erase-sweep.mjs'))
+    if (withRuntime) {
+      mkdirSync(join(base, 'real/runtime/baori/dist/erase'), { recursive: true })
+      writeFileSync(
+        join(base, 'real/runtime/baori/dist/erase/sweep.js'),
+        'export const sweepErased = () => Promise.resolve(["C-1", "C-2"])\n',
+      )
+      writeFileSync(join(base, 'real/runtime/baori/package.json'), '{"type":"module"}')
+    }
+    symlinkSync(join(base, 'real'), join(base, 'link'))
+    const run = spawnSync(process.execPath, [join(base, 'link/hooks/erase-sweep.mjs')], {
+      cwd: base,
+      encoding: 'utf8',
+    })
+    return { status: run.status, out: run.stdout, err: run.stderr }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+}
+
+// @obligation AC-1601
+void test('AC-1601: the erase sweep hook run through a symlinked path runs the sweep and exits 0', () => {
+  const ran = runThroughLink(true)
+  assert.equal(ran.status, 0)
+  assert.equal(ran.out, 'Baori removed 2 erased case(s) from this laptop.\n')
+})
+
+// @obligation AC-1601
+void test('AC-1601: through a symlink with no runtime the hook says the erase sweep did not run and exits 0', () => {
+  const ran = runThroughLink(false)
+  assert.equal(ran.status, 0)
+  assert.match(ran.err, /The erase sweep did not run/u)
 })

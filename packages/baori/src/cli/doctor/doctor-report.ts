@@ -1,7 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { checkConnections, checkEntries, checkPlan, type Connections } from '@baori/contract'
+import {
+  checkConnections,
+  checkEntries,
+  checkPlan,
+  walkPlan,
+  type Connections,
+  type Plan,
+} from '@baori/contract'
 
 import { environmentKeys, type Environment } from '../../config.js'
 import { registerDrivers } from '../../connections/drivers.js'
@@ -67,6 +74,18 @@ function connectionsOf(root: string): Connections {
   return checked.value
 }
 
+/** The connections a plan's knowledge sources name: read at the guard with their key, so granted like a signed one. */
+function sourceConnections(plan: Plan): string[] {
+  const names: string[] = []
+  walkPlan(plan, (step) => {
+    if (step.kind !== 'knowledge') return
+    for (const source of step.sources ?? [])
+      if (source.kind === 'connection' && source.connection !== undefined)
+        names.push(source.connection)
+  })
+  return names
+}
+
 function grantedIn(root: string): Set<string> {
   const names = readdirSync(join(root, plansFolder), { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
@@ -75,7 +94,8 @@ function grantedIn(root: string): Set<string> {
     names.flatMap((file) => {
       const checked = checkPlan(parsed(root, file))
       if (!checked.ok) throw doctorBadFile(file)
-      return (checked.value.connections ?? []).map((grant) => grant.split(':')[0] ?? grant)
+      const granted = (checked.value.connections ?? []).map((grant) => grant.split(':')[0] ?? grant)
+      return [...granted, ...sourceConnections(checked.value)]
     }),
   )
 }
@@ -91,15 +111,19 @@ function signedIn(root: string): Set<string> {
 export function doctorReport(ask: DoctorAsk): DoctorReport {
   const { root, mode, environment, store } = ask
   registerDrivers(modelDrivers(root).map(asDriver))
-  registerDrivers(
-    connectorPackages(root).map(({ block }) => asPackageDriver(packageSettings(block))),
-  )
+  const packages = connectorPackages(root)
+  registerDrivers(packages.map(({ block }) => asPackageDriver(packageSettings(block))))
   const connections = connectionsOf(root)
   const granted = grantedIn(root)
   const present = environmentKeys(root, environment)
   const pins = pinStates(root, connections)
   const signed = signedIn(root)
-  const rows = connectionHealth(connections, { granted, present, pins, signed })
+  const helps = new Map(
+    packages.flatMap(({ block }) =>
+      block.test_key_help === undefined ? [] : [[block.driver, block.test_key_help] as const],
+    ),
+  )
+  const rows = connectionHealth(connections, { granted, present, pins, signed, helps })
   const blocked = rows.some((row) => row.granted && row.state === 'grey') || store?.ok === false
   const ready = mode === 'fakes' || !blocked
   const tools = ask.tools && grantedTools(ask.tools, granted)

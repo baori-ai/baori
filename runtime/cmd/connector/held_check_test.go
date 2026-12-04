@@ -17,7 +17,7 @@ func TestAC17HeldCheckFailsClosedWhenADigestIsDeclared(t *testing.T) {
 	one, two := newSigningKey(t), newSigningKey(t)
 	first := signed(t, policyWith(1, "", one, two), one)
 	c := wireChain(t, first)
-	parts, err := (wiring{clock: chainClock{}, log: &bytes.Buffer{}}).chainOf(envFrom(c.env), c.dir)
+	parts, err := (wiring{ctx: t.Context(), clock: chainClock{}, log: &bytes.Buffer{}}).chainOf(envFrom(c.env), c.dir)
 	if err != nil {
 		t.Fatalf("opening the chain parts: %v", err)
 	}

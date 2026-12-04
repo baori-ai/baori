@@ -7,6 +7,7 @@ import { repo, startDev, stopLeftovers, type Dev } from '../../../test/cli-harne
 import { DEV_KEY } from '../src/data/key.js'
 import { startFakeGuard, type FakeGuard } from './fake-guard.js'
 import { asked, heldRow, pendingRow, plan, started } from './page-support.js'
+import { UNDER_LOAD_MS } from './bundle-support.js'
 
 const keyed = { authorization: `Bearer ${DEV_KEY}` }
 const json = { 'content-type': 'application/json', ...keyed }
@@ -56,6 +57,15 @@ const agree = async (path: string): Promise<void> => {
   assert.deepEqual(said, [])
 }
 
+/** Says the real guard never held the run, with each run's row and steps, so a CI failure names where the run went instead. */
+const neverHeld = async (): Promise<string> => {
+  const { runs } = await read<{ runs: { id: string }[] }>(real, '/api/runs')
+  const steps = await Promise.all(
+    runs.map(async ({ id }) => (await read<{ steps: unknown }>(real, `/api/runs/${id}`)).steps),
+  )
+  return `the real guard never held the run; its runs: ${JSON.stringify(runs).slice(0, 2000)}; their steps: ${JSON.stringify(steps).slice(0, 4000)}`
+}
+
 before(async () => {
   dev = startDev({ detached: true })
   await dev.serving()
@@ -73,9 +83,9 @@ before(async () => {
     body: JSON.stringify({ agent: 'refund', input: sample }),
   })
   assert.equal(answer.status, 202)
-  const stop = performance.now() + 30_000
+  const stop = performance.now() + UNDER_LOAD_MS
   while ((await read<{ approvals: unknown[] }>(real, '/api/approvals')).approvals.length === 0) {
-    assert.ok(performance.now() < stop, 'the real guard never held the run')
+    if (performance.now() >= stop) assert.fail(await neverHeld())
   }
 })
 

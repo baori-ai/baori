@@ -42,6 +42,7 @@
   "baori": {
     "driver": "telegram",
     "kind": "connector",
+    "test_key_help": "In Telegram open the chat with BotFather, send the command /newbot, pick a name and a username ending in bot, and copy the token it replies with. Use a new bot just for testing.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

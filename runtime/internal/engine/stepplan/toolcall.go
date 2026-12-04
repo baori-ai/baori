@@ -47,3 +47,12 @@ func asJSON(value any) string {
 func DoneWith(output any, answer wire.ExecuteResponse) store.StepResult {
 	return store.StepResult{Status: events.StatusDone, Output: output, Untrusted: answer.Untrusted, Cost: answer.Cost}
 }
+
+// OpStatus is the status an attempt records its write operation with. One that may already have reached the provider
+// stays unknown until it is sent again, so a crash before that send never leaves it pending, as if it had never left.
+func OpStatus(mayHaveLeft bool) string {
+	if mayHaveLeft {
+		return store.OpUnknown
+	}
+	return store.OpPending
+}

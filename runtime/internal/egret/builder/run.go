@@ -3,6 +3,8 @@ package builder
 import (
 	"context"
 	"errors"
+	"net"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -186,7 +188,8 @@ func (b *Builder) verdict(ctx context.Context, run *sandboxRun, exit int64) erro
 		return err
 	}
 	if hosts := egressproxy.RefusedHosts(refused); len(hosts) > 0 {
-		return &Failure{Code: CodeHostRefused, Host: hosts[0], Registry: b.cfg.Registry}
+		unanswered := egressproxy.RegistryUnanswered(refused)
+		return &Failure{Code: CodeHostRefused, Host: hosts[0], Registry: b.cfg.Registry, Unanswered: unanswered}
 	}
 	if exit == exitDiskLow {
 		return failed(CodeDiskLow)
@@ -203,4 +206,36 @@ func (b *Builder) removeRun(ctx context.Context, run *sandboxRun) {
 	_ = b.docker.Remove(ctx, run.name)
 	_ = b.docker.Remove(ctx, run.name+"-proxy")
 	_ = b.docker.RemoveNetwork(ctx, run.name)
+}
+
+// registryLookup is how long the builder waits to resolve the registry for the proxy.
+const registryLookup = 10 * time.Second
+
+// registryHosts is the registry's name with each IPv4 address the connector resolves for it, or every address when it
+// has none, as /etc/hosts lines of the proxy. The proxy joins the build's internal network, so the engine points its
+// resolver at the engine's DNS server, which a sandbox under gVisor cannot reach: without these lines it cannot name
+// the registry and refuses every fetch. A registry given as an address, or one that does not resolve, adds none.
+func (b *Builder) registryHosts(ctx context.Context) []string {
+	name, _, err := net.SplitHostPort(b.cfg.Registry)
+	if err != nil || name == "" || net.ParseIP(name) != nil {
+		return nil
+	}
+	ctx, stop := context.WithTimeout(ctx, registryLookup)
+	defer stop()
+	addresses, err := b.lookup(ctx, name)
+	if err != nil {
+		return nil
+	}
+	v4 := slices.DeleteFunc(slices.Clone(addresses), func(a string) bool {
+		ip := net.ParseIP(a)
+		return ip == nil || ip.To4() == nil
+	})
+	if len(v4) > 0 {
+		addresses = v4
+	}
+	hosts := make([]string, 0, len(addresses))
+	for _, address := range addresses {
+		hosts = append(hosts, name+":"+address)
+	}
+	return hosts
 }

@@ -65,8 +65,15 @@ func declared(tool connections.Tool, output any) (any, error) {
 	return output, nil
 }
 
-// Expresses says whether an API description or package tool is called live here, or gives its refusal sentence.
+// Expresses says whether an API description or package tool is called live here, or gives its refusal sentence. It
+// is the check an agent step's grant passes, so a tool a connection's source block names is refused: a knowledge sync
+// calls it through Call, which never asks this.
 func (l *Live) Expresses(tool connections.Tool) error {
+	if l.HTTP != nil {
+		if name, only := sourceOnly(l.HTTP.Source.Table, l.HTTP.Tools, tool); only {
+			return sourceOnlyRefusal(name)
+		}
+	}
 	if seam := l.seamOf(tool); seam != nil {
 		return seam.Expresses(tool)
 	}
@@ -109,7 +116,9 @@ func Callable(table *connections.Table, tools *connections.Tools) []Callability 
 			continue
 		}
 		line := Callability{Tool: name, Live: true}
-		if err := expresses(executor, tool); err != nil {
+		if _, only := sourceOnly(table, tools, tool); only {
+			line = Callability{Tool: name, Refused: sourceOnlyRefusal(name).Error()}
+		} else if err := expresses(executor, tool); err != nil {
 			line = Callability{Tool: name, Refused: err.Error()}
 		} else if table != nil {
 			line.Hosts = slices.Clone(table.Connections[tool.Connection].Hosts)
@@ -130,4 +139,41 @@ func expresses(executor *Executor, tool connections.Tool) error {
 		return nil
 	}
 	return executor.Expresses(tool)
+}
+
+// sourceOnly says a tool is one its connection's source block names, and gives its name: a knowledge sync reads the
+// far side through it, and an agent grant never reaches it live.
+func sourceOnly(table *connections.Table, tools *connections.Tools, tool connections.Tool) (string, bool) {
+	if table == nil || tool.Source != connections.SourcePackage {
+		return "", false
+	}
+	for _, short := range SourceToolsOf(table.Connections[tool.Connection].Source) {
+		name := tool.Connection + "/" + short
+		if held, found := tools.Find(name); found && held.Connection == tool.Connection && held.Hash == tool.Hash &&
+			held.Method == tool.Method && held.Path == tool.Path {
+			return name, true
+		}
+	}
+	return "", false
+}
+
+func sourceOnlyRefusal(name string) error {
+	return fmt.Errorf("%w: %s is called live only as a knowledge set's source, so an agent grant does not reach it. "+
+		"Ask the knowledge set in the flow instead", ErrNotExpressed, name)
+}
+
+// SourceToolsOf names the tools a connection's source block names: the changes, read, export and search tool a
+// knowledge sync calls, without the connection prefix.
+func SourceToolsOf(source *connections.Source) []string {
+	if source == nil {
+		return nil
+	}
+	named := []string{source.Changes.Tool, source.Read.Tool}
+	if source.Read.Export != nil {
+		named = append(named, source.Read.Export.Tool)
+	}
+	if source.Search != nil {
+		named = append(named, source.Search.Tool)
+	}
+	return named
 }

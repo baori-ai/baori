@@ -11,6 +11,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { after, test } from 'node:test'
 
 import { addressIn, buildGuard, startGuardProcess } from '../src/cli/guard-process.js'
@@ -151,11 +152,45 @@ void test('the guard is told loopback and fakes, and never --allow-remote', asyn
   await until(() => existsSync(seen), 'the arguments')
   assert.equal(
     readFileSync(seen, 'utf8').trim(),
-    'serve --mode fakes --addr 127.0.0.1:4242 --dev --plans /plans --entries /e.json --keys /k.json --connections /c.json --tools /t.json --worker http://w --store /s.db --store-config /store.json',
+    `serve --mode fakes --addr 127.0.0.1:4242 --dev --plans /plans --entries /e.json --keys /k.json --connections /c.json --tools /t.json --worker http://w --store /s.db --store-config /store.json --parent-pid ${String(process.pid)}`,
   )
   await guard.stop()
   await guard.stop()
   assert.deepEqual(logs, ['addr=127.0.0.1:1'])
+})
+
+// @obligation AC-308
+void test('AC-308: dev starts the guard with an open stdin pipe and --parent-pid naming itself', async () => {
+  const folder = scratch()
+  const seen = join(folder, 'seen')
+  const file = join(folder, 'watches')
+  writeFileSync(
+    file,
+    `#!/bin/sh\nif [ -p /dev/stdin ] || [ -S /dev/stdin ]; then echo pipe; else echo nopipe; fi > "${seen}"\necho "$@" >> "${seen}"\necho addr=127.0.0.1:1 >&2\nexec sleep 600\n`,
+  )
+  chmodSync(file, 0o755)
+  const guard = await startGuardProcess({
+    binary: file,
+    port: 1,
+    plans: '/p',
+    entries: '/e',
+    keys: '/k',
+    connections: '/c',
+    tools: '/t',
+    store: '/s',
+    storeConfig: '/sc',
+    worker: 'http://w',
+    onLog: () => undefined,
+  })
+  await until(() => existsSync(seen) && readFileSync(seen, 'utf8').includes('--parent-pid'), 'args')
+  const [pipe, args] = readFileSync(seen, 'utf8').trim().split('\n')
+  assert.equal(pipe, 'pipe')
+  assert.ok(String(args).endsWith(`--parent-pid ${String(process.pid)}`))
+  await guard.stop()
+  const main = fileURLToPath(
+    new URL('../../../runtime/cmd/guard/parentwatch/parentwatch.go', import.meta.url),
+  )
+  assert.match(readFileSync(main, 'utf8'), /--parent-pid/u)
 })
 
 void test('a binary that cannot start is a stated stop', async () => {

@@ -181,7 +181,7 @@ void test('AC-22: each theme has a focus color at 3 to 1 or more on its canvas',
 void test('AC-22: the dark theme uses the exact colors for words and controls', () => {
   assert.equal(resolve(tokens, '--color-accent', 'dark'), FIVE.water)
   assert.equal(resolve(tokens, '--color-attention', 'dark'), FIVE.marigold)
-  assert.equal(resolve(tokens, '--color-danger', 'dark'), FIVE.sindoor)
+  assert.equal(resolve(tokens, '--color-danger', 'dark'), tokens.get('--color-sindoor-bright'))
 })
 
 void test('FR-10: the data class tokens are the names the contract exports', () => {

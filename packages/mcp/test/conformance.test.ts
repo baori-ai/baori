@@ -27,7 +27,7 @@ function withTool(change: (tool: ListedTool) => ListedTool): Snapshot {
 
 // @obligation AC-83
 void test('AC-83 (PI-22): the recorded snapshot of the Baori MCP server has no conformance problem', () => {
-  assert.equal(snapshot.tools.length, 16)
+  assert.equal(snapshot.tools.length, 17)
   assert.deepEqual(conformanceProblems(snapshot), [])
 })
 
@@ -186,11 +186,11 @@ void test('AC-6 (PI-02): rules.json has one entry for each of the eight rule ids
 })
 
 // @obligation AC-29
-void test('AC-29: after the move the re-exported standard is the contract standard itself and the 16 tools conform', async () => {
+void test('AC-29: after the move the re-exported standard is the contract standard itself and the 17 tools conform', async () => {
   const contract = await import('@baori/contract/mcp-standard')
   assert.equal(RULES, contract.RULES)
   assert.equal(conformanceProblems, contract.conformanceProblems)
-  assert.equal(snapshot.tools.length, 16)
+  assert.equal(snapshot.tools.length, 17)
   assert.deepEqual(contract.conformanceProblems(snapshot), [])
   assert.deepEqual(conformanceProblems(snapshot), [])
 })

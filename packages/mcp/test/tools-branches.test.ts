@@ -133,7 +133,7 @@ void test('the read tools fall back when a server count fails, a seam is missing
   assert.equal(band.structuredContent.exit_code, 0)
   const unconnected = await callTool(toolDeps(project(false)), 'fix_try_list', {})
   assert.deepEqual(unconnected.structuredContent.tries, [
-    { environment: 'staging', failed_tries: 0, limit: 3, stopped: false },
+    { environment: 'staging', try_count_known: false, limit: 3, stopped: true },
   ])
   const broken: ToolDeps = {
     ...deps,

@@ -34,7 +34,7 @@ export const AnsweredCard = ({
   stoppedAnswers,
   runEnded,
 }: AnsweredCardProps): ReactElement => (
-  <section className="card" data-card="answered" aria-label="Approval">
+  <section className="card" data-card="answered" aria-label="Approval" tabIndex={0}>
     <h2
       className={isDone(approval, runEnded) ? 'card-title card-title-done' : 'card-title'}
       data-done={isDone(approval, runEnded) ? 'yes' : undefined}

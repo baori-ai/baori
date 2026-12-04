@@ -38,7 +38,7 @@ export const ApprovalCard = (props: ApprovalCardProps): ReactElement => {
   const form = useAnswerForm(approval, pending, props.onAnswer)
   const card = useRef<HTMLElement>(null)
   return (
-    <section className="card" data-card="approval" aria-label="Approval" ref={card}>
+    <section className="card" data-card="approval" aria-label="Approval" tabIndex={0} ref={card}>
       <CardHead takeFocus={takeFocus} condition={condition} />
       <Countdown approval={approval} clock={clock} />
       {binds === undefined ? null : <BoundWritePart write={binds} />}

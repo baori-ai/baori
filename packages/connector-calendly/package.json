@@ -42,6 +42,7 @@
   "baori": {
     "driver": "calendly",
     "kind": "connector",
+    "test_key_help": "In Calendly open the Profile menu, then Developer, then Personal access tokens, and click Create personal access token. Pick the scopes, enter the emailed code, and copy the token, which is shown once. If Developer is missing, use the Integrations page.",
     "description": "openapi.json",
     "fake": "fake.js",
     "suite": 3,

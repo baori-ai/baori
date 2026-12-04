@@ -10,7 +10,8 @@ import (
 	"testing"
 )
 
-// beforeTheChain is the last commit before the Egret chain: the connector a rollback goes back to.
+// beforeTheChain is the last commit on main before the Egret chain: the connector a rollback goes back to. It is main's
+// rebased copy of 99cbc527, which no branch on the remote holds, with the same connector tree.
 const beforeTheChain = "9305f6e4"
 
 // stateFolders matches any naming of the folders this change writes on the state volume.
@@ -22,8 +23,10 @@ var stateFolders = regexp.MustCompile(`"(policies|sources|builds|releases)"|(pol
 // rollback leaves those folders unread and applies with the single BAORI_IMAGE_KEY check as before.
 func TestOldConnectorIgnoresStateFolders(t *testing.T) {
 	old := t.TempDir()
+	root := filepath.Join("..", "..", "..")
+	theChainCommitIsHere(t, root)
 	archive := exec.CommandContext(t.Context(), "git", "archive", beforeTheChain, "runtime")
-	archive.Dir = filepath.Join("..", "..", "..")
+	archive.Dir = root
 	tree, err := archive.Output()
 	if err != nil {
 		t.Fatalf("reading the connector before the chain from git: %v", err)
@@ -50,6 +53,23 @@ func TestOldConnectorIgnoresStateFolders(t *testing.T) {
 	for _, dir := range strings.Fields(string(dirs)) {
 		namingIn(t, dir)
 	}
+}
+
+// theChainCommitIsHere fails, saying how to fix it, when the clone at root lacks the commit before the chain, as a
+// shallow checkout does.
+func theChainCommitIsHere(t *testing.T, root string) {
+	t.Helper()
+	check := exec.CommandContext(t.Context(), "git", "cat-file", "-e", beforeTheChain+"^{commit}")
+	check.Dir = root
+	if check.Run() == nil {
+		return
+	}
+	shallow := exec.CommandContext(t.Context(), "git", "rev-parse", "--is-shallow-repository")
+	shallow.Dir = root
+	answer, _ := shallow.Output()
+	t.Fatalf("commit %s, the connector before the chain, is not in this clone (shallow: %s); check out the full "+
+		"history (actions/checkout with fetch-depth: 0, or git fetch --unshallow) and run again",
+		beforeTheChain, strings.TrimSpace(string(answer)))
 }
 
 // namingIn fails when a non-test Go file of dir names a state folder of the chain.

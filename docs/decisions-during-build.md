@@ -2909,3 +2909,765 @@ The builder's choices:
 
 - **Edits to earlier suites (logged under NFR-8).** Seven CI workflows are folded into `.github/workflows/checks.yml`, run through `scripts/checks.mjs`, so the suites that read the old workflow files now read the checks job or the stage that holds the same guarantee. Titles are kept except where the fact changed: `test/listing-workflow.test.ts` AC-10 and AC-63 and `test/month-spend-acceptance.test.ts` AC-65 name the checks workflow's jobs, and `test/workspace-tests-workflow.test.ts` says the rest part runs in the fast stage before framework and view. `test/connector-batch-go-acceptance.test.ts` AC-53 reads the go-race job's Postgres service in place of `store-postgres.yml`, title kept. Also edited, titles kept: `test/checks-coverage.test.ts`, `test/dockerproofs-build-order.test.ts`, `test/dockerproofs-watch.test.ts`, `test/egret-chain-checks.test.ts`, `test/go-test-budget.test.ts`, `test/l7-branch-acceptance.test.ts`, `test/loose-ends-branch-acceptance.test.ts`, `test/model-mistral-smoke.test.ts`, `test/phase-i-deploy-pin-wiring.test.ts`, `test/pre-push-hook.test.ts`, `test/tooling.test.ts`, `test/workflow-guard.test.ts`, `packages/baori/test/worker-boundary-links.test.ts` `packages/baori/test/worker-snapshot.test.ts` (the snapshot now leaves out `storage/`, AC-28) and `test/unlock-egret-e2e.test.ts` (the built CLI may take 120 s, not 45 s, since the fast stage runs suites side by side).
 - **The tooling suite now runs in CI, so its old reds are fixed here.** It ran only in Paqad's local checks before, and `main` held 27 failures nobody saw. The stand-in Paqad package gains the `dist/cli/index.js` and `dist/plugin/manifest-build.js` its tests read (they were never committed, since `dist/` is ignored; `.gitignore` now keeps this one), `test/plugin-build.test.ts` reads the shipped pin instead of naming 1.135.0 (title renamed to "the shipped pin is a released version with its npm integrity and a sha256 fingerprint"), and `runtime/internal/egret/builder/counts_test.go` waits for its first build before the test ends, so the temp folder is not removed under it. `packages/baori/test/worker-boundary-links.test.ts` clears a planted link a stopped run left behind before it plants its own, title kept.
+
+## 2026-12-04: A-03 a retried create skips files that already match (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-03.
+- **Chosen:** Option A: `baori create` skips a file whose bytes already equal what it would write, and moves `agents/` last. A file that differs still stops the rerun.
+- **Supersedes or amends:** Follows the existing rule that create never overwrites; it adds one skip rule and supersedes nothing.
+- **Scalability:** One helper is shared with A-05 and A-09.
+- **Maintenance:** One skip rule keeps the never-overwrite invariant.
+- **Cost:** No extra code path.
+- **Security:** A file that differs still stops the rerun.
+- **Usability:** A retried create finishes.
+
+## 2026-12-04: A-04 create runs the sandbox gate and the plugin refuses an unfenced first session (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-04.
+- **Chosen:** Option A: `baori create` runs `sandboxGate` after writing, exits 1 with the files left written and a two-sentence fix. The plugin SessionStart hook refuses the session with the same gate.
+- **Supersedes or amends:** Supersedes the warn-only seat view of the sandbox, which only warned.
+- **Scalability:** The same gate runs everywhere.
+- **Maintenance:** One gate function with two callers.
+- **Cost:** Two small callers.
+- **Security:** The AI never runs unfenced on a first session.
+- **Usability:** The sentence names the fix, and A-03 makes the rerun clean.
+
+## 2026-12-04: A-05 host settings: strictness stays repository-wide, only .paqad/ resolves to the git root (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-05.
+- **Chosen:** Strictness stays repository-wide. Only `.paqad/` resolves to the git root, read with `git rev-parse --show-toplevel`.
+- **Supersedes or amends:** Amends D141 and D147. It does not edit them; read those entries with this one on top.
+- **Scalability:** A monorepo gets one settings set.
+- **Maintenance:** It matches how the host reads settings.
+- **Cost:** No scoping code.
+- **Security:** Deny rules are never loosened.
+- **Usability:** Predictable and documented.
+
+## 2026-12-04: A-06 create always writes agents/, with no --app flag (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-06.
+- **Chosen:** Follow AF-D165: `baori create` always writes `agents/`. There is no `--app` flag. `ai-first.md` and scenario B-02-W are fixed to say so.
+- **Supersedes or amends:** Follows AF-D165. Docs only; nothing is superseded.
+- **Scalability:** One layout for every project.
+- **Maintenance:** One layout to maintain.
+- **Cost:** Docs only.
+- **Security:** Neutral.
+- **Usability:** One place to look.
+
+## 2026-12-04: A-08 a made-up case on Codex and Gemini (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-08.
+- **Chosen:** Follow ai-first.md line 361, Option A: scenario B-05-O expects the made-up-case sentence. A Codex and Gemini scrub hook is tech debt until a trust review.
+- **Supersedes or amends:** Follows ai-first.md line 361. Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** No unreviewed hooks.
+- **Cost:** Script change only.
+- **Security:** Real cases stay refused where no scrub runs.
+- **Usability:** The sentence is clear.
+
+## 2026-12-04: A-09 real case data is denied to the model, scrubbed copies too (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-09.
+- **Chosen:** Deny Read, Edit and Write of `.baori/cases/**` (scrubbed copies too) in `permissions.deny` and in the sandbox read deny. The `case_*` MCP tools are the only path. Existing projects get the deny merged in.
+- **Supersedes or amends:** Extends the case rules of ai-first.md; supersedes nothing.
+- **Scalability:** The same rule on every host.
+- **Maintenance:** One deny list.
+- **Cost:** None.
+- **Security:** Real case data never reaches the model.
+- **Usability:** The MCP tools still give what is needed.
+
+## 2026-12-04: A-10 a pre-commit hook and a release refusal keep cases out of git (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-10.
+- **Chosen:** Option A: `baori create` writes a pre-commit hook that refuses staged `.baori/cases/` paths, via `checker-files.ts`. The `.gitignore` line and the bundle drop stay. The docs say `--no-verify` skips the hook. For the case where the hook is skipped, `baori release` and `baori ship --ci` REFUSE (not warn) when the tracked tree holds any path under `.baori/cases/`, naming the path and the `git rm --cached` fix.
+- **Supersedes or amends:** Extends the existing `.gitignore` and bundle rule; supersedes nothing.
+- **Scalability:** A per-repo hook, and one tree check once per release.
+- **Maintenance:** One hook file and one tree check.
+- **Cost:** A tiny hook and one `git ls-files`.
+- **Security:** A skipped hook still cannot ship a real case.
+- **Usability:** One clear sentence; no break because there are no customers yet.
+
+## 2026-12-04: A-11 Replay Play on a stored run does not start a live run (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-11.
+- **Chosen:** The replay header Play is relabelled "Play a new sample". The notice is reworded. The stored run's player shows in the Technical view. Play on a stored run never POSTs `/api/runs`.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** A small view change.
+- **Cost:** No runs are spent.
+- **Security:** No accidental live run.
+- **Usability:** No surprise run.
+
+## 2026-12-04: A-12 a flow warning above 15 top-level entries or 5 parallel children (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-12.
+- **Chosen:** Warn above 15 top-level entries and above 5 parallel children, naming the agent file. A warning, not a refusal.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Catches large flows early.
+- **Maintenance:** One module.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** A warning, not a refusal.
+
+## 2026-12-04: A-13 keyless signing matches the ref exactly and the build trigger one-of (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-13.
+- **Chosen:** Match the ref exactly and `event_name` as one-of (a new AnyOf). A missing extension refuses with identity-mismatch. Use the Source Repository Ref and Build Trigger extensions (Fulcio OIDs `.1.14` and `.1.20`, not `.1.6`). The OIDs are confirmed against current Sigstore docs in the build.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** A small keyless change.
+- **Cost:** None.
+- **Security:** Fails closed.
+- **Usability:** A clear refusal code.
+
+## 2026-12-04: A-16 fix_propose points at try_cost_estimate (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-16.
+- **Chosen:** Option B: the `fix_propose` next_step points at `try_cost_estimate`. `fix_propose` takes no price inputs.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** One pricing source.
+- **Maintenance:** No duplicated estimate logic.
+- **Cost:** Less code.
+- **Security:** A smaller tool surface.
+- **Usability:** The AI calls one more tool, guided by next_step.
+
+## 2026-12-04: A-17 the fix-it count fails closed (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-17.
+- **Chosen:** Fail closed: a non-200 answer, an unreadable count or no record answers `stopped` with `needs_person`. The status output changes with it.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One undefined path.
+- **Cost:** None.
+- **Security:** No unbounded fix loop.
+- **Usability:** The person is told why.
+
+## 2026-12-04: A-18 policy refusals are not counted, and the route says when a person is needed (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** A-18.
+- **Chosen:** Option A: policy refusals (`action-off-list`, `release-outside-policy`) are not counted. The fix-it route gains a `waiting_on_person` boolean.
+- **Supersedes or amends:** Extends the fix-it route documented as "the count and nothing else". It adds one flag and does not edit that entry.
+- **Scalability:** One flag.
+- **Maintenance:** One flag.
+- **Cost:** None.
+- **Security:** The AI cannot loop around a policy refusal.
+- **Usability:** Honest state.
+
+## 2026-12-04: P2-04 baori dev passes --parent-pid so an orphan guard stops (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P2-04.
+- **Chosen:** `baori dev` passes `--parent-pid` plus a stdin-EOF watch. The guard stops when its parent dies. Production guards never get the flag. The proof kills the parent with SIGKILL and the port frees.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** No orphan guards.
+- **Maintenance:** An opt-in flag.
+- **Cost:** No stale ports.
+- **Security:** No stray listener.
+- **Usability:** Dev restarts cleanly.
+
+## 2026-12-04: P2-05 fakes keep nothing real, and doctor says so (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P2-05.
+- **Chosen:** Option A (memory-and-knowledge.md lines 179 and 204): fakes keep nothing real. Doctor says so on mode fakes.
+- **Supersedes or amends:** Follows memory-and-knowledge.md. Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** A docs and doctor line only.
+- **Cost:** None.
+- **Security:** Honest output.
+- **Usability:** Honest output.
+
+## 2026-12-04: P2-07 fakes read folders at the first search (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P2-07.
+- **Chosen:** Option A (design lines 417 and 572): fakes read folders at the first search. The fix is the script B-116-R. No design change.
+- **Supersedes or amends:** Follows the design. Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** No design change.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** The script matches the product.
+
+## 2026-12-04: P2-10 an MCP tool lets the AI run baori receipt (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P2-10.
+- **Chosen:** Option B: an MCP tool the AI calls with session facts runs `baori receipt`. The `receipt-seams.ts` comment is fixed.
+- **Supersedes or amends:** Corrects AF-D22 and I14, which had a hook write the receipt. It does not edit them.
+- **Scalability:** Neutral.
+- **Maintenance:** No hook guesses the facts.
+- **Cost:** Small.
+- **Security:** The AI supplies only what it knows.
+- **Usability:** A receipt exists.
+
+## 2026-12-04: P2-11 the shared preview stays static (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P2-11.
+- **Chosen:** Option A: the shared preview stays static, the recorded builder choice. The scenario wording is fixed.
+- **Supersedes or amends:** Follows the recorded builder choice. Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** No new code.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** The scenario matches the product.
+
+## 2026-12-04: P2-12 a second tenant is by design not available (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P2-12.
+- **Chosen:** By design until multi-tenancy. B-12-R step 1 is marked not applicable. Multi-tenancy is tech debt.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Deferred to multi-tenancy.
+- **Maintenance:** No code.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** Stated plainly.
+
+## 2026-12-04: P3-05 a resumed non-loop write that was sent before is unknown (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P3-05.
+- **Chosen:** Option A: `sentBefore` treats a resumed non-loop sent write as unknown. It retries with the same operation id inside the vendor's retention, else parks. `CreateOperation` never resets a sent operation to pending. Option B (a worker `/reconcile`) is tech debt.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One path.
+- **Cost:** No extra service.
+- **Security:** Never two refunds for a customer.
+- **Usability:** One retried operation is shown.
+
+## 2026-12-04: P3-06 an engine stop leaves the run running so the next start resumes it (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P3-06.
+- **Chosen:** Option 1: the engine's own clean stop leaves the run running with its lease freed and writes no `run.finished` or `run.error`. The next start resumes it. A per-run cancel still ends it. `guard_stopped` is kept only for runs that cannot resume. `error-catalog.md` line 88 and `codes.go` line 10 change with it.
+- **Supersedes or amends:** Supersedes the entry near line 1365 of this file ("Run search closed in full") on the picker wording for `guard_stopped`. That entry is not edited.
+- **Scalability:** One run per trigger.
+- **Maintenance:** The same path as a wake continued.
+- **Cost:** No lost runs.
+- **Security:** Neutral.
+- **Usability:** Deploy restarts do not fail runs.
+
+## 2026-12-04: P3-07 every console sign-in names its environment and company (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P3-07.
+- **Chosen:** Option A: every console sign-in names the environment and the company, and the build refuses otherwise. `entries/README.md` is fixed.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One rule.
+- **Cost:** None.
+- **Security:** No cross-tenant fail-open.
+- **Usability:** The refusal names what is missing.
+
+## 2026-12-04: P3-09 Baori-Deliver-To joins the repeat digest (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P3-09.
+- **Chosen:** Option A: `Baori-Deliver-To` joins the repeat digest. A different address under the same key is a 422.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One more digest field.
+- **Cost:** None.
+- **Security:** No result leaks to an unnamed address.
+- **Usability:** A clear refusal.
+
+## 2026-12-04: P3-10 the build refuses local and private address literals (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P3-10.
+- **Chosen:** Option A: the build refuses `localhost`, `*.localhost`, `0.0.0.0`, 127/8, 10/8, 172.16/12, 192.168/16, 169.254/16 and 100.64/10 literals, including decimal, octal and hex IPv4 and bracketed IPv6 loopback. The send-time fence stays the authority.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One list beside the fence.
+- **Cost:** None.
+- **Security:** The fence at send time stays the authority.
+- **Usability:** An early, clear refusal.
+
+## 2026-12-04: P3-13 Playwright firefox only for the two e4 step-up proofs (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P3-13.
+- **Chosen:** Option A: Playwright firefox is used only for the two e4 step-up proofs. There is no dev stand-in gate.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** No extra gate.
+- **Cost:** None.
+- **Security:** No bypass page.
+- **Usability:** Neutral.
+
+## 2026-12-04: P3-14 no loop agent in the examples (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P3-14.
+- **Chosen:** Option B: no loop agent in the examples. The fixture keeps the scale proof.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** The fixture keeps the scale proof.
+- **Maintenance:** Fewer examples.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** Simpler examples.
+
+## 2026-12-04: P3-15 the dev banner says edits apply after baori build (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P3-15.
+- **Chosen:** A banner line now. The source watch stays tech debt TD-01M6SJG01S34A65MMJ06SDG12B.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One line.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** The person is told what to do.
+
+## 2026-12-04: P4-01 every failed run carries a catalog code (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P4-01.
+- **Chosen:** Option 1: every failed run carries a catalog code, with a new `tool_failed`. `gateFailure` changes in the same commit. `TestAC29` stays word-equal.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One catalog.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** Every failure has a plain description.
+
+## 2026-12-04: P4-05 execute_tool spans are for connector tool calls only (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P4-05.
+- **Chosen:** Option A: the docs say `execute_tool` spans come from connector tool calls only. B-167-H uses a fixture with a connector step.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** Docs and a fixture.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** The docs match the product.
+
+## 2026-12-04: P4-06 the trace exporter backs off 60 seconds after a transport failure (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P4-06.
+- **Chosen:** After a transport failure the exporter opens a 60 second back-off window and drops queued traces at once, one line each with `reason=unreachable` and no URL. The telemetry README says transport errors are retried. No separate chief line existed; the plan's lean is taken and the chief's synthesis accepted every expert note with verdict ready.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** A dead collector cannot grow a queue.
+- **Maintenance:** One window rule.
+- **Cost:** No retry storm.
+- **Security:** The log line carries no URL.
+- **Usability:** The log says why traces dropped.
+
+## 2026-12-04: P4-07 memory-key refusal wording is not a bug (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P4-07.
+- **Chosen:** Not a bug. Script B-172-M step 5 is corrected to the real proofs (`TestAC43AC45ALivePostgresGuardRefusesToStartNamingTheMemoryKeyAndWhereItLooked` and `TestAC8ALivePostgresStoreWithNoMemoryKeyIsRefusedBeforeItIsReached`). The keys README says the refusal is on a Postgres or Data API store only. Record only.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** No code.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** The docs say where the refusal applies.
+
+## 2026-12-04: P4-11 TLS is the operator's front (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P4-11.
+- **Chosen:** Option B: TLS is the operator's front. The compose harness stays the proof. B-56-O browser steps are marked needs a real origin. A local TLS front is a non-goal.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** No TLS code.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** Steps say what they need.
+
+## 2026-12-04: P4-12 readBand checks isSetAside first (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P4-12.
+- **Chosen:** Option A: `readBand` checks `isSetAside` first. The band is Paqad-only and the MCP lists no Baori tools. The scrub hook keeps running (AF-D145).
+- **Supersedes or amends:** Follows AF-D145. Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One check order.
+- **Cost:** None.
+- **Security:** A set-aside folder is never read.
+- **Usability:** Neutral.
+
+## 2026-12-04: P4-14 egret unlinks .egret/, so the B-61-C clean-up step is dropped (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P4-14.
+- **Chosen:** Option A (AF-D144 and AF-D160): egret unlink does the job. The B-61-C step 5 clean-up expectation is dropped.
+- **Supersedes or amends:** Follows AF-D144 and AF-D160. Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One owner of the job.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** The script matches the product.
+
+## 2026-12-04: P4-15 the story's plain words for the four step kinds (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P4-15.
+- **Chosen:** The plain words add memory "Remembers", knowledge "Looks it up", reduce "Combines" and research "Researches". No separate chief line existed; the plan's lean is taken.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One word table.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** No step reads as an unknown kind.
+
+## 2026-12-04: P4-17 a lighter dark danger colour (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P4-17.
+- **Chosen:** A lighter dark `--color-danger` reaching at least 4.8:1 on `--color-surface` and `--color-stage`. The axe proof waits for the spot transition to end. The token is fixed, not only the test.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One token.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** A legible chip in dark mode.
+
+## 2026-12-04: P4-20 the privacy default is kept (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P4-20.
+- **Chosen:** Option A: the privacy default is kept. The B-189-H script is corrected.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** No code.
+- **Cost:** None.
+- **Security:** Privacy stays the default.
+- **Usability:** The script matches the product.
+
+## 2026-12-04: P4-22 runs outlive a restart of baori dev (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P4-22.
+- **Chosen:** Record only: the docs (framework cli `business.md` line 31, `technical.md` line 56 and the Acme README) say runs live in `storage/baori.db` and outlive a restart, as the guard does.
+- **Supersedes or amends:** Supersedes nothing; it corrects docs that disagreed with the product.
+- **Scalability:** Neutral.
+- **Maintenance:** Docs only.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** The docs match what the person sees.
+
+## 2026-12-04: P5-01 a test_key_help line for every connector package (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P5-01.
+- **Chosen:** Option (a): `test_key_help` for every connector package (Stripe, HubSpot, email and Anthropic first). The field is optional in the schema, but a loop test requires it (at most 500 characters). It is printed under doctor Fix and in the `dev --live` refusal via the paste-page reader.
+- **Supersedes or amends:** Follows AF-D101 item 10. Supersedes nothing.
+- **Scalability:** Every package gets one.
+- **Maintenance:** One field, one loop test.
+- **Cost:** Small.
+- **Security:** Neutral.
+- **Usability:** The person is told where to find a test key.
+
+## 2026-12-04: P5-02 draft-07 pins are accepted by their $schema (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P5-02.
+- **Chosen:** Keep pins as recorded, because the hash covers the bytes. The TS and Go checkers accept the draft-07 subset chosen by `$schema`. Proved with a real Jira pin and a real Linear pin. Draft-07 details are confirmed against current docs in the build.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One subset in two checkers.
+- **Cost:** None.
+- **Security:** Pins keep their hash.
+- **Usability:** Real pins work.
+
+## 2026-12-04: P5-05 one declared database host and port may be an address or loopback (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P5-05.
+- **Chosen:** Option A, narrowly: only the one declared database connection host and port (Postgres, and MySQL treated as Postgres) may be an address or loopback. Every other call keeps the private-address fence.
+- **Supersedes or amends:** Follows D-01M7FQ248C345J75P45NASSZ2Q and D-01M7D1VMN5C6DEMHJ8CWRFZGXE (who may reach this machine). MySQL as Postgres had no separate chief line; the spec took it from the plan lean.
+- **Scalability:** Neutral.
+- **Maintenance:** A narrow exception.
+- **Cost:** None.
+- **Security:** Every other call keeps the fence.
+- **Usability:** A local database works.
+
+## 2026-12-04: P5-09 fixed before this change (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P5-09.
+- **Chosen:** Record only: P5-09 was fixed by commits 01745a7b and 8b994d93.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** No code.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** Nothing to do.
+
+## 2026-12-04: P5-10 source-only tools are never callable (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P5-10.
+- **Chosen:** Write the Go test first. If an agent step can call a source-only tool live, refuse the grant at build and in Callable.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One rule in two places.
+- **Cost:** None.
+- **Security:** No source-only tool is reached live.
+- **Usability:** Doctor stops listing them as callable.
+
+## 2026-12-04: P5-11 knowledge-source connections count as granted (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P5-11.
+- **Chosen:** Option A: knowledge-source connections count as granted. A signed connection is the precedent.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One precedent.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** No false "not granted".
+
+## 2026-12-04: P5-12 an Agent.approval start verb (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** P5-12.
+- **Chosen:** Option A: an `Agent.approval` start verb mirrors `Flow.approval`.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** One mirrored verb.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** The same verb in both.
+
+## 2026-12-04: tech debt left out of change 01M8ZXX2HN9Y017R16WYKCZJ11
+
+Status: accepted. Signed by the High Table chief.
+
+These are non-goals of this change, each recorded as tech debt: the P3-05 Option B worker reconcile; Mollie signed webhooks (next-generation X-Mollie-Signature); the Codex and Gemini scrub hook (A-08); multi-tenancy (P2-12); a local TLS front (P4-11); and the dev source watch (P3-15, TD-01M6SJG01S34A65MMJ06SDG12B). Supersedes nothing.
+
+## 2026-12-04: join-docs record for change 01M8ZXX2HN9Y017R16WYKCZJ11
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **A-18, amended:** a fix-it wait on a person ends when the environment goes live, or when a newly signed trust policy names that environment. The route still answers the count and `waiting_on_person`.
+- **A-17, A-16, P2-10:** the fix-it loop fails closed: no record, or any answer but 200, means the count is unknown and `fix_propose` stops and asks the person. The AI hands over session facts through `session_receipt_save`. This supersedes the AF-D22 and I14 text "a Stop hook writes facts.json".
+- **P3-01:** an approval answer sealed for the email page carries `"v": <approval revision>` (1 for a fresh approval). A page whose revision no longer matches records nothing, answers HTTP 409 and says the values changed. The earlier answer was 200.
+- **Wildcard ref policies:** a trust policy that allows a GitHub ref ending in `*` can no longer release keylessly. The build certificate names an exact ref, so the guard cannot pin a wildcard and fails closed.
+- **P4-05, P4-06 scripts:** on fakes the spans are the root and `baori.step`; an `execute_tool` span needs a live connector step. A dropped trace logs `trace export dropped a trace connection=traces reason=unreachable`.
+- **Release input:** a tracked `.baori/cases/` file makes `baori release` stop with `release-input-broken` and a `git rm --cached` fix.
+- **Firefox:** the Firefox step-up cases live in their own file, `packages/view/test/e4-stepup-firefox.test.ts`, which only `npm run test:firefox` runs, and CI runs it. Nothing skips. Firefox 159 will not start on the maintainer's Mac (macOS 27), so that script fails there and CI proves the cases.
+- **Record only:** P5-09 is fixed by commit 01745a7b. P4-07 is not a bug: the start refusal exists, proved in `secrets_test.go` and `store_faults_test.go`. A-06 follows AF-D165.
+
+## 2026-12-04: A-01b create writes a keyed http route so the created agent runs (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+This follows the B-01-H rerun, step 9: `baori create` wrote an app that builds (A-01) but no `entries/` file, so `.baori/entries.json` held no routes and `POST /api/runs` for the drafted agent answered 403 ("no http or mcp route"). The README that create writes promises that `npx baori dev` plays the agent on fakes.
+
+- **Issue:** A-01b, B-01-H step 9.
+- **Chosen:** `create` writes `entries/agents.ts` with `entry(['http'], <Agent>)` for the drafted agent, in the same form as `examples/acme-shop/agents/entries/agents.ts`, and the agent's `agent.yaml` lists `entry: [http]`, since the build refuses a route the agent does not list. No `.public()`: the route needs a key, and under fakes the dev key passes.
+- **Supersedes or amends:** Amends the list of files create writes: it gains `entries/agents.ts`. Supersedes nothing.
+- **Scalability:** One generated file, written at zero tokens.
+- **Maintenance:** The same form as the examples, so one reading of entries/ covers both.
+- **Cost:** None.
+- **Security:** The route is keyed and nothing is public.
+- **Usability:** The created project runs on fakes, as its README says.
+
+## 2026-12-04: the root suites follow the rulings of this change (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+- **Issue:** 33 root tests failed after the rulings of this change, and three were already red on main: the Paqad pin at 1.136.1, the connector listing at 0.1.0 while the packages are at 0.1.1, and the listing content after the `test_key_help` lines.
+- **Chosen:** Each test follows the ruled behaviour, and code moves where a rule of the repository was broken. Every failed run now ends with `RUN_ERROR` and a code (P4-01), so the sandbox, sign-in and meeting suites read `tool_failed` in place of a failed `RUN_FINISHED`. The dev banner gains the line on edits after `baori build` (P3-15) and names the first approver of `.baori/approvers.json`, which is `maya` in Acme Shop; `maya` holds no slot at `largeRefund`, so the dev suites answer as `sara`. Dark danger is `--color-sindoor-bright` (P4-17), and the brand doc holds its row. The plugin manifest has a fourth hook, `baori sandbox:check` (A-04). The root build also builds `packages/create-baori`. `verified-packages.json` lists all thirty connector packages again at 0.1.1. A created agent's input is `z.strictObject({})`. The engine, `cmd/guard` and their long test files are split to stay under 300 code lines a file with no folder over twelve sources: the stop guard and the lapsed-resume pace move to `engine/runlock`, the option defaults to `engine/options`, the run ending code and the output request to the new `engine/runend`, the operation status to `engine/stepplan`, and `--parent-pid` to the new `cmd/guard/parentwatch`.
+- **Edits to earlier suites (logged under NFR-8).** `test/l7-branch-acceptance.test.ts` lists this change as a later one and the renamed titles as replaced: `connect-command.test.ts` (RL-0671 now shows one grey not-read row), `walk-story.test.ts` (AC-1403), `gate_determinism_test.go`, `gate_fence_test.go`, `group_cutoff_test.go`, `step_test.go` and `wait_test.go` (a clean stop leaves the run running, AC-1103), and `entries-acceptance.test.ts` (AC-903). `brand-tokens.test.ts` reads dark danger from `--color-sindoor-bright`. `cli-dev-acceptance.test.ts` and `store-restart-dev-acceptance.test.ts` read the new banner line and answer as `sara`. `worker-boundary.test.ts`, `meeting-follow-up-play.test.ts` and `meeting-follow-up-signin.test.ts` read `RUN_ERROR` with `tool_failed`. `tooling.test.ts` reads the create-baori build. `plugin-bundle-seam.test.ts` reads four hooks. `bundle-trackers.test.ts` reads the pin at 1.136.1 with its integrity. `docker-pass-guard-small.test.ts` reads the `--parent-pid` tests in `cmd/guard/parentwatch`. `failed_steps_test.go`, `step_test.go`, `webhook_test.go` and `rig_test.go` are split into more files of the same package with every title kept, and `main_test.go` keeps its `--parent-pid` usage check as `TestAC1903TheServeUsageNamesTheParentPidFlag`. The other earlier suites this change edits keep every title: `check-value.test.ts`, `check.test.ts`, `cli-guard-process.test.ts`, `cli-units.test.ts`, `condition_answer_test.go`, `connection-sign-in-demo.test.ts`, `contrast.test.ts`, `doctor-acceptance.test.ts`, `edges_test.go`, `egress_test.go`, `entries-list.test.ts`, `folder_test.go`, `group_ending_test.go`, `group_test.go`, `hosts_test.go`, `journey-words.test.ts`, `key_test.go`, `live_test.go`, `page-credits.test.ts`, `page-live-story.test.ts`, `page-player.test.ts`, `page-run-search.test.ts`, `page-story-file.test.ts`, `page-two-plays.test.ts`, `protect_test.go`, `replay.test.ts`, `restart_test.go`, `resume_test.go`, `run-rows.test.ts`, `run-search-bar.test.ts`, `run-search.test.ts`, `run_list_test.go`, `run_search_test.go`, `run_test.go`, `store_test.go`, `transport_test.go` and `write_unknown_test.go`. The CI fixes on this change's pull request move one title: "the build covers the workspaces that have source, the view last" leaves `tooling.test.ts` for `build-order.test.ts`, title kept, and `l7-branch-acceptance.test.ts` lists it as replaced. `approval-channels-dev-acceptance.test.ts`, `cli-dev-acceptance.test.ts`, `cli-dev-stops.test.ts` and `store-restart-dev-acceptance.test.ts` run printed commands with no shell, and `memory-knowledge-gates-acceptance.test.ts` lists the three replaced lines. `npm-release.test.ts` reads files directly, `plugin-bundle-hooks.test.ts` writes its hooks as data, `knowledge-meaning-build.test.ts` imports the source path, `signer-presence-helper.test.ts` and `e4-stepup-prompt.test.ts` gain one test each, `workspace-tests-workflow.test.ts` reads the Go cache step, and `rollback_test.go`, `proxy_test.go`, `sandbox_test.go` and `standin_images_test.go` follow the history and registry fixes, every title kept. `walk.test.ts`, `walk-story.test.ts` and `fake-agreement.test.ts` wait up to 90 s on a run of the real dev, read from `bundle-support.ts`, every title kept. `connector-guard-mcp.test.ts` starts each guard after its answers are written and gains one test that the fake replaces its answers whole, every title kept. `chain_test.go` and `wire_test.go` give their test clocks a sleep that ends with its context, and they, `chain_apply_test.go`, `chain_edges_test.go`, `chain_wire_test.go`, `commands_test.go`, `enrol_test.go`, `held_check_test.go` and `seams_test.go` build every wiring with the test's context; `rollback_history_test.go` reads the Docker proofs job too. Every title kept.
+- **Supersedes or amends:** Supersedes nothing. `docs/design/ai-first.md` keeps its earlier I5 line as it was and carries the amendment on the line under it.
+- **Scalability:** Neutral.
+- **Maintenance:** Smaller files, and every suite reads the behaviour the rulings set.
+- **Cost:** None.
+- **Security:** Neutral.
+- **Usability:** The printed answer names a real approver; one who holds no slot at a gate is told so by the guard.
+
+## 2026-12-04: the workspace suites run on Node 26 in CI (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+The pull request's `workspace-tests (rest)` job failed the 95% line floor in `@baori/mcp`, `create-baori` and `@baori/brain`, and `main` failed it the same way once the pack step stopped hiding it. Each file's uncovered lines were its import lines. On the same commit in `node:25-bookworm`, Node 25.9.0 reports `create-baori` at 88.89% with lines 1 and 3 unrun; in `node:26-bookworm`, Node 26.13.1 reports 100%. The gap is in Node 25's test coverage, not in the tests.
+
+- **Issue:** the coverage floors fail on Node 25 in CI and pass on Node 26 locally.
+- **Chosen:** `.github/workflows/workspace-tests.yml` sets up Node 26 for the workspace suites, which hold the coverage floors. Every other workflow stays on Node 25, and `engines.node` stays `>=25`.
+- **Supersedes or amends:** Amends AC-61, which named Node 25 for this job. Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** CI reads the floors on the Node the team develops on, so a floor reads the same in CI and on a laptop.
+- **Cost:** No second Node in the matrix, so no added CI minutes.
+- **Security:** Neutral.
+- **Usability:** Node 25, the lowest the packages declare, still runs in the Go suite, release and other workflows.
+
+## 2026-12-04: the CI Docker proofs run one package at a time (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+Once the proofs built in CI, both `dockerproofs` runs on the pull request stopped about six minutes into `go test`: the script said `go test exit 1` with no failed test named, Docker could not stop the containers, and the runner cancelled the job in the same second. That is the runner running out of memory with four packages under `-race` beside the containers, the limit the script's own note names for a 16 GB machine. The local checks run the proofs at one package at a time and pass in about half an hour. No run of this workflow had passed in its last hundred.
+
+- **Issue:** the CI Docker proofs are cancelled mid-run.
+- **Chosen:** `.github/workflows/dockerproofs.yml` sets `BAORI_DOCKERPROOFS_PACKAGES: '1'` on the proofs step and gives the job 120 minutes. The script's default of 4 stays for larger machines.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** CI runs the proofs the way the green local runs do.
+- **Cost:** A slower job, against one that never finished.
+- **Security:** The proofs run in CI at all.
+- **Usability:** A failure names its test instead of a cancelled runner.
+
+## 2026-12-04: the CI Docker proofs free the runner's disk first (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+With one package at a time, the next `dockerproofs` run stopped the same way, in `cmd/connector`, which builds the runtime, connector and stand-in images. So the cause was not packages in parallel. A full disk fits every sign: the script could not write the list of what failed, Docker could not stop its containers, and the runner cancelled the job. GitHub's Ubuntu runners leave about 14 GB free, and the images, the Go cache and `node_modules` share it.
+
+- **Issue:** the CI Docker proofs are still cancelled mid-run.
+- **Chosen:** before the proofs, the job removes the preinstalled .NET, Android, GHC, Boost and CodeQL folders it never uses and prints `df -h /`, and it prints `df -h /` again after the proofs, even on failure, so the next run shows the disk either way. One package at a time stays.
+- **Supersedes or amends:** Amends the ruling above that ran the proofs one package at a time, whose cause was not memory alone; that ruling stays in force.
+- **Scalability:** Neutral.
+- **Maintenance:** One step, and the disk is printed on every run.
+- **Cost:** About a minute of deletion per run.
+- **Security:** Only preinstalled toolchains on the throwaway runner are removed.
+- **Usability:** The job either finishes or shows how full the disk was.
+
+## 2026-12-04: the CI Docker proofs get swap and log their memory (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+The disk printout of the next run ruled the disk out: 104 GB were free. The runner's own line named the cause: "The runner has received a shutdown signal", in `cmd/connector`, while it builds three images beside every proof service. On a GitHub-hosted runner that is the sign of the machine running out of memory.
+
+- **Issue:** the CI Docker proofs still stop the runner.
+- **Chosen:** the job adds 8 GB of swap before the proofs, prints the memory every 30 seconds while they run and once more after them, even on failure. The disk clean-up step is dropped. One package at a time stays.
+- **Supersedes or amends:** Supersedes the ruling above that freed the runner's disk, which the printout ruled out. The one-package ruling stays in force.
+- **Scalability:** Neutral.
+- **Maintenance:** The memory is in every run's log, so the next failure names its own cause.
+- **Cost:** Seconds to make the swap file.
+- **Security:** The swap file lives on the throwaway runner only.
+- **Usability:** The proofs finish, or the log shows how far memory went.
+
+## 2026-12-04: test wirings stop their sweeps when their test ends (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+The memory log named the process: the `cmd/connector` test binary held 14.5 GB while every container stayed under 100 MB. A goroutine dump taken on this Mac at 3 GB showed the release retention sweeps of earlier tests still running. Those tests wired the connector with no context and a clock whose sleep returns at once, so each sweep looped and logged for as long as the package lived. Alone the package lives seconds; under the Docker proofs its compose tests keep it alive for minutes.
+
+- **Issue:** the CI Docker proofs run the runner out of memory, on main since 1 December.
+- **Chosen:** every test wiring carries the test's context, and the test clocks end a sleep once its context ends, so each sweep stops with its test. A guard test fails on a test wiring with no context, and another proves the clocks stop a sweep. The proofs job also checks out the full history, as the Go suite's jobs do.
+- **Supersedes or amends:** Amends the swap ruling above: swap and the memory log stay as a safety net and a record, but the cause is fixed here.
+- **Scalability:** The package's memory no longer grows with how long it runs.
+- **Maintenance:** A new test that forgets the context fails at once, with the file and the line.
+- **Cost:** Fewer runner minutes lost to a run the runner kills.
+- **Security:** Neutral: test code only.
+- **Usability:** The Docker proofs can finish on a hosted runner.
+
+## 2026-12-04: the CI Docker proofs install cosign 3 (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+With the memory fixed, the proofs ran to the end on CI and two image signing proofs failed: cosign said "unknown flag: --use-signing-config". The job's `sigstore/cosign-installer@v3` installs cosign 2.5.2 by default, and that flag came in cosign 3; the machines that pass run cosign 3.1.4.
+
+- **Issue:** the image signing proofs fail on CI only, from an older cosign.
+- **Chosen:** the job uses `sigstore/cosign-installer@v4.1.4` with `cosign-release: 'v3.1.4'`, as the installer's README shows for pinning a version. A guard test reads the pin, and the stack page says the proofs need cosign 3 or later.
+- **Supersedes or amends:** Neither.
+- **Scalability:** Neutral.
+- **Maintenance:** The cosign version is named in one place and moves only on purpose; the guard fails if the pin drops back to cosign 2.
+- **Cost:** Neutral.
+- **Security:** A pinned, current cosign signs and verifies in the proofs, the same one developers use.
+- **Usability:** The signing proofs pass on CI as they do on a laptop.
+
+## 2026-12-04: the contract generators replace each output whole (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+On CI the contract's freshness test read `reader/state.json` as empty. Two contract suites run in parallel: one reruns the reader and type generators to prove the committed outputs fresh, the other reads the same files at the same moment. The generators wrote each file in place, truncating it first, so a reader beside them could catch it empty or half written.
+
+- **Issue:** the freshness proofs fail now and then on CI from a write race, not from stale outputs.
+- **Chosen:** both generators write each output to a file beside it and rename it into place, so a reader sees the old file or the new one, never a part. A new test runs each generator and fails if the output's inode is unchanged, which is what an in-place write leaves.
+- **Supersedes or amends:** Neither.
+- **Scalability:** The contract suites keep running in parallel; no lock or serial run is needed.
+- **Maintenance:** The guard names the generator that writes in place, so the race cannot come back unnoticed.
+- **Cost:** Neutral; fewer reruns of a flaky CI job.
+- **Security:** Neutral.
+- **Usability:** A developer running the generators while tests run no longer sees a false stale-output failure.
+
+## 2026-12-04: earlier suites this change edited, logged at the end (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+Earlier commits of this change wrote these notes onto the edit lines of two older entries. That changed text above the log's end, which the log forbids, so the older lines are back to their words and the notes stand here.
+
+- **Edits to earlier suites.** `workspace-tests-workflow.test.ts` renames its AC-61 Node title to Node 26, and `l7-branch-acceptance.test.ts` lists the old title as replaced and renames its own AC-52 title to name Node 26 for the workspace suites. `checks-coverage.test.ts` reads the proofs command on its own line of the step's script, which now also logs the memory, title kept. `fake-agreement.test.ts` names each run and its steps when the guard never holds the run, titles kept. `door_events_test.go` and `door_events_leak_test.go` read the skipped-event log line with the declared type or `not subscribed` and no id, every title kept.
+
+## 2026-12-05: merging main into the one-definition-of-checks change (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner delegated every ruling of this redesign build and asked for main to be merged into pull request 102 before it is committed.
+
+Main and this change fixed four of the same problems in different ways. Each now has one fix.
+
+- **Issue:** two fixes each for the connector test memory, the presence helper that is not a program, the proxy CA of the Docker proof images and the coverage floors that Node 25 misread.
+- **Chosen:** the connector tests keep main's fix (7ed6d630) and drop this change's blocking clocks, since main's guard test rejects a wiring with no context and its clock test expects a sleep to return while the context lives. The presence helper keeps this change's check, made when the helper path is resolved, and drops main's second copy in `helper-run.ts`. The Docker proofs take main's `--ca-file` first and this change's `BAORI_DOCKER_EXTRA_CA` second (`proofCa` in `scripts/dockerproofs/images.mjs`). The workspace suites stay on Node 25 in `checks.yml`: main moved them to Node 26 because `tsx` made Node 25 count import lines as unrun, and this change runs them on Node's own TypeScript support, which reads them at 100% on Node 25. The CI Docker proofs keep this change's rounds at two packages a time, since the memory cause is fixed, and add main's swap as a safety net. The view job also runs main's Firefox step-up cases.
+- **Supersedes or amends:** amends "the workspace suites run on Node 26 in CI" (they stay on Node 25, as above) and "the CI Docker proofs run one package at a time" (two a time, in rounds).
+- **Edits to earlier suites (logged under NFR-8).** `workspace-tests-workflow.test.ts` reads the Go cache and the guard build from the framework and view jobs of `checks.yml`; `docker-extra-ca.test.ts` reads `proofCa` and gains one test; `packages/stream-client` leaves `src/types.ts` out of its coverage, as main's AC-805 reads. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** One fix for each problem.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.

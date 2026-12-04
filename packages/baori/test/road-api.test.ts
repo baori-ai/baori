@@ -28,7 +28,7 @@ const target = `sha256:${'44'.repeat(32)}`
 
 const answers = (request: Logged): Reply =>
   request.method === 'GET' && request.url.endsWith('/fix-it')
-    ? { status: 200, body: { failed_tries: 2 } }
+    ? { status: 200, body: { failed_tries: 2, waiting_on_person: false } }
     : request.method === 'GET'
       ? {
           status: 200,

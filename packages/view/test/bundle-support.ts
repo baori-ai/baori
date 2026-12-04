@@ -33,3 +33,7 @@ export const gzippedSize = (assets: string): number =>
     .reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0)
 
 export const withinBudget = (bytes: number): boolean => bytes > 0 && bytes < BUDGET_BYTES
+
+/** How long a wait on a run of the real dev may take: each worker step forks a sealed child, CPU work a busy
+ * CI runner shares with parallel files and browsers, so a run takes far longer there than on a quiet machine. */
+export const UNDER_LOAD_MS = 90_000

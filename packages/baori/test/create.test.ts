@@ -4,6 +4,7 @@
 // @obligation AC-31
 // @obligation AC-38
 // @obligation AC-39
+// @obligation AC-107
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -12,6 +13,7 @@ import { test } from 'node:test'
 import { createCommand, createFlagsOf } from '../src/cli/create/create-command.js'
 import { createProject } from '../src/create/create.js'
 import { CreateRefusal } from '../src/create/errors.js'
+import { camelCase } from '../src/names.js'
 import { keep } from './cli-support.js'
 import { draft, draftFile, scratch, seams, tree } from './create/create-support.js'
 
@@ -35,6 +37,7 @@ const listed = [
   'agents/app/refund-helper/steps/ReadRequest.ts',
   'agents/baori.config.ts',
   'agents/config/connections.ts',
+  'agents/entries/agents.ts',
   'agents/package.json',
   'agents/tsconfig.json',
 ]
@@ -73,7 +76,7 @@ void test('AC-28: the written files hold the draft, the keep lines, the case lin
     const files = tree(join(dir.root, 'p'))
     assert.deepEqual(JSON.parse(String(files['agents/.baori/draft.json'])), draft)
     assert.deepEqual(JSON.parse(String(files['agents/.baori/step-tests.json'])), {
-      results: draft.steps.map((step) => ({ step: step.id, passed: 0, failed: 0 })),
+      results: draft.steps.map((step) => ({ step: camelCase(step.id), passed: 0, failed: 0 })),
     })
     assert.match(String(files['agents/.gitignore']), /^!\.baori\/set-aside$/m)
     assert.match(String(files['agents/.gitignore']), /^!\.baori\/config\/$/m)
@@ -288,6 +291,23 @@ void test('AC-29: create merges into a host folder that exists without the setti
     await createProject(dir.root, draft as never, seams())
     assert.equal(readFileSync(join(dir.root, '.codex', 'notes.md'), 'utf8'), 'mine\n')
     assert.ok(existsSync(join(dir.root, '.codex', 'config.toml')))
+  } finally {
+    dir.drop()
+  }
+})
+
+void test('AC-107: the agents/ refusal names baori create <parent> to place the app elsewhere, and create has no --app flag', async () => {
+  const dir = scratch()
+  try {
+    mkdirSync(join(dir.root, 'agents'))
+    writeFileSync(join(dir.root, 'agents', 'other.py'), 'print(1)\n')
+    await assert.rejects(createProject(dir.root, draft as never, seams()), (error: unknown) => {
+      assert.ok(error instanceof CreateRefusal)
+      assert.equal(error.code, 'create_agents_exists')
+      assert.match(error.next_step, /baori create <parent>/)
+      return true
+    })
+    assert.throws(() => createFlagsOf(['--app', 'x', '--draft', 'd.json']), /baori create takes/)
   } finally {
     dir.drop()
   }

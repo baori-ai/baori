@@ -40,7 +40,7 @@ func (d *Door) Confirm(ctx context.Context, delivery Delivery, got Received) Rec
 	defer cancel()
 	item, err := d.Fetch(ctx, route, got.Input)
 	if err != nil {
-		return turnedAway(http.StatusServiceUnavailable, FetchFailed, "the item could not be fetched")
+		return turnedAway(http.StatusServiceUnavailable, FetchFailed, reasonNotFetched)
 	}
 	fields, _ := item.(map[string]any)
 	key := got.DeliveryID

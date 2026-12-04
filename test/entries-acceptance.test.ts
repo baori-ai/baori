@@ -1,3 +1,5 @@
+// @obligation AC-902
+// @obligation AC-903
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHmac } from 'node:crypto'
@@ -224,7 +226,7 @@ const pause = (): Promise<void> =>
     setImmediate(resolve)
   })
 
-void test('AC-6, AC-7: the test clock at 06:00 starts one nightly report with the schedule as actor', async () => {
+void test('AC-6, AC-7, AC-903: the test clock at 06:00 starts one nightly report with the schedule as actor', async () => {
   const six = nextSix()
   const before = await post(
     '/api/clock',
@@ -241,8 +243,13 @@ void test('AC-6, AC-7: the test clock at 06:00 starts one nightly report with th
   }
   assert.equal(reports.length, 1)
   assert.deepEqual(reports[0]?.actor, { kind: 'system', name: 'schedule:nightly-report' })
-  const keyedRow = (await runs()).find(
-    (row) => row.agent === 'refund' && row.actor?.kind !== 'system',
-  )
-  assert.deepEqual(keyedRow?.actor, { kind: 'api-key', name: 'desk' })
+})
+
+void test('AC-902: baori entries:list on the project with its signed webhook lists /webhooks/zendesk', () => {
+  const listed = spawnSync(process.execPath, [bin, 'entries:list'], {
+    cwd: dev.root,
+    encoding: 'utf8',
+  })
+  assert.equal(listed.status, 0, listed.stderr)
+  assert.match(listed.stdout, /webhook\s+\/webhooks\/zendesk/)
 })

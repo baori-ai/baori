@@ -1,3 +1,5 @@
+/** @jsxRuntime automatic */
+/** @jsxImportSource react */
 import type { ReactElement } from 'react'
 
 import { costText, type FoundRun } from '../../state/search/run-search.js'
@@ -36,7 +38,7 @@ export const FoundRows = ({
           >
             <span className="rail-line">
               <span>{run.agent}</span>
-              <span className="rail-id">{run.errorCode ?? run.status}</span>
+              <span className="rail-id">{run.errorCode ?? run.state}</span>
               <span title={cost.reason}>{cost.text}</span>
             </span>
           </button>

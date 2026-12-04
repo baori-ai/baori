@@ -56,6 +56,23 @@ type Skipped struct {
 	Why  string
 }
 
+// NotSubscribed is the type logged for an event whose type no route on the path declares.
+const NotSubscribed = "not subscribed"
+
+// LoggedType is the type a skipped event is logged under: the name the route declares in its events' on, taken from
+// the route itself and never from the request, or "not subscribed" when the route declares no such name.
+func (s Skipped) LoggedType(route entries.Route) string {
+	if route.Events == nil {
+		return NotSubscribed
+	}
+	for declared := range route.Events.On {
+		if declared == s.Type {
+			return declared
+		}
+	}
+	return NotSubscribed
+}
+
 // Plan is the door's answer to a delivery on a path with routes subscribed to events: a refusal, or the runs it asks
 // for and the events that start none.
 type Plan struct {
@@ -149,18 +166,18 @@ func split(delivery Delivery, spec *entries.Events) ([]Event, Received) {
 	for _, item := range items {
 		body, _ := item.(map[string]any)
 		if !fromAccount(delivery.Route.Signing, body) {
-			return nil, turnedAway(http.StatusForbidden, OtherAccount, "another account")
+			return nil, turnedAway(http.StatusForbidden, OtherAccount, reasonOtherAccount)
 		}
 		event := eventOf(delivery, spec, body)
 		if event.ID == "" {
-			return nil, turnedAway(http.StatusBadRequest, NoEvents, "an event with no id")
+			return nil, turnedAway(http.StatusBadRequest, NoEvents, reasonEventNoID)
 		}
 		if !seen[event.ID] {
 			seen[event.ID], found = true, append(found, event)
 		}
 	}
 	if len(found) == 0 {
-		return nil, turnedAway(http.StatusBadRequest, NoEvents, "no event")
+		return nil, turnedAway(http.StatusBadRequest, NoEvents, reasonNoEvent)
 	}
 	return found, Received{}
 }
@@ -177,7 +194,7 @@ func eventItems(delivery Delivery) ([]any, Received) {
 		items = []any{input}
 	}
 	if len(items) > MaxEvents {
-		return nil, turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, "over the event cap")
+		return nil, turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, reasonOverCap)
 	}
 	return items, Received{}
 }

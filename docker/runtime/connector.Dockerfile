@@ -8,6 +8,12 @@
 # extra-ca is empty unless a build context of that name is given; EXTRA_CA_FILE names the one PEM file in it to trust.
 FROM scratch AS extra-ca
 
+# Behind a TLS-inspecting proxy, add its CA to the build stage that reaches the network (never the final image):
+#   docker buildx build --build-context extra-ca=<folder> --build-arg EXTRA_CA_FILE=<file.pem> ...
+
+# extra-ca is empty unless a build context of that name is given; EXTRA_CA_FILE names the one PEM file in it to trust.
+FROM scratch AS extra-ca
+
 FROM golang:1.27-bookworm AS build
 ARG EXTRA_CA_FILE=""
 RUN --mount=type=bind,from=extra-ca,target=/extra-ca \

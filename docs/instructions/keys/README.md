@@ -36,7 +36,9 @@ The guard reads every secret by name through one reader: a model key, a connecti
 
 Each value is kept for 5 minutes and then read again, so a rotated secret is used within 5 minutes with no restart and no redeploy. A file that is empty or cannot be read fails rather than falling back to the environment. A secret that stops being readable after the guard started keeps its last value for one more 5 minutes, each failed read logged by name, and is then refused for new work that needs it, naming the secret. A value never reaches a log, an error, an event or the audit: the audit says which name was read, from where and when, and when a value changed.
 
-To rotate the memory key, put the new value in `BAORI_MEMORY_KEY` and the old one in `BAORI_MEMORY_KEY_PREVIOUS`. New fields, run inputs and tickets are sealed and signed under the new key; what was sealed or signed under the old one still opens. Subjects stay digested under the key read at start until the guard restarts, and re-sealing every field under the new key is the planned job of section 8.3. A live guard on Postgres refuses to start when the memory key is missing, empty or unreadable, naming `BAORI_MEMORY_KEY` and where it looked.
+To rotate the memory key, put the new value in `BAORI_MEMORY_KEY` and the old one in `BAORI_MEMORY_KEY_PREVIOUS`. New fields, run inputs and tickets are sealed and signed under the new key; what was sealed or signed under the old one still opens. Subjects stay digested under the key read at start until the guard restarts, and re-sealing every field under the new key is the planned job of section 8.3. Only a live guard on a Postgres or Data API store refuses to start when the memory key is missing, empty or unreadable, naming `BAORI_MEMORY_KEY` and where it looked. Proofs: `secrets_test.go` and `store_faults_test.go` in `runtime/cmd/guard`. The memory key of any other store is not checked at start.
+
+A trust policy that allows a GitHub ref ending in `*` cannot release keylessly: the build certificate then gives no exact ref to pin, so the guard fails closed and refuses. Name the exact ref, or release with a key.
 
 ## The dev key
 

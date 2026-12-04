@@ -41,6 +41,7 @@
   "baori": {
     "driver": "microsoft-365",
     "kind": "connector",
+    "test_key_help": "You need a Microsoft 365 tenant that is safe to test in. The free developer sandbox is only for Visual Studio Professional or Enterprise holders, some Microsoft partners and Premier or Unified Support customers, so otherwise use a trial or existing test tenant. In the Entra admin center open Entra ID, App registrations, New registration.",
     "description": "openapi.json",
     "fake": "fake.js",
     "suite": 3,

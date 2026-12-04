@@ -12,7 +12,7 @@ import type {
   RoadClientFor,
   ServerRecord,
 } from '../seams/road.js'
-import { answerFrom, jsonOf, refusalOf, releasesIn, triesIn } from './answer.js'
+import { answerFrom, jsonOf, refusalOf, releasesIn } from './answer.js'
 import { marked, runLogOf } from './reads.js'
 
 const waitMs = 30_000
@@ -101,10 +101,22 @@ const desiredBody = (send: DesiredSend): string =>
     ...(send.desiredBundle === undefined ? {} : { desired_bundle: base64(send.desiredBundle) }),
   })
 
-/** The reads of the road: what the server approved, and how many tries have failed in a row. */
+const isCount = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && Number(value) >= 0
+const unreadable = 'The server answered the fix-it count in a shape Baori cannot read.'
+
+/** The fix-it answer, read strictly: both fields as the route always sends them, or a refusal (A-17, A-18). */
+function fixItIn(body: unknown): Awaited<ReturnType<RoadClient['fixIt']>> {
+  const held = Object(body) as Record<string, unknown>
+  const [tries, waiting] = [held.failed_tries, held.waiting_on_person]
+  if (!isCount(tries) || typeof waiting !== 'boolean') throw roadError('road-refused', unreadable)
+  return { failedTries: tries, waitingOnPerson: waiting }
+}
+
+/** The reads of the road: what the server approved, and how the fix-it loop stands. */
 function readers(
   call: (request: Request) => Promise<Response>,
-): Pick<RoadClient, 'approvedReleases' | 'fixItCount' | 'readRunLog'> {
+): Pick<RoadClient, 'approvedReleases' | 'fixIt' | 'readRunLog'> {
   return {
     approvedReleases: async (environment) => {
       const response = await call({ method: 'GET', path: environmentPath(environment, 'approved') })
@@ -121,9 +133,10 @@ function readers(
           body: bundle,
         }),
       ),
-    fixItCount: async (environment) => {
+    fixIt: async (environment) => {
       const response = await call({ method: 'GET', path: environmentPath(environment, 'fix-it') })
-      return response.status === 200 ? triesIn(await jsonOf(response)) : 0
+      if (response.status !== 200) throw await refusalOf(response)
+      return fixItIn(await jsonOf(response))
     },
   }
 }

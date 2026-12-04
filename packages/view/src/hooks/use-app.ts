@@ -12,6 +12,7 @@ import type { PlanGraph } from '../diagram/plan-graph.js'
 import { planGraph } from '../diagram/plan-picture.js'
 import type { DraftView } from '../state/draft/draft-status.js'
 import { drawnPlan, reduceView, type ViewAction } from '../state/reduce-view.js'
+import { isLive } from '../state/run-state.js'
 import { runAsked, runToOpen } from '../state/replay.js'
 import { railRows, type RailRow } from '../state/run-rows.js'
 import { emptyView, type ViewState } from '../state/view-state.js'
@@ -67,13 +68,13 @@ const useResume = (state: ViewState, rows: readonly RailRow[], select: Actions['
   }, [rows, runId, mode, select])
 }
 
-/** Choosing the run in play again: a replay starts over, a live story carries on as it is. */
+/** Choosing the run in play again: a replay starts over, a run still going carries on, a finished live story opens its replay. */
 const withRestart = (actions: Actions, state: ViewState, story: StoryModel): Actions => ({
   ...actions,
   select: (row) => {
     if (row.id !== state.runId) return actions.select(row)
     if (state.replay) story.restart()
-    return state.replay || story.reel !== undefined ? Promise.resolve() : actions.select(row)
+    return state.replay || isLive(state.run.status) ? Promise.resolve() : actions.select(row)
   },
 })
 

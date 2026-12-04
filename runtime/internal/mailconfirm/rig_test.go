@@ -48,8 +48,8 @@ func (c *clock) move(by time.Duration) {
 	c.now = c.now.Add(by)
 }
 
-// desk is the store and the engine in one: it keeps approvals and takes answers once, as the store's compare-and-set
-// does, counting every answer it recorded.
+// desk is the store and the engine in one: it keeps approvals and takes answers once, at the approval's revision, as
+// the store's compare-and-set does, counting every answer it recorded.
 type desk struct {
 	mu        sync.Mutex
 	approvals map[string]store.Approval
@@ -76,6 +76,9 @@ func (d *desk) AnswerVerified(id string, verified answering.Verified) (store.App
 	approval := d.approvals[id]
 	if approval.Status != store.ApprovalPending {
 		return store.Approval{}, store.ErrAlreadyAnswered
+	}
+	if verified.Answer.Revision != approval.Revision {
+		return store.Approval{}, store.ErrStaleRevision
 	}
 	answer := verified.Answer
 	answer.By, answer.At = verified.Identity.Name, begin()
@@ -118,7 +121,10 @@ func newRig(t *testing.T, change func(*mailconfirm.Options)) *rig {
 	}
 	c := &clock{now: begin()}
 	d := &desk{approvals: map[string]store.Approval{
-		approvalID: {ID: approvalID, RunID: runID, Status: store.ApprovalPending, Count: 1, Digest: "sha256:ab"},
+		approvalID: {
+			ID: approvalID, RunID: runID, Status: store.ApprovalPending, Count: 1, Digest: "sha256:ab",
+			Revision: 1,
+		},
 	}}
 	gate := stepup.New(stepup.Config{}, stepup.NewMemoryStore(), c, verifier{})
 	options := mailconfirm.Options{
@@ -132,11 +138,13 @@ func newRig(t *testing.T, change func(*mailconfirm.Options)) *rig {
 	}
 }
 
+// link seals a link to the approval at the revision the desk holds it at now, as the mailer does when it sends.
 func (r *rig) link(change func(*mailconfirm.Link)) string {
 	r.t.Helper()
+	held, _ := r.desk.Approval(approvalID)
 	link := mailconfirm.Link{
 		Approval: approvalID, Run: runID, To: annName, Person: annPerson, Title: "Refund order 1042",
-		Expires: begin().Add(24 * time.Hour),
+		Revision: held.Revision, Expires: begin().Add(24 * time.Hour),
 	}
 	if change != nil {
 		change(&link)

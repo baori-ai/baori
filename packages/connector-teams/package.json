@@ -41,6 +41,7 @@
   "baori": {
     "driver": "teams",
     "kind": "connector",
+    "test_key_help": "Use an existing Microsoft 365 test tenant or a trial tenant, since the free developer sandbox needs Visual Studio or partner eligibility. In the Azure portal create an Azure Bot resource with the single tenant type, then open its Configuration page to copy the app ID and make a client secret.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

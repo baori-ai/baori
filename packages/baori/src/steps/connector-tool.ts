@@ -42,7 +42,10 @@ type Standard = StandardSchemaV1 & {
   readonly '~standard': { readonly jsonSchema: Readonly<Record<'input' | 'output', Convert>> }
 }
 
-/** The one JSON Schema dialect a connector tool's schema is written in, and so converts to. */
+/**
+ * The one target a connector tool's schema converts to. The schema is handed over unchanged: a pin written in draft-07
+ * (its $schema says so) is checked as draft-07 and stays draft-07.
+ */
 const TARGET = 'draft-2020-12'
 
 /**

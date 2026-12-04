@@ -77,3 +77,15 @@ void test('AC-61: the framework, the view and the rest run as three parts, the f
   assert.equal(unknown.status, 2)
   assert.match(unknown.stderr, /Name a part to test: framework, view or rest, not "nope"\./)
 })
+
+void test('the workspace job restores the Go cache and builds the guard before the suites, so a dev suite never waits out a cold Go build', () => {
+  for (const name of ['framework', 'view']) {
+    const job = ciJob(name)
+    const go = job.steps.find((step) => step.uses?.startsWith('actions/setup-go@') === true)
+    assert.equal(go?.with?.['cache-dependency-path'], 'runtime/go.sum', name)
+    const runs = jobRuns(job)
+    const warm = runs.indexOf('go build -o "$RUNNER_TEMP/guard" ./cmd/guard')
+    assert.ok(warm >= 0, `${name}: the guard is not built before the suites`)
+    assert.ok(warm < runs.findIndex((command) => command.startsWith(RUN_CHECKS)), name)
+  }
+})

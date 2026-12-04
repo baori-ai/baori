@@ -42,6 +42,7 @@
   "baori": {
     "driver": "zendesk",
     "kind": "connector",
+    "test_key_help": "Use a Zendesk trial or sandbox account. In Admin Center open Apps and integrations, then APIs, then OAuth clients, and click Add OAuth client. Choose the client kind, set the redirect URL and scopes, then copy the secret, which is shown once.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

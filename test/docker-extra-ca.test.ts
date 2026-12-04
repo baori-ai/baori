@@ -50,6 +50,24 @@ void test('AC-24: each image takes the CA in its build stages only, and the Dock
     )
   }
   const script = readFileSync(join(root, 'scripts/dockerproofs.mjs'), 'utf8')
-  assert.equal(script.match(/'build', '-q', \.\.\.ca,/gu)?.length, 1)
+  assert.match(script, /const ca = proofCa\(process\.argv\)/u)
+  assert.equal(script.match(/imageBuild\(file, tag, ca\)/gu)?.length, 1)
   assert.match(script, /\['docker\/runtime\/Dockerfile', IMAGE\]/u)
+})
+
+void test('AC-24: the Docker proofs take --ca-file first, then BAORI_DOCKER_EXTRA_CA, then no CA', async () => {
+  const images = '../scripts/dockerproofs/images.mjs'
+  const { proofCa } = (await import(images)) as {
+    proofCa: (args: string[], env: Record<string, string>) => string[]
+  }
+  const pem = join(root, 'package.json')
+  const fromEnv = { BAORI_DOCKER_EXTRA_CA: join(root, 'README.md') }
+  assert.deepEqual(proofCa([], {}), [])
+  assert.deepEqual(proofCa([], fromEnv), extraCaFlags(fromEnv))
+  assert.deepEqual(proofCa(['--ca-file', pem], fromEnv), [
+    '--build-context',
+    `extra-ca=${root}`,
+    '--build-arg',
+    'EXTRA_CA_FILE=package.json',
+  ])
 })

@@ -1,0 +1,54 @@
+{
+  "id": "D-01M9007DPQ6A5KKNAQYFZ3MPPT",
+  "category": "architecture-path",
+  "title": "P5-10: the Go proof finds notion/read-blocks live-callable; refuse it in live.go (outside W-guard-server owned files)",
+  "context": "TestAgentGrantOfASourceOnlyToolIsNotLiveCallable shows Callable answers notion/read-blocks live:true. Chief ruling P5-10 and AC-1005: refuse the grant in Callable and at build in the same commit. runtime/internal/connector/live.go is owned by no workstream; the TS build check sits in packages/baori/src/compile (contested). Proposal: W-guard-server edits live.go (Callable and Live.Expresses refuse a tool the connection's source block names; the sync path through Executor is unchanged); the TS build refusal is handed back as Needs from others.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Edit live.go in W-guard-server; build refusal handed back",
+      "one_line_preview": "Edit live.go in W-guard-server; build refusal handed back",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Docs only, leave code callable",
+      "one_line_preview": "Docs only, leave code callable",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-12-04T07:45:14.967Z",
+  "status": "resolved",
+  "change": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "workstream": "W-guard-server",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 176,
+    "none_reason": "No earlier answer covers source-only connector tools or this change's file ownership; the chief ruling P5-10 decides it."
+  },
+  "chosen": "a",
+  "rationale": "Chief ruling P5-10 (owner delegated): the Go test shows notion/read-blocks live-callable, so the grant is refused in Callable and the step's live check. live.go is owned by no workstream, so no slice collides; the TS build refusal is handed back for the lead to place.",
+  "resolved_at": "2026-12-04T07:45:22.489Z",
+  "decision_id": "D-01M9007DPQ6A5KKNAQYFZ3MPPT",
+  "fingerprint": "sha256:d0c7029debd352468f050d91a94e6b5b30e9de7d30101a4205af73fe47baf0ea",
+  "question": "P5-10: the Go proof finds notion/read-blocks live-callable; refuse it in live.go (outside W-guard-server owned files)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "ttl_until": "2027-03-04T07:45:14.967Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-04T07:45:22.489Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief ruling P5-10 (owner delegated): the Go test shows notion/read-blocks live-callable, so the grant is refused in Callable and the step's live check. live.go is owned by no workstream, so no slice collides; the TS build refusal is handed back for the lead to place."
+  }
+}

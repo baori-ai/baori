@@ -1,20 +1,17 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, statSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
 import type { Browser } from 'playwright'
 
-import { restate, STEP_UP_WORDS, type BoundAction } from '../src/state/stepup/stepup.js'
-import { openGuarded } from './e4/e4-support.js'
+import { forBrowser } from '../scripts/run-tests.js'
+import { restatesAction } from './e4-browser.js'
 import { openBrowser } from './walk-support.js'
 
-const shots = process.env.BAORI_STEPUP_SHOTS ?? join(tmpdir(), 'baori-stepup-shots')
 let browser: Browser
 
 before(async () => {
-  mkdirSync(shots, { recursive: true })
   browser = await openBrowser()
 })
 
@@ -22,31 +19,59 @@ after(async () => {
   await browser.close()
 })
 
-const ACTIONS: readonly BoundAction[] = [
-  { kind: 'secret', target: 'STRIPE_KEY' },
-  { kind: 'approver-change', target: 'refund' },
-  { kind: 'high-risk-approval', target: 'refund 1042', amount: 'EUR 4,800' },
-]
-
 // @obligation AC-36
 void test('AC-36: the high-risk prompt restates the exact bound action, screenshot', async () => {
-  for (const action of ACTIONS) {
-    const context = await browser.newContext({ viewport: { width: 480, height: 640 } })
-    try {
-      const { page } = await openGuarded(context, action)
-      await page.getByRole('button', { name: 'Save STRIPE_KEY' }).click()
-      const dialog = page.getByRole('dialog', { name: STEP_UP_WORDS.title })
-      await dialog.waitFor()
-      assert.equal(await dialog.locator('[data-step-up-action]').textContent(), restate(action))
-      const path = join(shots, `stepup-${action.kind}.png`)
-      await dialog.screenshot({ path })
-      assert.ok(statSync(path).size > 0, `${action.kind} took no screenshot`)
-    } finally {
-      await context.close()
-    }
+  await restatesAction(browser)
+})
+
+const view = join(import.meta.dirname, '..')
+const FIREFOX = join(view, 'test', 'e4-stepup-firefox.test.ts')
+const workflows = join(view, '..', '..', '.github', 'workflows')
+
+/** The Firefox cases live outside the default test/*.test.ts glob and run only by their own script, never skipped. */
+// @obligation AC-1503
+void test('AC-1503: the step-up proofs run on Firefox by the test:firefox script, from their own file', () => {
+  assert.ok(existsSync(FIREFOX), 'test/e4-stepup-firefox.test.ts is missing')
+  assert.match(readFileSync(FIREFOX, 'utf8'), /AC-1503/u)
+  const manifest = JSON.parse(readFileSync(join(view, 'package.json'), 'utf8')) as {
+    scripts: Record<string, string>
   }
-  assert.equal(
-    restate(ACTIONS.at(-1) ?? { kind: 'secret', target: '' }),
-    'Approve refund 1042 for EUR 4,800',
-  )
+  assert.match(manifest.scripts['test:firefox'] ?? '', /--firefox .*test\/\*-firefox\.test\.ts/u)
+  assert.doesNotMatch(manifest.scripts.test ?? '', /firefox/u)
+  const files = ['test/a.test.ts', 'test/e4-stepup-firefox.test.ts']
+  assert.deepEqual(forBrowser(['--test', ...files]), ['--test', 'test/a.test.ts'])
+  assert.deepEqual(forBrowser(['--firefox', '--test', ...files]), [
+    '--test',
+    'test/e4-stepup-firefox.test.ts',
+  ])
+})
+
+// @obligation AC-1504
+void test('AC-1504: CI installs firefox beside chromium and webkit and runs the Firefox cases', () => {
+  for (const file of ['workspace-tests.yml', 'dockerproofs.yml']) {
+    const text = readFileSync(join(workflows, file), 'utf8')
+    const line = text.split('\n').find((one) => one.includes('npx playwright install'))
+    assert.match(line ?? '', /chromium/u, `${file} must install chromium`)
+    assert.match(line ?? '', /webkit/u, `${file} must install webkit`)
+    assert.match(line ?? '', /firefox/u, `${file} must install firefox`)
+    assert.match(
+      text,
+      /npm run test:firefox -w @baori\/view/u,
+      `${file} must run the Firefox cases`,
+    )
+  }
+})
+
+/** Each step-up body that runs axe, from its export to the next one. */
+const axeBodies = (): string[] =>
+  readFileSync(join(view, 'test', 'e4-browser.ts'), 'utf8')
+    .split(/^export const /mu)
+    .filter((body) => body.includes('axeViolations('))
+
+// @obligation AC-1503
+void test('AC-1503: no step-up body that runs axe first finds a dialog by role and name, which crashes the Firefox page on Linux', () => {
+  const bodies = axeBodies()
+  assert.ok(bodies.length >= 2)
+  for (const body of bodies)
+    assert.doesNotMatch(body, /getByRole\('(alert)?dialog', \{ name/u, body.slice(0, 40))
 })

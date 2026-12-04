@@ -42,6 +42,7 @@
   "baori": {
     "driver": "gohighlevel",
     "kind": "connector",
+    "test_key_help": "In GoHighLevel open Settings, then Private Integrations, and click Create new Integration. Name it, choose only the scopes you need, and copy the token before you leave the screen. If the option is missing, turn it on under Labs. Use a test sub-account.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

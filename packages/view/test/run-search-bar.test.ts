@@ -11,7 +11,7 @@ const noop = (): void => undefined
 const failed: FoundRun = {
   id: 'run_bad',
   agent: 'refund',
-  status: 'failed',
+  state: 'failed',
   errorCode: 'output_invalid',
   created: '2026-11-06T00:00:00Z',
   cost: { amount: 0, tokens: 0, called: false },

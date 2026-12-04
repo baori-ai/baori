@@ -41,6 +41,7 @@
   "baori": {
     "driver": "perspective",
     "kind": "connector",
+    "test_key_help": "In Perspective sign in as an Admin, open Account Settings, find API Keys, create a key, and copy it right away. The key needs the crm:read permission to read contacts. Use a trial or test account if you have one.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

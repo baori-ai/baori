@@ -186,8 +186,8 @@ jobs:
           cache-dependency-path: runtime/go.sum
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
-      - name: Install Chromium and WebKit for the view walk
-        run: npx playwright install --with-deps chromium webkit
+      - name: Install Chromium, WebKit and Firefox for the view walk and the step-up cases
+        run: npx playwright install --with-deps chromium webkit firefox
       - name: Build the contract, the framework and the view
         run: npm run build
       - name: Build the guard once, so the dev runs in the suites find it in the Go build cache
@@ -195,6 +195,8 @@ jobs:
         run: go build -o "$RUNNER_TEMP/guard" ./cmd/guard
       - name: The view suite, the browser walk and the WebKit cases
         run: node scripts/checks.mjs --only view --all
+      - name: The Firefox step-up cases of the view
+        run: npm run test:firefox -w @baori/view
 
   go-race:
     needs: [scope, fast]
@@ -294,6 +296,13 @@ jobs:
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: v3.1.4
+      - name: Add swap, a safety net so the image builds beside the services do not stop the runner
+        run: |
+          sudo fallocate -l 8G /mnt/proofs.swap
+          sudo chmod 600 /mnt/proofs.swap
+          sudo mkswap /mnt/proofs.swap
+          sudo swapon /mnt/proofs.swap
+          free -m
       - name: The Docker proofs of this round, with the images built and the services up and down in the script
         timeout-minutes: 50
         env:

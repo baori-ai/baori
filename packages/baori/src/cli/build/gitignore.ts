@@ -105,8 +105,8 @@ function gitHasEveryLine(root: string): boolean {
 
 /**
  * What to tell a project whose .gitignore still ignores the pinned folder, so its pinned tool
- * lists and recorded answers would never be committed: the two lines to use. Nothing when the
- * folder is kept.
+ * lists and recorded answers would never be committed: the lines to use, counted from the list.
+ * Nothing when the folder is kept.
  */
 export function pinnedIgnoredNotice(root: string): readonly string[] {
   const ignored =
@@ -114,7 +114,8 @@ export function pinnedIgnoredNotice(root: string): readonly string[] {
   if (!ignored) return []
   return [
     '.gitignore ignores .baori/pinned/, so the pinned tool lists and recorded answers would ' +
-      'not be committed. Replace its .baori line with these two lines:',
+      'not be committed. Replace its .baori line with these ' +
+      `${String(ignoreLines.length)} lines:`,
     ...ignoreLines.map((line) => `  ${line}`),
   ]
 }

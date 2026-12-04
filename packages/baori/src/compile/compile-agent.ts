@@ -20,6 +20,7 @@ import { buildInChild } from './evaluate/run-child.js'
 import { recheckPlan } from './recheck/plan-declarations.js'
 import { checkOwnGrants } from './memory/grants.js'
 import { checkShapeRecords } from './memory/shape-record.js'
+import { longFlowWarnings } from './shape/long-flow.js'
 import { unusedDeclarations, type CompileWarning } from './unused.js'
 
 /**
@@ -99,7 +100,10 @@ export async function compileWithWarnings(options: CompileOptions): Promise<Comp
   checkShapeRecords(project.root, checked.value)
   return {
     plan: checked.value,
-    warnings: unusedDeclarations(project, options.agent, checked.value),
+    warnings: [
+      ...unusedDeclarations(project, options.agent, checked.value),
+      ...longFlowWarnings(checked.value, relative(project.root, file)),
+    ],
     notices: built.notices,
   }
 }

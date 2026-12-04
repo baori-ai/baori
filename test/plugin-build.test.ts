@@ -23,6 +23,7 @@ import {
   repo,
 } from './plugin-build/harness.js'
 
+// @obligation AC-803 (P2-02): the copied MCP server starts and answers; proven in plugin-build-mcp.test.ts, since this file is at the line cap.
 interface SweepHook {
   sweepLine(
     root: string,

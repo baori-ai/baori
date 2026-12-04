@@ -2,7 +2,10 @@
 // staging tries, counted when a build, a start or the checks run when live fail, reset when the environment goes
 // live, and kept across restarts. It serves the count, and the count alone, on
 // GET /_baori/v1/environments/{environment}/fix-it behind the per-caller limiter, so the local MCP tool can refuse a
-// fourth try from the server's count. It holds no name, address or message, only environment names and numbers.
+// fourth try from the server's count. A try the trust policy refused (action-off-list, release-outside-policy) is not
+// counted: it marks the environment waiting on a person, which the route answers beside the count, until the
+// environment goes live again or a newly signed trust policy names it. It holds no name, address or message, only
+// environment names and numbers.
 package fixit
 
 import (
@@ -21,12 +24,13 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
-// The layout on the state volume: fixit/tries.json, replaced whole and atomically.
+// The layout on the state volume: fixit/tries.json and fixit/waiting.json, each replaced whole and atomically.
 const (
-	folderName = "fixit"
-	fileName   = "tries.json"
-	folderMode = 0o700
-	fileMode   = 0o600
+	folderName  = "fixit"
+	fileName    = "tries.json"
+	waitingName = "waiting.json"
+	folderMode  = 0o700
+	fileMode    = 0o600
 )
 
 // maxTries caps a count so a stuck environment never overflows a number a page or a contract reads.
@@ -36,6 +40,15 @@ const maxTries = 1_000_000
 const maxRows = 51
 
 var environmentPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
+
+// codeOutsidePolicy is the gate's refusal of a release the trust policy does not allow (gate.CodeOutsidePolicy).
+const codeOutsidePolicy = "release-outside-policy"
+
+// NeedsPerson reports whether a refusal is the trust policy's own: an action off its list or a release outside it.
+// Trying again cannot fix it, so it is not a failed try; a person has to change the policy or the release.
+func NeedsPerson(code string) bool {
+	return code == egret.CodeActionOffList || code == codeOutsidePolicy
+}
 
 // ErrEnvironment marks an environment name that is not a name a policy can hold.
 var ErrEnvironment = errors.New(
@@ -82,13 +95,16 @@ func (c *Counter) Failed(_ context.Context, environment string) (int, error) {
 	return counts[environment], nil
 }
 
-// Live resets the count of an environment to 0: it went live.
+// Live resets the count of an environment to 0 and ends its wait on a person: it went live.
 func (c *Counter) Live(_ context.Context, environment string) error {
 	if !environmentPattern.MatchString(environment) {
 		return ErrEnvironment
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if err := c.setWaiting(environment, false); err != nil {
+		return err
+	}
 	counts, err := c.load()
 	if err != nil {
 		return err
@@ -98,6 +114,47 @@ func (c *Counter) Live(_ context.Context, environment string) error {
 	}
 	delete(counts, environment)
 	return c.store(counts)
+}
+
+// WaitOnPerson marks an environment waiting on a person: the trust policy refused its try. The count is left as it
+// is; the mark stays until the environment goes live or a newly signed trust policy names it.
+func (c *Counter) WaitOnPerson(_ context.Context, environment string) error {
+	if !environmentPattern.MatchString(environment) {
+		return ErrEnvironment
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.setWaiting(environment, true)
+}
+
+// PolicySigned ends the wait on a person of each environment a newly signed trust policy names: the person acted on
+// the policy that refused the try, so the fix loop may go on. The count is left as it is.
+func (c *Counter) PolicySigned(_ context.Context, environments []string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, environment := range environments {
+		if !environmentPattern.MatchString(environment) {
+			continue
+		}
+		if err := c.setWaiting(environment, false); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// WaitingOnPerson reports whether an environment waits on a person, false when it does not or is not a name.
+func (c *Counter) WaitingOnPerson(_ context.Context, environment string) (bool, error) {
+	if !environmentPattern.MatchString(environment) {
+		return false, nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	waiting, err := c.loadWaiting()
+	if err != nil {
+		return false, err
+	}
+	return slices.Contains(waiting, environment), nil
 }
 
 // Count is the count of an environment, 0 when it has none or is not a name.
@@ -114,12 +171,15 @@ func (c *Counter) Count(_ context.Context, environment string) (int, error) {
 	return counts[environment], nil
 }
 
-// Record counts what a desired upload came to for an environment: a failed run counts one failed try, going live
-// resets the count, and anything else, a refusal before the run included, leaves it as it is. Production keeps no
-// count, so a production environment is ignored.
+// Record counts what a desired upload came to for an environment: a failed run counts one failed try, a run the
+// trust policy refused waits on a person instead, going live resets the count, and anything else, a refusal before
+// the run included, leaves it as it is. Production keeps no count, so a production environment is ignored.
 func (c *Counter) Record(ctx context.Context, environment string, production bool, outcome seams.Outcome) error {
 	if production {
 		return nil
+	}
+	if outcome.Stage == seams.StageFailed && NeedsPerson(outcome.Code) {
+		return c.WaitOnPerson(ctx, environment)
 	}
 	if outcome.Stage == seams.StageFailed {
 		_, err := c.Failed(ctx, environment)
@@ -170,10 +230,52 @@ func (c *Counter) load() (map[string]int, error) {
 	return counts, nil
 }
 
-// store replaces the file whole: the bytes go to a synced temporary file (mode 0600, as CreateTemp makes it) that
-// is then renamed over it, so a crash never leaves part of a count. A map of names to numbers always encodes.
+// loadWaiting reads the environments waiting on a person, none when the file does not exist yet.
+func (c *Counter) loadWaiting() ([]string, error) {
+	path := filepath.Join(filepath.Dir(c.path), waitingName)
+	raw, err := os.ReadFile(path) //nolint:gosec // the counter's own file under the state folder
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading the fix-it waits: %w", err)
+	}
+	var waiting []string
+	if err := json.Unmarshal(raw, &waiting); err != nil ||
+		slices.ContainsFunc(waiting, func(name string) bool { return !environmentPattern.MatchString(name) }) {
+		return nil, fmt.Errorf("the fix-it waits file %s does not read; delete it to start the waits again", path)
+	}
+	return waiting, nil
+}
+
+// setWaiting marks or clears one environment's wait on a person, writing the file only when it changes.
+func (c *Counter) setWaiting(environment string, waiting bool) error {
+	names, err := c.loadWaiting()
+	if err != nil {
+		return err
+	}
+	if slices.Contains(names, environment) == waiting {
+		return nil
+	}
+	if waiting {
+		names = append(names, environment)
+	} else {
+		names = slices.DeleteFunc(names, func(name string) bool { return name == environment })
+	}
+	slices.Sort(names)
+	raw, _ := json.Marshal(names)
+	return c.write(waitingName, raw)
+}
+
+// store replaces the counts file whole. A map of names to numbers always encodes.
 func (c *Counter) store(counts map[string]int) error {
 	raw, _ := json.Marshal(counts)
+	return c.write(fileName, raw)
+}
+
+// write replaces one file of the folder whole: the bytes go to a synced temporary file (mode 0600, as CreateTemp
+// makes it) that is then renamed over it, so a crash never leaves part of a file.
+func (c *Counter) write(name string, raw []byte) error {
 	temp, err := os.CreateTemp(filepath.Dir(c.path), ".tries-*")
 	if err != nil {
 		return fmt.Errorf("writing the fix-it counts: %w", err)
@@ -183,7 +285,7 @@ func (c *Counter) store(counts map[string]int) error {
 	if err := errors.Join(written, temp.Sync(), temp.Close()); err != nil {
 		return fmt.Errorf("writing the fix-it counts: %w", err)
 	}
-	if err := os.Rename(temp.Name(), c.path); err != nil {
+	if err := os.Rename(temp.Name(), filepath.Join(filepath.Dir(c.path), name)); err != nil {
 		return fmt.Errorf("writing the fix-it counts: %w", err)
 	}
 	return nil

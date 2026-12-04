@@ -11,11 +11,18 @@
 # extra-ca is empty unless a build context of that name is given; EXTRA_CA_FILE names the one PEM file in it to trust.
 FROM scratch AS extra-ca
 
+# Behind a TLS-inspecting proxy, add its CA to the build stage that reaches the network (never the final image):
+#   docker buildx build --build-context extra-ca=<folder> --build-arg EXTRA_CA_FILE=<file.pem> ...
+
+# extra-ca is empty unless a build context of that name is given; EXTRA_CA_FILE names the one PEM file in it to trust.
+FROM scratch AS extra-ca
+
 FROM node:25-bookworm-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS runner
 ARG EXTRA_CA_FILE=""
 WORKDIR /opt/runner
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages ./packages
+# npm reads the CA from NODE_EXTRA_CA_CERTS for this one command only: the bind mount is never part of a layer.
 RUN --mount=type=bind,from=extra-ca,target=/extra-ca \
     if [ -n "$EXTRA_CA_FILE" ]; then export NODE_EXTRA_CA_CERTS="/extra-ca/$EXTRA_CA_FILE"; fi && \
     npm ci --ignore-scripts --no-audit --no-fund && npm run build && npm prune --omit=dev --ignore-scripts

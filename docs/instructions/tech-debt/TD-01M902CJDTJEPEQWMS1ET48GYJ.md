@@ -1,0 +1,29 @@
+---
+id: "TD-01M902CJDTJEPEQWMS1ET48GYJ"
+title: "There is no local TLS front for the connector, so a browser needs a real origin"
+kind: "gap"
+severity: "low"
+status: "open"
+files:
+  - "Add an optional local TLS front (for example a small proxy in the compose harness) that a developer can start with one command."
+found_in:
+  change: "01M8ZXX2HN9Y017R16WYKCZJ11"
+  issue: null
+  stage: "development"
+found_by: "paqad-development"
+session: "ede8ade4-7021-4742-bd80-d9ecf614f8fd"
+created_at: "2026-12-04T08:23:00.755Z"
+reopened_at: null
+issue: null
+closed_reason: null
+---
+
+## What
+
+## What
+
+docker/compose.peers.yaml
+
+## Fix
+
+P4-11. TLS is the operator's front. The compose proof stays the proof for the connector, and the browser steps of script B-56-O need a real https origin. Nothing in Baori terminates TLS locally.

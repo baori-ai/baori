@@ -34,6 +34,8 @@ void test('AC-21: config/signin.ts compiles each issuer by its env keys and the 
       clientId: env('CONSOLE_CLIENT_ID'),
       authorize: env('SHOP_AUTHORIZE_URL'),
       token: env('SHOP_TOKEN_URL'),
+      environment: env('CONSOLE_ENVIRONMENT'),
+      company: env('CONSOLE_COMPANY'),
     },
   })
   const compiled = takeSignIn('config/signin.ts')
@@ -49,6 +51,8 @@ void test('AC-21: config/signin.ts compiles each issuer by its env keys and the 
     clientId: 'CONSOLE_CLIENT_ID',
     authorize: 'SHOP_AUTHORIZE_URL',
     token: 'SHOP_TOKEN_URL',
+    environment: 'CONSOLE_ENVIRONMENT',
+    company: 'CONSOLE_COMPANY',
   })
   assert.equal(takeSignIn('config/signin.ts'), undefined)
 })

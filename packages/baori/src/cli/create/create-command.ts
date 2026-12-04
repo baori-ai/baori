@@ -4,10 +4,12 @@ import { join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { addBundleToEarlierProject, createProject } from '../../create/create.js'
+import type { HookResult } from '../../create/checker-files.js'
 import { readDraftFile } from '../../create/draft.js'
 import { draftMissing, flagsBoth } from '../../create/errors.js'
 import { copyExample } from '../../create/example/examples.js'
 import { badFlag } from '../../errors/cli.js'
+import { sandboxGate } from '../../sandbox/gate.js'
 import { sandboxSettingsWriter } from '../../sandbox/writer.js'
 import type { CreateSeams } from '../../seams/ai-first.js'
 import { gitCommitter } from '../../set-aside/git.js'
@@ -75,7 +77,25 @@ export async function createCommand(
   io.out(
     `Next: cd ${reach(io.cwd, created.app)}, run npm install, then npx baori dev to open the draft view at 0 of ${String(created.steps)} steps built and tested.`,
   )
-  return 0
+  hookSentence(created.hook, io)
+  const gate = await sandboxGate(created.root, seams.sandbox, io)
+  if (gate !== 0)
+    io.err(
+      'Your project is written and nothing was removed. Fix the sandbox, then run baori sandbox:check to confirm it.',
+    )
+  return gate
+}
+
+/** Says what the pre-commit hook did, only when a person has something to do about it. */
+function hookSentence(hook: HookResult | undefined, io: Io): void {
+  if (hook === 'foreign')
+    io.out(
+      'This repository already has a pre-commit hook, so Baori left it alone. Add a check to it that refuses any staged path under .baori/cases/.',
+    )
+  if (hook === 'no-git')
+    io.out(
+      'This folder is not a git repository yet, so no pre-commit check was added. Once it is, add a pre-commit check that refuses any staged path under .baori/cases/.',
+    )
 }
 
 /** baori create with no --draft: only an earlier Baori project can be topped up; anything else needs a draft. */

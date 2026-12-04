@@ -154,14 +154,20 @@ void test('AC-35: AC-36: the title has no dot, and both cards pass axe with thei
       assert.deepEqual(await axeViolations(page), [], `title ${colorScheme}`)
     }
     assert.equal(await playButton(page).count(), 1)
-    assert.equal(await page.getByRole('button', { name: 'Play', exact: true }).count(), 1)
+    assert.equal(
+      await page.getByRole('button', { name: 'Play a new sample', exact: true }).count(),
+      1,
+    )
     await playStory(page)
     await page.clock.runFor(TOTAL)
     await page.locator('[data-card="credits"]').waitFor()
     await risen(page)
     assert.deepEqual(await axeViolations(page), [], 'credits')
     assert.equal(await page.getByRole('button', { name: 'Watch again', exact: true }).count(), 1)
-    assert.equal(await page.getByRole('button', { name: 'Play', exact: true }).count(), 1)
+    assert.equal(
+      await page.getByRole('button', { name: 'Play a new sample', exact: true }).count(),
+      1,
+    )
   } finally {
     await done()
   }

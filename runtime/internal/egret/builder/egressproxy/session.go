@@ -90,7 +90,7 @@ func (p *Proxy) exchange(ctx context.Context, out io.Writer, request *http.Reque
 	}
 	response, err := p.forward(ctx, request)
 	if err != nil {
-		p.refuse(refusal{Host: p.Registry, Method: request.Method, Path: path})
+		p.refuse(refusal{Host: p.Registry, Method: request.Method, Path: path, Reason: reasonUnanswered})
 		answer(out, request, http.StatusBadGateway, fmt.Sprintf("The package registry %s did not answer, or "+
 			"answered with a certificate the system does not trust, so the build cannot fetch from it; check the "+
 			"registry and build again.",

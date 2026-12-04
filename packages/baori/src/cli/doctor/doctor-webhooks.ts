@@ -127,6 +127,10 @@ function registrationRows(line: WebhooksLine, registration: Registration): strin
   const address = line.publicAddress
   if (registration.state !== undefined && address !== undefined)
     return stateLines(plan, registration.state, address)
+  if (registration.by === 'api' && !registration.person)
+    return [
+      `○ ${registration.connection}: webhook ${registration.path} is registered through the vendor's API; run baori connect ${registration.connection} --console <address> on live mode to register it.`,
+    ]
   const shown = address === undefined ? registration.path : webhookAddress(address, plan)
   const how =
     registration.by === 'api'

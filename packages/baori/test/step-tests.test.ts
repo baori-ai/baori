@@ -111,11 +111,13 @@ void test('AC-38 AC-39: baori test saves .baori/step-tests.json beside the repor
 
 // @obligation AC-38
 // @obligation AC-39
-void test('AC-38 AC-39: the first file of baori create marks every drafted step as not built', () => {
-  assert.deepEqual(draftedStepTests(['find', 'reply']), {
+// @obligation AC-102
+void test('AC-38 AC-39 AC-102: the first file of baori create marks every drafted step as not built, keyed as the plan keys it', () => {
+  assert.deepEqual(draftedStepTests(['find', 'reply', 'read_request']), {
     results: [
       { step: 'find', passed: 0, failed: 0 },
       { step: 'reply', passed: 0, failed: 0 },
+      { step: 'readRequest', passed: 0, failed: 0 },
     ],
   })
 })

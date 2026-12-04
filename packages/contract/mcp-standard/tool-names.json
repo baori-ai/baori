@@ -88,6 +88,11 @@
       "name": "try_cost_estimate",
       "title": "Estimate the cost of one fix try",
       "output_schema": "output-schemas.json#/try_cost_estimate"
+    },
+    {
+      "name": "session_receipt_save",
+      "title": "Make the session receipt",
+      "output_schema": "output-schemas.json#/command_output"
     }
   ]
 }

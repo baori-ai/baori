@@ -5,8 +5,8 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { extraCaFlags } from './docker-extra-ca.mjs'
 import { proofRun } from './dockerproofs-rounds.mjs'
+import { imageBuild, proofCa } from './dockerproofs/images.mjs'
 
 // Runs every Go test tagged dockerproofs with the containers it needs: builds the runtime image (also the Lambda
 // image), the server builder image and the connector image the builder's egress proxy runs from, brings up Postgres with pgvector, the Data API in front of it, the floci AWS emulator, the image registry
@@ -18,16 +18,19 @@ import { proofRun } from './dockerproofs-rounds.mjs'
 // sets another number; the connector package runs alone after them (dockerproofs-rounds.mjs). BAORI_DOCKERPROOFS_TIMEOUT
 // sets go test's -timeout (45m by default), so a hung proof prints its stacks before a CI job limit kills the run.
 // BAORI_DOCKERPROOFS_RUN (a go test -run pattern) and BAORI_DOCKERPROOFS_PATH (a package path
-// under runtime, ./... by default) run one proof alone, verbose, with the same containers and settings.
+// under runtime, ./... by default) run one proof alone, verbose, with the same containers and settings. Behind a
+// TLS-inspecting proxy, --ca-file <proxy-ca.pem> (or BAORI_DOCKER_EXTRA_CA, which the checks runner passes) hands that
+// CA to the build stages that reach the network, through the extra-ca build context of each Dockerfile; it is never
+// part of an image.
 
 const root = join(import.meta.dirname, '..')
 const PROJECT = 'baori-dockerproofs'
 const IMAGE = 'baori-runtime'
-const IMAGES = [
-  ['docker/runtime/Dockerfile', IMAGE],
+const BUILDER_IMAGES = [
   ['docker/runtime/builder.Dockerfile', 'baori-builder'],
   ['docker/runtime/connector.Dockerfile', 'baori-connector'],
 ]
+
 const WAIT_MS = 180_000
 const JOBS = `-p=${process.env.BAORI_DOCKERPROOFS_PACKAGES || '4'}`
 const FILES = ['docker/compose.yaml', 'docker/compose.aws.yaml', 'docker/compose.streams.yaml']
@@ -135,8 +138,9 @@ const waitFor = async (name, url) => {
 }
 
 const proofs = async () => {
-  for (const [file, tag, ca = extraCaFlags()] of IMAGES)
-    if (run('docker', ['build', '-q', ...ca, '-f', file, '-t', tag, '.']) !== 0)
+  const ca = proofCa(process.argv)
+  for (const [file, tag] of [['docker/runtime/Dockerfile', IMAGE], ...BUILDER_IMAGES])
+    if (run('docker', imageBuild(file, tag, ca)) !== 0)
       throw new Error(`building the ${tag} image failed`)
   if (run('npm', ['run', 'build']) !== 0)
     throw new Error('building the contract and the baori CLI failed')

@@ -6,10 +6,13 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,6 +23,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/mailconfirm"
 	"github.com/baori-ai/baori/runtime/internal/peers"
+	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/stream/pusher"
 	"github.com/baori-ai/baori/runtime/internal/stream/refs"
@@ -162,5 +166,40 @@ func TestPeersRoute(t *testing.T) {
 	late.ServeHTTP(got, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", http.NoBody))
 	if got.Code != http.StatusTeapot {
 		t.Fatalf("the late front door answered %d", got.Code)
+	}
+}
+
+// @obligation AC-1203
+func TestAC1203TheConfirmPageServesTheTokenStylesheetFromTheViewFolder(t *testing.T) {
+	view := t.TempDir()
+	sheet := ":root { --color-sindoor: #c0392b; }\n"
+	if err := os.WriteFile(filepath.Join(view, "tokens.css"), []byte(sheet), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	in := inputs(t, settings{MailLinkKey: base64.StdEncoding.EncodeToString(make([]byte, mailconfirm.KeySize))})
+	held := memory.New()
+	in.Store, in.Tokens = held, server.ViewFolder(view)
+	w, err := Build(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := server.New(server.Options{Store: held, Hub: in.Hub})
+	w.Mount(api)
+	web := httptest.NewServer(api.Handler())
+	t.Cleanup(web.Close)
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, web.URL+mailconfirm.TokensPath, http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	body, _ := io.ReadAll(response.Body)
+	if response.StatusCode != http.StatusOK || !strings.HasPrefix(response.Header.Get("Content-Type"), "text/css") ||
+		string(body) != sheet {
+		t.Fatalf("GET %s gave %d %q %q, want 200 text/css with the view's tokens.css", mailconfirm.TokensPath,
+			response.StatusCode, response.Header.Get("Content-Type"), body)
 	}
 }

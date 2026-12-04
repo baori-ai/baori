@@ -257,3 +257,29 @@ func TestUE22RowsStopAtTheContractLimit(t *testing.T) {
 		t.Fatalf("got %d rows, want %d", got, maxRows)
 	}
 }
+
+// @obligation AC-704
+// TestAC704AWaitsFileThatCannotBeReadFailsEveryCallThatNeedsIt proves a waits file that is not a file is an error for
+// each call that reads it, never a wait that is silently dropped or invented.
+func TestAC704AWaitsFileThatCannotBeReadFailsEveryCallThatNeedsIt(t *testing.T) {
+	dir := t.TempDir()
+	counter := open(t, dir)
+	if err := os.MkdirAll(filepath.Join(dir, folderName, waitingName, "held"), folderMode); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := counter.WaitingOnPerson(t.Context(), stagingName); err == nil {
+		t.Fatal("got a wait read from a folder")
+	}
+	if err := counter.WaitOnPerson(t.Context(), stagingName); err == nil {
+		t.Fatal("got a wait marked over a folder")
+	}
+	if err := counter.PolicySigned(t.Context(), []string{stagingName}); err == nil {
+		t.Fatal("got a wait ended over a folder")
+	}
+	if err := counter.Live(t.Context(), stagingName); err == nil {
+		t.Fatal("got a reset over a folder")
+	}
+	if err := counter.Record(t.Context(), stagingName, false, seams.Outcome{Stage: seams.StageLive}); err == nil {
+		t.Fatal("got a live run recorded over a folder")
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -207,4 +208,65 @@ type fixedResolver struct{}
 
 func (fixedResolver) LookupNetIP(context.Context, string, string) ([]netip.Addr, error) {
 	return []netip.Addr{netip.MustParseAddr(mountHost)}, nil
+}
+
+// pickOnce sends a keyed request with an Idempotency-Key and one Baori-Deliver-To address, or none when empty.
+func (s *site) pickOnce(key, body, address string) answer {
+	s.t.Helper()
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, s.url+"/support/refunds",
+		strings.NewReader(body))
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", jsonType)
+	req.Header.Set("Authorization", "Bearer "+s.keys.desk)
+	req.Header.Set(door.IdempotencyKey, key)
+	if address != "" {
+		req.Header.Set(server.DeliverToHeader, address)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	defer closeBody(resp)
+	data, _ := io.ReadAll(resp.Body)
+	return answer{status: resp.StatusCode, body: string(data), header: resp.Header}
+}
+
+// @obligation AC-1003
+func TestAC1003TheSameIdempotencyKeyAndBodyToAnotherDeliveryAddressIs422(t *testing.T) {
+	s, source := deliveringSite(t, declaredHook)
+	table := *source.Table()
+	table.Deliveries = maps.Clone(table.Deliveries)
+	table.Deliveries["erp"] = table.Deliveries[ordersAddress]
+	source.Set(&table)
+	first := s.pickOnce("b204t-1", ticketInput(), ordersAddress)
+	runID := field(t, first.body, "runId")
+	if first.status != http.StatusAccepted || runID == "" {
+		t.Fatalf("the first call gave %d %s", first.status, first.body)
+	}
+	same := s.pickOnce("b204t-1", ticketInput(), ordersAddress)
+	if same.status != http.StatusAccepted || field(t, same.body, "runId") != runID ||
+		same.header.Get(door.Replayed) != trueText {
+		t.Fatalf("the same call to the same address gave %d %s %v, want a replay", same.status, same.body, same.header)
+	}
+	for name, address := range map[string]string{"another address": "erp", "no address": ""} {
+		got := s.pickOnce("b204t-1", ticketInput(), address)
+		if got.status != http.StatusUnprocessableEntity || got.body != sentenceOf(door.OtherRequest) {
+			t.Errorf("the same key and body to %s gave %d %s, want 422", name, got.status, got.body)
+		}
+	}
+	oneRunTo(t, s, runID, ordersAddress)
+}
+
+// oneRunTo checks the site holds one run, the one given, delivering to the address given.
+func oneRunTo(t *testing.T, s *site, runID, address string) {
+	t.Helper()
+	s.engine.Wait()
+	run, _, err := s.store.LoadRun(runID)
+	if runs, _ := s.store.Runs(""); err != nil || len(runs) != 1 || run.Delivery == nil ||
+		run.Delivery.Address != address {
+		t.Fatalf("got %d runs, the first delivering to %+v (%v), want one run to %s", len(runs), run.Delivery, err,
+			address)
+	}
 }

@@ -272,7 +272,7 @@ func modelTransport(table *connections.Table, name, address string, fence connec
 		return nil, fmt.Errorf("guard serve: the model connection %s: %w, so fix its url in config/connections.ts",
 			name, err)
 	}
-	if err := table.Reach(name, base.Hostname()); err != nil {
+	if err := table.ReachHTTP(name, base.Hostname()); err != nil {
 		return nil, fmt.Errorf("guard serve: the model connection %s: %w", name, err)
 	}
 	return table.Exact(name, fence, 0, connections.ServerOf(base, false)), nil

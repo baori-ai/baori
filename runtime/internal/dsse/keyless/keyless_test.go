@@ -18,6 +18,8 @@ const (
 	workflowURI = "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main"
 	provenance  = "keyless/sigstore-js-2.0.0-provenance.sigstore.json"
 	inToto      = dsse.PayloadType("application/vnd.in-toto+json")
+	mainRef     = "refs/heads/main"
+	pushTrigger = "push"
 )
 
 // pinned is the exact identity of the recorded sigstore-js 2.0.0 provenance bundle.
@@ -28,7 +30,7 @@ func pinned() keyless.Identity {
 		Claims: map[string]string{
 			"1.3.6.1.4.1.57264.1.9":                 workflowURI,
 			"1.3.6.1.4.1.57264.1.12":                "https://github.com/sigstore/sigstore-js",
-			"1.3.6.1.4.1.57264.1.14":                "refs/heads/main",
+			"1.3.6.1.4.1.57264.1.14":                mainRef,
 			keyless.SourceRepositoryIdentifier:      "495574555",
 			keyless.SourceRepositoryOwnerIdentifier: "71096353",
 		},
@@ -149,4 +151,60 @@ func TestKeylessRefusesByName(t *testing.T) {
 		t.Errorf("no root in force: got %q, want trusted-root-expired", code)
 	}
 	runKitCases(t, "keyless-changed-bytes", "keyless-wrong-payload-type")
+}
+
+// @obligation AC-504
+func TestAC504ABuildTriggerOnTheListMatchesAndTheRefComparesExactly(t *testing.T) {
+	root := loadRoot(t, "roots/current.json")
+	bundle := readKitFile(t, provenance)
+	now := time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC)
+	cases := map[string]struct {
+		ref   string
+		anyOf map[string][]string
+		want  dsse.Code
+	}{
+		"push on the list": {mainRef, map[string][]string{
+			keyless.OIDBuildTrigger: {pushTrigger, "workflow_dispatch"},
+		}, ""},
+		"push alone": {mainRef, map[string][]string{keyless.OIDBuildTrigger: {pushTrigger}}, ""},
+		"ref one-of": {mainRef, map[string][]string{keyless.OIDSourceRepositoryRef: {mainRef}}, ""},
+		"other ref":  {"refs/heads/dev", map[string][]string{keyless.OIDBuildTrigger: {"push"}}, dsse.CodeIdentityMismatch},
+		"ref prefix": {"refs/heads/ma", map[string][]string{keyless.OIDBuildTrigger: {"push"}}, dsse.CodeIdentityMismatch},
+	}
+	for name, c := range cases {
+		id := pinned()
+		id.Claims = maps.Clone(id.Claims)
+		id.Claims[keyless.OIDSourceRepositoryRef] = c.ref
+		id.AnyOf = c.anyOf
+		if _, code := verifyAt(t, root, id, now, bundle); code != string(c.want) {
+			t.Errorf("AC-504 %s: got %q, want %q", name, code, c.want)
+		}
+	}
+}
+
+// TestAC505ABuildTriggerOffTheListOrAMissingExtensionIsRefused also leaves out the deployment environment extension,
+// which is not on the recorded certificate.
+//
+// @obligation AC-505
+func TestAC505ABuildTriggerOffTheListOrAMissingExtensionIsRefused(t *testing.T) {
+	root := loadRoot(t, "roots/current.json")
+	bundle := readKitFile(t, provenance)
+	now := time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC)
+	const deploymentEnvironment = "1.3.6.1.4.1.57264.1.23"
+	cases := map[string]map[string][]string{
+		"pull_request only":   {keyless.OIDBuildTrigger: {"pull_request"}},
+		"empty list":          {keyless.OIDBuildTrigger: {}},
+		"no list":             {keyless.OIDBuildTrigger: nil},
+		"other case":          {keyless.OIDBuildTrigger: {"Push"}},
+		"prefix":              {keyless.OIDBuildTrigger: {"pus"}},
+		"missing extension":   {deploymentEnvironment: {"production", ""}},
+		"one of two mismatch": {keyless.OIDBuildTrigger: {pushTrigger}, keyless.OIDSourceRepositoryRef: {"refs/heads/dev"}},
+	}
+	for name, anyOf := range cases {
+		id := pinned()
+		id.AnyOf = anyOf
+		if _, code := verifyAt(t, root, id, now, bundle); code != string(dsse.CodeIdentityMismatch) {
+			t.Errorf("AC-505 %s: got %q, want identity-mismatch", name, code)
+		}
+	}
 }

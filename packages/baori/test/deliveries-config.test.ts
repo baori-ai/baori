@@ -1,5 +1,6 @@
 // @obligation AC-12
 // @obligation AC-13
+// @obligation AC-904
 // @obligation LW-05
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -97,4 +98,30 @@ void test('AC-13: every delivery code is in the codes list and the error catalog
     assert.ok(catalogCodes.includes(code), `${code} is not in the codes list`)
     assert.ok(catalog.includes(`\`${code}\``), `${code} has no catalog row`)
   }
+})
+
+void test('AC-904: a url naming this machine or a private network is refused with delivery-bad-url', () => {
+  const hosts = [
+    'localhost',
+    'x.localhost',
+    '0.0.0.0',
+    '127.0.0.1',
+    '10.1.2.3',
+    '172.16.0.1',
+    '192.168.1.1',
+    '172.31.255.255',
+    '169.254.169.254',
+    '100.64.0.1',
+    '2130706433',
+    '0177.0.0.1',
+    '0x7f.0.0.1',
+    '[::1]',
+  ]
+  for (const host of hosts)
+    refused({ a: { ...hook, url: `https://${host}/baori` } }, 'delivery-bad-url')
+})
+
+void test('AC-904: 172.32.0.1 and a public hostname pass the build', () => {
+  assert.ok(deliveriesOf({ deliveries: { a: { ...hook, url: 'https://172.32.0.1/x' } } }))
+  assert.ok(deliveriesOf({ deliveries: { a: hook } }))
 })

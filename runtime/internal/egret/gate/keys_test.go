@@ -6,6 +6,8 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -223,5 +225,124 @@ func TestCISignaturesCountForTheirScope(t *testing.T) {
 	identity.Scope = []string{chain.ScopeStrict}
 	if ciTrusted(identity, strict.policy) {
 		t.Fatal("a CI identity outside the test scope was trusted")
+	}
+}
+
+// The Build Trigger of the recorded run, and another event a policy may list.
+const (
+	eventPush     = "push"
+	eventDispatch = "workflow_dispatch"
+)
+
+// recordedRun is the GitHub identity of the recorded sigstore-js provenance bundle, whose certificate carries Source
+// Repository Ref refs/heads/main and Build Trigger push, with the run claims a policy names.
+func recordedRun(ref string, events any) contract.TrustPolicyCIIdentitiesItem {
+	identity := keylessCI("github", map[string]string{
+		claimRepository: "495574555", claimOwner: "71096353",
+		claimWorkflow: "sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main", claimRef: ref,
+	})
+	identity.Issuer = "https://token.actions.githubusercontent.com"
+	identity.Claims[claimEvent], _ = json.Marshal(events)
+	return identity
+}
+
+// verifyRecorded checks the recorded provenance bundle with the real keyless verifier under the pin of a policy
+// identity, offline against the recorded root, and gives the refusal code, "" when it verified.
+func verifyRecorded(t *testing.T, identity contract.TrustPolicyCIIdentitiesItem) string {
+	t.Helper()
+	const kit = "../../../../packages/contract/conformance/signing/"
+	pin, ok := identityOf(identity)
+	if !ok {
+		t.Fatalf("got no keyless pin for %+v", identity.Claims)
+	}
+	rawRoot, err := os.ReadFile(kit + "roots/current.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := keyless.LoadTrustedRoot(rawRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bundle, err := os.ReadFile(kit + "keyless/sigstore-js-2.0.0-provenance.sigstore.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := func() time.Time { return time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC) }
+	_, err = KeylessUnder(root, now)(pin).Verify(bundle, "application/vnd.in-toto+json")
+	var refusal *dsse.Refusal
+	if errors.As(err, &refusal) {
+		return string(refusal.Code)
+	}
+	if err != nil {
+		t.Fatalf("got %v, want a dsse refusal", err)
+	}
+	return ""
+}
+
+// @obligation AC-701
+// TestAC701APullRequestTriggerWithTheRightWorkflowRefIsRefused proves the gate's keyless pin reads the policy's ref
+// and event_name: a run on the policy's ref whose Build Trigger is not one of the listed events, such as a pull
+// request run, is identity-mismatch, as is a run on another ref, and the gate refuses the release.
+func TestAC701APullRequestTriggerWithTheRightWorkflowRefIsRefused(t *testing.T) {
+	pin, ok := identityOf(recordedRun("refs/heads/main", []string{eventPush, eventDispatch}))
+	if !ok || pin.Claims[keyless.OIDSourceRepositoryRef] != "refs/heads/main" ||
+		!slices.Equal(pin.AnyOf[keyless.OIDBuildTrigger], []string{eventPush, eventDispatch}) {
+		t.Fatalf("AC-701: got %+v %v, want the ref exact and the events one-of", pin, ok)
+	}
+	refused := map[string]contract.TrustPolicyCIIdentitiesItem{
+		"a push run where only pull_request is listed": recordedRun("refs/heads/main", []string{"pull_request"}),
+		"a push run where only one other event is":     recordedRun("refs/heads/main", eventDispatch),
+		"another ref": recordedRun("refs/heads/dev", []string{eventPush}),
+	}
+	for name, identity := range refused {
+		if got := verifyRecorded(t, identity); got != string(dsse.CodeIdentityMismatch) {
+			t.Errorf("AC-701 %s: got %q, want identity-mismatch", name, got)
+		}
+	}
+	noPin := map[string]contract.TrustPolicyCIIdentitiesItem{
+		"a ref prefix":      recordedRun("refs/heads/*", []string{eventPush}),
+		"an empty ref":      recordedRun("", []string{eventPush}),
+		"no events":         recordedRun("refs/heads/main", []string{}),
+		"an empty event":    recordedRun("refs/heads/main", []string{""}),
+		"events not a list": recordedRun("refs/heads/main", map[string]bool{eventPush: true}),
+	}
+	for name, identity := range noPin {
+		if _, ok := identityOf(identity); ok {
+			t.Errorf("AC-701 %s: got a keyless pin, want none", name)
+		}
+	}
+	w := newWorld(t, staging, func(p *contract.TrustPolicy) {
+		p.CIIdentities = []contract.TrustPolicyCIIdentitiesItem{recordedRun("refs/heads/main", []string{eventPush})}
+		p.ReleasesFrom = roadCI
+	})
+	var pins []keyless.Identity
+	w.gate.opts.Keyless = func(id keyless.Identity) Keyless {
+		pins = append(pins, id)
+		return pinnedKeyless{ok: false}
+	}
+	wantCode(t, "AC-701 a run off the pin", w.admit(w.release(rel{}), imageA, nil, w.ring.outside), CodeOutsidePolicy)
+	if len(pins) == 0 || !slices.Equal(pins[0].AnyOf[keyless.OIDBuildTrigger], []string{eventPush}) {
+		t.Fatalf("AC-701: the gate pinned %+v, want the events one-of", pins)
+	}
+}
+
+// @obligation AC-702
+// TestAC702APushOnThePolicysNamedRefPasses proves a push run on the policy's named ref verifies under the pin the
+// gate builds, with the events listed as a list or as one value, and with no run claims named at all.
+func TestAC702APushOnThePolicysNamedRefPasses(t *testing.T) {
+	passes := map[string]contract.TrustPolicyCIIdentitiesItem{
+		"push on the list":  recordedRun("refs/heads/main", []string{eventPush, eventDispatch}),
+		"push as one value": recordedRun("refs/heads/main", eventPush),
+	}
+	for name, identity := range passes {
+		if got := verifyRecorded(t, identity); got != "" {
+			t.Errorf("AC-702 %s: got %q, want it verified", name, got)
+		}
+	}
+	bare := recordedRun("refs/heads/main", eventPush)
+	delete(bare.Claims, claimRef)
+	delete(bare.Claims, claimEvent)
+	if got := verifyRecorded(t, bare); got != "" {
+		t.Errorf("AC-702 no run claims: got %q, want it verified", got)
 	}
 }

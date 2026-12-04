@@ -191,7 +191,7 @@ func TestAC50AMalformedOrUnsubscribedEventIsLoggedAndADeliveryNoRouteTakesIs200(
 		t.Fatalf("got %d %s, want 202 with the runs of event 1 and the plain route", got.status, got.body)
 	}
 	logged := e.log.String()
-	for _, want := range []string{"type=contact.creation id=2", "type=deal.creation id=3"} {
+	for _, want := range []string{"type=contact.creation reason=", `type="not subscribed" reason=`} {
 		if !strings.Contains(logged, want) {
 			t.Errorf("the log does not name %s: %s", want, logged)
 		}

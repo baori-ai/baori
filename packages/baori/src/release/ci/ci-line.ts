@@ -3,10 +3,8 @@
  * with the certificate's subject, or the test key with the reason and, on a Sigstore outage, fallback test-key); or,
  * when refused, ok false with the code and the sentence.
  */
-import { BuildError } from '../../errors/BuildError.js'
 import type { RoadAnswer } from '../../seams/road.js'
 import type { Released } from '../run-release.js'
-import { CiIdentityMissing } from './ci-identity-missing.js'
 import type { CiSigner } from './release-ci.js'
 
 /** What a CI release came to, as the line reads it. */
@@ -40,11 +38,22 @@ export function ciLine(flags: { readonly environment: string }, outcome: CiOutco
   })
 }
 
-/** The one JSON line of a refused CI release: its code, its sentence and, for a seam refusal, the next step. */
+/** What an error says of itself: a string code, and a next step when it has one. */
+const fieldOf = (error: unknown, name: 'code' | 'next_step'): string | undefined => {
+  const value: unknown =
+    typeof error === 'object' && error !== null ? Reflect.get(error, name) : undefined
+  return typeof value === 'string' ? value : undefined
+}
+
+/** The one JSON line of a refused CI release: its code, its sentence and, when the error gives one, the next step. */
 export function ciRefusalLine(error: unknown): string {
-  const code = error instanceof BuildError ? error.code : 'release-sign-failed'
+  const code = fieldOf(error, 'code') ?? 'release-sign-failed'
   const message = error instanceof Error ? error.message : String(error)
-  if (error instanceof CiIdentityMissing)
-    return JSON.stringify({ ok: false, code: error.code, message, next_step: error.next_step })
-  return JSON.stringify({ ok: false, code, message })
+  const nextStep = fieldOf(error, 'next_step')
+  return JSON.stringify({
+    ok: false,
+    code,
+    message,
+    ...(nextStep === undefined ? {} : { next_step: nextStep }),
+  })
 }

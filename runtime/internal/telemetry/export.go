@@ -16,11 +16,16 @@ const (
 	queueSize  = 256
 	flushLimit = 2 * time.Second
 	logKey     = "connection"
+	// quietFor is how long the exporter stops trying once the collector could not be reached: a trace that ends inside
+	// it is dropped at once with its line, so queued traces never wait 15 s each behind one another.
+	quietFor = 30 * time.Second
 )
 
 // Exporter is a store that exports each run's trace once the run ends, whether it ended before or after a restart:
 // it sees RUN_FINISHED and RUN_ERROR as they are appended, reads the run back and sends its trace in the background.
-// A collector that is down, slow or refusing never fails, delays or blocks a run, nor the guard's stop.
+// A collector that is down, slow or refusing never fails, delays or blocks a run, nor the guard's stop. When the
+// collector cannot be reached even after the retries, the traces that end in the next quietFor are dropped at once, so
+// every dropped trace has its line within a minute of its run (at most the 15 s of retries of the one before it).
 type Exporter struct {
 	store.Store
 	collector Collector
@@ -32,6 +37,8 @@ type Exporter struct {
 	mu        sync.Mutex
 	closed    bool
 	dropped   int
+	// quietUntil is the end of the window after an unreachable collector; only the worker reads and writes it.
+	quietUntil time.Time
 }
 
 // Wrap starts exporting the runs that end in the store to the collector.
@@ -87,6 +94,10 @@ func captures(plan json.RawMessage) bool {
 }
 
 func (e *Exporter) export(runID string) {
+	if time.Now().Before(e.quietUntil) {
+		e.report(sent{unreachable: true})
+		return
+	}
 	run, _, err := e.LoadRun(runID)
 	if err != nil {
 		return
@@ -103,6 +114,9 @@ func (e *Exporter) export(runID string) {
 	if e.ctx.Err() != nil && last.status != http.StatusOK {
 		e.dropped++
 		return
+	}
+	if last.unreachable {
+		e.quietUntil = time.Now().Add(quietFor)
 	}
 	e.report(last)
 }
@@ -138,6 +152,8 @@ func (e *Exporter) report(last sent) {
 	case last.status == http.StatusOK && last.rejected > 0:
 		e.logger.Warn("trace export partly dropped: the collector refused some spans", logKey,
 			e.collector.Connection, "rejected", last.rejected)
+	case last.unreachable:
+		e.logger.Warn("trace export dropped a trace", logKey, e.collector.Connection, "reason", "unreachable")
 	case last.status != http.StatusOK:
 		e.logger.Warn("trace export dropped a trace", logKey, e.collector.Connection, "status", last.status)
 	}

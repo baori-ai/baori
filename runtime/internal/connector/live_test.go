@@ -2,14 +2,20 @@ package connector_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
+	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
 func TestLiveSendsAnMCPToolToItsClientsAndEveryOtherToolToTheExecutor(t *testing.T) {
@@ -116,5 +122,114 @@ func TestAC39TheGuardSaysWhichToolsALiveRunCallsAndWhyTheOthersRefuse(t *testing
 	}
 	if empty := connector.Callable(nil, tools); empty[0].Live {
 		t.Errorf("with no connections nothing is live, got %+v", empty)
+	}
+}
+
+const (
+	notionName = "notion"
+	notionRead = notionName + "/read-blocks"
+	inPath     = "path"
+)
+
+// sourceOnlyTools are the tools the connector packages' source blocks name: the changes, read, export and search tool
+// a knowledge sync calls. The Notion, SharePoint and Google Drive READMEs quote this list.
+//
+//nolint:gochecknoglobals // the one list the source-only proofs and the READMEs share
+var sourceOnlyTools = []string{
+	"google-drive/download-file", "google-drive/export-file", "google-drive/list-files",
+	"notion/query-database", "notion/read-blocks", "notion/search-pages",
+	"sharepoint/download-file", "sharepoint/list-changes",
+}
+
+// packageSource reads the source block of a connector package's package.json, as the build copies it to the
+// connection, or nil for a package with none.
+func packageSource(t *testing.T, folder string) *connections.Source {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(folder, "package.json")) //nolint:gosec // a package folder of this repo
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		Baori struct {
+			Source *connections.Source `json:"source"`
+		} `json:"baori"`
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		t.Fatalf("%s: %v", folder, err)
+	}
+	return manifest.Baori.Source
+}
+
+// @obligation AC-1006
+func TestAC1006TheSourceOnlyToolsOfTheConnectorManifestsAreTheListTheReadmesQuote(t *testing.T) {
+	folders, err := filepath.Glob("../../../packages/connector-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := []string{}
+	for _, folder := range folders {
+		source := packageSource(t, folder)
+		if source == nil {
+			continue
+		}
+		driver := strings.TrimPrefix(filepath.Base(folder), "connector-")
+		for _, name := range connector.SourceToolsOf(source) {
+			found = append(found, driver+"/"+name)
+		}
+	}
+	slices.Sort(found)
+	if !slices.Equal(slices.Compact(found), sourceOnlyTools) {
+		t.Fatalf("the manifests name the source-only tools %v, want %v", found, sourceOnlyTools)
+	}
+}
+
+// notionTable is a live guard's notion connection with its source block copied from the package, as the build
+// compiles it, and the notion/read-blocks tool as the build compiles it from the package.
+func notionTable(t *testing.T) (*connections.Table, *connections.Tools) {
+	t.Helper()
+	table := &connections.Table{Format: 1, Connections: map[string]connections.Connection{notionName: {
+		Driver: notionName, Hosts: []string{"api.notion.com"}, Server: "https://api.notion.com",
+		Source: packageSource(t, "../../../packages/connector-notion"),
+	}}}
+	tools := &connections.Tools{Format: 1, Tools: map[string]connections.Tool{
+		notionRead: {
+			Connection: notionName, Source: connections.SourcePackage, Access: readScope, Method: http.MethodGet,
+			Path: "/v1/blocks/{block_id}/children", Hash: "sha256:read-blocks",
+			Input:  schemaOf(`{"type":"object","properties":{"block_id":{"type":"string"}}}`),
+			Output: schemaOf(`{"type":"object"}`),
+			Request: &connections.Request{
+				Body: "none", In: map[string]string{"block_id": inPath},
+			},
+		},
+	}}
+	return table, tools
+}
+
+// TestAgentGrantOfASourceOnlyToolIsNotLiveCallable is the source-tool-live-proof seam: an agent step granted
+// notion/read-blocks is not live-callable, in what the guard answers doctor and at the step's own live check, while
+// the knowledge sync still calls the tool through the executor.
+//
+// @obligation AC-1005
+func TestAgentGrantOfASourceOnlyToolIsNotLiveCallable(t *testing.T) {
+	table, tools := notionTable(t)
+	found := connector.Callable(table, tools)
+	if len(found) != 1 || found[0].Live || !strings.Contains(found[0].Refused, "only as a knowledge set's source") {
+		t.Fatalf("Callable answers %+v, want notion/read-blocks not live-callable as a source-only tool", found)
+	}
+	live := &connector.Live{HTTP: &connector.Executor{Tools: tools, Source: connector.Source{Table: table}}}
+	step := &plan.Step{ID: readScope, Kind: plan.KindTool, Tool: notionRead, Connection: notionName, Access: readScope}
+	err := grant.ExpressedRefusal(tools, step, map[string]any{"block_id": "b1"}, grant.ExpressesOf(live))
+	if !errors.Is(err, grant.ErrToolRefused) || !strings.Contains(err.Error(), "only as a knowledge set's source") {
+		t.Fatalf("an agent step granted notion/read-blocks is refused with %v, want the source-only sentence", err)
+	}
+	tool, _ := tools.Find(notionRead)
+	if err := live.HTTP.Expresses(tool); err != nil {
+		t.Errorf("the executor a knowledge sync calls through must still express the source tool, got %v", err)
+	}
+	other := table.Connections[notionName]
+	other.Source = nil
+	table.Connections[notionName] = other
+	if line := connector.Callable(table, tools); !line[0].Live {
+		t.Errorf("a package tool no source block names stays live-callable, got %+v", line)
 	}
 }

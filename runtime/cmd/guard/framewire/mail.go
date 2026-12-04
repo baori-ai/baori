@@ -36,7 +36,7 @@ func mailOf(in Inputs) ([]route, error) {
 	}
 	options := mailconfirm.Options{
 		Links: links, Spent: spent, Approvals: in.Store, Answers: in.Answers,
-		People: in.People, Clock: clockFunc(in.Now), Tokens: in.Tokens,
+		People: in.People, Clock: clockFunc(in.Now), Tokens: in.Tokens, Logger: in.Logger,
 	}
 	if in.Gate != nil {
 		options.Gate = in.Gate

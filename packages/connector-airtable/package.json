@@ -42,6 +42,7 @@
   "baori": {
     "driver": "airtable",
     "kind": "connector",
+    "test_key_help": "In Airtable open the personal access tokens page and click Create new token. Pick only the scopes you need, add only a test base, then create the token and copy it.",
     "description": "openapi.json",
     "fake": "fake.js",
     "suite": 3,

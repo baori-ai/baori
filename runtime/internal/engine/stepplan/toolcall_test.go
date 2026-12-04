@@ -7,6 +7,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
@@ -47,5 +48,11 @@ func TestAGateWithNoLineOfItsOwnStops(t *testing.T) {
 	own := &plan.FailureAction{Action: plan.ActionContinue}
 	if got := stepplan.OtherwiseOrStop(&plan.Step{Otherwise: own}); got != own {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestAC1102AWriteThatMayHaveLeftIsRecordedUnknown(t *testing.T) {
+	if stepplan.OpStatus(true) != store.OpUnknown || stepplan.OpStatus(false) != store.OpPending {
+		t.Error("an operation that may have left was not recorded unknown, or a fresh one not pending")
 	}
 }

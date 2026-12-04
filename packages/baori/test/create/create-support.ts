@@ -3,7 +3,7 @@ import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { sandboxSettingsWriter } from '../../src/sandbox/writer.js'
+import { sandboxSettingsWriter, type SandboxProbe } from '../../src/sandbox/writer.js'
 import type { CreateSeams } from '../../src/seams/ai-first.js'
 
 /** A short synthetic draft description, as the AI would write it. */
@@ -54,10 +54,16 @@ export function tree(root: string): Record<string, string> {
   return Object.fromEntries(Object.entries(found).sort(([a], [b]) => (a < b ? -1 : 1)))
 }
 
-/** The real seams, with temp folders that are recorded so a test can see they were removed. */
+/**
+ * A host whose sandbox tool starts, so a create test does not depend on the machine it runs on (a CI runner has no
+ * bwrap). The settings check stays real; the refusal itself is proven with a missing tool in docker-pass-create.
+ */
+export const sandboxStarts: SandboxProbe = { platform: 'linux', run: () => ({ status: 0 }) }
+
+/** The real seams but the host sandbox tool, with temp folders recorded so a test can see they were removed. */
 export function seams(temps: string[] = []): CreateSeams {
   return {
-    sandbox: sandboxSettingsWriter(),
+    sandbox: sandboxSettingsWriter(sandboxStarts),
     git: { commit: () => Promise.resolve() },
     clock: () => new Date('2026-11-27T12:00:00Z'),
     tempDir: async () => {

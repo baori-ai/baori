@@ -14,7 +14,9 @@
     "properties": {
       "connected": { "type": "boolean" },
       "server": { "type": "string" },
+      "try_count_known": { "type": "boolean" },
       "failed_tries": { "type": "integer", "minimum": 0 },
+      "waiting_on_person": { "type": "boolean" },
       "sentence": { "type": "string" }
     },
     "required": ["connected", "sentence"],
@@ -30,6 +32,7 @@
       "failed_tries": { "type": "integer", "minimum": 0 },
       "limit": { "type": "integer", "minimum": 1 },
       "stopped": { "type": "boolean" },
+      "waiting": { "type": "boolean" },
       "sentence": { "type": "string" },
       "next_step": { "type": "string", "minLength": 1 }
     },
@@ -45,11 +48,13 @@
           "type": "object",
           "properties": {
             "environment": { "type": "string" },
+            "try_count_known": { "type": "boolean" },
             "failed_tries": { "type": "integer", "minimum": 0 },
+            "waiting_on_person": { "type": "boolean" },
             "limit": { "type": "integer", "minimum": 1 },
             "stopped": { "type": "boolean" }
           },
-          "required": ["environment", "failed_tries", "limit", "stopped"],
+          "required": ["environment", "try_count_known", "limit", "stopped"],
           "additionalProperties": false
         }
       },
