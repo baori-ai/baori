@@ -91,7 +91,10 @@ void test('AC-32: Watch again plays the story at once from its title, the same r
     await captionIs(page, TITLE)
     assert.equal(await playButton(page).count(), 0)
     assert.equal(await focusedRun(page), 'run_done')
-    assert.equal(await page.locator('[data-run="run_done"]').getAttribute('aria-current'), 'true')
+    assert.equal(
+      await page.locator('[data-picker="yes"]').getByLabel('Run', { exact: true }).inputValue(),
+      'run_done',
+    )
     await page.clock.runFor(6500)
     await captionIs(page, captions[1] ?? '')
     assert.equal(await page.locator('body').getAttribute('data-kept'), 'yes')

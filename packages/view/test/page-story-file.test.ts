@@ -12,7 +12,7 @@ import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
 import { packageRoot, requireFreshBundle } from './bundle-support.js'
 import { refundEvents } from './events-support.js'
-import { heldRow, opened, pendingRow, plan, started, asked } from './page-support.js'
+import { heldRow, opened, pendingRow, plan, started, asked, pickRun } from './page-support.js'
 import { captionIs, onTitle, playButton, playStory } from './story-page-support.js'
 import { axeViolations, openBrowser } from './walk-support.js'
 
@@ -89,10 +89,7 @@ void test('AC-5 AC-22 AC-23: a saved story opens offline on its title and plays,
       'AC-22: no sidebar in a story file',
     )
     assert.equal(
-      await page
-        .getByRole('navigation', { name: 'Agents and runs' })
-        .locator('[data-brand]')
-        .textContent(),
+      await page.locator('[data-picker="yes"]').locator('[data-brand]').textContent(),
       'Baori',
       'AC-22: with no sidebar, the story file still names Baori',
     )
@@ -133,7 +130,7 @@ void test('AC-6: a live story and a replay off fakes have no Save the story', as
     events: [started(), asked(3)],
   })
   try {
-    await live.page.locator('[data-run="run_fake"]').click()
+    await pickRun(live.page, 'run_fake')
     await live.page.locator('[data-stage-card]').waitFor()
     assert.equal(await saveButton(live.page).count(), 0)
   } finally {

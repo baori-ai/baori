@@ -15,6 +15,8 @@ import {
   plan,
   started,
   startedRuns,
+  pickRun,
+  runOption,
 } from './page-support.js'
 import { playStory } from './story-page-support.js'
 import { openBrowser } from './walk-support.js'
@@ -142,8 +144,8 @@ const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApp
 void test('AC-30: a finished run replays with no new run, labelled, with final state equal to the live one', async () => {
   const { page, guard, done } = await clocked(browser, { runs: [finishedRow], events: shortRun() })
   try {
-    assert.match((await page.locator('[data-run="run_done"]').textContent()) ?? '', /dev key/)
-    await page.locator('[data-run="run_done"]').click()
+    assert.match((await runOption(page, 'run_done').textContent()) ?? '', /dev key/)
+    await pickRun(page, 'run_done')
     await page.locator('text=Replay of a stored run').waitFor()
     await page.locator('[data-caption]:not(:empty)').waitFor()
     await playStory(page)
@@ -161,11 +163,11 @@ void test('AC-30: choosing another run cancels the replay timers, and a pending 
     events: [...shortRun().slice(0, 3), asked(4)],
   })
   try {
-    await page.locator('[data-run="run_done"]').click()
+    await pickRun(page, 'run_done')
     await page.locator('text=Replay of a stored run').waitFor()
     guard.set({ runs: [finishedRow, heldRow], approvals: [pendingRow] })
-    await page.locator('[data-run="run_fake"]').waitFor()
-    await page.locator('[data-run="run_fake"]').click()
+    await runOption(page, 'run_fake').waitFor({ state: 'attached' })
+    await pickRun(page, 'run_fake')
     await page.waitForFunction(
       () => document.querySelector('.main')?.textContent.includes('Replay of') === false,
     )

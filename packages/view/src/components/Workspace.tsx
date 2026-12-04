@@ -8,6 +8,7 @@ import { canPlay, isEmptyState, type ViewAction } from '../state/reduce-view.js'
 import { EmptyState } from './EmptyState.js'
 import { DraftContext } from '../hooks/draft/use-draft.js'
 import { Header } from './Header.js'
+import { RunPicker } from './shell/RunPicker.js'
 import { Notices } from './Notices.js'
 import { Controls } from './controls/Controls.js'
 import { PlayerBar } from './player/PlayerBar.js'
@@ -21,6 +22,8 @@ import { StoryReceipt } from './story/StoryReceipt.js'
 export interface WorkspaceProps {
   readonly model: AppModel
   readonly controls: ControlsModel
+  /** The view shown alone, where the title bar picker names Baori. */
+  readonly named?: boolean | undefined
 }
 
 const opener =
@@ -96,7 +99,7 @@ const stageOf = (model: AppModel): ReactNode => {
   )
 }
 
-export const Workspace = ({ model, controls }: WorkspaceProps): ReactElement => {
+export const Workspace = ({ model, controls, named = false }: WorkspaceProps): ReactElement => {
   const { state, dispatch, plan, play, caption } = model
   const empty = isEmptyState(state)
   return (
@@ -113,6 +116,7 @@ export const Workspace = ({ model, controls }: WorkspaceProps): ReactElement => 
           }}
           technical={model.technical}
           plan={plan}
+          picker={<RunPicker model={model} named={named} />}
         />
         {model.presenter.on ? <h1 className="sr-only">{plan?.title ?? 'Baori'}</h1> : null}
         {empty ? <EmptyState onPlay={play} /> : null}

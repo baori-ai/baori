@@ -8,7 +8,7 @@ import { PACES, totalOf } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { checked, firstPaint, group, openShell, type ShellOptions } from './console-support.js'
 import { refundEvents } from './events-support.js'
-import { heldRow, plan } from './page-support.js'
+import { heldRow, plan, pickRun } from './page-support.js'
 import { captionIs, captionOf, onTitle, playStory } from './story-page-support.js'
 import { openBrowser } from './walk-support.js'
 
@@ -203,7 +203,7 @@ void test('AC-26 FR-16: a story playing when the person goes to Settings is paus
   const { page, done } = await openReplay()
   try {
     await page.getByRole('group', { name: DIAGRAM }).waitFor()
-    await page.locator('[data-run="run_done"]').click()
+    await pickRun(page, 'run_done')
     await page.locator('[data-card="title"]').waitFor()
     await playStory(page)
     await page.clock.runFor(4000)
@@ -242,7 +242,7 @@ void test('AC-17 AC-19 AC-20 FR-21: Dark, Reduced, 2x and Technical hold after a
     await toSettings(page)
     assert.equal(await checked(page, 'Words'), 'plain')
     await toLivingView(page)
-    await page.locator('[data-run="run_done"]').click()
+    await pickRun(page, 'run_done')
     await page.locator('[data-card="title"]').waitFor()
     const speeds = page.getByRole('group', { name: 'Speed' })
     assert.equal(
@@ -261,7 +261,7 @@ void test('AC-18 FR-20: Speed changed on Settings during a play is kept, the pla
   const { page, done } = await openReplay()
   try {
     await page.getByRole('group', { name: DIAGRAM }).waitFor()
-    await page.locator('[data-run="run_done"]').click()
+    await pickRun(page, 'run_done')
     await page.locator('[data-card="title"]').waitFor()
     await playStory(page)
     for (

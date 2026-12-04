@@ -40,7 +40,7 @@ const PATHS = {
   skip: 'M5 12h14M13 6l6 6-6 6',
 } as const
 
-export type IconName = keyof typeof PATHS
+type IconName = keyof typeof PATHS
 
 export interface IconProps {
   readonly name: IconName

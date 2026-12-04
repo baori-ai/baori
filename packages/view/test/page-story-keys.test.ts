@@ -7,8 +7,8 @@ import { buildStory } from '../src/state/story/story.js'
 import { PACES, totalOf } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { refundEvents } from './events-support.js'
-import { clocked, heldRow, plan, startedRuns } from './page-support.js'
-import { captionIs, captionOf, settled } from './story-page-support.js'
+import { clocked, heldRow, plan, startedRuns, pickRun } from './page-support.js'
+import { blurFocus, captionIs, captionOf, settled } from './story-page-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -32,19 +32,21 @@ const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApp
 const openReplay = (): ReturnType<typeof clocked> =>
   clocked(browser, { runs: [finishedRow], events: refundEvents() })
 
-const onTheRow = (page: Page): Promise<boolean> =>
-  page.evaluate(() => document.activeElement?.getAttribute('data-run') === 'run_done')
+const onThePicker = (page: Page): Promise<boolean> =>
+  page.evaluate(() => document.activeElement?.getAttribute('data-run-choice') === 'yes')
 
-const fromTheRow = async (page: Page): Promise<void> => {
-  await page.locator('[data-run="run_done"]').click()
+/** Picks the run in the title bar, then leaves the picker, where no single key acts, for the stage. */
+const fromThePicker = async (page: Page): Promise<void> => {
+  await pickRun(page, 'run_done')
   await captionIs(page, TITLE)
-  assert.equal(await onTheRow(page), true)
+  assert.equal(await onThePicker(page), true)
+  await blurFocus(page)
 }
 
-void test('Space on the run row pauses the story and the run is read only once', async () => {
+void test('Space after picking the run pauses the story and the run is read only once', async () => {
   const { page, guard, done } = await openReplay()
   try {
-    await fromTheRow(page)
+    await fromThePicker(page)
     await page.keyboard.press('Space')
     await page.clock.runFor(story.beats[2]?.start ?? 0)
     await captionIs(page, captions[2] ?? '')
@@ -59,10 +61,10 @@ void test('Space on the run row pauses the story and the run is read only once',
   }
 })
 
-void test('Space on the run row again plays the story on to its finish and starts no run', async () => {
+void test('Space after picking the run again plays the story on to its finish and starts no run', async () => {
   const { page, guard, done } = await openReplay()
   try {
-    await fromTheRow(page)
+    await fromThePicker(page)
     await page.keyboard.press('Space')
     await page.keyboard.press('Space')
     await page.clock.runFor(TOTAL)
@@ -77,17 +79,18 @@ void test('Space on the run row again plays the story on to its finish and start
   }
 })
 
-void test('Space on the run row after the story has ended presses the row and plays it again', async () => {
+void test('AC-54: Space with focus on the title bar picker leaves the story on its title', async () => {
   const { page, guard, done } = await openReplay()
   try {
-    await fromTheRow(page)
-    await page.keyboard.press('Space')
-    await page.clock.runFor(TOTAL)
-    await captionIs(page, FINISH)
+    await pickRun(page, 'run_done')
+    await captionIs(page, TITLE)
+    assert.equal(await onThePicker(page), true)
     const streams = guard.streams.length
     await page.keyboard.press('Space')
-    await captionIs(page, TITLE)
-    assert.equal(guard.streams.length, streams + 1)
+    await page.clock.runFor(TOTAL)
+    await settled(page)
+    assert.equal(await captionOf(page), TITLE)
+    assert.equal(guard.streams.length, streams)
     assert.equal(startedRuns(guard), 0)
   } finally {
     await done()

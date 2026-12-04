@@ -6,8 +6,7 @@ import type { Browser } from 'playwright'
 import { requireFreshBundle } from './bundle-support.js'
 import { openShell, sidebarOf, titleFocused, viewPolicy } from './console-support.js'
 import { recorded } from './events-support.js'
-import { markColors } from './console-support.js'
-import { heldRow } from './page-support.js'
+import { heldRow, runOption } from './page-support.js'
 import { axeViolations, openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -94,8 +93,13 @@ void test('AC-15 AC-16: a ?run= link opens that run inside the shell, and the ra
   })
   try {
     await page.getByRole('group', { name: DIAGRAM }).waitFor()
-    await page.locator('[data-run="run_fake"].is-selected').waitFor()
-    assert.ok((await page.getByRole('navigation', { name: 'Agents and runs' }).count()) === 1)
+    await page.waitForFunction(
+      () =>
+        document.querySelector<HTMLSelectElement>(
+          '[data-picker="yes"] select:has(option[data-run])',
+        )?.value === 'run_fake',
+    )
+    assert.ok((await page.locator('[data-picker="yes"]').count()) === 1)
     const technical = page.locator('[data-switch="technical"]')
     const was = await technical.getAttribute('aria-pressed')
     await technical.click()
@@ -105,7 +109,7 @@ void test('AC-15 AC-16: a ?run= link opens that run inside the shell, and the ra
   }
 })
 
-void test('AC-22 AC-23 INV-5: the sidebar shows only on the standalone view, never on the pane page or in its frame, where the rail names Baori instead', async () => {
+void test('AC-22 AC-23 INV-5: the sidebar shows only on the standalone view, never on the pane page or in its frame, where the title bar picker and the Baori name show instead', async () => {
   const standalone = await openShell(browser)
   try {
     await sidebarOf(standalone.page).waitFor()
@@ -123,33 +127,33 @@ void test('AC-22 AC-23 INV-5: the sidebar shows only on the standalone view, nev
     await frame.getByRole('group', { name: DIAGRAM }).waitFor()
     assert.equal(await frame.locator('[data-sidebar]').count(), 0)
     assert.equal(
-      await frame
-        .getByRole('navigation', { name: 'Agents and runs' })
-        .locator('[data-brand]')
-        .textContent(),
+      await frame.locator('[data-picker="yes"]').locator('[data-brand]').textContent(),
       'Baori',
     )
+    await frame.locator('[data-picker="yes"]').getByLabel('Run', { exact: true }).waitFor()
+    await frame.locator('[data-picker="yes"]').getByLabel('Agent', { exact: true }).waitFor()
     assert.equal(await frame.getByRole('heading', { name: 'Settings' }).count(), 0)
   } finally {
     await pane.done()
   }
 })
 
-void test('AC-25 FR-23: a rail module that cannot load shows the quiet empty state while the rest renders, in no error colour', async () => {
+void test('AC-25: the Living view has no agent list, run list, run filters, learned list or board, and renders when the learned read fails', async () => {
   const { page, done } = await openShell(browser, {
     guard: { failing: ['/api/learning/learned'], runs: [heldRow] },
   })
   try {
-    const quiet = page.locator('[data-quiet="learned"]')
-    await quiet.waitFor()
-    assert.match((await quiet.textContent()) ?? '', /^Not loaded\. /)
-    assert.equal(await quiet.locator('svg').count(), 1)
-    assert.equal(await quiet.getAttribute('role'), 'status')
-    assert.equal(await page.getByRole('alert').count(), 0)
-    assert.equal((await markColors(quiet)).danger, false)
-    await page.locator('[data-run="run_fake"]').waitFor()
+    await runOption(page, 'run_fake').waitFor({ state: 'attached' })
     await page.getByRole('group', { name: DIAGRAM }).waitFor()
-    await page.getByRole('region', { name: 'See: the picture of the business' }).waitFor()
+    assert.equal(
+      await page.getByRole('region', { name: 'See: the picture of the business' }).count(),
+      0,
+    )
+    assert.equal(await page.getByRole('navigation', { name: 'Agents and runs' }).count(), 0)
+    assert.equal(await page.locator('[data-quiet]').count(), 0)
+    assert.equal(await page.getByRole('searchbox').count(), 0)
+    assert.equal(await page.getByRole('alert').count(), 0)
+    assert.equal(await page.locator('[data-picker="yes"]').count(), 1)
   } finally {
     await done()
   }

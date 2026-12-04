@@ -7,6 +7,9 @@ import type { Plan } from '@baori/contract'
 import { agentPaths, journeyGraph } from '../src/diagram/journey/journey-graph.js'
 import { planGraph } from '../src/diagram/plan-picture.js'
 import { fittedFrame } from '../src/diagram/stage/frame.js'
+import { pickRun } from './page-support.js'
+
+export { runInState } from './page-support.js'
 
 export const captionOf = async (page: Page): Promise<string> =>
   (await page.locator('[data-caption]').textContent()) ?? ''
@@ -51,13 +54,18 @@ export const playButton = (page: Page): Locator =>
 
 /** Opens a stored run and waits on its title card. */
 export const onTitle = async (page: Page, run: string, title: string): Promise<void> => {
-  await page.locator(`[data-run="${run}"]`).click()
+  await pickRun(page, run)
   await captionIs(page, title)
   await page.locator('[data-card="title"]').waitFor()
 }
 
 export const focusedRun = (page: Page): Promise<string | null | undefined> =>
-  page.evaluate(() => document.activeElement?.getAttribute('data-run'))
+  page.evaluate(() => {
+    const active = document.activeElement
+    if (active instanceof HTMLSelectElement && active.getAttribute('aria-label') === 'Run')
+      return active.value
+    return active?.getAttribute('data-run')
+  })
 
 export const blurFocus = (page: Page): Promise<void> =>
   page.evaluate(() => {
@@ -116,11 +124,15 @@ export const assertWide = async (page: Page, plan: Plan): Promise<void> => {
  * The page chooses its first agent as soon as the agents are listed and moves to the first one with samples only once
  * the plans arrive, so a Play before then starts an agent that has none. This waits for that move to land.
  */
-const sampledAgentChosen = (target: Page, agent = 'refund'): Promise<void> =>
-  target
-    .getByRole('navigation', { name: 'Agents and runs' })
-    .locator('[aria-current="true"]', { hasText: agent })
-    .waitFor()
+const sampledAgentChosen = async (target: Page, agent = 'refund'): Promise<void> => {
+  const chosen = target.locator('[data-picker="yes"]').getByLabel('Agent', { exact: true })
+  await chosen.locator(`option[value="${agent}"]`).waitFor({ state: 'attached' })
+  await target.waitForFunction(
+    (name) =>
+      document.querySelector<HTMLSelectElement>('[data-picker="yes"] select')?.value === name,
+    agent,
+  )
+}
 
 /** Clicks Play once the agent with samples is chosen. */
 export const playSampled = async (target: Page): Promise<void> => {

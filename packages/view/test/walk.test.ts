@@ -8,7 +8,7 @@ import type { Browser, BrowserContext, Page } from 'playwright'
 
 import { startDev, stopLeftovers, type Dev } from '../../../test/cli-harness.js'
 import { requireFreshBundle, UNDER_LOAD_MS } from './bundle-support.js'
-import { playSampled, spaceToPlay } from './story-page-support.js'
+import { playSampled, runInState, spaceToPlay } from './story-page-support.js'
 import {
   axeViolations,
   technicalView,
@@ -225,7 +225,7 @@ void test('AC-8: approving with a changed amount finishes, with proposed and app
   await liveWord(page, 'The run finished.')
   assert.equal(await page.locator('[data-proposed="amount"]').textContent(), '140')
   assert.equal(await page.locator('[data-approved="amount"]').textContent(), '120')
-  await page.locator('[data-rail="runs"] [data-state="completed"]').waitFor()
+  await runInState(page, 'completed')
 })
 
 void test('AC-9: the finish passes axe in both themes', async () => {

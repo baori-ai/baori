@@ -9,7 +9,7 @@ import { PACES, totalOf } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { refundEvents } from './events-support.js'
 import { clocked, heldRow, opened, plan } from './page-support.js'
-import { captionIs, captionOf, onTitle, settled } from './story-page-support.js'
+import { blurFocus, captionIs, captionOf, onTitle, settled } from './story-page-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -187,16 +187,17 @@ void test('AC-13: Real time keeps the beat and stays paused, and speed and Real 
   }
 })
 
-void test('AC-9: the player keys work with focus still on the run row chosen from the list', async () => {
+void test('AC-9: the player keys work once focus leaves the run chosen in the title bar picker', async () => {
   const { page, done } = await clocked(browser, { runs: [finishedRow], events: refundEvents() })
   try {
     await onTitle(page, 'run_done', TITLE)
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.getAttribute('data-run-choice')),
+      'yes',
+    )
+    await blurFocus(page)
     await page.keyboard.press('ArrowRight')
     await captionIs(page, captions[1] ?? '')
-    assert.equal(
-      await page.evaluate(() => document.activeElement?.getAttribute('data-run')),
-      'run_done',
-    )
   } finally {
     await done()
   }

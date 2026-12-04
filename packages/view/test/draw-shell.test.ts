@@ -4,7 +4,6 @@ import { test } from 'node:test'
 import { EmptyState } from '../src/components/EmptyState.js'
 import { Header } from '../src/components/Header.js'
 import { Notices } from '../src/components/Notices.js'
-import { Rail } from '../src/components/Rail.js'
 import { RunClock } from '../src/components/RunClock.js'
 import type { Clock } from '../src/data/clock.js'
 import { reduceAll } from '../src/state/reduce-run.js'
@@ -96,47 +95,6 @@ void test('FR-37: the stated run sentence, an unknown event and a gone guard or 
   assert.ok(markup.includes('A new plan is ready for the next run'))
   assert.ok(markup.includes('Replay of a stored run'))
   assert.ok(markup.includes('hello'))
-})
-
-void test('FR-48: a rail row shows state, duration and spend, and the agents show by module', () => {
-  const rows = [
-    {
-      id: 'run_abcdef',
-      agent: 'refund',
-      state: 'waiting',
-      created: '',
-      durationMs: 62_000,
-      spend: 0.0035,
-      currency: 'EUR',
-      pendingApprovals: 1,
-      rank: 'pending' as const,
-    },
-    {
-      id: 'run_ghijkl',
-      agent: 'refund',
-      state: 'completed',
-      created: '',
-      durationMs: 5,
-      spend: null,
-      pendingApprovals: 0,
-      rank: 'rest' as const,
-    },
-  ]
-  const markup = render(Rail, {
-    agents: [{ agent: 'refund', module: 'support' }, { agent: 'other' }],
-    agent: 'refund',
-    rows,
-    runId: 'run_abcdef',
-    onAgent: noop,
-    onRun: noop,
-  })
-  assert.ok(markup.includes('approval waiting'))
-  assert.ok(markup.includes('01:02'))
-  assert.ok(markup.includes('0.0035 EUR'))
-  assert.ok(markup.includes('no spend'))
-  assert.ok(markup.includes('support'))
-  assert.ok(markup.includes('no module'))
-  assert.ok(markup.includes('aria-current="true"'))
 })
 
 void test('FR-34: the clock draws from the run, passed a clock and read at the last event when stopped', () => {

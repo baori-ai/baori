@@ -58,7 +58,7 @@ void test('AC-2 AC-4 AC-82: #needs opens Needs you first with its title, sentenc
   try {
     await page.getByRole('heading', { level: 1, name: 'Needs you' }).waitFor()
     await page.getByText('Answer what your agents wait on: pick a question').waitFor()
-    await sidebarOf(page).getByRole('link', { name: 'Needs you, 1 waiting' }).waitFor()
+    await sidebarOf(page).getByRole('link', { name: 'Needs you 1 waiting' }).waitFor()
     assert.equal(await needsLink(page).getAttribute('aria-current'), 'page')
     assert.equal(await page.locator('[data-said="needs"]').textContent(), '1 waiting for you')
   } finally {
@@ -101,7 +101,7 @@ void test('AC-14: a guard refusal keeps the item and the badge', async () => {
     await page.waitForFunction(() => document.querySelector('[data-refused]') !== null)
     assert.equal(answerPosts(guard), 1)
     assert.equal(await page.locator('[data-needs-outcome="yes"]').count(), 0)
-    await sidebarOf(page).getByRole('link', { name: 'Needs you, 1 waiting' }).waitFor()
+    await sidebarOf(page).getByRole('link', { name: 'Needs you 1 waiting' }).waitFor()
   } finally {
     await done()
   }

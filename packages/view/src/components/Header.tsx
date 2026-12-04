@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import type { Plan } from '@baori/contract'
 
 import type { Clock } from '../data/clock.js'
@@ -18,13 +18,15 @@ export interface HeaderProps {
   readonly onPlay: () => void
   readonly onExplain: () => void
   readonly technical: Technical
+  /** The compact agent and run choice in the title bar. */
+  readonly picker?: ReactNode
 }
 
 /** Whether the guard calls real models: the badge then gives the live statement. */
 export const liveModels = (state: ViewState): boolean => state.models === 'live'
 
 export const Header = (props: HeaderProps): ReactElement => {
-  const { state, plan, clock, showPlay, playing, onPlay, onExplain, technical } = props
+  const { state, plan, clock, showPlay, playing, onPlay, onExplain, technical, picker } = props
   return (
     <header className="header" data-header="yes">
       <div>
@@ -33,6 +35,7 @@ export const Header = (props: HeaderProps): ReactElement => {
         </h1>
         {plan?.module === undefined ? null : <span className="header-module">{plan.module}</span>}
       </div>
+      {picker}
       {fakesBadge(state) || liveModels(state) ? (
         <FakesBadge live={liveModels(state)} reach={state.reach} />
       ) : null}

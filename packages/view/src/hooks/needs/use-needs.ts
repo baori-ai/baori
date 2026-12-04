@@ -5,7 +5,7 @@ import type { ViewState } from '../../state/view-state.js'
 import type { Actions } from '../use-actions.js'
 
 /** Where the selected question stands: open, answered by this person, or closed before their answer landed. */
-export type NeedDone = 'answered' | 'gone' | undefined
+type NeedDone = 'answered' | 'gone' | undefined
 
 export interface NeedsModel {
   readonly selected: NeedItem | undefined

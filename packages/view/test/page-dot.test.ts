@@ -9,7 +9,16 @@ import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { refundEvents } from './events-support.js'
-import { asked, clocked, heldRow, pendingRow, plan, started } from './page-support.js'
+import {
+  asked,
+  clocked,
+  heldRow,
+  pendingRow,
+  plan,
+  started,
+  pickRun,
+  runOption,
+} from './page-support.js'
 import { captionIs, playStory } from './story-page-support.js'
 import { emulateMotion } from './console-support.js'
 import { openBrowser } from './walk-support.js'
@@ -39,7 +48,7 @@ const openReplay = async (): ReturnType<typeof clocked> => {
 }
 
 const replayTo = async (page: Page, index: number): Promise<void> => {
-  await page.locator('[data-run="run_done"]').click()
+  await pickRun(page, 'run_done')
   await captionIs(page, story.beats[0]?.caption ?? '')
   await playStory(page)
   const beat = story.beats[index]
@@ -109,8 +118,8 @@ void test('AC-9: leaving the story removes the dot', async () => {
     await replayTo(page, TYPE)
     guard.script([started(), asked(2)], { runs: [finishedRow, heldRow], approvals: [pendingRow] })
     await page.clock.runFor(2000)
-    await page.locator('[data-run="run_fake"]').waitFor()
-    await page.locator('[data-run="run_fake"]').click()
+    await runOption(page, 'run_fake').waitFor({ state: 'attached' })
+    await pickRun(page, 'run_fake')
     await page.locator('[data-card="approval"]').waitFor()
     assert.equal(await page.locator('[data-dot]').count(), 0)
   } finally {

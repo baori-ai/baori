@@ -31,6 +31,7 @@ void test('AC-11 FR-13: each destination has its own hash, Living view first', (
     [
       ['living-view', 'Living view', '#living-view'],
       ['needs', 'Needs you', '#needs'],
+      ['runs', 'Run history', '#runs'],
       ['settings', 'Settings', '#settings'],
     ],
   )
@@ -43,7 +44,7 @@ void test('AC-12 AC-13 AC-14 FR-14: an empty, unknown, later or hostile hash ope
   for (const hash of [
     '',
     '#',
-    '#runs',
+    '#run',
     '#needs-you',
     '#setings',
     '#Settings',
@@ -83,7 +84,7 @@ void test('AC-12 FR-11 FR-12: the sidebar holds the lockup, the mode line, each 
   assert.match(markup, /role="radiogroup" aria-labelledby="sidebar-theme"/)
   assert.match(markup, /role="radio" aria-checked="true" tabindex="0" data-value="system">System</)
   assert.match(markup, /Local runtime · fakes/)
-  assert.doesNotMatch(markup, /Run history|Policies|>Controls|personality/)
+  assert.doesNotMatch(markup, /Policies|>Controls|personality/)
 })
 
 void test('AC-24 FR-18: arrow keys move the choice round the group, Home and End go to its ends', () => {
@@ -140,6 +141,7 @@ void test('AC-4: a count names the link with its waiting number and shows a badg
     look,
     counts: { settings: 2 },
   })
-  assert.match(markup, /aria-label="Settings, 2 waiting"/)
+  assert.match(markup, /<span class="sr-only">2 waiting<\/span>/)
+  assert.doesNotMatch(markup, /aria-label="Settings/)
   assert.match(markup, /<span class="nav-badge" aria-hidden="true" data-badge="2">2<\/span>/)
 })

@@ -1,7 +1,7 @@
 .app {
   block-size: 100%;
   display: grid;
-  grid-template-columns: calc(var(--space-8) * 4) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   overflow: hidden;
 }
 

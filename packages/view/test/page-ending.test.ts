@@ -7,7 +7,7 @@ import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { eventsOf, refundEvents } from './events-support.js'
-import { clocked, heldRow, plan } from './page-support.js'
+import { clocked, heldRow, plan, pickRun } from './page-support.js'
 import { captionIs, playStory } from './story-page-support.js'
 import { emulateMotion } from './console-support.js'
 import { openBrowser } from './walk-support.js'
@@ -34,7 +34,7 @@ const replayTo = async (
   const story = buildStory(plan, events, { pace: PACES.normal, reduced })
   const beat = story.beats.find((each) => each.kind === kind)
   assert.ok(beat !== undefined, kind)
-  await page.locator('[data-run="run_done"]').click()
+  await pickRun(page, 'run_done')
   await captionIs(page, story.beats[0]?.caption ?? '')
   await playStory(page)
   await page.clock.runFor(beat.start + beat.travel + 500)

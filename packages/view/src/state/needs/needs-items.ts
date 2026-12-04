@@ -26,7 +26,7 @@ const TITLES: Readonly<Record<NeedKind, string>> = {
 }
 
 /** The kind's word on the item's eyebrow. */
-export const KIND_WORDS: Readonly<Record<NeedKind, string>> = {
+const KIND_WORDS: Readonly<Record<NeedKind, string>> = {
   approval: 'Approval',
   budget: 'Budget',
   parked: 'Unsure write',

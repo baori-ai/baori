@@ -27,8 +27,16 @@ void test('AC-38: the run page link of a card opens the run it names, not the li
   page.setDefaultTimeout(10_000)
   try {
     await page.goto(`${guard.url}?run=run_done`)
-    await page.locator('[data-run="run_done"][aria-current="true"]').waitFor()
-    assert.equal(await page.locator('[data-run="run_fake"]').getAttribute('aria-current'), null)
+    await page.waitForFunction(
+      () =>
+        document.querySelector<HTMLSelectElement>(
+          '[data-picker="yes"] select:has(option[data-run])',
+        )?.value === 'run_done',
+    )
+    assert.notEqual(
+      await page.locator('[data-picker="yes"]').getByLabel('Run', { exact: true }).inputValue(),
+      'run_fake',
+    )
   } finally {
     await page.close()
     await guard.close()

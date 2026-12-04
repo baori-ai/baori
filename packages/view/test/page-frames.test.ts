@@ -86,7 +86,13 @@ void test('AC-25: Play the story starts it once, the title runs 6.5 s and the fi
 })
 
 const starts: readonly [string, (page: Page) => Promise<void>][] = [
-  ['Space on the run row', (page) => page.keyboard.press('Space')],
+  [
+    'Space after picking the run',
+    async (page) => {
+      await blurFocus(page)
+      await page.keyboard.press('Space')
+    },
+  ],
   ['Enter on Play the story', (page) => playButton(page).press('Enter')],
   ['Space on Play the story', (page) => playButton(page).press('Space')],
 ]

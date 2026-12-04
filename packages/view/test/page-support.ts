@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach } from 'node:test'
 
-import type { Browser, Page } from 'playwright'
+import type { Browser, Locator, Page } from 'playwright'
 
 import type { Event, Plan } from '@baori/contract'
 
@@ -140,3 +140,19 @@ export const holdOpen = async (
   await open.page.getByRole('button', { name: 'Approve', exact: true, disabled: false }).waitFor()
   return open
 }
+
+/** A run's choice in the title bar's run picker, present once the run is listed. */
+export const runOption = (page: Page, run: string): Locator =>
+  page.locator(`[data-picker="yes"] option[data-run="${run}"]`)
+
+/** Chooses a run in the title bar's run picker, as a person picks it from the list. */
+export const pickRun = async (page: Page, run: string): Promise<void> => {
+  await runOption(page, run).waitFor({ state: 'attached' })
+  const choice = page.locator('[data-picker="yes"]').getByLabel('Run', { exact: true })
+  await choice.focus()
+  await choice.selectOption(run)
+}
+
+/** Waits until the title bar's run picker lists a run in this state. */
+export const runInState = (page: Page, state: string): Promise<void> =>
+  page.locator(`[data-picker="yes"] option[data-state="${state}"]`).waitFor({ state: 'attached' })

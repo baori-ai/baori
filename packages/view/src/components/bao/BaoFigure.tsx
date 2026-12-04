@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 
 /** Bao's poses: awake, asleep, glad, sitting to watch, and the AI step's spinning eyes. */
-export type BaoPose = 'idle' | 'nap' | 'happy' | 'sit' | 'spin'
+type BaoPose = 'idle' | 'nap' | 'happy' | 'sit' | 'spin'
 
 export interface BaoFigureProps {
   readonly pose: BaoPose

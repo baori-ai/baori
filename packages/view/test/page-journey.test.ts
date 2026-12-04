@@ -7,7 +7,7 @@ import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { made, refundEvents, stepRef } from './events-support.js'
-import { clocked, heldRow, plan, started } from './page-support.js'
+import { clocked, heldRow, plan, started, pickRun } from './page-support.js'
 import { captionIs, playStory } from './story-page-support.js'
 import { emulateMotion } from './console-support.js'
 import { openBrowser } from './walk-support.js'
@@ -36,7 +36,7 @@ const openReplay = async (size: { width: number; height: number }): ReturnType<t
 }
 
 const replayTo = async (page: Page, index: number): Promise<void> => {
-  await page.locator('[data-run="run_done"]').click()
+  await pickRun(page, 'run_done')
   await captionIs(page, story.beats[0]?.caption ?? '')
   await playStory(page)
   await page.evaluate(() => {

@@ -13,6 +13,7 @@ export const PAGES = [
     group: 'work',
   },
   { id: 'needs', title: 'Needs you', icon: 'inbox', hash: '#needs', group: 'work' },
+  { id: 'runs', title: 'Run history', icon: 'history', hash: '#runs', group: 'work' },
   { id: 'settings', title: 'Settings', icon: 'settings', hash: '#settings', group: 'system' },
 ] as const
 

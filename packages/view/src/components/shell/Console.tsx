@@ -4,9 +4,12 @@ import { useLook } from '../../hooks/shell/use-look.js'
 import { usePage } from '../../hooks/shell/use-page.js'
 import { usePageMoves } from '../../hooks/shell/use-page-moves.js'
 import { useControls } from '../../hooks/controls/use-controls.js'
-import { controlsApi, useApp } from '../../hooks/use-app.js'
+import { api, controlsApi, useApp } from '../../hooks/use-app.js'
 import { App } from '../App.js'
 import { NeedsPage } from '../needs/NeedsPage.js'
+import { RunHistoryPage } from '../runs/RunHistoryPage.js'
+import { useRunSearch } from '../runs/use-run-search.js'
+import { useRunHistory } from '../../hooks/runs/use-run-history.js'
 import { SettingsPage } from '../settings/SettingsPage.js'
 import { needsItems, openCount } from '../../state/needs/needs-items.js'
 import { Sidebar } from './Sidebar.js'
@@ -22,6 +25,9 @@ export const Console = (): ReactElement => {
   const controls = useControls(controlsApi)
   const { approvals, parked, runs } = model.state
   const needs = useMemo(() => needsItems(approvals, parked, runs), [approvals, parked, runs])
+  const search = useRunSearch(api)
+  const history = useRunHistory((agent) => (model.state.agent === agent ? model.plan : undefined))
+  const waiting = useMemo(() => new Set(needs.map(({ runId }) => runId)), [needs])
   usePageMoves(page, model.story, model.state.replay)
   return (
     <div className="console" data-console="yes">
@@ -37,6 +43,9 @@ export const Console = (): ReactElement => {
           <App model={model} controls={controls} />
         </div>
         {page === 'needs' ? <NeedsPage model={model} items={needs} /> : null}
+        {page === 'runs' ? (
+          <RunHistoryPage model={model} search={search} history={history} waiting={waiting} />
+        ) : null}
         {page === 'settings' ? <SettingsPage look={look} /> : null}
       </div>
     </div>
