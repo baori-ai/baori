@@ -202,7 +202,7 @@ void test('AC-105: the Docker proofs run in their own CI job mapped in the check
   assert.match(script, /\} finally \{\n\s+compose\('down', '-v', '--remove-orphans'\)/)
   const job = workflows()['dockerproofs.yml'] ?? ''
   assert.match(job, /^ {2}dockerproofs:$/m, 'there is no dockerproofs CI job')
-  assert.match(job, /run: npm run test:dockerproofs/)
+  assert.match(job, /(run: |\n\s+)npm run test:dockerproofs\n/)
   assert.match(job, /uses: sigstore\/cosign-installer@/)
   assert.doesNotMatch(job, /docker compose|BAORI_TEST_/, 'the job starts what the script starts')
   assert.ok(
