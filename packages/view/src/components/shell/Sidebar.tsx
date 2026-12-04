@@ -37,6 +37,11 @@ export const Sidebar = ({ page, state, look, controls, counts }: SidebarProps): 
         <NavGroup key={group} pages={pagesIn(group)} page={page} counts={counts} />
       ))}
     </nav>
+    <p className="sr-only" aria-live="polite" data-said="needs">
+      {counts?.needs === undefined || counts.needs === 0
+        ? ''
+        : `${String(counts.needs)} waiting for you`}
+    </p>
     <div className="console-foot">
       <GuardState read={controls} />
       <span className="seg-label" id="sidebar-theme">

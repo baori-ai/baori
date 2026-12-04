@@ -22,6 +22,8 @@ import './components/brain/brain.css'
 import './styles/notebook.css'
 import './styles/console.css'
 import './styles/settings.css'
+import './styles/pages.css'
+import './styles/needs.css'
 
 const story = tellFromPage(document)
 if (story !== undefined) {
