@@ -20,7 +20,17 @@ export interface HistoryList {
 /** A run status in plain words, and the icon its chip carries. */
 export interface StatusWords {
   readonly word: string
-  readonly icon: 'play' | 'user-check' | 'clock' | 'check' | 'octagon' | 'alert' | 'info'
+  readonly icon:
+    | 'play'
+    | 'user-check'
+    | 'clock'
+    | 'check'
+    | 'octagon'
+    | 'alert'
+    | 'info'
+    | 'pause'
+    | 'ban'
+    | 'skip'
 }
 
 const STATUS_WORDS: Readonly<Record<string, StatusWords>> = {
@@ -30,6 +40,9 @@ const STATUS_WORDS: Readonly<Record<string, StatusWords>> = {
   completed: { word: 'Finished', icon: 'check' },
   failed: { word: 'Failed', icon: 'alert' },
   stopped: { word: 'Stopped', icon: 'octagon' },
+  queued: { word: 'Queued for later', icon: 'pause' },
+  held: { word: 'Held', icon: 'ban' },
+  skipped: { word: 'Skipped', icon: 'skip' },
 }
 
 /** A run status in plain words with its icon; a status this view does not know says itself. */
@@ -45,6 +58,7 @@ export const STATUS_CHIPS = [
   'failed',
   'stopped',
   'parked',
+  'queued',
 ] as const
 
 /** A chip's label with its count of loaded runs: "All 12", "Needs you 2". */

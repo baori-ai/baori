@@ -136,6 +136,11 @@ void test('AC-18: the status chips and rows speak plain words with counts, never
   assert.equal(chipLabel('waiting', rows), 'Needs you 0')
   assert.deepEqual(statusWords('failed'), { word: 'Failed', icon: 'alert' })
   assert.equal(statusWords('odd').word, 'odd')
+  assert.equal(chipLabel('queued', rows), 'Queued for later 0')
+  assert.deepEqual(
+    ['held', 'skipped'].map((status) => statusWords(status).word),
+    ['Held', 'Skipped'],
+  )
   assert.equal(tookWords(63_000), '1 min')
   assert.equal(tookWords(4_200), '4 s')
   assert.equal(tookWords(undefined), '')
