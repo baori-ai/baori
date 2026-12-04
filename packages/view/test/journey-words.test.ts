@@ -76,7 +76,7 @@ void test('AC-1305: every plan step kind has a plain word, none reads UNKNOWN_KI
   ]
   for (const kind of kinds) assert.notEqual(plainKind(step({ kind })), UNKNOWN_KIND, kind)
   assert.equal(plainKind(step({ kind: 'memory' })), 'Remembers')
-  assert.equal(plainKind(step({ kind: 'knowledge' })), 'Looks it up')
+  assert.equal(plainKind(step({ kind: 'knowledge' })), 'Reads')
   assert.equal(plainKind(step({ kind: 'reduce' })), 'Combines')
   assert.equal(plainKind(step({ kind: 'research' })), 'Researches')
 })

@@ -17,10 +17,12 @@ const KINDS: Readonly<Record<string, string>> = {
   sequence: 'In order',
   each: 'For each',
   memory: 'Remembers',
-  knowledge: 'Looks it up',
   reduce: 'Combines',
   research: 'Researches',
 }
+
+/** A memory step's verb in plain words; a memory step with no verb this view knows says it remembers. */
+const MEMORY_VERBS: Readonly<Record<string, string>> = { recall: 'Recalls', remember: 'Notes down' }
 
 const MODELS: Readonly<Record<string, string>> = {
   cheap: 'AI · quick model',
@@ -47,7 +49,10 @@ const fieldOf = (step: Step, name: string): unknown =>
 export const plainKind = (step: Step): string => {
   if (step.kind === 'ai') return MODELS[String(fieldOf(step, 'model'))] ?? 'AI'
   if (step.kind === 'tool') return fieldOf(step, 'access') === 'write' ? 'Changes data' : 'Looks up'
-  if (step.kind === 'memory') return fieldOf(step, 'verb') === 'recall' ? 'Recalls' : 'Notes down'
+  if (step.kind === 'memory') {
+    const word = MEMORY_VERBS[String(fieldOf(step, 'verb'))]
+    if (word !== undefined) return word
+  }
   return KINDS[step.kind] ?? UNKNOWN_KIND
 }
 
