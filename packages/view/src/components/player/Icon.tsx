@@ -47,6 +47,7 @@ const PATHS = {
   file: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6ZM14 3v6h6',
   search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14ZM21 21l-4.3-4.3',
   skip: 'M5 12h14M13 6l6 6-6 6',
+  chevron: 'm9 6 6 6-6 6',
 } as const
 
 export type IconName = keyof typeof PATHS

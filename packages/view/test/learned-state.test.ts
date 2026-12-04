@@ -13,6 +13,7 @@ import {
   type LearnedRow,
   type LearnedState,
 } from '../src/state/learning/learned.js'
+import { lessonText } from '../src/state/learning/learned-words.js'
 
 const id = 'entry-faq'
 const row: LearnedRow = {
@@ -89,4 +90,24 @@ void test('AC-36 AC-37 AC-38: a switch is on only for a lesson in use; an off on
   })
   assert.equal(switchOf({ ...row, state: 'waiting' }).on, false)
   assert.equal(switchOf({ ...row, state: 'something new' }).on, false)
+})
+
+void test('AC-35: a lesson reads as its title, else the first line of its content, else its set and entry', () => {
+  assert.equal(
+    lessonText({ ...row, body: { title: 'Refunds over 100 need a lead' } }),
+    'Refunds over 100 need a lead',
+  )
+  assert.equal(
+    lessonText({
+      ...row,
+      body: { title: ' ', content: '\n  Repeat customers are low risk.\nMore.' },
+    }),
+    'Repeat customers are low risk.',
+  )
+  assert.equal(
+    lessonText({ ...row, body: 'Offer store credit first.' }),
+    'Offer store credit first.',
+  )
+  assert.equal(lessonText({ ...row, body: { content: 3 } }), 'faq / refunds')
+  assert.equal(lessonText(row), 'faq / refunds')
 })

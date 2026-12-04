@@ -28,22 +28,39 @@
 }
 
 .lesson-row {
-  align-items: start;
+  align-items: center;
   border-block-end: var(--border-thin) solid var(--color-line);
   display: grid;
   gap: var(--space-2) var(--space-4);
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   padding-block: var(--space-3);
 }
 
-.lesson-row > :nth-child(n + 3) {
-  grid-column: 1 / -1;
+.lesson-row > :nth-child(n + 4) {
+  grid-column: 2 / -1;
 }
 
-.lesson-switch {
+.lesson-text {
   display: grid;
   gap: var(--space-1);
-  max-inline-size: calc(var(--space-8) * 5);
+}
+
+.lesson-id {
+  color: var(--color-muted);
+  font-family: var(--font-data);
+  font-size: var(--text-xs);
+}
+
+.lesson-chevron {
+  align-self: center;
+  block-size: var(--space-4);
+  color: var(--color-muted);
+  inline-size: var(--space-4);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.lesson-text:has([aria-expanded='true']) + .lesson-chevron {
+  transform: rotate(90deg);
 }
 
 .lesson-main {
@@ -53,6 +70,7 @@
 }
 
 .lesson-name {
+  font-size: var(--text-base);
   font-weight: var(--weight-ui-strong);
 }
 
@@ -91,4 +109,8 @@
 .lesson-details {
   display: grid;
   gap: var(--space-3);
+}
+
+.lesson-row[data-state='off'] .lesson-name {
+  color: var(--color-muted);
 }

@@ -142,6 +142,31 @@ void test('AC-36 AC-38: a refused step-up leaves the lesson in use and says noth
   }
 })
 
+void test('AC-35 AC-36: a lesson shows its own text with its id quiet under it, and its details open on click', async () => {
+  const told = { ...lesson, body: { title: 'Refunds over 100 need a lead' } }
+  const off = { ...offOnce, body: { content: 'Offer store credit first.\nFor small orders.' } }
+  const { page, done } = await openShell(browser, {
+    hash: '#learned',
+    guard: { learned: [told, off] },
+  })
+  try {
+    const main = page.getByRole('button', { name: /^Refunds over 100 need a lead/ })
+    await expect(main).toContainText('faq / refunds')
+    await expect(main).toHaveAttribute('aria-expanded', 'false')
+    await main.click()
+    await expect(main).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator('[data-lesson-details="faq-refunds"]')).toBeVisible()
+    const offSwitch = page.getByRole('switch', { name: 'In use: Offer store credit first.' })
+    await expect(offSwitch).toHaveAccessibleDescription(/cannot be turned back on here/)
+    const why = page.locator('[data-lesson="faq-tone"] [data-lesson-why]')
+    const [switchBox, whyBox] = await Promise.all([offSwitch.boundingBox(), why.boundingBox()])
+    assert.ok(switchBox !== null && whyBox !== null && whyBox.x > switchBox.x + switchBox.width)
+    assert.deepEqual(await axeViolations(page), [])
+  } finally {
+    await done()
+  }
+})
+
 void test('AC-36 AC-38: an off lesson has a greyed switch that cannot turn it on, with one line why', async () => {
   const { page, done } = await learnedPage()
   try {

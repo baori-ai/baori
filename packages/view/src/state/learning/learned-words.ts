@@ -54,6 +54,27 @@ export const stateText = (state: string): string => STATE_WORDS[state] ?? state
 /** entryName names an entry by its set and entry. */
 export const entryName = (row: LearnedRow): string => `${row.set} / ${row.entry}`
 
+const firstLine = (text: unknown): string | undefined => {
+  if (typeof text !== 'string') return undefined
+  return text
+    .split('\n')
+    .map((one) => one.trim())
+    .find((one) => one !== '')
+}
+
+const fieldOf = (body: unknown, name: 'title' | 'content'): unknown =>
+  typeof body === 'object' && body !== null ? (body as Record<string, unknown>)[name] : undefined
+
+/**
+ * lessonText is a lesson in plain words from its own body: its title, else the first line of its content, else the
+ * body when it is text; an entry whose body says none of these is named by its set and entry.
+ */
+export const lessonText = (row: LearnedRow): string =>
+  firstLine(fieldOf(row.body, 'title')) ??
+  firstLine(fieldOf(row.body, 'content')) ??
+  firstLine(row.body) ??
+  entryName(row)
+
 /** focusKey names the one action button focus returns to. */
 export const focusKey = (id: string, action: EntryAction): string => `${action}:${id}`
 

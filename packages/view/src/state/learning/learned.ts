@@ -24,6 +24,8 @@ export interface LearnedRow {
   readonly writtenBy?: string
   readonly undoOf?: number
   readonly at: string
+  /** The entry's own content as the guard keeps it; a lesson's plain text is read from it. */
+  readonly body?: unknown
 }
 
 /** A change a person makes to a learned entry. */
