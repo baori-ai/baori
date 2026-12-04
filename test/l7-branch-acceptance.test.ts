@@ -64,6 +64,7 @@ const PINS_REPLACED = new Set([
   'TestTheGuardStoppingEndsAnAfterWaitAndARetryWait',
   'TestAWaitEndsWhenTheGuardStops',
   'AC-6, AC-7: the test clock at 06:00 starts one nightly report with the schedule as actor',
+  'the build covers the workspaces that have source, the view last',
 ])
 
 const titlesOf = (source: string): string[] => [
