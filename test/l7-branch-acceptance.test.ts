@@ -65,6 +65,8 @@ const PINS_REPLACED = new Set([
   'TestAWaitEndsWhenTheGuardStops',
   'AC-6, AC-7: the test clock at 06:00 starts one nightly report with the schedule as actor',
   'the build covers the workspaces that have source, the view last',
+  'AC-61: the workspace job installs without scripts, builds, then runs its part of the workspace suites on Node 25',
+  'AC-52: CI runs on Node 25, Go under -race at the 95% floor, and every workspace suite holds 95% coverage',
 ])
 
 const titlesOf = (source: string): string[] => [
@@ -83,13 +85,16 @@ const titlesNow = (file: string): string[] => {
     .flatMap((name) => titlesOf(read(`${folder}/${name}`)))
 }
 
-void test('AC-52: CI runs on Node 25, Go under -race at the 95% floor, and every workspace suite holds 95% coverage', () => {
-  const flows = readdirSync(join(root, '.github/workflows')).map((name) =>
-    read(`.github/workflows/${name}`),
-  )
-  const pinned = flows.filter((flow) => flow.includes('actions/setup-node'))
+/** The Node a workflow sets up: 26 for the workspace suites, whose coverage floors Node 25 misreads, else 25. */
+const nodeOf = (name: string): RegExp =>
+  name === 'workspace-tests.yml' ? /node-version: 26\n/ : /node-version: 25\n/
+
+void test('AC-52: CI runs on Node 25 and the workspace suites on Node 26, Go under -race at the 95% floor, and every workspace suite holds 95% coverage', () => {
+  const names = readdirSync(join(root, '.github/workflows'))
+  const flows = names.map((name) => read(`.github/workflows/${name}`))
+  const pinned = names.filter((_, at) => flows[at]?.includes('actions/setup-node') === true)
   assert.ok(pinned.length >= 2, 'no workflow sets up Node')
-  for (const flow of pinned) assert.match(flow, /node-version: 25\n/)
+  for (const name of pinned) assert.match(read(`.github/workflows/${name}`), nodeOf(name), name)
   assert.ok(flows.some((flow) => /setup-node[\s\S]*run: npm run test:go\n/.test(flow)))
   assert.ok(flows.some((flow) => /setup-node[\s\S]*run: npm run listing:check\n/.test(flow)))
   const goTest = manifest('package.json').scripts?.['test:go'] ?? ''

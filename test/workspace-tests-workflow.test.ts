@@ -34,10 +34,10 @@ void test('AC-61: the workspace suites run in CI on push and pull_request, in on
   assert.equal(Object.keys(jobs).length, 1)
 })
 
-void test('AC-61: the workspace job installs without scripts, builds, then runs its part of the workspace suites on Node 25', () => {
+void test('AC-61: the workspace job installs without scripts, builds, then runs its part of the workspace suites on Node 26, whose coverage does not count import lines as unrun', () => {
   const steps = Object.values(workflow().jobs).flatMap(({ steps: each }) => each)
   const node = steps.find((step) => step.uses?.startsWith('actions/setup-node@') === true)
-  assert.equal(node?.with?.['node-version'], 25)
+  assert.equal(node?.with?.['node-version'], 26)
   const runs = steps.flatMap((step) => (step.run === undefined ? [] : [step.run]))
   const order = [
     'npm ci --ignore-scripts',
