@@ -12,6 +12,7 @@
     "**/*.tsx",
     "../scripts/**/*.ts",
     "../../../test/cli-harness.ts",
+    "../../../test/tooling/printed-command.ts",
     "../../../test/connectors/example-copies.ts",
     "../../../test/worker-harness.ts",
     "../../../test/worker-guard.ts"

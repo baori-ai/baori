@@ -59,7 +59,12 @@ const replacedOnPurpose: Readonly<Record<string, readonly string[]>> = {
     "    body: JSON.stringify({ decision: 'approved', by: 'local developer', revision: row.revision }),",
     '    const guardPids = pidsUnder(running.dev.child.pid ?? 0)',
   ],
-  'test/store-restart-dev-acceptance.test.ts': ["    .replace('<your name>', 'sara')"],
+  'test/store-restart-dev-acceptance.test.ts': [
+    "    .replace('<your name>', 'sara')",
+    '  throughShell,',
+    "  const { runId } = JSON.parse(throughShell(printedCommand(first, '/api/runs'))) as {",
+    "  assert.equal((JSON.parse(throughShell(answer)) as { status: string }).status, 'approved')",
+  ],
   'test/store-restart-acceptance.test.ts': [
     "  'AC-11': ['cmd/guard/TestAC11ARunFoundRunningAtStartIsShownInterruptedAndNotResumed'],",
   ],

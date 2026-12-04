@@ -8,7 +8,7 @@ import {
   printedCommand,
   startDev,
   stopLeftovers,
-  throughShell,
+  runPrinted,
   type Dev,
   keyed,
   devHeaders,
@@ -38,7 +38,7 @@ before(async () => {
   dev = startDev({ npm: true, detached: true })
   await dev.serving()
   api = dev.value(/Run API: (\S+)/)
-  const answer = JSON.parse(throughShell(printedCommand(dev, '/api/runs'))) as { runId: string }
+  const answer = JSON.parse(runPrinted(printedCommand(dev, '/api/runs'))) as { runId: string }
   runId = answer.runId
 })
 
@@ -117,7 +117,7 @@ void test('AC-5: the printed curl pauses at largeRefund, and a filled-in answer 
     .replace('<approvalId>', pending.id)
     .replace('"by":"maya"', '"by":"sara"')
     .replace('<revision>', String(pending.revision))
-  const answered = JSON.parse(throughShell(answer)) as { status: string }
+  const answered = JSON.parse(runPrinted(answer)) as { status: string }
   assert.equal(answered.status, 'approved')
   events = await eventsUntil(eventsUrl(runId), finished)
   assert.equal(events.at(-1)?.type, 'RUN_FINISHED')

@@ -9,7 +9,7 @@ import {
   printedCommand,
   startDev,
   stopLeftovers,
-  throughShell,
+  runPrinted,
   type Dev,
 } from './cli-harness.js'
 import { finished, type StreamEvent } from './worker-harness.js'
@@ -49,7 +49,7 @@ after(stopLeftovers)
 void test('AC-7, AC-13: on the default embedded store a paused approval outlives a dev and guard restart and answering it finishes the run', async () => {
   const first = await started()
   const runs = first.value(/Run API: (\S+)/)
-  const { runId } = JSON.parse(throughShell(printedCommand(first, '/api/runs'))) as {
+  const { runId } = JSON.parse(runPrinted(printedCommand(first, '/api/runs'))) as {
     runId: string
   }
   await eventsUntil(`${runs}/${runId}/events`, asked)
@@ -69,7 +69,7 @@ void test('AC-7, AC-13: on the default embedded store a paused approval outlives
     .replace('<approvalId>', pending.id)
     .replace('"by":"maya"', '"by":"sara"')
     .replace('<revision>', String(pending.revision))
-  assert.equal((JSON.parse(throughShell(answer)) as { status: string }).status, 'approved')
+  assert.equal((JSON.parse(runPrinted(answer)) as { status: string }).status, 'approved')
   const events = await eventsUntil(`${second.value(/Run API: (\S+)/)}/${runId}/events`, finished)
   assert.equal(events.at(-1)?.type, 'RUN_FINISHED')
   assert.equal(events.at(-1)?.outcome, 'completed')
