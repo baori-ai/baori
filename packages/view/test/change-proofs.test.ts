@@ -83,3 +83,74 @@ void test('AC-26: no rail file is left orphaned and Run history keeps the one ru
     [join('src', 'components', 'runs', 'RunTable.tsx')],
   )
 })
+
+/** The tests of today's story pieces: title card, credits, receipt, approval on stage, budget, untrusted, failure and
+ * stop, presenter mode, story file save and the Technical switch. */
+const STORY_PIECE_TESTS = [
+  'page-story',
+  'page-frames',
+  'page-credits',
+  'page-ending',
+  'story-receipt',
+  'page-approval-stage',
+  'page-budget',
+  'page-danger',
+  'page-presenter',
+  'page-story-file',
+  'walk',
+]
+
+const ASSERTION = /\bassert\.|\bexpect\(/g
+
+const assertionsIn = (text: string): number => [...text.matchAll(ASSERTION)].length
+
+/** Where this branch left main, or undefined when the clone holds no main to compare with. */
+const branchBase = (): string | undefined => {
+  for (const main of ['main', 'origin/main']) {
+    try {
+      return execFileSync('git', ['merge-base', 'HEAD', main], {
+        cwd: ROOT,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim()
+    } catch {
+      continue
+    }
+  }
+  return undefined
+}
+
+void test('AC-61: the story piece tests keep every assertion they had before this change', (t) => {
+  const base = branchBase()
+  if (base === undefined) {
+    t.skip('this clone holds no main to compare with')
+    return
+  }
+  for (const name of STORY_PIECE_TESTS) {
+    const path = `packages/view/test/${name}.test.ts`
+    const before = execFileSync('git', ['show', `${base}:${path}`], { cwd: ROOT, encoding: 'utf8' })
+    const now = readFileSync(join(ROOT, path), 'utf8')
+    assert.ok(
+      assertionsIn(now) >= assertionsIn(before),
+      `${name} dropped assertions: ${String(assertionsIn(before))} before, ${String(assertionsIn(now))} now`,
+    )
+  }
+})
+
+const CLOCK =
+  /\bclocked\(|\.clock\.(?:install|pauseAt|runFor|fastForward|setFixedTime)\(|clock: true/
+/** A test that imports the story stage helpers, in a one-line or a wrapped import. */
+const STAGE_IMPORT = /^(?:import [^\n]*|\}) from '\.\/story-page-support\.js'/m
+const REDUCED = /reducedMotion: 'reduce'|emulateMotion\([^,]+, 'reduce'\)/
+
+void test('AC-63: the stage and walk tests drive time by a fake clock or reduced motion, never by frames or sleeps', () => {
+  const stageTests = readdirSync(join(VIEW, 'test'))
+    .filter((name) => name.endsWith('.test.ts'))
+    .filter((name) => STAGE_IMPORT.test(readFileSync(join(VIEW, 'test', name), 'utf8')))
+  assert.ok(stageTests.length > 10, 'the stage tests are found')
+  for (const name of stageTests) {
+    const text = readFileSync(join(VIEW, 'test', name), 'utf8')
+    assert.ok(CLOCK.test(text) || REDUCED.test(text), `${name} drives the story by the wall clock`)
+    assert.doesNotMatch(text, /requestAnimationFrame|waitForTimeout/, `${name} waits on frames`)
+  }
+})

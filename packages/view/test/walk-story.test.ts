@@ -17,7 +17,10 @@ before(async () => {
   browser = await openBrowser()
   dev = startDev({ detached: true })
   await dev.serving()
-  page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
+  page = await browser.newPage({
+    viewport: { width: 1920, height: 1080 },
+    reducedMotion: 'reduce',
+  })
   page.setDefaultTimeout(UNDER_LOAD_MS)
   await page.goto(dev.value(/View: (\S+)/))
   await page.getByRole('group', { name: 'The living diagram of this agent' }).waitFor()

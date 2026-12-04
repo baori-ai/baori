@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { chromium, firefox, type Browser, type LaunchOptions, type Page } from 'playwright'
 
 import { emulateMotion } from './console-support.js'
+import { motionSettled } from './support/motion-support.js'
 
 const resolver = createRequire(import.meta.url)
 
@@ -40,12 +41,11 @@ type Run = (on: Document, options: object) => Promise<Record<Kind, Violation[]>>
 type Found = Promise<readonly Violation[]>
 
 export const axeViolations = async (page: Page, kind: Kind = 'violations'): Found => {
+  await motionSettled(page)
   await page.evaluate(axeSource)
   return page.evaluate(
     async ({ runOnly, unjudged, wanted }) => {
       const { axe } = globalThis as unknown as { axe: { run: Run } }
-      const moving = document.getAnimations().filter((one) => one instanceof CSSTransition)
-      await Promise.allSettled(moving.map(({ finished }) => finished))
       const veil = document.createElement('style')
       veil.textContent = `${unjudged} { display: none !important; }`
       if (wanted === 'incomplete') document.head.append(veil)
