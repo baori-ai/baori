@@ -28,8 +28,10 @@ jobs:
       - name: Every Docker proof, with the images built and the services up and down in the script
         run: npm run test:dockerproofs
       - name: Install WebKit for the browser cases
-        run: npx playwright install --with-deps webkit chromium
+        run: npx playwright install --with-deps webkit chromium firefox
       - name: Build the contract, the framework and the view
         run: npm run build
       - name: The WebKit cases of the view (sign-in attacks and the email confirm page)
         run: node scripts/test-workspaces.mjs view
+      - name: The Firefox step-up cases of the view
+        run: npm run test:firefox -w @baori/view

@@ -3,7 +3,18 @@
 # through the closed action list. Build from the repo root:
 #   docker build -f docker/runtime/connector.Dockerfile -t baori-connector .
 
+# Behind a TLS-inspecting proxy, add its CA to the build stage that reaches the network (never the final image):
+#   docker buildx build --build-context extra-ca=<folder> --build-arg EXTRA_CA_FILE=<file.pem> ...
+
+# extra-ca is empty unless a build context of that name is given; EXTRA_CA_FILE names the one PEM file in it to trust.
+FROM scratch AS extra-ca
+
 FROM golang:1.27-bookworm AS build
+ARG EXTRA_CA_FILE=""
+RUN --mount=type=bind,from=extra-ca,target=/extra-ca \
+    if [ -n "$EXTRA_CA_FILE" ]; then \
+      cp "/extra-ca/$EXTRA_CA_FILE" /usr/local/share/ca-certificates/extra-ca.crt && update-ca-certificates; \
+    fi
 WORKDIR /src/runtime
 COPY runtime/go.mod runtime/go.sum ./
 RUN go mod download
