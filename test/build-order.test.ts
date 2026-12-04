@@ -61,18 +61,19 @@ void test('the Docker proofs build the packages with the root build, so @baori/c
 
 void test('the CI Docker proofs run one package at a time with two hours to finish, since four at once beside the containers ran the runner out of memory', () => {
   const job = read('.github/workflows/dockerproofs.yml')
-  assert.match(job, /BAORI_DOCKERPROOFS_PACKAGES: '1'\n\s+run: npm run test:dockerproofs\n/u)
+  assert.match(job, /BAORI_DOCKERPROOFS_PACKAGES: '1'\n\s+run: \|\n/u)
   assert.match(job, /timeout-minutes: 120\n/u)
 })
 
-void test('the CI Docker proofs free the runner disk before they build the images, and print what is left after', () => {
+void test('the CI Docker proofs add swap before they build the images and log the memory while they run', () => {
   const job = read('.github/workflows/dockerproofs.yml')
-  const freed = job.indexOf('sudo rm -rf /usr/share/dotnet')
-  const proofs = job.indexOf('run: npm run test:dockerproofs')
-  assert.ok(freed !== -1 && freed < proofs, 'the disk is not freed before the proofs')
+  const swap = job.indexOf('sudo swapon /mnt/proofs.swap')
+  const proofs = job.indexOf('npm run test:dockerproofs')
+  assert.ok(swap !== -1 && swap < proofs, 'no swap is added before the proofs')
+  assert.match(job, /\(while sleep 30; do free -m [^\n]*\) &\n\s+npm run test:dockerproofs\n/u)
   assert.match(
     job,
-    /- name: The disk left after the proofs\n\s+if: always\(\)\n\s+run: df -h \/\n/u,
+    /- name: The memory left after the proofs\n\s+if: always\(\)\n\s+run: free -m\n/u,
   )
 })
 

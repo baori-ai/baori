@@ -3582,3 +3582,18 @@ With one package at a time, the next `dockerproofs` run stopped the same way, in
 - **Cost:** About a minute of deletion per run.
 - **Security:** Only preinstalled toolchains on the throwaway runner are removed.
 - **Usability:** The job either finishes or shows how full the disk was.
+
+## 2026-12-04: the CI Docker proofs get swap and log their memory (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+The disk printout of the next run ruled the disk out: 104 GB were free. The runner's own line named the cause: "The runner has received a shutdown signal", in `cmd/connector`, while it builds three images beside every proof service. On a GitHub-hosted runner that is the sign of the machine running out of memory.
+
+- **Issue:** the CI Docker proofs still stop the runner.
+- **Chosen:** the job adds 8 GB of swap before the proofs, prints the memory every 30 seconds while they run and once more after them, even on failure. The disk clean-up step is dropped. One package at a time stays.
+- **Supersedes or amends:** Supersedes the ruling above that freed the runner's disk, which the printout ruled out. The one-package ruling stays in force.
+- **Scalability:** Neutral.
+- **Maintenance:** The memory is in every run's log, so the next failure names its own cause.
+- **Cost:** Seconds to make the swap file.
+- **Security:** The swap file lives on the throwaway runner only.
+- **Usability:** The proofs finish, or the log shows how far memory went.
