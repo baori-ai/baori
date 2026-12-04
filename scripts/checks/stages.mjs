@@ -3,8 +3,9 @@
 // checks inside a stage run side by side, and the first failure stops the rest. Each check runs in one stage only.
 // area says which changes need it (scripts/checks/scope.mjs): ts, go, docker or listing; all runs on every change.
 // needs names what a laptop must have; a check whose need is missing is skipped there with the reason, never on CI.
-// Checks that share a serial key run one after another, since the Docker proofs share host ports and one compose
-// project; CI runs each in a job of its own.
+// Checks that share a serial key run one after another on a laptop: the Docker proofs share host ports and one compose
+// project, and the framework and view suites start real dev servers and guards whose waits starve when they share
+// the CPU. CI runs each in a job of its own.
 
 /** @typedef {{ name: string, run: string, area: string, needs?: string, serial?: string, env?: Record<string, string> }} Check */
 
@@ -34,8 +35,18 @@ export const STAGES = [
   {
     name: 'heavy',
     checks: [
-      { name: 'framework', run: 'node scripts/test-workspaces.mjs framework', area: 'ts' },
-      { name: 'view', run: 'node scripts/test-workspaces.mjs view', area: 'ts' },
+      {
+        name: 'framework',
+        run: 'node scripts/test-workspaces.mjs framework',
+        area: 'ts',
+        serial: 'dev-server',
+      },
+      {
+        name: 'view',
+        run: 'node scripts/test-workspaces.mjs view',
+        area: 'ts',
+        serial: 'dev-server',
+      },
       { name: 'go-race', run: 'npm run test:go', area: 'go' },
       { name: 'listing', run: 'npm run listing:check', area: 'listing' },
       {
