@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
@@ -248,10 +248,10 @@ function readmeInput(app: string): string {
  * Runs the start command dev printed and gives the events address of the run it started. An agent with no
  * samples.json prints <input>, which is given the input its README says to try.
  */
-function startRun(banner: string, app: string): string {
+function startRun(banner: string, app: string, key = 'DEV_KEY'): string {
   const lines = banner.split('\n')
   const at = lines.findIndex((line) => line.startsWith('Start a run on fakes'))
-  const command = (lines[at + 1] ?? '').trim()
+  const command = (lines[at + 1] ?? '').trim().replace('Bearer DEV_KEY', `Bearer ${key}`)
   const given = command.includes('<input>')
     ? command.replace('<input>', readmeInput(app).replaceAll("'", "'\\''"))
     : command
@@ -278,11 +278,61 @@ async function played(url: string): Promise<void> {
   }
 }
 
+/** The connection of an example that belongs to each person, so a run needs a signed-in person (its README says so). */
+const perPerson: Readonly<Record<string, string>> = { 'meeting-follow-up': 'outlook' }
+
+/** The person the example's README tells to sign in with baori connect --as, and the key that person starts runs with. */
+const person = 'ann'
+
+/**
+ * Makes a key named for the person, then signs the person in to the connection on the guard's fakes page, as
+ * the README says: baori connect <connection> --as <person>. Gives the key the person starts the run with.
+ */
+async function signedInPerson(app: string, banner: string, connection: string): Promise<string> {
+  const made = execFileSync(process.execPath, [cli(), 'key:create', person, '--can', 'operator'], {
+    cwd: app,
+    env: bare(),
+    encoding: 'utf8',
+  })
+  const key = made.trim().split('\n').at(-1) ?? ''
+  const url = new URL(/View: (\S+)/u.exec(banner)?.[1] ?? '').origin
+  const child = spawn(
+    process.execPath,
+    [cli(), 'connect', connection, '--as', person, '--url', url, '--key', key],
+    { cwd: app, env: bare(), stdio: ['ignore', 'pipe', 'pipe'] },
+  )
+  const exited = new Promise<number | null>((resolve) => child.once('exit', resolve))
+  let said = ''
+  const link = await new Promise<string>((resolve, reject) => {
+    child.stdout.on('data', (chunk: Buffer) => {
+      said += chunk.toString()
+      const found = new RegExp(`sign in to ${connection}: (\\S+)`, 'u').exec(said)?.[1]
+      if (found !== undefined) resolve(new URL(found).searchParams.get('link') ?? '')
+    })
+    child.once('exit', () => {
+      reject(new Error(`baori connect stopped before an address: ${said}`))
+    })
+  })
+  const start = await fetch(`${url}/sign-in/start`, {
+    method: 'POST',
+    body: new URLSearchParams({ link }),
+    redirect: 'manual',
+  })
+  const location = new URL(start.headers.get('location') ?? '', url)
+  const back = await fetch(`${url}${location.pathname}${location.search}`)
+  assert.match(await back.text(), /signed in/iu)
+  assert.equal(await exited, 0)
+  return key
+}
+
 async function play(app: string): Promise<void> {
   const dev = startDev(app)
   try {
     await dev.serving
-    await played(startRun(dev.text(), app))
+    const connection = perPerson[basename(join(app, '..'))]
+    const key =
+      connection === undefined ? undefined : await signedInPerson(app, dev.text(), connection)
+    await played(startRun(dev.text(), app, key))
   } finally {
     dev.stop()
   }

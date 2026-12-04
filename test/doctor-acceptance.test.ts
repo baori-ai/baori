@@ -13,6 +13,16 @@ const environment = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? ''
 const doctor = (cwd: string) =>
   spawnSync(process.execPath, [bin, 'doctor'], { cwd, encoding: 'utf8', env: environment })
 
+/** The test key help of the two connector packages (AC-201), printed under a grey row's Fix line. */
+const SLACK_TEST_KEY =
+  '  Test key: Use a free workspace or developer sandbox. On the Slack apps page click Create New App, pick the ' +
+  'workspace, open OAuth and Permissions, add only the Bot Token Scopes you need, click Install to Workspace, then ' +
+  'copy the token under OAuth Tokens, which starts with xoxb.'
+const ZENDESK_TEST_KEY =
+  '  Test key: Use a Zendesk trial or sandbox account. In Admin Center open Apps and integrations, then APIs, then ' +
+  'OAuth clients, and click Add OAuth client. Choose the client kind, set the redirect URL and scopes, then copy the ' +
+  'secret, which is shown once.'
+
 void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a set key turns its row green', () => {
   const build = spawnSync(process.execPath, [bin, 'build'], { cwd: shop, encoding: 'utf8' })
   assert.equal(build.status, 0, build.stderr)
@@ -28,14 +38,19 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
     writeFileSync(join(root, '.env'), '')
     const grey = doctor(root)
     assert.equal(grey.status, 1, grey.stderr)
+    const db = join(realpathSync(root), 'storage/baori.db')
     const store = [
       'Store:',
-      `● green  ${join(realpathSync(root), 'storage/baori.db')} (embedded, schema 0 of 14): not created yet; the guard creates it on first start`,
+      `● green  ${db} (embedded, schema 0 of 14): not created yet; the guard creates it on first start`,
       'Memory:',
       '● embedded: kept across a restart',
       'Knowledge:',
       '○ embedded: searches by words; by meaning is off: the embedded store searches by words ' +
         'only; search by meaning needs the Postgres store with the vector extension',
+    ]
+    const signIns = [
+      'Sign-ins:',
+      `○ grey  the sign-ins were not read: guard store sign-in: guard serve: storage/ is not in .gitignore, so the store file ${db} could be committed; add the line storage/ to .gitignore, or run baori build, which adds it`,
     ]
     const webhooks = [
       'Webhooks:',
@@ -52,16 +67,19 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       '  Fix: Set ANTHROPIC_API_KEY in .env or the environment, then run baori doctor again.',
       '○ grey  carrier (http, not granted): CARRIER_TOKEN not set',
       '  Fix: Set CARRIER_TOKEN in .env or the environment, then run baori doctor again.',
-      '● green  drive (fakes, not granted): ready',
+      '● green  drive (fakes, granted): ready',
       '● green  payments (fakes, granted): ready',
       '● green  shop (fakes, granted): ready',
       '○ grey  slack (slack, not granted): SLACK_BOT_TOKEN not set',
       '  Fix: Set SLACK_BOT_TOKEN in .env or the environment, then run baori doctor again.',
+      SLACK_TEST_KEY,
       '○ grey  zendesk (webhook, granted): ZENDESK_WEBHOOK_SECRET not set',
       '  Fix: Set ZENDESK_WEBHOOK_SECRET in .env or the environment, then run baori doctor again.',
       '○ grey  zendesk-tickets (zendesk, not granted): ZENDESK_CLIENT_ID not set, ZENDESK_CLIENT_SECRET not set',
       '  Fix: Set ZENDESK_CLIENT_ID and ZENDESK_CLIENT_SECRET in .env or the environment, then run baori doctor again.',
+      ZENDESK_TEST_KEY,
       ...store,
+      ...signIns,
       ...webhooks,
       'A granted connection is grey, so live mode is not ready.',
     ])
@@ -77,10 +95,11 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       rows[0],
       '● green  anthropic (anthropic, granted): ready',
       '● green  carrier (http, not granted): ready',
-      ...rows.slice(5, 10),
+      ...rows.slice(5, 11),
       '● green  zendesk (webhook, granted): ready',
       '● green  zendesk-tickets (zendesk, not granted): ready, and baori doctor lists which of its tools a live run calls',
       ...store,
+      ...signIns,
       ...webhooks,
     ])
   } finally {

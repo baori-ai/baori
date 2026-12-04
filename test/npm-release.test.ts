@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -14,6 +14,10 @@ interface Io {
   publish: (dir: string) => void
 }
 interface Release {
+  dryRun: (options: {
+    root: string
+    io: { dryRun: (dir: string) => void; packedFiles: (dir: string) => string[] }
+  }) => { packed: string[] }
   release: (options: { root: string; tag: string; verified: boolean; io: Io }) => {
     published: string[]
     skipped: string[]
@@ -21,7 +25,7 @@ interface Release {
 }
 
 const repoRoot = join(import.meta.dirname, '..')
-const { release } = (await import(
+const { release, dryRun } = (await import(
   pathToFileURL(join(repoRoot, 'scripts/npm-release.mjs')).href
 )) as Release
 
@@ -199,4 +203,46 @@ void test('AC-59: the real publish call asks for provenance and public access an
       /NPM_TOKEN|NODE_AUTH_TOKEN|_authToken/,
     )
   }
+})
+
+// @obligation AC-801
+void test('AC-801 (A-02): the root build builds create-baori after baori, and create-baori has a prepack', () => {
+  const rootManifest = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as {
+    scripts: Record<string, string>
+  }
+  const steps = (rootManifest.scripts.build ?? '').split(' && ')
+  const at = (name: string): number => steps.indexOf(`npm run build --workspace packages/${name}`)
+  assert.ok(at('create-baori') > at('baori') && at('baori') >= 0, steps.join(' | '))
+  const create = JSON.parse(
+    readFileSync(join(repoRoot, 'packages/create-baori/package.json'), 'utf8'),
+  ) as { scripts: Record<string, string> }
+  assert.match(create.scripts.prepack ?? '', /tsc/)
+})
+
+// @obligation AC-801
+void test('AC-801 (A-02): the dry run fails when a packed tarball lacks its main or bin target, and passes when both are there', () => {
+  const root = repo({
+    leaf: { main: './dist/index.js', bin: { leaf: './bin/leaf.js' } },
+  })
+  const files = (list: string[]) => ({
+    dryRun: () => undefined,
+    packedFiles: () => list,
+  })
+  assert.throws(
+    () => dryRun({ root, io: files(['package.json', 'bin/leaf.js']) }),
+    /@x\/leaf@1\.2\.0 would ship without dist\/index\.js/,
+  )
+  const core = repo({
+    core: { main: './dist/index.js' },
+    leaf: { bin: './bin/leaf.js' },
+  })
+  assert.throws(
+    () => dryRun({ root: core, io: files(['package.json']) }),
+    /would ship without dist\/index\.js/,
+  )
+  const both = dryRun({
+    root,
+    io: files(['package.json', 'dist/index.js', 'bin/leaf.js']),
+  })
+  assert.equal(both.packed.length, 3)
 })

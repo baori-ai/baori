@@ -140,8 +140,8 @@ void test('AC-45: --ca-file passes its folder as the extra-ca build context, and
 })
 
 /** The Dockerfile's stages, each with its FROM line and body. */
-function stages(): { from: string; body: string }[] {
-  const text = readFileSync(join(root, 'docker/runtime/Dockerfile'), 'utf8')
+function stages(file = 'docker/runtime/Dockerfile'): { from: string; body: string }[] {
+  const text = readFileSync(join(root, file), 'utf8')
   return text
     .split(/^(?=FROM )/mu)
     .filter((part) => part.startsWith('FROM '))
@@ -171,6 +171,73 @@ void test('AC-46: the extra CA is used only in the golang and amazonlinux build 
   )
   for (const copy of final.body.split('\n').filter((line) => line.startsWith('COPY --from='))) {
     assert.ok(!/extra-ca|pki|ssl|certificates/u.test(copy), copy)
+  }
+})
+
+const dockerfiles = [
+  'docker/runtime/Dockerfile',
+  'docker/runtime/builder.Dockerfile',
+  'docker/runtime/connector.Dockerfile',
+  'docker/runtime/standin-egret.Dockerfile',
+]
+
+// @obligation AC-802
+/**
+ * Every stage that reaches the network (npm ci, go mod download) takes the CA, and the CA is never copied or written
+ * into a layer: no COPY of it, and the PEM is only read from the mount.
+ */
+void test('AC-802 (A-19): all four Dockerfiles take the extra CA by bind mount in the stages that reach the network, and no final image holds it', () => {
+  for (const file of dockerfiles) {
+    const all = stages(file)
+    const final = all.at(-1)
+    assert.ok(final !== undefined && !final.body.includes('from=extra-ca'), file)
+    const empty = all.find((stage) => stage.from.trim() === 'FROM scratch AS extra-ca')
+    assert.ok(empty !== undefined, `${file}: without --ca-file, extra-ca is an empty stage`)
+    const using = all.filter((stage) => stage.body.includes('from=extra-ca'))
+    assert.ok(using.length >= 1, `${file}: no stage takes the extra CA`)
+    for (const stage of using) {
+      assert.match(stage.body, /RUN --mount=type=bind,from=extra-ca,target=\/extra-ca/u, file)
+      assert.match(stage.body, /ARG EXTRA_CA_FILE=""/u, file)
+      assert.ok(stage !== final, file)
+    }
+    for (const stage of all.filter((one) => /npm ci|go mod download/u.test(one.body)))
+      assert.ok(using.includes(stage), `${file}: ${stage.from} reaches the network without the CA`)
+    assert.ok(
+      !/extra-ca|EXTRA_CA|ca-certificates|ca-trust|\/etc\/pki|\/etc\/ssl/u.test(final.body),
+      final.body,
+    )
+    assert.ok(!/^(COPY|ADD)\b.*extra-ca/mu.test(readFileSync(join(root, file), 'utf8')), file)
+  }
+})
+
+// @obligation AC-802
+void test('AC-802 (A-19): dockerproofs.mjs passes --build-context and the CA file name to every image build when --ca-file is given', async () => {
+  const text = readFileSync(join(root, 'scripts/dockerproofs.mjs'), 'utf8')
+  assert.match(text, /\['docker\/runtime\/Dockerfile', IMAGE\], \.\.\.BUILDER_IMAGES/u)
+  assert.match(text, /imageBuild\(file, tag, ca\)/u)
+  const images = (await import(join(root, 'scripts/dockerproofs/images.mjs'))) as {
+    caArgs: (args: string[]) => string[]
+    imageBuild: (file: string, tag: string, ca: string[]) => string[]
+  }
+  const folder = mkdtempSync(join(tmpdir(), 'baori-ca-'))
+  try {
+    const ca = join(folder, 'proxy.pem')
+    writeFileSync(ca, 'pem')
+    const given = images.caArgs(['--ca-file', ca])
+    assert.deepEqual(given, [
+      '--build-context',
+      `extra-ca=${folder}`,
+      '--build-arg',
+      'EXTRA_CA_FILE=proxy.pem',
+    ])
+    assert.deepEqual(images.caArgs([]), [])
+    assert.throws(() => images.caArgs(['--ca-file', join(folder, 'none.pem')]), /is not a file/u)
+    const argv = images.imageBuild('docker/runtime/builder.Dockerfile', 'baori-builder', given)
+    assert.deepEqual(argv.slice(0, 3), ['buildx', 'build', '--load'])
+    assert.ok(argv.includes('--build-context'))
+    assert.equal(images.imageBuild('f', 't', []).includes('--build-context'), false)
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
   }
 })
 

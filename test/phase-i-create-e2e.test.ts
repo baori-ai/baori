@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { buildGuard } from '../packages/baori/src/cli/guard-process.js'
+import { createSeams } from '../packages/baori/src/cli/create/create-command.js'
 import { main } from '../packages/baori/src/cli/main.js'
+import { sandboxSettingsWriter } from '../packages/baori/src/sandbox/writer.js'
 
 /** A short draft description, as the AI writes it. */
 const draft = {
@@ -23,6 +26,18 @@ const draft = {
   connections: [{ name: 'shop', driver: '@baori/connector-shopify' }],
 }
 
+/**
+ * The real create seams with the host sandbox tool answered as present, so the test runs the same on a CI runner or in
+ * Docker, where no sandbox tool is installed. The gate itself still runs and still reads the written settings.
+ */
+const seams = {
+  buildGuard,
+  create: {
+    ...createSeams(),
+    sandbox: sandboxSettingsWriter({ platform: 'linux', run: () => ({ status: 0 }) }),
+  },
+}
+
 const ioAt = (
   cwd: string,
 ): { cwd: string; out: (l: string) => void; err: (l: string) => void; lines: string[] } => {
@@ -38,11 +53,15 @@ void test('AC-107 AC-28: baori create through main and its real seams writes the
     const file = join(root, 'draft.json')
     writeFileSync(file, JSON.stringify(draft))
     const io = ioAt(root)
-    assert.equal(await main(['create', 'project', '--draft', file], io), 0, io.lines.join('\n'))
+    assert.equal(
+      await main(['create', 'project', '--draft', file], io, seams),
+      0,
+      io.lines.join('\n'),
+    )
     assert.ok(existsSync(join(root, 'project', 'agents', 'baori.config.ts')))
     assert.match(io.lines.join('\n'), /0 of 2 steps built and tested/u)
     const again = ioAt(root)
-    assert.equal(await main(['create', 'project', '--draft', file], again), 1)
+    assert.equal(await main(['create', 'project', '--draft', file], again, seams), 1)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

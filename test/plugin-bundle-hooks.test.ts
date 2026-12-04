@@ -311,3 +311,13 @@ void test("AC-7 Paqad's Codex hooks builder runs with PATH and an empty temp HOM
     delete process.env.BAORI_TEST_TOKEN
   }
 })
+
+// @obligation AC-106
+void test('AC-106 a SessionStart hook runs baori sandbox:check, in the source and in the built copy', () => {
+  const hooks = source.hooks as { event: string; program?: string; args?: string[] }[]
+  assert.ok(
+    hooks.some((hook) => hook.event === 'SessionStart' && hook.args?.[0] === 'sandbox:check'),
+  )
+  const built = commands(hooksAt(join(build('claude-code'), 'hooks/hooks.json')))
+  assert.ok(built.some((one) => one.endsWith('baori.js" sandbox:check')))
+})

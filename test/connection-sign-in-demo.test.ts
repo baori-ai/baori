@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
@@ -152,4 +152,12 @@ void test('AC-7: the owner withdraws a sign-in through the running guard that ho
       { actor: 'bob', state: 'needs-sign-in' },
     ],
   })
+})
+
+// @obligation AC-1606
+void test('AC-1606: the sign-in guide names the fixture path that exists and says a route is needed under baori dev', () => {
+  const guide = readFileSync(join(repo, 'docs/instructions/connectors/sign-in.md'), 'utf8')
+  assert.ok(guide.includes('examples/acme-shop/agents/tests/support/fixtures/calendar'))
+  assert.ok(existsSync(fixture))
+  assert.match(guide, /a route is needed under `baori dev`/u)
 })
