@@ -332,3 +332,18 @@
 .guard-state[data-guard-state='emergencyStop'] {
   color: var(--color-danger);
 }
+
+/* Under the wide layout the page groups stand in one row that scrolls sideways, split by a short rule. */
+@media (max-width: 80rem) {
+  .console-nav {
+    grid-auto-columns: max-content;
+    grid-auto-flow: column;
+  }
+
+  .console-nav ul + ul {
+    border-block-start: 0;
+    border-inline-start: var(--border-thin) solid var(--color-line);
+    padding-block-start: 0;
+    padding-inline-start: var(--space-2);
+  }
+}
