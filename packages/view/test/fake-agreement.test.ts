@@ -56,6 +56,12 @@ const agree = async (path: string): Promise<void> => {
   assert.deepEqual(said, [])
 }
 
+/** Says the real guard never held the run, with each run's row, so a CI failure names where the run went instead. */
+const neverHeld = async (): Promise<string> => {
+  const { runs } = await read<{ runs: unknown[] }>(real, '/api/runs')
+  return `the real guard never held the run; its runs: ${JSON.stringify(runs).slice(0, 4000)}`
+}
+
 before(async () => {
   dev = startDev({ detached: true })
   await dev.serving()
@@ -75,7 +81,7 @@ before(async () => {
   assert.equal(answer.status, 202)
   const stop = performance.now() + 30_000
   while ((await read<{ approvals: unknown[] }>(real, '/api/approvals')).approvals.length === 0) {
-    assert.ok(performance.now() < stop, 'the real guard never held the run')
+    if (performance.now() >= stop) assert.fail(await neverHeld())
   }
 })
 
