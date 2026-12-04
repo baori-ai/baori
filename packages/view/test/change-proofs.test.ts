@@ -67,3 +67,19 @@ void test('AC-77: every guard endpoint the view reads is one the guard already s
   assert.ok(read.size > 5, 'the view reads the guard')
   for (const path of read) assert.ok(served.includes(path), `${path} is not served by the guard`)
 })
+
+void test('AC-26: no rail file is left orphaned and Run history keeps the one run list', () => {
+  const source = filesUnder(join(VIEW, 'src'))
+  for (const file of readdirSync(join(VIEW, 'src', 'components', 'rail'))) {
+    const name = file.replace(/\.tsx?$/, '')
+    const users = source.filter((one) => readFileSync(one, 'utf8').includes(`/rail/${name}.js'`))
+    assert.ok(users.length > 0, `${file} is imported by nothing`)
+  }
+  const runLists = source.filter((one) =>
+    /<button[^>]*?data-run=\{row\.id\}/s.test(readFileSync(one, 'utf8')),
+  )
+  assert.deepEqual(
+    runLists.map((one) => one.slice(VIEW.length + 1)),
+    [join('src', 'components', 'runs', 'RunTable.tsx')],
+  )
+})
