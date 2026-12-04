@@ -1,24 +1,8 @@
-import type { Step } from '@baori/contract'
-
 import { plainKind, plainStatus } from './plain-words.js'
+import { stepIcon, type StepIconName } from './step-icons.js'
 import type { NumberedStep, Part, PartName } from '../../state/parts/plan-parts.js'
 import { ruleWords } from '../../state/parts/rule-chips.js'
 import type { RunState } from '../../state/run-state.js'
-
-/** The icon the rail shows for a step, by its kind; each is a name the view's icon set draws. */
-type StepIcon =
-  | 'plain'
-  | 'search'
-  | 'key'
-  | 'check'
-  | 'user-check'
-  | 'clock'
-  | 'inbox'
-  | 'living-view'
-  | 'code'
-  | 'lesson'
-  | 'file'
-  | 'info'
 
 /** What the right rail says about the step the story is on. */
 export interface StepRailView {
@@ -29,27 +13,9 @@ export interface StepRailView {
   readonly label: string
   /** "Step N of M · Part", the rail's heading, announced once per step. */
   readonly heading: string
-  readonly icon: StepIcon
+  readonly icon: StepIconName
   /** Two or three plain facts: what kind of step, how it went, and its first rule when it has one. */
   readonly facts: readonly string[]
-}
-
-const ICONS: Readonly<Record<string, StepIcon>> = {
-  ai: 'plain',
-  gate: 'check',
-  approval: 'user-check',
-  wait: 'clock',
-  waitFor: 'clock',
-  notify: 'inbox',
-  agent: 'living-view',
-  code: 'code',
-  memory: 'lesson',
-  knowledge: 'file',
-}
-
-const iconOf = (step: Step): StepIcon => {
-  if (step.kind === 'tool') return step.access === 'write' ? 'key' : 'search'
-  return ICONS[step.kind] ?? 'info'
 }
 
 /** The numbered step a beat's focus is on: the step itself, the small agent around it, or a box's first step. */
@@ -88,7 +54,7 @@ export const stepRail = (
     part: part.name,
     label,
     heading: `${label} · ${part.name}`,
-    icon: iconOf(found.step),
+    icon: stepIcon(found.step).icon,
     facts: factsOf(found, run),
   }
 }

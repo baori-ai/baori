@@ -1,6 +1,7 @@
 .stage.is-journey {
   background: var(--color-stage);
   cursor: default;
+  padding-block-start: var(--space-8);
 }
 
 .stage.is-journey .camera {
@@ -16,7 +17,7 @@
 }
 
 .spot-node.is-dim {
-  opacity: 0.33;
+  opacity: 0.6;
 }
 
 .is-journey .line {
@@ -258,4 +259,132 @@
 
 :root[data-motion='reduced'] .stage.is-whole .journey-part {
   animation: none;
+}
+
+.journey-head {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.journey-icon {
+  align-items: center;
+  background: var(--color-selected);
+  border-radius: var(--radius-sm);
+  color: var(--color-accent);
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  block-size: var(--space-5);
+  inline-size: var(--space-5);
+}
+
+.journey-icon-svg {
+  block-size: var(--space-4);
+  inline-size: var(--space-4);
+}
+
+.journey-head .journey-kind {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.end .journey-icon,
+.well .journey-icon {
+  margin-block-end: var(--space-1);
+}
+
+/* Each icon reacts once when Bao reaches its step, as the mock README's table says. */
+.spot-node.is-spot .journey-icon[data-react] .journey-icon-svg {
+  animation-duration: var(--duration-settle);
+  animation-iteration-count: 1;
+  animation-timing-function: var(--ease-standard);
+}
+
+.spot-node.is-spot .journey-icon[data-react='bounce'] .journey-icon-svg,
+.spot-node.is-spot .journey-icon[data-react='hop'] .journey-icon-svg {
+  animation-name: react-hop;
+}
+
+.spot-node.is-spot .journey-icon[data-react='pages'] .journey-icon-svg,
+.spot-node.is-spot .journey-icon[data-react='notebook'] .journey-icon-svg,
+.spot-node.is-spot .journey-icon[data-react='flip'] .journey-icon-svg {
+  animation-name: react-turn;
+}
+
+.spot-node.is-spot .journey-icon[data-react='scan'] .journey-icon-svg {
+  animation-name: react-scan;
+}
+
+.spot-node.is-spot .journey-icon[data-react='pulse'] .journey-icon-svg,
+.spot-node.is-spot .journey-icon[data-react='ring'] .journey-icon-svg,
+.spot-node.is-spot .journey-icon[data-react='tick'] .journey-icon-svg {
+  animation-name: react-pulse;
+}
+
+.spot-node.is-spot .journey-icon[data-react='gauge'] .journey-icon-svg,
+.spot-node.is-spot .journey-icon[data-react='dial'] .journey-icon-svg {
+  animation-name: react-settle;
+}
+
+.spot-node.is-spot .journey-icon[data-react='bell'] .journey-icon-svg,
+.spot-node.is-spot .journey-icon[data-react='wave'] .journey-icon-svg {
+  animation-name: react-ring;
+}
+
+:root[data-motion='reduced'] .spot-node.is-spot .journey-icon[data-react] .journey-icon-svg {
+  animation: none;
+}
+
+@keyframes react-hop {
+  40% {
+    transform: translateY(calc(var(--space-1) * -1.5));
+  }
+}
+
+@keyframes react-turn {
+  50% {
+    transform: scaleX(-1);
+  }
+}
+
+@keyframes react-scan {
+  30% {
+    transform: translateX(calc(var(--space-1) * -0.75));
+  }
+
+  70% {
+    transform: translateX(calc(var(--space-1) * 0.75));
+  }
+}
+
+@keyframes react-pulse {
+  45% {
+    transform: scale(1.25);
+  }
+}
+
+@keyframes react-settle {
+  0% {
+    transform: rotate(-60deg);
+  }
+
+  60% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes react-ring {
+  20%,
+  60% {
+    transform: rotate(-14deg);
+  }
+
+  40%,
+  80% {
+    transform: rotate(14deg);
+  }
 }

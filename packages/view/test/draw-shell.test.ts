@@ -53,7 +53,7 @@ void test('FR-52: the agent name and step counter draw, and a play button only w
   assert.ok(
     markup.includes('<h1 class="title" tabindex="-1" data-page-title="living-view">Refund</h1>'),
   )
-  assert.ok(markup.includes('0 of 19 steps'))
+  assert.ok(markup.includes('0 of 16 steps'), 'AC-50: one count, the numbered steps')
   const bare = render(Header, {
     state: emptyView,
     clock,
@@ -66,6 +66,23 @@ void test('FR-52: the agent name and step counter draw, and a play button only w
   assert.ok(!bare.includes('class="play"'))
   assert.ok(bare.includes('>Baori</h1>'))
   assert.ok(bare.includes('0 of 0 steps'))
+})
+
+void test('AC-60 FR-52: while a story is told the title bar is calm, one mode pill and no counters', () => {
+  const calm = render(Header, {
+    state: { ...emptyView, replay: true },
+    clock,
+    showPlay: false,
+    playing: true,
+    onPlay: noop,
+    onExplain: noop,
+    technical: { on: false, toggle: noop },
+    story: true,
+  })
+  assert.ok(calm.includes('Replay · no tokens spent'))
+  assert.ok(!calm.includes('data-counter="steps"'))
+  assert.ok(calm.includes('class="quiet"'))
+  assert.ok(calm.includes('data-switch="technical"'))
 })
 
 void test('FR-53: the empty state teaches the first run in one sentence and one button', () => {

@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import type { Plan } from '@baori/contract'
 
 import type { Clock } from '../data/clock.js'
-import { stepTotal } from '../diagram/plan-steps.js'
+import { numberedSteps } from '../state/parts/plan-parts.js'
 import { isLive } from '../state/run-state.js'
 import { stepCount } from '../state/selectors.js'
 import type { ViewState } from '../state/view-state.js'
@@ -19,7 +19,8 @@ export const Meters = ({ state, plan, clock }: MetersProps): ReactElement => {
   return (
     <>
       <span className="meter" data-counter="steps">
-        {stepCount(state.run).settled} of {plan === undefined ? 0 : stepTotal(plan.steps)} steps
+        {stepCount(state.run).settled} of{' '}
+        {plan === undefined ? 0 : numberedSteps(plan.steps).length} steps
       </span>
       <RunClock run={state.run} ticking={ticking} clock={clock} />
     </>

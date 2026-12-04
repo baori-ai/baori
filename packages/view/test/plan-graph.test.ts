@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import type { Plan, Step } from '@baori/contract'
 
 import { ENTRY, OUTPUT, type GraphNode } from '../src/diagram/plan-graph.js'
-import { findStep, stepTotal } from '../src/diagram/plan-steps.js'
+import { findStep } from '../src/diagram/plan-steps.js'
+import { numberedSteps } from '../src/state/parts/plan-parts.js'
 import type { Point } from '../src/diagram/layout.js'
 import { planGraph } from '../src/diagram/plan-picture.js'
 import { GAPS } from '../src/diagram/sizes.js'
@@ -141,8 +142,8 @@ void test('AC-43: a plan with no steps still draws entry to output', () => {
   assert.equal(drawn.edges.length, 1)
 })
 
-void test('FR-34: the step counter total counts every step of the plan', () => {
-  assert.equal(stepTotal(plan.steps), 19)
+void test('FR-34 AC-50: the step counter total is the numbered steps, the one count the rail and stage use', () => {
+  assert.equal(numberedSteps(plan.steps).length, 16)
 })
 
 void test('FR-32: a step is found by its path, inside a group, a sub-agent or as a fallback', () => {

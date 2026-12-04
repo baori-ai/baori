@@ -6,6 +6,7 @@ import type { Plan, Step } from '@baori/contract'
 import {
   BOTH_AT_ONCE,
   cutRows,
+  joinDecisions,
   numberedSteps,
   partName,
   partOfPath,
@@ -135,4 +136,39 @@ void test('AC-50: the refund plan numbers every step once, in reading order, by 
   assert.equal(byPath.get('lookups.order')?.slots.find(({ kind }) => kind === 'both')?.kind, 'both')
   assert.equal(parts[0]?.name, 'Understand')
   assert.equal(parts.at(-1)?.name, 'Close')
+})
+
+void test('AC-49: rows that only decide, one after another, join into one Decide row', () => {
+  const plan = planOf(code('a'), gate('g'), asks('one'), asks('two'), write('pay'), code('z'))
+  const parts = planParts(plan)
+  assert.deepEqual(numbersOf(parts), [
+    [1, 2],
+    [3, 4],
+    [5, 6],
+  ])
+  assert.deepEqual(
+    parts.map(({ name }) => name),
+    ['Understand', 'Decide', 'Close'],
+  )
+  everyStepOnce(parts, 6)
+})
+
+void test('AC-49: decision rows join only while they fit the cap, and a mixed row never joins', () => {
+  const rows = cutRows(
+    [asks('a'), asks('b'), asks('c'), code('d'), asks('e')].map((step, at) => ({
+      kind: 'one' as const,
+      steps: [{ number: at + 1, path: step.id, step }],
+    })),
+  )
+  assert.deepEqual(
+    joinDecisions(rows, 2).map((row) => row.length),
+    [2, 1, 2],
+  )
+})
+
+void test('AC-49: the refund plan reads in five rows, Understand, Check, Decide, Act, Close', () => {
+  assert.deepEqual(
+    planParts(refundPlan()).map(({ name }) => name),
+    ['Understand', 'Check', 'Decide', 'Act', 'Close'],
+  )
 })

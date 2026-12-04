@@ -6,6 +6,7 @@ export type PlainStatus = StatusWord | 'next'
 
 const KINDS: Readonly<Record<string, string>> = {
   code: 'Rule',
+  knowledge: 'Reads',
   gate: 'Check',
   approval: 'A person decides',
   wait: 'Waits',
@@ -46,6 +47,7 @@ const fieldOf = (step: Step, name: string): unknown =>
 export const plainKind = (step: Step): string => {
   if (step.kind === 'ai') return MODELS[String(fieldOf(step, 'model'))] ?? 'AI'
   if (step.kind === 'tool') return fieldOf(step, 'access') === 'write' ? 'Changes data' : 'Looks up'
+  if (step.kind === 'memory') return fieldOf(step, 'verb') === 'recall' ? 'Recalls' : 'Notes down'
   return KINDS[step.kind] ?? UNKNOWN_KIND
 }
 

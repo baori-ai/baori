@@ -5,6 +5,27 @@
   position: relative;
 }
 
+.stage-room {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+  position: relative;
+}
+
+.stage-wrap.has-rail {
+  border-block-start: var(--border-thin) solid var(--color-line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--space-8) * 4);
+}
+
+@media (max-width: 80rem) {
+  .stage-wrap.has-rail {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(calc(var(--space-8) * 6), 1fr) auto;
+  }
+}
+
 .stage-scrim {
   animation: stage-fade var(--duration-camera) var(--ease-standard);
   background: var(--color-stage);

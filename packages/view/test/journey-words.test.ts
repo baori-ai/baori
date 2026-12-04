@@ -49,6 +49,9 @@ void test('AC-4: every other kind has its plain word, and an unknown kind keeps 
   }
   for (const [kind, word] of Object.entries(words)) assert.equal(plainKind(step({ kind })), word)
   assert.equal(plainKind(step({ kind: 'teleport' })), UNKNOWN_KIND)
+  assert.equal(plainKind(step({ kind: 'knowledge' })), 'Reads')
+  assert.equal(plainKind(step({ kind: 'memory', verb: 'recall' })), 'Recalls')
+  assert.equal(plainKind(step({ kind: 'memory', verb: 'remember' })), 'Notes down')
 })
 
 // @obligation AC-1305

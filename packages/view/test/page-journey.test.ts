@@ -84,7 +84,7 @@ void test('AC-6: the story frames the current step in the middle and dims the re
       )
     for (const [name, opacity] of others) {
       assert.match(name ?? '', /is-dim/)
-      assert.equal(opacity, '0.33')
+      assert.equal(opacity, '0.6', 'dimmed, yet still readable')
     }
     assert.equal(await page.locator('[data-end="tool"], [data-end="channel"]').count(), 0)
   } finally {
@@ -269,6 +269,43 @@ void test('AC-72: the Technical switch keeps the technical drawing with no rows,
     assert.ok((await page.locator('[data-end="tool"]').count()) > 0)
     assert.equal(await page.locator('[data-part], [data-rule-word], [data-step-number]').count(), 0)
     assert.equal(await page.getByRole('complementary', { name: 'This step' }).count(), 0)
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-71: the step icon reacts once when Bao reaches it, and stays still with its word under reduced motion', async () => {
+  const { page, done } = await openReplay({ width: 1280, height: 720 })
+  try {
+    await replayTo(page, TYPE)
+    const icon = page.locator('[data-step="type"] [data-react]')
+    assert.equal(await icon.getAttribute('data-react'), 'pulse')
+    assert.equal(await icon.getAttribute('data-icon'), 'spark')
+    const motion = (): Promise<string> =>
+      icon.locator('svg').evaluate((svg) => getComputedStyle(svg).animationName)
+    assert.equal(await motion(), 'none')
+    assert.match(await textOf(page, 'type'), /AI/)
+    await emulateMotion(page, 'no-preference')
+    await page.waitForFunction(
+      () => document.documentElement.getAttribute('data-motion') !== 'reduced',
+    )
+    assert.equal(await motion(), 'react-pulse')
+    const kinds = await page
+      .locator('[data-react]')
+      .evaluateAll((icons) => icons.map((each) => each.getAttribute('data-react')))
+    for (const reaction of [
+      'bounce',
+      'pages',
+      'scan',
+      'pulse',
+      'tick',
+      'hop',
+      'ring',
+      'dial',
+      'flip',
+    ]) {
+      assert.ok(kinds.includes(reaction), reaction)
+    }
   } finally {
     await done()
   }

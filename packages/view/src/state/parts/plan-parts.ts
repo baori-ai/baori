@@ -4,7 +4,8 @@ import { grouped, joined } from '../plan-lookup.js'
 
 /**
  * The plan's parts, derived by the view: the compiled plan carries no part, so the steps are numbered in reading order
- * and cut into parts at the plan's own decision points (after a gate or an approval) and at a row width cap. Each part
+ * and cut into parts at the plan's own decision points (after a gate or an approval) and at a row width cap; rows that
+ * only decide, one after another, join into one Decide row. Each part
  * is named from a fixed plain-word table by what it holds. The stage, the step rail, Source and Policies all number
  * steps from here, so they agree.
  */
@@ -100,6 +101,35 @@ export const cutRows = (slots: readonly Slot[], cap = ROW_CAP): readonly (readon
   return row.length > 0 ? [...rows, row] : rows
 }
 
+const decisionOnly = (row: readonly Slot[]): boolean =>
+  row.every((slot) =>
+    slot.steps.every(({ step }) => step.kind === 'gate' || step.kind === 'approval'),
+  )
+
+const rowWidth = (row: readonly Slot[]): number => row.reduce((sum, slot) => sum + widthOf(slot), 0)
+
+/** Consecutive rows that only decide join into one Decide row while they fit the cap, so no row holds a lone yes. */
+export const joinDecisions = (
+  rows: readonly (readonly Slot[])[],
+  cap = ROW_CAP,
+): readonly (readonly Slot[])[] => {
+  const joined: (readonly Slot[])[] = []
+  for (const row of rows) {
+    const last = joined.at(-1)
+    if (
+      last !== undefined &&
+      decisionOnly(last) &&
+      decisionOnly(row) &&
+      rowWidth(last) + rowWidth(row) <= cap
+    ) {
+      joined[joined.length - 1] = [...last, ...row]
+      continue
+    }
+    joined.push(row)
+  }
+  return joined
+}
+
 const holds = (steps: readonly NumberedStep[], test: (step: Step) => boolean): boolean =>
   steps.some(({ step }) => test(step))
 
@@ -115,7 +145,7 @@ export const partName = (at: number, count: number, steps: readonly NumberedStep
 
 /** The plan's parts in reading order; every numbered step is in exactly one part, once. */
 export const planParts = (plan: Plan, cap = ROW_CAP): readonly Part[] => {
-  const rows = cutRows(slotsOf(plan.steps), cap)
+  const rows = joinDecisions(cutRows(slotsOf(plan.steps), cap), cap)
   return rows.map((slots, at) => {
     const steps = slots.flatMap((slot) => slot.steps)
     return { number: at + 1, name: partName(at, rows.length, steps), slots, steps }

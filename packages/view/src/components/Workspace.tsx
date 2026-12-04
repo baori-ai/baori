@@ -44,16 +44,14 @@ const expander =
 const nextOf = ({ spot, plan, state }: AppModel): string | undefined =>
   spot === undefined || plan === undefined ? undefined : nextPath(plan, state.run)
 
-/** What a story adds over the stage: the ticket and the honest pill, the card, the receipt. */
+/** The right column of a story: the step the story is on, or the plan's parts while it shows the whole plan. */
 const railOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode => {
-  const rail =
-    parts === undefined || model.spot === undefined
-      ? undefined
-      : stepRail(parts, model.spot.focus, model.state.run)
-  return rail === undefined ? null : <StepRail rail={rail} />
+  const { spot, reel, technical, state } = model
+  if (technical.on || spot === undefined || reel === undefined || parts === undefined) return null
+  return <StepRail rail={stepRail(parts, spot.focus, state.run)} parts={parts} />
 }
 
-const overlaysOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode => {
+const overlaysOf = (model: AppModel): ReactNode => {
   const { spot, reel, technical, state } = model
   if (technical.on || spot === undefined || reel === undefined) return null
   if (FRAMES.has(spot.kind)) return <StageFrame model={model} />
@@ -61,7 +59,6 @@ const overlaysOf = (model: AppModel, parts: readonly Part[] | undefined): ReactN
     <>
       <StoryHud reel={reel} run={state.run} speed={model.story.speed ?? 1} />
       <StageApproval model={model} />
-      {railOf(model, parts)}
       {spot.kind === 'finish' ? (
         <div className="stage-card stage-receipt" data-receipt-card="yes">
           <StoryReceipt receipt={reel.receipt} ticket={reel.ticket} />
@@ -86,29 +83,33 @@ const playerOf = ({ story, presenter, save }: AppModel): ReactNode =>
 const stageOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode => {
   const { state, dispatch, graph, sentences, spot } = model
   if (graph === undefined) return null
+  const rail = railOf(model, parts)
   return (
-    <div className="stage-wrap">
-      <Stage
-        graph={graph}
-        run={state.run}
-        live={!state.streamGone && !state.guardGone}
-        onOpen={opener(dispatch)}
-        onExpand={expander(dispatch)}
-        panel={state.panel}
-        sentences={sentences}
-        spot={model.technical.on ? undefined : spot}
-        next={nextOf(model)}
-        reel={model.reel}
-        playing={model.story.playing}
-        parts={parts}
-      />
-      {state.panel === undefined ? (
-        <Shelves
+    <div className={rail === null ? 'stage-wrap' : 'stage-wrap has-rail'}>
+      <div className="stage-room">
+        <Stage
+          graph={graph}
           run={state.run}
-          rehearsal={model.reel !== undefined || state.run.mode !== 'live'}
+          live={!state.streamGone && !state.guardGone}
+          onOpen={opener(dispatch)}
+          onExpand={expander(dispatch)}
+          panel={state.panel}
+          sentences={sentences}
+          spot={model.technical.on ? undefined : spot}
+          next={nextOf(model)}
+          reel={model.reel}
+          playing={model.story.playing}
+          parts={parts}
         />
-      ) : null}
-      {overlaysOf(model, parts)}
+        {state.panel === undefined ? (
+          <Shelves
+            run={state.run}
+            rehearsal={model.reel !== undefined || state.run.mode !== 'live'}
+          />
+        ) : null}
+        {overlaysOf(model)}
+      </div>
+      {rail}
     </div>
   )
 }
@@ -132,6 +133,7 @@ export const Workspace = ({ model, controls, named = false }: WorkspaceProps): R
           technical={model.technical}
           plan={plan}
           picker={<RunPicker model={model} named={named} />}
+          story={state.replay || state.mode === 'story'}
         />
         {model.presenter.on ? <h1 className="sr-only">{plan?.title ?? 'Baori'}</h1> : null}
         {empty ? <EmptyState onPlay={play} /> : null}

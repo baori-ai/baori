@@ -109,7 +109,7 @@
 
   --drop-core: 14px;
   --drop-counter-scale: 0.65;
-  --drop-min-onscreen: 17;
+  --drop-min-onscreen: 30;
   --drop-grow-step: 0.04;
   --drop-grow-max: 1.3;
   --drop-stretch-max: 0.3;

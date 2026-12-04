@@ -2,10 +2,12 @@ import type { ReactElement } from 'react'
 import type { Step } from '@baori/contract'
 
 import { plainKind, type PlainStatus } from '../../../diagram/journey/plain-words.js'
+import { stepIcon } from '../../../diagram/journey/step-icons.js'
 import { titleOf } from '../../../diagram/words.js'
 import { UntrustedMark } from '../UntrustedMark.js'
 import { JourneyChip } from './JourneyChip.js'
 import { JourneyGate } from './JourneyGate.js'
+import { StepGlyph } from './StepGlyph.js'
 
 export interface JourneyFaceProps {
   readonly step: Step
@@ -26,13 +28,16 @@ export const JourneyFace = ({
   if (step.kind === 'gate') return <JourneyGate step={step} status={status} />
   return (
     <>
-      {fallback === undefined ? (
-        <span className="journey-kind">{plainKind(step)}</span>
-      ) : (
-        <span className="journey-fallback" data-journey="fallback">
-          Fallback: {fallback}
-        </span>
-      )}
+      <span className="journey-head">
+        <StepGlyph icon={stepIcon(step)} />
+        {fallback === undefined ? (
+          <span className="journey-kind">{plainKind(step)}</span>
+        ) : (
+          <span className="journey-fallback" data-journey="fallback">
+            Fallback: {fallback}
+          </span>
+        )}
+      </span>
       <span className={fallback === undefined ? 'journey-title' : 'journey-title is-short'}>
         {titleOf(step)}
       </span>

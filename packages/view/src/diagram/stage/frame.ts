@@ -16,7 +16,8 @@ export const NO_PAN: Pan = { x: 0, y: 0 }
 
 const unmeasured = ({ width, height }: Room): boolean => width === 0 || height === 0
 
-const settled = (drawn: number, room: number, wanted: number): number =>
+/** Where a drawing sits along one side: centred when it fits, else at the wanted place but never past its edges. */
+export const settled = (drawn: number, room: number, wanted: number): number =>
   drawn <= room ? (room - drawn) / 2 : Math.min(0, Math.max(room - drawn, wanted))
 
 /** The whole drawing, centred: what the stage shows with the panel closed. */

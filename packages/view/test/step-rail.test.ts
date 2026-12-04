@@ -6,6 +6,7 @@ import type { Step } from '@baori/contract'
 import { planParts } from '../src/state/parts/plan-parts.js'
 import { ruleWords, shortSpan } from '../src/state/parts/rule-chips.js'
 import { stepRail } from '../src/diagram/journey/step-rail.js'
+import { ENTRY_ICON, OUTPUT_ICON, stepIcon } from '../src/diagram/journey/step-icons.js'
 import { reduceAll } from '../src/state/reduce-run.js'
 import { emptyRun } from '../src/state/run-state.js'
 import { refundEvents, refundPlan } from './events-support.js'
@@ -30,21 +31,21 @@ void test('AC-53: the rail reads Step N of M · Part, its bar is named Step N of
   assert.equal(rail.total, total)
   assert.equal(rail.label, `Step 3 of ${String(total)}`)
   assert.equal(rail.heading, `Step 3 of ${String(total)} · ${parts[0]?.name ?? ''}`)
-  assert.equal(rail.icon, 'plain')
+  assert.equal(rail.icon, 'spark')
   assert.ok(rail.facts.length >= 2 && rail.facts.length <= 3)
   assert.deepEqual(rail.facts.slice(0, 2), ['AI · quick model', 'Done'])
 })
 
 void test('AC-53: a step inside a small agent or a Both at once box shows its numbered step', () => {
-  assert.equal(stepRail(parts, 'fraud.history', done)?.icon, 'living-view')
+  assert.equal(stepRail(parts, 'fraud.history', done)?.icon, 'shield')
   const box = stepRail(parts, 'lookups', done)
   assert.ok(box !== undefined)
-  assert.equal(box.icon, 'search')
+  assert.equal(box.icon, 'box')
   assert.deepEqual(box.facts, ['Looks up', 'Done', '3 tries'])
   assert.equal(stepRail(parts, 'refund', emptyRun)?.facts.at(1), 'Not reached yet')
-  assert.equal(stepRail(parts, 'refund', done)?.icon, 'key')
+  assert.equal(stepRail(parts, 'refund', done)?.icon, 'coin')
   assert.equal(stepRail(parts, 'wait', done)?.icon, 'clock')
-  assert.equal(stepRail(parts, 'policies', done)?.icon, 'file')
+  assert.equal(stepRail(parts, 'policies', done)?.icon, 'search')
 })
 
 void test('AC-53: the title, the start and the end are on no single step, so the rail says nothing', () => {
@@ -85,4 +86,25 @@ void test('AC-52: a span reads in short words, and a wait until, a wait for and 
     ruleWords(step({ kind: 'tool', access: 'write', idempotency: { supported: true } })),
     [{ icon: 'lock', word: 'guarded' }],
   )
+})
+
+void test('AC-71: every step kind maps to the mock icon set and its README reaction', () => {
+  const kinds: readonly [Step, string, string][] = [
+    [{ id: 'k', kind: 'knowledge' } as unknown as Step, 'search', 'scan'],
+    [{ id: 'm', kind: 'memory', verb: 'recall' } as unknown as Step, 'book', 'pages'],
+    [{ id: 'n', kind: 'memory', verb: 'remember' } as unknown as Step, 'book', 'notebook'],
+    [{ id: 'a', kind: 'ai' } as unknown as Step, 'spark', 'pulse'],
+    [{ id: 'g', kind: 'gate' } as unknown as Step, 'question', 'tick'],
+    [{ id: 'r', kind: 'tool', access: 'read' } as unknown as Step, 'box', 'hop'],
+    [{ id: 'w', kind: 'tool', access: 'write' } as unknown as Step, 'coin', 'flip'],
+    [{ id: 'f', kind: 'agent' } as unknown as Step, 'shield', 'gauge'],
+    [{ id: 'p', kind: 'approval' } as unknown as Step, 'user-check', 'ring'],
+    [{ id: 't', kind: 'wait' } as unknown as Step, 'clock', 'dial'],
+    [{ id: 'b', kind: 'notify' } as unknown as Step, 'bell', 'bell'],
+  ]
+  for (const [step, icon, reaction] of kinds) {
+    assert.deepEqual(stepIcon(step), { icon, reaction }, step.kind)
+  }
+  assert.deepEqual(ENTRY_ICON, { icon: 'mail', reaction: 'bounce' })
+  assert.deepEqual(OUTPUT_ICON, { icon: 'flag', reaction: 'wave' })
 })
