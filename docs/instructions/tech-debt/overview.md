@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M90E7EV5KGEG5XYGTQYHDEXN](TD-01M90E7EV5KGEG5XYGTQYHDEXN.md) (gap, low): The dev banner's example answer can name an approver the gate refuses
 - [TD-01M902CRCXS6EZ6F58R7Y24ZEN](TD-01M902CRCXS6EZ6F58R7Y24ZEN.md) (gap, low): A trust policy that allows a GitHub ref ending in * cannot release keylessly
 - [TD-01M902CQEQ1CFKNRN97XJ0TVA2](TD-01M902CQEQ1CFKNRN97XJ0TVA2.md) (gap, medium): A write that finished right before its step was saved can be repeated after a crash
 - [TD-01M902CPJFQXVWBA6MFB8C7YZZ](TD-01M902CPJFQXVWBA6MFB8C7YZZ.md) (gap, low): The per-run cancel path is unreachable in the engine
@@ -142,13 +143,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 139 open, 158 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 140 open, 158 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
 | medium   | 19   |
-| low      | 120  |
+| low      | 121  |
 
 ## Re-rated as features
 
