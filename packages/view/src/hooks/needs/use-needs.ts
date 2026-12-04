@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { boundTo, nextItem, type NeedItem } from '../../state/needs/needs-items.js'
 import type { ViewState } from '../../state/view-state.js'
@@ -16,6 +16,16 @@ export interface NeedsModel {
   readonly actions: Actions
   readonly pick: (need: NeedItem) => void
   readonly next: () => void
+}
+
+/** The run row a question selects on the shared model. */
+const rowFor = (need: NeedItem, runs: ViewState['runs']): Parameters<Actions['select']>[0] => {
+  const row = runs.find(({ id }) => id === need.runId)
+  return {
+    id: need.runId,
+    state: row?.state ?? 'waiting',
+    pendingApprovals: row?.pendingApprovals ?? 1,
+  }
 }
 
 /** The shared actions with every answer bound to the question the person sees; another run's answer is never sent. */
@@ -46,24 +56,27 @@ export function useNeeds(
 ): NeedsModel {
   const [chosen, setChosen] = useState<NeedItem | undefined>(undefined)
   const [sent, setSent] = useState<string | undefined>(undefined)
-  const bound = boundTo(chosen, state.runId)
+  const opening = chosen === undefined ? items[0] : undefined
+  const selected = chosen ?? opening
+  const bound = boundTo(selected, state.runId)
   const open = items.some((need) => need.key === chosen?.key)
+  const { select } = actions
+  const { runId, runs } = state
   const pick = (need: NeedItem): void => {
     setChosen(need)
     setSent(undefined)
-    const row = state.runs.find(({ id }) => id === need.runId)
-    void actions.select({
-      id: need.runId,
-      state: row?.state ?? 'waiting',
-      pendingApprovals: row?.pendingApprovals ?? 1,
-    })
+    void select(rowFor(need, runs))
   }
+  useEffect(() => {
+    if (opening !== undefined && opening.runId !== runId) void select(rowFor(opening, runs))
+  }, [opening, runId, runs, select])
   return {
-    selected: chosen,
+    selected,
     bound,
     done: chosen === undefined || open ? undefined : sent === chosen.key ? 'answered' : 'gone',
-    actions: boundActions(actions, bound ? chosen?.runId : undefined, () => {
-      setSent(chosen?.key)
+    actions: boundActions(actions, bound ? selected?.runId : undefined, () => {
+      setChosen(selected)
+      setSent(selected?.key)
     }),
     pick,
     next: () => {

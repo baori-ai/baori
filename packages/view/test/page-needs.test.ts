@@ -71,7 +71,7 @@ void test('AC-7 AC-11 AC-15 AC-16 AC-17: answering yes shows the outcome, focus 
   try {
     await page.getByRole('list', { name: 'Waiting for you' }).getByRole('button').click()
     await page
-      .getByRole('heading', { level: 2, name: 'An agent asks for your yes or no' })
+      .getByRole('heading', { level: 2, name: 'Issue the refund, when order total is over 100?' })
       .waitFor()
     const approve = page.getByRole('button', { name: 'Approve', exact: true, disabled: false })
     await approve.evaluate((button: HTMLButtonElement) => {
@@ -134,3 +134,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   })
 }
+
+void test('AC-7 FR-3: the first open item is selected on arrival, its plain question and two buttons shown', async () => {
+  const { page, guard, done } = await oneApproval()
+  try {
+    await page
+      .getByRole('heading', { level: 2, name: 'Issue the refund, when order total is over 100?' })
+      .waitFor()
+    const item = page.getByRole('list', { name: 'Waiting for you' }).getByRole('button')
+    assert.equal(await item.getAttribute('aria-pressed'), 'true')
+    assert.match((await item.textContent()) ?? '', /Refund agent · step 9 of 16/)
+    assert.doesNotMatch((await item.textContent()) ?? '', /largeRefund|APPROVAL/)
+    await page.getByRole('button', { name: 'Approve', exact: true, disabled: false }).waitFor()
+    await page.getByRole('button', { name: 'Decline', exact: true }).waitFor()
+    assert.equal(answerPosts(guard), 0)
+  } finally {
+    await done()
+  }
+})

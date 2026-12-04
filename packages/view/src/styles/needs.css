@@ -32,6 +32,18 @@
   font-weight: var(--weight-ui-strong);
 }
 
+.needs-list .eyebrow {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.need-left {
+  color: var(--color-attention);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-ui-strong);
+}
+
 .needs-answer,
 .needs-outcome,
 .needs-empty {
@@ -49,7 +61,7 @@
 }
 
 .needs-answer h2 {
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
 }
 
 .needs-card button {
@@ -74,8 +86,4 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .needs-answer,
-  .needs-outcome {
-    grid-row: 1;
-  }
 }

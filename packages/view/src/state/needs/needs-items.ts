@@ -1,4 +1,7 @@
+import type { Plan } from '@baori/contract'
+
 import { isLessonApproval } from '../learning/lesson-evidence.js'
+import { agentWords, approvalQuestion, stepWords } from './need-words.js'
 import type { ParkedRow, PendingRow, RunRow } from '../run-rows.js'
 
 /** What an agent waits on: a person's yes or no, a run parked at its budget, a write that may have happened, a lesson. */
@@ -16,6 +19,10 @@ export interface NeedItem {
   readonly created: string
   /** The question in plain words. */
   readonly title: string
+  /** Who asks and where, in plain words: "Refund agent · step 9 of 16 · When order total is over 100". */
+  readonly eyebrow: string
+  /** When the question closes by itself, as the guard lists it. */
+  readonly expiresAt?: string | undefined
 }
 
 const TITLES: Readonly<Record<NeedKind, string>> = {
@@ -38,28 +45,39 @@ const BUDGET = 'budget'
 const isBudgetPark = (run: RunRow): boolean =>
   run.reason === BUDGET && (run.state === 'waiting' || run.state === 'parked')
 
+interface Lists {
+  readonly rows: ReadonlyMap<string, RunRow>
+  /** The plan shown, used for the words only when it is the asking run's own agent's. */
+  readonly plan: Plan | undefined
+}
+
 const item = (
   kind: NeedKind,
-  run: Pick<NeedItem, 'runId' | 'path'>,
-  rows: ReadonlyMap<string, RunRow>,
+  run: Pick<NeedItem, 'runId' | 'path'> & { readonly expiresAt?: string | undefined },
+  { rows, plan }: Lists,
 ): NeedItem => {
   const row = rows.get(run.runId)
+  const agent = row?.agent ?? ''
+  const own = plan?.agent === agent ? plan : undefined
+  const where = stepWords(own, run.path) ?? KIND_WORDS[kind]
   return {
     key: `${kind}:${run.runId}:${run.path}`,
     kind,
     runId: run.runId,
     path: run.path,
-    agent: row?.agent ?? '',
+    agent,
     created: row?.created ?? '',
-    title: TITLES[kind],
+    title: (kind === 'approval' ? approvalQuestion(own, run.path) : undefined) ?? TITLES[kind],
+    eyebrow: [agentWords(agent), where].filter((part) => part !== '').join(' · '),
+    expiresAt: run.expiresAt,
   }
 }
 
-const approvalItem = (row: PendingRow, rows: ReadonlyMap<string, RunRow>): NeedItem =>
-  item(isLessonApproval(row.approvers ?? []) ? 'lesson' : 'approval', row, rows)
+const approvalItem = (row: PendingRow, lists: Lists): NeedItem =>
+  item(isLessonApproval(row.approvers ?? []) ? 'lesson' : 'approval', row, lists)
 
-const parkedItem = (row: ParkedRow, rows: ReadonlyMap<string, RunRow>): NeedItem =>
-  item('parked', { runId: row.runId, path: row.step }, rows)
+const parkedItem = (row: ParkedRow, lists: Lists): NeedItem =>
+  item('parked', { runId: row.runId, path: row.step }, lists)
 
 /** Newest waiting first; a question with no time stands last, in the order the guard listed it. */
 const newestFirst = (a: NeedItem, b: NeedItem): number => b.created.localeCompare(a.created)
@@ -68,26 +86,30 @@ const newestFirst = (a: NeedItem, b: NeedItem): number => b.created.localeCompar
  * The Needs you inbox from the lists the app already polls: open approvals (lesson approvals told apart), parked
  * writes and runs parked at their budget. It makes no read of its own.
  */
-export const needsItems = (
-  approvals: readonly PendingRow[],
-  parked: readonly ParkedRow[],
-  runs: readonly RunRow[],
-): readonly NeedItem[] => {
-  const rows = new Map(runs.map((run) => [run.id, run]))
-  const open = approvals.filter((row) => row.status === undefined || row.status === 'pending')
-  return [
-    ...open.map((row) => approvalItem(row, rows)),
-    ...parked.map((row) => parkedItem(row, rows)),
-    ...runs.filter(isBudgetPark).map((run) => item('budget', { runId: run.id, path: '' }, rows)),
-  ].sort(newestFirst)
-}
+export const needsItemsFor =
+  (plan: Plan | undefined) =>
+  (
+    approvals: readonly PendingRow[],
+    parked: readonly ParkedRow[],
+    runs: readonly RunRow[],
+  ): readonly NeedItem[] => {
+    const lists: Lists = { rows: new Map(runs.map((run) => [run.id, run])), plan }
+    const open = approvals.filter((row) => row.status === undefined || row.status === 'pending')
+    return [
+      ...open.map((row) => approvalItem(row, lists)),
+      ...parked.map((row) => parkedItem(row, lists)),
+      ...runs.filter(isBudgetPark).map((run) => item('budget', { runId: run.id, path: '' }, lists)),
+    ].sort(newestFirst)
+  }
+
+/** The inbox with no plan at hand: every item says its agent and its kind. */
+export const needsItems = needsItemsFor(undefined)
 
 /** The badge's count: every open item in the list, so the two never disagree. */
 export const openCount = (items: readonly NeedItem[]): number => items.length
 
-/** The eyebrow above an item: its agent, its step and its kind, in that order, the empty ones left out. */
-export const eyebrowOf = (need: NeedItem): string =>
-  [need.agent, need.path, KIND_WORDS[need.kind]].filter((part) => part !== '').join(' · ')
+/** The eyebrow above an item: who asks, then the step in plain words, or its kind when the plan does not hold it. */
+export const eyebrowOf = (need: NeedItem): string => need.eyebrow
 
 /** The item after this one, or the first when this one is gone; undefined when the list is empty. */
 export const nextItem = (

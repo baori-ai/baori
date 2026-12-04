@@ -15,7 +15,7 @@ import { useRunSearch } from '../runs/use-run-search.js'
 import { useRunHistory } from '../../hooks/runs/use-run-history.js'
 import { SettingsPage } from '../settings/SettingsPage.js'
 import { SourcePage } from '../source/SourcePage.js'
-import { needsItems, openCount } from '../../state/needs/needs-items.js'
+import { needsItemsFor, openCount } from '../../state/needs/needs-items.js'
 import { Sidebar } from './Sidebar.js'
 
 /**
@@ -28,7 +28,8 @@ export const Console = (): ReactElement => {
   const page = usePage()
   const controls = useControls(controlsApi)
   const { approvals, parked, runs } = model.state
-  const needs = useMemo(() => needsItems(approvals, parked, runs), [approvals, parked, runs])
+  const words = useMemo(() => needsItemsFor(model.plan), [model.plan])
+  const needs = useMemo(() => words(approvals, parked, runs), [words, approvals, parked, runs])
   const search = useRunSearch(api)
   const history = useRunHistory((agent) => (model.state.agent === agent ? model.plan : undefined))
   const waiting = useMemo(() => new Set(needs.map(({ runId }) => runId)), [needs])

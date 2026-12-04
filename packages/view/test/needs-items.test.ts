@@ -7,8 +7,10 @@ import {
   needsItems,
   nextItem,
   openCount,
+  needsItemsFor,
   YES_WORDS,
 } from '../src/state/needs/needs-items.js'
+import { refundPlan } from './events-support.js'
 import type { ParkedRow, PendingRow, RunRow } from '../src/state/run-rows.js'
 
 const run = (id: string, more: Partial<RunRow> = {}): RunRow => ({
@@ -61,8 +63,8 @@ void test('AC-5 FR-3: an approval, a budget park, a parked write and a lesson ap
       ['approval', 'r1', 'refund'],
     ],
   )
-  assert.equal(eyebrowOf(at(four, 0)), 'support · learn · Lesson')
-  assert.equal(eyebrowOf(at(four, 2)), 'support · Budget')
+  assert.equal(eyebrowOf(at(four, 0)), 'Support agent · Lesson')
+  assert.equal(eyebrowOf(at(four, 2)), 'Support agent · Budget')
   assert.equal(four[1]?.title, 'Did this write happen?')
 })
 
@@ -71,7 +73,7 @@ void test('AC-6: the badge count is the number of open items in the same list', 
   const answered = needsItems([approval('r1', { status: 'approved' })], [], [run('r1')])
   assert.equal(openCount(answered), 0)
   const unknownRun = needsItems([approval('r9')], [], [])
-  assert.equal(eyebrowOf(at(unknownRun, 0)), 'refund · Approval')
+  assert.equal(eyebrowOf(at(unknownRun, 0)), 'Approval')
 })
 
 void test('AC-15: Next question picks the item after, else the first other one, else none', () => {
@@ -86,4 +88,20 @@ void test('AC-10: an answer is bound to the run the shared model shows', () => {
   assert.equal(boundTo(four[0], 'r1'), false)
   assert.equal(boundTo(undefined, 'r1'), false)
   assert.match(YES_WORDS.approval, /^Yes lets/)
+})
+
+void test('AC-5 FR-3: an item reads in plain words from the plan, never an id, kind key or step key', () => {
+  const [item] = needsItemsFor(refundPlan())(
+    [approval('r1', { path: 'largeRefund', expiresAt: '2026-12-06T10:00:00Z' })],
+    [],
+    [run('r1', { agent: 'refund' })],
+  )
+  assert.ok(item !== undefined)
+  assert.equal(item.eyebrow, 'Refund agent · step 9 of 16 · When order total is over 100')
+  assert.equal(item.title, 'Issue the refund, when order total is over 100?')
+  assert.equal(item.expiresAt, '2026-12-06T10:00:00Z')
+  assert.doesNotMatch(`${item.eyebrow} ${item.title}`, /largeRefund|APPROVAL|approval/)
+  const other = needsItemsFor(refundPlan())([approval('r2')], [], [run('r2')])
+  assert.equal(other[0]?.title, 'An agent asks for your yes or no')
+  assert.equal(other[0].eyebrow, 'Support agent · Approval')
 })
