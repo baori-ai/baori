@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -117,13 +117,19 @@ void test('a helper that is missing is refused with signer-helper-missing (AC-41
 })
 
 // @obligation AC-41
-void test('a helper file that is not a program is refused with signer-helper-missing (AC-41)', async () => {
+void test('a helper file that is not a program is refused with signer-helper-missing, naming the path (AC-41)', async () => {
   const at = await bench()
   const helper = join(at.base, 'not-a-program')
   await writeFile(helper, 'not a program', { mode: 0o755 })
   const laptop = laptopAt(at.base, { BAORI_PRESENCE_HELPER: helper })
   const signer = await presenceSigner(at.key, { project: at.project, laptop })
-  await assert.rejects(signer.sign(releasePae()), refusedWith('signer-helper-missing'))
+  await assert.rejects(
+    signer.sign(releasePae()),
+    (error: unknown) =>
+      refusedWith('signer-helper-missing')(error) &&
+      (error as Error).message ===
+        `The file at ${realpathSync(helper)} is not a program, so Baori did not run it as the presence helper. Install the helper there, or set BAORI_PRESENCE_HELPER to its absolute path outside the project.`,
+  )
 })
 
 // @obligation AC-41
@@ -135,7 +141,13 @@ void test('AC-41: a plain text helper is refused before it starts, so Linux neve
   assert.equal(startsAsProgram(helper), false)
   const laptop = laptopAt(at.base, { BAORI_PRESENCE_HELPER: helper })
   const signer = await presenceSigner(at.key, { project: at.project, laptop })
-  await assert.rejects(signer.sign(releasePae()), refusedWith('signer-helper-missing'))
+  await assert.rejects(
+    signer.sign(releasePae()),
+    (error: unknown) =>
+      refusedWith('signer-helper-missing')(error) &&
+      (error as Error).message ===
+        `The file at ${realpathSync(helper)} is not a program, so Baori did not run it as the presence helper. Install the helper there, or set BAORI_PRESENCE_HELPER to its absolute path outside the project.`,
+  )
   assert.equal(existsSync(marker), false)
   for (const head of ['#!/bin/sh\n', '\x7fELF', 'MZ', '\xcf\xfa\xed\xfe', '\xca\xfe\xba\xbe']) {
     await writeFile(helper, Buffer.from(head, 'latin1'))

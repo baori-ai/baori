@@ -11,6 +11,7 @@ import type { Readable, Writable } from 'node:stream'
 import {
   signerHelperExit,
   signerHelperMissing,
+  signerHelperNotProgram,
   signerHelperReply,
   signerHelperTimeout,
 } from './errors.js'
@@ -70,7 +71,7 @@ export function startsAsProgram(path: string): boolean {
 }
 
 function started(path: string, laptop: Laptop): ChildProcessByStdio<Writable, Readable, null> {
-  if (!startsAsProgram(path)) throw signerHelperMissing()
+  if (!startsAsProgram(path)) throw signerHelperNotProgram(path)
   try {
     return spawn(path, [], {
       stdio: ['pipe', 'pipe', 'ignore'],
