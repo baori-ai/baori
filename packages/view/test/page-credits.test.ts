@@ -24,6 +24,8 @@ import {
 } from './story-page-support.js'
 import { emulateMotion } from './console-support.js'
 import { axeViolations, openBrowser } from './walk-support.js'
+import { contrastOf, paintOf, rgbaOf } from './support/contrast-support.js'
+import { motionSettled } from './support/motion-support.js'
 
 let browser: Browser
 
@@ -200,6 +202,29 @@ void test('AC-37: the cards rise on transform and opacity tokens, and only fade 
       .locator('[data-scale]')
       .evaluate((view) => getComputedStyle(view).transitionDuration)
     assert.equal(camera, '0s')
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-58: AC-70: the closing card sits on its own surface, its words and Watch again at 4.5:1 in both themes', async () => {
+  const { page, done } = await openReplay()
+  try {
+    await toCredits(page)
+    await page.clock.resume()
+    await risen(page)
+    const card = page.locator('[data-card="credits"]')
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await motionSettled(page)
+      const surface = await paintOf(card)
+      assert.equal(surface.opacity, 1, `the card shows through in ${colorScheme}`)
+      assert.equal(rgbaOf(surface.background)[3], 1, `the card has no surface in ${colorScheme}`)
+      const title = await paintOf(card.getByRole('heading'))
+      assert.ok(contrastOf(title.color, surface.background) >= 4.5, `Built by in ${colorScheme}`)
+      const again = await paintOf(card.getByRole('button', { name: 'Watch again' }))
+      assert.ok(contrastOf(again.color, again.background) >= 4.5, `Watch again in ${colorScheme}`)
+    }
   } finally {
     await done()
   }
