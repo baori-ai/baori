@@ -37,6 +37,8 @@ export function newAjv(options: Options = {}): Ajv2020 {
 const ajv = newAjv()
 
 /** The plan schema, added first because the other schemas refer to its definitions. */
+const deferred: (() => unknown)[] = []
+
 export const planSchema: Record<string, unknown> = loadSchema('plan.json')
 ajv.addSchema(planSchema)
 
@@ -49,13 +51,24 @@ export function validator<T>(schema: Record<string, unknown>): ValidateFunction<
   const id = schema.$id
   if (typeof id === 'string' && !(id in ajv.schemas)) ajv.addSchema(schema)
   let compiled: ValidateFunction<T> | undefined
+  const compile = (): ValidateFunction<T> => (compiled ??= ajv.compile<T>(schema))
+  deferred.push(compile)
   const lazy = ((value: unknown) => {
-    compiled ??= ajv.compile<T>(schema)
-    const ok = compiled(value)
-    lazy.errors = compiled.errors ?? null
+    const check = compile()
+    const ok = check(value)
+    lazy.errors = check.errors ?? null
     return ok
   }) as ValidateFunction<T>
   return lazy
+}
+
+/**
+ * Compiles the schema of every validator the contract made, and says how many: a test calls it so a schema that
+ * cannot compile fails there, not at the first value a worker step or the guard checks against it.
+ */
+export function compileEverySchema(): number {
+  for (const compile of deferred) compile()
+  return deferred.length
 }
 
 /** One problem of an Ajv error; an unknown key is named, so the person knows which key to remove. */
