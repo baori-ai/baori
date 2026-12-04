@@ -1859,7 +1859,7 @@ Status: accepted. Fixes the failures of `npm run test --workspaces --if-present`
 - **Addressee rows are measured as the channel writes them (AC-7).** `AddresseeRows` takes the channel's own line writer and measures each row after escaping, so Slack counts a row of `Name <address>` names before its 3,000-character section cap; Teams measures its own escaped lines the same way. Proven by `TestAC7NamesInTheNameAddressFormAreMeasuredAfterEscapingAndCountedBeforeSlacksCap`.
 - **A key set is fetched outside its lock (AC-22).** One fetch runs at a time in its own goroutine; a check for a kept key never waits on it, and a check that needs the set while it is fetched waits for that fetch. The once-a-minute limit is unchanged. Proven by `TestAC22ASlowFetchDoesNotHoldUpACheckForAKeptKeyAndChecksShareOneFetch`, which fails after the ten-second fetch limit on the old lock.
 - **An event behind a driven run is queued, not delivered (AC-39).** AC-39 asks that `POST /api/events` answers within a second beside a held run; it says nothing of counting an event the run has not taken. So the answer stays 200, as logged for AC-39 above, and now reads `{delivered, queued}`: `delivered` counts the runs that took the event, `queued` those whose drive holds them, which take it once the drive lets go if a step still waits for it. Proven by `TestTD01M6HPC6M2YEAC39AnEventBehindADrivenRunIsQueuedNotDeliveredUntilTheRunTakesIt`.
-- **Edits to earlier suites (logged under NFR-3).** `runtime/internal/registration` tests are unchanged, as a plain value is still written bare. `runtime/internal/store/conformance/shared.go` passes the claim's lease to `ForgetRepeat` in check 23; `runtime/internal/store/conformance/broken_test.go` breaks `SettleRepeat` beside `ForgetRepeat`; `runtime/internal/store/sqlstore/shared_test.go` checks `SettleRepeat` on a closed store; `runtime/internal/door/started_test.go` and `runtime/internal/server/door_events_leak_test.go` fail `SettleRepeat` in place of `SaveRepeat` for their store that does not keep a record; `runtime/internal/channels/card_test.go` passes a line writer to `AddresseeRows`; `runtime/internal/engine/wait_test.go` and `runtime/internal/engine/driven_test.go` read `Delivered.Taken` where they read a count, and the unrelated delivery also expects nothing queued; `runtime/internal/server/export_test.go` gains `MayAgentAs`; `runtime/internal/server/console_signin_test.go` and `runtime/internal/server/signin_kinds_test.go` name the issuer and the unmapped subject by the new test's constants, as the Go linter asks once a string is written three times. No earlier title is changed.
+- **Edits to earlier suites (logged under NFR-3).** `runtime/internal/registration` tests are unchanged, as a plain value is still written bare. `runtime/internal/store/conformance/shared.go` passes the claim's lease to `ForgetRepeat` in check 23; `runtime/internal/store/conformance/broken_test.go` breaks `SettleRepeat` beside `ForgetRepeat`; `runtime/internal/store/sqlstore/shared_test.go` checks `SettleRepeat` on a closed store; `runtime/internal/door/started_test.go` and `runtime/internal/server/door_events_leak_test.go` fail `SettleRepeat` in place of `SaveRepeat` for their store that does not keep a record; `runtime/internal/channels/card_test.go` passes a line writer to `AddresseeRows`; `runtime/internal/engine/wait_test.go` and `runtime/internal/engine/driven_test.go` read `Delivered.Taken` where they read a count, and the unrelated delivery also expects nothing queued; `runtime/internal/server/export_test.go` gains `MayAgentAs`; `runtime/internal/server/console_signin_test.go` and `runtime/internal/server/signin_kinds_test.go` name the issuer and the unmapped subject by the new test's constants, as the Go linter asks once a string is written three times. No earlier title is changed. `workspace-tests-workflow.test.ts` renames its AC-61 Node title to Node 26, and `l7-branch-acceptance.test.ts` lists the old title as replaced and renames its own AC-52 title to name Node 26 for the workspace suites.
 - **The workspace suites run in CI as three parallel parts (18 November 2026).** Run one after another on a two-core GitHub runner, the workspace suites took more than 35 minutes and were cut at the job limit, though each passes. `scripts/test-workspaces.mjs` runs one part, the framework, the view or the rest, and the workflow runs the three as a matrix with a 30 minute limit each, Chromium only for the view. `test/workspace-tests-workflow.test.ts` holds the matrix and that the rest leaves no workspace out.
 
 ## 2026-11-18: The month spend moves into the run database (change 01M7PMKFN7EK1FV3MN9KMD0H9K)
@@ -3537,3 +3537,33 @@ Status: accepted. Signed by the High Table chief; the owner delegated every ruli
 - **Cost:** None.
 - **Security:** Neutral.
 - **Usability:** The printed answer names a real approver; one who holds no slot at a gate is told so by the guard.
+
+## 2026-12-04: the workspace suites run on Node 26 in CI (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+The pull request's `workspace-tests (rest)` job failed the 95% line floor in `@baori/mcp`, `create-baori` and `@baori/brain`, and `main` failed it the same way once the pack step stopped hiding it. Each file's uncovered lines were its import lines. On the same commit in `node:25-bookworm`, Node 25.9.0 reports `create-baori` at 88.89% with lines 1 and 3 unrun; in `node:26-bookworm`, Node 26.13.1 reports 100%. The gap is in Node 25's test coverage, not in the tests.
+
+- **Issue:** the coverage floors fail on Node 25 in CI and pass on Node 26 locally.
+- **Chosen:** `.github/workflows/workspace-tests.yml` sets up Node 26 for the workspace suites, which hold the coverage floors. Every other workflow stays on Node 25, and `engines.node` stays `>=25`.
+- **Supersedes or amends:** Amends AC-61, which named Node 25 for this job. Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** CI reads the floors on the Node the team develops on, so a floor reads the same in CI and on a laptop.
+- **Cost:** No second Node in the matrix, so no added CI minutes.
+- **Security:** Neutral.
+- **Usability:** Node 25, the lowest the packages declare, still runs in the Go suite, release and other workflows.
+
+## 2026-12-04: the CI Docker proofs run one package at a time (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+Once the proofs built in CI, both `dockerproofs` runs on the pull request stopped about six minutes into `go test`: the script said `go test exit 1` with no failed test named, Docker could not stop the containers, and the runner cancelled the job in the same second. That is the runner running out of memory with four packages under `-race` beside the containers, the limit the script's own note names for a 16 GB machine. The local checks run the proofs at one package at a time and pass in about half an hour. No run of this workflow had passed in its last hundred.
+
+- **Issue:** the CI Docker proofs are cancelled mid-run.
+- **Chosen:** `.github/workflows/dockerproofs.yml` sets `BAORI_DOCKERPROOFS_PACKAGES: '1'` on the proofs step and gives the job 120 minutes. The script's default of 4 stays for larger machines.
+- **Supersedes or amends:** Supersedes nothing.
+- **Scalability:** Neutral.
+- **Maintenance:** CI runs the proofs the way the green local runs do.
+- **Cost:** A slower job, against one that never finished.
+- **Security:** The proofs run in CI at all.
+- **Usability:** A failure names its test instead of a cancelled runner.
