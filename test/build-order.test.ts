@@ -65,6 +65,17 @@ void test('the CI Docker proofs run one package at a time with two hours to fini
   assert.match(job, /timeout-minutes: 120\n/u)
 })
 
+void test('the CI Docker proofs free the runner disk before they build the images, and print what is left after', () => {
+  const job = read('.github/workflows/dockerproofs.yml')
+  const freed = job.indexOf('sudo rm -rf /usr/share/dotnet')
+  const proofs = job.indexOf('run: npm run test:dockerproofs')
+  assert.ok(freed !== -1 && freed < proofs, 'the disk is not freed before the proofs')
+  assert.match(
+    job,
+    /- name: The disk left after the proofs\n\s+if: always\(\)\n\s+run: df -h \/\n/u,
+  )
+})
+
 void test('every Dockerfile that builds the packages runs the root build, never one workspace alone', () => {
   const dockerfiles = readdirSync(join(root, 'docker'), { recursive: true, encoding: 'utf8' })
     .filter((path) => /(^|\/)([^/]+\.)?Dockerfile$/u.test(path))

@@ -3567,3 +3567,18 @@ Once the proofs built in CI, both `dockerproofs` runs on the pull request stoppe
 - **Cost:** A slower job, against one that never finished.
 - **Security:** The proofs run in CI at all.
 - **Usability:** A failure names its test instead of a cancelled runner.
+
+## 2026-12-04: the CI Docker proofs free the runner's disk first (change 01M8ZXX2HN9Y017R16WYKCZJ11)
+
+Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
+
+With one package at a time, the next `dockerproofs` run stopped the same way, in `cmd/connector`, which builds the runtime, connector and stand-in images. So the cause was not packages in parallel. A full disk fits every sign: the script could not write the list of what failed, Docker could not stop its containers, and the runner cancelled the job. GitHub's Ubuntu runners leave about 14 GB free, and the images, the Go cache and `node_modules` share it.
+
+- **Issue:** the CI Docker proofs are still cancelled mid-run.
+- **Chosen:** before the proofs, the job removes the preinstalled .NET, Android, GHC, Boost and CodeQL folders it never uses and prints `df -h /`, and it prints `df -h /` again after the proofs, even on failure, so the next run shows the disk either way. One package at a time stays.
+- **Supersedes or amends:** Amends the ruling above that ran the proofs one package at a time, whose cause was not memory alone; that ruling stays in force.
+- **Scalability:** Neutral.
+- **Maintenance:** One step, and the disk is printed on every run.
+- **Cost:** About a minute of deletion per run.
+- **Security:** Only preinstalled toolchains on the throwaway runner are removed.
+- **Usability:** The job either finishes or shows how full the disk was.
