@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
-import { rmSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { NAMES, PROTOCOL_VERSION, TOOL_NAMES, TOOL_RENAMES, outputShapeOf } from '../src/index.js'
-import { callTool, tools } from '../src/tools.js'
+import { methodsOf } from '../src/methods.js'
+import { callTool, toolsFor, tools } from '../src/tools.js'
 import { project, toolDeps } from './tools/tool-support.js'
 
 const renames: readonly (readonly [string, string])[] = [
@@ -49,6 +52,7 @@ void test('AC-84 (PI-22): the server lists every new name and no old name', () =
     'band_state_read',
     'connector_write',
     'try_cost_estimate',
+    'session_receipt_save',
   ])
 })
 
@@ -63,6 +67,31 @@ void test('AC-85 (PI-22): a call to each old name answers tool_renamed with a ne
       assert.equal(result.structuredContent.next_step, `Call ${to} instead.`)
       assert.match(String(result.structuredContent.message), new RegExp(to, 'u'))
     }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+/** A set-aside file written but not committed does not set Baori aside (AF-D144). */
+// @obligation AC-1605
+void test('AC-1605: with Baori set aside the tool list holds no Baori tool and a call is refused', async () => {
+  const root = project(false)
+  try {
+    assert.equal((await toolsFor({ projectRoot: root })).length, tools.length)
+    mkdirSync(join(root, '.baori'), { recursive: true })
+    writeFileSync(join(root, '.baori/set-aside'), '')
+    spawnSync('git', ['init', '-q'], { cwd: root })
+    assert.equal((await toolsFor({ projectRoot: root })).length, tools.length)
+    spawnSync('git', ['add', '.baori/set-aside'], { cwd: root })
+    spawnSync(
+      'git',
+      ['-c', 'user.name=t', '-c', 'user.email=t@example.test', 'commit', '-q', '-m', 'leave'],
+      { cwd: root },
+    )
+    assert.deepEqual(await toolsFor({ projectRoot: root }), [])
+    const listing = await methodsOf(toolDeps(root)).get('tools/list')?.({})
+    assert.deepEqual(listing, { tools: [] })
+    await assert.rejects(callTool(toolDeps(root), 'project_status', {}), /no tool named/u)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

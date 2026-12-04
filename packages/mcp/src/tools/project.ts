@@ -1,23 +1,16 @@
 /**
  * The six tools renamed by AF-D166: project_status, release_propose, release_rollback_propose, fix_propose,
- * fix_try_list and run_log_list. The write tools only propose: they never call baori/api release or rollback and
- * never reach the signer; each answers with the command a person types and confirms with their key.
+ * fix_try_list and run_log_list, and session_receipt_save (P2-10). The write tools only propose: they never call
+ * baori/api release or rollback and never reach the signer; each answers with the command a person types and confirms
+ * with their key.
  */
 import type { Shape } from '@baori/contract/mcp-standard'
+import type { SessionFacts } from 'baori/api'
 
-import { failedTries, fixItEnvironment, fixItLimit, stopSentence } from '../fix-it.js'
-import { releaseCommand, releaseProposal, rollbackProposal } from '../handover.js'
+import { fixProposal, statusOf, triesOf } from '../fix-it.js'
+import { releaseProposal, rollbackProposal } from '../handover.js'
 import { runLogOf } from '../run-log.js'
-import {
-  cursorField,
-  defineTool,
-  done,
-  failed,
-  type Args,
-  type Tool,
-  type ToolDeps,
-} from './define.js'
-import { pageOf } from './paging.js'
+import { cursorField, defineTool, done, type Args, type Tool, type ToolDeps } from './define.js'
 
 const environmentField: Shape = {
   type: 'string',
@@ -28,47 +21,65 @@ const environmentField: Shape = {
 const text = (args: Args, key: string): string | undefined =>
   typeof args[key] === 'string' ? args[key] : undefined
 
-async function statusOf(deps: ToolDeps): Promise<ReturnType<typeof done>> {
-  const found = await deps.api.status(deps.projectRoot, deps.seams)
-  if (found.server === undefined)
-    return done({ connected: false, sentence: 'This project is not connected to a server.' })
-  return done({
-    connected: true,
-    server: found.server.origin,
-    ...(found.fixItCount === undefined ? {} : { failed_tries: found.fixItCount }),
-    sentence: `This project is connected to ${found.server.origin}.`,
-  })
+const sentenceShape: Shape = {
+  type: 'object',
+  properties: { text: { type: 'string', minLength: 1 } },
+}
+const listOf = (properties: Readonly<Record<string, Shape>>): Shape => ({
+  type: 'array',
+  items: { type: 'object', properties, required: Object.keys(properties) },
+})
+
+/** The session facts session_receipt_save takes: what only the AI knows of the session (P2-10). */
+const receiptInput: Readonly<Record<string, Shape>> = {
+  agent: {
+    type: 'object',
+    properties: { name: { type: 'string', minLength: 1 } },
+    required: ['name'],
+  },
+  rules: {
+    type: 'object',
+    properties: { job: sentenceShape, never: { type: 'array', items: sentenceShape } },
+    required: ['job', 'never'],
+  },
+  calls: listOf({
+    question: { type: 'string' },
+    answer: { type: 'string' },
+    at: { type: 'string' },
+  }),
+  held: listOf({
+    question: { type: 'string' },
+    default: { type: 'string' },
+    settled: { type: 'boolean' },
+  }),
+  usage: {
+    type: 'object',
+    properties: { tokens: { type: 'integer', minimum: 0 }, basis: { type: 'string' } },
+    required: ['tokens', 'basis'],
+  },
+  mode: { type: 'string', enum: ['simulated', 'real'] },
+  builder_name: { type: 'string', minLength: 1, maxLength: 200 },
 }
 
-async function fixProposal(deps: ToolDeps): Promise<ReturnType<typeof done>> {
-  const tries = await failedTries(deps, fixItEnvironment)
-  const stopped = tries >= fixItLimit
-  const command = releaseCommand(fixItEnvironment, false)
-  return done({
-    tool: 'fix_propose',
-    environment: fixItEnvironment,
-    ...(stopped ? {} : { command }),
-    needs_person: stopped,
-    failed_tries: tries,
-    limit: fixItLimit,
-    stopped,
-    sentence: stopped ? stopSentence : 'Fix what failed, then release to staging again.',
-    next_step: stopped
-      ? 'Ask the person to check the failed release themselves.'
-      : `Run this command after the fix: ${command}`,
-  })
-}
-
-async function triesOf(deps: ToolDeps, args: Args): Promise<ReturnType<typeof done>> {
-  const environment = text(args, 'environment') ?? fixItEnvironment
-  const tries = await failedTries(deps, environment)
-  const row = { environment, failed_tries: tries, limit: fixItLimit, stopped: tries >= fixItLimit }
-  const page = pageOf([row], { list: 'fix_try_list', cursor: text(args, 'cursor') }, 20)
-  if (page === undefined) return failed('cursor_invalid', 'That cursor is not from fix_try_list.')
-  return done({
-    tries: page.items,
-    ...(page.next_cursor === undefined ? {} : { next_cursor: page.next_cursor }),
-  })
+/** baori receipt, run in the project with the facts the AI gave; a refusal of a missing fact never gets here. */
+async function receiptOf(deps: ToolDeps, args: Args): Promise<ReturnType<typeof done>> {
+  const facts = {
+    ...(args as unknown as Omit<SessionFacts, 'mode'>),
+    mode: text(args, 'mode') === 'real' ? 'real' : 'simulated',
+  } as SessionFacts
+  const out: string[] = []
+  const err: string[] = []
+  const io = {
+    cwd: deps.projectRoot,
+    out: (line: string) => out.push(line),
+    err: (line: string) => err.push(line),
+  }
+  const code = await deps.api.receiptCommand(
+    deps.api.receiptFlagsOf([]),
+    io,
+    deps.api.receiptSeamsOf(deps.projectRoot, facts),
+  )
+  return done({ command: 'baori receipt', exit_code: code, out, err })
 }
 
 export const projectTools: readonly Tool[] = [
@@ -104,13 +115,13 @@ export const projectTools: readonly Tool[] = [
   defineTool({
     name: 'fix_propose',
     description:
-      'Proposes the next fix try on staging: the release command to run after the fix. Stops proposing after three failed tries in a row.',
+      'Proposes the next fix try on staging: the release command to run after the fix. Call try_cost_estimate first to show what the try costs. Stops proposing after three failed tries in a row, when the try count cannot be read, or when the trust policy refused a try and a person must act.',
     run: fixProposal,
   }),
   defineTool({
     name: 'fix_try_list',
     description:
-      'Lists how many fix tries have failed in a row on an environment, and whether fix_propose has stopped.',
+      'Lists how many fix tries have failed in a row on an environment, whether a fix waits on a person, and whether fix_propose has stopped.',
     input: { environment: environmentField, cursor: cursorField },
     run: triesOf,
   }),
@@ -125,5 +136,13 @@ export const projectTools: readonly Tool[] = [
       cursor: cursorField,
     },
     run: runLogOf,
+  }),
+  defineTool({
+    name: 'session_receipt_save',
+    description:
+      'Makes the session receipt at the end of a build session, as baori receipt does, from the facts you give: the agent, its rules, the calls the person made, what was held and the usage. It never overwrites a receipt.',
+    input: receiptInput,
+    required: ['agent', 'rules', 'calls', 'held', 'usage'],
+    run: receiptOf,
   }),
 ]
