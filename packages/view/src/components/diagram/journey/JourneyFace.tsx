@@ -3,6 +3,7 @@ import type { Step } from '@baori/contract'
 
 import { plainKind, type PlainStatus } from '../../../diagram/journey/plain-words.js'
 import { titleOf } from '../../../diagram/words.js'
+import { UntrustedMark } from '../UntrustedMark.js'
 import { JourneyChip } from './JourneyChip.js'
 import { JourneyGate } from './JourneyGate.js'
 
@@ -37,11 +38,7 @@ export const JourneyFace = ({
       </span>
       <span className="journey-chips">
         <JourneyChip status={status} />
-        {untrusted === true ? (
-          <span className="journey-untrusted" data-journey="untrusted">
-            Untrusted
-          </span>
-        ) : null}
+        {untrusted === true ? <UntrustedMark where="journey" /> : null}
       </span>
     </>
   )

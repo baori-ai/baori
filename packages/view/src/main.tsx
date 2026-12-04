@@ -1,9 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { App } from './components/App.js'
 import { announceStepUp } from './components/stepup/step-up-confirm.js'
 import { Pane } from './components/panel/Pane.js'
+import { Console } from './components/shell/Console.js'
+import { ViewAlone } from './components/shell/ViewAlone.js'
 import { reportRootError } from './data/root-errors.js'
 import { tellFromPage } from './data/story-fetch.js'
 import { PANE_PATH } from './state/pane/bridge.js'
@@ -21,6 +22,8 @@ import './styles/panel.css'
 import './components/learning/learning.css'
 import './components/brain/brain.css'
 import './styles/notebook.css'
+import './styles/console.css'
+import './styles/settings.css'
 
 const story = tellFromPage(document)
 if (story !== undefined) {
@@ -30,12 +33,17 @@ if (story !== undefined) {
 /** paneOrigin is Egret's product origin the pane page carries, so the frame reads messages from that one origin. */
 const paneOrigin = document.querySelector('meta[name="pane-origin"]')?.getAttribute('content') ?? ''
 
-/** surface is the framed console pane when the guard served the pane page, else the full console app. */
+/** The console's sidebar shows only on the standalone page: never in a frame, on the pane page or in a story file. */
+const standalone = story === undefined && globalThis.top === globalThis.self
+
+/** surface is the framed console pane when the guard served the pane page, else the console or the view alone. */
 const surface =
   globalThis.location.pathname === PANE_PATH ? (
     <Pane src="/" fullPage="/console/sign-in/start" origin={paneOrigin} />
+  ) : standalone ? (
+    <Console />
   ) : (
-    <App />
+    <ViewAlone />
   )
 
 const root = document.getElementById('root')

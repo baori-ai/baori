@@ -9,6 +9,7 @@ import { requireFreshBundle } from './bundle-support.js'
 import { eventsOf, refundEvents } from './events-support.js'
 import { clocked, heldRow, plan } from './page-support.js'
 import { captionIs, playStory } from './story-page-support.js'
+import { emulateMotion } from './console-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -100,7 +101,7 @@ void test('AC-6: a run that stopped leaves the well empty, says Stopped and chan
 void test('AC-7: under reduced motion the well is full at once and the receipt does not move', async () => {
   const { page, done } = await openReplay()
   try {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await emulateMotion(page, 'reduce')
     await replayTo(page, refundEvents(), { kind: 'finish', reduced: true })
     const fill = await page
       .locator('[data-well-water]')

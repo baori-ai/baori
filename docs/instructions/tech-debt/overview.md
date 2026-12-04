@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M90MQ7Z3V9K2T5W8XYJAKRF0](TD-01M90MQ7Z3V9K2T5W8XYJAKRF0.md) (debt, low): The view ships Plus Jakarta Sans as TrueType, not woff2
 - [TD-01M8XZ01TXYGHKHQ04ZW59DYAS](TD-01M8XZ01TXYGHKHQ04ZW59DYAS.md) (debt, medium): Connector Docker proofs are killed under the full gate on 16 GB
 - [TD-01M8REH1EYMWT96X8MCR7S3CG4](TD-01M8REH1EYMWT96X8MCR7S3CG4.md) (debt, low): The bundled Paqad installs its optional engines on demand from version ranges, not exact versions
 - [TD-01M8M1X5ZA5GCV9B4FB7N3348Y](TD-01M8M1X5ZA5GCV9B4FB7N3348Y.md) (bug, medium): The compose proof of calls between agents hangs on main: the caller key is read as not P-256

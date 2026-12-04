@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 
 import { LEARNED_WORDS, type LearnedStatus as Status } from '../../state/learning/learned.js'
+import { QuietEmpty } from '../rail/QuietEmpty.js'
 
 export interface LearnedStatusProps {
   readonly status: Status
@@ -24,10 +25,15 @@ export const LearnedStatus = ({
     ) : null
   return (
     <div className="learned-problem" data-learned-problem={status}>
-      <p role="alert">{status === 'error' ? LEARNED_WORDS.error : LEARNED_WORDS.partial}</p>
-      <button type="button" className="fresh" onClick={onMore}>
-        {LEARNED_WORDS.retry}
-      </button>
+      <QuietEmpty
+        where="learned"
+        sentence={status === 'error' ? LEARNED_WORDS.error : LEARNED_WORDS.partial}
+        lead={status === 'partial' ? LEARNED_WORDS.partialLead : undefined}
+      >
+        <button type="button" className="fresh" onClick={onMore}>
+          {LEARNED_WORDS.retry}
+        </button>
+      </QuietEmpty>
     </div>
   )
 }

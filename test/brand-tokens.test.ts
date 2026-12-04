@@ -10,6 +10,7 @@ import {
   docDrift,
   fontProblems,
   fontUrls,
+  KIT,
   lowContrastPairs,
   reachesOut,
   resolve,
@@ -24,29 +25,38 @@ const read = (path: string): string => readFileSync(join(root, path), 'utf8')
 // capitals, and a value it plants is written as the doc writes it.
 const TOKENS_IMPORT = "@import '@baori/tokens/tokens.css';"
 const viewCss = read('packages/view/src/tokens.css')
-const css = upperHex(read('packages/tokens/src/tokens.css') + viewCss.replace(TOKENS_IMPORT, ''))
+const css = upperHex(
+  read('packages/tokens/src/tokens.css') +
+    viewCss.replace(/@import '@baori\/tokens\/[^']+';\n?/g, ''),
+)
 const doc = read('docs/brand/baori.md')
 const page = read('packages/view/public/brand.html')
 const tokens = tokensIn(css)
 const fromTokens = (relative: string): boolean =>
   existsSync(join(root, 'packages/view/src', relative))
 
-const FIVE = {
-  well: '#0B1418',
-  sandstone: '#EDE6D9',
-  water: '#19C2B8',
-  marigold: '#F2A33C',
-  sindoor: '#E5493D',
-}
+const GONE = ['well', 'sandstone', 'water', 'marigold', 'sindoor']
 const THEMES: Theme[] = ['light', 'dark']
 
-void test('AC-13: the brand doc and tokens.css hold the same values', () => {
+void test('AC-13 AC-1: the brand doc and tokens.css hold the same values', () => {
   assert.deepEqual(docDrift(doc, css), [])
   assert.ok(doc.includes('Every visual value in any Baori UI comes from the tokens'))
 })
 
+void test('AC-1: tokens.css holds the developer kit 1.0 values in both themes and the doc names the kit as its source', () => {
+  for (const [name, light, dark] of KIT) {
+    assert.equal(resolve(tokens, name, 'light'), light, name)
+    assert.equal(resolve(tokens, name, 'dark'), dark, name)
+  }
+  assert.match(doc, /The source of the brand is \*\*Baori developer kit 1\.0\*\*/)
+  for (const name of GONE) assert.equal(tokens.has(`--color-${name}`), false, name)
+})
+
 void test('AC-13: a color that differs between the doc and tokens.css is reported', () => {
-  const changed = css.replace('--color-water: #19C2B8', '--color-water: #19C2B9')
+  const changed = css.replace(
+    '--color-line: light-dark(#D9E3E5',
+    '--color-line: light-dark(#D9E3E6',
+  )
   assert.deepEqual(docDrift(doc, changed).length, 1)
 })
 
@@ -57,19 +67,22 @@ void test('AC-13: a duration that differs between the doc and tokens.css is repo
 
 void test('AC-13: a data class or semantic hex that differs from the doc is reported', () => {
   for (const [from, to] of [
-    ['light-dark(#6B46A8, #B79CF0)', 'light-dark(#6B46A9, #B79CF0)'],
-    ['light-dark(#5F5A50, #B8B0A2)', 'light-dark(#5F5A50, #B8B0A3)'],
+    ['light-dark(#D3EAEA, #1E4A52)', 'light-dark(#D3EAEB, #1E4A52)'],
+    ['light-dark(#EDF3F3, #182E35)', 'light-dark(#EDF3F3, #182E36)'],
     ['--color-surface: light-dark(#FFFFFF', '--color-surface: light-dark(#FFFFFE'],
-    ['--color-muted: light-dark(#55606A, #A8B2AF)', '--color-muted: light-dark(#55606A, #A8B2B0)'],
-    ['--color-stage: light-dark(#F1F4F4', '--color-stage: light-dark(#F1F4F5'],
-    ['--color-attention: light-dark(#B45309', '--color-attention: light-dark(#B4530A'],
+    ['--color-muted: light-dark(#536870, #A2B6BF)', '--color-muted: light-dark(#536870, #A2B6C0)'],
+    ['--color-surface-2: light-dark(#F0F5F5', '--color-surface-2: light-dark(#F0F5F6'],
+    ['--color-attention: light-dark(#845113', '--color-attention: light-dark(#845114'],
   ] as const) {
     assert.equal(docDrift(doc, css.replace(from, to)).length, 1, from)
   }
 })
 
 void test('AC-13: a doc data class that names the wrong shade is reported', () => {
-  const changed = doc.replace(/^\| `internal` \| water-deep +\|/m, '| `internal` | marigold-deep |')
+  const changed = doc.replace(
+    /^\| `--color-data-internal` \| #E3F1F1 +\|/m,
+    '| `--color-data-internal` | #D3EAEA |',
+  )
   assert.deepEqual(docDrift(changed, css), [
     '--color-data-internal: the doc differs from tokens.css in the light theme',
   ])
@@ -94,22 +107,29 @@ void test('FR-1: the three owner durations are unchanged', () => {
   assert.equal(tokens.get('--duration-slow'), '480ms')
 })
 
-void test('AC-13: every font url exists with its OFL license beside it', () => {
-  assert.equal(fontUrls(css).length, 3)
+void test('AC-13 AC-30: the two Plus Jakarta Sans files exist with their OFL license beside them', () => {
+  assert.deepEqual(fontUrls(css), [
+    '../public/fonts/jakarta-body.ttf',
+    '../public/fonts/jakarta-semibold.ttf',
+  ])
+  assert.doesNotMatch(css, /Space Grotesk|'Inter'|JetBrains Mono/)
   assert.deepEqual(fontProblems(css, fromTokens), [])
 })
 
 void test('AC-13: a font url pointing at a missing file is reported', () => {
-  const changed = css.replace('inter-latin-wght-normal', 'inter-latin-gone')
+  const changed = css.replace('jakarta-body.ttf', 'jakarta-gone.ttf')
   assert.deepEqual(fontProblems(changed, fromTokens), [
-    'missing font ../public/fonts/inter-latin-gone.woff2',
+    'missing font ../public/fonts/jakarta-gone.ttf',
   ])
 })
 
 void test('AC-13: a font with no license beside it is reported', () => {
   const noLicense = (relative: string): boolean =>
-    !relative.endsWith('inter-OFL.txt') && fromTokens(relative)
-  assert.deepEqual(fontProblems(css, noLicense), ['missing license ../public/fonts/inter-OFL.txt'])
+    !relative.endsWith('plusjakartasans-ofl.txt') && fromTokens(relative)
+  assert.deepEqual(fontProblems(css, noLicense), [
+    'missing license ../public/fonts/plusjakartasans-ofl.txt',
+    'missing license ../public/fonts/plusjakartasans-ofl.txt',
+  ])
 })
 
 void test('AC-14: tokens.css and brand.html reach nothing off-origin and hold no script', () => {
@@ -132,18 +152,20 @@ void test('AC-14: an external url, an import or a script in the page is reported
   }
 })
 
-void test('AC-14: every semantic text pair reaches 4.5 to 1 in both themes', () => {
+void test('AC-14 AC-1: every semantic text pair reaches 4.5 to 1 in both themes', () => {
   assert.deepEqual(lowContrastPairs(css), [])
 })
 
 void test('AC-14: a semantic text pair below 4.5 to 1 is reported', () => {
   const changed = css.replace(
-    '--color-muted: light-dark(#55606A',
-    '--color-muted: light-dark(#A8B2AF',
+    '--color-muted: light-dark(#536870',
+    '--color-muted: light-dark(#A2B6BF',
   )
   assert.deepEqual(lowContrastPairs(changed), [
     'light: muted on background',
     'light: muted on surface',
+    'light: muted on surface-2',
+    'light: muted on selected',
   ])
 })
 
@@ -159,29 +181,15 @@ void test('AC-14: the page takes every value from the tokens and names only real
   }
 })
 
-void test('AC-22: the five exact hexes are unchanged', () => {
-  for (const [name, hex] of Object.entries(FIVE)) assert.equal(tokens.get(`--color-${name}`), hex)
-})
-
-void test('AC-22: the three darker shades reach 4.5 to 1 on sandstone', () => {
-  for (const shade of ['water', 'marigold', 'sindoor']) {
-    const hex = tokens.get(`--color-${shade}-deep`) ?? ''
-    assert.ok(contrast(hex, FIVE.sandstone) >= 4.5, shade)
-  }
-})
-
-void test('AC-22: each theme has a focus color at 3 to 1 or more on its canvas', () => {
+void test('AC-1: each theme has a focus color and a control border at 3 to 1 or more on its canvas', () => {
   for (const theme of THEMES) {
-    const canvas = resolve(tokens, '--color-background', theme)
-    assert.ok(contrast(resolve(tokens, '--color-focus', theme), canvas) >= 3, theme)
+    for (const canvas of ['--color-background', '--color-surface']) {
+      const ground = resolve(tokens, canvas, theme)
+      for (const mark of ['--color-focus', '--color-control', '--color-untrusted']) {
+        assert.ok(contrast(resolve(tokens, mark, theme), ground) >= 3, `${theme} ${mark}`)
+      }
+    }
   }
-  assert.ok(contrast(FIVE.water, FIVE.sandstone) < 3)
-})
-
-void test('AC-22: the dark theme uses the exact colors for words and controls', () => {
-  assert.equal(resolve(tokens, '--color-accent', 'dark'), FIVE.water)
-  assert.equal(resolve(tokens, '--color-attention', 'dark'), FIVE.marigold)
-  assert.equal(resolve(tokens, '--color-danger', 'dark'), FIVE.sindoor)
 })
 
 void test('FR-10: the data class tokens are the names the contract exports', () => {
@@ -200,20 +208,39 @@ const hueOf = (hex: string): number => {
   return ((r - g) / span) * 60 + 240
 }
 
-void test('FR-8: data classes differ from each other and danger, and secret is not red', () => {
+void test('AC-28 FR-8: data classes are teal tints that differ from each other and danger, with no purple', () => {
   for (const theme of THEMES) {
     const hexes = dataClasses.map((name) => resolve(tokens, `--color-data-${name}`, theme))
     const danger = resolve(tokens, '--color-danger', theme)
     assert.equal(new Set([...hexes, danger]).size, hexes.length + 1, theme)
-    const secret = hueOf(resolve(tokens, '--color-data-secret', theme))
-    assert.ok(secret > 30 && secret < 330, `${theme} secret hue ${String(secret)}`)
+    for (const hex of hexes) {
+      const hue = hueOf(hex)
+      assert.ok(hue >= 160 && hue <= 200, `${theme} ${hex} hue ${String(hue)}`)
+      assert.ok(contrast(resolve(tokens, '--color-text', theme), hex) >= 4.5, hex)
+    }
   }
+  assert.match(doc, /teal tints with the class word on them, and no purple/)
 })
 
-void test('FR-9: the untrusted marker keeps the danger color and differs by shape and word', () => {
-  assert.equal(tokens.get('--color-untrusted'), 'var(--color-danger)')
+void test('AC-29 FR-9: the untrusted marker takes the warning color, never danger, and differs by shape, mark and word', () => {
+  assert.equal(tokens.get('--color-untrusted'), 'var(--color-attention)')
   assert.notEqual(tokens.get('--mark-untrusted-border'), tokens.get('--mark-danger-border'))
-  assert.ok(page.includes('>untrusted</li>') && page.includes('>danger</li>'))
+  assert.equal(tokens.get('--mark-untrusted-border'), 'dashed')
+  const chips = [...page.matchAll(/<li class="chip m-untrusted">([\s\S]*?)<\/li>/g)].map(
+    ([, chip]) => chip ?? '',
+  )
+  assert.equal(chips.length, 2)
+  for (const chip of chips) {
+    assert.match(
+      chip,
+      /<svg[\s\S]*class="mark-icon"[\s\S]*aria-hidden="true"[\s\S]*<\/svg>\s*Untrusted\s*$/,
+    )
+  }
+  assert.ok(page.includes('>danger</li>'))
+  assert.match(
+    doc,
+    /dashed border, an alert mark and the word Untrusted, all in the warning color and never red/,
+  )
 })
 
 void test('FR-16: each semantic color is written once with no second theme block', () => {
@@ -237,14 +264,6 @@ void test('FR-20: the motion samples use token durations and honour reduced moti
   assert.match(page, /@media \(prefers-reduced-motion: reduce\)/)
 })
 
-void test('FR-3: the doc names both data classes outside the palette and the two inside it', () => {
-  assert.match(doc, /Two data classes hold their own hexes outside the palette/)
-  assert.match(doc, /`public` is a warm grey near sandstone's hue, not a mix of palette colors/)
-  assert.match(doc, /`secret` is a purple with no palette hue/)
-  assert.match(doc, /`internal` and `personal` use water and marigold/)
-  assert.doesNotMatch(doc, /the one data class color outside the palette/)
-})
-
 void test('AC-11: --duration-travel, --duration-rest and the untrusted ring sit in tokens.css and the brand doc', () => {
   assert.equal(tokens.get('--duration-travel'), '900ms')
   assert.equal(tokens.get('--duration-rest'), '2500ms')
@@ -260,11 +279,11 @@ void test('the camera and the journey surfaces sit in tokens.css and the brand d
   assert.equal(tokens.get('--ease-drop'), 'cubic-bezier(0.45, 0, 0.2, 1)')
   assert.match(doc, /^\| camera +\| 900ms +\|/m)
   for (const [name, light, dark] of [
-    ['--color-background', '#F7F9F9', FIVE.well],
-    ['--color-surface-raised', '#FFFFFF', '#13232A'],
-    ['--color-stage', '#F1F4F4', '#08100F'],
-    ['--color-line', '#DCE2E3', '#27383F'],
-    ['--color-attention', '#B45309', FIVE.marigold],
+    ['--color-background', '#FCFDFD', '#0C171C'],
+    ['--color-surface-raised', '#FFFFFF', '#112128'],
+    ['--color-stage', '#F0F5F5', '#152930'],
+    ['--color-line', '#D9E3E5', '#2C424C'],
+    ['--color-attention', '#845113', '#E6C08D'],
   ] as const) {
     assert.equal(resolve(tokens, name, 'light'), light, name)
     assert.equal(resolve(tokens, name, 'dark'), dark, name)

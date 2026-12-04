@@ -164,9 +164,9 @@
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "packages/view": {
-      "entry": ["test/*.test.{ts,tsx}"],
+      "entry": ["test/*.test.{ts,tsx}", "src/look-early.ts"],
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"],
-      "ignoreDependencies": ["axe-core", "@baori/tokens"]
+      "ignoreDependencies": ["axe-core"]
     },
     "examples/acme-shop/agents": {
       "entry": [

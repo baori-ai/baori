@@ -9,6 +9,7 @@ import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { recorded } from './events-support.js'
+import { markColors, emulateMotion } from './console-support.js'
 import { heldRow, opened, plan } from './page-support.js'
 import { captionIs, onTitle } from './story-page-support.js'
 import { axeViolations, openBrowser } from './walk-support.js'
@@ -61,7 +62,7 @@ const replayOf = (name: string) => {
   return { events, open: () => opened(browser, { runs: [finishedRow], events }) }
 }
 
-void test('AC-5: past the classify step the dot carries the untrusted ring and the step its chip', async () => {
+void test('AC-5 AC-29: past the classify step the dot carries the untrusted ring and the step its Untrusted mark in the warning colour', async () => {
   const { events } = replayOf('events-untrusted.jsonl')
   const { page, done } = await opened(browser, { runs: [finishedRow], events })
   try {
@@ -70,8 +71,15 @@ void test('AC-5: past the classify step the dot carries the untrusted ring and t
     await stampsLanded(page)
     assert.equal(await shown(page, '[data-dot-part="untrusted"]'), '1')
     const classify = page.locator('[data-step="type"]')
-    assert.equal(await classify.locator('[data-journey="untrusted"]').textContent(), 'Untrusted')
+    const mark = classify.locator('[data-untrusted-mark="journey"]')
+    assert.equal(await mark.textContent(), 'Untrusted')
+    assert.equal(await mark.locator('svg').count(), 1)
+    assert.equal(await mark.evaluate((node) => getComputedStyle(node).borderStyle), 'dashed')
+    assert.deepEqual(await markColors(mark), { attention: true, danger: false })
     assert.equal(await classify.evaluate((node) => getComputedStyle(node).borderStyle), 'dashed')
+    const ticketMark = page.locator('[data-ticket-stamp="untrusted text"]')
+    assert.equal(await ticketMark.locator('svg').count(), 1)
+    assert.equal(await ticketMark.evaluate((node) => getComputedStyle(node).borderStyle), 'dashed')
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
       assert.deepEqual(await axeViolations(page), [], colorScheme)
@@ -101,7 +109,7 @@ void test('AC-6: on the fallback the dot shows its ! and the step says Failed wi
   }
 })
 
-void test('AC-7: once the fraud gate has stopped the run the dot is grey with its stop square', async () => {
+void test('AC-7 AC-29: once the fraud gate has stopped the run the dot is grey with its stop square and the fraud risk stamp is solid, not untrusted', async () => {
   const { events, open } = replayOf('events-fraud.jsonl')
   const { page, done } = await open()
   try {
@@ -109,6 +117,10 @@ void test('AC-7: once the fraud gate has stopped the run the dot is grey with it
     await page.locator('[data-dots][data-mark="stopped"]').waitFor()
     assert.equal(await shown(page, '[data-dot-part="stop"]'), '1')
     assert.equal(await shown(page, '[data-dot-part="bang"]'), '0')
+    await stampsLanded(page)
+    const risk = page.locator('[data-ticket-stamp="fraud risk"]')
+    assert.equal(await risk.evaluate((node) => getComputedStyle(node).borderStyle), 'solid')
+    assert.equal(await risk.locator('svg').count(), 0)
   } finally {
     await done()
   }
@@ -118,7 +130,7 @@ void test('AC-7: under reduced motion the marks are the same', async () => {
   const { events, open } = replayOf('events-fraud.jsonl')
   const { page, done } = await open()
   try {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await emulateMotion(page, 'reduce')
     await toBeat(page, events, { kind: 'finish', focus: 'end', reduced: true })
     await page.locator('[data-dots][data-mark="stopped"]').waitFor()
     if (process.env.BAORI_SHOTS !== undefined) {

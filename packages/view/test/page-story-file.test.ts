@@ -53,15 +53,16 @@ const savedStory = async (): Promise<string> => {
   }
 }
 
-void test('AC-4: the template holds the slot, the code, the styles and the fonts, and loads nothing', () => {
+void test('AC-4 AC-30: the template holds the slot, the code, the pre-paint script, the styles and the fonts, and loads nothing', () => {
   const template = readFileSync(join(packageRoot, 'static', 'assets', 'story.html'), 'utf8')
   assert.ok(template.includes(STORY_SLOT))
   assert.match(template, /<script type="module">/)
-  assert.match(template, /url\(data:font\/woff2;base64,/)
+  assert.equal(template.split('url(data:font/ttf;base64,').length - 1, 2)
+  assert.match(template, /<script>\(function\(\)\{[^<]*baori\.view\.theme/)
   assert.doesNotMatch(template, /(?:src|href)="\/assets\/|url\(\/assets\//)
 })
 
-void test('AC-5: a saved story opens offline on its title and plays, with no Play and no Save', async () => {
+void test('AC-5 AC-22 AC-23: a saved story opens offline on its title and plays, with no Play, no Save and no sidebar', async () => {
   const path = await savedStory()
   const context = await browser.newContext()
   const asked: string[] = []
@@ -82,6 +83,19 @@ void test('AC-5: a saved story opens offline on its title and plays, with no Pla
     const slot = await page.evaluate(() => document.getElementById('baori-story')?.textContent)
     assert.equal(readStory(slot)?.events.length, refundEvents().length)
     assert.equal(await page.title(), 'Refund: the story of one run')
+    assert.equal(
+      await page.locator('[data-sidebar]').count(),
+      0,
+      'AC-22: no sidebar in a story file',
+    )
+    assert.equal(
+      await page
+        .getByRole('navigation', { name: 'Agents and runs' })
+        .locator('[data-brand]')
+        .textContent(),
+      'Baori',
+      'AC-22: with no sidebar, the story file still names Baori',
+    )
     assert.equal(
       await page
         .locator('[data-header]')

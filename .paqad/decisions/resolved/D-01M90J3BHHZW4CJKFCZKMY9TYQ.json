@@ -1,0 +1,52 @@
+{
+  "id": "D-01M90J3BHHZW4CJKFCZKMY9TYQ",
+  "category": "ux-pattern",
+  "title": "Untrusted marker under the kit palette",
+  "context": "Today untrusted is sindoor with a dashed ring; the kit keeps red for errors. Mock v6 shows an alert icon plus the word untrusted in the warning tone.",
+  "options": [
+    {
+      "option_key": "warn-word",
+      "label": "Dashed border, alert icon and the word Untrusted in the warning colour (as the mock)",
+      "one_line_preview": "Dashed border, alert icon and the word Untrusted in the warning colour (as the mock)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep-red",
+      "label": "Keep sindoor red",
+      "one_line_preview": "Keep sindoor red",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "warn-word",
+  "created_at": "2026-12-04T12:57:36.049Z",
+  "status": "resolved",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 168,
+    "none_reason": "No earlier answer covers the view redesign; matching titles are about conformance kit keys and tokens"
+  },
+  "chosen": "warn-word",
+  "rationale": "Owner: warning tone as mock v6",
+  "resolved_at": "2026-12-04T12:59:08.899Z",
+  "decision_id": "D-01M90J3BHHZW4CJKFCZKMY9TYQ",
+  "fingerprint": "sha256:42a41c15e8282470620775a85f151ad0e9be8c50140af8b79c61ecfc28c58d9e",
+  "question": "Untrusted marker under the kit palette",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "no-active-change",
+  "ttl_until": "2027-01-03T12:57:36.049Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "warn-word",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-04T12:59:08.899Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: warning tone as mock v6"
+  }
+}

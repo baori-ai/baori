@@ -1,5 +1,7 @@
 # New tokens
 
+Since the console redesign (kit 1.0 Teal) the palette below is history: the brand doc holds the current colours, and the old names (sandstone, marigold, sindoor) are no longer tokens.
+
 Additions to the brand, accepted on 7 November 2026, in the shape of the tables in [the brand doc](../../brand/baori.md). `test/brand-tokens.test.ts` holds `packages/view/src/tokens.css` and the brand doc equal, so each value lands in both, in the same change, when the build first uses it. Landed so far: `--duration-travel` and `--duration-rest` with slice 1; `--duration-camera`, `--ease-drop`, the elevation and surface tokens and the neutral light palette with slice 2; the Filling Dot's sizes and its durations from breath to pour with slice 3. the waiting ring, the stamp and `--ease-land` with slice 4. `--duration-fill` with slice 5. `--duration-idle` and `--color-letterbox` with slice 7, below. `--drop-ring-untrusted` with slice 8. In the proof of concept they sit at the bottom of its `src/tokens.css` under "Proposals".
 
 ## Durations

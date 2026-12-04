@@ -114,15 +114,8 @@
   white-space: nowrap;
 }
 
-.journey-untrusted {
+.journey-chips .untrusted-mark {
   background: var(--color-surface);
-  border: var(--border-thin) var(--mark-untrusted-border) var(--color-untrusted);
-  border-radius: var(--radius-full);
-  color: var(--color-danger);
-  font-size: var(--text-xs);
-  flex: none;
-  font-weight: var(--weight-ui-strong);
-  padding: 0 var(--space-1);
 }
 
 .journey-fallback {
@@ -172,10 +165,8 @@
   box-shadow: var(--shadow-raised);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .stage.is-journey .camera,
-  .spot-node,
-  .is-journey .node {
-    transition: none;
-  }
+:root[data-motion='reduced'] .stage.is-journey .camera,
+:root[data-motion='reduced'] .spot-node,
+:root[data-motion='reduced'] .is-journey .node {
+  transition: none;
 }

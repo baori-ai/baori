@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 
 import { realClock } from '../data/clock.js'
-import { api, useApp } from '../hooks/use-app.js'
+import { api, type AppModel } from '../hooks/use-app.js'
 import { KeyForm } from './key/KeyForm.js'
 import { RailExtra } from './rail/RailExtra.js'
 import { Rail } from './Rail.js'
@@ -9,8 +9,14 @@ import { useRunSearch } from './rail/use-run-search.js'
 import { SidePanel } from './panel/SidePanel.js'
 import { Workspace } from './Workspace.js'
 
-export const App = (): ReactElement => {
-  const model = useApp()
+export interface AppProps {
+  readonly model: AppModel
+  /** The view shown alone (the framed pane and the story file), where the rail names Baori. */
+  readonly named?: boolean | undefined
+}
+
+/** The Living view: the rail, the stage and the side panel, on the model the page holds. */
+export const App = ({ model, named = false }: AppProps): ReactElement => {
   const { state, dispatch, actions, plan, rows, presenter } = model
   const search = useRunSearch(api)
   return (
@@ -34,6 +40,7 @@ export const App = (): ReactElement => {
         agent={state.agent}
         runId={state.runId}
         extra={<RailExtra />}
+        named={named}
       />
       <Workspace model={model} />
       {state.panel === undefined ? null : (

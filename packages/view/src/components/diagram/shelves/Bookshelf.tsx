@@ -8,6 +8,7 @@ import {
   syncWords,
 } from '../../../state/notebook/notebook-words.js'
 import type { ShelfSearch, ShelfSync } from '../../../state/notebook/reduce-memory.js'
+import { UntrustedMark } from '../UntrustedMark.js'
 import { ShelfPassages } from './ShelfPassages.js'
 
 export interface BookshelfProps {
@@ -38,7 +39,7 @@ export const Bookshelf = ({ searches, synced }: BookshelfProps): ReactElement =>
           <li key={searchKeys[index]} className="shelf-line is-search" data-step={search.path}>
             <p className="shelf-head">
               <span className="shelf-verb">{searchWords(search)}</span>
-              <span className="shelf-untrusted">untrusted</span>
+              <UntrustedMark where="shelf" />
             </p>
             <ShelfPassages passages={search.passages} />
             {search.cost === undefined ? null : (

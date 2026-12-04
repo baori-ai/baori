@@ -28,7 +28,9 @@ export const Header = (props: HeaderProps): ReactElement => {
   return (
     <header className="header" data-header="yes">
       <div>
-        <h1 className="title">{plan?.title ?? state.agent ?? 'Baori'}</h1>
+        <h1 className="title" tabIndex={-1} data-page-title="living-view">
+          {plan?.title ?? state.agent ?? 'Baori'}
+        </h1>
         {plan?.module === undefined ? null : <span className="header-module">{plan.module}</span>}
       </div>
       {fakesBadge(state) || liveModels(state) ? (

@@ -5,7 +5,7 @@ import type { StepState } from '../../run-state.js'
 import { cleanTitle, okSaid, textOf } from '../caption-context.js'
 import { moneyWords } from '../words.js'
 
-export type StampTone = 'water' | 'plain' | 'attention' | 'danger'
+export type StampTone = 'water' | 'plain' | 'attention' | 'danger' | 'untrusted'
 
 export interface Stamp {
   readonly text: string
@@ -28,7 +28,7 @@ export const aiStamps = (state: StepState | undefined): readonly Stamp[] => {
   const output = state?.output
   if (typeof output !== 'string') return []
   if (output.length >= SHORT_ANSWER) return [stamp('reply written', 'water')]
-  const untrusted = state?.untrusted === true ? [stamp(UNTRUSTED_STAMP, 'danger')] : []
+  const untrusted = state?.untrusted === true ? [stamp(UNTRUSTED_STAMP, 'untrusted')] : []
   return [stamp(output, 'water'), ...untrusted]
 }
 

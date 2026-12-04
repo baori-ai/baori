@@ -123,9 +123,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .stage-card,
-  .card-stamp {
-    animation-name: stage-fade;
-  }
+:root[data-motion='reduced'] .stage-card,
+:root[data-motion='reduced'] .card-stamp {
+  animation-name: stage-fade;
 }

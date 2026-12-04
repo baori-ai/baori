@@ -4,6 +4,8 @@ import { join } from 'node:path'
 
 import { chromium, type Browser, type LaunchOptions, type Page } from 'playwright'
 
+import { emulateMotion } from './console-support.js'
+
 const resolver = createRequire(import.meta.url)
 const INSTALL = 'Chromium is not installed for the walk: run npx playwright install chromium'
 
@@ -140,7 +142,7 @@ const WIDTHS = [1920, 1280] as const
 /** Shoots a frame in both themes, at both widths, panel open and closed. */
 export const shootFrames = async (page: Page, shots: string, name: string): Promise<void> => {
   const path = 'largeRefund'
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await emulateMotion(page, 'reduce')
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 1080 })
     for (const panel of ['open', 'closed'] as const) {
@@ -156,11 +158,9 @@ export const shootFrames = async (page: Page, shots: string, name: string): Prom
     await page.getByRole('complementary', { name: 'Step detail' }).waitFor()
   }
   await page.setViewportSize({ width: 1920, height: 1080 })
-  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await emulateMotion(page, 'no-preference')
 }
-
-export const focusedText = (target: Page): Promise<string | null | undefined> =>
-  target.evaluate(() => document.activeElement?.textContent)
 
 export const tabTo = async (target: Page, id: string): Promise<void> => {
   for (let at = 0; at < 80; at += 1) {

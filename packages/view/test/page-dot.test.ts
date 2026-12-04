@@ -11,6 +11,7 @@ import { requireFreshBundle } from './bundle-support.js'
 import { refundEvents } from './events-support.js'
 import { asked, clocked, heldRow, pendingRow, plan, started } from './page-support.js'
 import { captionIs, playStory } from './story-page-support.js'
+import { emulateMotion } from './console-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -33,7 +34,7 @@ const LOOKUPS = 4
 const openReplay = async (): ReturnType<typeof clocked> => {
   const opened = await clocked(browser, { runs: [finishedRow], events: refundEvents() })
   await opened.page.setViewportSize({ width: 1280, height: 720 })
-  await opened.page.emulateMedia({ reducedMotion: 'reduce' })
+  await emulateMotion(opened.page, 'reduce')
   return opened
 }
 
