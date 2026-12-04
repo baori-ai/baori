@@ -159,6 +159,7 @@ void test('the guard is told loopback and fakes, and never --allow-remote', asyn
   assert.deepEqual(logs, ['addr=127.0.0.1:1'])
 })
 
+// @obligation AC-308
 void test('AC-308: dev starts the guard with an open stdin pipe and --parent-pid naming itself', async () => {
   const folder = scratch()
   const seen = join(folder, 'seen')
