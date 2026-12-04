@@ -89,7 +89,7 @@
   align-items: center;
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: calc(var(--space-8) * 1.75) minmax(0, 1fr) auto auto auto;
+  grid-template-columns: calc(var(--space-8) * 2.25) minmax(0, 1fr) auto auto auto;
   inline-size: 100%;
   min-block-size: var(--space-7);
   padding: var(--space-2) var(--space-3);

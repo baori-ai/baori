@@ -73,7 +73,9 @@ void test('AC-20 AC-21: the drawer names why the run stopped and offers replay o
     whyStopped(row('s', '', { status: 'stopped' }), undefined),
     'A person or a control stopped it.',
   )
-  assert.equal(whyStopped(row('w', '', { status: 'failed' }), undefined), 'It is failed.')
+  assert.equal(whyStopped(row('w', '', { status: 'failed' }), undefined), 'It failed.')
+  assert.match(whyStopped(row('q', '', { status: 'queued' }), undefined), /^Pause is in force/)
+  assert.equal(whyStopped(row('o', '', { status: 'odd' }), undefined), 'It is odd.')
   assert.equal(watchWord('waiting'), 'Watch it live')
   assert.equal(watchWord('completed'), 'Replay in the living view')
   assert.deepEqual(

@@ -147,11 +147,19 @@ export const watchWord = (status: string): string =>
     ? 'Watch it live'
     : 'Replay in the living view'
 
+const WHY_WORDS: Readonly<Record<string, string>> = {
+  completed: 'It finished every step.',
+  stopped: 'A person or a control stopped it.',
+  failed: 'It failed.',
+  waiting: 'It waits for a person.',
+  queued: 'Pause is in force, so it starts once Pause is undone.',
+  held: 'Emergency stop holds it until a person releases or cancels it.',
+  skipped: 'Its scheduled time started nothing.',
+}
+
 /** Why a run stopped, in one sentence: its error code and the catalog's description, or its status. */
 export const whyStopped = (row: HistoryRow, description: string | undefined): string => {
   if (row.errorCode !== undefined)
     return description === undefined ? row.errorCode : `${row.errorCode}: ${description}`
-  if (row.status === 'completed') return 'It finished every step.'
-  if (row.status === 'stopped') return 'A person or a control stopped it.'
-  return `It is ${row.status}.`
+  return WHY_WORDS[row.status] ?? `It is ${row.status}.`
 }
