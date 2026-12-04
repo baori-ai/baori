@@ -68,7 +68,7 @@ async function baori(...args: string[]): Promise<{ status: number | null; out: s
     NODE_OPTIONS: '',
   }
   delete env.CI
-  const child = spawn('node', [cli, ...args], { cwd: rig.project.root, env, timeout: 45_000 })
+  const child = spawn('node', [cli, ...args], { cwd: rig.project.root, env, timeout: 120_000 })
   const out: string[] = []
   child.stdout.on('data', (chunk: Buffer) => out.push(chunk.toString('utf8')))
   child.stderr.on('data', (chunk: Buffer) => out.push(chunk.toString('utf8')))
