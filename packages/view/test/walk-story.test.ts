@@ -47,11 +47,8 @@ void test('a live story on the real page holds at the approval on the stage, not
   assert.match((await page.locator('[data-caption]').textContent()) ?? '', /must say yes/)
 })
 
-/** settled waits for the spot transition a theme switch starts to end, so axe reads the final colours (AC-1403). */
+/** settled waits for every transition a theme switch starts to end, so axe reads the final colours (AC-1403); the page runs with reduced motion, and waitForFunction polls on its own. */
 const settled = async (): Promise<void> => {
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  )
   await page.waitForFunction(() =>
     document
       .getAnimations()
