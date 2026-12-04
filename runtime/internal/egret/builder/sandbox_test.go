@@ -31,7 +31,8 @@ func onlyCanariesAndProxy(t *testing.T, env []string) {
 		key, value, _ := strings.Cut(pair, "=")
 		canary := strings.HasPrefix(key, "BAORI_") && strings.HasPrefix(value, "baori-canary-")
 		allowed := strings.HasPrefix(value, "http://proxy:3128") || strings.HasPrefix(value, "/build/") ||
-			value == "https://registry.npmjs.org/" || key == "BUILDER_MIN_FREE"
+			value == "https://registry.npmjs.org/" || key == "BUILDER_MIN_FREE" ||
+			pair == "npm_config_update_notifier=false"
 		if !canary && !allowed {
 			t.Fatalf("the sandbox environment holds %s", key)
 		}

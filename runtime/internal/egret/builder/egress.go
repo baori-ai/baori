@@ -33,7 +33,8 @@ const caPath = buildDir + "/" + egressproxy.TrustFile
 // image on the default bridge, under the same VM-class runtime as the build, attached to the internal network under
 // the alias proxy. It keeps the proxy's address
 // on that network: a sandbox under gVisor cannot use the engine's DNS server, so the builder is told the address in
-// its /etc/hosts. A proxy with no address there fails the build.
+// its /etc/hosts, and the proxy is told the registry's addresses in its own. A proxy with no address there fails the
+// build.
 func (b *Builder) egress(ctx context.Context, run *sandboxRun) error {
 	if err := b.docker.CreateNetwork(ctx, engine.Network{Name: run.name, Internal: true}); err != nil {
 		return err
@@ -46,7 +47,7 @@ func (b *Builder) egress(ctx context.Context, run *sandboxRun) error {
 		Cmd:      []string{"builder-proxy"},
 		Env:      []string{"BAORI_BUILDER_REGISTRY=" + b.cfg.Registry, "BAORI_BUILDER_BUILD=" + run.name},
 		NanoCPUs: 500_000_000, Memory: 128 * mib, Pids: 64,
-		Network: "bridge", Labels: map[string]string{"baori.build": run.name},
+		Network: "bridge", Hosts: b.registryHosts(ctx), Labels: map[string]string{"baori.build": run.name},
 	})
 	if err != nil {
 		return err
@@ -72,9 +73,10 @@ func (b *Builder) egress(ctx context.Context, run *sandboxRun) error {
 // sandbox is the builder container: the VM-class runtime, user 2000, the quotas, the scratch at /build, and an
 // environment of a canary for every BAORI_* name, the floor of free space on the engine's disk and, for a build, the
 // proxy alone and the build's CA certificate as the only one npm and pip trust. A verify run and the runtime probe
-// have no network; the probe has no scratch and no canary either.
+// have no network; the probe has no scratch and no canary either. npm is told not to ask the registry for a newer npm:
+// that is no package of the build, and the proxy would count its answer, or its failure, against the build.
 func (b *Builder) sandbox(name, volume string, marks canaries, mode string) engine.Sandbox {
-	env := make([]string, 0, len(b.cfg.EnvNames)+14)
+	env := make([]string, 0, len(b.cfg.EnvNames)+15)
 	for _, key := range b.cfg.EnvNames {
 		if mode != "probe" {
 			env = append(env, key+"="+marks.env)
@@ -88,7 +90,7 @@ func (b *Builder) sandbox(name, volume string, marks canaries, mode string) engi
 		env = append(env, "HTTPS_PROXY="+proxy, "HTTP_PROXY="+proxy, "npm_config_https_proxy="+proxy,
 			"npm_config_proxy="+proxy, "npm_config_registry=https://"+strings.TrimSuffix(b.cfg.Registry, ":443")+"/",
 			"npm_config_cafile="+caPath, "NODE_EXTRA_CA_CERTS="+caPath, "PIP_CERT="+caPath,
-			"REQUESTS_CA_BUNDLE="+caPath, "SSL_CERT_FILE="+caPath)
+			"REQUESTS_CA_BUNDLE="+caPath, "SSL_CERT_FILE="+caPath, "npm_config_update_notifier=false")
 		network = name
 	}
 	return engine.Sandbox{

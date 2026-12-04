@@ -44,14 +44,20 @@ type Proxy struct {
 	mu       sync.Mutex
 }
 
-// refusal is one logged refusal: the event, the build, and the host, method and path the build asked for.
+// refusal is one logged refusal: the event, the build, the host, method and path the build asked for, and for a fetch
+// the registry left unanswered, that fixed reason.
 type refusal struct {
 	Event  string `json:"event"`
 	Build  string `json:"build,omitempty"`
 	Host   string `json:"host"`
 	Method string `json:"method,omitempty"`
 	Path   string `json:"path,omitempty"`
+	Reason string `json:"reason,omitempty"`
 }
+
+// reasonUnanswered marks a package fetch the proxy passed on that the registry did not answer, or answered with a
+// certificate the system does not trust.
+const reasonUnanswered = "registry-unanswered"
 
 // ServeHTTP answers a CONNECT to the registry by terminating its TLS, and refuses anything else with 403.
 func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -190,4 +196,17 @@ func RefusedHosts(log []byte) []string {
 		}
 	}
 	return hosts
+}
+
+// RegistryUnanswered reports whether the first refusal in the proxy's log, the one RefusedHosts names first, is a
+// package fetch the registry did not answer, or answered with a certificate the system does not trust: the build
+// asked for nothing wrong, the registry was out of reach.
+func RegistryUnanswered(log []byte) bool {
+	for line := range bytes.SplitSeq(log, []byte("\n")) {
+		var read refusal
+		if json.Unmarshal(line, &read) == nil && read.Event == refusedEvent && read.Host != "" {
+			return read.Reason == reasonUnanswered
+		}
+	}
+	return false
 }

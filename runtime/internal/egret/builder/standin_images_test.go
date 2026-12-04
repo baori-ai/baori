@@ -237,7 +237,13 @@ func fixture(t *testing.T, docker *standin, words ...string) *Builder {
 	cfg.StateDir = t.TempDir()
 	b := New(Options{Config: cfg, Docker: docker.client(), Sources: sources{held: held}})
 	b.free = func(string) (uint64, error) { return 100 << 30, nil }
+	b.lookup = func(context.Context, string) ([]string, error) { return registryAddresses(), nil }
 	return b
+}
+
+// registryAddresses is what the stand-in resolver gives for the registry: one IPv4 and one IPv6 address.
+func registryAddresses() []string {
+	return []string{"104.16.1.34", "2606:4700::6810:122"}
 }
 
 // release is a signed release with a digest of word.
