@@ -41,8 +41,15 @@ const modePill = (state: ViewState): ReactNode => {
 /** Whether the guard calls real models: the badge then gives the live statement. */
 export const liveModels = (state: ViewState): boolean => state.models === 'live'
 
+/** The title bar's Play; in a replay it says it starts a new sample, since the replay itself spends nothing. */
+const PlayButton = ({ state, playing, onPlay }: HeaderProps): ReactElement => (
+  <button type="button" className="play" disabled={!playing} onClick={onPlay}>
+    {state.replay ? 'Play a new sample' : 'Play'}
+  </button>
+)
+
 export const Header = (props: HeaderProps): ReactElement => {
-  const { state, plan, clock, showPlay, playing, onPlay, onExplain, technical, picker } = props
+  const { state, plan, clock, showPlay, onExplain, technical, picker } = props
   const calm = props.story === true && !technical.on
   return (
     <header className="header" data-header="yes">
@@ -71,11 +78,7 @@ export const Header = (props: HeaderProps): ReactElement => {
         Technical
       </button>
       {calm ? null : <Meters state={state} clock={clock} plan={plan} />}
-      {showPlay ? (
-        <button type="button" className="play" disabled={!playing} onClick={onPlay}>
-          {state.replay ? 'Play a new sample' : 'Play'}
-        </button>
-      ) : null}
+      {showPlay ? <PlayButton {...props} /> : null}
     </header>
   )
 }
