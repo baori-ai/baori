@@ -13,7 +13,10 @@ import { findStep } from '../plan-lookup.js'
 export const agentWords = (agent: string): string =>
   agent === '' ? '' : `${agent.charAt(0).toUpperCase()}${agent.slice(1)} agent`
 
-const firstClause = (title: string): string => (title.split(',')[0] ?? title).trim()
+const firstClause = (title: string): string => {
+  const comma = title.indexOf(',')
+  return (comma === -1 ? title : title.slice(0, comma)).trim()
+}
 
 const labelOf = (step: Step): string | undefined =>
   (step as { readonly condition?: { readonly label?: string } }).condition?.label

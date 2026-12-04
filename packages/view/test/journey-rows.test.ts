@@ -151,3 +151,32 @@ void test('AC-51: a line within a row runs straight or steps between middles, an
   assert.deepEqual(shifted([{ x: 1, y: 2 }], { dx: 3, dy: 4 }), [{ x: 4, y: 6 }])
   assert.deepEqual(shifted([{ x: 1, y: 2 }], undefined), [{ x: 1, y: 2 }])
 })
+
+void test('AC-51: a line to a node the graph does not hold keeps its own points', () => {
+  const box = (id: string): GraphNode => ({
+    id,
+    path: id,
+    kind: 'step',
+    x: 0,
+    y: 0,
+    width: 10,
+    height: 10,
+  })
+  const points = [
+    { x: 1, y: 2 },
+    { x: 3, y: 4 },
+  ]
+  const loose = {
+    id: 'a->gone',
+    kind: 'flow',
+    from: 'a',
+    to: 'gone',
+    owner: '',
+    lock: false,
+    points,
+  } as const
+  const graph: PlanGraph = { nodes: [box('a')], edges: [loose], width: 10, height: 10 }
+  const laid = rowsLayout(graph, [])
+  assert.deepEqual(laid.edges[0]?.points, points)
+  assert.notEqual(laid.nodes[0]?.x, 0, 'the node itself still moves into its row')
+})

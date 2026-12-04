@@ -39,7 +39,8 @@ const TURN = GRID
 
 interface Block {
   readonly id: string
-  readonly nodes: readonly GraphNode[]
+  /** The block's nodes with their places in the graph's node list, so a moved node keeps its place. */
+  readonly nodes: readonly (readonly [number, GraphNode])[]
   readonly x: number
   readonly y: number
   readonly width: number
@@ -49,85 +50,90 @@ interface Block {
 interface Offset {
   readonly dx: number
   readonly dy: number
-  readonly row: number
 }
 
-const topOf = (path: string): string => path.split('.')[0] ?? path
+/** A node set in its row, and where a line leaving it wraps under that row. */
+interface PlacedNode {
+  readonly node: GraphNode
+  readonly turn: number
+}
 
-const blockOf = (id: string, nodes: readonly GraphNode[]): Block => {
-  const x = Math.min(...nodes.map((node) => node.x))
-  const y = Math.min(...nodes.map((node) => node.y))
-  const width = Math.max(...nodes.map((node) => node.x + node.width)) - x
-  const height = Math.max(...nodes.map((node) => node.y + node.height)) - y
+const topOf = (path: string): string => {
+  const dot = path.indexOf('.')
+  return dot === -1 ? path : path.slice(0, dot)
+}
+
+const blockOf = (id: string, nodes: readonly (readonly [number, GraphNode])[]): Block => {
+  const x = Math.min(...nodes.map(([, node]) => node.x))
+  const y = Math.min(...nodes.map(([, node]) => node.y))
+  const width = Math.max(...nodes.map(([, node]) => node.x + node.width)) - x
+  const height = Math.max(...nodes.map(([, node]) => node.y + node.height)) - y
   return { id, nodes, x, y, width, height }
 }
 
 const blocksOf = (graph: PlanGraph): ReadonlyMap<string, Block> => {
-  const grouped = new Map<string, GraphNode[]>()
-  for (const node of graph.nodes) {
+  const grouped = new Map<string, (readonly [number, GraphNode])[]>()
+  graph.nodes.forEach((node, at) => {
     const top = topOf(node.path)
-    grouped.set(top, [...(grouped.get(top) ?? []), node])
-  }
+    grouped.set(top, [...(grouped.get(top) ?? []), [at, node]])
+  })
   return new Map([...grouped].map(([id, nodes]) => [id, blockOf(id, nodes)]))
 }
 
 /** The blocks of each row in order; the entry opens the first row and the output closes the last. */
-const rowIds = (blocks: ReadonlyMap<string, Block>, parts: readonly Part[]): string[][] => {
+const rowBlocks = (blocks: ReadonlyMap<string, Block>, parts: readonly Part[]): Block[][] => {
   const placed = new Set([ENTRY, OUTPUT])
   const rows = parts.map((part) => {
-    const ids: string[] = []
+    const row: Block[] = []
     for (const { path } of part.steps) {
-      const id = topOf(path)
-      if (!blocks.has(id) || placed.has(id)) continue
-      placed.add(id)
-      ids.push(id)
+      const block = blocks.get(topOf(path))
+      if (block === undefined || placed.has(block.id)) continue
+      placed.add(block.id)
+      row.push(block)
     }
-    return ids
+    return row
   })
   const rest = [...blocks.values()]
     .filter(({ id }) => !placed.has(id))
     .sort((one, other) => one.x - other.x)
-    .map(({ id }) => id)
-  const filled = [...rows.filter((row) => row.length > 0)]
+  const filled = rows.filter((row) => row.length > 0)
   if (filled.length === 0) filled.push([])
   filled[filled.length - 1]?.push(...rest)
-  if (blocks.has(ENTRY)) filled[0]?.unshift(ENTRY)
-  if (blocks.has(OUTPUT)) filled[filled.length - 1]?.push(OUTPUT)
+  const entry = blocks.get(ENTRY)
+  if (entry !== undefined) filled[0]?.unshift(entry)
+  const output = blocks.get(OUTPUT)
+  if (output !== undefined) filled[filled.length - 1]?.push(output)
   return filled
 }
 
-interface Placing {
-  readonly blocks: ReadonlyMap<string, Block>
-  readonly offsets: Map<string, Offset>
-  readonly bands: RowBand[]
+/** A row's blocks set side by side: each block's move, and each of its nodes moved, by its place in the graph's list. */
+interface PlacedRow {
+  readonly height: number
+  readonly right: number
+  readonly offsets: readonly (readonly [string, Offset])[]
+  readonly moves: readonly (readonly [number, PlacedNode])[]
 }
 
-const placeRow = (
-  ids: readonly string[],
-  at: { readonly y: number; readonly row: number },
-  placing: Placing,
-): { readonly height: number; readonly right: number } => {
-  const row = ids.flatMap((id) => placing.blocks.get(id) ?? [])
+const placeRow = (row: readonly Block[], y: number): PlacedRow => {
   const height = Math.max(0, ...row.map((block) => block.height))
+  const turn = y + height + TURN
+  const offsets: (readonly [string, Offset])[] = []
+  const moves: (readonly [number, PlacedNode])[] = []
   let x = MARGIN
   for (const block of row) {
-    placing.offsets.set(block.id, {
-      dx: x - block.x,
-      dy: at.y + (height - block.height) / 2 - block.y,
-      row: at.row,
-    })
+    const offset = { dx: x - block.x, dy: y + (height - block.height) / 2 - block.y }
+    offsets.push([block.id, offset])
+    for (const [at, node] of block.nodes) {
+      moves.push([at, { node: { ...node, x: node.x + offset.dx, y: node.y + offset.dy }, turn }])
+    }
     x += block.width + ACROSS
   }
-  return { height, right: x - ACROSS }
+  return { height, right: x - ACROSS, offsets, moves }
 }
 
-const moved = (node: GraphNode, offset: Offset | undefined): GraphNode =>
-  offset === undefined ? node : { ...node, x: node.x + offset.dx, y: node.y + offset.dy }
-
 interface Placed {
-  readonly nodes: ReadonlyMap<string, GraphNode>
+  readonly nodes: ReadonlyMap<string, PlacedNode>
   readonly offsets: ReadonlyMap<string, Offset>
-  readonly bands: readonly RowBand[]
 }
 
 const edgeIn = (edge: GraphEdge, placed: Placed): GraphEdge => {
@@ -136,20 +142,25 @@ const edgeIn = (edge: GraphEdge, placed: Placed): GraphEdge => {
   const from = placed.nodes.get(edge.from)
   const to = placed.nodes.get(edge.to)
   if (from === undefined || to === undefined) return edge
-  const band = placed.bands[placed.offsets.get(one)?.row ?? 0]
-  const turn = band === undefined ? from.y + from.height + TURN : band.y + band.height + TURN
-  return { ...edge, points: linkPoints(from, to, { turn, margin: MARGIN }) }
+  return {
+    ...edge,
+    points: linkPoints(from.node, to.node, { turn: from.turn, margin: MARGIN }),
+  }
 }
 
-const placeAll = (graph: PlanGraph, parts: readonly Part[]): Placed => {
-  const blocks = blocksOf(graph)
-  const placing: Placing = { blocks, offsets: new Map(), bands: [] }
+/** The story graph placed in rows, one per part; the same nodes and edges, so every reader of a graph reads it. */
+export const rowsLayout = (graph: PlanGraph, parts: readonly Part[]): RowsGraph => {
+  const offsets = new Map<string, Offset>()
+  const placedNodes: PlacedNode[] = graph.nodes.map((node) => ({ node, turn: 0 }))
+  const rows: RowBand[] = []
   let y = LABEL
-  rowIds(blocks, parts).forEach((ids, row) => {
-    const { height, right } = placeRow(ids, { y, row }, placing)
-    placing.bands.push({
-      number: row + 1,
-      name: parts[row]?.name ?? 'Close',
+  rowBlocks(blocksOf(graph), parts).forEach((row, at) => {
+    const { height, right, offsets: moved, moves } = placeRow(row, y)
+    for (const [id, offset] of moved) offsets.set(id, offset)
+    for (const [index, one] of moves) placedNodes[index] = one
+    rows.push({
+      number: at + 1,
+      name: parts[at]?.name ?? 'Close',
       x: MARGIN,
       y: y - LABEL,
       width: right - MARGIN,
@@ -157,20 +168,15 @@ const placeAll = (graph: PlanGraph, parts: readonly Part[]): Placed => {
     })
     y += height + DOWN
   })
-  const nodes = new Map(
-    graph.nodes.map((node) => [node.id, moved(node, placing.offsets.get(topOf(node.path)))]),
-  )
-  return { nodes, offsets: placing.offsets, bands: placing.bands }
-}
-
-/** The story graph placed in rows, one per part; the same nodes and edges, so every reader of a graph reads it. */
-export const rowsLayout = (graph: PlanGraph, parts: readonly Part[]): RowsGraph => {
-  const placed = placeAll(graph, parts)
-  const nodes = graph.nodes.map((node) => placed.nodes.get(node.id) ?? node)
+  const placed: Placed = {
+    nodes: new Map(placedNodes.map((one) => [one.node.id, one])),
+    offsets,
+  }
+  const nodes = placedNodes.map(({ node }) => node)
   const edges = graph.edges.map((edge) => edgeIn(edge, placed))
   const width = Math.max(0, ...nodes.map(({ x, width: wide }) => x + wide)) + MARGIN
-  const height = Math.max(0, ...nodes.map(({ y, height: tall }) => y + tall)) + DOWN
-  return { nodes, edges, width, height, rows: placed.bands }
+  const height = Math.max(0, ...nodes.map(({ y: top, height: tall }) => top + tall)) + DOWN
+  return { nodes, edges, width, height, rows }
 }
 
 /** Whether a graph is drawn in rows. */

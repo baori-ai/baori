@@ -8,6 +8,7 @@ import {
   nextItem,
   openCount,
   needsItemsFor,
+  outcomeOf,
   YES_WORDS,
 } from '../src/state/needs/needs-items.js'
 import { refundPlan } from './events-support.js'
@@ -113,4 +114,30 @@ void test('AC-5 FR-3: an item reads in plain words from the plan, never an id, k
   const other = needsItemsFor(refundPlan())([approval('r2')], [], [run('r2')])
   assert.equal(other[0]?.title, 'An agent asks for your yes or no')
   assert.equal(other[0].eyebrow, 'Support agent · Approval')
+})
+
+void test('AC-5 FR-3: a run parked at its budget is listed, and an approval with no approvers is a plain approval', () => {
+  const items = needsItems(
+    [{ id: 'a-r1', runId: 'r1', path: 'refund', revision: 1 }],
+    [],
+    [
+      run('r1'),
+      run('r2', { reason: 'budget', state: 'parked' }),
+      run('r3', { reason: 'budget', state: 'running' }),
+    ],
+  )
+  assert.deepEqual(
+    items.map((need) => [need.kind, need.runId]),
+    [
+      ['budget', 'r2'],
+      ['approval', 'r1'],
+    ],
+  )
+})
+
+void test('AC-5: the outcome after an answer says what the person said and what happens now, per kind', () => {
+  assert.match(outcomeOf('budget', undefined), /keeps the new limit or stops it/)
+  assert.match(outcomeOf('parked', undefined), /without doing the write twice/)
+  assert.equal(outcomeOf('approval', 'declined'), 'You said no. The run stops at this step.')
+  assert.equal(outcomeOf('lesson', 'approved'), 'You said yes. The agent goes on with this step.')
 })

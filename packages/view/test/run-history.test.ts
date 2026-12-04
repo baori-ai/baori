@@ -19,7 +19,7 @@ import {
   type HistoryRow,
 } from '../src/state/search/run-history.js'
 import { stepSquares } from '../src/state/search/step-squares.js'
-import { refundEvents } from './events-support.js'
+import { made, refundEvents, stepRef } from './events-support.js'
 import { plan } from './page-support.js'
 
 const row = (id: string, created: string, more: Partial<HistoryRow> = {}): HistoryRow => ({
@@ -146,4 +146,13 @@ void test('AC-18: the status chips and rows speak plain words with counts, never
   assert.equal(tookWords(63_000), '1 min')
   assert.equal(tookWords(4_200), '4 s')
   assert.equal(tookWords(undefined), '')
+})
+
+void test('AC-20: without the plan a reached step with no title is named by its id', () => {
+  const untitled = reduceAll([
+    made(1, { type: 'STEP_STARTED', stepName: 'lookup', step: stepRef('lookup') }),
+  ])
+  assert.deepEqual(stepSquares(undefined, untitled), [
+    { number: 1, path: 'lookup', title: 'lookup', state: 'waiting' },
+  ])
 })

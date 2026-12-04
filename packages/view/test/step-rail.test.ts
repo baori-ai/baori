@@ -101,6 +101,9 @@ void test('AC-71: every step kind maps to the mock icon set and its README react
     [{ id: 'p', kind: 'approval' } as unknown as Step, 'user-check', 'ring'],
     [{ id: 't', kind: 'wait' } as unknown as Step, 'clock', 'dial'],
     [{ id: 'b', kind: 'notify' } as unknown as Step, 'bell', 'bell'],
+    [{ id: 'u', kind: 'waitFor' } as unknown as Step, 'clock', 'dial'],
+    [{ id: 'c', kind: 'code' } as unknown as Step, 'code', 'hop'],
+    [{ id: 'e', kind: 'research' } as unknown as Step, 'box', 'hop'],
   ]
   for (const [step, icon, reaction] of kinds) {
     assert.deepEqual(stepIcon(step), { icon, reaction }, step.kind)
