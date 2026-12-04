@@ -15,6 +15,7 @@
   --color-water-deep: #127370;
   --color-marigold-deep: #85602b;
   --color-sindoor-deep: #b73e35;
+  --color-sindoor-bright: #ec5a4e;
 
   --color-background: light-dark(#f7f9f9, var(--color-well));
   --color-surface: light-dark(#ffffff, #0e1a1f);
@@ -26,7 +27,7 @@
   --color-muted: light-dark(#55606a, #a8b2af);
   --color-accent: light-dark(var(--color-water-deep), var(--color-water));
   --color-attention: light-dark(#b45309, var(--color-marigold));
-  --color-danger: light-dark(var(--color-sindoor-deep), var(--color-sindoor));
+  --color-danger: light-dark(var(--color-sindoor-deep), var(--color-sindoor-bright));
   --color-focus: light-dark(var(--color-water-deep), var(--color-water));
 
   --color-data-public: light-dark(#5f5a50, #b8b0a2);

@@ -1,0 +1,26 @@
+{
+  "id": "D-01M900YXPWCPBXJ6K8WDZV9T4V",
+  "category": "implementation",
+  "title": "Slice W-dev-live failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-dev-live failed: typecheck: packages/baori/test/docker-pass-dev.test.ts(151,52): error TS2322: Type '{ entries: number; routes: never[]; }' is not assignable to type 'Entries'.; typecheck: packages/baori/test/docker-pass-dev.test.ts(160,53): error TS2322: Type '{ entries: number; routes: never[]; }' is not assignable to type 'Entries'.; typecheck: packages/baori/test/docker-pass-dev.test.ts(166,53): error TS2322: Type '{ entries: number; routes: never[]; }' is not assignable to type 'Entries'.; typecheck: packages/baori/test/docker-pass-dev.test.ts(168,52): error TS2322: Type '{ entries: number; routes: never[]; }' is not assignable to type 'Entries'.",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-04T07:58:05.020Z",
+  "status": "resolved",
+  "change": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "workstream": "W-dev-live",
+  "chosen": "redispatch",
+  "rationale": "The failure was a test typecheck error, fixed; the gate now passes.",
+  "resolved_at": "2026-12-04T07:58:42.111Z"
+}

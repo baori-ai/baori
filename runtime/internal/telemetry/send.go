@@ -30,13 +30,14 @@ type Collector struct {
 	Network    http.RoundTripper
 }
 
-// sent is how one send ended: its status, whether it may be tried again and after how long, and spans the collector
-// refused in a 200 answer.
+// sent is how one send ended: its status, whether it may be tried again and after how long, spans the collector
+// refused in a 200 answer, and whether the collector could not be reached at all (no answer came back).
 type sent struct {
-	status   int
-	retry    bool
-	wait     time.Duration
-	rejected int
+	status      int
+	retry       bool
+	wait        time.Duration
+	rejected    int
+	unreachable bool
 }
 
 type partial struct {
@@ -58,8 +59,11 @@ func (c Collector) send(ctx context.Context, body []byte) sent {
 	}
 	request.Header.Set("content-type", "application/json")
 	response, err := (&http.Client{Transport: c.Network, CheckRedirect: refuseRedirect}).Do(request)
+	if err != nil && response != nil {
+		return sent{status: response.StatusCode}
+	}
 	if err != nil {
-		return sent{retry: ctx.Err() == nil}
+		return sent{retry: ctx.Err() == nil, unreachable: true}
 	}
 	defer func() { _ = response.Body.Close() }()
 	answer, _ := io.ReadAll(io.LimitReader(response.Body, mostAnswer))

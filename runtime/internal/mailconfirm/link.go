@@ -28,8 +28,9 @@ var ErrKey = errors.New("the link key must be 32 bytes")
 var ErrLink = errors.New("this is not an approval link of this runtime")
 
 // Link is what one approval email link is bound to: its own id, the approval and its run, the approver the email was
-// sent to, the signed-in person that approver confirms as, the approval's title, whether it is high risk, and when the
-// link expires. The token is sealed, so the title travels inside it and is never readable in the mail.
+// sent to, the signed-in person that approver confirms as, the approval's title, whether it is high risk, the revision
+// of the values the email showed, and when the link expires. The token is sealed, so the title travels inside it and is
+// never readable in the mail. An answer from the link names Revision, so values changed since the email are refused.
 type Link struct {
 	ID       string    `json:"i"`
 	Approval string    `json:"a"`
@@ -38,6 +39,7 @@ type Link struct {
 	Person   string    `json:"p,omitempty"`
 	Title    string    `json:"n"`
 	High     bool      `json:"h,omitempty"`
+	Revision int       `json:"v"`
 	Expires  time.Time `json:"e"`
 }
 

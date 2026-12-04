@@ -4,7 +4,8 @@ import { run, type Checked } from './validate.js'
 const UNREADABLE = 'the schema itself cannot be read'
 
 /**
- * Checks one value against a JSON Schema 2020-12 document, such as a tool's output schema.
+ * Checks one value against a JSON Schema document, such as a tool's output schema: draft-07 when its $schema says
+ * so, 2020-12 otherwise.
  * It stops at the first problem. A schema that does not compile gives one problem and never throws. Each schema
  * object is compiled once and its validator reused.
  */

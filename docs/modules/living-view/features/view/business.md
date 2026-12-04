@@ -28,7 +28,8 @@ The flow compiles to the plan, plays on fakes, pauses for an approval and contin
 - With the panel open each step that calls a tool or channel shows it under the step, with its lock for a tool, so the guard's checks can be read beside the step. Only tools of steps on the stage can be read, so a hold at 1920 shows one and a hold at 1280 shows none until the picture is moved. With the panel closed they stay on the right edge.
 - A declined run still takes a sample: each Play moves on by runs in the rail, whatever their answer, so a fresh order can come round only after the others.
 - The approval card names the write the approval lets happen, with its lock and tool name, at every window size.
-- Runs are gone when `baori dev` stops.
+- Runs live in `storage/baori.db`, so they are still in the list after `baori dev` restarts. Delete that file to start clean.
+- A held, stopped or queued run shows its state in the run list, and the replay of one that never reached a beat says so in plain words.
 - The narrowest supported window is 1024px wide.
 
 How it works is on [the technical page](technical.md).

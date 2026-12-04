@@ -7,6 +7,7 @@ import {
   recordErased,
   type RemoteErase,
 } from '../../erase/index.js'
+import { readServerRecord } from '../../road/record.js'
 import { casePathsOf } from '../../seams/case.js'
 import type { Confirm } from '../connections/confirm.js'
 import type { Io } from '../io.js'
@@ -99,7 +100,8 @@ export async function eraseCommand(
   seams: EraseSeams = {},
 ): Promise<number> {
   casePathsOf(flags.id)
-  const where = seams.remote === undefined ? '' : ' here and on the connected server'
+  const connected = seams.remote !== undefined && (await readServerRecord(io.cwd)) !== undefined
+  const where = connected ? ' here and on the connected server' : ''
   const question = `This permanently deletes case ${flags.id} and every test, eval, fixture and receipt naming it${where}.`
   if (!(await confirmedOnce(question, io, { yes: flags.yes, confirm: seams.confirm }))) return 1
   const report = await eraseEverywhere(flags, io, seams)

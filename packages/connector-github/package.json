@@ -42,6 +42,7 @@
   "baori": {
     "driver": "github",
     "kind": "connector",
+    "test_key_help": "Use a test account or organization. In GitHub click your profile picture, then Settings, Developer settings. For a fine-grained token open Personal access tokens, Fine-grained tokens, Generate new token and pick only one test repository. For an OAuth app open OAuth Apps instead.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

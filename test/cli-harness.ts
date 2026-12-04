@@ -178,6 +178,4 @@ export async function eventsUntil(
 export const printedCommand = (dev: Dev, part: string): string =>
   (dev.lines().find((line) => line.includes('curl') && line.includes(part)) ?? '').trim()
 
-/** Runs a printed command through sh, as it is printed. */
-export const throughShell = (command: string): string =>
-  execFileSync('sh', ['-c', command], { encoding: 'utf8' })
+export { runPrinted } from './tooling/printed-command.js'

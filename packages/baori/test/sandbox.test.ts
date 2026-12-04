@@ -1,15 +1,24 @@
 // @obligation AC-35
 // @obligation AC-37
+// @obligation AC-108
+// @obligation AC-111
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { mergeCasesDeny } from '../src/cli/ai-first/commands.js'
+import { main } from '../src/cli/main.js'
 import { sandboxGate } from '../src/sandbox/gate.js'
-import { ALLOWED_HOSTS, SET_ASIDE_PATTERN } from '../src/sandbox/host-settings.js'
+import {
+  ALLOWED_HOSTS,
+  CASES_DENY,
+  CASES_SANDBOX_DENY,
+  SET_ASIDE_PATTERN,
+} from '../src/sandbox/host-settings.js'
 import { type SandboxProbe, SandboxRefusal, sandboxSettingsWriter } from '../src/sandbox/writer.js'
-import { keep } from './cli-support.js'
+import { gitRepo, keep } from './cli-support.js'
 
 function scratch(): { root: string; drop: () => void } {
   const root = mkdtempSync(join(tmpdir(), 'baori-sandbox-'))
@@ -34,7 +43,7 @@ interface ClaudeSettings {
     failIfUnavailable: boolean
     allowUnsandboxedCommands: boolean
     network: { allowedDomains: string[] }
-    filesystem: { denyWrite: string[] }
+    filesystem: { denyWrite: string[]; denyRead: string[] }
   }
   permissions: { deny: string[] }
   enabledPlugins: Record<string, boolean>
@@ -211,5 +220,67 @@ void test('AC-35: the real probe answers ok or sandbox_unavailable on this machi
     assert.ok(checked.ok || checked.code === 'sandbox_unavailable')
   } finally {
     dir.drop()
+  }
+})
+
+void test('AC-108: the Claude Code settings deny the AI Read, Edit and Write of saved cases and the sandbox read of .baori/cases/', async () => {
+  const dir = scratch()
+  try {
+    await sandboxSettingsWriter().write(dir.root, ['claude-code'])
+    const settings = JSON.parse(
+      readFileSync(join(dir.root, '.claude/settings.json'), 'utf8'),
+    ) as ClaudeSettings
+    assert.deepEqual(CASES_DENY, [
+      'Read(**/.baori/cases/**)',
+      'Edit(**/.baori/cases/**)',
+      'Write(**/.baori/cases/**)',
+    ])
+    for (const entry of CASES_DENY) assert.ok(settings.permissions.deny.includes(entry), entry)
+    assert.deepEqual(settings.sandbox.filesystem.denyRead, [CASES_SANDBOX_DENY])
+    assert.ok(CASES_SANDBOX_DENY.includes('.baori/cases/'))
+  } finally {
+    dir.drop()
+  }
+})
+
+/** A project whose Claude Code settings hold the given text, in its own git repository. */
+function withSettings(text: string): { root: string; file: string; drop: () => void } {
+  const dir = scratch()
+  gitRepo(dir.root)
+  mkdirSync(join(dir.root, '.claude'))
+  writeFileSync(join(dir.root, 'baori.config.ts'), '')
+  const file = join(dir.root, '.claude', 'settings.json')
+  writeFileSync(file, text)
+  return { ...dir, file }
+}
+
+void test('AC-111: a settings file that is not JSON stops sandbox:check with exit 1 naming the file and the entries', async () => {
+  const project = withSettings('{ not json')
+  try {
+    const io = keep(project.root)
+    assert.equal(await main(['sandbox:check'], io), 1)
+    const said = io.errors.join('\n')
+    assert.ok(said.includes('.claude/settings.json'))
+    for (const entry of CASES_DENY) assert.ok(said.includes(entry), entry)
+    assert.equal(readFileSync(project.file, 'utf8'), '{ not json')
+  } finally {
+    project.drop()
+  }
+})
+
+void test('AC-111: a settings file that cannot be written stops sandbox:check with 1, naming the entries', () => {
+  const project = withSettings('{"permissions":{"deny":[]}}')
+  try {
+    const io = keep(project.root)
+    const refused = (): void => {
+      throw Object.assign(new Error('read-only'), { code: 'EACCES' })
+    }
+    assert.equal(mergeCasesDeny(project.root, io, refused), 1)
+    const said = io.errors.join('\n')
+    assert.ok(said.includes('cannot be written'))
+    for (const entry of CASES_DENY) assert.ok(said.includes(entry), entry)
+    assert.equal(readFileSync(project.file, 'utf8'), '{"permissions":{"deny":[]}}')
+  } finally {
+    project.drop()
   }
 })

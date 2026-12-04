@@ -1,3 +1,5 @@
+/** @jsxRuntime automatic */
+/** @jsxImportSource react */
 import type { ReactElement } from 'react'
 
 import type { RailRow } from '../../state/run-rows.js'
@@ -11,7 +13,7 @@ import { SearchNote } from './SearchNote.js'
 const railRowOf = (row: FoundRun): RailRow => ({
   id: row.id,
   agent: row.agent,
-  state: row.status,
+  state: row.state,
   created: row.created,
   durationMs: 0,
   spend: row.cost.unknown === true ? null : row.cost.amount,

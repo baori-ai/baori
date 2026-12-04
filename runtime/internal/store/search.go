@@ -48,7 +48,7 @@ type RunCost struct {
 type RunRow struct {
 	ID        string    `json:"id"`
 	Agent     string    `json:"agent"`
-	Status    string    `json:"status"`
+	Status    string    `json:"state"`
 	ErrorCode string    `json:"errorCode,omitempty"`
 	Created   time.Time `json:"created"`
 	Finished  time.Time `json:"finished,omitzero"`

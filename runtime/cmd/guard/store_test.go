@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
@@ -256,4 +257,66 @@ func TestTD01M75WA8BMAc30AGuardWithNoDurableStoreWarnsOnceAtStart(t *testing.T) 
 			t.Errorf("%s: got %d warnings in %q, want %d", chosen, got, logged.String(), warnings)
 		}
 	}
+}
+
+// lookerAgent is the agent of lookPlan, and leftRunning the run a guard that died left running.
+const lookerAgent, leftRunning = "looker", "left-running"
+
+// @obligation AC-1101
+func TestAC1101ARunLeftRunningByAGuardStartedAgainInsideTheLeaseResumesOnceTheLeaseLapses(t *testing.T) {
+	g := newWakeGuard(t, map[string]string{lookerAgent: lookPlan}, routesOf(lookRoute))
+	died := leftByADeadGuard(g, 2*time.Second)
+	s := g.serving()
+	again, e, api, err := start(context.Background(), &s)
+	if err != nil {
+		t.Fatalf("restart: %v", err)
+	}
+	defer func() { _ = again.Close() }()
+	defer e.Close()
+	if err := startSlowTools(s, e, api); err != nil {
+		t.Fatal(err)
+	}
+	e.Wait()
+	sweepAt := func(after time.Duration) string {
+		g.clock.Set(died.Add(after))
+		if err := e.ExpireDue(); err != nil {
+			t.Fatal(err)
+		}
+		e.Wait()
+		run, _, _ := again.LoadRun(leftRunning)
+		return run.Status
+	}
+	if got := sweepAt(0); got != store.RunRunning {
+		t.Fatalf("inside the lease the run is %s, want running", got)
+	}
+	if got := sweepAt(3 * time.Second); got != store.RunRunning {
+		t.Fatalf("a sweep sooner than a third of the lease term resumed the run: %s", got)
+	}
+	if got := sweepAt(runlock.Term/3 + time.Second); got != store.RunCompleted {
+		t.Fatalf("a third of the lease term after the start the run is %s, want completed", got)
+	}
+}
+
+// leftByADeadGuard records a run left running by a guard that died with its lease standing for the given while, and
+// gives when it died.
+func leftByADeadGuard(g *wakeGuard, lease time.Duration) time.Time {
+	g.t.Helper()
+	done := g.startRun(lookerAgent)
+	s := g.serving()
+	first, err := startStore(context.Background(), &s)
+	if err != nil {
+		g.t.Fatalf("start: %v", err)
+	}
+	defer func() { _ = first.Close() }()
+	record, _, _ := first.LoadRun(done)
+	record.ID, record.Status, record.Reason = leftRunning, store.RunRunning, ""
+	if err := first.CreateRun(record); err != nil {
+		g.t.Fatalf("create: %v", err)
+	}
+	died := g.clock.Now()
+	held := store.Lease{Scope: store.LeaseRun, Key: leftRunning, Holder: "guard_dead", Until: died.Add(lease)}
+	if _, taken, err := first.TakeLease(held, died); err != nil || !taken {
+		g.t.Fatalf("the dead guard's lease: %v %v", taken, err)
+	}
+	return died
 }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"maps"
 	"os"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/fixit"
 	road "github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
@@ -70,7 +72,7 @@ func (r *Runner) Run(ctx context.Context, up road.DesiredUpload) road.Outcome {
 		return failed(code)
 	}
 	if err := p.chainCheck(ctx, desired, up.ReleaseBundle, up.ApprovalBundle); err != nil {
-		return p.refusedByChain(err)
+		return p.refusedByChain(ctx, desired.Environment, err)
 	}
 	outcome := p.execute(ctx, desired)
 	if outcome.Stage != road.StageLive {
@@ -117,8 +119,9 @@ func (p *Pipeline) check(desired egret.DesiredState) string {
 }
 
 // refusedByChain is the outcome of a chain refusal: a production release waiting for its Go live confirmation is
-// pending, any other named refusal failed and counted, and an error with no code failed as a passing failure.
-func (p *Pipeline) refusedByChain(err error) road.Outcome {
+// pending, any other named refusal failed and counted under its class, and an error with no code failed as a passing
+// failure. None is a failed try; a release outside the policy waits on a person.
+func (p *Pipeline) refusedByChain(ctx context.Context, environment string, err error) road.Outcome {
 	var refusal egret.Refusal
 	if !errors.As(err, &refusal) {
 		return failed(CodeRetry)
@@ -126,12 +129,15 @@ func (p *Pipeline) refusedByChain(err error) road.Outcome {
 	if refusal.Code == chain.CodeGoLiveNoPasskey {
 		return road.Outcome{Stage: road.StageReceived, Code: refusal.Code, Pending: true}
 	}
+	if fixit.NeedsPerson(refusal.Code) {
+		p.waitOnPerson(ctx, environment)
+	}
 	return failed(p.record(refusal.Code))
 }
 
 // execute runs a desired state through the executor: live when every report applied, otherwise failed with the first
 // lasting refusal, counted, or CodeRetry for a passing failure. A failed try of a non-production environment is
-// counted, a live one resets the count.
+// counted, a live one resets the count. An action off the policy's list is not a failed try: it waits on a person.
 func (p *Pipeline) execute(ctx context.Context, desired egret.DesiredState) road.Outcome {
 	var reports []egret.Report
 	if p.Stage != nil {
@@ -143,7 +149,11 @@ func (p *Pipeline) execute(ctx context.Context, desired egret.DesiredState) road
 		if report.Code == egret.CodeApplied {
 			continue
 		}
-		p.tried(ctx, desired.Environment, false)
+		if fixit.NeedsPerson(report.Code) {
+			p.waitOnPerson(ctx, desired.Environment)
+		} else {
+			p.tried(ctx, desired.Environment, false)
+		}
 		if !slices.Contains(lastingRefusals(), report.Code) {
 			return failed(CodeRetry)
 		}
@@ -166,6 +176,24 @@ func (p *Pipeline) tried(ctx context.Context, environment string, live bool) {
 		return
 	}
 	_, _ = p.Tries.Failed(ctx, environment)
+}
+
+// personWaiter is a try counter that also marks an environment waiting on a person; fixit.Counter is one.
+type personWaiter interface {
+	WaitOnPerson(ctx context.Context, environment string) error
+}
+
+// waitOnPerson marks a non-production environment waiting on a person: the trust policy refused its try, so trying
+// again cannot fix it. Its count is left as it is; production keeps neither.
+func (p *Pipeline) waitOnPerson(ctx context.Context, environment string) {
+	waiter, ok := p.Tries.(personWaiter)
+	if !ok || environment == production {
+		return
+	}
+	if err := waiter.WaitOnPerson(ctx, environment); err != nil {
+		slog.Warn("the wait on a person could not be recorded; check the state volume", "environment", environment,
+			"error", err)
+	}
 }
 
 // record counts a refusal under its class and gives its code.

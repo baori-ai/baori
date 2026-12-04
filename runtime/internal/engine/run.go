@@ -15,21 +15,24 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/outbox"
+	"github.com/baori-ai/baori/runtime/internal/engine/runend"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
-	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
 // The codes a RUN_ERROR carries.
 const (
 	codeWorker  = "worker_unreachable"
 	codeStore   = "store_failed"
-	codeStopped = "guard_stopped"
+	codeStopped = runend.Stopped
 	codeOutput  = "output_invalid"
+	// codeToolFailed, codeBudget and codeOutputFailed are a step with no failure handling left, a run its budget
+	// stopped, and a worker that answered, but not with the agent's output, so every failed run carries a code.
+	codeToolFailed, codeBudget, codeOutputFailed = runend.ToolFailed, runend.Budget, "output_failed"
 )
 
 type flowKind int
@@ -130,7 +133,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 	r.stretch = r.e.options.Clock.Now()
 	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput(r.run.Input)), parent: r.run.RootSpan}
 	if sentence := r.monthRefused(); sentence != "" {
-		r.finish(ctx, top.scope, flow{kind: flowFail, message: sentence})
+		r.finish(ctx, top.scope, flow{kind: flowFail, code: codeBudget, message: sentence})
 		return
 	}
 	r.finish(ctx, top.scope, r.runSteps(ctx, top, r.top.Steps))
@@ -165,7 +168,7 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 			return outcome
 		}
 		if sentence := r.budgetStopped(); sentence != "" {
-			return flow{kind: flowFail, message: sentence}
+			return flow{kind: flowFail, code: codeBudget, message: sentence}
 		}
 	}
 	return flow{}
@@ -173,6 +176,9 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 
 func (r *runner) finish(ctx context.Context, sc *scope.Scope, final flow) {
 	r.closeStretch()
+	if runlock.Stopped(ctx, &r.e.stopping, r.e.options.Logger, r.run.ID) {
+		return
+	}
 	if final.kind == flowPause {
 		if r.parked {
 			r.run.Reason, r.run.ParkedAt = store.ReasonBudget, r.e.options.Clock.Now()
@@ -185,17 +191,25 @@ func (r *runner) finish(ctx context.Context, sc *scope.Scope, final flow) {
 	if final.kind == flowNext {
 		result, final = r.topOutput(ctx, sc)
 	}
-	if err := ctx.Err(); err != nil && final.kind == flowFail && final.code == "" {
-		final.code = codeStopped
-	}
-	if err := r.failed(); err != nil {
-		final = flow{kind: flowFail, code: codeStore, message: err.Error()}
-	}
+	final = r.codedEnding(ctx, final)
 	if final.code != "" {
 		r.endWithError(final)
 		return
 	}
 	r.endWithOutcome(final, result)
+}
+
+// codedEnding gives the run's ending its code: a run cut off on its own, not by a stop of the engine, ends
+// guard_stopped, a run whose step its budget refused ends budget_reached, and a store that could not be written ends
+// store_failed whatever the run got to.
+func (r *runner) codedEnding(ctx context.Context, final flow) flow {
+	if final.kind == flowFail {
+		final.code = runend.Code(final.code, ctx.Err() != nil, r.budgetStopped)
+	}
+	if err := r.failed(); err != nil {
+		final = flow{kind: flowFail, code: codeStore, message: err.Error()}
+	}
+	return final
 }
 
 func (r *runner) topOutput(ctx context.Context, sc *scope.Scope) (any, flow) {
@@ -217,16 +231,8 @@ type outputOf struct {
 }
 
 func (r *runner) output(ctx context.Context, of outputOf) (any, error) {
-	if len(of.plan.Output) == 0 && len(of.plan.OutputReads) == 0 {
-		return nil, nil
-	}
-	resp, err := r.worker().Output(ctx, wire.OutputRequest{
-		Agent: r.top.Agent, Path: of.path, Context: r.contextFor(of.scope),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("asking for the output of %s: %w", of.plan.Agent, err)
-	}
-	return resp.Output, nil
+	values := func() map[string]any { return r.contextFor(of.scope) }
+	return runend.Output(ctx, r.worker(), r.top.Agent, of.plan, of.path, values)
 }
 
 func (r *runner) endWithError(final flow) {

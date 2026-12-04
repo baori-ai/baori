@@ -28,9 +28,9 @@ export const ReleaseScreen = (screen: ReleaseScreenProps): ReactElement => {
         if (event.key === 'Escape') screen.onClose()
       }}
     >
-      <h3 className="reconfirm-title" id={titleId} ref={title} tabIndex={-1}>
+      <h2 className="reconfirm-title" id={titleId} ref={title} tabIndex={-1}>
         Held runs
-      </h3>
+      </h2>
       <ul className="control-held">
         {screen.runs.map((run) => (
           <li key={run.id} data-held-run={run.id}>

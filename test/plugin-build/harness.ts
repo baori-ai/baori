@@ -1,7 +1,8 @@
 // Shared by the plugin build suites: the stand-in paqad-ai package packed as npm packs it, its pin, a small
 // packages folder and the typed build script. Nothing here reaches the registry.
-import { execFileSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { execFileSync, spawn } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 interface Pin {
@@ -84,4 +85,73 @@ export function fakePackages(scratch: string): string {
     }
   }
   return dir
+}
+
+/** Starts the copied MCP server in an empty folder, sends each request on its own line and reads that many answers. */
+function askServer(
+  scratch: string,
+  entry: string,
+  requests: object[],
+): Promise<Record<string, unknown>[]> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [entry], {
+      cwd: mkdtempSync(join(scratch, 'project-')),
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
+    let text = '',
+      errors = ''
+    const timer = setTimeout(() => {
+      child.kill()
+      reject(new Error(`no answer from the copied server: ${errors}`))
+    }, 20_000)
+    child.stderr.on('data', (chunk: Buffer) => (errors += chunk.toString()))
+    child.stdout.on('data', (chunk: Buffer) => {
+      text += chunk.toString()
+      const lines = text.split('\n').filter((line) => line.trim() !== '')
+      if (lines.length < requests.length) return
+      clearTimeout(timer)
+      child.kill()
+      resolve(lines.map((line) => JSON.parse(line) as Record<string, unknown>))
+    })
+    child.on('exit', (code) => {
+      if (code !== null && code !== 0) {
+        clearTimeout(timer)
+        reject(new Error(`the copied server exited ${String(code)}: ${errors}`))
+      }
+    })
+    child.stdin.write(requests.map((one) => JSON.stringify(one)).join('\n') + '\n')
+  })
+}
+
+/** Builds the plugin from the real packages and proves its copy of the MCP server starts and answers. */
+export async function proveMcpStarts(scratch: string): Promise<void> {
+  const tarball = packStandIn(scratch)
+  const outDir = mkdtempSync(join(scratch, 'out-'))
+  await build.buildPlugin({
+    tarball,
+    outDir,
+    pinFile: pinFileOf(scratch, pinOf(tarball)),
+    packagesDir: join(repo, 'packages'),
+    standIn: true,
+  })
+  const dir = outDir
+  const copy = join(dir, 'claude-code/runtime')
+  for (const file of [
+    'node_modules/@baori/contract/dist/mcp-standard/index.js',
+    'node_modules/baori/dist/api.js',
+    'mcp/src/docs/docs-key.pub',
+  ])
+    assert.ok(existsSync(join(copy, file)), file)
+  const answers = await askServer(scratch, join(copy, 'mcp/bin/baori-mcp.js'), [
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} },
+    {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: { name: 'docs_search', arguments: { query: 'agent' } },
+    },
+  ])
+  const [started, called] = answers
+  assert.equal((started?.result as { serverInfo: { name: string } }).serverInfo.name, 'baori-mcp')
+  assert.ok(called?.error === undefined && called?.result !== undefined, JSON.stringify(called))
 }

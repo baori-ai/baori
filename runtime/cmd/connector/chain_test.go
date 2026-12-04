@@ -44,8 +44,8 @@ func testNow() time.Time { return time.Now().UTC().Truncate(time.Hour) }
 
 type chainClock struct{}
 
-func (chainClock) Now() time.Time                             { return testNow() }
-func (chainClock) Sleep(context.Context, time.Duration) error { return nil }
+func (chainClock) Now() time.Time                                   { return testNow() }
+func (chainClock) Sleep(ctx context.Context, _ time.Duration) error { return ctx.Err() }
 
 // signingKey is a generated P-256 presence key and the id a policy lists it under.
 type signingKey struct {

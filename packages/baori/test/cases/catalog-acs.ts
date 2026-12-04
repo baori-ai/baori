@@ -14,4 +14,5 @@ export const acs: Partial<Record<CatalogCode, string>> = {
   'invalid-schema': ' (AC-7)',
   undeclared: ' (AC-7)',
   'write-without-access': ' (AC-7)',
+  'connector-grant-source-only': ' (AC-1005)',
 }

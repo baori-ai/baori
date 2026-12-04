@@ -184,7 +184,8 @@ func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {
 }
 
 // extraOf builds what the guard serves for Egret and the live-update drivers, each off when its settings are not set.
-// The run log withholds every secret the secrets reader holds and stops with ctx.
+// The run log withholds every secret the secrets reader holds and stops with ctx. The email confirm page takes its
+// token stylesheet from the built view folder, where the view build leaves a copy of @baori/tokens' tokens.css.
 func extraOf(
 	ctx context.Context, s serving, held store.Store, hub *events.Hub, e *engine.Engine, in signedIn,
 	calls *framewire.Peers, testEnv *framewire.TestEnv,
@@ -197,7 +198,7 @@ func extraOf(
 	return framewire.Build(framewire.Inputs{
 		Env: s.env, Now: s.clockNow(), Logger: s.logger, Store: held, Hub: hub, Answers: e,
 		People: approvers.File{Path: s.options.approvers}, Gate: in.gate, Spent: spent, Fence: fenceTo, Peers: calls,
-		TestEnv: testEnv, Secrets: known, Context: ctx,
+		TestEnv: testEnv, Secrets: known, Context: ctx, Tokens: viewOf(s.options.view),
 	})
 }
 

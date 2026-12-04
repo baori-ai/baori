@@ -4,17 +4,16 @@ import { join } from 'node:path'
 
 import { startWorker, type RunningWorker } from '../worker/index.js'
 import { startDevState } from '../state/dev-state.js'
-import { bannerOf } from './dev/banner.js'
+import { devBanner } from './dev/banner.js'
 import { printBuilt } from './build-command.js'
 import { buildProject, type Built } from './build/build-project.js'
-import { printDoctor } from './doctor/doctor-command.js'
 import { buildGuard, startGuardProcess, type GuardBuild } from './guard-process.js'
 import type { Io } from './io.js'
 import { guardFiles, plansFolder } from './build/plans-folder.js'
 import { projectSamples, startChoiceOf, writeSamples, type StartChoice } from './dev/samples.js'
 import { viewPart } from './dev/view-bundle.js'
 import { plansFingerprint, watchRebuilds, type RebuildWatch } from './dev/landed-plans.js'
-import { goLive, type LiveStart } from './dev/live.js'
+import { goLive, showDoctor, type LiveStart } from './dev/live.js'
 import { printLiveTools } from './doctor/doctor-tools.js'
 import { watchSignals, type Signals } from './dev/signals.js'
 import { settleMs, stopInOrder, supervise } from './dev/supervise.js'
@@ -73,7 +72,7 @@ async function beside(stage: Stage, worker: RunningWorker, built: Built): Promis
     ...(stage.live && { live: stage.live }),
     signal: signals.abort,
     onLog: (line) => {
-      io.out(`guard: ${line}`)
+      io.out(line.startsWith('guard:') ? line : `guard: ${line}`)
     },
   })
   const guardPart = { name: 'guard', exited: guard.exited, stop: guard.stop } as const
@@ -81,8 +80,9 @@ async function beside(stage: Stage, worker: RunningWorker, built: Built): Promis
     await stopInOrder(set.part, guardPart)
     return 0
   }
-  const { agents, entries } = built
-  io.out(bannerOf({ agents, guardUrl: guard.url, start: stage.start, entries }))
+  io.out(
+    devBanner(built, guard.url, { start: stage.start, liveTools: stage.live?.tools !== undefined }),
+  )
   const stopWatching = watchRebuilds(rebuildWatchOf(stage, built, { guardUrl: guard.url, set }))
   const stopState = await startDevState({ root: built.project.root, say: io.err })
   const part = {
@@ -101,7 +101,7 @@ async function serve(stage: Omit<Stage, 'binary' | 'start' | 'baseline'>): Promi
   const built = await buildProject(io.cwd)
   const baseline = plansFingerprint(join(built.project.root, plansFolder))
   printBuilt(built.agents, io)
-  printDoctor(io, built.project.root)
+  showDoctor(built.project.root, stage.flags.live === true, io)
   const asked = { plans: built.plans, liveTools: built.project.config.dev?.liveTools === true }
   const live = stage.flags.live === true ? goLive(built.project.root, asked, io) : undefined
   const start = startChoiceOf(built.project)

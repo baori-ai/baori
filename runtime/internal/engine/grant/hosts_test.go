@@ -10,7 +10,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
-const carrier = "carrier"
+const (
+	carrier  = "carrier"
+	loopback = "127.0.0.1"
+)
 
 func on(hosts ...string) plan.Step {
 	return plan.Step{Tool: "t", Connection: carrier, Hosts: hosts}
@@ -60,5 +63,30 @@ func TestAc9ALiveStepOnAConnectionTheFileDoesNotDeclareIsRefused(t *testing.T) {
 		"Run baori build and start the guard again"
 	if !errors.Is(err, grant.ErrUnknownConnection) || !strings.Contains(err.Error(), want) {
 		t.Fatalf("an undeclared connection must be refused with %q, got %v", want, err)
+	}
+}
+
+// @obligation AC-1206
+// @obligation AC-1207
+func TestAC1206AC1207ALiveStepOnADatabaseAddressPassesOnlyForThatDatabase(t *testing.T) {
+	local := &connections.Postgres{Host: loopback, Port: 5432}
+	table := &connections.Table{Format: connections.Format, Connections: map[string]connections.Connection{
+		"pg":    {Driver: "postgres", Hosts: []string{loopback}, Postgres: local},
+		"my":    {Driver: "mysql", Hosts: []string{loopback}, MySQL: &connections.MySQL{Host: loopback, Port: 3306}},
+		carrier: {Driver: connections.DriverHTTP, Hosts: []string{loopback}},
+	}}
+	for _, connection := range []string{"pg", "my"} {
+		step := plan.Step{Tool: connection + "/find-orders", Connection: connection, Hosts: []string{loopback}}
+		if err := grant.HostRefusal(table, &step); err != nil {
+			t.Fatalf("AC-1206: %s on its declared address was refused: %v", connection, err)
+		}
+		other := plan.Step{Tool: connection + "/find-orders", Connection: connection, Hosts: []string{"10.0.0.5"}}
+		if err := grant.HostRefusal(table, &other); !errors.Is(err, connections.ErrHostRefused) {
+			t.Fatalf("AC-1207: %s on an undeclared address passed: %v", connection, err)
+		}
+	}
+	plain := plan.Step{Tool: "t", Connection: carrier, Hosts: []string{loopback}}
+	if err := grant.HostRefusal(table, &plain); !errors.Is(err, connections.ErrHostRefused) {
+		t.Fatalf("AC-1207: an http connection with an address passed: %v", err)
 	}
 }

@@ -20,7 +20,7 @@ func TestStateNotWritable(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o500); err != nil {
 		t.Fatalf("making the folder: %v", err)
 	}
-	w := wiring{clock: chainClock{}, log: &bytes.Buffer{}, listen: listenTCP}
+	w := wiring{ctx: t.Context(), clock: chainClock{}, log: &bytes.Buffer{}, listen: listenTCP}
 	env := envFrom(map[string]string{dirSetting: dir, docSetting: pkixKey(t, nil)})
 	_, err := w.wire(egret.Settings{Env: env, Store: &egret.MemoryStore{}})
 	if err == nil || codeOf(err) != chain.CodeStateNotWritable || !strings.Contains(err.Error(), dir) ||

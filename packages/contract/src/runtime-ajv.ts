@@ -1,3 +1,4 @@
+import { Ajv } from 'ajv'
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 
@@ -13,12 +14,32 @@ const vendorKeys = (schema: unknown, found = new Set<string>()): Set<string> => 
   return found
 }
 
+type RuntimeAjv = Ajv | Ajv2020
+
+/** The draft-07 meta schema ids an outside schema may name; Ajv knows the draft by either form. */
+const DRAFT_07 = new Set([
+  'http://json-schema.org/draft-07/schema#',
+  'http://json-schema.org/draft-07/schema',
+])
+
+/** True when the schema names draft-07 in its $schema, as pinned MCP tool schemas often do. */
+function isDraft07(schema: object): boolean {
+  const named: unknown = (schema as { $schema?: unknown }).$schema
+  return typeof named === 'string' && DRAFT_07.has(named)
+}
+
 /**
- * The one Ajv of runtime values (RL-2063): made on first use, first-error, fast formats. addUsedSchema false keeps a
- * schema's $id out of the instance, so two outside schemas with the same $id never clash or share a validator.
+ * The Ajv of runtime values (RL-2063), one per JSON Schema draft: made on first use, first-error, fast formats. One
+ * Ajv cannot hold draft-07 and 2020-12, so a draft-07 schema gets the draft-07 Ajv and every other schema 2020-12. The
+ * schema is never rewritten, so a pinned schema keeps its bytes. addUsedSchema false keeps a schema's $id out of the
+ * instance, so two outside schemas with the same $id never clash or share a validator. A draft-07 tuple (items as an
+ * array) is a plain outside schema, not a mistake to log, so strictTuples is off there.
  */
-function makeRuntimeAjv(): Ajv2020 {
-  const ajv = new Ajv2020({ allowUnionTypes: true, strictTypes: false, addUsedSchema: false })
+function makeRuntimeAjv(draft07: boolean): RuntimeAjv {
+  const options = { allowUnionTypes: true, strictTypes: false, addUsedSchema: false } as const
+  const ajv: RuntimeAjv = draft07
+    ? new Ajv({ ...options, strictTuples: false })
+    : new Ajv2020(options)
   addFormats.default(ajv, {
     mode: 'fast',
     formats: [
@@ -52,23 +73,35 @@ function makeRuntimeAjv(): Ajv2020 {
   return ajv
 }
 
-let shared: Ajv2020 | undefined
-const added = new Set<string>()
+interface Shared {
+  ajv: RuntimeAjv
+  added: Set<string>
+}
+
+const shared = new Map<boolean, Shared>()
 const compiledBySchema = new WeakMap<object, ValidateFunction | Error>()
 
-/** The shared runtime Ajv, with each x-* vendor keyword of the schema registered once, the first time it is met. */
-function runtimeAjv(schema: object): Ajv2020 {
-  shared ??= makeRuntimeAjv()
-  for (const key of vendorKeys(schema)) {
-    if (added.has(key)) continue
-    shared.addKeyword(key)
-    added.add(key)
+/**
+ * The shared runtime Ajv of the schema's draft, with each x-* vendor keyword of the schema registered once, the first
+ * time that Ajv meets it.
+ */
+function runtimeAjv(schema: object): RuntimeAjv {
+  const draft07 = isDraft07(schema)
+  let found = shared.get(draft07)
+  if (found === undefined) {
+    found = { ajv: makeRuntimeAjv(draft07), added: new Set() }
+    shared.set(draft07, found)
   }
-  return shared
+  for (const key of vendorKeys(schema)) {
+    if (found.added.has(key)) continue
+    found.ajv.addKeyword(key)
+    found.added.add(key)
+  }
+  return found.ajv
 }
 
 /**
- * The compiled validator of a schema: compiled once on the shared runtime Ajv and kept for as long as the schema
+ * The compiled validator of a schema: compiled once on the shared runtime Ajv of its draft and kept for as long as the schema
  * object lives, so a check never compiles again. A schema that does not compile throws the same error each time.
  */
 export function compiled(schema: object): ValidateFunction {

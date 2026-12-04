@@ -18,6 +18,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/cmd/guard/mcpcmd"
+	"github.com/baori-ai/baori/runtime/cmd/guard/parentwatch"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire/homes"
 	"github.com/baori-ai/baori/runtime/internal/approvers"
@@ -84,7 +85,13 @@ func runUntilStopped(name string, args []string) error {
 	defer stop()
 	switch name {
 	case serveCommandName:
-		return runServe(ctx, args)
+		parent, rest, err := parentwatch.Take(args)
+		if err != nil {
+			return err
+		}
+		watched, release := parentwatch.Watch(ctx, parent, os.Stdin, os.Getppid, parentwatch.Every)
+		defer release()
+		return runServe(watched, rest)
 	case wakeCommandName:
 		return runWake(ctx, args, os.Stdin, slog.New(slog.NewTextHandler(os.Stderr, nil)))
 	default:

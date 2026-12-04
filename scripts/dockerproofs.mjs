@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { caArgs, imageBuild } from './dockerproofs/images.mjs'
+
 // Runs every Go test tagged dockerproofs with the containers it needs: builds the runtime image (also the Lambda
 // image), the server builder image and the connector image the builder's egress proxy runs from, brings up Postgres with pgvector, the Data API in front of it, the floci AWS emulator, the image registry
 // and Soketi, waits until each answers, exports the values the proofs read, runs the tests under -race and always
@@ -13,7 +15,9 @@ import { setTimeout as sleep } from 'node:timers/promises'
 // (policy:send) against the compose connector, so the CLI is built before the services come up. At most four test
 // packages run at once beside the containers, since more starve them on a 16 GB machine; BAORI_DOCKERPROOFS_PACKAGES
 // sets another number. BAORI_DOCKERPROOFS_RUN (a go test -run pattern) and BAORI_DOCKERPROOFS_PATH (a package path
-// under runtime, ./... by default) run one proof alone, verbose, with the same containers and settings.
+// under runtime, ./... by default) run one proof alone, verbose, with the same containers and settings. Behind a
+// TLS-inspecting proxy, --ca-file <proxy-ca.pem> hands that CA to the build stages that reach the network, through the
+// extra-ca build context of each Dockerfile; it is never part of an image.
 
 const root = join(import.meta.dirname, '..')
 const PROJECT = 'baori-dockerproofs'
@@ -22,6 +26,7 @@ const BUILDER_IMAGES = [
   ['docker/runtime/builder.Dockerfile', 'baori-builder'],
   ['docker/runtime/connector.Dockerfile', 'baori-connector'],
 ]
+
 const WAIT_MS = 180_000
 const JOBS = `-p=${process.env.BAORI_DOCKERPROOFS_PACKAGES || '4'}`
 const FILES = ['docker/compose.yaml', 'docker/compose.aws.yaml', 'docker/compose.streams.yaml']
@@ -132,13 +137,12 @@ const waitFor = async (name, url) => {
 }
 
 const proofs = async () => {
-  if (run('docker', ['build', '-q', '-f', 'docker/runtime/Dockerfile', '-t', IMAGE, '.']) !== 0)
-    throw new Error(`building the ${IMAGE} image failed`)
-  for (const [file, tag] of BUILDER_IMAGES)
-    if (run('docker', ['build', '-q', '-f', file, '-t', tag, '.']) !== 0)
+  const ca = caArgs(process.argv)
+  for (const [file, tag] of [['docker/runtime/Dockerfile', IMAGE], ...BUILDER_IMAGES])
+    if (run('docker', imageBuild(file, tag, ca)) !== 0)
       throw new Error(`building the ${tag} image failed`)
-  if (run('npm', ['run', 'build', '-w', 'packages/baori']) !== 0)
-    throw new Error('building the baori CLI failed')
+  if (run('npm', ['run', 'build']) !== 0)
+    throw new Error('building the packages (npm run build) failed')
   compose('down', '-v', '--remove-orphans')
   if (compose('up', '-d', '--wait', ...SERVICES) !== 0)
     throw new Error(`the services ${SERVICES.join(', ')} did not come up healthy`)

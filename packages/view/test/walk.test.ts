@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test'
 import type { Browser, BrowserContext, Page } from 'playwright'
 
 import { startDev, stopLeftovers, type Dev } from '../../../test/cli-harness.js'
-import { requireFreshBundle } from './bundle-support.js'
+import { requireFreshBundle, UNDER_LOAD_MS } from './bundle-support.js'
 import { playSampled, spaceToPlay } from './story-page-support.js'
 import {
   axeViolations,
@@ -21,10 +21,6 @@ import {
   tabTo,
 } from './walk-support.js'
 import { assertHoldStubs, assertOffCentreClicks, stubsOnStage } from './walk-stubs-support.js'
-
-// The keyboard walk starts a second dev beside the first, so under a loaded full run each wait is given more time
-// and each focus move is waited for rather than read at once.
-const UNDER_LOAD_MS = 90_000
 
 const focusOn = (target: Page, id: string): Promise<unknown> =>
   target.waitForFunction((wanted) => document.activeElement?.id === wanted, id)
@@ -62,6 +58,7 @@ before(async () => {
   })
   await context.addInitScript(technicalView)
   page = await context.newPage()
+  page.setDefaultTimeout(UNDER_LOAD_MS)
   page.on('request', (request) => {
     if (!request.url().startsWith(view)) foreign.push(request.url())
   })

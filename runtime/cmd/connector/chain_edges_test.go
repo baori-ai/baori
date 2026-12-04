@@ -60,11 +60,14 @@ func TestChainPartsRefuseAStateFolderTheyCannotUse(t *testing.T) {
 	if err := os.WriteFile(blocked, nil, 0o600); err != nil {
 		t.Fatalf("writing: %v", err)
 	}
-	w := wiring{clock: chainClock{}, log: &bytes.Buffer{}}
+	w := wiring{ctx: t.Context(), clock: chainClock{}, log: &bytes.Buffer{}}
 	if _, err := w.chainOf(envFrom(nil), blocked); err == nil {
 		t.Fatal("a state folder that is a file was opened")
 	}
-	bad := wiring{clock: chainClock{}, environ: func() []string { return []string{"BAORI_BUILDER_TIMEOUT=soon"} }}
+	bad := wiring{
+		ctx: t.Context(), clock: chainClock{},
+		environ: func() []string { return []string{"BAORI_BUILDER_TIMEOUT=soon"} },
+	}
 	if _, err := bad.chainOf(envFrom(nil), t.TempDir()); err == nil || !strings.Contains(err.Error(), "TIMEOUT") {
 		t.Fatalf("a builder setting that does not read was taken: %v", err)
 	}
@@ -74,7 +77,7 @@ func TestChainPartsRefuseAStateFolderTheyCannotUse(t *testing.T) {
 // address that cannot be listened on stops the connector.
 func TestPublicRoutesNeedTheirAddress(t *testing.T) {
 	var log bytes.Buffer
-	w := wiring{clock: chainClock{}, log: &log, listen: func(string) (net.Listener, error) {
+	w := wiring{ctx: t.Context(), clock: chainClock{}, log: &log, listen: func(string) (net.Listener, error) {
 		return nil, errors.New("busy")
 	}}
 	if err := w.servePublic("", public{}); err != nil || !strings.Contains(log.String(), publicAddr) {
@@ -133,7 +136,7 @@ func TestChainRefusalsOfTheSeams(t *testing.T) {
 // openParts is the chain parts over an empty folder: no policy held.
 func openParts(t *testing.T) chainParts {
 	t.Helper()
-	parts, err := (wiring{clock: chainClock{}}).chainOf(envFrom(nil), t.TempDir())
+	parts, err := (wiring{ctx: t.Context(), clock: chainClock{}}).chainOf(envFrom(nil), t.TempDir())
 	if err != nil {
 		t.Fatalf("opening the chain parts: %v", err)
 	}
@@ -144,7 +147,7 @@ func openParts(t *testing.T) chainParts {
 func TestWireStopsOnAStateFolderItCannotUse(t *testing.T) {
 	blocked := filepath.Join(t.TempDir(), "file")
 	_ = os.WriteFile(blocked, nil, 0o600)
-	w := wiring{clock: chainClock{}, log: &bytes.Buffer{}, listen: listenTCP}
+	w := wiring{ctx: t.Context(), clock: chainClock{}, log: &bytes.Buffer{}, listen: listenTCP}
 	env := envFrom(map[string]string{dirSetting: blocked, docSetting: pkixKey(t, nil)})
 	if _, err := w.wire(egret.Settings{Env: env, Store: &egret.MemoryStore{}}); err == nil {
 		t.Fatal("a connector with a state folder that is a file started")
@@ -162,7 +165,7 @@ func TestChainPartsStopOnABrokenStore(t *testing.T) {
 		} else {
 			_ = os.MkdirAll(filepath.Join(dir, path), 0o700)
 		}
-		if _, err := (wiring{clock: chainClock{}}).chainOf(envFrom(nil), dir); err == nil {
+		if _, err := (wiring{ctx: t.Context(), clock: chainClock{}}).chainOf(envFrom(nil), dir); err == nil {
 			t.Fatalf("a broken %s was opened", path)
 		}
 		run := local{args: []string{"a", "b"}, env: envFrom(map[string]string{dirSetting: dir})}

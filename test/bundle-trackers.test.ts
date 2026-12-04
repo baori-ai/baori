@@ -11,7 +11,7 @@ const repo = fileURLToPath(new URL('..', import.meta.url))
 const read = (file: string): string => readFileSync(join(repo, file), 'utf8')
 const CHANGE = '01M8RC1GWFH90XTEVERF3DAQ7Y'
 const INTEGRITY =
-  'sha512-PUXPgjS1b9FTX6yKsG9A3FA6emVrbqpD8CuU1fHHHdNyYmY5dVV+38Xrg1nhSZTrjrbx7DSfPFjA5afUdiV56Q=='
+  'sha512-fYoZor31w+QQ6IwC7OvnZZHpmcc3CBBqmQzLcfLQ+ezIu5ZPLG6vO3VczdmqrCno0q2zXuRSvmqYSgDzDo+xAg=='
 
 const row = (text: string, start: string): string => {
   const found = text.split('\n').find((line) => line.startsWith(start))
@@ -29,9 +29,9 @@ function entry(): string {
 }
 
 // @obligation AC-30
-void test('AC-30: the pin reads paqad-ai 1.135.0 with the committed integrity, and the pin note says so', () => {
+void test('AC-30: the pin reads paqad-ai 1.136.1 with the committed integrity, and the pin note says so', () => {
   const pin = JSON.parse(read('plugins/baori/paqad-pin.json')) as Record<string, string>
-  assert.equal(pin.version, '1.135.0')
+  assert.equal(pin.version, '1.136.1')
   assert.equal(pin.integrity, INTEGRITY)
   assert.match(pin.fingerprint ?? '', /^sha256:[0-9a-f]{64}$/u)
   const note = read('plugins/baori/paqad-pin.md')

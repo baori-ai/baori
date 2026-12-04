@@ -1,9 +1,12 @@
 package callers_test
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -82,5 +85,56 @@ func TestAC21TheSignInFileIsReadFromDiskAndAMissingOneTrustsNoIssuer(t *testing.
 	}
 	if _, err := callers.Load(t.TempDir(), envOf(setEnv)); !errors.Is(err, callers.ErrConfig) {
 		t.Errorf("a folder: %v", err)
+	}
+}
+
+// readmeSignIn is the config/signin.ts example of the entries README, as written there, compiled the way the build
+// compiles it: each env() read kept as its key name.
+func readmeSignIn(t *testing.T) (string, []byte) {
+	t.Helper()
+	data, err := os.ReadFile("../../../docs/instructions/entries/README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, after, found := strings.Cut(string(data), "defineSignIn({")
+	example, _, closed := strings.Cut(after, "\n})\n")
+	if !found || !closed {
+		t.Fatal("the entries README has no defineSignIn example")
+	}
+	text := regexp.MustCompile(`env\('([A-Z0-9_]+)'\)`).ReplaceAllString("{"+example+"}", `"$1"`)
+	text = regexp.MustCompile(`'([^']*)'`).ReplaceAllString(text, `"$1"`)
+	text = regexp.MustCompile(`(?m)^(\s*)([A-Za-z]+):`).ReplaceAllString(text, `$1"$2":`)
+	text = regexp.MustCompile(`,(\s*[}\]])`).ReplaceAllString(text, "$1")
+	var spec map[string]any
+	if err := json.Unmarshal([]byte(text), &spec); err != nil {
+		t.Fatalf("the README example does not compile: %v\n%s", err, text)
+	}
+	spec["format"] = 1
+	compiled, err := json.Marshal(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return example, compiled
+}
+
+// @obligation AC-1004
+func TestAC1004TheEntriesReadmeConsoleSignInNamesEnvironmentAndCompanyAndLoads(t *testing.T) {
+	example, compiled := readmeSignIn(t)
+	if !strings.Contains(example, "environment: env(") || !strings.Contains(example, "company: env(") {
+		t.Fatalf("the README console sign-in names no environment or company:\n%s", example)
+	}
+	env := envOf(map[string]string{ //nolint:gosec // env key names and test addresses, not credentials
+		"SHOP_ISSUER": appIssuer, "SHOP_JWKS_URL": "https://issuer.example/jwks", "SHOP_AUDIENCE": appAud,
+		"CONSOLE_CLIENT_ID": consoleClient, "SHOP_AUTHORIZE_URL": "https://issuer.example/authorize",
+		"SHOP_TOKEN_URL": "https://issuer.example/token", "CONSOLE_ENVIRONMENT": envProd, "CONSOLE_COMPANY": companyAcme,
+	})
+	config, err := callers.Parse(compiled, env)
+	if err != nil || config.Console == nil || config.Console.Environment != envProd ||
+		config.Console.Company != companyAcme || len(config.Issuers) != 1 {
+		t.Fatalf("the README example loads as %+v (%v), want the console scoped to prod and acme", config, err)
+	}
+	unscoped := regexp.MustCompile(`,"(environment|company)":"CONSOLE_[A-Z]+"`).ReplaceAllString(string(compiled), "")
+	if _, err := callers.Parse([]byte(unscoped), env); !errors.Is(err, callers.ErrConfig) {
+		t.Errorf("the example without environment and company still loads: %v", err)
 	}
 }

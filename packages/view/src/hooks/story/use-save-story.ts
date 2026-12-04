@@ -36,6 +36,13 @@ const storyOf = async (state: ViewState): Promise<void> => {
   download(fillStory(template, story), `${row.agent}-story-${row.id}.html`)
 }
 
+const NOT_ANSWERING =
+  'The story was not saved: the guard is not answering. Start baori dev again, then press Save the story.'
+
+/** A fetch that never reached the guard is a TypeError; say what to do, not the browser's words. */
+const savingFailed = (error: unknown): string =>
+  error instanceof TypeError ? NOT_ANSWERING : (error as Error).message
+
 const offered = (state: ViewState): boolean =>
   state.replay &&
   state.runId !== undefined &&
@@ -52,7 +59,7 @@ export function useSaveStory(
     setSaving(true)
     storyOf(state)
       .catch((error: unknown) => {
-        dispatch({ type: 'notice', sentence: (error as Error).message })
+        dispatch({ type: 'notice', sentence: savingFailed(error) })
       })
       .finally(() => {
         setSaving(false)

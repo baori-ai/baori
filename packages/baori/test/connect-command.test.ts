@@ -209,7 +209,7 @@ void test('AC-7, AC-50: connect hands a running guard address and operator key t
   }
 })
 
-void test('RL-0671: doctor asks a running guard for sign-ins with no address or operator key and shows nothing when it refuses', async () => {
+void test('RL-0671: doctor asks a running guard for sign-ins with no address or operator key and shows one grey not-read row when it refuses', async () => {
   const root = project()
   try {
     const binary = join(root, 'guard')
@@ -219,7 +219,11 @@ void test('RL-0671: doctor asks a running guard for sign-ins with no address or 
         'echo "the guard refused: this route needs an operator key" >&2\nexit 1\n',
     )
     chmodSync(binary, 0o700)
-    assert.equal(await guardSignIns(root, () => Promise.resolve(binary)), undefined)
+    assert.deepEqual(await guardSignIns(root, () => Promise.resolve(binary)), {
+      redirect: '',
+      connections: [],
+      unread: 'the guard refused: this route needs an operator key',
+    })
     const [args = '', key] = readFileSync(join(root, 'asked'), 'utf8').split('|')
     assert.match(args, /^store sign-in states /u)
     assert.doesNotMatch(args, /--url|--key-env/u)

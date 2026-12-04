@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"path/filepath"
@@ -19,6 +21,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/golive"
 	"github.com/baori-ai/baori/runtime/internal/egret/pages"
 	"github.com/baori-ai/baori/runtime/internal/egret/passkey"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyapi"
 	"github.com/baori-ai/baori/runtime/internal/egret/road"
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
@@ -244,7 +247,24 @@ func (w wiring) policyOptions(p chainParts, r *roadParts) policyapi.Options {
 				_, _ = fmt.Fprintln(w.log, "connector: starting the team-of-two pause:", err)
 			}
 			r.feed.write()
+			policySigned(r.tries, next, w.log)
 		},
+	}
+}
+
+// policySigned ends the fix loop's wait on a person for each environment a newly signed policy names: the person acted
+// on the policy that refused the try (A-18). A policy that cannot be read here clears nothing.
+func policySigned(tries *fixit.Counter, next chain.Signed, log io.Writer) {
+	parser, err := policy.New()
+	if err != nil {
+		return
+	}
+	trust, err := parser.Parse(next.Payload)
+	if err != nil {
+		return
+	}
+	if err := tries.PolicySigned(context.Background(), slices.Collect(maps.Keys(trust.Environments))); err != nil {
+		_, _ = fmt.Fprintln(log, "connector: ending the fix loop's wait on a person:", err)
 	}
 }
 

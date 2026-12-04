@@ -42,6 +42,7 @@
   "baori": {
     "driver": "stripe",
     "kind": "connector",
+    "test_key_help": "In the Stripe Dashboard use a sandbox, then open Developers, API keys and copy the secret key starting with sk_test_, or create a restricted key starting with rk_test_. Never use live keys.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

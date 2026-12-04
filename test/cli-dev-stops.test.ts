@@ -10,7 +10,7 @@ import {
   printedCommand,
   startDev,
   stopLeftovers,
-  throughShell,
+  runPrinted,
   type Dev,
   type DevStart,
 } from './cli-harness.js'
@@ -77,7 +77,7 @@ void test('AC-14: a second SIGINT during the stop leaves nothing and no crash', 
 
 void test('AC-14: a SIGINT during a run in flight or its fakes wait exits 0 with no crash', async () => {
   const running = await up()
-  throughShell(printedCommand(running.dev, '/api/runs'))
+  runPrinted(printedCommand(running.dev, '/api/runs'))
   running.dev.child.kill('SIGINT')
   await expectClean(running)
 })
@@ -121,7 +121,7 @@ void test('AC-28: a sample failing the input schema does not stop dev, and the p
   const project = repoProject()
   writeFileSync(join(project.root, 'app/agents/solo/samples.json'), '[{"wrong":true}]')
   const running = await up({ cwd: project.root })
-  const answer = throughShell(printedCommand(running.dev, '/api/runs'))
+  const answer = runPrinted(printedCommand(running.dev, '/api/runs'))
   assert.match(answer, /the input does not match the schema: .*word/)
   running.dev.child.kill('SIGINT')
   await expectClean(running)

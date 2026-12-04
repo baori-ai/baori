@@ -27,6 +27,7 @@ export const samples: Readonly<Record<string, Readonly<Record<string, unknown>>>
   band_state_read: {},
   connector_write: { driver: 'acme' },
   try_cost_estimate: { context_chars: 4000, price_input: 3, price_output: 15 },
+  session_receipt_save: {},
 }
 
 const madeUpCursor = 'eyJsIjoibm8tc3VjaC1saXN0IiwibyI6MX0'

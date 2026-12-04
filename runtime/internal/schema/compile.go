@@ -2,8 +2,10 @@ package schema
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -66,8 +68,9 @@ func newCompiler() *compiler {
 		keywords: map[string]builder{
 			"$ref": buildRef, "type": buildType, "const": buildConst, "enum": buildEnum,
 			"required": buildRequired, "properties": buildProperties, "additionalProperties": buildAdditional,
-			"propertyNames": buildPropertyNames, "minProperties": buildMinProperties, "items": buildItems,
-			"uniqueItems": buildUniqueItems, "minItems": buildMinItems, "maxItems": buildMaxItems,
+			"propertyNames": buildPropertyNames, "minProperties": buildMinProperties, "items": buildItemsOrTuple,
+			"additionalItems": buildAdditionalItems, "uniqueItems": buildUniqueItems, "minItems": buildMinItems,
+			"maxItems":  buildMaxItems,
 			"minLength": buildMinLength,
 			"maxLength": buildMaxLength, "pattern": buildPattern, "minimum": buildMinimum,
 			"maximum": buildMaximum, "oneOf": buildOneOf,
@@ -75,11 +78,19 @@ func newCompiler() *compiler {
 			"untrusted": buildUntrusted,
 		},
 		skipped: map[string]bool{
-			"$schema": true, "$id": true, "$defs": true, "title": true, "description": true, "default": true,
-			"examples": true, "format": true, "dataClass": true, "then": true, "else": true,
+			"$schema": true, "$id": true, "$defs": true, "definitions": true, "title": true, "description": true,
+			"default": true, "examples": true, "format": true, "dataClass": true, "then": true, "else": true,
 			"x-baori-contract-version": true, "x-open": true, "x-known-values": true, "x-reader-pattern": true,
 		},
 	}
+}
+
+// draft07 says the document declares draft-07 in its $schema. Without that, the tuple form of items and additionalItems
+// are not read, as the TypeScript checker reads a 2020-12 schema.
+func (c *compiler) draft07(doc string) bool {
+	root, _ := c.docs[doc].(map[string]any)
+	declared, _ := root["$schema"].(string)
+	return strings.Contains(declared, "draft-07")
 }
 
 func (c *compiler) addDoc(data []byte) (string, error) {
@@ -208,4 +219,54 @@ func boolCheck(allowed bool) check {
 		}
 		return []Problem{{Pointer: at, Message: "is not allowed", Value: quoted(value)}}
 	}
+}
+
+// buildItemsOrTuple reads items as one schema for every item, or, as draft-07 allows, a list of schemas that each
+// check the item at the same place.
+func buildItemsOrTuple(c *compiler, s source, value any) (check, error) {
+	list, tuple := value.([]any)
+	if !tuple {
+		return buildItems(c, s, value)
+	}
+	if !c.draft07(s.doc) {
+		return nil, errors.New("items is a list of schemas only when $schema names draft-07; use prefixItems otherwise")
+	}
+	nodes := make([]*node, len(list))
+	for i := range list {
+		n, err := c.at(s.doc, s.under("items")+"/"+strconv.Itoa(i))
+		if err != nil {
+			return nil, err
+		}
+		nodes[i] = n
+	}
+	return listCheck(func(items []any, at string) []Problem {
+		var problems []Problem
+		for i, item := range items[:min(len(items), len(nodes))] {
+			problems = append(problems, nodes[i].validate(item, fmt.Sprintf("%s/%d", at, i))...)
+		}
+		return problems
+	}), nil
+}
+
+// buildAdditionalItems checks the items past a tuple's list against one schema. Without a tuple it checks nothing, as
+// draft-07 says.
+func buildAdditionalItems(c *compiler, s source, _ any) (check, error) {
+	if !c.draft07(s.doc) {
+		return nil, errors.New("additionalItems is read only when $schema names draft-07")
+	}
+	list, tuple := s.raw["items"].([]any)
+	if !tuple {
+		return func(any, string) []Problem { return nil }, nil
+	}
+	n, err := c.at(s.doc, s.under("additionalItems"))
+	if err != nil {
+		return nil, err
+	}
+	return listCheck(func(items []any, at string) []Problem {
+		var problems []Problem
+		for i := len(list); i < len(items); i++ {
+			problems = append(problems, n.validate(items[i], fmt.Sprintf("%s/%d", at, i))...)
+		}
+		return problems
+	}), nil
 }

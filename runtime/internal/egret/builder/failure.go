@@ -29,16 +29,22 @@ const (
 )
 
 // Failure is a build the builder refused or that failed, with its builder code. A build that reached a host other
-// than the registry names that host. Under errors.As it is also the egret.Refusal of its code, so apply counts it
-// under release.
+// than the registry names that host; one whose fetch the registry left unanswered says so. Under errors.As it is
+// also the egret.Refusal of its code, so apply counts it under release.
 type Failure struct {
-	Code     string
-	Host     string
-	Registry string
+	Code       string
+	Host       string
+	Registry   string
+	Unanswered bool
 }
 
 // Error is the code's sentence; a refused host is named with the registry the build may reach and the fix.
 func (f *Failure) Error() string {
+	if f.Code == CodeHostRefused && f.Unanswered {
+		return fmt.Sprintf("The package registry %s did not answer the build's proxy, or answered with a certificate "+
+			"the system does not trust, so the build could not fetch %s; check that the connector reaches the "+
+			"registry, then release again.", f.Registry, f.Host)
+	}
 	if f.Code == CodeHostRefused && f.Host != "" {
 		return fmt.Sprintf("The build reached %s, which is not the package registry %s; resolve every dependency "+
 			"in the lockfile from %s, then release again.", f.Host, f.Registry, f.Registry)

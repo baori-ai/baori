@@ -1,0 +1,26 @@
+{
+  "id": "D-01M900H6NGMYBW6AH9EN4SVKKJ",
+  "category": "implementation",
+  "title": "Slice W-guard-server failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-guard-server failed: tests: `node scripts/slice-tests.mjs runtime/internal/callers/config_test.go runtime/internal/connector/live_test.go runtime/internal/door/key_test.go runtime/internal/server/deliver_to_test.go runtime/internal/server/protect_test.go runtime/internal/server/run_list_test.go runtime/internal/server/webhook_test.go test/docker-pass-guard-server.test.ts` exited 1: # fail 1 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 7479.768292",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-04T07:50:35.441Z",
+  "status": "resolved",
+  "change": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "workstream": "W-guard-server",
+  "chosen": "redispatch",
+  "rationale": "The one failing check (a TS test reading a Go list literal) was fixed in the same slice; the gate passed on the next run.",
+  "resolved_at": "2026-12-04T07:52:59.588Z"
+}

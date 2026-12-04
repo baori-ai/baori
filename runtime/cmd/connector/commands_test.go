@@ -20,7 +20,7 @@ func installed(t *testing.T, first, second signingKey) (wiredChain, chainParts) 
 	if err := c.parts.FirstPolicy(t.Context()); err != nil {
 		t.Fatalf("installing the first policy: %v", err)
 	}
-	parts, err := (wiring{clock: chainClock{}, log: &bytes.Buffer{}}).chainOf(envFrom(c.env), c.dir)
+	parts, err := (wiring{ctx: t.Context(), clock: chainClock{}, log: &bytes.Buffer{}}).chainOf(envFrom(c.env), c.dir)
 	if err != nil {
 		t.Fatalf("opening the chain parts: %v", err)
 	}
@@ -127,7 +127,8 @@ func TestBuilderProxyNeedsItsRegistry(t *testing.T) {
 // force and refuses a desired state for another environment, and test environments keep only their latest build.
 func TestWiredGateIsMadeForThePolicyProject(t *testing.T) {
 	_, parts := installed(t, newSigningKey(t), newSigningKey(t))
-	releases := (wiring{clock: chainClock{}}).releaseGate(parts, &roadParts{}, &apply.Pipeline{}, stagingEnv)
+	wired := wiring{ctx: t.Context(), clock: chainClock{}}
+	releases := wired.releaseGate(parts, &roadParts{}, &apply.Pipeline{}, stagingEnv)
 	desired := egret.DesiredState{Environment: "production"}
 	if codeOf(releases.Admit(t.Context(), desired, nil, nil)) != gate.CodeWrongEnvironment {
 		t.Fatal("a desired state for another environment was admitted")

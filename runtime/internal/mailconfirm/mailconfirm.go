@@ -5,6 +5,7 @@ import (
 	"errors"
 	"html/template"
 	"io/fs"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -22,6 +23,13 @@ const Via = "email"
 
 // stateInvalid is the view of a token that is not a link of this runtime.
 const stateInvalid = "invalid"
+
+// StateChanged is the view of a link whose approval's values changed after the email was sent.
+const StateChanged = "changed"
+
+// ChangedText is the sentence of StateChanged: the email showed old values, so the answer belongs in the console.
+const ChangedText = "The values of this approval changed after the email was sent. Nothing was recorded. " +
+	"Open the approval in the console to see the new values and answer there."
 
 // formLimit bounds a confirm form's body.
 const formLimit = 4 << 10
@@ -62,6 +70,9 @@ type Options struct {
 	Session func(*http.Request) (string, bool)
 	// Tokens holds tokens.css of @baori/tokens. Nil serves no token stylesheet and the page falls back to its own.
 	Tokens fs.FS
+	// Logger gets one line for each answer the engine refused for a reason the page has no sentence of. Nil logs to
+	// slog's default logger.
+	Logger *slog.Logger
 }
 
 // Handler serves the confirm pages.
@@ -128,7 +139,8 @@ func (h *Handler) open(r *http.Request) (opened, *View) {
 	return got, h.closed(r, got)
 }
 
-// closed is the view of a link that cannot be answered now: already answered, used, expired or for someone else.
+// closed is the view of a link that cannot be answered now: already answered, used, expired, showing values that
+// changed since, or for someone else.
 func (h *Handler) closed(r *http.Request, got opened) *View {
 	now := h.options.Clock.Now()
 	switch {
@@ -139,6 +151,8 @@ func (h *Handler) closed(r *http.Request, got opened) *View {
 	case got.approval.Status == store.ApprovalExpired || !now.Before(got.link.Expires) ||
 		answering.Due(got.approval, now):
 		return &View{State: StateExpired, Text: ExpiredText}
+	case got.approval.Revision != got.link.Revision:
+		return &View{State: StateChanged, Text: ChangedText}
 	case h.someoneElse(r, got.link):
 		return &View{State: StateWrong, Text: WrongText}
 	}
@@ -206,11 +220,11 @@ func (h *Handler) decision(w http.ResponseWriter, r *http.Request) (string, bool
 func (h *Handler) record(ctx context.Context, got opened, decision string, signed *stepup.Signed) View {
 	first, err := h.options.Spent.Spend(ctx, got.link.ID, got.link.Expires)
 	if err != nil || !first {
-		return h.after(got, nil)
+		return h.after(got, err)
 	}
 	identity, _ := answering.Who(h.options.People, got.link.To)
 	verified := answering.Verified{
-		Answer:   store.Answer{Decision: decision, Via: Via},
+		Answer:   store.Answer{Decision: decision, Via: Via, Revision: got.link.Revision},
 		Identity: identity,
 		SignedIn: personOf(signed),
 	}
@@ -220,19 +234,33 @@ func (h *Handler) record(ctx context.Context, got opened, decision string, signe
 	return View{State: StateSuccess, Text: SuccessText(decision, got.link.Title, got.approval.RunID)}
 }
 
-// after is the view once an answer was not recorded: the existing answer when there is one, else why.
+// after is the view once an answer was not recorded: the existing answer when there is one, else why. An error the page
+// has no sentence of is logged, so a refused answer is never silent.
 func (h *Handler) after(got opened, err error) View {
 	if now, readErr := h.options.Approvals.Approval(got.link.Approval); readErr == nil &&
 		(now.Status == store.ApprovalApproved || now.Status == store.ApprovalDeclined) {
 		return View{State: StateAnswered, Text: AnsweredText(now)}
 	}
 	switch {
+	case errors.Is(err, store.ErrStaleRevision):
+		return View{State: StateChanged, Text: ChangedText}
 	case errors.Is(err, store.ErrApprovalExpired):
 		return View{State: StateExpired, Text: ExpiredText}
 	case errors.Is(err, approvers.ErrIneligible) || errors.Is(err, approvers.ErrStarter) ||
 		errors.Is(err, store.ErrNoSuchSlot):
 		return View{State: StateWrong, Text: WrongText}
 	default:
+		if err != nil {
+			h.logger().Warn("the email confirm page could not record an answer",
+				"approval", got.link.Approval, "run", got.approval.RunID, "error", err.Error())
+		}
 		return View{State: StateUsed, Text: UsedText}
 	}
+}
+
+func (h *Handler) logger() *slog.Logger {
+	if h.options.Logger != nil {
+		return h.options.Logger
+	}
+	return slog.Default()
 }

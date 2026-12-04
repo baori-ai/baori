@@ -70,9 +70,12 @@ const exitOf = (child: ChildProcess): Promise<ChildExit> =>
     }),
   )
 
-/** The guard's own words, or how it ended when it said nothing. */
+const isLog = (line: string): boolean => /^time=\S+ level=/.test(line)
+
+/** The guard's last non-log line without its own 'guard: ' prefix, or how it ended. */
 const saidBy = (said: readonly string[], { code, signal }: ChildExit): string =>
-  said.join(' ').trim() || `it ended with ${signal ?? String(code)}`
+  (said.filter((line) => !isLog(line)).at(-1) ?? '').trim().replace(/^guard: /, '') ||
+  `it ended with ${signal ?? String(code)}`
 
 /** From an install, the path above lands on the project's own runtime folder, so its go.mod must name Baori's. */
 function holdsTheGuard(folder: string): boolean {
@@ -136,15 +139,14 @@ function stopping(guard: ChildProcess, exited: Promise<ChildExit>): () => Promis
 
 /**
  * Spawns the binary itself, in its own group, so a terminal's Ctrl+C cannot reach it before the
- * worker has stopped. An exit hook kills it for as long as it runs. It never passes --allow-remote.
+ * worker has stopped. An exit hook kills it for as long as it runs. It never passes --allow-remote. The open stdin
+ * pipe and --parent-pid end the guard with this process, SIGKILL included.
  */
 export function startGuardProcess(start: GuardStart): Promise<GuardProcess> {
   const live = liveSpawn(start.live)
-  const guard = spawn(start.binary, guardArgs(start, live.flags), {
-    detached: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    ...live.options,
-  })
+  const args = [...guardArgs(start, live.flags), '--parent-pid', String(process.pid)]
+  const options = { detached: true, stdio: 'pipe', ...live.options } as const
+  const guard = spawn(start.binary, args, options)
   const exited = exitOf(guard)
   const stop = stopping(guard, exited)
   const kill = (): void => {

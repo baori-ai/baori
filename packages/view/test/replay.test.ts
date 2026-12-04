@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { test } from 'node:test'
+import { after, before, test } from 'node:test'
+
+import type { Browser } from 'playwright'
 
 import type { Event } from '@baori/contract'
 
@@ -11,8 +13,10 @@ import { landedAt, nextChangeAt } from '../src/state/story/story-clock.js'
 import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
 import { emptyView, type ViewState } from '../src/state/view-state.js'
-import { packageRoot } from './bundle-support.js'
+import { packageRoot, requireFreshBundle } from './bundle-support.js'
 import { eventsOf, refundEvents, refundPlan } from './events-support.js'
+import { heldRow, opened, startedRuns } from './page-support.js'
+import { openBrowser } from './walk-support.js'
 
 const landedInStoryOrder = (events: readonly Event[]): readonly Event[] => {
   const story = buildStory(refundPlan(), events, { pace: PACES.normal, reduced: false })
@@ -105,4 +109,58 @@ void test('FR-48: a run holding an approval or a write, or still going, opens li
   assert.equal(liveCardRun('running', 0), true)
   assert.equal(liveCardRun('completed', 0), false)
   assert.equal(liveCardRun('failed', 0), false)
+})
+
+let browser: Browser | undefined
+
+before(async () => {
+  requireFreshBundle()
+  browser = await openBrowser()
+})
+
+after(async () => {
+  await browser?.close()
+})
+
+const stored = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
+
+const openStored = async (): ReturnType<typeof opened> => {
+  assert.ok(browser !== undefined)
+  const open = await opened(browser, { runs: [stored], events: refundEvents() })
+  await open.page.locator('[data-run="run_done"]').click()
+  await open.page.getByRole('region', { name: 'Story player' }).waitFor()
+  return open
+}
+
+// @obligation AC-1301
+void test('AC-1301: a stored run in Technical view shows its player, and Space starts no run', async () => {
+  const { page, guard, done } = await openStored()
+  try {
+    await page.getByRole('button', { name: 'Technical', exact: true }).click()
+    assert.equal(await page.getByRole('region', { name: 'Story player' }).count(), 1)
+    await page.evaluate(() => {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    })
+    await page.keyboard.press('Space')
+    assert.equal(startedRuns(guard), 0)
+  } finally {
+    await done()
+  }
+})
+
+// @obligation AC-1302
+void test('AC-1302: in a replay the header Play reads Play a new sample and the notice says so', async () => {
+  const { page, done } = await openStored()
+  try {
+    assert.equal(
+      await page.getByRole('button', { name: 'Play a new sample', exact: true }).count(),
+      1,
+    )
+    assert.equal(await page.getByRole('button', { name: 'Play', exact: true }).count(), 0)
+    const text = (await page.locator('main').textContent()) ?? ''
+    assert.doesNotMatch(text, /no run starts/)
+    assert.match(text, /Replay of a stored run/)
+  } finally {
+    await done()
+  }
 })

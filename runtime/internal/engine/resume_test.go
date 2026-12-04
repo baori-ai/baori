@@ -156,8 +156,8 @@ func TestARunWhoseOutputCannotBeAskedFails(t *testing.T) {
 		failure error
 		want    string
 	}{
-		{"the worker says no", &wire.CallError{Message: "no output"}, events.TypeRunFinished},
-		{"the worker is gone", wire.ErrUnreachable, events.TypeRunError},
+		{"the worker says no", &wire.CallError{Message: "no output"}, "output_failed"},
+		{"the worker is gone", wire.ErrUnreachable, "worker_unreachable"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -167,7 +167,9 @@ func TestARunWhoseOutputCannotBeAskedFails(t *testing.T) {
 				})
 				p := decodePlan(b.t, `{"plan":1,"agent":"demo","version":"1.0.0","output":{"type":"object"},"steps":[`+codeA+`]}`)
 				runID := b.runToRest(p, nil)
-				expect(b.t, "last event", lastEvent(b.t, b.events(runID)).Type, tc.want)
+				last := lastEvent(b.t, b.events(runID))
+				expect(b.t, "last event", last.Type, events.TypeRunError)
+				expect(b.t, "code", last.Code, tc.want)
 				expect(b.t, "status", b.status(runID), store.RunFailed)
 			})
 		})

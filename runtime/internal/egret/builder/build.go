@@ -2,6 +2,7 @@ package builder
 
 import (
 	"context"
+	"net"
 	"regexp"
 	"slices"
 	"sync"
@@ -31,6 +32,7 @@ type Builder struct {
 	docker    *engine.Client
 	sources   chain.SourceStore
 	free      func(dir string) (uint64, error)
+	lookup    func(ctx context.Context, host string) ([]string, error)
 	runtimes  []string
 	gate      *gate
 	mu        sync.Mutex
@@ -49,6 +51,7 @@ type Builder struct {
 func New(options Options) *Builder {
 	return &Builder{
 		cfg: options.Config, docker: options.Docker, sources: options.Sources, free: FreeBytes,
+		lookup:   net.DefaultResolver.LookupHost,
 		runtimes: []string{RuntimeGVisor, RuntimeKata}, gate: newGate(options.Config.Slots, options.Config.Queue),
 		images: map[string]kept{}, latest: map[string]string{}, copyOf: map[string]string{},
 	}

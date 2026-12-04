@@ -49,7 +49,7 @@ export const agentsExists = (where: string): CreateRefusal =>
   new CreateRefusal(
     'create_agents_exists',
     `${where} already has an agents/ folder, and baori create never writes into one, so nothing was written.`,
-    'Move or rename that folder, or run baori create in another folder.',
+    'Move or rename that folder, or run baori create <parent> with the folder the app should go under, so the app lands in <parent>/agents.',
   )
 
 export const conflicts = (paths: readonly string[]): CreateRefusal =>

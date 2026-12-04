@@ -96,8 +96,12 @@ func TestAC18ProxyAllowsOnlyRegistryHostAndPaths(t *testing.T) {
 		if got != http.StatusBadGateway || len(untrusted.registry.requests()) != 0 {
 			t.Fatalf("got %d (%s) and the registry saw %v", got, body, untrusted.registry.requests())
 		}
-		if refused := RefusedHosts(untrusted.log.bytes()); len(refused) != 1 {
-			t.Fatalf("refused %v", refused)
+		if refused := RefusedHosts(untrusted.log.bytes()); len(refused) != 1 ||
+			!RegistryUnanswered(untrusted.log.bytes()) {
+			t.Fatalf("refused %v, not as a registry that did not answer: %s", refused, untrusted.log.bytes())
+		}
+		if RegistryUnanswered(f.log.bytes()) {
+			t.Fatalf("a refused host or path reads as a registry that did not answer: %s", f.log.bytes())
 		}
 	})
 }

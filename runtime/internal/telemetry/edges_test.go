@@ -1,10 +1,14 @@
 package telemetry_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -110,4 +114,50 @@ func stopsOnTime(t *testing.T) {
 	if _, err := e.AppendEvent(runID, events.Event{Type: events.TypeRunFinished}); err == nil {
 		t.Log("an event after the stop is kept by the store and not exported")
 	}
+}
+
+// lines is a log the worker writes to and the test reads, under one lock.
+type lines struct {
+	mu     sync.Mutex
+	buffer bytes.Buffer
+}
+
+func (l *lines) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.buffer.Write(p)
+}
+
+func (l *lines) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.buffer.String()
+}
+
+// TestAC1204FiveTracesQueuedForAnUnreachableCollectorAreAllDroppedWithinTheWindow retries the first trace for
+// 1+2+4+8 s on the synctest clock; the four behind it are then dropped at once, not 15 s each.
+//
+// @obligation AC-1204
+func TestAC1204FiveTracesQueuedForAnUnreachableCollectorAreAllDroppedWithinTheWindow(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		log := &lines{}
+		e := telemetry.Wrap(newMemory(), telemetry.Collector{
+			Connection: connectionName, URL: collectorURL, Network: broken{},
+		}, slog.New(slog.NewJSONHandler(log, nil)))
+		start := time.Now()
+		for n := range 5 {
+			seeded(t, e, fmt.Sprintf("run_%d", n), false)
+		}
+		time.Sleep(16 * time.Second)
+		synctest.Wait()
+		said := log.String()
+		if got := strings.Count(said, `"msg":"trace export dropped a trace"`); got != 5 {
+			t.Fatalf("after %v the log has %d dropped lines, want 5 within 60 s: %s", time.Since(start), got, said)
+		}
+		if strings.Count(said, `"reason":"unreachable"`) != 5 || strings.Count(said, `"connection":"traces"`) != 5 ||
+			strings.Contains(said, "x.test") || strings.Contains(said, "http") {
+			t.Fatalf("each line must name the connection and reason=unreachable and no address: %s", said)
+		}
+		_ = e.Close()
+	})
 }

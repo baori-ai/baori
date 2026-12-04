@@ -113,3 +113,28 @@ func TestKnowledgeReadingInFailsWhenTheStoreOrTheFolderDoes(t *testing.T) {
 		t.Fatal("a missing folder was read")
 	}
 }
+
+func brokenFolder() fstest.MapFS {
+	files := faqFiles()
+	files[shopFolder+"/bad.md"] = &fstest.MapFile{Data: []byte{0xff, 0xfe, 0xfd}, ModTime: changed()}
+	return files
+}
+
+func TestAC1701AFolderFileThatIsNotUTF8IsListedAsNotRead(t *testing.T) {
+	folder := knowledge.Folder{FS: brokenFolder(), Source: faqSet().Sources[0]}
+	listing, err := folder.Read(context.Background(), faqSet())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(listing.NotRead) != 1 || listing.NotRead[0].Name != shopFolder+"/bad.md" ||
+		listing.NotRead[0].Reason != "not text in UTF-8" || len(listing.Refused) != 0 || len(listing.Docs) != 4 {
+		t.Fatalf("got notRead %+v refused %+v docs %d", listing.NotRead, listing.Refused, len(listing.Docs))
+	}
+}
+
+func TestAC1702AFolderFileThatIsNotUTF8MakesNoDocument(t *testing.T) {
+	synced := readIn(t, fake.New(), brokenFolder())
+	if synced.Documents != 4 {
+		t.Fatalf("want the 4 text files only, got %+v", synced)
+	}
+}

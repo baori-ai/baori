@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -42,7 +50,8 @@ export function fakeMcp(script: Readonly<Record<string, unknown>> = {}): FakeMcp
   const binary = fakeGuardBinary(scratch)
   const file = join(scratch, 'mcp.json')
   const answers = (next: Readonly<Record<string, unknown>>): void => {
-    writeFileSync(file, JSON.stringify(next))
+    writeFileSync(`${file}.next`, JSON.stringify(next))
+    renameSync(`${file}.next`, file)
   }
   answers(script)
   return {

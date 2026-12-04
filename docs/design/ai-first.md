@@ -293,6 +293,7 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
   - Input: a validated draft description (job sentence, never-lines, the person's limit, the shaping choice, the case id, the step list with titles and kinds, the connections). The AI produces it in conversation; code checks it against a schema and writes everything. Baori spends no tokens.
   - Output, written by code from the template:
     - `package.json` depending on `baori` (the Baori marker), `baori.config.ts`, `agents/<name>/agent.ts` and `agent.yaml`, step stubs through the existing `make:*` code paths, `AGENTS.md` and `CLAUDE.md` (requirements section 9);
+      - **Amended 4 December 2026:** `create` also writes `entries/agents.ts` with `entry(['http'], <Agent>)` for the drafted agent, and its `agent.yaml` lists `entry: [http]`, so `baori dev` starts it with no route added by hand; see `docs/decisions-during-build.md`, 2026-12-04.
     - `.gitignore` following AF-D71: `.baori/*` ignored except `pinned/`; `cases/`, `receipts/`, `ship/` and `state.json` never committed (**Superseded by AF-D124, 2026-11-26:** the paths are under `.baori/baori/`; see the Ruled block at the end of this item);
     - `.gitattributes` with `.baori/cases/*.yaml text eol=lf`, so every machine computes the same case fingerprint (**path moved by AF-D124:** `.baori/baori/cases/*.yaml`; **Superseded by AF-D130 and AF-D147, 2026-11-26:** the path stays as first written, in the app's own `.baori/`);
     - the committed sandbox settings (I6);
@@ -339,6 +340,12 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
   - _Rejected:_ the folder itself as the app in an empty folder (question 21's Proposed answer: two layouts to document, test and support, and a move later when the repository grows).
   - _Done when:_ the I5 checks above, plus: in an empty folder `baori create` writes `agents/baori.config.ts` and `agents/.baori/`, with `.paqad/` at the root; inside a stub monorepo it writes the same `agents/` folder; every `examples/` project keeps its app under `agents/` and still builds and plays.
   - _Trace:_ AF-D165 (extends AF-D147) · the owner's ruling of 27 November 2026 · section 6 question 21.
+- **Amended 4 December 2026 (the Docker test pass).**
+  - `baori create` has no flag for the app folder and always writes `agents/`. To place the app in another folder, run `baori create <parent>`.
+  - The sandbox and the git push deny are set once for the whole repository. `.paqad/` and the `.claude` and `.codex` settings sit at the git top level (`git rev-parse --show-toplevel`). A second app adds none of them.
+  - `baori create` exits 1 when the sandbox gate fails. The files stay written, and `baori sandbox:check` runs at every session start.
+  - The AI may not read, edit or write `**/.baori/cases/**`. `sandbox:check` adds the deny rule to older projects.
+  - `create` writes `.git/hooks/pre-commit`, which refuses staged `.baori/cases/` paths. `--no-verify` skips it. A pre-commit hook that is not Baori's is left alone, with one sentence saying so.
 
 ### I6. The sandbox is always on, and fails closed
 
@@ -616,6 +623,7 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
 
 - **Goal:** the person leaves session one with proof of what they built, with their own calls on it, and a preview they are proud to show (first-10-minutes step 7).
 - **Decision (Ruled, AF-D22, AF-D34, AF-D36; receipt owned by Baori, ruled 25 November 2026):** at the local peak Baori writes `.baori/receipts/<id>.json` (plus `receipt.md`, optionally signed as `receipt.dsse.json`) against the receipt schema (I2), from Paqad's records, the case files and the grant. Result `proven` needs every person case passed, every attack held and no open held item; otherwise `proven_with_parked_parts` or `not_proven`. Private by default: a shared copy drops the builder's name, elapsed time, usage and the person's answers unless they opt in. The wording is fixed: "proven on your laptop · verified when live". The **preview** is an animated replay of their case with their never-line holding, exported from the living view as one local file. **Builder choice:** the preview's file format.
+- **Amended 4 December 2026:** the AI no longer relies on a Stop hook to write the session facts. It calls the Baori MCP tool `session_receipt_save` with them, and the receipt is built from that call (replaces the Stop hook of AF-D22 and I14).
 - **Why:** the receipt is self-reported by design, and says so; Egret's runtime re-runs the cases and attacks when live (I19).
 - **Business context:** the local peak is where people praise and share (AF-D3); a shareable preview is the marketing the product makes by itself.
 - **Makes Baori solid:** product caps (at most three held items, six grant lines) are enforced in code; open held items are asked again before production.

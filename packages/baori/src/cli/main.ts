@@ -46,6 +46,7 @@ import { releaseCommand } from './release/release-command.js'
 import { releaseFlagsOf } from './release/release-flags.js'
 import { released, testThroughGuard, writerOf } from './release/release-seams.js'
 import type { ReleaseSeams } from '../seams/release.js'
+import type { CreateSeams } from '../seams/ai-first.js'
 import { scanText } from '../scrub/index.js'
 
 /**
@@ -68,6 +69,8 @@ export interface CliSeams {
   readonly road?: RoadClientFor
   readonly cases?: CaseSeams
   readonly stdin?: Readable
+  /** The boundaries of baori create: the host sandbox writer, git, the clock and the temp folder. */
+  readonly create?: CreateSeams
 }
 
 export type Handler = (rest: readonly string[], io: Io, seams: CliSeams) => Promise<number> | number

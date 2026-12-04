@@ -41,6 +41,7 @@
   "baori": {
     "driver": "google-drive",
     "kind": "connector",
+    "test_key_help": "In a new test Google Cloud project open Google Auth platform. Under Branding set up the app, under Audience add your own account as a test user, under Data Access add only the drive.file scope, then under Clients click Create Client.",
     "description": "openapi.json",
     "fake": "fake.js",
     "suite": 3,

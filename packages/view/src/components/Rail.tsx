@@ -28,7 +28,7 @@ export const Rail = ({
   search,
   extra,
 }: RailProps): ReactElement => (
-  <nav className="rail" aria-label="Agents and runs">
+  <nav className="rail" aria-label="Agents and runs" tabIndex={0}>
     <span className="brand">Baori</span>
     <section>
       <h2 className="rail-title">Agents</h2>

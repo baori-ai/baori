@@ -15,6 +15,10 @@ const KINDS: Readonly<Record<string, string>> = {
   parallel: 'At the same time',
   sequence: 'In order',
   each: 'For each',
+  memory: 'Remembers',
+  knowledge: 'Looks it up',
+  reduce: 'Combines',
+  research: 'Researches',
 }
 
 const MODELS: Readonly<Record<string, string>> = {

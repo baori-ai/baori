@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { StreamClient } from '../src/client.js'
@@ -103,4 +105,54 @@ void test('a reference is fetched from its href, and a body with none is given b
     resolve(body, () => Promise.resolve(new Response('', { status: 403 }))),
     /403/,
   )
+})
+
+/**
+ * refs.ts: every shape a body can take that is not a reference. sse.ts: the global fetch is the default, a stored frame
+ * with no type gets an empty one, a line the parser does not know is passed over, and a stream split inside a line is
+ * joined again. The gate: types.ts holds type lines only, so the test script leaves it out of the 95% coverage count.
+ */
+// @obligation AC-804
+// @obligation AC-805
+void test('AC-804 AC-805 (P3-12): reference and SSE edge cases are covered, so the 95% gate holds with src/types.ts left out', async () => {
+  assert.equal(referenceOf('text'), undefined)
+  assert.equal(referenceOf({ ref: null }), undefined)
+  assert.equal(referenceOf({ ref: { href: 5 } }), undefined)
+  assert.deepEqual(referenceOf({ ref: { href: '/a' } }), { href: '/a' })
+  const seen: StreamEvent[] = []
+  let closed = 0
+  const asked: string[] = []
+  const original = globalThis.fetch
+  globalThis.fetch = ((url: string) => {
+    asked.push(url)
+    return Promise.resolve(
+      frames('id: 1\ndata: {"a":', '1}\n\nretry: 5\n\n:\n\n', 'id: 2\ndata: {"type":"X"}\n\n'),
+    )
+  }) as typeof fetch
+  try {
+    sseDriver({ base: 'http://x', runId: 'r/1' }).open(0, {
+      event: (event) => seen.push(event),
+      text: () => undefined,
+      heartbeat: () => undefined,
+      closed: () => (closed += 1),
+    })
+    await settle()
+  } finally {
+    globalThis.fetch = original
+  }
+  assert.deepEqual(asked, ['http://x/api/runs/r%2F1/events?from=0'])
+  assert.deepEqual(
+    seen.map((event) => [event.seq, event.type]),
+    [
+      [1, ''],
+      [2, 'X'],
+    ],
+  )
+  assert.equal(closed, 1)
+  const manifest = JSON.parse(
+    readFileSync(join(import.meta.dirname, '../package.json'), 'utf8'),
+  ) as {
+    scripts: { test: string }
+  }
+  assert.match(manifest.scripts.test, /--test-coverage-exclude='src\/types\.ts'/u)
 })

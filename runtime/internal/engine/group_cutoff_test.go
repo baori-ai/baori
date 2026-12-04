@@ -2,11 +2,9 @@ package engine_test
 
 import (
 	"context"
-	"strings"
 	"testing"
 	"testing/synctest"
 
-	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
@@ -167,9 +165,9 @@ func TestAChildCutOffInItsBackoffDoesNotOutrankTheRealFailure(t *testing.T) {
 	}
 }
 
-// The mark only ranks endings. When the run's own cancel cuts every child off, one of them still speaks for the group
-// and the run still fails.
-func TestARunCancelledWithEveryChildCutOffStillFails(t *testing.T) {
+// A clean stop of the guard that cuts every child off records no ending for the group or the run: the run stays
+// running for the next start, and the step after the group never runs (P3-06).
+func TestAGuardStopThatCutsEveryChildOffLeavesTheRunToResume(t *testing.T) {
 	b, _ := overHTTP(t)
 	subHeld := heldCall{reached: make(chan struct{}), release: make(chan struct{})}
 	readHeld := heldCall{reached: make(chan struct{}), release: make(chan struct{})}
@@ -182,10 +180,9 @@ func TestARunCancelledWithEveryChildCutOffStillFails(t *testing.T) {
 	<-subHeld.reached
 	<-readHeld.reached
 	b.engine.Close()
-	expect(t, "run status", b.status(runID), store.RunFailed)
-	if got := b.stepResult(runID, "g").Error; !strings.Contains(got, context.Canceled.Error()) {
-		t.Errorf("got %q, want the cancel named", got)
+	expectLeftRunning(b, runID)
+	if got := b.stepResult(runID, "g").Status; got != store.StepRunning {
+		t.Errorf("the group was recorded %s, want still running", got)
 	}
 	expect(t, "next step runs", len(b.stub.CallsTo(workertest.EndpointExecute, "after")), 0)
-	expect(t, "the last event", lastEvent(t, b.events(runID)).Type, events.TypeRunError)
 }

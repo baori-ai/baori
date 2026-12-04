@@ -307,3 +307,10 @@ func TestGuardMcpThroughTheMainDoorNamesItsUsage(t *testing.T) {
 		t.Errorf("got %v, want the guard mcp usage", err)
 	}
 }
+
+func TestAC1903TheServeUsageNamesTheParentPidFlag(t *testing.T) {
+	_, err := parseCommand(serveCommandName, []string{"--nope"})
+	if err == nil || !strings.Contains(err.Error(), "--parent-pid") {
+		t.Errorf("the serve usage does not name --parent-pid: %v", err)
+	}
+}

@@ -104,7 +104,7 @@ func TestAReadThatKeepsFailingUsesItsFallbackOrFails(t *testing.T) {
 		b, _ := overHTTP(t)
 		b.stub.On("lookup", workertest.Script{Execute: alwaysFailsWith(bad)})
 		runID := b.runToRest(planOf(t, lookupNoFallback), nil)
-		expect(t, "outcome", lastEvent(t, b.events(runID)).Outcome, events.OutcomeFailed)
+		expect(t, "run error code", lastEvent(t, b.events(runID)).Code, toolFailed)
 	})
 }
 

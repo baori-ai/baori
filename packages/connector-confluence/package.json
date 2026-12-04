@@ -41,6 +41,7 @@
   "baori": {
     "driver": "confluence",
     "kind": "connector",
+    "test_key_help": "As an organization admin open Atlassian Administration, then Directory, Service accounts. Make a service account, give it access to a test site, choose Create credentials, then API token. Pick read scopes only, set a short expiry, and copy the token.",
     "env": [
       "CONFLUENCE_API_KEY"
     ],

@@ -14,6 +14,8 @@ export interface Health {
   readonly fix: string | null
   /** What a green row says in place of ready, for a connection whose tools the build compiles. */
   readonly note?: string
+  /** The connector package's test_key_help, verbatim: where a person gets a test key. Plain text, shown as outside text. */
+  readonly help?: string
 }
 
 /**
@@ -26,6 +28,10 @@ export interface HealthInputs {
   readonly pins?: ReadonlyMap<string, PinState>
   /** The connections a webhook route is signed with, whose signing secret must be set. */
   readonly signed?: ReadonlySet<string>
+  /** The connections a plan knowledge source names: granted, since the guard reads them with their key. */
+  readonly sources?: ReadonlySet<string>
+  /** Each connector package's test_key_help, by driver. */
+  readonly helps?: ReadonlyMap<string, string>
 }
 
 type Gap = ConnectorGap
@@ -80,12 +86,17 @@ export function connectionHealth(connections: Connections, inputs: HealthInputs)
     .sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
     .map(([name, connection]) => {
       const gap = gapOf(name, connection, inputs)
+      const help = inputs.helps?.get(connection.driver)
       return {
         name,
         driver: connection.driver,
         state: gap.missing.length === 0 ? 'green' : 'grey',
-        granted: inputs.granted.has(name) || inputs.signed?.has(name) === true,
+        granted:
+          inputs.granted.has(name) ||
+          inputs.signed?.has(name) === true ||
+          inputs.sources?.has(name) === true,
         ...gap,
+        ...(help === undefined ? {} : { help }),
       }
     })
 }

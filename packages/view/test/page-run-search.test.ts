@@ -25,7 +25,7 @@ const CODE = 'output_invalid'
 const failedRun = (at: number): object => ({
   id: `run_bad_${String(at).padStart(3, '0')}`,
   agent: 'refund',
-  status: 'failed',
+  state: 'failed',
   errorCode: CODE,
   created: '2026-11-06T00:00:00Z',
   cost: { amount: 0, tokens: 0, called: false },

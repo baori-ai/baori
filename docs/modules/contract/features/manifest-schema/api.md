@@ -20,7 +20,7 @@ The package also serves the files themselves: `@baori/contract/schema/agent.json
 
 - `checkManifest` takes the parsed value, not YAML text, so the caller parses the file first. It never throws on bad input; it returns every problem at once. [The validation API](../validation/api.md) describes `Checked`, `Problem` and `explain`.
 - Unknown fields are refused, at the top level and in the nested objects.
-- Each item of `knowledge` and the `memory` object refuse every field, because those fields are not designed yet. Only empty objects pass: `knowledge: [{}]` and `memory: {}`. Any other field gives a problem such as `/memory must NOT have additional properties`.
+- Each item of `knowledge` and the `memory` object refuse every field, because those fields are not designed yet. Only empty objects pass: `knowledge: [{}]` and `memory: {}`. Any other field gives a problem that names it, such as `/memory must NOT have additional property colour`.
 - `metadata` stays open: a package can put any field there, at any depth, and validation accepts it.
 - The generated type is looser than the validator for these parts: `knowledge` is `{}[]` and `memory` is `{}`, which TypeScript does not hold to empty. `checkManifest` is what refuses their fields.
 - `connections` lists the grants from `config/connections.ts`, each as `name:read` or `name:write`, with no repeats. Read and write are separate grants: `payments:write` does not cover a read on `payments`. The schema checks the shape only; the build checks each grant against the tools and the connections. See [connections and config](../../../../instructions/connections/README.md).

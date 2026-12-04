@@ -55,7 +55,8 @@ void test('AC-22, F9: a withdrawn sign-in stops the next run at its first Outloo
   await withdrawSignIn(guard, 'sam', 'outlook')
 
   const refused = await play.whole(await play.start(sam))
-  assert.equal(refused.at(-1)?.outcome, 'failed')
+  assert.equal(refused.at(-1)?.type, 'RUN_ERROR')
+  assert.equal(refused.at(-1)?.code, 'tool_failed')
   const failed = refused.find(
     (event) => event.type === 'STEP_FINISHED' && event.status === 'failed',
   )

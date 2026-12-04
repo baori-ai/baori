@@ -15,7 +15,7 @@ SharePoint is proven on fakes only: its live check is pending until a tenant is 
 | `sharepoint/list-changes`  | read   | Lists what changed in the library since the last delta, a page at a time. |
 | `sharepoint/download-file` | read   | Downloads one file of the library.                                        |
 
-The guard calls these two tools live only as the set's source; an agent grant does not reach them live.
+`sharepoint/list-changes` and `sharepoint/download-file` are source-only tools: they feed a knowledge set, and the guard calls them live only for that set's sync and search. An agent step granted one is not live-callable: `baori doctor` shows it as not live-callable, and a live run refuses the step before any key is read (`TestAgentGrantOfASourceOnlyToolIsNotLiveCallable` in `runtime/internal/connector/live_test.go`).
 
 ## How a sync reads SharePoint
 

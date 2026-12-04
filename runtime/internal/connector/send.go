@@ -195,7 +195,7 @@ func (e *Executor) follow(ctx context.Context, connection string, request *http.
 		if err != nil || next.Scheme != "https" {
 			return nil, fmt.Errorf("%w: the address is not https", errRedirect)
 		}
-		if err := e.Source.Table.Reach(connection, next.Hostname()); err != nil {
+		if err := e.Source.Table.ReachHTTP(connection, next.Hostname()); err != nil {
 			return nil, fmt.Errorf("%w: %w", errRedirect, err)
 		}
 		request, err = http.NewRequestWithContext(ctx, http.MethodGet, next.String(), http.NoBody)

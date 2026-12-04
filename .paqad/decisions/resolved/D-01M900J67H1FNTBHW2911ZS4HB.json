@@ -1,0 +1,54 @@
+{
+  "id": "D-01M900J67H1FNTBHW2911ZS4HB",
+  "category": "spec.change",
+  "title": "W-mcp-fixit edits the MCP contract JSON for session_receipt and the fix_propose answer",
+  "context": "AC-604/AC-606 need a new tool session_receipt and new fields (waiting, try count unknown) on fix_propose/project_status/fix_try_list. defineTool throws for a name missing from packages/contract/mcp-standard/tool-names.json and output schemas are additionalProperties:false, so the slice cannot work without additive edits to tool-names.json and output-schemas.json, which no workstream owns. The recorded fixtures (conformance record, mcp-handshake.json) are listed for join.",
+  "options": [
+    {
+      "option_key": "extend",
+      "label": "W-mcp-fixit makes the additive edits to tool-names.json and output-schemas.json (unowned) and lists fixture updates for join",
+      "one_line_preview": "W-mcp-fixit makes the additive edits to tool-names.json and output-schemas.json (unowned) and lists fixture updates for join",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "handoff",
+      "label": "leave contract JSON to join; slice code throws at load until then",
+      "one_line_preview": "leave contract JSON to join; slice code throws at load until then",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "extend",
+  "created_at": "2026-12-04T07:51:07.762Z",
+  "status": "resolved",
+  "change": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "workstream": "W-mcp-fixit",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 178,
+    "none_reason": "No earlier packet covers editing the MCP contract JSON for this slice."
+  },
+  "chosen": "extend",
+  "rationale": "Spec mandates session_receipt and the new fix_propose answer; defineTool needs tool-names.json and the outputs are closed schemas; the two contract JSONs have no owner and the edits are additive. Fixture updates go to join.",
+  "resolved_at": "2026-12-04T07:51:13.398Z",
+  "decision_id": "D-01M900J67H1FNTBHW2911ZS4HB",
+  "fingerprint": "sha256:13274732033f5c30c435a32cb5e0d3ff75c10265286f54654744449fcf1d0e0b",
+  "question": "W-mcp-fixit edits the MCP contract JSON for session_receipt and the fix_propose answer",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "ttl_until": "2027-01-03T07:51:07.762Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "extend",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-04T07:51:13.398Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Spec mandates session_receipt and the new fix_propose answer; defineTool needs tool-names.json and the outputs are closed schemas; the two contract JSONs have no owner and the edits are additive. Fixture updates go to join."
+  }
+}

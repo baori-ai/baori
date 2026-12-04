@@ -32,7 +32,7 @@ const pinned = [{ plan: pinnedPlan({ embedding: 'openai:text-embedding-3-small' 
 const files: Readonly<Record<string, string>> = {
   'package.json': '{ "name": "asks", "private": true, "type": "module" }\n',
   'config/models.ts':
-    "import { defineModels } from 'BAORI'\n\nexport const m = defineModels({ cheap: ['anthropic:claude-haiku-4-5-20251001'] })\n",
+    "import { defineModels } from '../../../../src/index.js'\n\nexport const m = defineModels({ cheap: ['anthropic:claude-haiku-4-5-20251001'] })\n",
   'app/support/knowledge/Policies.ts':
     "import { Knowledge } from '../../../../../../src/index.js'\n\n" +
     'export class Policies extends Knowledge {\n' +

@@ -84,8 +84,19 @@ export function compileSignIn(declared: unknown): SignInConfig {
   const console =
     declared.console === undefined
       ? {}
-      : { console: keysOf(declared.console, 'the console', CONSOLE_ENV) }
+      : { console: namedConsole(keysOf(declared.console, 'the console', CONSOLE_ENV)) }
   return checked({ format: signInFormat, issuers, ...console })
+}
+
+/** Stops a console sign-in that does not name its environment and its company: the guard refuses every sign-in without them. */
+function namedConsole(console: Record<string, unknown>): Record<string, unknown> {
+  for (const field of ['environment', 'company'] as const) {
+    if (console[field] === undefined)
+      throw signInBadEntry(
+        `signs the console in without its ${field}. Give the console ${field}: env('NAME'), so every sign-in names its environment and its company`,
+      )
+  }
+  return console
 }
 
 function checked(compiled: Record<string, unknown>): SignInConfig {

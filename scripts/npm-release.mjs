@@ -4,8 +4,9 @@
 // after the verify job passed. Authentication is the GitHub OIDC trusted publisher: no token is stored or read.
 // With --dry-run, as every CI build runs it, it packs every public package through npm's publish dry run and
 // sends nothing to the registry.
+import { execFileSync } from 'node:child_process'
 import process from 'node:process'
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { realIo } from './npm-release/io.mjs'
@@ -68,6 +69,39 @@ export const refuse = ({ root, tag, verified, io }) => {
   return packages
 }
 
+/**
+ * The files npm would pack for the package in dir, from npm's own dry run. Inside a workspace npm answers an object
+ * keyed by package name; elsewhere, a list.
+ */
+const packedFilesOf = (root, dir) => {
+  const out = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
+    cwd: join(root, dir),
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  const [info] = Object.values(JSON.parse(out))
+  return info.files.map((file) => file.path)
+}
+
+/** The main and bin targets a package.json names, as paths relative to the package. */
+const targetsOf = (manifest) => {
+  const bin = typeof manifest.bin === 'string' ? [manifest.bin] : Object.values(manifest.bin ?? {})
+  return [manifest.main, ...bin]
+    .filter((target) => typeof target === 'string')
+    .map((target) => target.replace(/^\.\//, ''))
+}
+
+/** Throws a sentence naming each main or bin target the packed files lack, so an unbuilt package never ships. */
+const refuseMissingTargets = (manifest, files) => {
+  const packed = new Set(files.map((file) => file.replace(/^package\//, '')))
+  const missing = targetsOf(manifest).filter((target) => !packed.has(target))
+  if (missing.length > 0) {
+    throw new Error(
+      `${manifest.name}@${manifest.version} would ship without ${missing.join(', ')}: build the package (npm run build) before packing, and list the folder in its files.`,
+    )
+  }
+}
+
 /** Runs npm's publish dry run for every package, in dependency order, so packaging is proven on every build. */
 export const dryRun = ({ root, io = realIo(root) }) => {
   const packages = readPackages(root)
@@ -77,9 +111,11 @@ export const dryRun = ({ root, io = realIo(root) }) => {
       `${priv.map((one) => one.manifest.name).join(', ')} is still private: remove "private": true from each package.json so it can be published.`,
     )
   }
+  const packedFiles = io.packedFiles ?? ((dir) => packedFilesOf(root, dir))
   const packed = []
   for (const one of dependencyOrder(packages)) {
     io.dryRun(one.dir)
+    refuseMissingTargets(one.manifest, packedFiles(one.dir))
     packed.push(`${one.manifest.name}@${one.manifest.version}`)
   }
   return { packed }

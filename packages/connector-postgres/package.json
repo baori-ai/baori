@@ -43,6 +43,7 @@
     "transport": "postgres",
     "statements": true,
     "kind": "connector",
+    "test_key_help": "Use a local Postgres server or a throwaway hosted database. Create a new login role with a strong password and grant it only what it needs on one test database, such as SELECT for read-only use.",
     "description": "openapi.json",
     "fake": "fake.js",
     "suite": 3,

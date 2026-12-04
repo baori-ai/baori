@@ -208,7 +208,8 @@ func (w neverAnswers) Condition(ctx context.Context, req wire.ConditionRequest) 
 	return wire.ConditionResponse{}, ctx.Err()
 }
 
-func TestAGateThatNeverAnswersStopsOnTheRunsOwnCancelAfterASiblingFailed(t *testing.T) {
+// A clean stop of the guard while the gate is still out sends nothing and leaves the run to resume (P3-06).
+func TestAGateThatNeverAnswersSendsNothingWhenTheGuardStopsAfterASiblingFailed(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		e := engineOn(b, neverAnswers{Stub: b.stub, path: heldGatePath})
@@ -221,8 +222,7 @@ func TestAGateThatNeverAnswersStopsOnTheRunsOwnCancelAfterASiblingFailed(t *test
 		synctest.Wait()
 		expect(t, "the gate is still out", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
 		e.Close()
-		expect(t, "gate outcome", b.stepResult(runID, heldGatePath).Status, events.StatusFailed)
-		expect(t, "run status", b.status(runID), store.RunFailed)
+		expectLeftRunning(b, runID)
 		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
 	})
 }

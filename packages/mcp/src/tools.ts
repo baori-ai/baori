@@ -5,6 +5,7 @@
  * Nothing here takes, shows or returns a key, a sign-in code or a fingerprint.
  */
 import { problemOf, TOOL_NAMES, TOOL_RENAMES } from '@baori/contract/mcp-standard'
+import { setAsideReader } from 'baori/api'
 
 import { errorCodes, RpcError } from './jsonrpc.js'
 import { failed, type Outcome, type Tool, type ToolDeps } from './tools/define.js'
@@ -21,6 +22,11 @@ const every: readonly Tool[] = [...projectTools, ...dataTools, ...commandTools]
 export const tools: readonly Tool[] = TOOL_NAMES.flatMap((name) =>
   every.filter((tool) => tool.name === name),
 )
+
+/** The tools this project lists: none while Baori is set aside, so Paqad's own tools stand alone (AF-D144, AF-D145). */
+export async function toolsFor(deps: Pick<ToolDeps, 'projectRoot'>): Promise<readonly Tool[]> {
+  return (await setAsideReader().isSetAside(deps.projectRoot)) ? [] : tools
+}
 
 /** A tool as tools/list shows it: everything but its run. */
 export type ToolListing = Omit<Tool, 'run'>
@@ -84,7 +90,7 @@ async function ran(deps: ToolDeps, tool: Tool, given: unknown): Promise<Outcome>
 
 /** Runs one tool. An old name answers tool_renamed; a name that never was a tool is a protocol error. */
 export async function callTool(deps: ToolDeps, name: string, given: unknown): Promise<ToolResult> {
-  const tool = tools.find((one) => one.name === name)
+  const tool = (await toolsFor(deps)).find((one) => one.name === name)
   if (tool !== undefined) return resultOf(await ran(deps, tool, given))
   const old = renamed(name)
   if (old !== undefined) return resultOf(old)

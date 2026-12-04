@@ -41,6 +41,7 @@
   "baori": {
     "driver": "sharepoint",
     "kind": "connector",
+    "test_key_help": "Use an existing Microsoft 365 test tenant or a trial tenant, since the free developer sandbox needs Visual Studio or partner eligibility. In the Entra admin center register an app, consent to Sites.Selected, then have an admin grant it access to one test site only.",
     "description": "openapi.json",
     "fake": "fake.js",
     "suite": 3,

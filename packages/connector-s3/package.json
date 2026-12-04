@@ -41,6 +41,7 @@
   "baori": {
     "driver": "s3",
     "kind": "connector",
+    "test_key_help": "Use a separate AWS test account, or run a local S3 compatible server such as MinIO. In AWS open the IAM console, choose the user, then Security credentials, then Create access key. Limit the user to one test bucket.",
     "description": "openapi.json",
     "fake": "fake.js",
     "suite": 3,

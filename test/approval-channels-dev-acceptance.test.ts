@@ -8,7 +8,7 @@ import {
   printedCommand,
   startDev,
   stopLeftovers,
-  throughShell,
+  runPrinted,
   type Dev,
 } from './cli-harness.js'
 import { finished, type StreamEvent } from './worker-harness.js'
@@ -28,7 +28,7 @@ before(async () => {
   await dev.serving()
   api = dev.value(/Run API: (\S+)/)
   guard = api.replace(/\/api\/runs$/, '')
-  const answer = JSON.parse(throughShell(printedCommand(dev, '/api/runs'))) as { runId: string }
+  const answer = JSON.parse(runPrinted(printedCommand(dev, '/api/runs'))) as { runId: string }
   runId = answer.runId
 })
 

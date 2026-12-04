@@ -1,0 +1,26 @@
+{
+  "id": "D-01M8ZZTBQ2WS3VX8GGSNFEBQDD",
+  "category": "implementation",
+  "title": "Slice W-decisions failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-decisions failed: lint: `npm exec -- eslint docs/decisions-during-build.md test/docker-pass-decisions.test.ts` exited 1: /Users/haiderlasani/Desktop/projects/baori/baori/docs/decisions-during-build.md | 0:0  warning  File ignored because no matching configuration was supplied | /Users/haiderlasani/Desktop/projects/baori/baori/test/docker-pass-decisions.test.ts | 70:13  error  Unexpected nullable string value in conditional. Please handle the nullish/empty cases explicitly  @typescript-eslint/strict-boolean-expressions | ✖ 2 problems (1 error, 1 warning); tests: `node scripts/slice-tests.mjs test/docker-pass-decisions.test.ts` exited 1: # fail 4 | # cancelled 0 | # skipped 0 | # todo 1 | # duration_ms 185.664417",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-04T07:38:06.946Z",
+  "status": "resolved",
+  "change": "01M8ZXX2HN9Y017R16WYKCZJ11",
+  "workstream": "W-decisions",
+  "chosen": "redispatch",
+  "rationale": "Only the AC-2002 doc assertions fail; they pass once join-docs edits the docs. Lead reruns the gate then.",
+  "resolved_at": "2026-12-04T07:38:37.837Z"
+}

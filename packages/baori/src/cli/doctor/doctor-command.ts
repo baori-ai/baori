@@ -1,6 +1,6 @@
 import { commandEnvironment, type Environment } from '../../config.js'
 import type { Io } from '../io.js'
-import { doctorReport } from './doctor-report.js'
+import { doctorReport, type DoctorReport } from './doctor-report.js'
 import { doctorLines } from './doctor-table.js'
 import type { SignInsReader } from './doctor-signins.js'
 import type { StoreReader } from './doctor-store.js'
@@ -79,11 +79,10 @@ export async function doctorCommand(
   return report.ready ? 0 : 1
 }
 
-/** The same table at baori dev startup, on fakes: information only, never a stop. */
-export function printDoctor(
-  io: Io,
-  root: string,
-  environment: Environment = commandEnvironment(),
-): void {
-  for (const line of doctorLines(doctorReport({ root, mode: 'fakes', environment }))) io.out(line)
+/**
+ * The table at baori dev startup, printed from a report doctorReport made: on fakes it is information only, on live
+ * it is judged. The heading follows mode, so no fakes heading prints on live.
+ */
+export function printDoctor(report: DoctorReport, io: Io, mode: 'fakes' | 'live'): void {
+  for (const line of doctorLines({ ...report, mode })) io.out(line)
 }

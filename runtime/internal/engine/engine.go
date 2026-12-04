@@ -3,7 +3,6 @@
 package engine
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -29,14 +28,13 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
-	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
 // The modes a guard runs in.
-const ModeFakes, ModeLive = "fakes", "live"
+const ModeFakes, ModeLive = options.ModeFakes, options.ModeLive
 
 // ErrRefused marks a plan this guard will not run.
 var ErrRefused = errors.New("the plan is refused")
@@ -118,6 +116,10 @@ type Engine struct {
 	started time.Time
 	// others drives the runs another part of the guard owns, such as knowledge syncs; nil hands none off.
 	others atomic.Pointer[Others]
+	// stopping is set once Close began: a run cut off by it writes nothing more and resumes at the next start.
+	stopping atomic.Bool
+	// resumedAt is when the expiry sweep last looked for running runs whose lease lapsed, in Unix nanoseconds.
+	resumedAt *runlock.Pace
 }
 
 // Others drives a run found running that another part of the guard owns, such as a knowledge sync's, and says whether
@@ -125,9 +127,7 @@ type Engine struct {
 type Others func(ctx context.Context, run store.Run) bool
 
 // HandOff gives the engine the part of the guard that resumes the runs it owns. Call it before ResumeLapsed.
-func (e *Engine) HandOff(others Others) {
-	e.others.Store(&others)
-}
+func (e *Engine) HandOff(others Others) { e.others.Store(&others) }
 
 // open loads a run as branchrun and waitdue reach it.
 func (e *Engine) open(runID string) (acting, error) {
@@ -149,34 +149,26 @@ func (e *Engine) handedOff(ctx context.Context, runID string) bool {
 func New(options Options) *Engine {
 	ctx, cancel := context.WithCancel(context.Background())
 	e := &Engine{
-		options: withDefaults(options), cancel: cancel, owner: drivers.New(),
+		options: options.WithDefaults(), cancel: cancel, owner: drivers.New(),
 		kinds: withHandOver(kindTable()), control: control.New(options.Controls),
 	}
 	e.started = e.options.Clock.Now()
+	e.resumedAt = runlock.NewPace(e.started, &e.stopping)
 	e.spawn = func(work func(context.Context)) {
 		e.owner.Go(func() { work(ctx) })
 	}
 	e.runs = runlock.New(e.owner.Go).Within(ctx).Leased(options.Leases)
-	e.options.Store = e.runs.Guard(e.options.Store)
+	e.options.Store = runlock.Stopping(e.runs.Guard(e.options.Store), &e.stopping)
 	return e
-}
-
-func withDefaults(filled Options) Options {
-	if filled.Workers == nil {
-		filled.Workers = NewWorkers("", filled.Worker)
-	}
-	filled.Mode = cmp.Or(filled.Mode, ModeFakes)
-	filled.Clock = cmp.Or[Clock](filled.Clock, scheduler.SystemClock{})
-	filled.IDs = cmp.Or[IDs](filled.IDs, stepplan.RandomIDs{})
-	filled.Logger = cmp.Or(filled.Logger, slog.Default())
-	return filled
 }
 
 // Wait blocks until no run is being driven: each one has finished or is paused in the store.
 func (e *Engine) Wait() { e.owner.Wait() }
 
-// Close cancels every run being driven and waits for them to stop.
+// Close stops driving every run and waits for the drives to end. A run cut off by it is left running, as its record
+// stood, with its lease freed, so the next start resumes it as the same run (P3-06).
 func (e *Engine) Close() {
+	e.stopping.Store(true)
 	e.cancel()
 	e.owner.Wait()
 	if e.options.Channels != nil {
@@ -285,6 +277,9 @@ func (e *Engine) resume(runID string) {
 		}
 		e.drive(ctx, runID)
 		e.callers.Drop(runID)
+		if e.stopping.Load() {
+			return
+		}
 		e.failedLater(runID, "a held ticket answer could not be given to its run", e.answering().Redeliver(runID))
 	})
 }
@@ -293,8 +288,11 @@ func (e *Engine) resume(runID string) {
 // mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.
 func failureFlow(err error) flow {
 	failed := flow{kind: flowFail, message: err.Error(), cutOff: errors.Is(err, context.Canceled)}
-	if errors.Is(err, wire.ErrUnreachable) {
+	switch {
+	case errors.Is(err, wire.ErrUnreachable):
 		failed.code = codeWorker
+	case !failed.cutOff:
+		failed.code = codeOutputFailed
 	}
 	return failed
 }

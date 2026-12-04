@@ -58,25 +58,64 @@ export function untick(
 const escape = (value: string): string =>
   value.replace(/[&<>"']/gu, (c) => `&#${String(c.charCodeAt(0))};`)
 
-const line = (y: number, size: number, value: string): string =>
-  `<text x="40" y="${String(y)}" font-family="sans-serif" font-size="${String(size)}">${escape(value)}</text>`
+const cardWidth = 900
+const margin = 40
 
-/** Makes the card image from the facts and the ticked names of the preview. */
+/** Breaks a text into lines that fit the card at this font size; a word longer than a line is cut. */
+function wrap(value: string, size: number): readonly string[] {
+  const limit = Math.max(8, Math.floor((cardWidth - 2 * margin) / (size * 0.6)))
+  const lines: string[] = []
+  let current = ''
+  for (const word of value.split(/\s+/u).filter((w) => w !== '')) {
+    const pieces = word.match(new RegExp(`.{1,${String(limit)}}`, 'gu')) ?? [word]
+    for (const piece of pieces) {
+      const joined = current === '' ? piece : `${current} ${piece}`
+      if (joined.length <= limit) current = joined
+      else {
+        lines.push(current)
+        current = piece
+      }
+    }
+  }
+  return current === '' ? (lines.length === 0 ? [''] : lines) : [...lines, current]
+}
+
+/** One text block as tspans, one per wrapped line, and the y the next block may start at. */
+function block(y: number, size: number, value: string): { svg: string; end: number } {
+  const lines = wrap(value, size)
+  const step = Math.round(size * 1.3)
+  const spans =
+    lines.length === 1
+      ? [escape(lines[0] ?? '')]
+      : lines.map(
+          (text, index) =>
+            `<tspan x="${String(margin)}" dy="${index === 0 ? '0' : String(step)}">${escape(text)}</tspan>`,
+        )
+  const svg = `<text x="${String(margin)}" y="${String(y)}" font-family="sans-serif" font-size="${String(size)}">${spans.join('')}</text>`
+  return { svg, end: y + (lines.length - 1) * step }
+}
+
+/** Makes the card image from the facts and the ticked names of the preview. Long text wraps and the card grows. */
 export function makeTrustCard(facts: ReleaseFacts, preview: readonly NameChoice[]): string {
-  const names = preview.filter((choice) => choice.ticked)
-  const rows = names.map((choice, index) =>
-    line(90 + index * 52, 40, `${choice.name} (${choice.role})`),
-  )
-  const below = 90 + names.length * 52
-  const height = below + 130
+  const parts: string[] = []
+  let y = 48
+  const add = (size: number, value: string, gap: number): void => {
+    const made = block(y, size, value)
+    parts.push(made.svg)
+    y = made.end + gap
+  }
+  add(24, facts.agent, 42)
+  for (const choice of preview.filter((entry) => entry.ticked))
+    add(40, `${choice.name} (${choice.role})`, 52)
+  y += 10
+  add(18, riskSentence(facts), 40)
+  add(22, fingerprint(facts), 50)
+  add(12, 'Baori by Eliyce', 30)
+  const height = y
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${String(height)}">`,
-    `<rect width="900" height="${String(height)}" fill="#ffffff"/>`,
-    line(48, 24, facts.agent),
-    ...rows,
-    line(below + 10, 18, riskSentence(facts)),
-    line(below + 50, 22, fingerprint(facts)),
-    line(below + 100, 12, 'Baori by Eliyce'),
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(cardWidth)}" height="${String(height)}">`,
+    `<rect width="${String(cardWidth)}" height="${String(height)}" fill="#ffffff"/>`,
+    ...parts,
     '</svg>',
   ].join('\n')
 }

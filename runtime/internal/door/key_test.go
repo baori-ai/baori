@@ -126,3 +126,19 @@ func TestACallerSeesARouteListedByWhatItMayRun(t *testing.T) {
 		})
 	}
 }
+
+// @obligation AC-1003
+func TestAC1003ACallsRepeatDigestCoversTheDeliveryAddressItPicked(t *testing.T) {
+	route := entries.Route{Kind: entries.KindHTTP, Address: refundsPath}
+	verdict := door.Verdict{Key: keys.Key{Name: deskName}}
+	digest := func(deliver string) string {
+		return door.CallRepeat(verdict, route, door.Repeatable{Key: "k", Body: []byte(`{}`), Deliver: deliver}).Digest
+	}
+	crm, again := digest("crm-hook"), digest("crm-hook")
+	if crm == digest("erp-hook") || crm == digest("") {
+		t.Error("the same body to another address, or to none, has the same digest")
+	}
+	if crm != again || digest("") != door.Digest([]byte(`{}`)) {
+		t.Error("the same body and address must keep one digest, and a call with no address digests its body alone")
+	}
+}

@@ -7,7 +7,7 @@ import { RULES } from '@baori/contract/mcp-standard'
 
 import { PROTOCOL_VERSION } from './index.js'
 import { errorCodes, RpcError, type Method } from './jsonrpc.js'
-import { callTool, listingOf, tools, type ToolDeps } from './tools.js'
+import { callTool, listingOf, toolsFor, type ToolDeps } from './tools.js'
 import { pageOf } from './tools/paging.js'
 
 const serverInfo = { name: 'baori-mcp', version: '0.1.0' } as const
@@ -31,9 +31,9 @@ function initialized(): unknown {
   }
 }
 
-function listed(params: unknown, pageSize: number): unknown {
+async function listed(deps: ToolDeps, params: unknown, pageSize: number): Promise<unknown> {
   const cursor = isObject(params) && typeof params.cursor === 'string' ? params.cursor : undefined
-  const page = pageOf(tools, { list: 'tools/list', cursor }, pageSize)
+  const page = pageOf(await toolsFor(deps), { list: 'tools/list', cursor }, pageSize)
   if (page === undefined) throw invalid('That cursor is not from tools/list.', 'cursor_invalid')
   return {
     tools: page.items.map(listingOf),
@@ -49,7 +49,7 @@ export function methodsOf(
   return new Map<string, Method>([
     ['initialize', initialized],
     ['ping', () => ({})],
-    ['tools/list', (params) => listed(params, pageSize)],
+    ['tools/list', (params) => listed(deps, params, pageSize)],
     [
       'tools/call',
       (params) => {

@@ -1,7 +1,11 @@
 package mailconfirm_test
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
@@ -136,5 +140,42 @@ func checkOnlyButtons(t *testing.T, shown page) {
 	if shown.header.Get("Referrer-Policy") != "no-referrer" || shown.header.Get("Cache-Control") != "no-store" ||
 		!strings.Contains(shown.header.Get("Content-Security-Policy"), "default-src 'none'") {
 		t.Fatalf("the page headers are %v", shown.header)
+	}
+}
+
+// @obligation AC-1202
+func TestAC1202ValuesChangedAfterTheLinkWasSealedSendThePersonToTheConsole(t *testing.T) {
+	r := newRig(t, nil)
+	path := r.link(nil)
+	r.desk.mu.Lock()
+	moved := r.desk.approvals[approvalID]
+	moved.Revision = 2
+	r.desk.approvals[approvalID] = moved
+	r.desk.mu.Unlock()
+	expectText(t, r.get(path), http.StatusConflict, mailconfirm.ChangedText)
+	expectText(t, r.press(path, mailconfirm.ValueApprove), http.StatusConflict, mailconfirm.ChangedText)
+	r.expectCount(0)
+	if !strings.Contains(mailconfirm.ChangedText, "Open the approval in the console") {
+		t.Fatalf("the sentence %q does not send the person to the console", mailconfirm.ChangedText)
+	}
+	raced := newRig(t, nil)
+	raced.desk.refuse = fmt.Errorf("answering: %w", store.ErrStaleRevision)
+	expectText(t, raced.press(raced.link(nil), mailconfirm.ValueApprove), http.StatusConflict, mailconfirm.ChangedText)
+}
+
+// @obligation AC-1202
+func TestAC1202AnAnswerRefusedForAnotherReasonIsLogged(t *testing.T) {
+	var logged bytes.Buffer
+	r := newRig(t, func(o *mailconfirm.Options) { o.Logger = slog.New(slog.NewTextHandler(&logged, nil)) })
+	r.desk.refuse = errors.New("the store is not answering")
+	path := r.link(nil)
+	expectText(t, r.press(path, mailconfirm.ValueApprove), http.StatusGone, mailconfirm.UsedText)
+	line := logged.String()
+	if strings.Count(line, "\n") != 1 || !strings.Contains(line, "could not record an answer") ||
+		!strings.Contains(line, "approval="+approvalID) || !strings.Contains(line, "the store is not answering") {
+		t.Fatalf("logged %q, want one line naming the approval and the error", line)
+	}
+	if strings.Contains(line, strings.TrimPrefix(path, mailconfirm.Prefix)) {
+		t.Fatalf("the log line carries the link token: %q", line)
 	}
 }

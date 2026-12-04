@@ -23,6 +23,7 @@ import {
   repo,
 } from './plugin-build/harness.js'
 
+// @obligation AC-803 (P2-02): the copied MCP server starts and answers; proven in plugin-build-mcp.test.ts, since this file is at the line cap.
 interface SweepHook {
   sweepLine(
     root: string,
@@ -123,14 +124,14 @@ void test('AC-3: a tarball whose bytes or tree differ from the pin is refused an
 })
 
 // @obligation AC-3
-void test('the shipped pin is 1.135.0 with its npm integrity and a sha256 fingerprint', () => {
+void test('the shipped pin is 1.136.1 with its npm integrity and a sha256 fingerprint', () => {
   const shipped = JSON.parse(
     readFileSync(join(repo, 'plugins/baori/paqad-pin.json'), 'utf8'),
   ) as typeof pin
-  assert.equal(shipped.version, '1.135.0')
+  assert.equal(shipped.version, '1.136.1')
   assert.equal(
     shipped.integrity,
-    'sha512-PUXPgjS1b9FTX6yKsG9A3FA6emVrbqpD8CuU1fHHHdNyYmY5dVV+38Xrg1nhSZTrjrbx7DSfPFjA5afUdiV56Q==',
+    'sha512-fYoZor31w+QQ6IwC7OvnZZHpmcc3CBBqmQzLcfLQ+ezIu5ZPLG6vO3VczdmqrCno0q2zXuRSvmqYSgDzDo+xAg==',
   )
   assert.match(shipped.fingerprint, /^sha256:[0-9a-f]{64}$/u)
   const note = readFileSync(join(repo, 'plugins/baori/paqad-pin.md'), 'utf8')

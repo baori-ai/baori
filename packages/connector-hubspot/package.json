@@ -42,6 +42,7 @@
   "baori": {
     "driver": "hubspot",
     "kind": "connector",
+    "test_key_help": "In HubSpot open Development, then Testing, Test Accounts, and click Create developer test account. Create a private app or token inside that test account, never in your real account.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

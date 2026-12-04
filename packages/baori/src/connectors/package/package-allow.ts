@@ -128,19 +128,25 @@ export function accountSettings(block: ConnectorMetadata): string[] {
     : [accountSetting]
 }
 
-/** Stops the build when a connection of a package whose paths name an account names none, or one that is not a plain id. */
+/**
+ * Stops the build when a connection of a package whose paths name an account names none, or one that is not a plain
+ * id. A package whose events alone name the account may leave it out (its signing then holds none and the guard
+ * refuses every event), but an account it names must be a plain id (P5-14).
+ */
 export function requireAccount(
   block: ConnectorMetadata,
   connection: string,
   settings: Settings,
 ): void {
-  if (block.accountField === undefined) return
+  const field = block.accountField ?? block.webhook?.account
+  if (field === undefined) return
   const named = settings[accountSetting]
   if (typeof named === 'string' && ACCOUNT.test(named)) return
+  if (named === undefined && block.accountField === undefined) return
   throw badSetting(
     'config/connections.ts',
     connection,
-    `needs account: the vendor account id its calls reach, such as the ${block.accountField} of the account, in plain words`,
+    `needs account: the vendor account id its calls and events reach, such as the ${field} of the account, in plain words`,
   )
 }
 
@@ -159,8 +165,12 @@ export function accountInput(
   const properties = isObject(input.properties) ? input.properties : {}
   const held = properties[field]
   if (!isObject(held)) return input
+  const required = Array.isArray(input.required)
+    ? { required: input.required.filter((one) => one !== field) }
+    : {}
   return {
     ...input,
+    ...required,
     properties: { ...properties, [field]: { ...held, const: named, default: named } },
   }
 }

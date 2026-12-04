@@ -8,7 +8,7 @@
       "description": "Mark a received message, and the earlier ones in its chat, as read.",
       "input": {
         "type": "object",
-        "required": ["phone_number_id", "messaging_product", "status", "message_id"],
+        "required": ["messaging_product", "status", "message_id"],
         "additionalProperties": false,
         "properties": {
           "phone_number_id": {
@@ -69,7 +69,7 @@
       "description": "Send an approved template with text parameters to one person from the connection's business phone number. A template may open a conversation.",
       "input": {
         "type": "object",
-        "required": ["phone_number_id", "messaging_product", "to", "type", "template"],
+        "required": ["messaging_product", "to", "type", "template"],
         "additionalProperties": false,
         "properties": {
           "phone_number_id": {
@@ -249,7 +249,7 @@
       "description": "Send a free-form text to one person from the connection's business phone number. Meta delivers it only inside the 24-hour customer service window that opens when the person last messaged the number.",
       "input": {
         "type": "object",
-        "required": ["phone_number_id", "messaging_product", "to", "type", "text"],
+        "required": ["messaging_product", "to", "type", "text"],
         "additionalProperties": false,
         "properties": {
           "phone_number_id": {

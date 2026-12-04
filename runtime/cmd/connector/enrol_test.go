@@ -193,7 +193,7 @@ func (h *heldWriter) Write(p []byte) (int, error) {
 func TestStoppedSweepWritesNothingAfter(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		dir := t.TempDir()
-		parts, err := (wiring{clock: chainClock{}}).chainOf(envFrom(nil), dir)
+		parts, err := (wiring{ctx: t.Context(), clock: chainClock{}}).chainOf(envFrom(nil), dir)
 		if err != nil {
 			t.Fatalf("building the chain: %v", err)
 		}
