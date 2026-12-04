@@ -1,31 +1,11 @@
 import type { Step } from '@baori/contract'
 
+import { kindWord } from '../state/kinds/kind-words.js'
 import type { StepStatus } from '../state/run-state.js'
 
-export const kindWords: Readonly<Record<Step['kind'], string>> = {
-  tool: 'tool',
-  ai: 'ai step',
-  code: 'code',
-  gate: 'gate',
-  approval: 'approval',
-  notify: 'notification',
-  wait: 'wait',
-  waitFor: 'wait for event',
-  agent: 'sub-agent',
-  parallel: 'parallel',
-  sequence: 'sequence',
-  each: 'for each',
-  reduce: 'go through, carrying something along',
-  research: 'research',
-  memory: 'memory',
-  knowledge: 'knowledge',
-}
+export { kindWord, kindWords, UNKNOWN_KIND } from '../state/kinds/kind-words.js'
 
-export const UNKNOWN_KIND = 'unknown kind'
 export const NO_TITLE = 'This step has no sentence in the plan'
-
-export const kindWord = (kind: string): string =>
-  (kindWords as Readonly<Record<string, string>>)[kind] ?? UNKNOWN_KIND
 
 export type StatusWord = StepStatus | 'idle'
 

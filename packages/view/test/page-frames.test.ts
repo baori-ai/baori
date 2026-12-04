@@ -198,6 +198,7 @@ void test('AC-30: AC-70: a plan with no manifest keeps the title, and the closin
     await page.clock.runFor(TOTAL)
     const credits = page.locator('[data-card="credits"]')
     await credits.waitFor()
+    await captionIs(page, 'Built by Refund.')
     assert.equal(await credits.getByRole('heading').textContent(), 'Built by Refund')
     assert.doesNotMatch((await credits.textContent()) ?? '', /Built with Baori|undefined/)
     assert.equal(await credits.getByRole('button', { name: 'Watch again' }).count(), 1)

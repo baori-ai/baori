@@ -62,6 +62,8 @@ void test('AC-31: AC-35: AC-70: the closing card says only Built by the support 
     await toCredits(page)
     const card = page.locator('[data-card="credits"]')
     assert.equal(await card.getByRole('heading').textContent(), 'Built by the support team')
+    assert.equal(CREDITS, 'Built by the support team.')
+    assert.doesNotMatch(captions.join(' '), /Built with Baori/)
     assert.equal(await card.getByRole('heading').count(), 1)
     assert.doesNotMatch((await card.textContent()) ?? '', /Built with Baori|Sara|Designed in/)
     assert.equal(await card.getByRole('listitem').count(), 0)

@@ -1,6 +1,6 @@
 import type { Step } from '@baori/contract'
 
-import { kindWord } from '../../diagram/words.js'
+import { kindWord } from '../kinds/kind-words.js'
 
 interface CodeFields {
   readonly tool?: string
