@@ -50,7 +50,9 @@ export const Sidebar = ({ page, state, look }: SidebarProps): ReactElement => (
         value={look.theme}
         onPick={look.pickTheme}
       />
-      <p className="runtime">{runtimeLine(state)}</p>
+      <p className="runtime" data-runtime="yes">
+        {runtimeLine(state)}
+      </p>
     </div>
   </aside>
 )

@@ -117,9 +117,9 @@ void test('AC-22 AC-23 INV-5: the sidebar shows only on the standalone view, nev
   }
   const pane = await openShell(browser, { path: '/console/pane', hash: '#settings' })
   try {
-    await pane.page.locator('iframe.pane').waitFor()
+    await pane.page.locator('[data-pane]').waitFor()
     assert.equal(await sidebarOf(pane.page).count(), 0)
-    const frame = pane.page.frameLocator('iframe.pane')
+    const frame = pane.page.frameLocator('[data-pane]')
     await frame.getByRole('group', { name: DIAGRAM }).waitFor()
     assert.equal(await frame.locator('[data-sidebar]').count(), 0)
     assert.equal(
@@ -149,7 +149,7 @@ void test('AC-25 FR-23: a rail module that cannot load shows the quiet empty sta
     assert.equal((await markColors(quiet)).danger, false)
     await page.locator('[data-run="run_fake"]').waitFor()
     await page.getByRole('group', { name: DIAGRAM }).waitFor()
-    await page.locator('[data-brain]').first().waitFor()
+    await page.getByRole('region', { name: 'See: the picture of the business' }).waitFor()
   } finally {
     await done()
   }
@@ -218,7 +218,10 @@ void test('AC-35: on fakes the workspace card reads Local · fakes and names no 
     const card = page.locator('[data-workspace]')
     await page.getByRole('group', { name: DIAGRAM }).waitFor()
     assert.equal(await card.textContent(), 'Local · fakes')
-    assert.match((await page.locator('.runtime').textContent()) ?? '', /Local runtime · fakes/)
+    assert.match(
+      (await page.locator('[data-runtime]').textContent()) ?? '',
+      /Local runtime · fakes/,
+    )
   } finally {
     await done()
   }

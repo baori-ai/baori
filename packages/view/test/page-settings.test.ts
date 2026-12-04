@@ -163,8 +163,7 @@ void test('AC-8: Like my computer follows the computer both ways, and Full beats
     assert.equal(await stored(page, 'baori.view.motion'), 'full')
     await toLivingView(page)
     const camera = await page
-      .locator('.camera')
-      .first()
+      .locator('[data-scale]')
       .evaluate((node) => getComputedStyle(node).transitionDuration)
     assert.notEqual(camera, '0s')
   } finally {
@@ -186,7 +185,6 @@ void test('AC-7 AC-9 FR-6: Movement Reduced under a computer that allows motion 
     await onTitle(page, 'run_done', REDUCED_CAPTIONS[0] ?? '')
     const rise = await page
       .locator('[data-stage-card]')
-      .first()
       .evaluate((card) => getComputedStyle(card).animationName)
     assert.equal(rise, 'stage-fade')
     await playStory(page)
@@ -276,7 +274,7 @@ void test('AC-18 FR-20: Speed changed on Settings during a play is kept, the pla
     const pace = await page.locator('[data-speed]').textContent()
     await toSettings(page)
     assert.match(
-      (await page.locator('.set', { hasText: 'Playback' }).textContent()) ?? '',
+      (await page.getByRole('region', { name: 'Playback' }).textContent()) ?? '',
       /apply from the next play/,
     )
     await group(page, 'Speed').getByRole('radio', { name: 'Double speed' }).click()
