@@ -149,3 +149,28 @@ void test('AC-25 AC-23: the Living view has no rail; agent and run are labelled 
     await done()
   }
 })
+
+const queuedRow = { ...doneRow, id: 'run_queued', state: 'queued', created: '2026-11-08T00:00:00Z' }
+
+for (const width of [1440, 390]) {
+  void test(`AC-57: the longest status chip stays in its column, clear of the run's words (${String(width)})`, async () => {
+    const { page, done } = await history({ width, guard: { runs: [heldRow, doneRow, queuedRow] } })
+    try {
+      const row = rowOf(page, 'run_queued')
+      const chip = row.locator('[data-tone="queued"]')
+      await chip.getByText('Queued for later').waitFor()
+      const words = row.getByText(/^Pause is in force/)
+      const [chipBox, wordsBox] = await Promise.all([chip.boundingBox(), words.boundingBox()])
+      assert.ok(chipBox !== null && wordsBox !== null)
+      assert.ok(wordsBox.width > 0, 'the words keep room to show')
+      assert.ok(chipBox.x + chipBox.width <= wordsBox.x, 'the chip ends before the words begin')
+      const finished = await rowOf(page, 'run_done')
+        .getByText('It finished every step.')
+        .boundingBox()
+      assert.ok(finished !== null)
+      assert.equal(wordsBox.x, finished.x, 'every row lines its words up in one column')
+    } finally {
+      await done()
+    }
+  })
+}
